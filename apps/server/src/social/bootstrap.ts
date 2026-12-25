@@ -6,7 +6,6 @@ import {
   socialSchema,
   type IdentityPort,
   type Social,
-  type SocialDb,
 } from '@lumen/social';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
@@ -19,7 +18,7 @@ export interface SocialRuntime {
 
 /** La identidad vista desde Social: solo lo que necesita saber. */
 export const socialIdentityPort = (identity: Identity): IdentityPort => ({
-  profiles: (ids) => identity.directory.profiles(ids),
+  profiles: (ids, viewerId) => identity.directory.profiles(ids, viewerId),
   byUsername: (username) => identity.directory.byUsername(username),
   search: (viewerId, query) => identity.directory.search(viewerId, query),
   isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
@@ -39,10 +38,11 @@ export async function bootstrapSocial(
     SOCIAL_MIGRATIONS,
   );
   const social = createSocial({
-    db: db as unknown as SocialDb,
+    db,
     identity: socialIdentityPort(identity),
     blobs: blobStore(config),
     clock: { now: () => new Date() },
+    videoMaxWidth: config.videoMaxWidth,
   });
   return { social, close };
 }

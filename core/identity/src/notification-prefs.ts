@@ -1,5 +1,5 @@
 import { NOTIFICATION_DEFAULTS, type NotificationPrefs } from '@lumen/contracts';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { IdentityContext } from './context';
 import { notificationPrefs } from './schema';
 
@@ -26,12 +26,15 @@ export class NotificationPrefsService {
     return row?.seenAt ?? null;
   }
 
-  /** Marca el centro de avisos como visto (TRV-04), sin tocar las preferencias. */
+  /** Marca el centro de avisos como visto (TRV-04), sin tocar las preferencias ni retroceder. */
   async markSeen(accountId: string, at: Date): Promise<void> {
     await this.ctx.db
       .insert(notificationPrefs)
       .values({ accountId, prefs: NOTIFICATION_DEFAULTS, seenAt: at, updatedAt: at })
-      .onConflictDoUpdate({ target: notificationPrefs.accountId, set: { seenAt: at } });
+      .onConflictDoUpdate({
+        target: notificationPrefs.accountId,
+        set: { seenAt: sql`greatest(${notificationPrefs.seenAt}, excluded.seen_at)` },
+      });
   }
 
   async set(accountId: string, prefs: NotificationPrefs): Promise<NotificationPrefs> {

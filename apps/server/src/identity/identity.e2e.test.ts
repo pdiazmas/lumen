@@ -9,12 +9,13 @@ const contact = { channel: 'phone', destination: '+34612345678' };
 
 describe('rutas de identidad', () => {
   let app: NestExpressApplication;
+  let mismatches: ReadonlySet<string>;
   let env: Awaited<ReturnType<typeof setupIdentity>>;
 
   beforeEach(async () => {
-    ({ app, env } = await identityApp());
+    ({ app, env, mismatches } = await identityApp());
   });
-  afterEach(() => closeIdentityApp({ app, env }));
+  afterEach(() => closeIdentityApp({ app, env, mismatches }));
 
   async function signUpWithTokens() {
     const start = await request(app.getHttpServer())

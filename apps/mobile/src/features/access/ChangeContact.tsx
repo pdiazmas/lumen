@@ -87,7 +87,7 @@ export default function ChangeContact() {
             onChange={setCode}
             autoFocus
           />
-          <StatusText error={verify.error ?? send.error} />
+          <StatusText variant="bodySm" message={verify.error ?? send.error} />
           {left > 0 ? (
             <Text variant="bodySm" tone="inkMuted">
               {t('auth.resendIn', { time: mmss(left) })}

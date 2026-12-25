@@ -32,6 +32,9 @@ function TabButton({
       accessibilityRole="tab"
       accessibilityLabel={item.label}
       accessibilityState={{ selected: active }}
+      // Con letra grande, mantener pulsado enseña la pestaña en grande (iOS): la barra no crece.
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={item.label}
       aria-current={active ? 'page' : undefined}
       onPress={onPress}
       testID={`tab-${item.key}`}
@@ -102,19 +105,48 @@ function FlatTab({
 
 export interface TabBarCenter {
   label: string;
+  /** Lo que está abierto vive dentro de este botón, no en una pestaña de la barra. */
+  active?: boolean;
   onPress: () => void;
 }
 
 const CENTER_SIZE = 44;
+/** Aro que rodea al botón del centro cuando lo que está abierto salió de él. */
+const RING_GAP = 3;
+const RING_WIDTH = 2;
+const RING_SIZE = CENTER_SIZE + 2 * (RING_GAP + RING_WIDTH);
 
 /** Botón redondo del centro de la barra: abre lo que no cabe en ella. */
-function CenterButton({ label, onPress, fill, ink }: TabBarCenter & { fill: string; ink: string }) {
+function CenterButton({
+  label,
+  active,
+  onPress,
+  fill,
+  ink,
+}: TabBarCenter & { fill: string; ink: string }) {
   const { focusProps, focusStyle } = useFocusRing();
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      {active ? (
+        <View
+          pointerEvents="none"
+          testID="tab-center-ring"
+          style={{
+            position: 'absolute',
+            width: RING_SIZE,
+            height: RING_SIZE,
+            borderRadius: radius.full,
+            borderWidth: RING_WIDTH,
+            borderColor: fill,
+          }}
+        />
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
+        accessibilityState={{ selected: active }}
+        accessibilityShowsLargeContentViewer
+        accessibilityLargeContentTitle={label}
         onPress={onPress}
         testID="tab-center"
         hitSlop={space[1]}

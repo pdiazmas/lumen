@@ -1,7 +1,7 @@
 import type { SupportCase, SupportThread } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { usePreferences } from '@/state/preferences';
-import { mockServer, routes, signedIn, signedOut } from '@/testing/router';
+import { mockServer, routes, serverFailure, signedIn, signedOut } from '@/testing/router';
 
 const CASE = '01900000-0000-7000-8000-0000000000e1';
 const OLD = '01900000-0000-7000-8000-0000000000e2';
@@ -14,6 +14,7 @@ const open: SupportCase = {
   subject: 'No puedo cambiar mi usuario',
   status: 'en-revision',
   awaiting: 'equipo',
+  waitingSince: hoursAgo(1),
   openedAt: hoursAgo(2),
   updatedAt: hoursAgo(1),
 };
@@ -24,6 +25,7 @@ const resolved: SupportCase = {
   subject: 'Error al subir una foto',
   status: 'resuelto',
   awaiting: 'persona',
+  waitingSince: null,
 };
 const thread: SupportThread = {
   case: open,
@@ -70,6 +72,25 @@ describe('Ayuda y soporte (TRV-08, TRV-15)', () => {
     expect(screen.getByText(/Si entras con passkey, no necesitas código/)).toBeTruthy();
   });
 
+  test('volver a escribir no reinicia el plazo de respuesta', async () => {
+    const waiting = { ...open, waitingSince: hoursAgo(30), updatedAt: hoursAgo(0) };
+    mockServer({ '/v1/support/cases': [[waiting], [waiting]] });
+    await renderRouter(routes(), { initialUrl: '/ayuda' });
+    expect(
+      await screen.findByText('En revisión · Vamos con retraso, te contestaremos'),
+    ).toBeTruthy();
+  });
+
+  test.each([
+    ['/ayuda', '/v1/support/cases'],
+    [`/ayuda/caso/${CASE}`, `/v1/support/cases/${CASE}`],
+  ])('si %s no carga, lo dice y deja reintentar', async (initialUrl, path) => {
+    const down = serverFailure(500, 'INTERNAL');
+    mockServer({ [path]: [down, down, down] });
+    await renderRouter(routes(), { initialUrl });
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy();
+  });
+
   test('abrir un caso manda tema, asunto y texto y lleva a su chat', async () => {
     const calls = mockServer({
       '/v1/support/cases': [[], open],
@@ -85,6 +106,7 @@ describe('Ayuda y soporte (TRV-08, TRV-15)', () => {
     await fireEvent.press(screen.getByText('Abrir caso'));
     expect(await screen.findByText('Caso S-48213')).toBeTruthy();
     expect(calls.find((c) => c.path === '/v1/support/cases' && c.body)?.body).toEqual({
+      id: expect.any(String),
       topic: 'citas',
       subject: 'No veo perfiles',
       text: 'Descubrir sale vacío desde ayer.',
@@ -108,9 +130,47 @@ describe('Ayuda y soporte (TRV-08, TRV-15)', () => {
     await fireEvent.press(screen.getByLabelText('Enviar'));
     await waitFor(() =>
       expect(calls.find((c) => c.path === `/v1/support/cases/${CASE}/messages`)?.body).toEqual({
+        id: expect.any(String),
         text: 'Gracias, espero.',
       }),
     );
+  });
+
+  test('reintentar manda el mismo id; con el límite por hora se dice cuánto falta (CON-02, CON-09)', async () => {
+    const path = `/v1/support/cases/${CASE}/messages`;
+    const calls = mockServer({
+      [`/v1/support/cases/${CASE}`]: Array.from({ length: 6 }, () => thread),
+      [path]: [
+        serverFailure(500, 'INTERNAL'),
+        serverFailure(429, 'RATE_LIMITED', { 'Retry-After': '1500' }),
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: `/ayuda/caso/${CASE}` });
+    const send = async () => fireEvent.press(await screen.findByLabelText('Enviar'));
+    const written = () => calls.filter((c) => c.path === path).map((c) => c.body as { id: string });
+    await fireEvent.changeText(await screen.findByLabelText('Escribe a soporte'), 'Hola');
+    await send();
+    await waitFor(() => expect(written()).toHaveLength(1));
+    await send();
+    expect(
+      await screen.findByText('Demasiados intentos. Vuelve a probar dentro de 25 minutos.'),
+    ).toBeTruthy();
+    await send();
+    await waitFor(() => expect(written()).toHaveLength(3));
+    await waitFor(() => expect(screen.getByLabelText('Escribe a soporte').props.value).toBe(''));
+    await fireEvent.changeText(screen.getByLabelText('Escribe a soporte'), 'Hola');
+    await send();
+    await waitFor(() => expect(written()).toHaveLength(4));
+    const [first, second, third, again] = written();
+    expect([second!.id, third!.id]).toEqual([first!.id, first!.id]);
+    expect(again!.id).not.toBe(first!.id);
+  });
+
+  test('un caso que esta versión no entiende no esconde los demás (CON-01)', async () => {
+    const strange = { ...open, id: OLD, status: 'en-otro-sitio' };
+    mockServer({ '/v1/support/cases': [[strange, open]] });
+    await renderRouter(routes(), { initialUrl: '/ayuda' });
+    expect(await screen.findByText('No puedo cambiar mi usuario')).toBeTruthy();
   });
 
   test('el aviso de una respuesta de soporte lleva al caso', async () => {
@@ -170,6 +230,13 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
     expect(screen.getByText('Tus derechos')).toBeTruthy();
   });
 
+  test('las comisiones son las que se cobran, y no se promete garantía sobre dinero de prueba (USO-22)', async () => {
+    await renderRouter(routes(), { initialUrl: '/legal/comisiones' });
+    expect(await screen.findByText(/paga a LUMEN el 10 % de cada pedido/)).toBeTruthy();
+    expect(screen.getByText(/el 10 % de cada venta .* un 5 % más/)).toBeTruthy();
+    expect(screen.getByText(/el dinero de Banco es inventado/)).toBeTruthy();
+  });
+
   test('las licencias incluyen el cifrado y se leen enteras, con su copyright', async () => {
     await renderRouter(routes(), { initialUrl: '/legal/licencias' });
     await fireEvent.press(await screen.findByText('vodozemac'));
@@ -183,7 +250,7 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
     await renderRouter(routes(), { initialUrl: '/legal/aviso' });
     await fireEvent.changeText(
       await screen.findByLabelText('Enlace al contenido'),
-      'https://lumen.example/p/123',
+      'lumen.example/p/123',
     );
     await fireEvent.changeText(
       screen.getByLabelText('Por qué es ilegal'),
@@ -194,9 +261,12 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
         name: 'Creo de buena fe que la información es correcta y completa',
       }),
     );
-    expect(
-      screen.getByRole('button', { name: 'Enviar aviso' }).props.accessibilityState.disabled,
-    ).toBe(true);
+    // Al enviar se dice qué falta, y no se manda nada.
+    await fireEvent.press(screen.getByText('Enviar aviso'));
+    expect(screen.getByText('Escribe tu nombre')).toBeTruthy();
+    expect(screen.getByText('Escribe un correo válido')).toBeTruthy();
+    expect(screen.queryByText('Pega el enlace completo, por ejemplo https://…')).toBeNull();
+    expect(calls).toHaveLength(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Trata de abuso sexual infantil' }));
     await fireEvent.press(screen.getByText('Enviar aviso'));
     expect(await screen.findByText('Aviso recibido')).toBeTruthy();
@@ -209,6 +279,7 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
         name: null,
         email: null,
         goodFaith: true,
+        language: 'es',
       },
     });
   });

@@ -1,5 +1,5 @@
 import type { AnalyticsCount, AnalyticsEvent } from '@lumen/contracts';
-import { desc, gte, lt, sql } from 'drizzle-orm';
+import { asc, desc, gte, lt, sql } from 'drizzle-orm';
 import type { AnalyticsContext } from './context';
 import { dailyCounts } from './schema';
 
@@ -33,11 +33,14 @@ export class AnalyticsService {
     await this.ctx.db
       .insert(dailyCounts)
       .values(
-        [...grouped.values()].map((g) => ({
-          ...g,
-          to: g.to as AnalyticsEvent['area'] | '',
-          day: today,
-        })),
+        // Siempre en el mismo orden: dos envíos a la vez se esperan en vez de bloquearse entre sí.
+        [...grouped.entries()]
+          .sort(([a], [b]) => (a < b ? -1 : 1))
+          .map(([, g]) => ({
+            ...g,
+            to: g.to as AnalyticsEvent['area'] | '',
+            day: today,
+          })),
       )
       .onConflictDoUpdate({
         target: [dailyCounts.day, dailyCounts.name, dailyCounts.area, dailyCounts.to],
@@ -52,7 +55,7 @@ export class AnalyticsService {
       .select()
       .from(dailyCounts)
       .where(gte(dailyCounts.day, since))
-      .orderBy(desc(dailyCounts.day), desc(dailyCounts.count));
+      .orderBy(desc(dailyCounts.day), desc(dailyCounts.count), asc(dailyCounts.name));
     return rows.map((r) => ({ ...r, to: r.to || null }));
   }
 

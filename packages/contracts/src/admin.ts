@@ -1,11 +1,13 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, IsoDateTimeSchema, visibleText } from './common';
 import { VerificationStateSchema } from './identity';
+import { PillarSchema } from './pillars';
 import {
   AppealStatusSchema,
   CaseEvidenceSchema,
   DecisionActionSchema,
   DecisionGroundSchema,
+  DecisionRequestSchema,
   DecisionSchema,
   DetectionSchema,
   ModerationOriginSchema,
@@ -40,17 +42,18 @@ export const STAFF_PERMISSIONS = [
   'access',
   'audit',
   'staff',
+  'platform',
 ] as const;
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 
 /** Qué puede hacer cada función. `seguridad` aprueba accesos y lee el registro, sin colas. */
 export const ROLE_PERMISSIONS: Record<StaffRole, readonly StaffPermission[]> = {
-  operaciones: ['moderation', 'kyc', 'support', 'fraud', 'users'],
+  operaciones: ['moderation', 'kyc', 'support', 'fraud', 'users', 'platform'],
   moderacion: ['moderation', 'users'],
   verificacion: ['kyc', 'users'],
   soporte: ['support', 'users'],
   fraude: ['fraud', 'users'],
-  seguridad: ['access', 'audit', 'staff'],
+  seguridad: ['access', 'audit', 'staff', 'platform'],
 };
 
 export const StaffMemberSchema = z
@@ -64,7 +67,7 @@ export const StaffSessionSchema = z
 export type StaffSession = z.infer<typeof StaffSessionSchema>;
 
 export const StaffInviteRequestSchema = z
-  .object({ name: z.string().trim().min(2).max(80), role: StaffRoleSchema })
+  .object({ name: visibleText(80, 2), role: StaffRoleSchema })
   .strict();
 export type StaffInviteRequest = z.infer<typeof StaffInviteRequestSchema>;
 
@@ -98,8 +101,13 @@ export type StaffPendingInvite = z.infer<typeof StaffPendingInviteSchema>;
 export const StaffTeamMemberSchema = StaffMemberSchema.extend({
   active: z.boolean(),
   since: IsoDateTimeSchema,
+  /** Se ha apuntado cuál es su cuenta de LUMEN: no decide nada sobre ella (PER-14). */
+  ownAccount: z.boolean(),
 }).strict();
 export type StaffTeamMember = z.infer<typeof StaffTeamMemberSchema>;
+
+export const StaffOwnAccountSchema = z.object({ username: z.string().max(40).nullable() }).strict();
+export type StaffOwnAccount = z.infer<typeof StaffOwnAccountSchema>;
 
 export const StaffTeamSchema = z
   .object({ members: z.array(StaffTeamMemberSchema), invites: z.array(StaffPendingInviteSchema) })
@@ -128,6 +136,24 @@ export const StaffLoginFinishSchema = z
   .strict();
 export type StaffLoginFinish = z.infer<typeof StaffLoginFinishSchema>;
 
+/** Cuántas llaves puede tener una persona: la de diario, la de reserva y una de cambio. */
+export const STAFF_KEYS_MAX = 3;
+
+/** Una llave propia, para reconocerla al retirarla. */
+export const StaffKeySchema = z
+  .object({
+    id: z.string(),
+    createdAt: IsoDateTimeSchema,
+    lastUsedAt: IsoDateTimeSchema.nullable(),
+  })
+  .strict();
+export type StaffKey = z.infer<typeof StaffKeySchema>;
+/** Retirar una llave propia, tocando una de las registradas. */
+export const StaffKeyRemoveSchema = StaffLoginFinishSchema.extend({
+  id: z.string().min(1).max(1_400),
+}).strict();
+export type StaffKeyRemove = z.infer<typeof StaffKeyRemoveSchema>;
+
 /** Reto WebAuthn para la llave: se devuelve tal cual al navegador. */
 export const WebAuthnChallengeSchema = z
   .object({ challengeId: IdSchema, options: z.record(z.string(), z.unknown()) })
@@ -151,7 +177,7 @@ export const AccessRequestSchema = z
     accountId: IdSchema,
     scope: AccessScopeSchema,
     caseRef: z.string().trim().min(1).max(40),
-    justification: z.string().trim().min(10).max(500),
+    justification: visibleText(500, 10),
   })
   .strict();
 export type AccessRequest = z.infer<typeof AccessRequestSchema>;
@@ -172,8 +198,12 @@ export const AccessGrantSchema = z
   .strict();
 export type AccessGrant = z.infer<typeof AccessGrantSchema>;
 
+/** Una petición por aprobar, con la persona de quien se piden los datos. */
+export const PendingGrantSchema = AccessGrantSchema.extend({ username: z.string().nullable() });
+export type PendingGrant = z.infer<typeof PendingGrantSchema>;
+
 export const AccessGrantListSchema = z
-  .object({ pending: z.array(AccessGrantSchema), mine: z.array(AccessGrantSchema) })
+  .object({ pending: z.array(PendingGrantSchema), mine: z.array(AccessGrantSchema) })
   .strict();
 export type AccessGrantList = z.infer<typeof AccessGrantListSchema>;
 
@@ -193,7 +223,12 @@ export const AuditEntrySchema = z
 export type AuditEntry = z.infer<typeof AuditEntrySchema>;
 
 export const AuditPageSchema = z
-  .object({ entries: z.array(AuditEntrySchema), intact: z.boolean() })
+  .object({
+    entries: z.array(AuditEntrySchema),
+    /** Para pedir las anteriores: `before`; `null` si no hay más en esos días. */
+    next: z.number().int().nullable(),
+    intact: z.boolean(),
+  })
   .strict();
 export type AuditPage = z.infer<typeof AuditPageSchema>;
 
@@ -206,6 +241,54 @@ export const QUEUE_TARGET_MINUTES: Record<QueueName, number> = {
   fraud: 15,
   support: 4 * 60,
 };
+
+/** Por qué se pone un pilar en pausa: lo lee el resto del personal. */
+export const PillarPauseSchema = z.object({ reason: visibleText(200, 5) }).strict();
+export type PillarPause = z.infer<typeof PillarPauseSchema>;
+
+/** Un pilar en este servidor: si está compilado y, si alguien lo ha puesto en pausa, quién y por qué. */
+export const PillarStatusSchema = z
+  .object({
+    pillar: PillarSchema,
+    compiled: z.boolean(),
+    paused: z
+      .object({ by: z.string(), reason: z.string(), since: IsoDateTimeSchema })
+      .strict()
+      .nullable(),
+  })
+  .strict();
+export type PillarStatus = z.infer<typeof PillarStatusSchema>;
+
+/** Algo que el servidor hace cada poco: cuándo salió bien y cuándo falló por última vez. */
+const OutcomeSchema = z
+  .object({
+    name: z.string(),
+    okAt: IsoDateTimeSchema.nullable(),
+    failedAt: IsoDateTimeSchema.nullable(),
+    failing: z.boolean(),
+    /** Lo que tardó la última vez que salió bien; nulo si no se mide. */
+    ms: z.number().int().min(0).nullable(),
+  })
+  .strict();
+export type Outcome = z.infer<typeof OutcomeSchema>;
+
+/** Qué va y qué no en el servidor, para mirarlo antes que nada en una avería. */
+export const ServiceStatusSchema = z
+  .object({
+    version: z.string(),
+    startedAt: IsoDateTimeSchema,
+    /** `bytes` es nulo en la que no contesta. */
+    databases: z.array(
+      z.object({ name: z.string(), bytes: z.number().int().min(0).nullable() }).strict(),
+    ),
+    /** Lo que cabe entre todas, si el alojamiento pone un tope. */
+    databaseLimit: z.number().int().positive().nullable(),
+    tasks: z.array(OutcomeSchema),
+    /** Correo y SMS; vacío si van al buzón simulado. */
+    messages: z.array(OutcomeSchema),
+  })
+  .strict();
+export type ServiceStatus = z.infer<typeof ServiceStatusSchema>;
 
 export const QueueStatsSchema = z
   .object({
@@ -237,16 +320,115 @@ export const ModerationCaseSchema = z
   .strict();
 export type ModerationCase = z.infer<typeof ModerationCaseSchema>;
 
+/** Número de un caso (M-12, S-3) sin su letra. */
+export const CaseNumberSchema = z
+  .object({ n: z.coerce.number().int().min(1).max(2_147_483_647) })
+  .strict();
+export type CaseNumber = z.infer<typeof CaseNumberSchema>;
+
+/** Un caso en la cola: `mine`, si quien mira lo puede decidir. */
+export const QueuedCaseSchema = ModerationCaseSchema.extend({ mine: z.boolean() });
+export type QueuedCase = z.infer<typeof QueuedCaseSchema>;
+
+/** Un caso ya decidido: qué se decidió, cuándo y quién. */
+export const ResolvedCaseSchema = ModerationCaseSchema.extend({
+  action: DecisionActionSchema,
+  decidedAt: IsoDateTimeSchema,
+  by: z.array(z.string()),
+});
+export type ResolvedCase = z.infer<typeof ResolvedCaseSchema>;
+
+/** La cola que se enseña y cuántos casos esperan en total. */
+export const ModerationQueueSchema = z
+  .object({
+    cases: z.array(QueuedCaseSchema),
+    total: z.number().int().min(0),
+    /** Para pedir la página siguiente; `null` si no hay más. */
+    next: z.string().nullable(),
+  })
+  .strict();
+export type ModerationQueue = z.infer<typeof ModerationQueueSchema>;
+
+export const ModerationQueueQuerySchema = z
+  .object({
+    origin: ModerationOriginSchema.optional(),
+    /** El `next` de la página anterior. */
+    after: z.string().max(80).optional(),
+  })
+  .strict();
+export type ModerationQueueQuery = z.infer<typeof ModerationQueueQuerySchema>;
+
+/** De cuándo a cuándo va el informe de transparencia. */
+export const TransparencyPeriodSchema = z
+  .object({ from: IsoDateTimeSchema, to: IsoDateTimeSchema })
+  .strict()
+  // Al revés saldría todo a cero, como un informe bueno.
+  .refine(({ from, to }) => Date.parse(from) < Date.parse(to));
+export type TransparencyPeriod = z.infer<typeof TransparencyPeriodSchema>;
+
+export const AuditQuerySchema = z
+  .object({
+    days: z.coerce.number().int().min(1).max(90).default(7),
+    /** Parte del nombre del miembro, de la acción o del número de caso, o el identificador de una cuenta. */
+    text: z.string().trim().max(60).optional(),
+    before: z.coerce.number().int().positive().optional(),
+  })
+  .strict();
+export type AuditQuery = z.infer<typeof AuditQuerySchema>;
+
+/** Una reclamación por resolver, con la fecha en que se presentó. */
+export const OpenAppealSchema = z
+  .object({
+    id: IdSchema,
+    case: ModerationCaseSchema,
+    createdAt: IsoDateTimeSchema,
+    /** La puede resolver quien mira: ni decidió lo reclamado ni le afecta. */
+    mine: z.boolean(),
+  })
+  .strict();
+export type OpenAppeal = z.infer<typeof OpenAppealSchema>;
+
 export const StaffDecisionSchema = DecisionSchema.extend({
   id: IdSchema,
   staffId: IdSchema,
+  /** Segunda persona, si la decisión la necesitó. */
+  approvedBy: IdSchema.nullable(),
 });
-export type StaffDecision = z.infer<typeof StaffDecisionSchema>;
+
+/** Una decisión que espera a otra persona (SEG-56): cerrar una cuenta o aprobar una identidad. */
+export const StaffProposalSchema = z
+  .object({
+    id: IdSchema,
+    by: StaffMemberSchema,
+    /** La decisión de un cierre; de una verificación solo se propone aprobarla. */
+    decision: DecisionRequestSchema.nullable(),
+    createdAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type StaffProposal = z.infer<typeof StaffProposalSchema>;
+
+export const ProposalAnswerSchema = z.object({ id: IdSchema, approve: z.boolean() }).strict();
+export type ProposalAnswer = z.infer<typeof ProposalAnswerSchema>;
+
+/** Lo que había en el caso al decidir (`revision`): si ha llegado algo más, no se decide sin leerlo. */
+const seen = z.number().int().min(0);
+export const CaseDecisionSchema = DecisionRequestSchema.extend({ seen });
+export type CaseDecision = z.infer<typeof CaseDecisionSchema>;
+export const ClosingAnswerSchema = ProposalAnswerSchema.extend({ seen });
+export type ClosingAnswer = z.infer<typeof ClosingAnswerSchema>;
+
+/** Si la decisión grave de un caso o una verificación la toman dos, y la que espera respuesta. */
+export const SecondPersonSchema = z
+  .object({ needed: z.boolean(), proposal: StaffProposalSchema.nullable() })
+  .strict();
+export type SecondPerson = z.infer<typeof SecondPersonSchema>;
 
 export const StaffAppealSchema = z
   .object({
     id: IdSchema,
     caseId: IdSchema,
+    /** La decisión reclamada, que puede no ser la última. */
+    decisionId: IdSchema,
     /** Si reclama la persona afectada o quien denunció. */
     by: z.enum(['afectada', 'denunciante']),
     text: z.string(),
@@ -257,22 +439,60 @@ export const StaffAppealSchema = z
   .strict();
 export type StaffAppeal = z.infer<typeof StaffAppealSchema>;
 
+/** Dirección del contenido al que se refiere un aviso, encontrada por el equipo. */
+export const NoticeContentSchema = z.object({ url: z.url().max(500) }).strict();
+export type NoticeContent = z.infer<typeof NoticeContentSchema>;
+
 export const CaseDetailSchema = z
   .object({
     case: ModerationCaseSchema,
     evidence: CaseEvidenceSchema,
-    /** Solo en avisos de la DSA: la dirección y la explicación de quien avisa. */
-    notice: z.object({ url: z.string(), explanation: z.string() }).strict().nullable(),
+    /** Avisos de contenido ilegal que tratan de esto (DSA art. 16), con el número que se les dio. */
+    notices: z.array(
+      z.object({ ref: z.string(), url: z.string(), explanation: z.string() }).strict(),
+    ),
+    /** Cuántas personas dan cada motivo. */
+    reasons: z.array(
+      z.object({ reason: ModerationReasonSchema, reports: z.number().int().min(1) }).strict(),
+    ),
     decisions: z.array(StaffDecisionSchema),
     appeals: z.array(StaffAppealSchema),
+    /** Sube con cada denuncia o aviso que se suma: se manda de vuelta al decidir. */
+    revision: z.number().int(),
+    /**
+     * Medidas sobre lo mismo que ponen otros casos. Decidir en este no las quita, salvo las de los que
+     * se reabrieron y se unieron a él (`joined`).
+     */
+    elsewhere: z.array(
+      z
+        .object({
+          id: IdSchema,
+          ref: z.string(),
+          action: DecisionActionSchema,
+          joined: z.boolean(),
+        })
+        .strict(),
+    ),
+    /** Lo que decía al denunciarlo, si ya no dice lo mismo. */
+    changedFrom: z.array(z.string()),
   })
   .strict();
 export type CaseDetail = z.infer<typeof CaseDetailSchema>;
+/** Lo que ve el panel: además, si quien mira lo puede decidir y si cerrar necesita a otra persona. */
+export const StaffCaseSchema = CaseDetailSchema.extend({
+  /** Nombre de usuario de la cuenta afectada, si la hay. */
+  username: z.string().nullable(),
+  mine: z.boolean(),
+  secondPerson: SecondPersonSchema,
+  /** Quienes decidieron o aprobaron algo en el caso, para poner nombre a sus decisiones. */
+  deciders: z.array(StaffMemberSchema),
+});
+export type StaffCase = z.infer<typeof StaffCaseSchema>;
 
 export const AppealResolutionSchema = z
   .object({
     outcome: z.enum(['confirmada', 'revocada']),
-    resolution: z.string().trim().min(20).max(STATEMENT_MAX),
+    resolution: visibleText(STATEMENT_MAX, 20),
   })
   .strict();
 export type AppealResolution = z.infer<typeof AppealResolutionSchema>;
@@ -306,6 +526,8 @@ export const StaffAccountSchema = z
   .strict();
 export type StaffAccount = z.infer<typeof StaffAccountSchema>;
 
+/** Lo más que devuelve una búsqueda de cuentas. */
+export const ACCOUNTS_PAGE = 50;
 export const AccountFilterSchema = z.enum(['todos', 'verificados', 'restringidos']);
 export type AccountFilter = z.infer<typeof AccountFilterSchema>;
 
@@ -322,7 +544,12 @@ export const AccountEventSchema = z
     at: IsoDateTimeSchema,
     kind: z.enum(['denuncia', 'decision', 'verificacion']),
     origin: ModerationOriginSchema,
+    /** Número del caso, si el suceso es de uno. */
+    caseRef: z.string().nullable(),
+    /** Motivo de la denuncia, acción decidida o resultado de la verificación. */
     detail: z.string(),
+    /** Quién decidió, y quién lo aprobó si hizo falta. */
+    by: z.array(z.string()),
   })
   .strict();
 export type AccountEvent = z.infer<typeof AccountEventSchema>;
@@ -336,8 +563,8 @@ export const AccountDetailSchema = z
   .object({
     account: StaffAccountSchema,
     events: z.array(AccountEventSchema),
-    /** Caso abierto desde el que se restringe o se cierra la cuenta, con decisión motivada. */
-    openCaseId: IdSchema.nullable(),
+    /** Casos abiertos: desde uno de ellos se restringe o se cierra la cuenta, con sus motivos. */
+    openCases: z.array(ModerationCaseSchema),
     /** Solo con un acceso `contacto` aprobado y vigente. */
     contact: AccountContactSchema.nullable(),
   })
@@ -355,6 +582,15 @@ export const KycChecksSchema = z
   .strict();
 export type KycChecks = z.infer<typeof KycChecksSchema>;
 
+/** Parecido entre el selfie y el documento a partir del que se da por bueno. */
+export const FACE_MATCH_OK = 0.9;
+/** Nada que revisar: la aprueba una persona sola (SEG-56). */
+export const kycClear = (checks: KycChecks) =>
+  checks.documentAuthentic &&
+  checks.adult &&
+  checks.noDuplicates &&
+  checks.faceMatch >= FACE_MATCH_OK;
+
 export const KycReviewSchema = z
   .object({
     sessionId: z.string(),
@@ -365,8 +601,16 @@ export const KycReviewSchema = z
   })
   .strict();
 export type KycReview = z.infer<typeof KycReviewSchema>;
+export const StaffKycReviewSchema = KycReviewSchema.extend({ secondPerson: SecondPersonSchema });
+export type StaffKycReview = z.infer<typeof StaffKycReviewSchema>;
+
+/** Número de una verificación en revisión: K- y el final de su sesión. */
+export const kycRef = (sessionId: string) => `K-${sessionId.slice(-6).toUpperCase()}`;
 
 export const KycDecisionSchema = z
   .object({ outcome: z.enum(['aprobar', 'nuevas-fotos', 'rechazar']) })
   .strict();
 export type KycDecision = z.infer<typeof KycDecisionSchema>;
+
+/** Minutos sin usar el panel tras los que se cierra su sesión. */
+export const STAFF_IDLE_MINUTES = 30;

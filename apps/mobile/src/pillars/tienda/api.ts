@@ -12,6 +12,7 @@ import {
   type ProductQuery,
   type ProductReport,
   type ProductReviewInput,
+  type ReviewReport,
   type PurchaseCreate,
   type ShopInput,
 } from '@lumen/contracts';
@@ -41,6 +42,8 @@ export const tiendaApi = {
       body,
       schema: ProductReviewsSchema,
     }),
+  reportReview: (id: string, body: ReviewReport) =>
+    authedRequest(at('reviews', id, '/report'), { method: 'POST', body }),
   report: (id: string, body: ProductReport) =>
     authedRequest(at('products', id, '/report'), { method: 'POST', body }),
   shop: (id: string) => authedRequest(at('shops', id), { schema: ShopSchema }),

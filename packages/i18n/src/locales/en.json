@@ -90,13 +90,18 @@
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
+    "reference": "Something went wrong. Please try again. If it keeps happening, give support the code {{id}}.",
     "offline": "Offline",
     "notFound": "We couldn't find this page.",
     "loadFailed": "Couldn't load this",
-    "loadFailedText": "Check your connection and try again.",
+    "loadFailedText": "It may be your connection or a pause on our side. Try again in a moment.",
     "invalidData": "Some of the details aren't valid. Check them and try again.",
-    "crash": "This screen failed",
-    "crashText": "Your data is safe. Please try again."
+    "crashTitle": "Something went wrong",
+    "crashText": "We couldn't show this screen. Your data is safe.",
+    "paused": "This part of LUMEN is paused. Try again later.",
+    "outdated": "This version of LUMEN may be out of date. Update it and check whether it went through before trying again.",
+    "outdatedTitle": "Update LUMEN",
+    "outdatedText": "This version no longer works. Install the latest one: your account and chats are still on this phone."
   },
   "settings": {
     "title": "Settings",
@@ -212,6 +217,8 @@
     "noAccount": "There's no account for this number or email yet. Create one to get started.",
     "expired": "That code is no longer valid. Request a new one.",
     "tooMany": "Too many attempts. Wait a moment.",
+    "tooManyMinutes_one": "Too many attempts. Try again in {{count}} minute.",
+    "tooManyMinutes_other": "Too many attempts. Try again in {{count}} minutes.",
     "readTerms": "Read the terms and privacy policy",
     "notDelivered": "We couldn't send you the code. Try again in a moment.",
     "phoneInvalid": "Check the number. If it isn't Spanish, include its prefix, like +33.",
@@ -282,7 +289,7 @@
     "badge": "Verified badge",
     "badgeSub": "Visible in all your modes",
     "dataTitle": "What we do with your data",
-    "dataText": "Your document is encrypted and only the verification team sees it. We check you're over 18.",
+    "dataText": "The verification provider checks your document and selfie, and LUMEN keeps only the result. We check you're over 18.",
     "start": "Start",
     "docTitle": "Document photo",
     "docFront": "Place the front of your ID inside the frame",
@@ -400,7 +407,7 @@
     "consentsSub": "Analytics, ads and news",
     "danger": "Danger zone",
     "delete": "Delete my account",
-    "deleteSub": "Erases all your data",
+    "deleteSub": "Erases your data, except what the law requires",
     "permissionsTitle": "Permissions and consents",
     "device": "Device permissions",
     "deviceSub": "Changed in your phone settings",
@@ -430,14 +437,18 @@
     "deleteWarn": "This can’t be undone",
     "deleteWarnText": "Your profile, posts, chats and data in every pillar will be deleted.",
     "balanceRemaining": "Bring your Bank account and pots to zero before deleting your account.",
-    "beforeDelete": "Before deleting",
-    "legalKeep": "Data the law requires us to keep",
-    "legalKeepSub": "Bank transactions, 10 years",
+    "beforeDelete": "Kept, without your name or address",
+    "kept": {
+      "banco": "Money transactions",
+      "comida": "Orders",
+      "tienda": "Purchases and sales",
+      "trabajo": "Signed contracts"
+    },
     "confirmWord": "DELETE",
     "confirmLabel": "Type {{word}} to confirm",
     "cancel": "Cancel",
-    "ordersOpen": "You have Shop purchases or sales with money pending. Cancel them or wait until they close before deleting your account.",
-    "deleted": "Your account is closed and we’re deleting your data."
+    "ordersOpen": "You have Shop or Food orders with money pending. Cancel them or wait until they are resolved before deleting your account.",
+    "deleted": "Your account has been deleted."
   },
   "onboarding": {
     "title": "Your pillars, one account",
@@ -509,13 +520,12 @@
       "social": "Likes, comments, followers",
       "messages": "Mentions and contacts only",
       "banco": "Every charge and deposit. Recommended.",
-      "trabajo": "Applications and job alerts",
-      "citas": "Matches and messages",
-      "comida": "Order and booking status"
+      "trabajo": "Changes to your applications",
+      "citas": "Matches and likes",
+      "comida": "When a table frees up on a waitlist"
     },
     "quietHours": "Do not disturb from 23:00 to 8:00",
-    "quietHoursSub": "Security alerts always come through",
-    "lockScreen": "Show content on the lock screen",
+    "quietHoursSub": "No in-app alerts during those hours. Security alerts always come through.",
     "recoverTitle": "Recover your account",
     "recoverIntro": "Choose how you want to prove it’s you.",
     "recoverIdentity": "Verify my identity",
@@ -762,10 +772,10 @@
     "disappearing7d": "Deleted after 7 days",
     "duration": "Duration",
     "timers": {
-      "off": "Off",
       "86400": "24 hours",
       "604800": "7 days",
-      "7776000": "90 days"
+      "7776000": "90 days",
+      "off": "Off"
     },
     "secretCode": "Secret code",
     "hideChat": "Hide this chat behind a code",
@@ -1343,6 +1353,12 @@
       "privateTitle": "Your account is private",
       "privateText": "Only your followers will see these ads. Make it public to reach more people.",
       "noShopReels": "First publish a reel that shows what you sell."
+    },
+    "story": {
+      "openOwn": "Your story, view",
+      "add": "Your story, add",
+      "seen": "{{name}}'s story, seen",
+      "unseen": "{{name}}'s story, not seen"
     }
   },
   "citas": {
@@ -1636,19 +1652,27 @@
       "decisionSub": "See what we did",
       "support": "Support replied to your case",
       "supportSub": "See the reply",
+      "supportDone": "Support closed your case",
+      "supportDoneSub": "If it is still not solved, write and we will reopen it",
       "charge": "{{amount}} charged to your account",
       "income": "You received {{amount}}",
       "hold": "We have paused your payments for your safety",
       "holdSub": "Open Bank and tell us if it was you",
       "event": "{{name}} invited you to an event",
       "jobStatus": "Your application has changed: {{status}}",
-      "tableFree": "A table is free at {{time}}",
+      "orderDenied": "Your order was not refunded",
+      "orderDeniedSub": "Support reviewed it. See why.",
+      "tableFree": "A table is free on {{when}}",
       "tableFreeSub": "You were on the waitlist. Book before it is taken.",
       "shopShipped": "Your order is on its way",
       "shopOrder": "You made a sale",
       "shopOrderSub": "Get it ready and mark it as shipped",
       "shopReturn": "A buyer wants to return an order",
-      "shopReturnSub": "See what happened"
+      "shopReturnSub": "See what happened",
+      "measure": "We took action on something of yours",
+      "measureSub": "See why. You can appeal.",
+      "appeal": "We answered your appeal",
+      "appealSub": "Read the answer."
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -1678,21 +1702,23 @@
     "unread_other": "Notifications, {{count}} unseen",
     "searchLabel": "Search people, jobs and places",
     "people": "People",
-    "loadFailed": "Couldn't load notifications.",
     "newNotices_one": "You have {{count}} new notification",
     "newNotices_other": "You have {{count}} new notifications",
     "newNoticesOpen": "Tap to see them",
     "comeBack": {
       "banco": "Take a look at your account: check your latest activity.",
       "trabajo": "New jobs are waiting. Check your applications.",
-      "citas": "Someone might be waiting for you in Dating.",
       "social": "See what was posted today on Social."
     },
-    "noResults": "No results"
+    "noResults": "No results",
+    "missing": "Missing notifications from {{topics}}",
+    "missingText": "It isn't responding right now. What you see here is incomplete.",
+    "results_one": "{{count}} result",
+    "results_other": "{{count}} results"
   },
   "moderation": {
     "reportTitle": "Report",
-    "reportIntro": "Your report is anonymous. A person on our team reviews it.",
+    "reportIntro": "We won't tell that person who reported them. Someone on our team reviews it.",
     "what": "What's happening?",
     "reason": {
       "acoso": "Harassment or threats",
@@ -1705,6 +1731,7 @@
       "spam": "Spam",
       "otro": "Something else"
     },
+    "reportReview": "Report review",
     "alsoBlock": "Also block this person across LUMEN",
     "sent": "Thanks. We'll review your report and tell you what we did.",
     "done": "Done",
@@ -1717,13 +1744,15 @@
       "historia": "Story",
       "mensajes": "Messages",
       "enlace": "Link",
-      "producto": "Product"
+      "producto": "Product",
+      "oferta": "Job offer",
+      "resena": "Review"
     },
     "origin": {
       "nucleo": "LUMEN",
       "social": "Social",
       "banco": "Bank",
-      "trabajo": "Jobs",
+      "trabajo": "Work",
       "citas": "Dating",
       "comida": "Food",
       "empresas": "Business",
@@ -1744,18 +1773,33 @@
       "avisar": "We warned the person that they broke our rules.",
       "sin-infraccion": "We reviewed it and found no breach of our rules."
     },
+    "measure": {
+      "retirar": "We removed the content.",
+      "restringir": "We restricted your account: other people can't see it, you can't write or call, and what you sell or offer is no longer available. Anything you're owed in the Shop waits until it is lifted.",
+      "cerrar": "We closed your account.",
+      "avisar": "This is a warning: your account stays the same.",
+      "sin-infraccion": "We reviewed it and it does not break our rules."
+    },
+    "ground": {
+      "condiciones": "Based on the LUMEN Terms and conditions.",
+      "ilegal": "Based on the law, which does not allow this content."
+    },
     "thanks": "Thanks for letting us know.",
     "onYou": "Decisions about your account",
     "sentByYou": "Reports you have sent",
-    "onYouTitle": "Decision about your {{target}}",
+    "onYouTitle": "Decision: {{target}}",
     "automated": "It was detected automatically and decided by a person on our team.",
-    "appealHint": "If you disagree with a decision, you can appeal it for 6 months.",
+    "appealHint": "If you disagree with a decision, you can appeal it for 6 months. You can also go to a certified dispute settlement body or to court.",
     "appeal": "Appeal a decision",
     "appealLabel": "Tell us why you disagree",
+    "appealShort": "Explain it in at least 10 letters.",
+    "appealChanged": "We made a new decision while you were writing. Close this, read it and appeal if you need to.",
     "appealSend": "Send appeal",
     "appealSent": "We've received your appeal. Someone else on our team will review it.",
+    "appealAnswer": "Our answer to your appeal",
     "empty": "No reports",
-    "emptyText": "Your reports and what we did about them will show up here."
+    "emptyText": "Your reports and what we did about them will show up here.",
+    "accountGone": "The account you reported no longer exists, so we closed the case. Thank you for letting us know."
   },
   "support": {
     "title": "Help and support",
@@ -1771,6 +1815,7 @@
       "resuelto": "Resolved"
     },
     "waitingTeam": "{{status}} · Reply within 24 h",
+    "waitingLate": "{{status}} · We are running late, we will reply",
     "waitingYou": "{{status}} · You have a reply",
     "resolvedOn": "Resolved on {{date}}",
     "caseTitle": "Case {{ref}}",
@@ -1805,7 +1850,7 @@
         },
         "lost": {
           "q": "My phone was stolen or lost",
-          "a": "Sign in from another device and use the Emergency lock in Security: it freezes the account and closes every session. You'll need a selfie and your passkey or two-step password to reactivate it."
+          "a": "Sign in from another device and use the Emergency lock in Security: it freezes the account and closes your other sessions. You need a passkey or a password. To reactivate it, we'll ask for a selfie and your passkey or your password."
         },
         "blocked": {
           "q": "How to block someone across LUMEN",
@@ -1823,7 +1868,7 @@
         },
         "report": {
           "q": "How to report a post",
-          "a": "Open the post menu and choose Report. Your report is anonymous and a person on the team reviews it."
+          "a": "Open the post menu and choose Report. We won't tell that person who reported them, and someone on the team reviews it."
         },
         "encryption": {
           "q": "Can anyone read my messages?",
@@ -1859,6 +1904,10 @@
         }
       },
       "comida": {
+        "late": {
+          "q": "My order has not arrived",
+          "a": "Open the order in Orders and tap I have a problem with my order. The restaurant reviews it and, if it does not reply within 24 hours, the LUMEN team does. If it never arrived, we refund the amount to your account."
+        },
         "cancel": {
           "q": "How to cancel an order",
           "a": "Open the order in Orders and tap Cancel order. Before confirming you will see how much is refunded."
@@ -1900,6 +1949,10 @@
           "a": "When the return period ends, in your LUMEN balance and with the fee already taken. Sell shows what you're due."
         }
       }
+    },
+    "missing": {
+      "subject": "Write a subject of at least 3 letters",
+      "text": "Tell us what's going on so we can help"
     }
   },
   "accessibility": {
@@ -1942,7 +1995,14 @@
       "goodFaith": "I believe in good faith that this information is accurate and complete",
       "send": "Send report",
       "sentTitle": "Report received",
-      "sent": "Thank you. We'll review it and, if you left your email, tell you what we decided."
+      "sent": "Thank you. We'll review it and, if you left your email, tell you what we decided.",
+      "missing": {
+        "url": "Paste the full link, for example https://…",
+        "explanation": "Explain it in at least 20 characters",
+        "name": "Enter your name",
+        "email": "Enter a valid email",
+        "goodFaith": "Tick this box to send the report"
+      }
     },
     "doc": {
       "terminos": {
@@ -1958,7 +2018,7 @@
           },
           {
             "heading": "Rules and moderation",
-            "text": "If you break the Community guidelines we may remove content or restrict the account. We'll always tell you why and you can appeal."
+            "text": "If you break the Community guidelines we may warn you, remove content, restrict the account or close it. Other people can't see a restricted account, and it can't write, call or sell. We will always tell you why and you can appeal: a different person on the team reviews it."
           },
           {
             "heading": "Changes",
@@ -1971,15 +2031,53 @@
         "sections": [
           {
             "heading": "What data we process",
-            "text": "Your contact, your profile and what you post. Messages are end-to-end encrypted and we can't read them. Dating data is encrypted separately and never leaves Dating."
+            "text": "Your contact, your profile, what you post, your account’s security notices and what you write to support. If you verify your identity, the provider checks your document and selfie, and we keep only the result. Messages are end-to-end encrypted and we cannot read them, except those someone attaches to a report."
+          },
+          {
+            "pillar": "social",
+            "heading": "In Social",
+            "text": "Your posts, who you follow and, for 90 days, which posts and ads you have looked at, to order what we show you. You can reset your recommendations at any time."
+          },
+          {
+            "pillar": "citas",
+            "heading": "In Dating",
+            "text": "Your gender, who you want to see, what you are looking for, your photos and your voice are stored encrypted. We also keep your date of birth, your approximate area, the filters you choose and who you like. None of this leaves Dating."
+          },
+          {
+            "pillar": "banco",
+            "heading": "In Bank",
+            "text": "Your transactions, cards, pots and transfers."
+          },
+          {
+            "pillar": "comida",
+            "heading": "In Food",
+            "text": "Your addresses, orders, bookings and reviews. The restaurant only sees what it needs to serve you."
+          },
+          {
+            "pillar": "trabajo",
+            "heading": "In Work",
+            "text": "Your professional profile, your applications and your contracts. Each company only sees the applications you send it."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "In the Shop",
+            "text": "Your purchases, your sales and the delivery address, which your seller sees."
           },
           {
             "heading": "What for",
-            "text": "To provide the service, keep it secure and comply with the law. We never sell your data or use it for advertising without your permission."
+            "text": "To provide the service, keep it safe and comply with the law. We do not sell your data. We only count how the app is used if you allow it, and without storing who you are."
+          },
+          {
+            "heading": "Who we share it with",
+            "text": "With the companies that provide services on our behalf: hosting for the server, the databases and the photos and files, within the European Union; sending codes by email (Brevo) and text message (Twilio), who receive your email or phone number; and whoever checks your document and selfie if you verify your identity."
+          },
+          {
+            "heading": "How long we keep it",
+            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales and moderation decisions remain without your name or address. The name and email of anyone who reports illegal content are erased six months after the decision."
           },
           {
             "heading": "Your rights",
-            "text": "You can download, correct or delete your data from Privacy. You can also complain to the Spanish Data Protection Agency."
+            "text": "You can download, correct or delete your data from Settings › Privacy center. You can also complain to the Spanish Data Protection Agency."
           }
         ]
       },
@@ -1992,7 +2090,7 @@
           },
           {
             "heading": "No tracking",
-            "text": "We don't use advertising or third-party cookies. If we ever measure app usage, we'll ask you first."
+            "text": "We do not use advertising or third-party cookies. We count how many times each feature is used only if you allow it in the Privacy center, and without knowing who used it."
           }
         ]
       },
@@ -2027,11 +2125,21 @@
           {
             "heading": "Legality",
             "text": "Don't post illegal content. Anyone can report it to us, even without an account."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "What is sold",
+            "text": "Only legal products that are yours and as you describe them. No counterfeits, weapons, drugs, medicines or animals."
+          },
+          {
+            "pillar": "trabajo",
+            "heading": "Job offers",
+            "text": "Real jobs, with their salary. Applicants are never asked for money or bank details."
           }
         ]
       },
       "comisiones": {
-        "title": "Fees and deposit guarantee",
+        "title": "Fees and how your money is protected",
         "titleCore": "Fees",
         "sections": [
           {
@@ -2046,7 +2154,17 @@
           {
             "pillar": "banco",
             "heading": "Your funds",
-            "text": "Bank pillar money is held by an authorised institution and protected by the applicable guarantee scheme. The Bank pillar isn't available yet."
+            "text": "In this test version the money in Bank is made up: there are no real funds to hold and no guarantee covering them. When it is real, an authorised institution will hold it, and we will say which one here."
+          },
+          {
+            "pillar": "comida",
+            "heading": "Restaurants",
+            "text": "The restaurant pays LUMEN {{foodCommission}}% of each order. Whoever orders sees the total before paying."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "Selling in the Shop",
+            "text": "The seller pays {{shopCommission}}% of each sale and, if the purchase comes from an ad, {{adCommission}}% more. Buyers pay no commission."
           }
         ]
       }
@@ -2524,7 +2642,10 @@
     "ibanEnding": "IBAN ending in {{last}}",
     "cardEnding": "Card ending in {{last}}",
     "limitReached": "You have reached today's or this month's sending limit. Try a smaller amount or try again later.",
-    "transferWait": "You can transfer to other banks a few days after opening the account. Transfers to LUMEN accounts already work."
+    "transferWait": "You can transfer to other banks a few days after opening the account. Transfers to LUMEN accounts already work.",
+    "balanceHidden": "Balance hidden",
+    "hideBalance": "Hide balance",
+    "showBalance": "Show balance"
   },
   "comida": {
     "all": "All",
@@ -3043,7 +3164,7 @@
     "report": "Report job",
     "sendReport": "Send report",
     "reported": "Report sent",
-    "reportedText": "Thank you. If several people report it, the job is taken down until we review it.",
+    "reportedText": "Thanks. Someone on our team will review the offer and tell you what we did in “Your reports”.",
     "reason": {
       "pide-dinero": "It asks for money to start",
       "pide-datos": "It asks for bank details or documents",

@@ -1,6 +1,12 @@
-import { LumenError, MAX_PHOTO_BYTES, type ProductPhoto } from '@lumen/contracts';
+import {
+  eachOrFail,
+  FILES_AT_ONCE,
+  LumenError,
+  putFiles,
+  type ProductPhoto,
+} from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { cleanPhoto, readLimited, type OpenedMedia } from '@lumen/media';
+import { cleanPhoto, type OpenedMedia } from '@lumen/media';
 import { and, arrayContains, eq, inArray, lt, sql } from 'drizzle-orm';
 import { Readable } from 'node:stream';
 import type { TiendaContext } from './context';
@@ -13,13 +19,17 @@ export class PhotoService {
   constructor(private readonly ctx: TiendaContext) {}
 
   async upload(ownerId: string, body: Readable): Promise<ProductPhoto> {
-    const { data } = await cleanPhoto(await readLimited(body, MAX_PHOTO_BYTES));
+    const { data } = await cleanPhoto(body);
     const id = uuidv7();
     const objectKey = `tienda/${id}`;
-    await this.ctx.blobs.put(objectKey, Readable.from([data]), data.length);
     await this.ctx.db
       .insert(photos)
       .values({ id, ownerId, objectKey, bytes: data.length, createdAt: this.ctx.clock.now() });
+    await putFiles(
+      this.ctx.blobs,
+      [{ key: objectKey, body: Readable.from([data]), maxBytes: data.length }],
+      () => this.ctx.db.select().from(photos).where(eq(photos.id, id)),
+    );
     return { id };
   }
 
@@ -83,11 +93,15 @@ export class PhotoService {
     await this.drop(await this.ctx.db.select().from(photos).where(eq(photos.ownerId, ownerId)));
   }
 
-  private async drop(rows: (typeof photos.$inferSelect)[]): Promise<number> {
-    for (const row of rows) {
-      await this.ctx.blobs.delete(row.objectKey);
-      await this.ctx.db.delete(photos).where(eq(photos.id, row.id));
-    }
-    return rows.length;
+  private drop(rows: (typeof photos.$inferSelect)[]): Promise<number> {
+    return eachOrFail(
+      rows,
+      async (row) => {
+        // El archivo antes que su fila: si el almacén falla, aún se sabe cuál es.
+        await this.ctx.blobs.delete(row.objectKey);
+        await this.ctx.db.delete(photos).where(eq(photos.id, row.id));
+      },
+      FILES_AT_ONCE,
+    );
   }
 }

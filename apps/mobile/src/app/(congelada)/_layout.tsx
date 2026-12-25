@@ -8,7 +8,10 @@ export { CrashScreen as ErrorBoundary } from '@/shell/CrashScreen';
 export default function FrozenLayout() {
   const { colors } = useTheme();
   const status = useSession((s) => s.status);
+  const active = useSession((s) => s.account?.status === 'active');
   if (status !== 'signedIn') return <Redirect href="/" />;
+  // Decirle «tu cuenta está congelada» a quien no la tiene así solo serviría para asustar.
+  if (active) return <Redirect href="/inicio" />;
   return (
     <Stack
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface0 } }}

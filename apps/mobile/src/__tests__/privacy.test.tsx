@@ -132,6 +132,14 @@ describe('Consentimientos y centro de privacidad (NUC-17, NUC-23, NUC-24)', () =
   test('borrar la cuenta exige escribir BORRAR y cierra la sesión', async () => {
     const calls = mockServer({});
     await renderRouter(routes(), { initialUrl: '/privacidad/borrar' });
+    // Lo que se conserva se dice antes de borrar (PRI-12).
+    for (const kept of [
+      'Movimientos de dinero',
+      'Pedidos',
+      'Compras y ventas',
+      'Contratos firmados',
+    ])
+      expect(screen.getByText(kept)).toBeTruthy();
     const del = () => screen.getByRole('button', { name: 'Borrar mi cuenta' });
     expect(del().props.accessibilityState.disabled).toBe(true);
     await fireEvent.changeText(screen.getByLabelText('Escribe BORRAR para confirmar'), 'BORRAR');

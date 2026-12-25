@@ -57,7 +57,7 @@ export function ConfirmIdentitySheet({
           onChange={setCode}
           autoFocus
         />
-        <StatusText error={error} />
+        <StatusText variant="bodySm" message={error} />
         {sendError ? (
           <Button label={t('auth.resend')} variant="secondary" block onPress={() => void send()} />
         ) : null}

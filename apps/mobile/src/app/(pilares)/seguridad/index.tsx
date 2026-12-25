@@ -63,7 +63,7 @@ export default function Seguridad() {
           }
         />
       ) : null}
-      <StatusText error={cancelRecovery.error} />
+      <StatusText variant="bodySm" message={cancelRecovery.error} />
       {data ? (
         <SecurityAlert
           tone={strong ? 'success' : 'warning'}

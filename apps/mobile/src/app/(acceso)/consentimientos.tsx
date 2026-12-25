@@ -40,7 +40,7 @@ export default function Consentimientos() {
       }
     >
       <ConsentChoices choices={consent.choices} set={consent.set} onboarding />
-      <StatusText error={accept.error ?? reject.error} />
+      <StatusText variant="bodySm" message={accept.error ?? reject.error} />
     </AuthScreen>
   );
 }

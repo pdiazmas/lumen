@@ -77,7 +77,7 @@ export default function Sesiones() {
           />
         ))}
       </View>
-      <StatusText error={close.error ?? closeOthers.error} />
+      <StatusText variant="bodySm" message={close.error ?? closeOthers.error} />
     </Screen>
   );
 }

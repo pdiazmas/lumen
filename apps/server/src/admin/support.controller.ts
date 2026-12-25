@@ -1,23 +1,31 @@
 import type { Comida } from '@lumen/comida';
 import {
-  ClaimAnswerSchema,
+  CaseNumberSchema,
+  StaffClaimAnswerSchema,
   LumenError,
-  SupportWriteSchema,
-  type ClaimAnswer,
+  StaffSupportReplySchema,
+  StaffSupportSeenSchema,
+  type CaseNumber,
+  type StaffClaimAnswer,
   type StaffOrderClaim,
   type StaffSupportCase,
+  type StaffSupportQueue,
+  type StaffSupportReply,
+  type StaffSupportSeen,
   type StaffSupportThread,
-  type SupportWrite,
 } from '@lumen/contracts';
+import type { Identity } from '@lumen/identity';
 import type { StaffPrincipal } from '@lumen/staff';
-import type { Support } from '@lumen/support';
+import type { QueuedCase, Support } from '@lumen/support';
 import type { Wallet } from '@lumen/wallet';
 import { Get, HttpCode, Inject, Optional, Post } from '@nestjs/common';
 import { WALLET } from '../banco/tokens';
 import { COMIDA } from '../comida/tokens';
 import { IdParam } from '../http/routes';
+import { IDENTITY } from '../identity/tokens';
 import { SUPPORT } from '../moderation/tokens';
-import { ZodBody } from '../security/validation';
+import { NeedsPillar } from '../security/decorators';
+import { ZodBody, ZodQuery } from '../security/validation';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff } from './staff.guard';
 
@@ -29,14 +37,40 @@ import { AdminRoutes, CurrentStaff } from './staff.guard';
 export class AdminSupportController {
   constructor(
     @Inject(SUPPORT) private readonly support: Support,
+    @Inject(IDENTITY) private readonly identity: Identity,
     private readonly access: AdminAccess,
     @Optional() @Inject(WALLET) private readonly wallet?: Wallet,
     @Optional() @Inject(COMIDA) private readonly comida?: Comida,
   ) {}
 
   @Get('cases')
-  queue(): Promise<StaffSupportCase[]> {
-    return this.support.cases.queue();
+  async queue(@CurrentStaff() me: StaffPrincipal): Promise<StaffSupportQueue> {
+    const { cases, total } = await this.support.cases.queue();
+    // El suyo no lo podría abrir (PER-14).
+    const own = await this.access.ownership(me);
+    const theirs = cases.filter((item) => !own(item.accountId));
+    await this.listed(me, 'Cola de soporte', theirs);
+    return { cases: await this.named(theirs), total: total - cases.length + theirs.length };
+  }
+
+  /** Los últimos resueltos, por si hay que reabrir uno cerrado por error. */
+  @Get('cases/resolved')
+  async resolved(@CurrentStaff() me: StaffPrincipal): Promise<StaffSupportCase[]> {
+    const cases = await this.support.cases.resolved();
+    await this.listed(me, 'Casos de soporte resueltos', cases);
+    return this.named(cases);
+  }
+
+  /** La cola dice cómo se llama cada persona: queda quién las ha visto (REP9-10). */
+  private async listed(me: StaffPrincipal, action: string, cases: { accountId: string }[]) {
+    const seen = [...new Set(cases.map(({ accountId }) => accountId))];
+    if (seen.length) await this.access.record(me, action, null, seen);
+  }
+
+  /** A qué caso lleva el número que da quien escribe. */
+  @Get('cases/numbered')
+  async numbered(@ZodQuery(CaseNumberSchema) q: CaseNumber): Promise<{ id: string }> {
+    return { id: await this.support.cases.byRef(q.n) };
   }
 
   @Get('cases/:id')
@@ -45,10 +79,9 @@ export class AdminSupportController {
     @IdParam('id') id: string,
   ): Promise<StaffSupportThread> {
     const thread = await this.support.cases.detail(id);
-    const { accountId, ref, status } = thread.case;
-    const grant = await this.access.forCase(me, accountId, ref, status !== 'resuelto');
-    await this.access.record(me, 'Caso de soporte', grant);
-    return thread;
+    await this.audited(me, thread.case, 'Caso de soporte');
+    const [named] = await this.named([thread.case]);
+    return { ...thread, case: named! };
   }
 
   @Post('cases/:id/messages')
@@ -56,17 +89,30 @@ export class AdminSupportController {
   async reply(
     @CurrentStaff() me: StaffPrincipal,
     @IdParam('id') id: string,
-    @ZodBody(SupportWriteSchema) body: SupportWrite,
+    @ZodBody(StaffSupportReplySchema) body: StaffSupportReply,
   ): Promise<void> {
-    await this.audited(me, id, 'Respuesta de soporte');
-    await this.support.cases.reply(me.member, id, body.text);
+    await this.audited(me, await this.unresolved(id), 'Respuesta de soporte');
+    await this.support.cases.reply(me.member, id, body.text, new Date(body.seenAt));
   }
 
-  /** Escribir en un caso o cerrarlo pide el mismo acceso que leerlo, y deja rastro (EST-71). */
-  private async audited(me: StaffPrincipal, id: string, action: string): Promise<void> {
-    const { accountId, ref, status } = (await this.support.cases.detail(id)).case;
-    const grant = await this.access.forCase(me, accountId, ref, status !== 'resuelto');
-    await this.access.record(me, action, grant);
+  @Post('cases/:id/resolve')
+  @HttpCode(204)
+  async resolve(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+    @ZodBody(StaffSupportSeenSchema) body: StaffSupportSeen,
+  ): Promise<void> {
+    await this.audited(me, await this.unresolved(id), 'Caso resuelto');
+    await this.support.cases.resolve(id, new Date(body.seenAt));
+  }
+
+  @Post('cases/:id/reopen')
+  @HttpCode(204)
+  async reopen(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
+    const { accountId, ref: caseRef } = await this.support.cases.summary(id);
+    await this.access.assertNotOwn(me, [accountId], caseRef);
+    await this.access.record(me, 'Caso de soporte reabierto', { accountId, caseRef });
+    await this.support.cases.reopen(id);
   }
 
   /**
@@ -74,21 +120,49 @@ export class AdminSupportController {
    * minutos que la llamada es de LUMEN (BAN-31). Sin Banco no hay dónde enseñarlo.
    */
   @Post('cases/:id/call')
+  @NeedsPillar('banco')
   @HttpCode(204)
   async announceCall(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
     if (!this.wallet) throw new LumenError('NOT_FOUND');
-    const { accountId, ref, status } = (await this.support.cases.detail(id)).case;
+    const item = await this.unresolved(id);
+    // Sin verificar no entra en Banco, y la app no se lo podría confirmar (JOR-06).
+    const { verification } = await this.identity.staff.account(item.accountId);
+    if (verification !== 'approved') throw new LumenError('FORBIDDEN');
+    await this.audited(me, item, 'Llamada anunciada');
+    await this.wallet.fraud.announceCall(item.accountId);
+  }
+
+  private async unresolved(id: string): Promise<QueuedCase> {
+    const item = await this.support.cases.summary(id);
+    if (item.status === 'resuelto') throw new LumenError('CONFLICT');
+    return item;
+  }
+
+  /** Escribir en un caso o cerrarlo pide el mismo acceso que leerlo, y deja rastro (EST-71). */
+  private async audited(me: StaffPrincipal, item: QueuedCase, action: string): Promise<void> {
+    const { accountId, ref, status } = item;
+    await this.access.assertNotOwn(me, [accountId], ref);
     const grant = await this.access.forCase(me, accountId, ref, status !== 'resuelto');
-    await this.wallet.fraud.announceCall(accountId);
-    await this.access.record(me, 'Llamada anunciada', grant);
+    await this.access.record(me, action, grant);
+  }
+
+  private async named(cases: QueuedCase[]): Promise<StaffSupportCase[]> {
+    const names = await this.identity.staff.usernames(cases.map((c) => c.accountId));
+    return cases.map((c) => ({ ...c, username: names.get(c.accountId) ?? null }));
   }
 
   /** Incidencias «no llegó» que el restaurante no ha aceptado o no ha contestado (SEG-28). */
   @Get('order-claims')
-  async orderClaims(): Promise<StaffOrderClaim[]> {
+  async orderClaims(@CurrentStaff() me: StaffPrincipal): Promise<StaffOrderClaim[]> {
     if (!this.comida) return [];
     const claims = await this.comida.orders.claims('soporte');
-    return claims.map(({ customerId: _customer, ...claim }) => claim);
+    const asking = [...new Set(claims.map(({ customerId }) => customerId))];
+    const names = await this.identity.staff.usernames(asking);
+    if (asking.length) await this.access.record(me, 'Pedidos que no llegaron', null, asking);
+    return claims.map(({ customerId, ...claim }) => ({
+      ...claim,
+      username: names.get(customerId) ?? null,
+    }));
   }
 
   /** Soporte decide: devolver el pedido entero o denegar. Queda en el registro. */
@@ -97,20 +171,15 @@ export class AdminSupportController {
   async decideOrderClaim(
     @CurrentStaff() me: StaffPrincipal,
     @IdParam('id') id: string,
-    @ZodBody(ClaimAnswerSchema) body: ClaimAnswer,
+    @ZodBody(StaffClaimAnswerSchema) body: StaffClaimAnswer,
   ): Promise<void> {
     if (!this.comida) throw new LumenError('NOT_FOUND');
     const claim = (await this.comida.orders.claims('soporte')).find((c) => c.orderId === id);
     if (!claim) throw new LumenError('NOT_FOUND');
-    await this.comida.orders.answerClaim('soporte', id, body.refund);
+    await this.access.assertNotOwn(me, [claim.customerId]);
     const action = body.refund ? 'Incidencia de pedido devuelta' : 'Incidencia de pedido denegada';
-    await this.access.record(me, action, null, claim.customerId);
-  }
-
-  @Post('cases/:id/resolve')
-  @HttpCode(204)
-  async resolve(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
-    await this.audited(me, id, 'Caso resuelto');
-    await this.support.cases.resolve(id);
+    await this.access.record(me, action, { accountId: claim.customerId, caseRef: null });
+    const answer = body.refund ? undefined : body.answer;
+    await this.comida.orders.answerClaim('soporte', id, body.refund, { answer });
   }
 }

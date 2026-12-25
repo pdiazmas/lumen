@@ -3,7 +3,7 @@ import { asc, eq } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import { comments, media, posts, profiles, stories } from './schema';
 
-const none: CaseEvidence = { text: null, mediaIds: [], messages: [] };
+const none: CaseEvidence = { text: null, mediaIds: [], messages: [], told: [] };
 
 /**
  * Lo que Social hace con las decisiones de moderación (TRV-07): retirar y devolver publicaciones,
@@ -18,6 +18,15 @@ export class SocialModeration implements ModerationEnforcer {
 
   async restore(target: ModerationTarget, targetId: string): Promise<void> {
     await this.mark(target, targetId, null);
+  }
+
+  async ownerOf(target: ModerationTarget, targetId: string) {
+    if (target !== 'publicacion') return null;
+    const [post] = await this.ctx.db
+      .select({ accountId: posts.authorId })
+      .from(posts)
+      .where(eq(posts.id, targetId));
+    return post ?? null;
   }
 
   async evidence(target: ModerationTarget, targetId: string): Promise<CaseEvidence> {
@@ -51,19 +60,15 @@ export class SocialModeration implements ModerationEnforcer {
       : none;
   }
 
-  /** Retirar oculta a los demás sin borrar, para poder devolverlo si prospera una reclamación. */
+  /**
+   * Retirar oculta a los demás sin borrar, para poder devolverlo si prospera una reclamación. Lo que
+   * su autora tenía archivado, o estaba oculto, vuelve como estaba (MED-04).
+   */
   private async mark(target: ModerationTarget, targetId: string, removedAt: Date | null) {
-    const removed = removedAt !== null;
     if (target === 'publicacion')
-      await this.ctx.db
-        .update(posts)
-        .set({ removedAt, archived: removed })
-        .where(eq(posts.id, targetId));
+      await this.ctx.db.update(posts).set({ removedAt }).where(eq(posts.id, targetId));
     if (target === 'comentario')
-      await this.ctx.db
-        .update(comments)
-        .set({ removedAt, hidden: removed })
-        .where(eq(comments.id, targetId));
+      await this.ctx.db.update(comments).set({ removedAt }).where(eq(comments.id, targetId));
     if (target === 'historia')
       await this.ctx.db.update(stories).set({ removedAt }).where(eq(stories.id, targetId));
   }

@@ -7,7 +7,6 @@ import {
   walletSchema,
   type IdentityPort,
   type Wallet,
-  type WalletDb,
 } from '@lumen/wallet';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
@@ -15,6 +14,7 @@ import { openDatabase } from '../database';
 /** La identidad vista desde la Cartera: perfiles con su verificación, bloqueos y búsqueda. */
 export const walletIdentityPort = (identity: Identity): IdentityPort => ({
   profiles: (ids) => identity.directory.profiles(ids),
+  isOpen: (id) => identity.directory.isOpen(id),
   isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
   search: (viewerId, query) => identity.directory.search(viewerId, query),
 });
@@ -29,7 +29,7 @@ export async function bootstrapWallet(
   const { db } = await openDatabase(config.ledger.databaseUrl, walletSchema, WALLET_MIGRATIONS);
   return {
     wallet: createWallet({
-      db: db as unknown as WalletDb,
+      db,
       identity: walletIdentityPort(identity),
       bank: new SandboxBank(),
       clock: { now: () => new Date() },

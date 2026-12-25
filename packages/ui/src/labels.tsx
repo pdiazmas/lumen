@@ -7,12 +7,15 @@ export interface UiLabels {
   /** Estado de una casilla: iOS lo diría en inglés («checked») si no se le da el texto. */
   checked: string;
   unchecked: string;
+  /** El tirador de una hoja: con lector de pantalla no se puede arrastrar ni tocar fuera. */
+  close: string;
 }
 
 const LabelsContext = createContext<UiLabels>({
   verified: 'verificado',
   checked: 'marcada',
   unchecked: 'sin marcar',
+  close: 'Cerrar',
 });
 
 export function UiLabelsProvider({ labels, children }: { labels: UiLabels; children: ReactNode }) {

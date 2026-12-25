@@ -90,13 +90,18 @@
   },
   "errors": {
     "generic": "Alguna cosa ha anat malament. Torna-ho a provar.",
+    "reference": "Alguna cosa ha anat malament. Torna-ho a provar. Si es repeteix, digues a suport el codi {{id}}.",
     "offline": "Sense connexió",
     "notFound": "No hem trobat aquesta pàgina.",
     "loadFailed": "No s'ha pogut carregar",
-    "loadFailedText": "Comprova la connexió i torna-ho a provar.",
+    "loadFailedText": "Pot ser la connexió o una pausa nostra. Torna-ho a provar d'aquí a un moment.",
     "invalidData": "Hi ha alguna dada que no val. Revisa-la i torna-ho a provar.",
-    "crash": "Aquesta pantalla ha fallat",
-    "crashText": "Les teves dades estan segures. Torna-ho a provar."
+    "crashTitle": "Alguna cosa ha anat malament",
+    "crashText": "No hem pogut mostrar aquesta pantalla. Les teves dades estan bé.",
+    "paused": "Aquesta part de LUMEN està en pausa. Torna-ho a provar més tard.",
+    "outdated": "Pot ser que aquesta versió de LUMEN estigui antiquada. Actualitza-la i comprova si ja està fet abans de repetir-ho.",
+    "outdatedTitle": "Actualitza LUMEN",
+    "outdatedText": "Aquesta versió ja no funciona. Instal·la l'última: el teu compte i els teus xats segueixen en aquest mòbil."
   },
   "settings": {
     "title": "Configuració",
@@ -212,6 +217,8 @@
     "noAccount": "Aquest número o correu encara no té compte. Crea'n un per començar.",
     "expired": "Aquest codi ja no val. Demana’n un de nou.",
     "tooMany": "Massa intents. Espera un moment.",
+    "tooManyMinutes_one": "Massa intents. Torna-ho a provar d’aquí a {{count}} minut.",
+    "tooManyMinutes_other": "Massa intents. Torna-ho a provar d’aquí a {{count}} minuts.",
     "readTerms": "Llegir els termes i la privadesa",
     "notDelivered": "No t'hem pogut enviar el codi. Torna-ho a provar d'aquí a un moment.",
     "phoneInvalid": "Revisa el número. Si no és d'Espanya, escriu-lo amb el prefix, com +33.",
@@ -282,7 +289,7 @@
     "badge": "Insígnia de verificat",
     "badgeSub": "Visible en tots els teus modes",
     "dataTitle": "Què fem amb les teves dades",
-    "dataText": "El document es xifra i només el veu l'equip de verificació. Comprovem que tens més de 18 anys.",
+    "dataText": "El proveïdor de verificació comprova el teu document i el teu selfie, i LUMEN només desa el resultat. Comprovem que tens més de 18 anys.",
     "start": "Comença",
     "docTitle": "Foto del document",
     "docFront": "Col·loca l'anvers del DNI dins del marc",
@@ -400,7 +407,7 @@
     "consentsSub": "Analítica, publicitat i novetats",
     "danger": "Zona delicada",
     "delete": "Esborrar el meu compte",
-    "deleteSub": "Elimina totes les teves dades",
+    "deleteSub": "Elimina les teves dades, tret del que obliga la llei",
     "permissionsTitle": "Permisos i consentiments",
     "device": "Permisos del dispositiu",
     "deviceSub": "Es canvien a la configuració del telèfon",
@@ -430,14 +437,18 @@
     "deleteWarn": "Això no es pot desfer",
     "deleteWarnText": "S’eliminaran el teu perfil, les teves publicacions, els teus xats i les teves dades de cada pilar.",
     "balanceRemaining": "Deixa a zero el teu compte de Banc i les teves guardioles abans d’esborrar el compte.",
-    "beforeDelete": "Abans d’esborrar",
-    "legalKeep": "Dades que la llei obliga a conservar",
-    "legalKeepSub": "Moviments bancaris, 10 anys",
+    "beforeDelete": "Es conserva, sense el teu nom ni la teva adreça",
+    "kept": {
+      "banco": "Moviments de diners",
+      "comida": "Comandes",
+      "tienda": "Compres i vendes",
+      "trabajo": "Contractes signats"
+    },
     "confirmWord": "ESBORRAR",
     "confirmLabel": "Escriu {{word}} per confirmar",
     "cancel": "Cancel·lar",
-    "ordersOpen": "Tens compres o vendes de la Botiga amb diners pendents. Cancel·la-les o espera que es tanquin abans d'esborrar el compte.",
-    "deleted": "El teu compte està tancat i estem esborrant les teves dades."
+    "ordersOpen": "Tens comandes de la Botiga o de Menjar amb diners pendents. Cancel·la-les o espera que es resolguin abans d'esborrar el compte.",
+    "deleted": "El teu compte està esborrat."
   },
   "onboarding": {
     "title": "Els teus pilars, un sol compte",
@@ -509,13 +520,12 @@
       "social": "M’agrada, comentaris, seguidors",
       "messages": "Només mencions i contactes",
       "banco": "Cada càrrec i ingrés. Recomanat.",
-      "trabajo": "Candidatures i alertes de feina",
-      "citas": "Matches i missatges",
-      "comida": "Estat de comandes i reserves"
+      "trabajo": "Canvis en les teves candidatures",
+      "citas": "Matches i m’agrada",
+      "comida": "Quan queda lloc en una llista d’espera"
     },
     "quietHours": "No molestis de 23:00 a 8:00",
-    "quietHoursSub": "Els avisos de seguretat arriben sempre",
-    "lockScreen": "Mostrar el contingut a la pantalla bloquejada",
+    "quietHoursSub": "Sense avisos dins de l’app en aquestes hores. Els de seguretat arriben sempre.",
     "recoverTitle": "Recuperar el compte",
     "recoverIntro": "Tria com vols demostrar que ets tu.",
     "recoverIdentity": "Verificar la meva identitat",
@@ -762,10 +772,10 @@
     "disappearing7d": "S'esborren als 7 dies",
     "duration": "Durada",
     "timers": {
-      "off": "Desactivats",
       "86400": "24 hores",
       "604800": "7 dies",
-      "7776000": "90 dies"
+      "7776000": "90 dies",
+      "off": "Desactivats"
     },
     "secretCode": "Codi secret",
     "hideChat": "Amagar aquest xat darrere un codi",
@@ -1343,6 +1353,12 @@
       "privateTitle": "El teu compte és privat",
       "privateText": "Només els teus seguidors veuran aquests anuncis. Fes-lo públic per arribar a més gent.",
       "noShopReels": "Primer publica un reel on es vegi el que vens."
+    },
+    "story": {
+      "openOwn": "La teva història, veure",
+      "add": "La teva història, afegir",
+      "seen": "Història de {{name}}, vista",
+      "unseen": "Història de {{name}}, sense veure"
     }
   },
   "citas": {
@@ -1636,19 +1652,27 @@
       "decisionSub": "Mira què hem fet",
       "support": "Suport ha respost al teu cas",
       "supportSub": "Mira la resposta",
+      "supportDone": "Suport ha tancat el teu cas",
+      "supportDoneSub": "Si continua sense resoldre’s, escriu i el reobrim",
       "charge": "Càrrec de {{amount}} al teu compte",
       "income": "Has rebut {{amount}}",
       "hold": "Hem aturat els teus enviaments per seguretat",
       "holdSub": "Entra a Banc i digues-nos si has estat tu",
       "event": "{{name}} et convida a un esdeveniment",
       "jobStatus": "La teva candidatura ha canviat: {{status}}",
-      "tableFree": "Hi ha lloc a les {{time}}",
+      "orderDenied": "No s'ha tornat la teva comanda",
+      "orderDeniedSub": "Suport l'ha revisada. Mira per què.",
+      "tableFree": "Hi ha lloc el {{when}}",
       "tableFreeSub": "Eres a la llista d'espera. Reserva abans que s'ocupi.",
       "shopShipped": "La teva comanda va de camí",
       "shopOrder": "Has venut alguna cosa",
       "shopOrderSub": "Prepara-ho i marca-ho com a enviat",
       "shopReturn": "Et volen tornar una comanda",
-      "shopReturnSub": "Mira què ha passat"
+      "shopReturnSub": "Mira què ha passat",
+      "measure": "Hem pres una mesura sobre alguna cosa teva",
+      "measureSub": "Mira per què. Pots reclamar.",
+      "appeal": "Hem respost a la teva reclamació",
+      "appealSub": "Llegeix la resposta."
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -1678,21 +1702,23 @@
     "unread_other": "Notificacions, {{count}} sense veure",
     "searchLabel": "Cerca persones, ofertes i locals",
     "people": "Persones",
-    "loadFailed": "No s'han pogut carregar els avisos.",
     "newNotices_one": "Tens {{count}} avís nou",
     "newNotices_other": "Tens {{count}} avisos nous",
     "newNoticesOpen": "Toca per veure'ls",
     "comeBack": {
       "banco": "Fes un cop d'ull al teu compte: mira els últims moviments.",
       "trabajo": "Hi ha ofertes noves esperant-te. Revisa les teves candidatures.",
-      "citas": "Algú et podria estar esperant a Cites.",
       "social": "Mira què s'ha publicat avui a Social."
     },
-    "noResults": "Sense resultats"
+    "noResults": "Sense resultats",
+    "missing": "Falten avisos de {{topics}}",
+    "missingText": "Ara mateix no respon. El que veus aquí no és complet.",
+    "results_one": "{{count}} resultat",
+    "results_other": "{{count}} resultats"
   },
   "moderation": {
     "reportTitle": "Denunciar",
-    "reportIntro": "La teva denúncia és anònima. La revisa una persona de l'equip.",
+    "reportIntro": "No direm a aquesta persona qui l'ha denunciada. Ho revisa algú de l'equip.",
     "what": "Què passa?",
     "reason": {
       "acoso": "Assetjament o amenaces",
@@ -1705,6 +1731,7 @@
       "spam": "Correu brossa",
       "otro": "Un altre motiu"
     },
+    "reportReview": "Denunciar la ressenya",
     "alsoBlock": "Bloquejar també aquesta persona a tot LUMEN",
     "sent": "Gràcies. Revisarem la teva denúncia i t'explicarem què hem fet.",
     "done": "Fet",
@@ -1717,7 +1744,9 @@
       "historia": "Història",
       "mensajes": "Missatges",
       "enlace": "Enllaç",
-      "producto": "Producte"
+      "producto": "Producte",
+      "oferta": "Oferta de feina",
+      "resena": "Ressenya"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -1744,18 +1773,33 @@
       "avisar": "Hem avisat la persona que incomplia les nostres normes.",
       "sin-infraccion": "Ho hem revisat i no hem trobat cap infracció de les nostres normes."
     },
+    "measure": {
+      "retirar": "Hem retirat el contingut.",
+      "restringir": "Hem restringit el teu compte: les altres persones no el veuen, no pots escriure ni trucar, i el que vens o ofereixes deixa d'estar disponible. El que tinguis per cobrar a la Botiga espera fins que s'aixequi.",
+      "cerrar": "Hem tancat el teu compte.",
+      "avisar": "És un avís: el teu compte continua igual.",
+      "sin-infraccion": "Ho hem revisat i no incompleix les nostres normes."
+    },
+    "ground": {
+      "condiciones": "Es basa en els Termes i condicions de LUMEN.",
+      "ilegal": "Es basa en el fet que la llei no permet aquest contingut."
+    },
     "thanks": "Gràcies per avisar.",
     "onYou": "Decisions sobre el teu compte",
     "sentByYou": "Denúncies que has enviat",
-    "onYouTitle": "Decisió sobre el teu {{target}}",
+    "onYouTitle": "Decisió: {{target}}",
     "automated": "Es va detectar de manera automàtica i ho va decidir una persona de l'equip.",
-    "appealHint": "Si no hi estàs d'acord, pots reclamar una decisió durant 6 mesos.",
+    "appealHint": "Si no hi estàs d'acord, pots reclamar una decisió durant 6 mesos. També pots acudir a un òrgan de resolució de litigis certificat o als tribunals.",
     "appeal": "Reclamar una decisió",
     "appealLabel": "Explica'ns per què no hi estàs d'acord",
+    "appealShort": "Explica-ho amb almenys 10 lletres.",
+    "appealChanged": "Hem pres una altra decisió mentre escrivies. Tanca, llegeix-la i reclama si cal.",
     "appealSend": "Enviar la reclamació",
     "appealSent": "Hem rebut la teva reclamació. La revisarà una altra persona de l'equip.",
+    "appealAnswer": "Resposta a la teva reclamació",
     "empty": "Sense denúncies",
-    "emptyText": "Aquí veuràs les teves denúncies i què n'hem fet."
+    "emptyText": "Aquí veuràs les teves denúncies i què n'hem fet.",
+    "accountGone": "El compte que vas denunciar ja no existeix, així que hem tancat el cas. Gràcies per avisar."
   },
   "support": {
     "title": "Ajuda i suport",
@@ -1771,6 +1815,7 @@
       "resuelto": "Resolt"
     },
     "waitingTeam": "{{status}} · Resposta abans de 24 h",
+    "waitingLate": "{{status}} · Anem amb retard, et contestarem",
     "waitingYou": "{{status}} · Tens resposta",
     "resolvedOn": "Resolt el {{date}}",
     "caseTitle": "Cas {{ref}}",
@@ -1805,7 +1850,7 @@
         },
         "lost": {
           "q": "M'han robat o he perdut el mòbil",
-          "a": "Entra des d'un altre dispositiu i fes servir el Bloqueig d'emergència a Seguretat: congela el compte i tanca totes les sessions. Per reactivar-lo necessitaràs una selfie i la teva passkey o la contrasenya de dos passos."
+          "a": "Entra des d'un altre dispositiu i fes servir el Bloqueig d'emergència a Seguretat: congela el compte i tanca les altres sessions. Cal tenir una passkey o una contrasenya. Per reactivar-lo et demanarem un selfie i la teva passkey o la teva contrasenya."
         },
         "blocked": {
           "q": "Com bloquejar algú a tot LUMEN",
@@ -1823,7 +1868,7 @@
         },
         "report": {
           "q": "Com denunciar una publicació",
-          "a": "Obre el menú de la publicació i tria Denunciar. La denúncia és anònima i la revisa una persona de l'equip."
+          "a": "Obre el menú de la publicació i tria Denunciar. No direm a aquesta persona qui l'ha denunciada, i ho revisa algú de l'equip."
         },
         "encryption": {
           "q": "Algú pot llegir els meus missatges?",
@@ -1859,9 +1904,13 @@
         }
       },
       "comida": {
+        "late": {
+          "q": "La meva comanda no ha arribat",
+          "a": "Obre la comanda a Comandes i toca Tinc un problema amb la comanda. Ho revisa el restaurant i, si en 24 hores no respon, l'equip de LUMEN. Si no va arribar, et tornem l'import al teu compte."
+        },
         "cancel": {
           "q": "Com cancel·lar una comanda",
-          "a": "Obre la comanda a Comandes i toca Cancel·lar comanda. Abans de confirmar veuràs quant se't retorna."
+          "a": "Obre la comanda a Comandes i toca Cancel·la la comanda. Abans de confirmar veuràs quant se't retorna."
         },
         "pickup": {
           "q": "Com demanar per recollir",
@@ -1900,6 +1949,10 @@
           "a": "Quan acaba el termini de devolució, al teu saldo de LUMEN i ja sense la comissió. A Vendre veus el que tens per cobrar."
         }
       }
+    },
+    "missing": {
+      "subject": "Escriu un assumpte de 3 lletres com a mínim",
+      "text": "Explica'ns què passa per poder ajudar-te"
     }
   },
   "accessibility": {
@@ -1942,7 +1995,14 @@
       "goodFaith": "Crec de bona fe que la informació és correcta i completa",
       "send": "Enviar l'avís",
       "sentTitle": "Avís rebut",
-      "sent": "Gràcies. Ho revisarem i, si ens has deixat el correu, t'explicarem què hem decidit."
+      "sent": "Gràcies. Ho revisarem i, si ens has deixat el correu, t'explicarem què hem decidit.",
+      "missing": {
+        "url": "Enganxa l'enllaç complet, per exemple https://…",
+        "explanation": "Explica-ho amb un mínim de 20 caràcters",
+        "name": "Escriu el teu nom",
+        "email": "Escriu un correu vàlid",
+        "goodFaith": "Marca aquesta casella per enviar l'avís"
+      }
     },
     "doc": {
       "terminos": {
@@ -1958,7 +2018,7 @@
           },
           {
             "heading": "Normes i moderació",
-            "text": "Si incompleixes les Normes de la comunitat podem retirar contingut o restringir el compte. Sempre et direm el motiu i podràs reclamar."
+            "text": "Si incompleixes les Normes de la comunitat et podem avisar, retirar contingut, restringir el compte o tancar-lo. Un compte restringit no el veuen les altres persones, i no pot escriure, trucar ni vendre. Sempre et direm el motiu i podràs reclamar: ho revisa una altra persona de l’equip."
           },
           {
             "heading": "Canvis",
@@ -1971,15 +2031,53 @@
         "sections": [
           {
             "heading": "Quines dades tractem",
-            "text": "El teu contacte, el teu perfil i el que publiques. Els missatges van xifrats d'extrem a extrem i no els podem llegir. Les dades de Cites es xifren a part i no surten de Cites."
+            "text": "El teu contacte, el teu perfil, el que publiques, els avisos de seguretat del compte i el que escrius a suport. Si verifiques la teva identitat, el proveïdor comprova el document i la selfie, i nosaltres només en desem el resultat. Els missatges van xifrats d’extrem a extrem i no els podem llegir, tret dels que algú adjunti a una denúncia."
+          },
+          {
+            "pillar": "social",
+            "heading": "A Social",
+            "text": "Les teves publicacions, a qui segueixes i, durant 90 dies, quines publicacions i anuncis has mirat, per ordenar el que t’ensenyem. Pots reiniciar les recomanacions quan vulguis."
+          },
+          {
+            "pillar": "citas",
+            "heading": "A Cites",
+            "text": "El teu gènere, a qui vols veure, el que busques, les teves fotos i la teva veu es desen xifrats. També desem la teva data de naixement, la teva zona aproximada, els filtres que tries i a qui fas m’agrada. Res d’això surt de Cites."
+          },
+          {
+            "pillar": "banco",
+            "heading": "A Banc",
+            "text": "Els teus moviments, targetes, guardioles i transferències."
+          },
+          {
+            "pillar": "comida",
+            "heading": "A Menjar",
+            "text": "Les teves adreces, comandes, reserves i ressenyes. El restaurant només veu el que necessita per servir-te."
+          },
+          {
+            "pillar": "trabajo",
+            "heading": "A Feina",
+            "text": "El teu perfil professional, les teves candidatures i els teus contractes. Cada empresa només veu les candidatures que li envies."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "A la Botiga",
+            "text": "Les teves compres, les teves vendes i l’adreça d’enviament, que veu qui et ven."
           },
           {
             "heading": "Per a què",
-            "text": "Per donar-te el servei, mantenir la seguretat i complir la llei. Mai no venem les teves dades ni les fem servir per a publicitat sense permís."
+            "text": "Per donar-te el servei, mantenir la seguretat i complir la llei. No venem les teves dades. Només comptem com es fa servir l’app si ens hi dones permís, i sense desar qui ets."
+          },
+          {
+            "heading": "Amb qui les compartim",
+            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon, i qui comprova el teu document i la teva selfie si verifiques la teva identitat."
+          },
+          {
+            "heading": "Quant de temps les desem",
+            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes i les decisions de moderació queden sense el teu nom ni la teva adreça. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir."
           },
           {
             "heading": "Els teus drets",
-            "text": "Pots descarregar les teves dades, corregir-les o esborrar el compte des de Privacitat. També pots reclamar davant l'Agència Espanyola de Protecció de Dades."
+            "text": "Pots descarregar les teves dades, corregir-les o esborrar el compte des de Configuració › Centre de privadesa. També pots reclamar davant l'Agència Espanyola de Protecció de Dades."
           }
         ]
       },
@@ -1992,7 +2090,7 @@
           },
           {
             "heading": "Sense seguiment",
-            "text": "No fem servir galetes de publicitat ni de tercers. Si algun dia mesurem l'ús de l'app, t'ho preguntarem abans."
+            "text": "No fem servir galetes de publicitat ni de tercers. Comptem quantes vegades es fa servir cada funció només si ho acceptes al Centre de privadesa, i sense saber qui l’ha feta servir."
           }
         ]
       },
@@ -2027,6 +2125,16 @@
           {
             "heading": "Legalitat",
             "text": "No publiquis contingut il·legal. Qualsevol persona ens pot avisar, també sense compte."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "El que es ven",
+            "text": "Només productes legals, teus i tal com els descrius. Res de falsificacions, armes, drogues, medicaments ni animals."
+          },
+          {
+            "pillar": "trabajo",
+            "heading": "Ofertes de feina",
+            "text": "Feines reals, amb el seu salari. Mai no es demanen diners ni dades bancàries a qui s’hi inscriu."
           }
         ]
       },
@@ -2046,7 +2154,17 @@
           {
             "pillar": "banco",
             "heading": "Els teus fons",
-            "text": "Els diners del pilar Banc els custodia una entitat autoritzada i estan protegits pel sistema de garantia que correspongui. El pilar Banc encara no està disponible."
+            "text": "En aquesta versió de prova els diners de Banc són inventats: no hi ha fons reals per desar ni garantia que els cobreixi. Quan siguin reals els custodiarà una entitat autoritzada, i aquí direm quina."
+          },
+          {
+            "pillar": "comida",
+            "heading": "Restaurants",
+            "text": "El restaurant paga a LUMEN el {{foodCommission}} % de cada comanda. Qui demana veu el total abans de pagar."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "Vendre a la Botiga",
+            "text": "Qui ven paga el {{shopCommission}} % de cada venda i, si la compra arriba des d’un anunci, un {{adCommission}} % més. Qui compra no paga comissió."
           }
         ]
       }
@@ -2524,7 +2642,10 @@
     "ibanEnding": "IBAN acabat en {{last}}",
     "cardEnding": "Targeta acabada en {{last}}",
     "limitReached": "Has arribat al límit d'enviaments d'avui o d'aquest mes. Prova-ho amb menys import o més endavant.",
-    "transferWait": "Podràs transferir a altres bancs uns dies després d'obrir el compte. A comptes de LUMEN ja pots."
+    "transferWait": "Podràs transferir a altres bancs uns dies després d'obrir el compte. A comptes de LUMEN ja pots.",
+    "balanceHidden": "Saldo amagat",
+    "hideBalance": "Amagar el saldo",
+    "showBalance": "Mostrar el saldo"
   },
   "comida": {
     "all": "Tot",
@@ -3043,7 +3164,7 @@
     "report": "Denuncia l’oferta",
     "sendReport": "Envia la denúncia",
     "reported": "Denúncia enviada",
-    "reportedText": "Gràcies. Si diverses persones la denuncien, l’oferta es retira fins que la revisem.",
+    "reportedText": "Gràcies. Una persona de l'equip revisarà l'oferta i t'explicarem què hem fet a «Les teves denúncies».",
     "reason": {
       "pide-dinero": "Demana diners per començar",
       "pide-datos": "Demana dades bancàries o documents",

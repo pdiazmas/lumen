@@ -1,45 +1,63 @@
 import type { Identity } from '@lumen/identity';
-import { Logger } from '@nestjs/common';
 import { AccountDeletion } from './account-deletion';
 
-function setup() {
-  const steps: string[] = [];
-  const open = new Set<string>();
-  const privacy = {
-    beginDeletion: async (id: string) => void (steps.push('cerrar'), open.add(id)),
-    pendingDeletions: async () => [...open],
-    deleteAccount: async (id: string) => void (steps.push('borrar'), open.delete(id)),
-  };
-  const gate = jest.fn(async () => void steps.push('puerta'));
-  const purge = jest.fn(async () => void steps.push('purga'));
-  const identity = { privacy } as unknown as Identity;
-  return { steps, open, gate, purge, deletion: new AccountDeletion(identity, [gate], [purge]) };
+const [RICH, POOR] = ['con-dinero', 'sin-dinero'];
+
+type Step = (accountId: string) => Promise<void>;
+interface Steps {
+  settle: Step;
+  purge: Step;
 }
 
-describe('baja de la cuenta (NUC-17)', () => {
-  test('primero lo que puede negarla y la cuenta al final', async () => {
-    const { deletion, steps } = setup();
-    await deletion.request('a');
-    expect(steps).toEqual(['puerta', 'cerrar', 'purga', 'borrar']);
-  });
+/** Identidad de mentira: qué cuentas quedan y qué bajas constan como empezadas. */
+function deletionOf({ settle = async () => {}, purge = async () => {} }: Partial<Steps>) {
+  const accounts = new Set([RICH!, POOR!]);
+  const started = new Set<string>();
+  const privacy = {
+    deletionStarted: async (id: string) => void started.add(id),
+    deletionEnded: async (id: string) => void started.delete(id),
+    deletionsToRepeat: async () => [...started],
+    deleteAccount: async (id: string) => void accounts.delete(id),
+  };
+  const identity = { privacy } as unknown as Identity;
+  return { accounts, started, deletion: new AccountDeletion(identity, [settle], [purge]) };
+}
 
-  test('si algo la niega, la cuenta sigue como estaba', async () => {
-    const { deletion, gate, steps, open } = setup();
-    gate.mockRejectedValueOnce(new Error('queda saldo'));
-    await expect(deletion.request('a')).rejects.toThrow('queda saldo');
-    expect(steps).toEqual([]);
-    expect(open.size).toBe(0);
+test('una baja que se quedó a medias al pararse el servidor la acaba la tarea (DOR-06)', async () => {
+  let stopped = true;
+  const { accounts, started, deletion } = deletionOf({
+    purge: () => (stopped ? new Promise(() => {}) : Promise.resolve()),
   });
+  void deletion.run(POOR!);
+  await new Promise((resolve) => setImmediate(resolve));
+  expect([...started]).toEqual([POOR]);
+  stopped = false;
+  await deletion.repeat();
+  expect([...accounts]).toEqual([RICH]);
+  expect(started.size).toBe(0);
+});
 
-  test('si un módulo falla, queda en marcha y la siguiente pasada la termina', async () => {
-    const log = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
-    const { deletion, purge, open } = setup();
-    purge.mockRejectedValueOnce(new Error('base caída'));
-    await deletion.request('a');
-    expect(open.has('a')).toBe(true);
-    await deletion.resume();
-    expect(open.size).toBe(0);
-    expect(purge).toHaveBeenCalledTimes(2);
-    log.mockRestore();
+test('la que no se puede repetir no frena a las demás; la que se niega a quien la pide no se repite (REP9-02)', async () => {
+  const { accounts, started, deletion } = deletionOf({
+    settle: async (id) => {
+      // Aún no consta: si el servidor se para aquí, no se cumple sola semanas después (RED10-02).
+      if (id === RICH && !started.has(id)) throw new Error('BALANCE_REMAINING');
+      if (id === RICH) throw new Error('ha vuelto con dinero');
+    },
   });
+  await expect(deletion.run(RICH!)).rejects.toThrow('BALANCE_REMAINING');
+  expect(started.size).toBe(0);
+  for (const id of [RICH, POOR]) started.add(id!);
+  await expect(deletion.repeat()).rejects.toThrow('Quedan 1');
+  expect([...accounts]).toEqual([RICH]);
+  expect([...started]).toEqual([RICH]);
+});
+
+test('de la que ya no tiene cuenta se limpia lo que quede y deja de constar (RED10-06)', async () => {
+  const purged: string[] = [];
+  const { started, deletion } = deletionOf({ purge: async (id) => void purged.push(id) });
+  started.add('ya-borrada');
+  await deletion.repeat();
+  expect(purged).toContain('ya-borrada');
+  expect(started.size).toBe(0);
 });

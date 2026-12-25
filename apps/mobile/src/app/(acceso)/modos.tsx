@@ -52,7 +52,7 @@ export default function Modos() {
         title={t('modes.compartments')}
         text={t('modes.compartmentsText')}
       />
-      <StatusText error={error} />
+      <StatusText variant="bodySm" message={error} />
     </AuthScreen>
   );
 }

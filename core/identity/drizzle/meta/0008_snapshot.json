@@ -1,5 +1,5 @@
 {
-  "id": "c7ce7d61-c252-49ac-905f-5e852073ec27",
+  "id": "ce9396ef-719e-435c-8a9b-6cacef2e377c",
   "prevId": "65eb0602-de83-4acd-a992-4b06e2926604",
   "version": "7",
   "dialect": "postgresql",
@@ -77,12 +77,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "deleting_at": {
-          "name": "deleting_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -90,24 +84,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "accounts_username_prefix_idx": {
-          "name": "accounts_username_prefix_idx",
-          "columns": [
-            {
-              "expression": "username",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_pattern_ops"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
@@ -339,23 +316,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "contacts_account_idx": {
-          "name": "contacts_account_idx",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "contacts_account_id_accounts_id_fk": {
           "name": "contacts_account_id_accounts_id_fk",
@@ -372,6 +333,25 @@
           "onUpdate": "no action"
         }
       },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "server.deleted_accounts": {
+      "name": "deleted_accounts",
+      "schema": "server",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -594,13 +574,6 @@
           "primaryKey": true,
           "notNull": true
         },
-        "purpose": {
-          "name": "purpose",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'login'"
-        },
         "contact_digest": {
           "name": "contact_digest",
           "type": "text",
@@ -748,23 +721,7 @@
           "notNull": false
         }
       },
-      "indexes": {
-        "passkeys_account_idx": {
-          "name": "passkeys_account_idx",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "passkeys_account_id_accounts_id_fk": {
           "name": "passkeys_account_id_accounts_id_fk",
@@ -829,23 +786,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "pending_logins_account_idx": {
-          "name": "pending_logins_account_idx",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "pending_logins_account_id_accounts_id_fk": {
           "name": "pending_logins_account_id_accounts_id_fk",
@@ -898,12 +839,6 @@
         },
         "ready_at": {
           "name": "ready_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "completed_at": {
-          "name": "completed_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -1047,21 +982,6 @@
           "columns": [
             {
               "expression": "session_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "session_tokens_expires_idx": {
-          "name": "session_tokens_expires_idx",
-          "columns": [
-            {
-              "expression": "expires_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1292,23 +1212,7 @@
           "notNull": false
         }
       },
-      "indexes": {
-        "verifications_account_idx": {
-          "name": "verifications_account_idx",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "verifications_account_id_accounts_id_fk": {
           "name": "verifications_account_id_accounts_id_fk",
@@ -1366,23 +1270,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "webauthn_challenges_account_idx": {
-          "name": "webauthn_challenges_account_idx",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "webauthn_challenges_account_id_accounts_id_fk": {
           "name": "webauthn_challenges_account_id_accounts_id_fk",
@@ -1408,7 +1296,8 @@
   },
   "enums": {},
   "schemas": {
-    "identity": "identity"
+    "identity": "identity",
+    "server": "server"
   },
   "sequences": {},
   "roles": {},

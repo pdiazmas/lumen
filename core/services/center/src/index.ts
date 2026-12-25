@@ -16,6 +16,7 @@ export const SOURCE_TIMEOUT_MS = 4000;
 /** Cuándo abrió cada persona el centro de avisos por última vez. */
 export interface SeenStore {
   seenAt(accountId: string): Promise<Date | null>;
+  /** Nunca retrocede: dos móviles pueden marcar en cualquier orden. */
   markSeen(accountId: string, at: Date): Promise<void>;
 }
 
@@ -43,9 +44,16 @@ const newestFirst = <T extends { at: string }>(items: T[]) =>
   items.sort((a, b) => b.at.localeCompare(a.at));
 
 /**
- * Junta lo que aporta cada fuente sin guardar nada de los pilares (D-93). Si una fuente falla, el
- * resto se sigue enseñando: un pilar caído no deja a nadie sin avisos de seguridad.
+ * Los más recientes hasta el tope, con los de seguridad siempre dentro: cien comentarios no pueden
+ * esconder una sesión nueva.
  */
+function capped(notices: Notice[]): Notice[] {
+  const isSecurity = (n: Notice) => n.topic === 'seguridad';
+  const security = newestFirst(notices.filter(isSecurity)).slice(0, NOTICES_MAX);
+  const rest = newestFirst(notices.filter((n) => !isSecurity(n)));
+  return newestFirst([...security, ...rest.slice(0, NOTICES_MAX - security.length)]);
+}
+
 function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
@@ -56,6 +64,11 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
 
 type Read<T> = (source: CenterSource) => Promise<T[]> | undefined;
 
+/**
+ * Junta lo que aporta cada fuente sin guardar nada de los pilares (D-93). Si una fuente falla, el
+ * resto se sigue enseñando y se dice cuál falta: un pilar caído no deja a nadie sin avisos de
+ * seguridad ni hace pasar por vistos los suyos.
+ */
 export function createCenter({ sources, seen, topics, clock, ...options }: CenterOptions) {
   const timeoutMs = options.timeoutMs ?? SOURCE_TIMEOUT_MS;
 
@@ -64,26 +77,33 @@ export function createCenter({ sources, seen, topics, clock, ...options }: Cente
     return sources.filter((s) => enabled(s.topic, prefs));
   };
 
-  async function collect<T>(from: CenterSource[], read: Read<T>): Promise<T[]> {
+  async function collect<T>(from: CenterSource[], read: Read<T>) {
+    const failed = new Set<NoticeTopic>();
     const one = async (source: CenterSource): Promise<T[]> => {
       try {
         return await withTimeout(read(source) ?? Promise.resolve([]), timeoutMs);
       } catch (error) {
         options.onFailure?.(source.topic, error);
+        failed.add(source.topic);
         return [];
       }
     };
-    return (await Promise.all(from.map(one))).flat();
+    const items = (await Promise.all(from.map(one))).flat();
+    return { items, failed: [...failed] };
   }
 
   async function noticesFrom(from: CenterSource[], viewer: CenterViewer): Promise<Notices> {
-    const [list, seenAt] = await Promise.all([
+    const [{ items, failed }, seenAt] = await Promise.all([
       collect(from, (s) => s.notices?.(viewer)),
       seen.seenAt(viewer.accountId),
     ]);
-    const shown: Notice[] = newestFirst(list).slice(0, NOTICES_MAX);
+    const shown = capped(items);
     const since = seenAt?.toISOString() ?? '';
-    return { notices: shown, unread: shown.filter((n) => n.at > since).length };
+    return {
+      notices: shown,
+      unread: shown.filter((n) => n.at > since).length,
+      ...(failed.length ? { failed } : {}),
+    };
   }
 
   return {
@@ -93,15 +113,21 @@ export function createCenter({ sources, seen, topics, clock, ...options }: Cente
     async home(viewer: CenterViewer): Promise<Home> {
       // Las preferencias se leen una vez para las dos mitades (EST-61).
       const from = await active(viewer.accountId);
-      const [items, { unread }] = await Promise.all([
+      const [{ items }, { unread }] = await Promise.all([
         collect(from, (s) => s.homeItems?.(viewer)),
         noticesFrom(from, viewer),
       ]);
       return { items: newestFirst<HomeItem>(items), unread };
     },
 
-    /** Al abrir el centro, todo lo anterior queda visto. */
-    markSeen: (accountId: string) => seen.markSeen(accountId, clock.now()),
+    /**
+     * Al abrir el centro queda visto lo enseñado: `until` es la fecha del aviso más reciente que
+     * recibió la app, así lo que llega entre leer y marcar sigue sin ver. Sin él, hasta ahora.
+     */
+    markSeen(accountId: string, until?: Date): Promise<void> {
+      const now = clock.now();
+      return seen.markSeen(accountId, until && until < now ? until : now);
+    },
   };
 }
 

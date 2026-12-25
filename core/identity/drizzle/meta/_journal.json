@@ -61,8 +61,15 @@
     {
       "idx": 8,
       "version": "7",
-      "when": 1798141180405,
-      "tag": "0008_cuentas_ronda1",
+      "when": 1798196864790,
+      "tag": "0008_bajas-a-medias",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798199514990,
+      "tag": "0009_cuentas_ronda1",
       "breakpoints": true
     }
   ]

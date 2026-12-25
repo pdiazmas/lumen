@@ -31,7 +31,9 @@ describe('Verificación de identidad (NUC-05, NUC-06)', () => {
     expect(await screen.findByText('Identidad verificada')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeTruthy();
     expect(useSession.getState().account?.verified).toBe(true);
-    expect(calls.map((c) => c.path)).toEqual([
+    expect(
+      calls.map((c) => c.path).filter((path) => path !== '/v1/notification-preferences'),
+    ).toEqual([
       '/v1/identity-verification',
       `/v1/identity-verification/${SESSION_ID}/complete`,
       '/v1/account',

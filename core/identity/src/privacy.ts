@@ -1,9 +1,8 @@
-import { desc, eq, isNotNull } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { accountContacts, describeAccount, findAccount } from './accounts';
 import type { BlockService } from './blocks';
 import type { ConsentService } from './consents';
 import type { IdentityContext } from './context';
-import { lockAccount } from './db';
 import type { ModeService } from './modes';
 import type { NotificationPrefsService } from './notification-prefs';
 import type { PasskeyService } from './passkeys';
@@ -11,12 +10,9 @@ import type { PlusService } from './plus';
 import type { Principal, SessionService } from './sessions';
 import {
   accounts,
-  contacts,
+  deletedAccounts,
   invitations,
-  passkeys,
-  pendingLogins,
   recoveries,
-  secondFactors,
   sessions,
   verifications,
 } from './schema';
@@ -97,34 +93,26 @@ export class PrivacyService {
   }
 
   /**
-   * Empieza la baja: desde aquí nadie entra ni ve la cuenta, y su contacto queda libre para otra.
-   * Sus datos se borran a continuación; si algo falla, se reintenta (`pendingDeletions`).
+   * Bajas a medias y, si el equipo lo ha pedido con `backup.js repetir-bajas`, las posteriores a la
+   * copia a la que se ha vuelto. También las que ya no tienen cuenta: les falta la última limpieza.
    */
-  async beginDeletion(accountId: string): Promise<void> {
-    await this.ctx.db.transaction(async (tx) => {
-      await lockAccount(tx, accountId);
-      await tx
-        .update(accounts)
-        .set({ deletingAt: this.ctx.clock.now(), username: null, displayName: null })
-        .where(eq(accounts.id, accountId));
-      for (const table of [contacts, passkeys, secondFactors, pendingLogins])
-        await tx.delete(table).where(eq(table.accountId, accountId));
-    });
-    await this.sessions.closeAll(accountId);
+  async deletionsToRepeat(): Promise<string[]> {
+    const pending = await this.ctx.db.select().from(deletedAccounts);
+    return pending.map(({ id }) => id);
   }
 
-  /** Cuentas con la baja empezada y sin terminar. */
-  async pendingDeletions(): Promise<string[]> {
-    const rows = await this.ctx.db
-      .select({ id: accounts.id })
-      .from(accounts)
-      .where(isNotNull(accounts.deletingAt));
-    return rows.map((row) => row.id);
+  /** Una baja ha empezado: si el servidor se para a medias, consta para acabarla (DOR-06). */
+  async deletionStarted(accountId: string): Promise<void> {
+    await this.ctx.db.insert(deletedAccounts).values({ id: accountId }).onConflictDoNothing();
+  }
+
+  /** Ha acabado, o no se ha podido hacer y ya se le ha dicho a quien la pidió. */
+  async deletionEnded(accountId: string): Promise<void> {
+    await this.ctx.db.delete(deletedAccounts).where(eq(deletedAccounts.id, accountId));
   }
 
   /** Borra la cuenta y, en cascada, todo lo que cuelga de ella: sesiones, contactos, modos, consentimientos. */
   async deleteAccount(accountId: string): Promise<void> {
-    await findAccount(this.ctx, accountId);
     await this.ctx.db.delete(accounts).where(eq(accounts.id, accountId));
   }
 }

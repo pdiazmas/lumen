@@ -90,7 +90,7 @@ export default function RecuperarEspera() {
       {data ? (
         <EmptyState icon={view.icon} title={view.title} text={view.text} action={action} />
       ) : null}
-      <StatusText error={enter.error} />
+      <StatusText variant="bodySm" message={enter.error} />
     </AuthScreen>
   );
 }

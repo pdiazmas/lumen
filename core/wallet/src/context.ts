@@ -9,6 +9,8 @@ export type WalletTx = Parameters<Parameters<WalletDb['transaction']>[0]>[0];
 export interface IdentityPort {
   /** Perfiles públicos de cuentas activas; `verified` dice si la identidad está comprobada. */
   profiles(ids: string[]): Promise<PublicProfile[]>;
+  /** Si la cuenta existe y moderación no la ha cerrado: a una cerrada no se le ingresa nada. */
+  isOpen(id: string): Promise<boolean>;
   /** Bloqueo global en cualquiera de los dos sentidos (NUC-19). */
   isBlockedBetween(a: string, b: string): Promise<boolean>;
   /** Cuentas activas cuyo @usuario empieza por el texto, sin bloqueos (NUC-19). */

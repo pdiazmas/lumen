@@ -1,5 +1,7 @@
 import { CURRENT_TERMS_VERSION, LumenError } from '@lumen/contracts';
+import { hashPassword } from '@lumen/crypto';
 import { OTP_MAX_ATTEMPTS, OTP_MAX_PER_HOUR, OTP_TTL_SECONDS } from '../otp';
+import { secondFactors } from '../schema';
 import { DEVICE, PHONE, signUp } from '../testing';
 import { freshIdentity } from './env';
 
@@ -131,10 +133,26 @@ describe('registro con código (NUC-01)', () => {
   });
 
   test('limita los códigos por destino y hora', async () => {
-    for (let i = 0; i < OTP_MAX_PER_HOUR; i++) await env.identity.otp.start(signUpRequest);
-    await rejectsWith(env.identity.otp.start(signUpRequest), 'RATE_LIMITED');
-    env.clock.advance(3601);
+    for (let i = 0; i < OTP_MAX_PER_HOUR; i++) {
+      await env.identity.otp.start(signUpRequest);
+      env.clock.advance(60);
+    }
+    // Lo que falta para que el primero cumpla una hora.
+    await expect(env.identity.otp.start(signUpRequest)).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+      retryAfter: 3600 - OTP_MAX_PER_HOUR * 60,
+    });
+    env.clock.advance(3600 - OTP_MAX_PER_HOUR * 60 + 1);
     await expect(env.identity.otp.start(signUpRequest)).resolves.toBeDefined();
+  });
+
+  test('una app con otras condiciones de uso se entera antes de gastar un código (VER-06)', async () => {
+    const send = jest.spyOn(env.sender, 'send');
+    await rejectsWith(
+      env.identity.otp.start({ ...signUpRequest, termsVersion: '2020-01' }),
+      'APP_OUTDATED',
+    );
+    expect(send).not.toHaveBeenCalled();
   });
 });
 
@@ -168,6 +186,21 @@ describe('nombre de usuario (NUC-02)', () => {
 });
 
 describe('verificación en dos pasos (NUC-04)', () => {
+  test('una contraseña de antes sigue valiendo, y al acertarla se guarda como las de hoy (PEQ-02)', async () => {
+    const { account } = await register();
+    const { secondFactor } = env.identity;
+    const stored = async () =>
+      (await env.identity.ctx.db.select().from(secondFactors))[0]!.passwordHash;
+    await secondFactor.enable(account.id, { password: 'castillo-gardeny-1' });
+    const old = hashPassword('castillo-gardeny-1');
+    await env.identity.ctx.db.update(secondFactors).set({ passwordHash: old });
+    await rejectsWith(secondFactor.check(account.id, 'otra-cosa-12'), 'INVALID_CREDENTIALS');
+    expect(await stored()).toBe(old);
+    await secondFactor.check(account.id, 'castillo-gardeny-1');
+    expect(await stored()).toContain('m=65536');
+    await secondFactor.check(account.id, 'castillo-gardeny-1');
+  });
+
   test('pide la contraseña al entrar con código y la comprueba', async () => {
     const { account } = await register();
     await env.identity.secondFactor.enable(account.id, {
@@ -188,6 +221,15 @@ describe('verificación en dos pasos (NUC-04)', () => {
       env.identity.access.completeSecondFactor(step.pendingId, 'otra-cosa-12'),
       'INVALID_CREDENTIALS',
     );
+    // Sin sitio para comprobarla no se gasta intento (RES-06).
+    const busy = jest
+      .spyOn(env.identity.secondFactor, 'check')
+      .mockRejectedValue(Object.assign(new Error('llena'), { code: 'PASSWORDS_BUSY' }));
+    for (let i = 0; i < 6; i += 1)
+      await expect(
+        env.identity.access.completeSecondFactor(step.pendingId, 'castillo-gardeny-1'),
+      ).rejects.toMatchObject({ code: 'PASSWORDS_BUSY' });
+    busy.mockRestore();
     const done = await env.identity.access.completeSecondFactor(
       step.pendingId,
       'castillo-gardeny-1',

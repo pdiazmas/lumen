@@ -16,6 +16,7 @@ export function SummaryCard({
   label,
   href,
   photo,
+  action,
   accessibilityLabel,
   children,
 }: {
@@ -23,51 +24,60 @@ export function SummaryCard({
   /** Nombre del pilar, en la cabecera de la tarjeta. */
   label: string;
   href: Href;
+  /** Botón propio de la tarjeta, junto a la cabecera (ocultar el saldo). */
+  action?: ReactNode;
   /** Foto de ambiente del pilar, como franja de portada (`shell/photos`). */
   photo?: number;
   accessibilityLabel: string;
   children: ReactNode;
 }) {
   const { colors } = useTheme();
-  const open = () => router.push(href);
+  // Un doble toque no abre la pantalla dos veces.
+  const open = () => router.navigate(href);
+  // El nombre empieza por lo que se lee, el pilar: así responde a «Toca Banco» (Control por voz).
+  const spoken = `${label}. ${accessibilityLabel}`;
   return (
     <View style={{ borderRadius: radius.xl, backgroundColor: colors.surface1, overflow: 'hidden' }}>
       {photo ? <Photo source={photo} height={COVER_HEIGHT} rounded="none" /> : null}
       {/* La cabecera es el enlace que oye el lector de pantalla; el cuerpo también se puede tocar,
           pero sus botones (enviar, repetir…) siguen siendo botones aparte. */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        onPress={open}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space[3],
-          padding: space[5],
-          paddingBottom: space[3],
-        }}
-      >
-        <View
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={spoken}
+          onPress={open}
           style={{
-            width: size.avatarSm,
-            height: size.avatarSm,
-            borderRadius: radius.full,
-            backgroundColor: colors.ink,
+            flex: 1,
+            flexDirection: 'row',
             alignItems: 'center',
-            justifyContent: 'center',
+            gap: space[3],
+            padding: space[5],
+            paddingBottom: space[3],
           }}
         >
-          <Icon name={icon} size={16} tone="inkInverse" />
-        </View>
-        <Text variant="titleSm" style={{ flex: 1 }}>
-          {label}
-        </Text>
-        <Icon name="siguiente" size={16} tone="inkSubtle" />
-      </Pressable>
+          <View
+            style={{
+              width: size.avatarSm,
+              height: size.avatarSm,
+              borderRadius: radius.full,
+              backgroundColor: colors.ink,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name={icon} size={16} tone="inkInverse" />
+          </View>
+          <Text variant="titleSm" style={{ flex: 1 }}>
+            {label}
+          </Text>
+          <Icon name="siguiente" size={16} tone="inkSubtle" />
+        </Pressable>
+        {action ? <View style={{ paddingRight: space[3] }}>{action}</View> : null}
+      </View>
       <Pressable
         accessible={false}
         accessibilityRole="none"
-        accessibilityLabel={accessibilityLabel}
+        accessibilityLabel={spoken}
         onPress={open}
         style={({ pressed }) => ({
           gap: space[4],

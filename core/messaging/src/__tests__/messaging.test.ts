@@ -176,6 +176,8 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     const laia = await phone(env);
     env.identity.frozen.add(laia.accountId);
     await expect(send(marta, laia, 'hola')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    // Ni ella puede escribir con una sesión que siguiera abierta (MED-03).
+    await expect(send(laia, marta, 'hola')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   test('confirmar solo borra los sobres propios', async () => {
@@ -500,6 +502,9 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     await env.messaging.reports.create(marta.accountId, { ...report, accountId: other });
     await env.messaging.reports.create(other, { ...report, accountId: marta.accountId });
 
+    const broken = jest.spyOn(env.blobs, 'delete').mockRejectedValueOnce(new Error('almacén'));
+    await expect(env.messaging.backups.remove(marta.accountId)).rejects.toThrow('almacén');
+    broken.mockRestore();
     await env.messaging.purgeAccount(marta.accountId);
     expect(await env.messaging.reports.against(other)).toEqual([]);
     expect(await env.messaging.reports.against(marta.accountId)).toEqual([]);
@@ -537,7 +542,11 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     );
     env.clock.offsetMs = 31 * 24 * 3600_000;
     await expect(env.messaging.attachments.download(id)).rejects.toBeInstanceOf(LumenError);
-    expect(await env.messaging.attachments.purgeExpired()).toBe(2);
+    // Si el almacén falla, la siguiente pasada aún sabe qué archivos quedan (ROB-03).
+    const broken = jest.spyOn(env.blobs, 'delete').mockRejectedValueOnce(new Error('almacén'));
+    await expect(env.messaging.attachments.purgeExpired()).rejects.toThrow('Han fallado 1 de 2');
+    broken.mockRestore();
+    expect(await env.messaging.attachments.purgeExpired()).toBe(1);
     env.clock.offsetMs = 0;
 
     await env.messaging.attachments.upload(marta.accountId, Readable.from([Buffer.from('y')]));

@@ -23,6 +23,11 @@ import {
 
 /** Esquema propio del módulo de identidad, en su base de datos separada (NFR-08, SEC-20). */
 export const identity = pgSchema('identity');
+/** Lo que es del servidor y no de un módulo. */
+export const server = pgSchema('server');
+
+/** Bajas empezadas y sin acabar, y las que hay que repetir tras restaurar una copia. */
+export const deletedAccounts = server.table('deleted_accounts', { id: uuid('id').primaryKey() });
 
 const bytea = customType<{ data: Uint8Array<ArrayBuffer>; driverData: Uint8Array<ArrayBuffer> }>({
   dataType: () => 'bytea',
@@ -60,7 +65,6 @@ export const accounts = identity.table(
       .default('none'),
     moderatedAt: ts('moderated_at'),
     /** Baja pedida: ya no se puede entrar ni se ve, y sus datos se están borrando (NUC-17). */
-    deletingAt: ts('deleting_at'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('accounts_username_prefix_idx').on(t.username.op('text_pattern_ops'))],

@@ -16,10 +16,10 @@ import {
 import type { Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { AccountDeletion } from './account-deletion';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { RecentlyConfirmed } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
+import { AccountDeletion } from './account-deletion';
 import { ACCOUNT_EXPORTERS, IDENTITY, type AccountExporters } from './tokens';
 
 /** Modos, privacidad por modo y consentimientos de la cuenta propia (NUC-09, NUC-10, NUC-23, NUC-24). */
@@ -91,10 +91,12 @@ export class PrivacyController {
   @RecentlyConfirmed()
   @HttpCode(204)
   @Throttle({ default: { limit: 3, ttl: 3_600_000 } })
-  deleteAccount(
+  async deleteAccount(
     @CurrentPrincipal() me: Principal,
     @ZodBody(DeleteAccountRequestSchema) _body: { confirm: true },
   ): Promise<void> {
-    return this.deletion.request(me.accountId);
+    // Nadie más escribe con esta cuenta mientras se vacía (CAR-03).
+    await this.identity.sessions.closeOthers(me);
+    await this.deletion.run(me.accountId);
   }
 }

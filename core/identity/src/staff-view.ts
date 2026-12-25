@@ -1,4 +1,5 @@
 import {
+  ACCOUNTS_PAGE,
   LumenError,
   type AccountContact,
   type AccountFilter,
@@ -6,8 +7,20 @@ import {
   type KycReview,
   type StaffAccount,
 } from '@lumen/contracts';
-import { and, desc, eq, like, or, type SQL } from 'drizzle-orm';
-import { accountContacts, findAccount, type AccountRow } from './accounts';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  like,
+  min,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import { accountContacts, findAccount, tellOwner, type AccountRow } from './accounts';
 import type { IdentityContext } from './context';
 import { accounts, verifications } from './schema';
 import type { SessionService } from './sessions';
@@ -20,6 +33,9 @@ const FILTERS: Record<AccountFilter, SQL | undefined> = {
   verificados: eq(accounts.verification, 'approved'),
   restringidos: or(eq(accounts.moderation, 'restringida'), eq(accounts.moderation, 'cerrada')),
 };
+/** Cuentas que aún no tienen un resultado que una revisión antigua no pueda cambiar. */
+const UNDECIDED = notInArray(accounts.verification, ['approved', 'underage']);
+const IN_REVIEW = and(eq(verifications.status, 'needs_review'), UNDECIDED);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function toView(row: AccountRow): StaffAccountView {
@@ -51,7 +67,7 @@ export class StaffViewService {
   ) {}
 
   async search(query: string, filter: AccountFilter): Promise<StaffAccountView[]> {
-    const q = query.replace(/^@/, '');
+    const q = query.replace(/^@/, '').toLowerCase();
     const match = !q
       ? undefined
       : UUID.test(q)
@@ -61,13 +77,33 @@ export class StaffViewService {
       .select()
       .from(accounts)
       .where(and(match, FILTERS[filter]))
-      .orderBy(desc(accounts.createdAt))
-      .limit(50);
+      // El nombre exacto primero: puede haber más de una página que empiece igual.
+      .orderBy(sql`${accounts.username} is distinct from ${q}`, desc(accounts.createdAt))
+      .limit(ACCOUNTS_PAGE);
     return rows.map(toView);
+  }
+
+  /** Nombre de usuario de cada cuenta, para las colas del panel. */
+  async usernames(accountIds: string[]): Promise<Map<string, string | null>> {
+    if (accountIds.length === 0) return new Map();
+    const rows = await this.ctx.db
+      .select({ id: accounts.id, username: accounts.username })
+      .from(accounts)
+      .where(inArray(accounts.id, accountIds));
+    return new Map(rows.map((r) => [r.id, r.username]));
   }
 
   async account(accountId: string): Promise<StaffAccountView> {
     return toView(await findAccount(this.ctx, accountId));
+  }
+
+  /** También restringidas y cerradas: un aviso sobre ellas tiene que dar con la cuenta (MED-08). */
+  async idByUsername(username: string): Promise<string | null> {
+    const [row] = await this.ctx.db
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(eq(accounts.username, username));
+    return row?.id ?? null;
   }
 
   async contact(accountId: string): Promise<AccountContact> {
@@ -91,10 +127,19 @@ export class StaffViewService {
     await this.setModeration(accountId, 'restringida');
   }
 
-  /** Cierra la cuenta y todas sus sesiones al momento. */
+  /** Cierra la cuenta y todas sus sesiones al momento, o ninguna de las dos cosas. */
   async close(accountId: string): Promise<void> {
-    await this.setModeration(accountId, 'cerrada');
+    await this.sessions.closeAll(accountId, (tx) => this.setModeration(accountId, 'cerrada', tx));
+  }
+
+  /**
+   * Echa de la cuenta a quien esté dentro sin castigar a su dueño, y se lo dice por cada contacto:
+   * es lo que pide una cuenta robada (MED-11).
+   */
+  async closeSessions(accountId: string): Promise<void> {
     await this.sessions.closeAll(accountId);
+    // Cerradas ya están: que un mensaje no salga no lo deshace, y queda en el registro de envíos.
+    await tellOwner(this.ctx, accountId, 'sessions_closed').catch(() => {});
   }
 
   async reinstate(accountId: string): Promise<void> {
@@ -104,62 +149,106 @@ export class StaffViewService {
   // Verificación de identidad en revisión manual (d-adm-kyc).
 
   async kycQueue(): Promise<KycReview[]> {
-    const rows = await this.ctx.db
-      .select({ session: verifications, username: accounts.username })
+    const rows = await this.inReview().orderBy(verifications.createdAt).limit(50);
+    return Promise.all(rows.map((row) => this.toReview(row)));
+  }
+
+  /** Cuántas esperan y desde cuándo la más antigua, sin preguntar al proveedor por cada una. */
+  async kycStats(): Promise<{ pending: number; oldest: Date | null }> {
+    const [row] = await this.ctx.db
+      .select({ pending: count(), oldest: min(verifications.createdAt) })
       .from(verifications)
       .innerJoin(accounts, eq(accounts.id, verifications.accountId))
-      .where(eq(verifications.status, 'needs_review'))
-      .orderBy(verifications.createdAt)
-      .limit(50);
-    return Promise.all(
-      rows.map(async ({ session, username }) => ({
-        sessionId: session.id,
-        accountId: session.accountId,
-        username,
-        checks: await this.ctx.verifier.checks(session.id),
-        createdAt: session.createdAt.toISOString(),
-      })),
-    );
+      .where(IN_REVIEW);
+    return { pending: row?.pending ?? 0, oldest: row?.oldest ?? null };
+  }
+
+  /** Verificaciones en revisión de una cuenta: justifican un acceso temporal (SEC-21). */
+  async kycOpen(accountId: string): Promise<string[]> {
+    const rows = await this.ctx.db
+      .select({ id: verifications.id })
+      .from(verifications)
+      .innerJoin(accounts, eq(accounts.id, verifications.accountId))
+      .where(and(IN_REVIEW, eq(verifications.accountId, accountId)));
+    return rows.map((r) => r.id);
+  }
+
+  /** Una verificación en revisión, para anotar la decisión antes de tomarla. */
+  async kycReview(sessionId: string): Promise<KycReview> {
+    const [row] = await this.inReview(eq(verifications.id, sessionId));
+    if (!row) throw new LumenError('NOT_FOUND');
+    return this.toReview(row);
   }
 
   /**
    * Decide una verificación en revisión. `nuevas-fotos` deja la cuenta sin verificar para que
-   * vuelva a empezar. Devuelve la cuenta, para el registro de accesos.
+   * vuelva a empezar. Un resultado de menor de edad es definitivo, y a quien ya consiguió la
+   * insignia con otra verificación no se la quita una antigua.
    */
-  async decideKyc(sessionId: string, { outcome }: KycDecision): Promise<string> {
-    const [session] = await this.ctx.db
-      .select()
-      .from(verifications)
-      .where(and(eq(verifications.id, sessionId), eq(verifications.status, 'needs_review')));
-    if (!session) throw new LumenError('NOT_FOUND');
-    const now = this.ctx.clock.now();
+  async decideKyc(sessionId: string, { outcome }: KycDecision): Promise<void> {
     const approved = outcome === 'aprobar';
+    if (approved && !(await this.ctx.verifier.checks(sessionId)).adult)
+      throw new LumenError('CONFLICT');
+    const now = this.ctx.clock.now();
     await this.ctx.db.transaction(async (tx) => {
-      await tx
+      const [session] = await tx
         .update(verifications)
         .set({
           status: approved ? 'approved' : 'rejected',
-          isAdult: approved ? true : session.isAdult,
           completedAt: now,
+          ...(approved ? { isAdult: true } : {}),
         })
-        .where(eq(verifications.id, sessionId));
-      await tx
+        .where(and(eq(verifications.id, sessionId), eq(verifications.status, 'needs_review')))
+        .returning({ accountId: verifications.accountId });
+      if (!session) throw new LumenError('NOT_FOUND');
+      const changed = await tx
         .update(accounts)
         .set({
           verification: approved ? 'approved' : outcome === 'rechazar' ? 'rejected' : 'none',
           verifiedAt: approved ? now : null,
         })
-        .where(eq(accounts.id, session.accountId));
+        .where(and(eq(accounts.id, session.accountId), UNDECIDED))
+        .returning({ id: accounts.id });
+      if (approved && changed.length === 0) throw new LumenError('CONFLICT');
     });
-    return session.accountId;
   }
 
-  private async setModeration(accountId: string, moderation: AccountRow['moderation']) {
-    const updated = await this.ctx.db
+  private async toReview({
+    session,
+    username,
+  }: {
+    session: typeof verifications.$inferSelect;
+    username: string | null;
+  }): Promise<KycReview> {
+    return {
+      sessionId: session.id,
+      accountId: session.accountId,
+      username,
+      checks: await this.ctx.verifier.checks(session.id),
+      createdAt: session.createdAt.toISOString(),
+    };
+  }
+
+  private inReview(where?: SQL) {
+    return this.ctx.db
+      .select({ session: verifications, username: accounts.username })
+      .from(verifications)
+      .innerJoin(accounts, eq(accounts.id, verifications.accountId))
+      .where(and(IN_REVIEW, where))
+      .$dynamic();
+  }
+
+  private async setModeration(
+    accountId: string,
+    moderation: AccountRow['moderation'],
+    db: Pick<IdentityContext['db'], 'update'> = this.ctx.db,
+  ) {
+    const updated = await db
       .update(accounts)
       .set({ moderation, moderatedAt: moderation === 'none' ? null : this.ctx.clock.now() })
       .where(eq(accounts.id, accountId))
       .returning({ id: accounts.id });
-    if (updated.length === 0) throw new LumenError('NOT_FOUND');
+    // Si la cuenta se ha borrado entretanto, no queda medida que levantar.
+    if (updated.length === 0 && moderation !== 'none') throw new LumenError('NOT_FOUND');
   }
 }

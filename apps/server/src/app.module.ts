@@ -18,8 +18,8 @@ import { DirectoryController } from './identity/directory.controller';
 import { DEV_OUTBOX, DevOutbox, DevOutboxController } from './identity/dev-outbox';
 import {
   ACCOUNT_EXPORTERS,
-  ACCOUNT_GATES,
   ACCOUNT_PURGERS,
+  ACCOUNT_SETTLERS,
   BLOCK_LISTENERS,
   IDENTITY,
   type AccountExporters,
@@ -33,6 +33,7 @@ import { PlusController } from './identity/plus.controller';
 import { SafetyController } from './identity/safety.controller';
 import { VerificationController } from './identity/verification.controller';
 import { SessionVerifier } from './identity/verifier';
+import { TaskRunner } from './ops/tasks';
 import { AUTH_VERIFIER, AuthGuard, DenyAllVerifier, type AuthVerifier } from './security/auth';
 import { AllExceptionsFilter } from './security/errors';
 import { loggerParams } from './security/logging';
@@ -165,10 +166,11 @@ export class AppModule {
           PlusController,
         ]
       : [];
-    // Lo que puede negar la baja va antes de borrar nada: dinero pendiente en la Tienda y dinero en
-    // Banco (EST-45).
-    const gates: AccountPurger[] = [
+    // Dinero pendiente en la Tienda o en Comida y, al final, porque ya cierra la cuenta, dinero en
+    // Banco (EST-45, RIN-02).
+    const settlers: AccountPurger[] = [
       ...(tienda ? [(id: string) => tienda.assertSettled(id)] : []),
+      ...(comida ? [(id: string) => comida.assertSettled(id)] : []),
       ...(wallet ? [(id: string) => wallet.purgeAccount(id)] : []),
     ];
     const purgers: AccountPurger[] = [
@@ -176,6 +178,8 @@ export class AppModule {
       ...(social ? [(id: string) => social.purgeAccount(id)] : []),
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
       ...(support ? [(id: string) => support.cases.purgeAccount(id)] : []),
+      ...(moderation ? [(id: string) => moderation.retention.purgeAccount(id)] : []),
+      ...(staff ? [(id: string) => staff.purgeAccount(id)] : []),
       ...(tienda ? [(id: string) => tienda.purgeAccount(id)] : []),
       ...(comida ? [(id: string) => comida.purgeAccount(id)] : []),
       ...(trabajo ? [(id: string) => trabajo.purgeAccount(id)] : []),
@@ -200,7 +204,12 @@ export class AppModule {
       ...(identity ? [{ pillar: null, source: identity.center }] : []),
       ...(social ? [{ pillar: 'social' as const, source: social.center }] : []),
       ...(citas ? [{ pillar: 'citas' as const, source: citas.center }] : []),
-      ...(wallet ? [{ pillar: 'banco' as const, source: wallet.center }] : []),
+      ...(wallet
+        ? [wallet.center, wallet.securityCenter].map((source) => ({
+            pillar: 'banco' as const,
+            source,
+          }))
+        : []),
       ...(trabajo ? [{ pillar: 'trabajo' as const, source: trabajo.center }] : []),
       ...(comida ? [{ pillar: 'comida' as const, source: comida.center }] : []),
       ...(tienda ? [{ pillar: 'tienda' as const, source: tienda.center }] : []),
@@ -233,8 +242,8 @@ export class AppModule {
     const identityProviders: Provider[] = identity
       ? [
           { provide: IDENTITY, useValue: identity },
-          { provide: ACCOUNT_GATES, useValue: gates },
           { provide: ACCOUNT_PURGERS, useValue: purgers },
+          { provide: ACCOUNT_SETTLERS, useValue: settlers },
           AccountDeletion,
           { provide: ACCOUNT_EXPORTERS, useValue: exporters },
           { provide: BLOCK_LISTENERS, useValue: blockListeners },
@@ -302,6 +311,7 @@ export class AppModule {
       providers: [
         { provide: APP_CONFIG, useValue: config },
         { provide: FlagService, useValue: flags },
+        TaskRunner,
         {
           provide: AUTH_VERIFIER,
           useValue: verifier ?? (identity ? new SessionVerifier(identity) : new DenyAllVerifier()),

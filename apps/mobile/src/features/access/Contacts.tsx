@@ -81,7 +81,7 @@ export default function Contacts() {
             />
           ))
         : null}
-      <StatusText error={remove.error} />
+      <StatusText variant="bodySm" message={remove.error} />
       {removing ? (
         <ConfirmSheet
           title={t(removing.channel === 'email' ? 'contacts.removeEmail' : 'contacts.removePhone')}

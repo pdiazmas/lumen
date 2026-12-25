@@ -28,7 +28,7 @@ export default function Bloqueados() {
       header={<ScreenHeader title={t('safety.blocked')} leading={<BackButton />} />}
     >
       <Text tone="inkMuted">{t('safety.blockedIntro')}</Text>
-      <StatusText error={unblock.error} />
+      <StatusText variant="bodySm" message={unblock.error} />
       {data && data.length === 0 ? (
         <EmptyState icon="candado" title={t('safety.noBlocked')} text={t('safety.noBlockedText')} />
       ) : (

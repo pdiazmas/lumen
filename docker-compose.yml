@@ -24,26 +24,6 @@ services:
       interval: 5s
       retries: 10
 
-  redis:
-    <<: *hardening
-    image: redis:8.12-alpine
-    command:
-      [
-        'redis-server',
-        '--requirepass',
-        '${REDIS_PASSWORD:?Copia .env.example a .env}',
-        '--appendonly',
-        'yes',
-      ]
-    ports: ['127.0.0.1:6379:6379']
-    volumes: [redis-data:/data]
-    healthcheck:
-      test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep PONG']
-      interval: 5s
-      retries: 10
-    environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
-
   # Almacenamiento compatible con S3. MinIO ya no publica imágenes gratuitas: se usa RustFS (Apache-2.0), ver docs/DECISIONES.md.
   storage:
     <<: *hardening
@@ -80,14 +60,14 @@ services:
     image: lumen-server
     build: { context: ., dockerfile: infra/docker/server.Dockerfile }
     read_only: true
-    tmpfs: [/tmp]
+    # Aquí se guarda lo que se sube mientras se trata. Es memoria: sin tope, se la come entera.
+    tmpfs: ['/tmp:size=1g']
     cap_drop: [ALL]
     environment:
       NODE_ENV: development
       HOST: 0.0.0.0
       PORT: 3000
       LUMEN_PILLARS: ${LUMEN_PILLARS:-}
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen
       IDENTITY_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_identity
       IDENTITY_MASTER_KEY: ${IDENTITY_MASTER_KEY:?Genera una con openssl rand -base64 32 y ponla en .env}
       MESSAGING_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_messaging
@@ -108,7 +88,6 @@ services:
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
       WEBAUTHN_ORIGINS: ${WEBAUTHN_ORIGINS:-http://localhost:8081}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081}
-      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       S3_ENDPOINT: http://storage:9000
       S3_ACCESS_KEY: ${S3_ACCESS_KEY}
       S3_SECRET_KEY: ${S3_SECRET_KEY}
@@ -116,15 +95,35 @@ services:
       LIVEKIT_URL: ${LIVEKIT_URL:-ws://localhost:7880}
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+      # Opcionales: sin valor aquí, llegan solo si están en el archivo de variables.
+      STAFF_DUAL_CONTROL:
+      BANK_DAILY_LIMIT_CENTS:
+      BANK_MONTHLY_LIMIT_CENTS:
+      BANK_EXTERIOR_WAIT_DAYS:
+      CONFIRM_SENSITIVE_ACTIONS:
+      EMPLOYER_PASSKEY_REQUIRED:
+      REEL_ADS_ENABLED:
+      BREVO_API_KEY:
+      EMAIL_FROM:
+      TWILIO_ACCOUNT_SID:
+      TWILIO_AUTH_TOKEN:
+      TWILIO_FROM:
+      SMS_PREFIXES:
+      METRICS_PORT:
+      METRICS_HOST:
+      TRUST_PROXY_HOPS:
+      VIDEO_MAX_WIDTH:
+      DATABASE_LIMIT_MB:
+      RATE_LIMIT_PER_MINUTE:
+      LOG_LEVEL:
+      LUMEN_COMMIT:
     # Para probar desde el móvil en la red de casa, LAN_BIND=0.0.0.0 en .env (docs/PROBAR.md).
     ports: ['${LAN_BIND:-127.0.0.1}:3000:3000']
     depends_on:
       postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
       storage: { condition: service_started }
       calls: { condition: service_started }
 
 volumes:
   postgres-data:
-  redis-data:
   storage-data:

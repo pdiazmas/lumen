@@ -10,14 +10,15 @@ const PASSWORD = 'castillo-gardeny-1';
 
 describe('rutas de la cuenta: entrar, recuperar y protegerla', () => {
   let app: NestExpressApplication;
+  let mismatches: ReadonlySet<string>;
   let env: Awaited<ReturnType<typeof setupIdentity>>;
   const http = () => request(app.getHttpServer());
   const user = (username: string) => signUpUser(app, env, username);
 
   beforeEach(async () => {
-    ({ app, env } = await identityApp());
+    ({ app, env, mismatches } = await identityApp());
   });
-  afterEach(() => closeIdentityApp({ app, env }));
+  afterEach(() => closeIdentityApp({ app, env, mismatches }));
 
   const enter = async (phone: string) => {
     const started = await http()

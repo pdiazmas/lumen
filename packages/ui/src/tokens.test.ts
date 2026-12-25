@@ -1,13 +1,16 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { colors, contrastRatio, initials, type ThemeName } from './index';
+import { colors, contrastRatio, initials, makeTheme, orbitaSkin, type ThemeName } from './index';
 
 const themes: ThemeName[] = ['dark', 'light'];
 const surfaces = ['surface0', 'surface1', 'surface2'] as const;
 
 describe('Contraste WCAG 2.1 AA de los tokens (NFR-13)', () => {
-  for (const t of themes) {
-    const c = colors[t];
+  const palettes = themes.flatMap((name) => [
+    [name, colors[name]] as const,
+    [`${name} con la piel de Social`, orbitaSkin.colors[name]] as const,
+  ]);
+  for (const [t, c] of palettes) {
     test.each(surfaces)(`${t}: texto principal, secundario y terciario ≥ 4.5:1 sobre %s`, (s) => {
       expect(contrastRatio(c.ink, c[s])).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(c.inkMuted, c[s])).toBeGreaterThanOrEqual(4.5);
@@ -29,6 +32,20 @@ describe('Contraste WCAG 2.1 AA de los tokens (NFR-13)', () => {
       }
     });
   }
+  test.each(themes)('alto contraste, %s: los textos y los estados llegan a 7:1', (name) => {
+    const c = makeTheme(name, { highContrast: true }).colors;
+    for (const ink of [
+      'ink',
+      'inkMuted',
+      'inkSubtle',
+      'success',
+      'danger',
+      'warning',
+      'info',
+    ] as const) {
+      for (const s of surfaces) expect(contrastRatio(c[ink], c[s])).toBeGreaterThanOrEqual(7);
+    }
+  });
   test('el ámbar de marca es el mismo en los dos temas', () => {
     expect(colors.dark.brand).toBe('#FFB21A');
     expect(colors.light.brand).toBe('#FFB21A');

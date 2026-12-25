@@ -1,14 +1,23 @@
-import { SUPPORT_OPEN_MAX, SupportOpenSchema, type SupportTopic } from '@lumen/contracts';
-import { Button, Chip, SecurityAlert, Text, TextField, space } from '@lumen/ui';
+import {
+  SUPPORT_OPEN_MAX,
+  SUPPORT_SUBJECT_MAX,
+  SUPPORT_TEXT_MAX,
+  SupportOpenSchema,
+  type SupportOpen,
+  type SupportTopic,
+} from '@lumen/contracts';
+import { Button, Chip, SecurityAlert, StatusText, Text, TextField, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useSendOnce } from '@/api/useSendOnce';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useCheckedForm } from '@/shell/useCheckedForm';
 import { supportApi } from './api';
 import { availableTopics } from './guides';
 
@@ -22,10 +31,14 @@ export default function NewCase() {
   const [text, setText] = useState('');
   const { data: cases } = useFocusedResource(supportApi.mine);
   const full = (cases ?? []).filter((c) => c.status !== 'resuelto').length >= SUPPORT_OPEN_MAX;
-  const body = { topic, subject: subject.trim(), text: text.trim() };
-  const valid = SupportOpenSchema.safeParse(body).success;
-  const send = useAction(async () => {
-    const created = await supportApi.open(body);
+  const { errorOf, submit } = useCheckedForm(SupportOpenSchema, {
+    topic,
+    subject: subject.trim(),
+    text: text.trim(),
+  });
+  const open = useSendOnce(supportApi.open);
+  const send = useAction(async (body: SupportOpen) => {
+    const created = await open(body);
     router.replace({ pathname: '/ayuda/caso/[id]', params: { id: created.id } });
   });
 
@@ -37,7 +50,7 @@ export default function NewCase() {
           label={t('support.newSend')}
           block
           loading={send.busy}
-          onPress={valid && !full ? () => void send.run() : undefined}
+          onPress={full ? undefined : submit((body) => void send.run(body))}
         />
       }
     >
@@ -60,12 +73,25 @@ export default function NewCase() {
           ))}
         </View>
       </ListSection>
-      <TextField label={t('support.newSubject')} value={subject} onChangeText={setSubject} />
-      <TextField label={t('support.newText')} value={text} onChangeText={setText} multiline />
+      <TextField
+        label={t('support.newSubject')}
+        value={subject}
+        onChangeText={setSubject}
+        error={errorOf('subject', t('support.missing.subject'))}
+        maxLength={SUPPORT_SUBJECT_MAX}
+      />
+      <TextField
+        label={t('support.newText')}
+        value={text}
+        onChangeText={setText}
+        error={errorOf('text', t('support.missing.text'))}
+        maxLength={SUPPORT_TEXT_MAX}
+        multiline
+      />
       <Text variant="bodySm" tone="inkMuted">
         {t('support.newHint')}
       </Text>
-      {send.error ? <Text tone="danger">{send.error}</Text> : null}
+      <StatusText message={send.error} />
     </Screen>
   );
 }

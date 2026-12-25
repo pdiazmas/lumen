@@ -88,7 +88,7 @@ export default function Emergencia() {
         onClose={() => setConfirming(false)}
       >
         <Text tone="inkMuted">{note}</Text>
-        <StatusText error={error} />
+        <StatusText variant="bodySm" message={error} />
         <Button
           label={t('safety.freezeNow')}
           variant="danger"

@@ -123,14 +123,15 @@ describe('recorrido de Citas', () => {
       .expect(201);
     const moderator = await staffAuth('moderacion');
     const queue = await http().get('/v1/admin/moderation/cases').set(moderator).expect(200);
-    expect(queue.body).toMatchObject([{ origin: 'citas', target: 'perfil', reports: 1 }]);
+    expect(queue.body.cases).toMatchObject([{ origin: 'citas', target: 'perfil', reports: 1 }]);
     await http()
-      .post(`/v1/admin/moderation/cases/${queue.body[0].id}/decision`)
+      .post(`/v1/admin/moderation/cases/${queue.body.cases[0].id}/decision`)
       .set(moderator)
       .send({
         action: 'retirar',
         ground: 'condiciones',
         statement: 'Los mensajes insistentes tras una negativa van contra las normas de Citas.',
+        seen: 0,
       })
       .expect(204);
 

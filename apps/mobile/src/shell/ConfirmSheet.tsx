@@ -21,7 +21,7 @@ export function ConfirmSheet({
     <Sheet visible title={title} onClose={onClose}>
       <View style={{ gap: space[3] }}>
         <Text tone="inkMuted">{text}</Text>
-        <StatusText error={action.error} />
+        <StatusText message={action.error} />
         <Button
           label={title}
           variant="solid"

@@ -25,6 +25,8 @@ const MESSAGE_KEYS: MessageKeys = {
   SLOT_FULL: 'comida.slotFull',
   NETWORK: 'errors.offline',
   VALIDATION_FAILED: 'errors.invalidData',
+  PILLAR_DISABLED: 'errors.paused',
+  APP_OUTDATED: 'errors.outdated',
 };
 
 /**
@@ -54,7 +56,16 @@ export function useAction<A extends unknown[]>(
       } catch (e) {
         const code = e instanceof ApiError ? e.code : null;
         setErrorCode(code);
-        setError(t((code && (messages?.[code] ?? MESSAGE_KEYS[code])) ?? 'errors.generic'));
+        const minutes = e instanceof ApiError ? Math.ceil(e.retryAfter / 60) : 0;
+        const reference = e instanceof ApiError && code === 'INTERNAL' ? e.reference : '';
+        // Con un límite por hora, «espera un momento» haría volver a probar para nada.
+        setError(
+          code === 'RATE_LIMITED' && minutes > 1
+            ? t('auth.tooManyMinutes', { count: minutes })
+            : reference
+              ? t('errors.reference', { id: reference })
+              : t((code && (messages?.[code] ?? MESSAGE_KEYS[code])) ?? 'errors.generic'),
+        );
       } finally {
         running.current = false;
         setBusy(false);

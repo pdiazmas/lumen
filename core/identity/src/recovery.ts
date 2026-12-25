@@ -10,7 +10,7 @@ import {
 import { randomToken } from '@lumen/crypto';
 import { and, eq, gt, inArray, ne } from 'drizzle-orm';
 import type { AccessService } from './access';
-import { accountContacts } from './accounts';
+import { tellOwner } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
 import { lockAccount } from './db';
 import type { SessionService } from './sessions';
@@ -151,7 +151,13 @@ export class RecoveryService {
     const readyAt = addSeconds(this.ctx.clock.now(), RECOVERY_WAIT_SECONDS);
     if (!(await this.move(row, 'verifying', { status: 'waiting', readyAt }))) return;
     try {
-      await this.notifyOwner(row.accountId, language);
+      await tellOwner(
+        this.ctx,
+        row.accountId,
+        'recovery_started',
+        { hours: String(RECOVERY_WAIT_SECONDS / 3600) },
+        language,
+      );
     } catch (error) {
       await this.move(row, 'waiting', { status: 'verifying', readyAt: null });
       throw error;
@@ -193,26 +199,6 @@ export class RecoveryService {
 
   private lapsed(row: RecoveryRow): boolean {
     return addSeconds(row.readyAt!, RECOVERY_READY_SECONDS) <= this.ctx.clock.now();
-  }
-
-  /** Avisa por todos los contactos. Que falle uno no impide los demás; que fallen todos, sí cuenta. */
-  private async notifyOwner(accountId: string, language?: Locale) {
-    const contacts = await accountContacts(this.ctx, accountId);
-    const sent = await Promise.allSettled(
-      contacts.map((contact) =>
-        this.ctx.sender.send(
-          {
-            channel: contact.channel === 'phone' ? 'sms' : 'email',
-            address: contact.value,
-            language,
-          },
-          'recovery_started',
-          { hours: String(RECOVERY_WAIT_SECONDS / 3600) },
-        ),
-      ),
-    );
-    if (!sent.some((result) => result.status === 'fulfilled'))
-      throw new LumenError('DELIVERY_FAILED');
   }
 
   private async find(recoveryId: string): Promise<RecoveryRow | undefined> {

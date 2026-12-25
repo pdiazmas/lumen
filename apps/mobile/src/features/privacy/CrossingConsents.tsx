@@ -41,7 +41,7 @@ export function CrossingConsents() {
           onChange={(value) => (value ? setAsking(purpose) : void decide(purpose, false))}
         />
       ))}
-      <StatusText error={error} />
+      <StatusText variant="bodySm" message={error} />
       <Text variant="bodySm" tone="inkMuted" style={{ marginTop: 8 }}>
         {t('modes.crossingsNote')}
       </Text>

@@ -32,7 +32,7 @@ export class AlertService {
       rows.map(async (row) => ({
         id: row.id,
         query: row.query,
-        fresh: await this.jobs.freshCount(row.query, row.seenAt),
+        fresh: await this.jobs.freshCount(ownerId, row.query, row.seenAt),
       })),
     );
   }

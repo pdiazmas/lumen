@@ -1,9 +1,9 @@
 import { LumenError, type EnableSecondFactorRequest } from '@lumen/contracts';
-import { eq } from 'drizzle-orm';
+import { hashServerPassword, isOutdated, verifyServerPassword } from '@lumen/crypto/password';
+import { and, eq } from 'drizzle-orm';
 import { assertActive } from './accounts';
 import type { IdentityContext } from './context';
 import { lockAccount } from './db';
-import { hashPassword, verifyPassword } from './passwords';
 import { pendingLogins, secondFactors } from './schema';
 import { seal, unseal } from './sealing';
 
@@ -13,7 +13,7 @@ export class SecondFactorService {
 
   async enable(accountId: string, req: EnableSecondFactorRequest): Promise<void> {
     const values = {
-      passwordHash: await hashPassword(req.password),
+      passwordHash: await hashServerPassword(req.password),
       sealedHint: req.hint ? seal(this.ctx.keys, `hint:${accountId}`, req.hint) : null,
       createdAt: this.ctx.clock.now(),
     };
@@ -43,8 +43,19 @@ export class SecondFactorService {
 
   async check(accountId: string, password: string): Promise<void> {
     const row = await this.find(accountId);
-    if (!row || !(await verifyPassword(row.passwordHash, password)))
+    if (!row || !(await verifyServerPassword(row.passwordHash, password)))
       throw new LumenError('INVALID_CREDENTIALS');
+    if (!isOutdated(row.passwordHash)) return;
+    // Si la han cambiado mientras tanto, manda la nueva.
+    await this.ctx.db
+      .update(secondFactors)
+      .set({ passwordHash: await hashServerPassword(password) })
+      .where(
+        and(
+          eq(secondFactors.accountId, accountId),
+          eq(secondFactors.passwordHash, row.passwordHash),
+        ),
+      );
   }
 
   private async find(accountId: string) {

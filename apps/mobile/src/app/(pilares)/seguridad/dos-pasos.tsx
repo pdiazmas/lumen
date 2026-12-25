@@ -67,7 +67,7 @@ export default function DosPasos() {
       ) : (
         <Text tone="inkMuted">{t('auth.secondFactorIntro')}</Text>
       )}
-      <StatusText error={remove.error} />
+      <StatusText variant="bodySm" message={remove.error} />
       {account?.verified ? null : (
         <Text variant="bodySm" tone="inkMuted">
           {t('auth.secondFactorUnverified')}

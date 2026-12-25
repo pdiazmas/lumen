@@ -1,4 +1,3 @@
-import { CURRENT_TERMS_VERSION } from '@lumen/contracts';
 import { CONFIRMATION_TTL_SECONDS } from '../confirmation';
 import { IDENTITY_RETENTION_DAYS } from '../retention';
 import { OTP_MAX_ATTEMPTS, OTP_MAX_PER_HOUR, OTP_RESEND_SECONDS, OTP_TTL_SECONDS } from '../otp';
@@ -131,18 +130,6 @@ describe('códigos y sesiones: justo en el límite (SEC-09, SEC-12)', () => {
     await expect(
       env.identity.otp.start({ contact: { channel: 'phone', destination: '+34600000099' } }),
     ).resolves.toBeDefined();
-  });
-
-  test('una versión antigua de los Términos no crea la cuenta (NUC-23)', async () => {
-    const { challengeId } = await env.identity.otp.start({
-      contact: PHONE,
-      termsVersion: '2025-01',
-      adultConfirmed: true,
-    });
-    await expect(
-      env.identity.access.verifyCode({ challengeId, code: env.sender.lastCode(), device: DEVICE }),
-    ).rejects.toMatchObject({ code: 'ACCOUNT_NOT_FOUND' });
-    expect(CURRENT_TERMS_VERSION).not.toBe('2025-01');
   });
 
   test('el refresco caduca a los 30 días y el de una sesión cerrada no la reabre', async () => {

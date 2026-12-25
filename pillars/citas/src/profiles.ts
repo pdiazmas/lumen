@@ -111,7 +111,7 @@ export class ProfileService {
       })
       .onConflictDoUpdate({ target: profiles.accountId, set: values })
       .returning();
-    await this.media.removeUnused(accountId, mediaInUse(row!));
+    await this.media.removeUnused(accountId);
     return this.present(account, this.open(row!), true);
   }
 
@@ -201,11 +201,6 @@ export class ProfileService {
     if ((await this.row(accountId))?.removedAt) throw new LumenError('FORBIDDEN');
   }
 
-  async inUse(accountId: string): Promise<string[]> {
-    const row = await this.row(accountId);
-    return row ? mediaInUse(row) : [];
-  }
-
   /**
    * Borrar el perfil propio. Uno retirado por moderación no se borra a mano: volvería a crearse
    * limpio y se perderían las fotos del caso. Sí se borra con la baja de la cuenta (`purge`).
@@ -218,7 +213,7 @@ export class ProfileService {
   /** Borra el perfil de Citas con sus fotos, notas de voz y preferencias. */
   async purge(accountId: string): Promise<void> {
     await this.ctx.db.delete(profiles).where(eq(profiles.accountId, accountId));
-    await this.media.removeUnused(accountId, []);
+    await this.media.removeUnused(accountId);
     await this.preferences.purge(accountId);
   }
 

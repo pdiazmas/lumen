@@ -1,41 +1,59 @@
 import type { Identity } from '@lumen/identity';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { ACCOUNT_GATES, ACCOUNT_PURGERS, IDENTITY, type AccountPurger } from './tokens';
+import { safeError } from '../security/logging';
+import { ACCOUNT_PURGERS, ACCOUNT_SETTLERS, IDENTITY, type AccountPurger } from './tokens';
 
-/**
- * Baja de la cuenta (NUC-17), coordinada entre módulos con bases distintas. Primero lo que puede
- * negarla; después la cuenta queda cerrada para todos y se borran sus datos. Si un módulo falla, la
- * baja sigue en marcha y `resume` la termina en la siguiente pasada.
- */
+/** Borrar una cuenta: lo de cada módulo y, al final, la cuenta. */
 @Injectable()
 export class AccountDeletion {
   private readonly logger = new Logger(AccountDeletion.name);
 
   constructor(
     @Inject(IDENTITY) private readonly identity: Identity,
-    @Inject(ACCOUNT_GATES) private readonly gates: AccountPurger[],
+    @Inject(ACCOUNT_SETTLERS) private readonly settlers: AccountPurger[],
     @Inject(ACCOUNT_PURGERS) private readonly purgers: AccountPurger[],
   ) {}
 
-  async request(accountId: string): Promise<void> {
-    for (const gate of this.gates) await gate(accountId);
-    await this.identity.privacy.beginDeletion(accountId);
-    await this.finish(accountId);
+  async run(accountId: string): Promise<void> {
+    const { privacy } = this.identity;
+    // Solo consta la que ya no se puede negar: si no, se cumpliría sola el día que gaste su dinero
+    // (RED10-02).
+    for (const settle of this.settlers) await settle(accountId);
+    await privacy.deletionStarted(accountId);
+    await this.erase(accountId).finally(() => privacy.deletionEnded(accountId));
   }
 
-  /** Termina las bajas que se quedaron a medias. */
-  async resume(): Promise<void> {
-    for (const accountId of await this.identity.privacy.pendingDeletions())
-      await this.finish(accountId);
+  private async erase(accountId: string): Promise<void> {
+    // Primero los datos de los demás módulos; la cuenta, al final, para poder reintentar.
+    for (const purge of this.purgers) await purge(accountId);
+    await this.identity.privacy.deleteAccount(accountId);
+    // Y otra vez, por lo que estuviera a medias o hayan escrito otras personas sobre ella (CAR-03).
+    for (const purge of this.purgers)
+      await purge(accountId).catch((error: unknown) =>
+        this.logger.error({ error: safeError(error) }, 'Ha quedado algo tras una baja'),
+      );
   }
 
-  /** La cuenta, al final: mientras exista, la baja se puede reintentar. */
-  private async finish(accountId: string): Promise<void> {
-    try {
-      for (const purge of this.purgers) await purge(accountId);
-      await this.identity.privacy.deleteAccount(accountId);
-    } catch (error) {
-      this.logger.error(`Baja a medias; se reintentará. ${(error as Error).name}`);
+  /**
+   * Las bajas que se quedaron a medias al pararse el servidor y las que una copia restaurada deshizo,
+   * cuando el equipo pide repetirlas (SIM-09). La que no se puede hacer, por ejemplo porque ha vuelto
+   * con dinero, no frena a las demás.
+   */
+  async repeat(): Promise<void> {
+    const left: string[] = [];
+    for (const accountId of await this.identity.privacy.deletionsToRepeat()) {
+      try {
+        for (const settle of this.settlers) await settle(accountId);
+        await this.erase(accountId);
+        await this.identity.privacy.deletionEnded(accountId);
+      } catch (error) {
+        left.push(accountId);
+        this.logger.error(
+          { accountId, error: safeError(error) },
+          'Baja que no se ha podido repetir',
+        );
+      }
     }
+    if (left.length) throw new Error(`Quedan ${left.length} bajas por repetir`);
   }
 }

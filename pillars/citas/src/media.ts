@@ -1,8 +1,10 @@
 import {
   LumenError,
-  MAX_PHOTO_BYTES,
   MAX_VOICE_BYTES,
   VOICE_ANSWER_MAX_SECONDS,
+  eachOrFail,
+  FILES_AT_ONCE,
+  putFiles,
   type ByteRange,
   type DatingMedia,
 } from '@lumen/contracts';
@@ -14,11 +16,11 @@ import {
   transcodeAudio,
   type OpenedMedia,
 } from '@lumen/media';
-import { and, eq, inArray, lte } from 'drizzle-orm';
+import { and, eq, inArray, lte, notExists, or, sql, type SQL } from 'drizzle-orm';
 import { readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import type { CitasContext } from './context';
-import { media } from './schema';
+import { media, profiles } from './schema';
 import { openBytes, sealBytes } from './sealing';
 
 const ORPHAN_MS = 24 * 3600_000;
@@ -45,7 +47,7 @@ export class CitasMediaService {
   constructor(private readonly ctx: CitasContext) {}
 
   async uploadPhoto(ownerId: string, body: Readable): Promise<DatingMedia> {
-    const { data } = await cleanPhoto(await readLimited(body, MAX_PHOTO_BYTES));
+    const { data } = await cleanPhoto(body);
     return this.store(ownerId, 'foto', data, null);
   }
 
@@ -100,26 +102,34 @@ export class CitasMediaService {
   }
 
   /** Borra las fotos y notas de voz del dueño que ya no usa su perfil. */
-  async removeUnused(ownerId: string, inUse: string[], olderThan?: Date): Promise<number> {
-    const rows = await this.ctx.db.select().from(media).where(eq(media.ownerId, ownerId));
-    const keep = new Set(inUse);
-    const unused = rows.filter((r) => !keep.has(r.id) && (!olderThan || r.createdAt <= olderThan));
-    await this.remove(unused);
-    return unused.length;
+  async removeUnused(ownerId: string): Promise<number> {
+    return this.remove(await this.unused(eq(media.ownerId, ownerId)));
   }
 
   /** Subidas de hace más de un día que nadie ha puesto en su perfil. */
-  async purgeOrphans(inUse: (ownerId: string) => Promise<string[]>): Promise<number> {
+  async purgeOrphans(): Promise<number> {
     const before = new Date(this.ctx.clock.now().getTime() - ORPHAN_MS);
-    const owners = await this.ctx.db
-      .selectDistinct({ ownerId: media.ownerId })
+    return this.remove(await this.unused(lte(media.createdAt, before)));
+  }
+
+  /** Lo que no sale en el perfil de quien lo subió, en una sola consulta (GRA-02). */
+  private unused(where: SQL): Promise<MediaRow[]> {
+    const using = this.ctx.db
+      .select({ one: sql`1` })
+      .from(profiles)
+      .where(
+        and(
+          eq(profiles.accountId, media.ownerId),
+          or(
+            sql`${profiles.photoIds} ? ${media.id}::text`,
+            sql`${profiles.answers} @> jsonb_build_array(jsonb_build_object('mediaId', ${media.id}::text))`,
+          ),
+        ),
+      );
+    return this.ctx.db
+      .select()
       .from(media)
-      .where(lte(media.createdAt, before));
-    let removed = 0;
-    for (const { ownerId } of owners) {
-      removed += await this.removeUnused(ownerId, await inUse(ownerId), before);
-    }
-    return removed;
+      .where(and(where, notExists(using)));
   }
 
   private async store(
@@ -131,7 +141,6 @@ export class CitasMediaService {
     const id = uuidv7();
     const objectKey = `citas/media/${id}`;
     const sealed = sealBytes(this.ctx.keys.media, purpose(id), data);
-    await this.ctx.blobs.put(objectKey, Readable.from([sealed]), sealed.length);
     const bytes = data.length;
     const row = {
       id,
@@ -143,17 +152,23 @@ export class CitasMediaService {
       createdAt: this.ctx.clock.now(),
     };
     await this.ctx.db.insert(media).values(row);
+    await putFiles(
+      this.ctx.blobs,
+      [{ key: objectKey, body: Readable.from([sealed]), maxBytes: sealed.length }],
+      () => this.ctx.db.select().from(media).where(eq(media.id, id)),
+    );
     return toDatingMedia(row);
   }
 
-  private async remove(rows: MediaRow[]): Promise<void> {
-    if (!rows.length) return;
-    await this.ctx.db.delete(media).where(
-      inArray(
-        media.id,
-        rows.map((r) => r.id),
-      ),
+  private remove(rows: MediaRow[]): Promise<number> {
+    return eachOrFail(
+      rows,
+      async (row) => {
+        // El archivo antes que su fila: si el almacén falla, aún se sabe cuál es.
+        await this.ctx.blobs.delete(row.objectKey);
+        await this.ctx.db.delete(media).where(eq(media.id, row.id));
+      },
+      FILES_AT_ONCE,
     );
-    for (const row of rows) await this.ctx.blobs.delete(row.objectKey);
   }
 }

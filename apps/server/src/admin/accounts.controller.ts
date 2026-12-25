@@ -1,31 +1,41 @@
 import {
   AccessRequestSchema,
-  ROLE_PERMISSIONS,
   type AccessGrantList,
   AccountSearchSchema,
   KycDecisionSchema,
+  LumenError,
+  ProposalAnswerSchema,
+  kycClear,
+  kycRef,
   type AccessGrant,
   type AccessRequest,
   type AccountDetail,
   type AccountEvent,
   type KycDecision,
   type KycReview,
+  type ProposalAnswer,
   type StaffAccount,
+  type StaffKycReview,
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
 import type { Moderation } from '@lumen/moderation';
 import type { Staff, StaffPrincipal } from '@lumen/staff';
-import { Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import type { Support } from '@lumen/support';
+import { Get, HttpCode, Inject, Optional, Param, Post } from '@nestjs/common';
 import { z } from 'zod';
 import { IdParam } from '../http/routes';
 import { IDENTITY } from '../identity/tokens';
-import { MODERATION, STAFF } from '../moderation/tokens';
+import { MODERATION, STAFF, SUPPORT } from '../moderation/tokens';
 import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
-import { AdminAccess } from './access';
+import { AdminAccess, decidersOf } from './access';
 import { AdminRoutes, CurrentStaff, RequiresStaff } from './staff.guard';
 
-/** Número de una verificación en revisión: K- y el final de su sesión (d-adm-kyc). */
-const kycRef = (sessionId: string) => `K-${sessionId.slice(-6)}`;
+/** Cómo se llama cada resultado en el registro de accesos, que lo lee una persona. */
+const KYC_ACTION: Record<KycDecision['outcome'], string> = {
+  aprobar: 'aprobada',
+  'nuevas-fotos': 'nuevas fotos pedidas',
+  rechazar: 'rechazada',
+};
 
 /**
  * Personas (d-adm-usuarios, d-adm-usuario), accesos temporales y verificación de identidad
@@ -38,6 +48,7 @@ export class AdminAccountsController {
     @Inject(MODERATION) private readonly moderation: Moderation,
     @Inject(STAFF) private readonly staff: Staff,
     private readonly access: AdminAccess,
+    @Optional() @Inject(SUPPORT) private readonly support?: Support,
   ) {}
 
   @Get('accounts')
@@ -46,8 +57,9 @@ export class AdminAccountsController {
     @ZodQuery(AccountSearchSchema) q: z.infer<typeof AccountSearchSchema>,
   ): Promise<StaffAccount[]> {
     const found = await this.identity.staff.search(q.q, q.filter);
-    const counts = await this.moderation.cases.reportCounts(found.map((a) => a.id));
-    await this.access.record(me, 'Búsqueda de usuarios', null);
+    const ids = found.map((a) => a.id);
+    const counts = await this.moderation.cases.reportCounts(ids);
+    await this.access.record(me, 'Búsqueda de usuarios', null, ids);
     return found.map((a) => ({ ...a, reports: counts.get(a.id) ?? 0 }));
   }
 
@@ -57,6 +69,7 @@ export class AdminAccountsController {
     @CurrentStaff() me: StaffPrincipal,
     @IdParam('id') id: string,
   ): Promise<AccountDetail> {
+    await this.access.assertNotOwn(me, [id]);
     const grant = await this.staff.grants.require(me.member.id, id, 'caso');
     const contactGrant = await this.staff.grants.active(me.member.id, id, 'contacto');
     const [view, history, verifications, counts] = await Promise.all([
@@ -65,25 +78,33 @@ export class AdminAccountsController {
       this.identity.staff.verificationHistory(id),
       this.moderation.cases.reportCounts([id]),
     ]);
-    const origin = new Map(history.cases.map((c) => [c.id, c.origin]));
+    const team = await this.staff.team.named(history.decisions.flatMap(decidersOf));
+    const names = new Map(team.map((member) => [member.id, member.name]));
+    const cases = new Map(history.cases.map((c) => [c.id, c]));
     const events: AccountEvent[] = [
       ...history.cases.map((c) => ({
         at: c.openedAt,
         kind: 'denuncia' as const,
         origin: c.origin,
-        detail: `${c.ref} · ${c.reason}`,
+        caseRef: c.ref,
+        detail: c.reason,
+        by: [],
       })),
       ...history.decisions.map((d) => ({
         at: d.decidedAt.toISOString(),
         kind: 'decision' as const,
-        origin: origin.get(d.caseId) ?? 'nucleo',
+        origin: cases.get(d.caseId)?.origin ?? 'nucleo',
+        caseRef: cases.get(d.caseId)?.ref ?? null,
         detail: d.action,
+        by: decidersOf(d).flatMap((who) => names.get(who) ?? []),
       })),
       ...verifications.map((v) => ({
         at: v.at.toISOString(),
         kind: 'verificacion' as const,
         origin: 'nucleo' as const,
+        caseRef: null,
         detail: v.status,
+        by: [],
       })),
     ].sort((a, b) => b.at.localeCompare(a.at));
     await this.access.record(me, 'Ficha de usuario', grant);
@@ -91,9 +112,26 @@ export class AdminAccountsController {
     return {
       account: { ...view, reports: counts.get(id) ?? 0 },
       events,
-      openCaseId: history.cases.find((c) => c.status === 'abierto')?.id ?? null,
+      openCases: history.cases.filter((c) => c.status === 'abierto'),
       contact: contactGrant ? await this.identity.staff.contact(id) : null,
     };
+  }
+
+  /**
+   * Cuenta robada: fuera de todos los dispositivos, sin restringirla. Pide el mismo acceso que la
+   * ficha, y el caso que lo justifica queda en el registro.
+   */
+  @Post('accounts/:id/sessions/close')
+  @HttpCode(204)
+  @RequiresStaff('support')
+  async closeSessions(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+  ): Promise<void> {
+    await this.access.assertNotOwn(me, [id]);
+    const grant = await this.staff.grants.require(me.member.id, id, 'caso');
+    await this.access.record(me, 'Sesiones cerradas', grant);
+    await this.identity.staff.closeSessions(id);
   }
 
   /** Pedir acceso: el de caso necesita un caso abierto o una verificación en revisión. */
@@ -102,11 +140,21 @@ export class AdminAccountsController {
     @CurrentStaff() me: StaffPrincipal,
     @ZodBody(AccessRequestSchema) body: AccessRequest,
   ): Promise<AccessGrant> {
-    const refs = await this.moderation.cases.openRefs(body.accountId);
-    const kyc = (await this.identity.staff.kycQueue())
-      .filter((r) => r.accountId === body.accountId)
-      .map((r) => kycRef(r.sessionId));
-    return this.staff.grants.request(me, body, [...refs, ...kyc].includes(body.caseRef));
+    await this.access.assertNotOwn(me, [body.accountId], body.caseRef);
+    const refs = await this.openRefs(me, body.accountId);
+    return this.staff.grants.request(me, body, refs.includes(body.caseRef.toUpperCase()));
+  }
+
+  /** Casos abiertos de esa persona en las colas que la función de quien pide puede trabajar. */
+  private async openRefs({ permissions }: StaffPrincipal, accountId: string): Promise<string[]> {
+    const refs = await Promise.all([
+      permissions.includes('moderation') ? this.moderation.cases.openRefs(accountId) : [],
+      permissions.includes('support') ? (this.support?.cases.openRefs(accountId) ?? []) : [],
+      permissions.includes('kyc')
+        ? this.identity.staff.kycOpen(accountId).then((ids) => ids.map(kycRef))
+        : [],
+    ]);
+    return refs.flat();
   }
 
   /** Los accesos propios y, solo para seguridad, los que esperan aprobación. */
@@ -114,25 +162,46 @@ export class AdminAccountsController {
   @RequiresStaff(null)
   async grants(@CurrentStaff() me: StaffPrincipal): Promise<AccessGrantList> {
     const { pending, mine } = await this.staff.grants.list(me.member.id);
-    return { pending: ROLE_PERMISSIONS[me.member.role].includes('access') ? pending : [], mine };
+    if (!me.permissions.includes('access')) return { pending: [], mine };
+    const names = await this.identity.staff.usernames(pending.map((grant) => grant.accountId));
+    return {
+      pending: pending.map((g) => ({ ...g, username: names.get(g.accountId) ?? null })),
+      mine,
+    };
   }
 
   @Post('access/:id')
   @RequiresStaff('access')
-  decide(
+  async decide(
     @CurrentStaff() me: StaffPrincipal,
     @IdParam('id') id: string,
     @ZodBody(z.object({ approve: z.boolean() }).strict()) body: { approve: boolean },
   ): Promise<AccessGrant> {
+    const { pending } = await this.staff.grants.list(me.member.id);
+    const asked = pending.filter((grant) => grant.id === id).map((grant) => grant.accountId);
+    await this.access.assertNotOwn(me, asked);
     return this.staff.grants.decide(me, id, body.approve);
   }
 
   @Get('kyc')
   @RequiresStaff('kyc')
-  async kyc(@CurrentStaff() me: StaffPrincipal): Promise<KycReview[]> {
+  async kyc(@CurrentStaff() me: StaffPrincipal): Promise<StaffKycReview[]> {
     const queue = await this.identity.staff.kycQueue();
-    await this.access.record(me, 'Cola de verificación', null);
-    return queue;
+    const proposals = await this.staff.proposals.pending('kyc');
+    const seen = queue.map(({ accountId }) => accountId);
+    await this.access.record(me, 'Cola de verificación', null, seen);
+    return queue.map((review) => ({
+      ...review,
+      secondPerson: {
+        needed: this.needsTwo(review),
+        proposal: proposals.get(review.sessionId) ?? null,
+      },
+    }));
+  }
+
+  /** Con doble control, aprobar una identidad con alguna comprobación en duda es cosa de dos. */
+  private needsTwo({ checks }: KycReview): boolean {
+    return this.staff.proposals.required && !kycClear(checks);
   }
 
   @Post('kyc/:sessionId')
@@ -143,13 +212,41 @@ export class AdminAccountsController {
     @Param('sessionId', new ZodPipe(z.string().min(8).max(100))) sessionId: string,
     @ZodBody(KycDecisionSchema) body: KycDecision,
   ): Promise<void> {
-    const accountId = await this.identity.staff.decideKyc(sessionId, body);
-    await this.staff.audit.record({
-      memberId: me.member.id,
-      action: `Verificación: ${body.outcome}`,
-      accountId,
-      caseRef: kycRef(sessionId),
-      approvedBy: 'Automático',
+    const review = await this.identity.staff.kycReview(sessionId);
+    const { proposals } = this.staff;
+    await proposals.assertNone('kyc', sessionId);
+    if (body.outcome === 'aprobar' && this.needsTwo(review)) {
+      // Lo de alguien menor de edad no lo aprueban ni dos.
+      if (!review.checks.adult) throw new LumenError('CONFLICT');
+      await this.recordKyc(me, review, 'Verificación: aprobación propuesta');
+      const { accountId } = review;
+      return proposals.propose(me, { kind: 'kyc', targetId: sessionId, accountId });
+    }
+    await this.recordKyc(me, review, `Verificación: ${KYC_ACTION[body.outcome]}`);
+    await this.identity.staff.decideKyc(sessionId, body);
+  }
+
+  /** La aprobación propuesta por otra persona; rechazarla devuelve la verificación a la cola. */
+  @Post('kyc/:sessionId/proposal')
+  @HttpCode(204)
+  @RequiresStaff('kyc')
+  async answerKyc(
+    @CurrentStaff() me: StaffPrincipal,
+    @Param('sessionId', new ZodPipe(z.string().min(8).max(100))) sessionId: string,
+    @ZodBody(ProposalAnswerSchema) body: ProposalAnswer,
+  ): Promise<void> {
+    const review = await this.identity.staff.kycReview(sessionId);
+    const answer = body.approve ? 'aprobación confirmada' : 'aprobación no confirmada';
+    await this.recordKyc(me, review, `Verificación: ${answer}`);
+    await this.staff.proposals.answer(me, 'kyc', sessionId, body, async () => {
+      if (body.approve) await this.identity.staff.decideKyc(sessionId, { outcome: 'aprobar' });
     });
+  }
+
+  private async recordKyc(me: StaffPrincipal, review: KycReview, action: string): Promise<void> {
+    const { accountId } = review;
+    const caseRef = kycRef(review.sessionId);
+    await this.access.assertNotOwn(me, [accountId], caseRef);
+    await this.access.record(me, action, { accountId, caseRef });
   }
 }

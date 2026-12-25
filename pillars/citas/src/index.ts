@@ -55,7 +55,7 @@ export function createCitas(ctx: CitasContext) {
       return preferences.set(accountId, change);
     },
     /** Borra las subidas de hace más de un día que nadie usa. Se llama cada hora desde el servidor. */
-    purgeOrphans: () => media.purgeOrphans((ownerId) => profiles.inUse(ownerId)),
+    purgeOrphans: () => media.purgeOrphans(),
     /** Al bloquear se borran los likes entre las dos personas (NUC-19). */
     onBlocked: (a: string, b: string) => likes.removeBetween(a, b),
     /** Copia de los datos de la cuenta (NUC-17). */

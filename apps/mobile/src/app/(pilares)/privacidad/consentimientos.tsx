@@ -30,7 +30,7 @@ export default function EditarConsentimientos() {
       }
     >
       <ConsentChoices choices={consent.choices} set={consent.set} />
-      <StatusText error={error} />
+      <StatusText variant="bodySm" message={error} />
     </Screen>
   );
 }

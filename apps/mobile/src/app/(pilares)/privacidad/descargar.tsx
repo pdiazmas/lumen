@@ -80,7 +80,11 @@ export default function DescargarDatos() {
           {t('privacy.messagesSectionHelp')}
         </Text>
       ) : null}
-      <StatusText error={error} notice={ready ? t('privacy.downloadReady') : null} />
+      <StatusText
+        variant="bodySm"
+        tone={error ? 'danger' : 'inkMuted'}
+        message={error ?? (ready ? t('privacy.downloadReady') : null)}
+      />
       {sheet}
     </Screen>
   );

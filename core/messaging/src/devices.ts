@@ -135,15 +135,19 @@ export class DeviceService {
       .orderBy(devices.deviceId);
   }
 
-  /** No se puede escribir a una cuenta inexistente, congelada o con bloqueo entre ambas. */
+  /**
+   * No se puede escribir a una cuenta inexistente, congelada o con bloqueo entre ambas, ni desde una
+   * con una medida: la otra persona no podría contestarle (MED-03).
+   */
   async assertCanContact(from: string, to: string): Promise<void> {
     if (from === to) return;
-    const [active, blocked] = await Promise.all([
+    const [reads, writes, blocked] = await Promise.all([
       this.ctx.identity.isActive(to),
+      this.ctx.identity.isActive(from),
       this.ctx.identity.isBlockedBetween(from, to),
     ]);
-    // La misma respuesta en los dos casos: no se revela quién ha bloqueado a quién.
-    if (!active || blocked) throw new LumenError('NOT_FOUND');
+    // La misma respuesta en todos los casos: no se revela quién ha bloqueado a quién.
+    if (!reads || !writes || blocked) throw new LumenError('NOT_FOUND');
   }
 
   /** Números de dispositivo del 1 al 127; se reutiliza el primer hueco. */

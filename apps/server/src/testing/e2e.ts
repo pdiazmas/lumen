@@ -4,6 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { loadConfig } from '../config';
 import { createApp } from '../create-app';
+import { watchContract } from './contract';
 
 /** PNG sintético de 1 × 1 píxel. */
 export const PIXEL = Buffer.from(
@@ -80,7 +81,12 @@ export async function verifyIdentity(app: NestExpressApplication, auth: Record<s
 }
 
 type IdentityEnv = Awaited<ReturnType<typeof setupIdentity>>;
-type IdentityApp = { app: NestExpressApplication; env: IdentityEnv };
+type IdentityApp = {
+  app: NestExpressApplication;
+  env: IdentityEnv;
+  /** Respuestas que no cuadran con el contrato. */
+  mismatches: ReadonlySet<string>;
+};
 
 /** Servidor con solo la identidad, para las pruebas de sus rutas. Se cierra con `closeIdentityApp`. */
 export async function identityApp(): Promise<IdentityApp> {
@@ -90,10 +96,12 @@ export async function identityApp(): Promise<IdentityApp> {
     LOG_LEVEL: 'silent',
     RATE_LIMIT_PER_MINUTE: '1000',
   });
-  return { env, app: await createApp({ config, identity: env.identity }) };
+  const app = await createApp({ config, identity: env.identity });
+  return { env, app, mismatches: watchContract(app) };
 }
 
-export async function closeIdentityApp({ app, env }: IdentityApp) {
+export async function closeIdentityApp({ app, env, mismatches }: IdentityApp) {
   await app.close();
   await env.close();
+  expect([...mismatches]).toEqual([]);
 }

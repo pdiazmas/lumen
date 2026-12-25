@@ -70,7 +70,7 @@ export default function Passkeys() {
       <Text variant="bodySm" tone="inkMuted">
         {passkeysSupported() ? t('security.lostDevice') : t('auth.passkeyUnavailable')}
       </Text>
-      <StatusText error={add.error ?? remove.error} />
+      <StatusText variant="bodySm" message={add.error ?? remove.error} />
       {add.sheet}
       {remove.sheet}
     </Screen>

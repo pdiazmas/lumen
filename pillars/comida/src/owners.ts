@@ -312,13 +312,13 @@ export class OwnerService {
   /** El restaurante contesta a un «no llegó»: devuelve el pedido o lo deja en manos de soporte. */
   async answerClaim(ownerId: string, orderId: string, refund: boolean): Promise<void> {
     const restaurantId = await this.ownedOrder(ownerId, orderId);
-    await this.orderService.answerClaim('revision', orderId, refund, restaurantId);
+    await this.orderService.answerClaim('revision', orderId, refund, { restaurantId });
   }
 
   /** Respuesta pública a una reseña del restaurante propio; vacía la quita. */
   async reply(ownerId: string, reviewId: string, text: string): Promise<void> {
     const [review] = await this.ctx.db.select().from(reviews).where(eq(reviews.id, reviewId));
-    if (!review) throw new LumenError('NOT_FOUND');
+    if (!review || review.deletedAt) throw new LumenError('NOT_FOUND');
     await this.owned(ownerId, review.restaurantId);
     await this.ctx.db
       .update(reviews)

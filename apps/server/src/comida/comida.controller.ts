@@ -11,6 +11,7 @@ import {
   WaitlistJoinSchema,
   RestaurantQuerySchema,
   ReviewInputSchema,
+  ReviewReportSchema,
   type Availability,
   type AvailabilityQuery,
   type OrderIssueInput,
@@ -26,6 +27,7 @@ import {
   type WaitlistJoin,
   type ReviewInput,
   type ReviewList,
+  type ReviewReport,
   type Address,
   type AddressInput,
   type AddressList,
@@ -41,12 +43,14 @@ import { Throttle } from '@nestjs/throttler';
 import {
   CurrentPrincipal,
   IdParam,
+  NeedsPillar,
   PillarRoute,
   ZodBody,
   ZodQuery,
   perHour,
   type Principal,
 } from '../http/pillar';
+import { ReportForwarder } from '../moderation/forwarder';
 import { COMIDA } from './tokens';
 
 /** Pedir mueve dinero: un límite bajo frena pruebas automáticas y errores en bucle. */
@@ -57,6 +61,7 @@ const LIST_THROTTLE = perHour(120);
 /** Buscar y explorar locales: de sobra para una persona, corto para quien rastrea el catálogo. */
 const SEARCH_THROTTLE = perHour(900);
 const REVIEW_THROTTLE = perHour(20);
+const REPORT_THROTTLE = perHour(20);
 /** Reclamar devuelve dinero: pocas por hora. */
 const ISSUE_THROTTLE = perHour(10);
 
@@ -67,7 +72,10 @@ const ISSUE_THROTTLE = perHour(10);
 @Controller('v1/comida')
 @PillarRoute('comida')
 export class ComidaController {
-  constructor(@Inject(COMIDA) private readonly comida: Comida) {}
+  constructor(
+    @Inject(COMIDA) private readonly comida: Comida,
+    private readonly reports: ReportForwarder,
+  ) {}
 
   @Get('restaurants')
   @Throttle(SEARCH_THROTTLE)
@@ -119,6 +127,19 @@ export class ComidaController {
   @HttpCode(204)
   removeReview(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
     return this.comida.reviews.remove(me.accountId, id);
+  }
+
+  /** Denuncia de una reseña: va a la cola común de moderación (TRV-22, MED-07). */
+  @Post('reviews/:id/report')
+  @HttpCode(204)
+  @Throttle(REPORT_THROTTLE)
+  reportReview(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ReviewReportSchema) body: ReviewReport,
+  ): Promise<void> {
+    const reviews = this.comida.moderation;
+    return this.reports.reportReview({ origin: 'comida', id, reviews }, me.accountId, body);
   }
 
   @Get('restaurants/:id/availability')
@@ -271,6 +292,7 @@ export class ComidaController {
   }
 
   @Post('orders')
+  @NeedsPillar('banco')
   @Throttle(ORDER_THROTTLE)
   order(
     @CurrentPrincipal() me: Principal,

@@ -106,6 +106,29 @@ describe('Solo personas adultas verificadas (NUC-06)', () => {
   });
 });
 
+describe('Empresas que no atiende nadie', () => {
+  it('sus ofertas no se ven ni admiten candidaturas mientras su propietaria tiene una medida', async () => {
+    const company = await laiaCompany();
+    const { id } = await trabajo().jobs.publish(LAIA, company.id, offer({ questions: [] }));
+    await trabajo().profiles.save(MARTA, profile());
+    const seen = async (viewer: string) =>
+      (await trabajo().jobs.search(viewer, { company: company.id })).map((card) => card.id);
+    identity.inactive.add(LAIA);
+    expect(await seen(MARTA)).toEqual([]);
+    expect(await seen(LAIA)).toEqual([id]);
+    const missing = { code: 'NOT_FOUND' };
+    await expect(trabajo().jobs.get(MARTA, id)).rejects.toMatchObject(missing);
+    await expect(trabajo().jobs.company(MARTA, company.id)).rejects.toMatchObject(missing);
+    await expect(
+      trabajo().applications.apply(MARTA, id, { answers: [] } as never),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    // Las de prueba, sin propietario, se siguen viendo.
+    expect((await trabajo().jobs.search(MARTA, {})).length).toBeGreaterThan(0);
+    identity.inactive.delete(LAIA);
+    expect(await seen(MARTA)).toEqual([id]);
+  });
+});
+
 describe('Búsqueda de ofertas (TRA-05, TRA-11, TRA-33)', () => {
   it('enseña todas las ofertas abiertas con su salario, convenio e inscritos', async () => {
     const cards = await trabajo().jobs.search(MARTA, {});
@@ -451,13 +474,33 @@ describe('Alertas de empleo (TRA-13)', () => {
 describe('Denuncias de ofertas (TRA-36)', () => {
   it('tres personas distintas retiran la oferta; la misma persona cuenta una vez', async () => {
     const { id } = await job('Auxiliar administrativo de recepción');
-    await trabajo().jobs.report(MARTA, id, { reason: 'pide-dinero' });
-    await trabajo().jobs.report(MARTA, id, { reason: 'falsa' });
-    await trabajo().jobs.report(LAIA, id, { reason: 'pide-datos' });
+    await trabajo().moderation.report(MARTA, id, { reason: 'pide-dinero' });
+    await trabajo().moderation.report(MARTA, id, { reason: 'falsa' });
+    await trabajo().moderation.report(LAIA, id, { reason: 'pide-datos' });
     expect(await trabajo().jobs.search(POL, { category: 'administracion' })).toHaveLength(1);
-    await trabajo().jobs.report(POL, id, { reason: 'falsa' });
+    await trabajo().moderation.report(POL, id, { reason: 'falsa' });
     expect(await trabajo().jobs.search(POL, { category: 'administracion' })).toEqual([]);
     await expect(trabajo().jobs.get(POL, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('la da por buena una persona y las denuncias ya no la retiran solas (USO-04)', async () => {
+    const { id } = await job('Auxiliar administrativo de recepción');
+    const { moderation, jobs } = trabajo();
+    for (const who of [MARTA, LAIA, POL]) await moderation.report(who, id, { reason: 'falsa' });
+    expect(await moderation.evidence('oferta', id)).toMatchObject({
+      text: expect.stringContaining('Auxiliar administrativo de recepción'),
+    });
+    await moderation.restore('oferta', id);
+    await moderation.report(LAIA, id, { reason: 'falsa' });
+    expect((await jobs.get(MARTA, id)).open).toBe(true);
+    await moderation.remove('oferta', id);
+    await expect(jobs.get(POL, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('responde de la oferta quien es propietario de la empresa; las de prueba, nadie', async () => {
+    const { id } = await job('Auxiliar administrativo de recepción');
+    expect(await trabajo().moderation.ownerOf('oferta', id)).toEqual({ accountId: null });
+    expect(await trabajo().moderation.ownerOf('oferta', LAIA)).toBeNull();
   });
 });
 

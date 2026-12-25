@@ -43,9 +43,11 @@ export default function Welcome() {
         </>
       }
     >
-      <StatusText notice={baja ? t('privacy.deleted') : null} />
+      <StatusText variant="bodySm" tone="inkMuted" message={baja ? t('privacy.deleted') : null} />
       <Logo height={44} />
-      <Text variant="displayXl">{t('app.tagline')}</Text>
+      <Text variant="displayXl" accessibilityRole="header">
+        {t('app.tagline')}
+      </Text>
       <Text tone="inkMuted">{t('app.pitch', { pillars: pillarList(t) })}</Text>
     </HeroScreen>
   );

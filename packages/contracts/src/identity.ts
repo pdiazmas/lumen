@@ -23,8 +23,8 @@ export const SecondFactorPasswordSchema = z
   .string()
   .min(12)
   .max(128)
-  .regex(/\p{L}/u, 'Debe tener letras.')
-  .regex(/\d/, 'Debe tener números.');
+  // Una sola expresión: el contrato publicado solo admite una por campo.
+  .regex(/^(?=[^]*\p{L})(?=[^]*\d)/u, 'Debe tener letras y números.');
 
 export const PhoneSchema = z
   .string()
@@ -58,9 +58,25 @@ export const AccessMethodsSchema = z
   .strict();
 export type AccessMethods = z.infer<typeof AccessMethodsSchema>;
 
+/**
+ * El nombre lo escribe quien entra y sale en el aviso de sesión nueva: una sola línea y sin
+ * caracteres que den la vuelta al texto.
+ */
+const DeviceNameSchema = z
+  .string()
+  .max(200)
+  .transform((name) =>
+    name
+      .replace(INVISIBLE, '')
+      .replace(/[\s\p{Cc}]+/gu, ' ')
+      .trim()
+      .slice(0, 40),
+  )
+  .pipe(z.string().min(1));
+
 export const DeviceInfoSchema = z
   .object({
-    name: z.string().trim().min(1).max(60),
+    name: DeviceNameSchema,
     platform: z.enum(['ios', 'android', 'web', 'desktop']),
   })
   .strict();

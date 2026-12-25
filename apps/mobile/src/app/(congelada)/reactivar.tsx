@@ -84,7 +84,7 @@ export default function Reactivar() {
           error={unfreeze.error ?? undefined}
         />
       ) : (
-        <StatusText error={unfreeze.error} />
+        <StatusText variant="bodySm" message={unfreeze.error} />
       )}
     </Screen>
   );

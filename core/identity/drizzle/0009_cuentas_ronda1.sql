@@ -1,4 +1,3 @@
-ALTER TABLE "identity"."accounts" ADD COLUMN "deleting_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "identity"."otp_challenges" ADD COLUMN "purpose" text DEFAULT 'login' NOT NULL;--> statement-breakpoint
 ALTER TABLE "identity"."recoveries" ADD COLUMN "completed_at" timestamp with time zone;--> statement-breakpoint
 CREATE INDEX "accounts_username_prefix_idx" ON "identity"."accounts" USING btree ("username" text_pattern_ops);--> statement-breakpoint

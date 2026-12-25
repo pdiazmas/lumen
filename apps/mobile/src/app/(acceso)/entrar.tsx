@@ -51,7 +51,7 @@ export default function Entrar() {
         {t('auth.welcomeBack')}
       </Text>
       <Text tone="inkMuted">{t(supported ? 'auth.signInPasskey' : 'auth.codeHelp')}</Text>
-      <StatusText error={error} />
+      <StatusText variant="bodySm" message={error} />
     </HeroScreen>
   );
 }

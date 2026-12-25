@@ -30,12 +30,12 @@ export class CitasModeration implements ModerationEnforcer {
     sourceIds: string[],
   ): Promise<CaseEvidence> {
     const reports = await Promise.all(sourceIds.map((id) => this.safety.evidence(id)));
-    const details = reports.flatMap((r) => (r.details ? [r.details] : []));
     const row = await this.profileService.row(accountId);
     return {
-      text: details.length ? details.join('\n\n') : null,
+      text: null,
       mediaIds: row?.photoIds ?? [],
       messages: reports.flatMap((r) => r.messages),
+      told: reports.flatMap((r) => (r.details ? [r.details] : [])),
     };
   }
 

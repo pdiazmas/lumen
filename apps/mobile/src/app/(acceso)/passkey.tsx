@@ -56,7 +56,7 @@ export default function PasskeyOffer() {
           last
         />
       </View>
-      <StatusText error={error} />
+      <StatusText variant="bodySm" message={error} />
     </AuthScreen>
   );
 }

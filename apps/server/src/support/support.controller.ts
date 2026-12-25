@@ -12,9 +12,14 @@ import { Throttle } from '@nestjs/throttler';
 import { IdParam, perHour } from '../http/routes';
 import { SUPPORT } from '../moderation/tokens';
 import { CurrentPrincipal, type Principal } from '../security/auth';
+import { AllowFrozen } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 
-/** Ayuda y soporte (m-trv-soporte, m-trv-soporte-chat): solo los casos propios. */
+/**
+ * Ayuda y soporte (m-trv-soporte, m-trv-soporte-chat): solo los casos propios. También con la cuenta
+ * congelada, que es cuando más falta hace.
+ */
+@AllowFrozen()
 @Controller('v1/support/cases')
 export class SupportController {
   constructor(@Inject(SUPPORT) private readonly support: Support) {}
@@ -47,6 +52,6 @@ export class SupportController {
     @IdParam('id') id: string,
     @ZodBody(SupportWriteSchema) body: SupportWrite,
   ): Promise<void> {
-    return this.support.cases.write(me.accountId, id, body.text);
+    return this.support.cases.write(me.accountId, id, body);
   }
 }

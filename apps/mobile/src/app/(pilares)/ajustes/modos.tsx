@@ -82,7 +82,7 @@ export default function ModosPrivacidad() {
           </ListSection>
         </View>
       ) : null}
-      <StatusText error={error} />
+      <StatusText variant="bodySm" message={error} />
       <CrossingConsents />
       {settings && editing ? (
         <OptionSheet

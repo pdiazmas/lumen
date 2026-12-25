@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema, visibleText } from './common';
+import { IdSchema, IsoDateTimeSchema, knownOnly, visibleText } from './common';
 import { ModerationOriginSchema } from './moderation';
 
 /** Tema de un caso de soporte: el Núcleo (cuenta y mensajes) o un pilar (TRV-08). */
@@ -10,6 +10,7 @@ export const SupportStatusSchema = z.enum(['abierto', 'en-revision', 'resuelto']
 export type SupportStatus = z.infer<typeof SupportStatusSchema>;
 
 export const SUPPORT_TEXT_MAX = 2000;
+export const SUPPORT_SUBJECT_MAX = 120;
 /** Casos sin resolver a la vez por persona, para que la cola no se llene de duplicados. */
 export const SUPPORT_OPEN_MAX = 5;
 
@@ -25,11 +26,15 @@ export const SupportCaseSchema = z
     status: SupportStatusSchema,
     /** De quién es el turno: el equipo tiene que contestar o la persona. */
     awaiting: z.enum(['equipo', 'persona']),
+    /** Desde cuándo espera respuesta del equipo; `null` si no espera. */
+    waitingSince: IsoDateTimeSchema.nullable(),
     openedAt: IsoDateTimeSchema,
     updatedAt: IsoDateTimeSchema,
   })
   .strict();
 export type SupportCase = z.infer<typeof SupportCaseSchema>;
+/** Los casos como los lee la app: uno que todavía no entiende no esconde los demás. */
+export const ReceivedCasesSchema = knownOnly(SupportCaseSchema);
 
 export const SupportMessageSchema = z
   .object({
@@ -48,25 +53,50 @@ export const SupportThreadSchema = z
   .strict();
 export type SupportThread = z.infer<typeof SupportThreadSchema>;
 
+/**
+ * Lo pone quien escribe, y es el mismo si lo vuelve a mandar porque se cortó la red: así no queda
+ * dos veces.
+ */
+const OwnIdSchema = IdSchema.optional();
+
 export const SupportOpenSchema = z
   .object({
+    id: OwnIdSchema,
     topic: SupportTopicSchema,
-    subject: visibleText(120, 3),
+    subject: visibleText(SUPPORT_SUBJECT_MAX, 3),
     text: SupportTextSchema,
   })
   .strict();
 export type SupportOpen = z.infer<typeof SupportOpenSchema>;
 
-export const SupportWriteSchema = z.object({ text: SupportTextSchema }).strict();
+export const SupportWriteSchema = z.object({ id: OwnIdSchema, text: SupportTextSchema }).strict();
 export type SupportWrite = z.infer<typeof SupportWriteSchema>;
 
 /** Caso en la cola del panel: sin nombre ni contacto de la persona (SEC-21). */
 export const StaffSupportCaseSchema = SupportCaseSchema.extend({
   accountId: IdSchema,
+  username: z.string().nullable(),
   /** Minutos que lleva esperando respuesta del equipo; `null` si espera a la persona. */
   waitingMinutes: z.number().int().min(0).nullable(),
 });
 export type StaffSupportCase = z.infer<typeof StaffSupportCaseSchema>;
+
+/** La cola que se enseña y cuántos casos hay en total. */
+export const StaffSupportQueueSchema = z
+  .object({ cases: z.array(StaffSupportCaseSchema), total: z.number().int().min(0) })
+  .strict();
+export type StaffSupportQueue = z.infer<typeof StaffSupportQueueSchema>;
+
+/**
+ * Contestar o cerrar dice hasta dónde se había leído (`updatedAt` del caso): si la persona ha
+ * escrito después o alguien ya ha contestado, da CONFLICT y se vuelve a leer.
+ */
+export const StaffSupportSeenSchema = z.object({ seenAt: IsoDateTimeSchema }).strict();
+export type StaffSupportSeen = z.infer<typeof StaffSupportSeenSchema>;
+export const StaffSupportReplySchema = z
+  .object({ text: SupportTextSchema, seenAt: IsoDateTimeSchema })
+  .strict();
+export type StaffSupportReply = z.infer<typeof StaffSupportReplySchema>;
 
 export const StaffSupportThreadSchema = z
   .object({ case: StaffSupportCaseSchema, messages: z.array(SupportMessageSchema) })

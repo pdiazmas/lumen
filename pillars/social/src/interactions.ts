@@ -7,7 +7,7 @@ import { PAGE_SIZE, decodeCursor, encodeCursor } from './pagination';
 import { commentLikes, comments, likes, mentions } from './schema';
 import type { SafetyService } from './safety';
 import type { Tagging } from './tagging';
-import type { Visibility } from './visibility';
+import { SHOWN, type Visibility } from './visibility';
 
 /** Me gusta y comentarios (SOC-17), con menciones en los comentarios (SOC-30). */
 export class InteractionService {
@@ -139,9 +139,7 @@ export class InteractionService {
         and(
           eq(comments.postId, postId),
           notInArray(comments.authorId, blocked),
-          post.authorId === viewerId
-            ? undefined
-            : or(eq(comments.hidden, false), eq(comments.authorId, viewerId)),
+          post.authorId === viewerId ? undefined : or(SHOWN, eq(comments.authorId, viewerId)),
           onlyId ? eq(comments.id, onlyId) : undefined,
           after
             ? or(
@@ -156,7 +154,7 @@ export class InteractionService {
     if (!rows.length) return [];
     const ids = rows.map((r) => r.id);
     const [authors, totals, mine] = await Promise.all([
-      socialCards(this.ctx, [...new Set(rows.map((r) => r.authorId))]),
+      socialCards(this.ctx, [...new Set(rows.map((r) => r.authorId))], viewerId),
       this.ctx.db
         .select({ id: commentLikes.commentId, n: count() })
         .from(commentLikes)
@@ -182,7 +180,7 @@ export class InteractionService {
           likes: likeTotals.get(row.id) ?? 0,
           liked: liked.has(row.id),
           canDelete: row.authorId === viewerId || post.authorId === viewerId,
-          hidden: row.hidden,
+          hidden: row.hidden || row.removedAt !== null,
         },
       ];
     });

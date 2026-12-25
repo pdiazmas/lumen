@@ -21,8 +21,14 @@ export const TOPIC_ICONS: Record<Notice['topic'], IconName> = {
 
 type SocialKind = 'comment' | 'mention' | 'follow' | 'collab' | 'event';
 
+/** Cómo se escriben los importes y las fechas en el idioma de la persona. */
+interface Formats {
+  euros: (cents: number) => string;
+  date: (iso: string) => string;
+}
+
 /** Título y subtítulo de un aviso en el idioma del móvil. El servidor no manda textos (D-93). */
-export function noticeText(notice: Notice, t: TFunction, euros: (cents: number) => string) {
+export function noticeText(notice: Notice, t: TFunction, { euros, date }: Formats) {
   const [first] = notice.actors;
   const name = first ? nameOf(first) : '';
   const more = notice.actors.length - 1 + notice.others;
@@ -35,8 +41,14 @@ export function noticeText(notice: Notice, t: TFunction, euros: (cents: number) 
       };
     case 'seguridad.decision':
       return { title: t('center.notice.decision'), subtitle: t('center.notice.decisionSub') };
+    case 'seguridad.measure':
+      return { title: t('center.notice.measure'), subtitle: t('center.notice.measureSub') };
+    case 'seguridad.appeal':
+      return { title: t('center.notice.appeal'), subtitle: t('center.notice.appealSub') };
     case 'seguridad.soporte':
-      return { title: t('center.notice.support'), subtitle: t('center.notice.supportSub') };
+      return notice.detail === 'resuelto'
+        ? { title: t('center.notice.supportDone'), subtitle: t('center.notice.supportDoneSub') }
+        : { title: t('center.notice.support'), subtitle: t('center.notice.supportSub') };
     case 'citas.match':
       return { title: t('center.notice.match', { name }), subtitle: t('center.notice.matchSub') };
     case 'citas.like':
@@ -65,8 +77,13 @@ export function noticeText(notice: Notice, t: TFunction, euros: (cents: number) 
       };
     case 'comida.table':
       return {
-        title: t('center.notice.tableFree', { time: notice.detail ?? '' }),
+        title: t('center.notice.tableFree', { when: date(notice.detail ?? notice.at) }),
         subtitle: t('center.notice.tableFreeSub'),
+      };
+    case 'comida.denied':
+      return {
+        title: t('center.notice.orderDenied'),
+        subtitle: t('center.notice.orderDeniedSub'),
       };
     case 'tienda.shipped':
       return { title: t('center.notice.shopShipped'), subtitle: topic };
@@ -91,6 +108,8 @@ export function noticeTarget(notice: Notice): Href {
     case 'seguridad.session':
       return '/seguridad/sesiones';
     case 'seguridad.decision':
+    case 'seguridad.measure':
+    case 'seguridad.appeal':
       return '/seguridad/denuncias';
     case 'seguridad.soporte':
       return notice.ref ? { pathname: '/ayuda/caso/[id]', params: { id: notice.ref } } : '/ayuda';
@@ -116,6 +135,10 @@ export function noticeTarget(notice: Notice): Href {
         : '/trabajo/candidaturas';
     case 'comida.table':
       return '/comida/reservas';
+    case 'comida.denied':
+      return notice.ref
+        ? { pathname: '/comida/pedido/[id]', params: { id: notice.ref } }
+        : '/comida/pedidos';
     case 'tienda.shipped':
       return notice.ref
         ? { pathname: '/tienda/pedido/[id]', params: { id: notice.ref } }
@@ -127,6 +150,9 @@ export function noticeTarget(notice: Notice): Href {
       return first
         ? { pathname: '/social/perfil/[usuario]', params: { usuario: first.username } }
         : '/social/actividad';
+    // Aceptar o rechazar se hace en Actividad: la publicación no tiene esos botones.
+    case 'social.collab':
+      return '/social/actividad';
     case 'social.event':
       return notice.ref
         ? { pathname: '/social/eventos/[id]', params: { id: notice.ref } }

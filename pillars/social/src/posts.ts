@@ -7,7 +7,7 @@ import {
   type PostUpdate,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, eq, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, not, or, type SQL } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext, SocialTx } from './context';
 import { countPerPost } from './counts';
@@ -16,7 +16,7 @@ import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
 import type { SafetyService } from './safety';
 import { likes, media, mentions, postCollaborators, posts, reposts, saves } from './schema';
 import type { Tagging } from './tagging';
-import type { PostRow, Visibility } from './visibility';
+import { isShelved, PUBLISHED, type PostRow, type Visibility } from './visibility';
 
 const sameSet = (a: string[], b: string[]) =>
   a.length === b.length && a.every((id) => b.includes(id));
@@ -85,12 +85,9 @@ export class PostService {
 
   async remove(authorId: string, postId: string): Promise<void> {
     await this.visibility.ownPost(authorId, postId);
-    const rows = await this.ctx.db
-      .delete(media)
-      .where(eq(media.postId, postId))
-      .returning({ objectKey: media.objectKey, posterKey: media.posterKey });
+    const rows = await this.ctx.db.select().from(media).where(eq(media.postId, postId));
     await this.ctx.db.delete(posts).where(eq(posts.id, postId));
-    await this.media.deleteObjects(rows);
+    await this.media.discard(rows);
   }
 
   async get(viewerId: string, postId: string): Promise<Post> {
@@ -107,9 +104,9 @@ export class PostService {
     return this.get(authorId, postId);
   }
 
-  /** Archivo propio: lo archivado, de lo más reciente a lo más antiguo. */
+  /** Archivo propio: lo archivado y lo retirado, de lo más reciente a lo más antiguo. */
   async archive(authorId: string, cursor?: string): Promise<PostPage> {
-    return this.page(authorId, and(eq(posts.authorId, authorId), eq(posts.archived, true)), cursor);
+    return this.page(authorId, and(eq(posts.authorId, authorId), not(PUBLISHED)), cursor);
   }
 
   /** Cuadrícula del perfil: no se ve si la cuenta es privada y no la sigues. */
@@ -159,7 +156,7 @@ export class PostService {
     const people = [...rows.map((r) => r.authorId), ...collaborators.map((c) => c.accountId)];
     const [profiles, photos, likeCounts, commentCounts, liked, saved, reposted, safety] =
       await Promise.all([
-        socialCards(this.ctx, [...new Set(people)]),
+        socialCards(this.ctx, [...new Set(people)], viewerId),
         this.ctx.db
           .select()
           .from(media)
@@ -199,7 +196,7 @@ export class PostService {
           liked: liked.has(row.id),
           saved: saved.has(row.id),
           reposted: reposted.has(row.id),
-          archived: row.archived,
+          archived: isShelved(row),
           own,
         },
       ];
@@ -219,10 +216,7 @@ export class PostService {
       .where(
         and(eq(postCollaborators.accountId, accountId), eq(postCollaborators.status, 'aceptada')),
       );
-    return and(
-      eq(posts.archived, false),
-      or(eq(posts.authorId, accountId), inArray(posts.id, collaborating)),
-    )!;
+    return and(PUBLISHED, or(eq(posts.authorId, accountId), inArray(posts.id, collaborating)))!;
   }
 
   private async page(viewerId: string, scope: SQL | undefined, cursor?: string) {

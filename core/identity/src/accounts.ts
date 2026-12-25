@@ -1,4 +1,4 @@
-import { LumenError, type Account } from '@lumen/contracts';
+import { LumenError, type Account, type Locale } from '@lumen/contracts';
 import { and, count, eq } from 'drizzle-orm';
 import type { IdentityContext } from './context';
 import { accounts, contacts, passkeys, secondFactors } from './schema';
@@ -48,4 +48,26 @@ export async function accountContacts(ctx: IdentityContext, accountId: string) {
     value: unseal(ctx.keys, `contact:${accountId}`, c.sealedValue),
     addedAt: c.createdAt,
   }));
+}
+
+/** Escribe a la persona por todos sus contactos. */
+export async function tellOwner(
+  ctx: IdentityContext,
+  accountId: string,
+  template: string,
+  vars: Record<string, string> = {},
+  language?: Locale,
+): Promise<void> {
+  const sent = await Promise.allSettled(
+    (await accountContacts(ctx, accountId)).map(({ channel, value }) =>
+      ctx.sender.send(
+        { channel: channel === 'phone' ? 'sms' : 'email', address: value, language },
+        template,
+        vars,
+      ),
+    ),
+  );
+  // Con que llegue por uno, se ha enterado.
+  const failed = sent.find((result) => result.status === 'rejected');
+  if (failed && !sent.some((result) => result.status === 'fulfilled')) throw failed.reason;
 }

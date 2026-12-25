@@ -41,7 +41,18 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
     [fetchPage],
   );
   const reload = useCallback(() => void run(null), [run]);
-  useEffect(reload, [reload]);
+  const opened = useRef(false);
+  useEffect(() => {
+    // Otra lista (otro filtro, otro perfil): lo de la anterior no puede quedarse como si fuera suyo
+    // si la nueva no llega.
+    if (opened.current) {
+      setItems([]);
+      setNext(null);
+      setLoaded(false);
+    }
+    opened.current = true;
+    reload();
+  }, [reload]);
   // Durante un reintento el error se borra un momento: sigue contando como sin conexión hasta que
   // el intento acaba, para que la espera crezca en vez de empezar de cero.
   const offline = useRef(false);

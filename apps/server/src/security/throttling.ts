@@ -8,7 +8,8 @@ import {
   type ThrottlerRequest,
   type ThrottlerStorage,
 } from '@nestjs/throttler';
-import type { Request } from 'express';
+import type { NextFunction, Request, Response } from 'express';
+import { isIPv6 } from 'node:net';
 import type { AuthedRequest } from './auth';
 
 /** Cuántas sesiones distintas caben detrás de una misma IP (redes móviles, oficinas, NAT). */
@@ -26,27 +27,61 @@ async function sessionKey(req: Request): Promise<string | null> {
   return `s:${Buffer.from(hash(token)).toString('base64url')}`;
 }
 
-/** Solo la IP: para rutas sin sesión, donde un token inventado no debe abrir un contador nuevo. */
-export const byIp = (req: Record<string, unknown>) => `ip:${(req as unknown as Request).ip}`;
+/**
+ * La red desde la que llega una petición. En IPv6 una casa tiene un /64 entero: contar por dirección
+ * completa dejaría estrenar contador en cada petición.
+ */
+export function networkOf(ip = ''): string {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip)?.[1];
+  if (mapped || !isIPv6(ip)) return mapped ?? ip;
+  const [head = '', tail] = ip.split('%')[0]!.split('::');
+  const groups = (part: string) => (part ? part.split(':') : []);
+  const missing = tail === undefined ? 0 : 8 - groups(head).length - groups(tail).length;
+  const all = [...groups(head), ...Array<string>(missing).fill('0'), ...groups(tail ?? '')];
+  return `${all
+    .slice(0, 4)
+    .map((group) => parseInt(group, 16).toString(16))
+    .join(':')}::/64`;
+}
+
+/** Solo la red: para rutas sin sesión, donde un token inventado no debe abrir un contador nuevo. */
+export const byIp = (req: Record<string, unknown>) =>
+  `ip:${networkOf((req as unknown as Request).ip)}`;
 
 const sessionOrIp = async (req: Record<string, unknown>) =>
-  (await sessionKey(req as unknown as Request)) ?? `ip:${(req as unknown as Request).ip}`;
+  (await sessionKey(req as unknown as Request)) ?? byIp(req);
 
 /**
  * Límites de peticiones (SEC-12, SEC-30). `default` cuenta por sesión, o por IP sin sesión, y es el
  * que ajusta cada ruta con `@Throttle`. `ip` pone un techo por IP aunque se repartan las peticiones
- * entre muchas sesiones.
+ * entre muchas sesiones, y va primero: pasado ese techo, un token inventado ya no abre contador.
  */
 export function throttlers(perMinute: number): ThrottlerOptions[] {
   return [
+    { name: 'ip', ttl: 60_000, limit: perMinute * SESSIONS_PER_IP, getTracker: byIp },
     { name: 'default', ttl: 60_000, limit: perMinute, getTracker: sessionOrIp },
-    {
-      name: 'ip',
-      ttl: 60_000,
-      limit: perMinute * SESSIONS_PER_IP,
-      getTracker: byIp,
-    },
   ];
+}
+
+/** El rechazo de un contador, con lo que falta para que deje pasar; nada si aún hay sitio. */
+const limited = (count: Awaited<ReturnType<ThrottlerStorage['increment']>>) =>
+  count.isBlocked
+    ? new LumenError('RATE_LIMITED', undefined, undefined, count.timeToBlockExpire)
+    : undefined;
+
+/** Rutas distintas que una red puede agotar a la vez antes de que se deje de leer lo que manda. */
+const ROUTES_PER_IP = 5;
+
+/**
+ * Techo por red para todas las rutas juntas, antes de leer el cuerpo: los demás límites van después y
+ * no protegen de quien solo manda megas o JSON roto.
+ */
+export function floodGate(storage: ThrottlerStorage, perMinute: number) {
+  const limit = perMinute * SESSIONS_PER_IP * ROUTES_PER_IP;
+  return async (req: Request, _res: Response, next: NextFunction) => {
+    const key = `todo:${networkOf(req.ip)}`;
+    next(limited(await storage.increment(key, 60_000, limit, 60_000, 'todo')));
+  };
 }
 
 const principalOf = (ctx: ExecutionContext) =>
@@ -83,17 +118,50 @@ export class ProfileReadsGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const principal = ctx.switchToHttp().getRequest<AuthedRequest>().principal;
     if (!principal) return true;
-    const { isBlocked } = await this.storage.increment(
-      `perfiles:${principal.accountId}`,
-      HOUR_MS,
-      PROFILE_READS_PER_HOUR,
-      HOUR_MS,
-      'perfiles',
+    const reached = limited(
+      await this.storage.increment(
+        `perfiles:${principal.accountId}`,
+        HOUR_MS,
+        PROFILE_READS_PER_HOUR,
+        HOUR_MS,
+        'perfiles',
+      ),
     );
-    if (isBlocked) throw new LumenError('RATE_LIMITED');
+    if (reached) throw reached;
     return true;
   }
 }
 
 /** Rutas que muestran perfiles o el grafo social. */
 export const ProfileReads = () => UseGuards(ProfileReadsGuard);
+
+/** Archivos que puede estar subiendo a la vez una cuenta: la app los manda de uno en uno. */
+const UPLOADS_AT_ONCE = 3;
+const uploading = new Map<string, number>();
+
+/**
+ * Los límites por hora no miran lo que está a medias: unas cuantas subidas lentas de una sola cuenta
+ * llenarían el disco de paso del servidor (REP-02).
+ */
+@Injectable()
+export class UploadSlotsGuard implements CanActivate {
+  canActivate(ctx: ExecutionContext): boolean {
+    const accountId = principalOf(ctx)?.accountId;
+    if (!accountId) return true;
+    const current = uploading.get(accountId) ?? 0;
+    if (current >= UPLOADS_AT_ONCE) throw new LumenError('RATE_LIMITED');
+    const res = ctx.switchToHttp().getResponse<Response>();
+    // Se fue mientras se comprobaba su sesión: su `close` ya pasó y nadie soltaría el hueco (RES-01).
+    if (res.closed) return false;
+    uploading.set(accountId, current + 1);
+    res.once('close', () => {
+      const left = uploading.get(accountId)! - 1;
+      if (left) uploading.set(accountId, left);
+      else uploading.delete(accountId);
+    });
+    return true;
+  }
+}
+
+/** Rutas que guardan en disco lo que llega antes de tratarlo. */
+export const FileUpload = () => UseGuards(UploadSlotsGuard);

@@ -8,6 +8,11 @@ import { digestOf } from './sealing';
 export const ACCESS_TTL_SECONDS = 15 * 60;
 export const REFRESH_TTL_SECONDS = 30 * 24 * 3600;
 /**
+ * Lo que se guarda un refresco ya usado para reconocer que alguien lo repite y cerrar la sesión.
+ * Después solo se rechaza: con uno cada cuarto de hora de uso, treinta días llenaban la base (GRA-04).
+ */
+const USED_REFRESH_TTL_SECONDS = 7 * 24 * 3600;
+/**
  * Margen para repetir un refresco cuya respuesta se perdió por el camino (ROB-20). Dentro del
  * margen se vuelve a atender, anulando lo que se entregó la primera vez, así que sigue habiendo
  * una sola cadena de tokens viva; pasado el margen, repetirlo cierra la sesión (SEC-10).
@@ -27,6 +32,9 @@ export interface Principal {
  * Reutilizar un token de refresco ya usado revoca la sesión entera: es señal de robo.
  */
 export class SessionService {
+  /** A quién se le dice que una cuenta tiene menos sesiones abiertas: al canal de avisos en directo. */
+  onClosed: (accountId: string) => void = () => {};
+
   constructor(private readonly ctx: IdentityContext) {}
 
   async open(accountId: string, device: DeviceInfo): Promise<SessionTokens> {
@@ -56,7 +64,6 @@ export class SessionService {
         accountId: sessions.accountId,
         status: accounts.status,
         moderation: accounts.moderation,
-        deletingAt: accounts.deletingAt,
       })
       .from(sessionTokens)
       .innerJoin(sessions, eq(sessions.id, sessionTokens.sessionId))
@@ -69,7 +76,7 @@ export class SessionService {
           isNull(sessions.revokedAt),
         ),
       );
-    if (!row || row.moderation === 'cerrada' || row.deletingAt) return null;
+    if (!row || row.moderation === 'cerrada') return null;
     return { sessionId: row.sessionId, accountId: row.accountId, frozen: row.status === 'frozen' };
   }
 
@@ -100,7 +107,18 @@ export class SessionService {
       if (!session || token.expiresAt <= now) return null;
       if (retried) await this.voidIssued(tx, session.id);
       else
-        await tx.update(sessionTokens).set({ usedAt: now }).where(eq(sessionTokens.digest, digest));
+        await tx
+          .update(sessionTokens)
+          .set({
+            usedAt: now,
+            expiresAt: new Date(
+              Math.min(
+                token.expiresAt.getTime(),
+                addSeconds(now, USED_REFRESH_TTL_SECONDS).getTime(),
+              ),
+            ),
+          })
+          .where(eq(sessionTokens.digest, digest));
       await tx.update(sessions).set({ lastSeenAt: now }).where(eq(sessions.id, session.id));
       return { stolen: null, tokens: await this.issueTokens(session.id, now, tx) };
     });
@@ -143,6 +161,7 @@ export class SessionService {
       )
       .returning({ id: sessions.id });
     if (closed.length === 0) throw new LumenError('NOT_FOUND');
+    this.onClosed(principal.accountId);
   }
 
   /** «Cerrar todas las demás»: deja abierta solo la sesión actual. */
@@ -157,6 +176,7 @@ export class SessionService {
           isNull(sessions.revokedAt),
         ),
       );
+    this.onClosed(principal.accountId);
   }
 
   /** Ids de las sesiones abiertas: la mensajería solo entrega a sus dispositivos. */
@@ -168,19 +188,31 @@ export class SessionService {
     return rows.map((r) => r.id);
   }
 
-  /** Cierra todas las sesiones de una cuenta (bloqueo de emergencia, borrado). */
-  async closeAll(accountId: string): Promise<void> {
-    await this.ctx.db
-      .update(sessions)
-      .set({ revokedAt: this.ctx.clock.now() })
-      .where(and(eq(sessions.accountId, accountId), isNull(sessions.revokedAt)));
+  /**
+   * Cierra todas las sesiones de una cuenta. Con `also`, a la vez que otro cambio de la cuenta: o
+   * las dos cosas, o ninguna.
+   */
+  async closeAll(
+    accountId: string,
+    also: (tx: IdentityContext['db']) => Promise<void> = async () => {},
+  ): Promise<void> {
+    await this.ctx.db.transaction(async (tx) => {
+      await also(tx);
+      await tx
+        .update(sessions)
+        .set({ revokedAt: this.ctx.clock.now() })
+        .where(and(eq(sessions.accountId, accountId), isNull(sessions.revokedAt)));
+    });
+    this.onClosed(accountId);
   }
 
   private async revoke(sessionId: string) {
-    await this.ctx.db
+    const [session] = await this.ctx.db
       .update(sessions)
       .set({ revokedAt: this.ctx.clock.now() })
-      .where(eq(sessions.id, sessionId));
+      .where(eq(sessions.id, sessionId))
+      .returning({ accountId: sessions.accountId });
+    if (session) this.onClosed(session.accountId);
   }
 
   /**

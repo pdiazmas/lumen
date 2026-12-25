@@ -6,19 +6,16 @@ import {
   type Media,
   type VideoDetails,
   type VideoUploadQuery,
+  eachOrFail,
+  FILES_AT_ONCE,
+  putFiles,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import {
-  clampRange,
-  cleanPhoto,
-  readLimited,
-  transcodeVideo,
-  type OpenedMedia,
-} from '@lumen/media';
-import { and, eq, inArray, isNotNull, isNull, lte, notInArray } from 'drizzle-orm';
+import { clampRange, cleanPhoto, thumbnail, transcodeVideo, type OpenedMedia } from '@lumen/media';
+import { and, eq, inArray, isNull, lte, notExists } from 'drizzle-orm';
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
-import type { ByteRange, SocialContext } from './context';
+import type { ByteRange, SocialContext, SocialDb } from './context';
 import { media, profiles } from './schema';
 import type { Visibility } from './visibility';
 
@@ -47,35 +44,49 @@ export class MediaService {
   ) {}
 
   async upload(ownerId: string, body: Readable, filter: Filter = 'normal'): Promise<Media> {
-    const { data, info } = await cleanPhoto(await readLimited(body, MAX_PHOTO_BYTES), filter);
+    const { data, info } = await cleanPhoto(body, filter);
     const id = uuidv7();
     const objectKey = `social/media/${id}.jpg`;
-    await this.ctx.blobs.put(objectKey, Readable.from([data]), data.length);
+    const posterKey = `social/media/${id}.480.jpg`;
+    const small = await thumbnail(data);
     const row = {
       id,
       ownerId,
       objectKey,
+      posterKey,
       width: info.width,
       height: info.height,
       bytes: data.length,
       createdAt: this.ctx.clock.now(),
     };
-    await this.ctx.db.insert(media).values(row);
+    await this.store(row, [
+      { key: objectKey, body: Readable.from([data]), maxBytes: data.length },
+      { key: posterKey, body: Readable.from([small]), maxBytes: small.length },
+    ]);
     return toMedia({ ...row, kind: 'foto', durationMs: null, subtitles: [], overlay: null });
   }
 
   /** Vídeo recortado, filtrado y recodificado sin metadatos (SOC-05, SOC-06, SEC-31). */
-  async uploadVideo(ownerId: string, body: Readable, query: VideoUploadQuery): Promise<Media> {
+  async uploadVideo(
+    ownerId: string,
+    body: Readable,
+    query: VideoUploadQuery,
+    signal?: AbortSignal,
+  ): Promise<Media> {
     const id = uuidv7();
     const objectKey = `social/media/${id}.mp4`;
     const posterKey = `social/media/${id}.jpg`;
     const trim = { start: query.inicio, end: query.fin };
     return transcodeVideo(
       body,
-      { maxBytes: MAX_VIDEO_BYTES, trim, filter: query.filtro },
+      {
+        maxBytes: MAX_VIDEO_BYTES,
+        trim,
+        filter: query.filtro,
+        maxWidth: this.ctx.videoMaxWidth,
+        signal,
+      },
       async (video) => {
-        await this.ctx.blobs.put(objectKey, createReadStream(video.videoPath), video.bytes);
-        await this.ctx.blobs.put(posterKey, createReadStream(video.posterPath), MAX_PHOTO_BYTES);
         const row = {
           id,
           ownerId,
@@ -88,9 +99,26 @@ export class MediaService {
           durationMs: video.durationMs,
           createdAt: this.ctx.clock.now(),
         };
-        await this.ctx.db.insert(media).values(row);
+        await this.store(row, [
+          { key: objectKey, body: createReadStream(video.videoPath), maxBytes: video.bytes },
+          {
+            key: posterKey,
+            body: createReadStream(video.posterPath),
+            maxBytes: MAX_PHOTO_BYTES,
+          },
+        ]);
         return toMedia({ ...row, subtitles: [], overlay: null });
       },
+    );
+  }
+
+  private async store(
+    row: typeof media.$inferInsert,
+    files: Parameters<typeof putFiles>[1],
+  ): Promise<void> {
+    await this.ctx.db.insert(media).values(row);
+    await putFiles(this.ctx.blobs, files, () =>
+      this.ctx.db.select().from(media).where(eq(media.id, row.id)),
     );
   }
 
@@ -121,7 +149,7 @@ export class MediaService {
     };
   }
 
-  /** Miniatura: la portada de un vídeo o la propia foto (para cuadrículas y destacadas). */
+  /** La portada de un vídeo o la miniatura de una foto; las subidas antes de tenerla salen enteras. */
   async poster(viewerId: string, mediaId: string): Promise<Readable> {
     const row = await this.visible(viewerId, mediaId);
     return this.ctx.blobs.get(row.posterKey ?? row.objectKey);
@@ -165,39 +193,50 @@ export class MediaService {
   /** Borra las fotos que nadie usa desde hace un día. Se llama cada hora desde el servidor. */
   async purgeOrphans(): Promise<number> {
     const before = new Date(this.ctx.clock.now().getTime() - ORPHAN_MS);
-    const avatars = this.ctx.db
-      .select({ id: profiles.photoMediaId })
+    // `not exists` y no `not in`: con muchos perfiles, el segundo los recorre todos por cada foto.
+    const avatar = this.ctx.db
+      .select({ id: profiles.accountId })
       .from(profiles)
-      .where(isNotNull(profiles.photoMediaId));
-    const rows = await this.ctx.db
-      .delete(media)
-      .where(
-        and(
-          isNull(media.postId),
-          isNull(media.storyId),
-          lte(media.createdAt, before),
-          notInArray(media.id, avatars),
-        ),
-      )
-      .returning({ objectKey: media.objectKey, posterKey: media.posterKey });
-    await this.deleteObjects(rows);
-    return rows.length;
+      .where(eq(profiles.photoMediaId, media.id));
+    const unused = and(
+      isNull(media.postId),
+      isNull(media.storyId),
+      lte(media.createdAt, before),
+      notExists(avatar),
+    );
+    const found = await this.ctx.db.select({ id: media.id }).from(media).where(unused);
+    return eachOrFail(found, ({ id }) =>
+      this.ctx.db.transaction(async (tx) => {
+        // Bloqueada mientras se borra: nadie puede publicarla a la vez.
+        const rows = await tx
+          .select()
+          .from(media)
+          .where(and(eq(media.id, id), unused))
+          .for('update');
+        for (const row of rows) await this.erase(row, tx);
+      }),
+    );
   }
 
-  /** Quita del almacén las fotos de unas publicaciones ya borradas o de una cuenta. */
+  /** Todo lo que subió una cuenta que se borra. */
   async removeOwnedBy(ownerId: string): Promise<void> {
-    const rows = await this.ctx.db
-      .delete(media)
-      .where(eq(media.ownerId, ownerId))
-      .returning({ objectKey: media.objectKey, posterKey: media.posterKey });
-    await this.deleteObjects(rows);
+    const rows = await this.ctx.db.select().from(media).where(eq(media.ownerId, ownerId));
+    await eachOrFail(rows, (row) => this.erase(row), FILES_AT_ONCE);
   }
 
-  async deleteObjects(rows: { objectKey: string; posterKey?: string | null }[]): Promise<void> {
-    for (const row of rows) {
-      await this.ctx.blobs.delete(row.objectKey);
-      if (row.posterKey) await this.ctx.blobs.delete(row.posterKey);
-    }
+  /**
+   * Las fotos de algo que su autora acaba de borrar. Ya no las ve nadie: si el almacén falla, no es
+   * un error suyo, y la limpieza de cada hora las recoge.
+   */
+  async discard(rows: MediaRow[]): Promise<void> {
+    await eachOrFail(rows, (row) => this.erase(row), FILES_AT_ONCE).catch(() => undefined);
+  }
+
+  /** El archivo antes que su fila: si el almacén falla, aún se sabe cuál es. */
+  private async erase(row: MediaRow, db: SocialDb = this.ctx.db): Promise<void> {
+    await this.ctx.blobs.delete(row.objectKey);
+    if (row.posterKey) await this.ctx.blobs.delete(row.posterKey);
+    await db.delete(media).where(eq(media.id, row.id));
   }
 
   private async visible(viewerId: string, mediaId: string): Promise<MediaRow> {

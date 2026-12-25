@@ -10,10 +10,14 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { useSession } from '@/state/session';
 
+/** Pilares que conservan algo, ya sin datos de quién era (docs/RETENCION.md). */
+const KEEPERS = ['banco', 'comida', 'tienda', 'trabajo'] as const;
+
 /** Borrar mi cuenta (m-nuc-borrar-cuenta, NUC-17): hay que escribir la palabra de confirmación. */
 export default function BorrarCuenta() {
   const { t } = useTranslation();
   const word = t('privacy.confirmWord');
+  const kept = KEEPERS.filter((pillar) => compiledPillars().includes(pillar));
   const [typed, setTyped] = useState('');
   const { run, busy, error, sheet } = useConfirmedAction(async () => {
     await privacyApi.deleteAccount();
@@ -49,14 +53,16 @@ export default function BorrarCuenta() {
         title={t('privacy.deleteWarn')}
         text={t('privacy.deleteWarnText')}
       />
-      {compiledPillars().includes('banco') ? (
+      {kept.length ? (
         <ListSection title={t('privacy.beforeDelete')}>
-          <ListItem
-            icon="banco"
-            title={t('privacy.legalKeep')}
-            subtitle={t('privacy.legalKeepSub')}
-            last
-          />
+          {kept.map((pillar, i) => (
+            <ListItem
+              key={pillar}
+              icon={pillar}
+              title={t(`privacy.kept.${pillar}`)}
+              last={i === kept.length - 1}
+            />
+          ))}
         </ListSection>
       ) : null}
       <TextField

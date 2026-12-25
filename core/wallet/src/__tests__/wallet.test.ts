@@ -886,6 +886,16 @@ describe('Pagos programados (BAN-40)', () => {
     expect(await ledgerTotal()).toBe(0);
   });
 
+  test('tras semanas sin servidor se paga una vez, no una por cada fecha pasada (DOR-05)', async () => {
+    await topup(MARTA, 9000);
+    await schedule('semanal');
+    later(22 * DAY);
+    expect(await wallet().scheduled.runDue()).toBe(1);
+    expect(await wallet().scheduled.runDue()).toBe(0);
+    const [left] = await wallet().scheduled.list(MARTA);
+    expect(left!.nextOn > day(0)).toBe(true);
+  });
+
   test('sin saldo no se cobra: queda marcado y pasa a la fecha siguiente', async () => {
     const monthly = await schedule('mensual');
     later(DAY);
@@ -894,6 +904,19 @@ describe('Pagos programados (BAN-40)', () => {
     expect(left).toMatchObject({ id: monthly.id, lastFailed: true });
     expect(left!.nextOn > day(0)).toBe(true);
     expect(await balance(LAIA)).toBe(0);
+  });
+
+  test('una cuenta cerrada por moderación no recibe dinero, tampoco de un pago ya programado', async () => {
+    await topup(MARTA, 5000);
+    const monthly = await schedule('mensual');
+    env.identity.closed.add(LAIA);
+    await expect(schedule('una-vez')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    later(DAY);
+    expect(await wallet().scheduled.runDue()).toBe(0);
+    expect(await wallet().scheduled.list(MARTA)).toMatchObject([
+      { id: monthly.id, lastFailed: true },
+    ]);
+    expect(await balance(MARTA)).toBe(5000);
   });
 
   test('ni fechas pasadas, ni a uno mismo, ni a quien no tiene cuenta; cancelar solo lo propio', async () => {
@@ -1055,7 +1078,9 @@ describe('Fraude, llamadas del equipo y avisos de cargos (BAN-32, BAN-31, BAN-34
     ).rejects.toMatchObject(held);
     expect(await balance(MARTA)).toBe(9600);
     expect((await wallet().fraud.state(MARTA)).heldUntil).toBeTruthy();
-    expect(await wallet().center.notices!(viewer(MARTA))).toMatchObject([{ kind: 'banco.hold' }]);
+    expect(await wallet().securityCenter.notices!(viewer(MARTA))).toMatchObject([
+      { kind: 'banco.hold', topic: 'seguridad' },
+    ]);
     // La parada es de quien paga: Laia sigue pudiendo enviar.
     await topup(LAIA, 500);
     await pay(LAIA, MARTA, 100);

@@ -130,7 +130,9 @@ export class ScheduledPaymentService {
           throw error;
         },
       );
-    const next = nextRun(row.every, row.nextOn);
+    // Si el servidor ha estado parado semanas, se paga una vez: las fechas ya pasadas se saltan.
+    let next = nextRun(row.every, row.nextOn);
+    while (next && next <= dayOf(now)) next = nextRun(row.every, next);
     await this.ctx.db
       .update(scheduledPayments)
       .set({

@@ -59,7 +59,11 @@ export class AccessService {
 
   async completeSecondFactor(pendingId: string, password: string): Promise<AuthResult> {
     const pending = await this.takePending(pendingId);
-    await this.secondFactor.check(pending.accountId, password);
+    await this.secondFactor.check(pending.accountId, password).catch(async (error: unknown) => {
+      // Sin sitio para comprobarla no ha fallado nadie: el intento no cuenta (RES-06).
+      if ((error as { code?: string }).code === 'PASSWORDS_BUSY') await this.refund(pendingId);
+      throw error;
+    });
     // Se gasta al acertar: el mismo paso intermedio no abre dos sesiones.
     const taken = await this.ctx.db
       .delete(pendingLogins)
@@ -160,6 +164,13 @@ export class AccessService {
     if (!pending) throw new LumenError('CHALLENGE_EXPIRED');
     if (pending.expiresAt <= this.ctx.clock.now()) throw new LumenError('CHALLENGE_EXPIRED');
     return pending;
+  }
+
+  private async refund(pendingId: string): Promise<void> {
+    await this.ctx.db
+      .update(pendingLogins)
+      .set({ attempts: sql`${pendingLogins.attempts} - 1` })
+      .where(eq(pendingLogins.id, pendingId));
   }
 
   private async accountFor(contactDigest: string): Promise<string | undefined> {

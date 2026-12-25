@@ -88,7 +88,7 @@ describe('Comprar', () => {
     // Aún puede estar terminándose: no se toca.
     expect(env.wallet.balance(CARLA)).toBe(START - 2_400);
     env.later(11 * 60_000);
-    expect(await env.tienda.settle()).toBe(0);
+    await env.tienda.settle();
     expect(env.wallet.balance(CARLA)).toBe(START);
     await expect(env.buy(input)).rejects.toMatchObject({ code: 'CONFLICT' });
     expect(await stock(cup.id)).toEqual([5]);
@@ -121,7 +121,7 @@ describe('Pedidos', () => {
     const { order } = await bought();
     env.wallet.fault = { on: 'refund', lost: true };
     expect(await env.tienda.orders.cancel(CARLA, order.id)).toMatchObject({ refundedCents: 0 });
-    expect(await env.tienda.settle()).toBe(0);
+    await env.tienda.settle();
     expect(await env.tienda.orders.get(CARLA, order.id)).toMatchObject({ refundedCents: 2_400 });
     expect(env.wallet.balance(CARLA)).toBe(START);
   });
@@ -150,8 +150,8 @@ describe('Pedidos', () => {
     });
     env.later(15 * DAY);
     env.wallet.fault = { on: 'payout', lost: false };
-    expect(await env.tienda.settle()).toBe(1);
-    expect(await env.tienda.settle()).toBe(0);
+    await expect(env.tienda.settle()).rejects.toThrow('Han fallado 1 de');
+    await env.tienda.settle();
     await env.tienda.settle();
     expect(env.wallet.balance(ANA)).toBe(START + 2_200);
     expect(await env.tienda.seller.panel(ANA)).toMatchObject({
@@ -161,6 +161,19 @@ describe('Pedidos', () => {
     await expect(env.tienda.orders.askReturn(CARLA, order.id, '')).rejects.toMatchObject({
       code: 'CONFLICT',
     });
+  });
+
+  test('con una medida de moderación en la vendedora, el cobro espera a que se levante', async () => {
+    const { order } = await bought();
+    await env.tienda.seller.ship(ANA, order.id, 'ES123');
+    await env.tienda.orders.receive(CARLA, order.id);
+    env.later(15 * DAY);
+    env.inactive.add(ANA);
+    await env.tienda.settle();
+    expect(env.wallet.balance(ANA)).toBe(START);
+    env.inactive.delete(ANA);
+    await env.tienda.settle();
+    expect(env.wallet.balance(ANA)).toBe(START + 2_200);
   });
 
   test('una venta de un anuncio lleva comisión aparte, solo en su producto', async () => {
@@ -242,6 +255,22 @@ describe('Opiniones y datos', () => {
       average: 5,
       count: 1,
     });
+    // Retirada por moderación no la ve nadie, no cuenta y no se puede poner otra (MED-07).
+    const { moderation, reviews, catalog } = env.tienda;
+    const { id } = seen.reviews[0]!;
+    await moderation.remove('resena', id);
+    expect(await reviews.list(CARLA, product.id)).toEqual({ canReview: false, reviews: [] });
+    expect((await catalog.get(CARLA, product.id)).rating).toBeNull();
+    await expect(review(1)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await moderation.restore('resena', id);
+    expect(await reviews.list(DANI, product.id)).toEqual(seen);
+    // La de una cuenta con una medida tampoco se ve, y vuelve al levantarla.
+    env.inactive.add(CARLA);
+    expect((await reviews.list(DANI, product.id)).reviews).toEqual([]);
+    env.inactive.delete(CARLA);
+    expect(
+      await moderation.ownerOf('cuenta', (await catalog.get(DANI, product.id)).shop.id),
+    ).toEqual({ accountId: ANA });
   });
 
   test('con dinero pendiente no se puede dar de baja ni quien compra ni quien vende (EST-45)', async () => {
