@@ -150,7 +150,8 @@ export class MovementService {
     const profileOf = new Map(people.map((p) => [p.accountId, p]));
     return rows.map((row) => ({
       id: row.id,
-      kind: row.kind,
+      // Las comisiones van entre cuentas del sistema: nadie las ve como movimiento.
+      kind: row.kind as MovementKind,
       amountCents: row.debitAccountId === account.id ? -row.amountCents : row.amountCents,
       counterparty: this.hidesOwner(account, row)
         ? null

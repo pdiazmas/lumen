@@ -57,6 +57,8 @@ export class BancoRecurringController extends BancoEndpoints {
     return { disputes: await this.wallet.disputes.list(me.accountId) };
   }
 
+  /** El plazo para reclamar corre igual sin verificar. */
+  @AllowUnverified()
   @Post('movements/:id/dispute')
   @Throttle(MONEY_THROTTLE)
   dispute(

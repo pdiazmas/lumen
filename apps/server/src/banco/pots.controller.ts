@@ -43,6 +43,8 @@ export class PotsController extends BancoEndpoints {
     return this.wallet.pots.move(me.accountId, id, body, 'in');
   }
 
+  /** Sacar y cerrar solo devuelven dinero propio a la cuenta: no exigen estar verificado. */
+  @AllowUnverified()
   @Post(':id/withdrawals')
   @Throttle(MONEY_THROTTLE)
   withdraw(
@@ -53,6 +55,7 @@ export class PotsController extends BancoEndpoints {
     return this.wallet.pots.move(me.accountId, id, body, 'out');
   }
 
+  @AllowUnverified()
   @Delete(':id')
   @HttpCode(204)
   @Throttle(MONEY_THROTTLE)

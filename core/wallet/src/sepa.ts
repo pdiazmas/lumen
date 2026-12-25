@@ -3,15 +3,19 @@ import {
   LumenError,
   type Beneficiary,
   type Movement,
+  type MovementDetails,
   type SepaTransferCreate,
+  type TransferCheck,
+  type TransferCheckResult,
 } from '@lumen/contracts';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import type { AccountService } from './accounts';
+import { dayOf, nextWorkday } from './calendar';
 import type { WalletContext, WalletTx } from './context';
 import type { AccountRow, Ledger } from './ledger';
 import type { MovementService } from './movements';
-
-import { sepaTransfers } from './schema';
+import { isSameName } from './names';
+import { accounts, sepaTransfers, transfers } from './schema';
 
 const BENEFICIARIES_SHOWN = 10;
 const DAY_MS = 86_400_000;
@@ -34,7 +38,11 @@ export class SepaService {
     const from = await this.accounts.requireVerified(ownerId);
     // A la propia cuenta no hay nada que transferir.
     if (from.iban === input.iban) throw new LumenError('VALIDATION_FAILED');
-    const to = await this.destination(from, input.iban);
+    // Un reintento de lo ya enviado no vuelve a pasar las reglas del destino: el dinero ya salió.
+    const repeated = await this.ledger.find(ownerId, input.idempotencyKey);
+    const to = repeated
+      ? ((await this.accounts.byIban(input.iban)) ?? (await this.accounts.exterior()))
+      : await this.destination(from, input.iban);
     const row = await this.ledger.run(async (tx) => {
       const transfer = await this.ledger.post(tx, {
         kind: 'transferencia',
@@ -94,12 +102,57 @@ export class SepaService {
     if (!same) throw new LumenError('CONFLICT');
   }
 
-  /** Una cuenta recién abierta aún no transfiere a otros bancos (SEG-72). */
-  private assertSeasoned(openedAt: Date): void {
+  /** Desde cuándo puede una cuenta transferir a otros bancos (SEG-72). */
+  private seasonedAt(openedAt: Date): Date {
     const days = this.ctx.exteriorWaitDays ?? EXTERIOR_WAIT_DAYS;
-    if (this.ctx.clock.now().getTime() < openedAt.getTime() + days * DAY_MS) {
-      throw new LumenError('TRANSFER_WAIT');
+    return new Date(openedAt.getTime() + days * DAY_MS);
+  }
+
+  private assertSeasoned(openedAt: Date): void {
+    if (this.ctx.clock.now() < this.seasonedAt(openedAt)) throw new LumenError('TRANSFER_WAIT');
+  }
+
+  /**
+   * Antes de enviar: si el nombre es el del titular y desde qué día se puede transferir a ese banco.
+   * De una cuenta que no es de LUMEN, o a la que no se puede pagar, no se sabe el titular. Nunca
+   * se dice el nombre de verdad.
+   */
+  async check(ownerId: string, { iban, beneficiary }: TransferCheck): Promise<TransferCheckResult> {
+    const from = await this.accounts.require(ownerId);
+    const inside = await this.accounts.byIban(iban);
+    if (!inside) {
+      const seasoned = this.seasonedAt(from.openedAt);
+      return {
+        name: 'sin-comprobar',
+        availableOn: this.ctx.clock.now() < seasoned ? dayOf(seasoned) : null,
+      };
     }
+    const [[owner], blocked] = await Promise.all([
+      this.ctx.identity.profiles([inside.ownerId!]),
+      this.ctx.identity.isBlockedBetween(ownerId, inside.ownerId!),
+    ]);
+    if (inside.closedAt || !owner || blocked) return { name: 'sin-comprobar', availableOn: null };
+    const { displayName, username } = owner;
+    if (isSameName(displayName ?? username, beneficiary)) {
+      return { name: 'coincide', availableOn: null };
+    }
+    // Un @usuario solo no dice cómo se llama: que no se parezca no significa nada.
+    return { name: displayName ? 'no-coincide' : 'sin-comprobar', availableOn: null };
+  }
+
+  /** Lo que se envió con un movimiento propio; `null` si no es una transferencia suya. */
+  async detailsOf(ownerId: string, movementId: string): Promise<MovementDetails['transfer']> {
+    const [row] = await this.ctx.db
+      .select({ sent: sepaTransfers, at: transfers.createdAt, system: accounts.system })
+      .from(sepaTransfers)
+      .innerJoin(transfers, eq(transfers.id, sepaTransfers.transferId))
+      .innerJoin(accounts, eq(accounts.id, transfers.creditAccountId))
+      .where(and(eq(sepaTransfers.transferId, movementId), eq(sepaTransfers.ownerId, ownerId)));
+    if (!row) return null;
+    const { iban, concept, instant } = row.sent;
+    const arrival = nextWorkday(dayOf(row.at));
+    const pending = !instant && !!row.system && arrival > dayOf(this.ctx.clock.now());
+    return { iban, concept, instant, arrivesOn: pending ? arrival : null };
   }
 
   /** A quién se ha transferido últimamente, sin repetir IBAN. */

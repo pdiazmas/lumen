@@ -1,10 +1,10 @@
-import { LumenError, SPENDING_LIMITS, type MovementKind, type TopupSource } from '@lumen/contracts';
+import { LumenError, SPENDING_LIMITS, type TopupSource } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm';
 import { idFrom } from './calendar';
 import type { WalletContext, WalletDb, WalletTx } from './context';
 import { SCHEDULED_ORIGIN, SENDINGS, SuspiciousPayment, type FraudGuard } from './fraud';
-import { accounts, entries, transfers } from './schema';
+import { accounts, entries, transfers, type TransferKind } from './schema';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -12,7 +12,7 @@ export type AccountRow = typeof accounts.$inferSelect;
 export type TransferRow = typeof transfers.$inferSelect;
 
 export interface Posting {
-  kind: MovementKind;
+  kind: TransferKind;
   /** Titular que ordena la operación; con `idempotencyKey` identifica el asiento. */
   initiatorId: string;
   idempotencyKey: string;
@@ -33,8 +33,30 @@ export interface Posting {
   covered?: boolean;
 }
 
+/** Devolución de un cobro o de un recibo a la cuenta de la que salió. */
+export interface Refund {
+  /** El cargo que se devuelve y de qué tipo tiene que ser. */
+  chargeId: string;
+  kind: 'compra' | 'recibo';
+  idempotencyKey: string;
+  /** Cuenta que pagó y a la que vuelve el dinero. */
+  account: AccountRow;
+  from: AccountRow;
+  /** Sin importe se devuelve el cargo entero. */
+  amountCents?: number;
+}
+
+/** Interbloqueo o choque entre transacciones: la base deshace una, que se puede repetir. */
+const RETRYABLE = ['40P01', '40001'];
+const RUN_ATTEMPTS = 3;
+const isRetryable = (error: unknown): boolean =>
+  error instanceof Error &&
+  (RETRYABLE.includes((error as { code?: string }).code ?? '') || isRetryable(error.cause));
+
 /** Operaciones cuyo concepto teclea quien las hace: cambiarlo es hacer otra operación. */
-const TYPED_CONCEPT: readonly MovementKind[] = ['pago', 'tarjeta', 'recibo'];
+const TYPED_CONCEPT: readonly TransferKind[] = ['pago', 'tarjeta', 'recibo'];
+
+const isSending = (kind: TransferKind) => (SENDINGS as TransferKind[]).includes(kind);
 
 const sameOperation = (row: TransferRow, p: Posting) =>
   row.kind === p.kind &&
@@ -59,12 +81,14 @@ export class Ledger {
 
   /**
    * Abre la transacción de una operación con dinero. Si la regla de fraude la corta, no queda nada
-   * de ella salvo la parada de los envíos, que se apunta aparte.
+   * de ella salvo la parada de los envíos, que se apunta aparte. `work` puede repetirse si la base
+   * deshace la transacción por un choque con otra: solo toca la base.
    */
-  async run<T>(work: (tx: WalletTx) => Promise<T>): Promise<T> {
+  async run<T>(work: (tx: WalletTx) => Promise<T>, attempts = RUN_ATTEMPTS): Promise<T> {
     try {
       return await this.ctx.db.transaction(work);
     } catch (error) {
+      if (attempts > 1 && isRetryable(error)) return this.run(work, attempts - 1);
       if (error instanceof SuspiciousPayment) await this.fraud.hold(error.ownerId);
       throw error;
     }
@@ -118,7 +142,10 @@ export class Ledger {
    * cuentas del sistema las tocan todos los cobros: solo se bloquea `comercios` cuando paga.
    * Devuelve si las dos siguen abiertas.
    */
-  private async lock(tx: WalletTx, { debit, credit, covered }: Posting): Promise<boolean> {
+  private async lock(
+    tx: WalletTx,
+    { debit, credit, covered }: Pick<Posting, 'debit' | 'credit' | 'covered'>,
+  ): Promise<boolean> {
     const ids = [debit, credit]
       .filter((account) => account.system === null || (covered && account.id === debit.id))
       .map((account) => account.id);
@@ -155,6 +182,50 @@ export class Ledger {
     return row ?? null;
   }
 
+  /** Lo ya devuelto de un cargo. */
+  async refundedCents(tx: WalletTx, chargeId: string): Promise<number> {
+    const [row] = await tx
+      .select({ total: sql<string>`coalesce(sum(${transfers.amountCents}), 0)` })
+      .from(transfers)
+      .where(eq(transfers.refundOf, chargeId));
+    return Number(row!.total);
+  }
+
+  /**
+   * Devuelve un cargo, entero o en parte, y nunca más de lo que se cobró. La cuenta se bloquea lo
+   * primero: así las devoluciones y el cashback de una persona van en fila y ninguna suma de más.
+   */
+  async refund(tx: WalletTx, refund: Refund): Promise<TransferRow> {
+    const { chargeId, account, from, idempotencyKey } = refund;
+    await this.lock(tx, { debit: from, credit: account });
+    const [charge] = await tx
+      .select()
+      .from(transfers)
+      .where(
+        and(
+          eq(transfers.id, chargeId),
+          eq(transfers.kind, refund.kind),
+          eq(transfers.debitAccountId, account.id),
+        ),
+      );
+    if (!charge) throw new LumenError('NOT_FOUND');
+    const amountCents = refund.amountCents ?? charge.amountCents;
+    if (!(await this.find(account.ownerId!, idempotencyKey, tx))) {
+      const refunded = await this.refundedCents(tx, charge.id);
+      if (refunded + amountCents > charge.amountCents) throw new LumenError('CONFLICT');
+    }
+    return this.post(tx, {
+      kind: 'reembolso',
+      initiatorId: account.ownerId!,
+      idempotencyKey,
+      debit: from,
+      credit: account,
+      amountCents,
+      concept: charge.concept,
+      refundOf: charge.id,
+    });
+  }
+
   /**
    * Escribe un asiento dentro de la transacción de quien llama. Es idempotente: la misma clave con
    * la misma operación devuelve el asiento que ya había; con otra operación, se rechaza. Las cuentas
@@ -171,7 +242,7 @@ export class Ledger {
       throw new LumenError('CONFLICT');
     }
     if (!open) throw new LumenError('NOT_FOUND');
-    if (posting.kind === 'nomina' || SENDINGS.includes(posting.kind)) {
+    if (posting.kind === 'nomina' || isSending(posting.kind)) {
       await this.assertSendable(tx, posting);
     }
     const mayOverdraw = posting.debit.system !== null && !posting.covered;

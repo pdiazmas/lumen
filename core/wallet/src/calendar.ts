@@ -28,6 +28,13 @@ const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 export const addDays = (day: string, days: number) =>
   isoDay(new Date(Date.parse(day) + days * DAY_MS));
 
+/** El siguiente día de lunes a viernes: cuándo llega una transferencia ordinaria. */
+export function nextWorkday(day: string): string {
+  const next = addDays(day, 1);
+  const weekday = new Date(Date.parse(next)).getUTCDay();
+  return weekday === 0 || weekday === 6 ? nextWorkday(next) : next;
+}
+
 /** El mes siguiente, en el día pedido o, si ese mes no lo tiene, en el último que haya. */
 export function nextMonthDay(day: string, anchorDay: number): string {
   const [year, month] = day.split('-').map(Number) as [number, number];

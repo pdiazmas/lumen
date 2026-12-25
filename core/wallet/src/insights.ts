@@ -1,8 +1,13 @@
-import type { MonthSummary, MovementKind, Statement } from '@lumen/contracts';
-import { and, asc, eq, gte, lt, ne, or, sql } from 'drizzle-orm';
+import {
+  BUDGET_WARNING_RATIO,
+  type MonthSummary,
+  type MovementKind,
+  type Statement,
+} from '@lumen/contracts';
+import { and, asc, eq, gte, isNotNull, lt, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { AccountService } from './accounts';
-import { idFrom, monthRange } from './calendar';
+import { idFrom, monthOf, monthRange } from './calendar';
 import type { WalletContext } from './context';
 import type { AccountRow } from './ledger';
 import type { MovementService } from './movements';
@@ -84,6 +89,44 @@ export class InsightService {
       byKind: byKind.sort((a, b) => b.cents - a.cents),
       budgetCents: await this.budget(ownerId),
     };
+  }
+
+  /**
+   * El último aviso del presupuesto que se ha cruzado este mes, con el momento en que se cruzó: el
+   * de acercarse o el de llegar al tope. Si una devolución lo ha dejado por debajo, no hay aviso.
+   */
+  async budgetAlert(ownerId: string): Promise<{ month: string; percent: number; at: Date } | null> {
+    const limitCents = await this.budget(ownerId);
+    if (limitCents === null) return null;
+    const account = await this.accounts.require(ownerId);
+    const month = monthOf(this.ctx.clock.now());
+    if ((await this.summary(ownerId, month)).spentCents < limitCents * BUDGET_WARNING_RATIO) {
+      return null;
+    }
+    const rows = await this.ctx.db
+      .select({
+        cents: transfers.amountCents,
+        outgoing: sql<boolean>`${transfers.debitAccountId} = ${account.id}`,
+        at: transfers.createdAt,
+      })
+      .from(transfers)
+      .where(
+        and(
+          this.inMonth(account, month),
+          ne(transfers.kind, 'hucha'),
+          or(eq(transfers.debitAccountId, account.id), isNotNull(transfers.refundOf)),
+        ),
+      )
+      .orderBy(asc(transfers.id));
+    let spent = 0;
+    let alert: { month: string; percent: number; at: Date } | null = null;
+    for (const { cents, outgoing, at } of rows) {
+      spent += outgoing ? cents : -cents;
+      const percent =
+        spent >= limitCents ? 100 : spent >= limitCents * BUDGET_WARNING_RATIO ? 80 : 0;
+      if (percent > (alert?.percent ?? 0)) alert = { month, percent, at };
+    }
+    return alert;
   }
 
   /** Extracto del mes: saldo al empezar, movimientos y saldo al acabar. */

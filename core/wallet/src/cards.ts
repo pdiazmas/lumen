@@ -4,6 +4,8 @@ import {
   LumenError,
   type Card,
   type CardCreate,
+  type CardDecline,
+  type CardDeclineReason,
   type CardDetails,
   type CardKind,
   type CardList,
@@ -14,7 +16,7 @@ import {
   type PhysicalCardOrder,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
 import type { AccountService } from './accounts';
 import { monthOf, monthRange, idFrom } from './calendar';
 import type { WalletContext, WalletDb, WalletTx } from './context';
@@ -22,13 +24,27 @@ import type { FraudGuard } from './fraud';
 import type { Ledger } from './ledger';
 import type { MerchantBlockService } from './merchant-blocks';
 import type { MovementService } from './movements';
-import { cards, transfers } from './schema';
+import { cardDeclines, cards, transfers } from './schema';
 
 type CardRow = typeof cards.$inferSelect;
 
 /** Una tarjeta en la mano: se puede congelar y descongelar. */
 const IN_USE: CardStatus[] = ['activa', 'congelada'];
 const VALID_YEARS = 4;
+const DECLINES_SHOWN = 10;
+
+/** Una compra que la tarjeta no deja pasar, con el porqué. */
+class DeclinedPurchase extends LumenError {
+  constructor(readonly reason: CardDeclineReason) {
+    super('CARD_DECLINED');
+  }
+}
+
+const declineReason = (error: unknown): CardDeclineReason | null => {
+  if (error instanceof DeclinedPurchase) return error.reason;
+  return error instanceof LumenError && error.code === 'INSUFFICIENT_FUNDS' ? 'saldo' : null;
+};
+
 const two = (n: number) => String(n).padStart(2, '0');
 
 /** Tarjetas y sus controles (BAN-03 a BAN-06, BAN-42, BAN-44). */
@@ -228,33 +244,100 @@ export class CardService {
     return `20${year}-${month}` < monthOf(this.ctx.clock.now());
   }
 
-  /** `true` si los controles de la tarjeta dejan pasar la compra. */
-  private allows(row: CardRow, purchase: CardPurchase, spentCents: number): boolean {
+  /** Por qué los controles de la tarjeta no dejan pasar la compra; `null` si la dejan. */
+  private refusal(row: CardRow, purchase: CardPurchase, spentCents: number) {
     const channelOn = { online: row.online, contactless: row.contactless, cajero: row.atm };
-    return (
-      row.status === 'activa' &&
-      !this.isExpired(row) &&
-      channelOn[purchase.channel] &&
-      (row.abroad || !purchase.abroad) &&
-      !(purchase.category && row.blockedCategories.includes(purchase.category)) &&
-      spentCents + purchase.amountCents <= row.monthlyLimitCents
-    );
+    if (row.status === 'congelada') return 'congelada';
+    if (row.status !== 'activa') return 'inactiva';
+    if (this.isExpired(row)) return 'caducada';
+    if (!channelOn[purchase.channel]) return 'canal';
+    if (purchase.abroad && !row.abroad) return 'extranjero';
+    if (purchase.category && row.blockedCategories.includes(purchase.category)) return 'categoria';
+    return spentCents + purchase.amountCents > row.monthlyLimitCents ? 'limite' : null;
   }
 
   private async authorize(tx: WalletTx, row: CardRow, purchase: CardPurchase): Promise<void> {
-    const declined =
-      !this.allows(row, purchase, await this.spentThisMonth(row, tx)) ||
-      (await this.merchantBlocks.isBlocked(tx, row.ownerId, purchase.merchant)) ||
-      // Sacar efectivo es otra forma de vaciar la cuenta: con los envíos parados, tampoco (BAN-32).
-      (purchase.channel === 'cajero' && !!(await this.fraud.activeHold(row.ownerId, tx)));
-    if (declined) throw new LumenError('CARD_DECLINED');
+    const refusal = this.refusal(row, purchase, await this.spentThisMonth(row, tx));
+    if (refusal) throw new DeclinedPurchase(refusal);
+    if (await this.merchantBlocks.isBlocked(row.ownerId, purchase.merchant, tx)) {
+      throw new DeclinedPurchase('comercio');
+    }
+    // Sacar efectivo es otra forma de vaciar la cuenta: con los envíos parados, tampoco (BAN-32).
+    if (purchase.channel === 'cajero' && (await this.fraud.activeHold(row.ownerId, tx))) {
+      throw new DeclinedPurchase('seguridad');
+    }
+  }
+
+  /** Las últimas compras rechazadas con una tarjeta propia. */
+  async declines(ownerId: string, cardId: string): Promise<CardDecline[]> {
+    await this.owned(ownerId, cardId);
+    const rows = await this.ctx.db
+      .select()
+      .from(cardDeclines)
+      .where(eq(cardDeclines.cardId, cardId))
+      .orderBy(desc(cardDeclines.id))
+      .limit(DECLINES_SHOWN);
+    return rows.map(({ id, merchant, amountCents, channel, reason, createdAt }) => ({
+      id,
+      merchant,
+      amountCents,
+      channel,
+      reason,
+      at: createdAt.toISOString(),
+    }));
+  }
+
+  /** Todas las rechazadas, para la copia de sus datos (NUC-13). */
+  async exportDeclines(ownerId: string) {
+    return this.ctx.db
+      .select()
+      .from(cardDeclines)
+      .where(eq(cardDeclines.ownerId, ownerId))
+      .orderBy(desc(cardDeclines.id));
+  }
+
+  /** Las rechazadas con cualquiera de sus tarjetas desde una fecha, para avisar. */
+  async declinesSince(ownerId: string, since: Date) {
+    return this.ctx.db
+      .select()
+      .from(cardDeclines)
+      .where(and(eq(cardDeclines.ownerId, ownerId), gte(cardDeclines.id, idFrom(since))))
+      .orderBy(desc(cardDeclines.id))
+      .limit(DECLINES_SHOWN);
   }
 
   /**
-   * Autoriza una compra con la tarjeta: aplica sus controles y escribe el asiento. Una tarjeta
-   * desechable se destruye tras su primer pago (BAN-05).
+   * Autoriza una compra con la tarjeta. Una rechazada queda apuntada con su motivo, fuera de la
+   * transacción, que se ha deshecho: así se sabe qué arreglar o que alguien prueba la tarjeta.
    */
   async purchase(ownerId: string, cardId: string, input: CardPurchase): Promise<Movement> {
+    try {
+      return await this.charge(ownerId, cardId, input);
+    } catch (error) {
+      const reason = declineReason(error);
+      if (reason) {
+        const createdAt = this.ctx.clock.now();
+        const { merchant, amountCents, channel } = input;
+        await this.ctx.db.insert(cardDeclines).values({
+          id: uuidv7(createdAt.getTime()),
+          ownerId,
+          cardId,
+          merchant,
+          amountCents,
+          channel,
+          reason,
+          createdAt,
+        });
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Aplica los controles y escribe el asiento. Una tarjeta desechable se destruye tras su primer
+   * pago (BAN-05).
+   */
+  private async charge(ownerId: string, cardId: string, input: CardPurchase): Promise<Movement> {
     const [account, exterior] = await Promise.all([
       this.accountService.require(ownerId),
       this.accountService.exterior(),
@@ -304,6 +387,7 @@ export class CardService {
 
   /** Baja de la cuenta de LUMEN: las tarjetas se cancelan y pierden nombre y dirección. */
   async purge(ownerId: string): Promise<void> {
+    await this.ctx.db.delete(cardDeclines).where(eq(cardDeclines.ownerId, ownerId));
     await this.ctx.db
       .update(cards)
       .set({ status: 'cancelada', nameOnCard: null, shippingAddress: null })

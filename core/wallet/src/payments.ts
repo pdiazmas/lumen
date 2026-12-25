@@ -77,6 +77,19 @@ export class PaymentService {
     return { from, to };
   }
 
+  /**
+   * Las cuentas de un pago que ya se hizo con esa clave. Un reintento no vuelve a pasar las reglas:
+   * aunque entre medias haya habido un bloqueo, el dinero ya salió y hay que decirlo.
+   */
+  private async doneParties(payerId: string, { to: payeeId, idempotencyKey }: PaymentCreate) {
+    if (!(await this.ledger.find(payerId, idempotencyKey))) return null;
+    const [from, to] = await Promise.all([
+      this.accounts.require(payerId),
+      this.accounts.find(payeeId),
+    ]);
+    return to && { from, to };
+  }
+
   /** Asiento de un pago entre personas, dentro de la transacción de quien llama. */
   transfer(
     tx: WalletTx,
@@ -98,7 +111,9 @@ export class PaymentService {
   }
 
   async pay(ownerId: string, input: PaymentCreate, options?: PaymentOptions): Promise<Movement> {
-    const { from, to } = await this.parties(ownerId, input.to, options?.kind);
+    const { from, to } =
+      (await this.doneParties(ownerId, input)) ??
+      (await this.parties(ownerId, input.to, options?.kind));
     const row = await this.ledger.run((tx) => this.transfer(tx, input, from, to, options));
     const [movement] = await this.movements.hydrate(from, [row]);
     return movement!;

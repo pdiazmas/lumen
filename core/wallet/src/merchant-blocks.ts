@@ -54,9 +54,13 @@ export class MerchantBlockService {
       .where(and(eq(merchantBlocks.ownerId, ownerId), inArray(merchantBlocks.key, keys)));
   }
 
-  /** Dentro de la autorización de una compra, para decidir con lo último guardado. */
-  async isBlocked(tx: WalletTx, ownerId: string, merchant: string): Promise<boolean> {
-    return (await this.keysOf(ownerId, merchant, tx)).length > 0;
+  /** En la autorización de una compra se mira dentro de su transacción, con lo último guardado. */
+  async isBlocked(
+    ownerId: string,
+    merchant: string,
+    db: WalletDb | WalletTx = this.ctx.db,
+  ): Promise<boolean> {
+    return (await this.keysOf(ownerId, merchant, db)).length > 0;
   }
 
   async purge(ownerId: string): Promise<void> {

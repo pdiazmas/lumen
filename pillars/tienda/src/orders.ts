@@ -422,6 +422,7 @@ export class ShopOrderService {
     if (!payable(row, now)) return true;
     const paid = await this.ctx.wallet.payout(row.sellerId, {
       amountCents: netOf(row),
+      feeCents: row.commissionCents + row.adCommissionCents,
       merchant: 'LUMEN Tienda',
       idempotencyKey: row.id,
     });

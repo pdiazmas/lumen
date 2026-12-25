@@ -1,12 +1,12 @@
 import { LumenError, type Split, type SplitCreate } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { desc, eq, inArray } from 'drizzle-orm';
-import type { WalletContext } from './context';
+import { and, desc, eq, inArray } from 'drizzle-orm';
+import type { AccountService } from './accounts';
+import type { WalletContext, WalletTx } from './context';
+import type { Ledger } from './ledger';
 import type { PaymentService } from './payments';
 import type { RequestService } from './requests';
 import { requests, splits } from './schema';
-
-export const SPLITS_SHOWN = 30;
 
 /**
  * Dividir un gasto (BAN-12): se reparte a partes iguales y a cada persona le llega una petición de
@@ -15,6 +15,8 @@ export const SPLITS_SHOWN = 30;
 export class SplitService {
   constructor(
     private readonly ctx: WalletContext,
+    private readonly accounts: AccountService,
+    private readonly ledger: Ledger,
     private readonly payments: PaymentService,
     private readonly requests: RequestService,
   ) {}
@@ -25,15 +27,19 @@ export class SplitService {
     const shareCents = Math.floor(input.totalCents / (input.people.length + 1));
     if (shareCents < 1) throw new LumenError('VALIDATION_FAILED');
     const createdAt = this.ctx.clock.now();
-    const id = uuidv7(createdAt.getTime());
-    await this.ctx.db.transaction(async (tx) => {
+    const newId = uuidv7(createdAt.getTime());
+    const id = await this.ledger.run(async (tx) => {
+      await this.accounts.lock(tx, ownerId);
+      const repeated = await this.repeated(tx, ownerId, input);
+      if (repeated) return repeated;
       await this.requests.assertRoom(tx, ownerId, input.people);
       await tx.insert(splits).values({
-        id,
+        id: newId,
         ownerId,
         concept: input.concept,
         totalCents: input.totalCents,
         shareCents,
+        operationKey: input.idempotencyKey,
         createdAt,
       });
       await tx.insert(requests).values(
@@ -44,23 +50,44 @@ export class SplitService {
           amountCents: shareCents,
           concept: input.concept,
           status: 'pendiente' as const,
-          splitId: id,
+          splitId: newId,
           createdAt,
         })),
       );
+      return newId;
     });
-    const [split] = await this.list(ownerId, 1);
+    const [split] = await this.list(ownerId, id);
     return split!;
   }
 
-  /** Mis gastos divididos, del último al primero, con el estado de cada parte; sin tope, todos. */
-  async list(ownerId: string, limit?: number): Promise<Split[]> {
-    const mine = this.ctx.db
+  /** El gasto que ya se dividió con esa clave; con otros datos, la clave no vale. */
+  private async repeated(tx: WalletTx, ownerId: string, input: SplitCreate) {
+    if (!input.idempotencyKey) return null;
+    const [row] = await tx
       .select()
       .from(splits)
-      .where(eq(splits.ownerId, ownerId))
+      .where(and(eq(splits.ownerId, ownerId), eq(splits.operationKey, input.idempotencyKey)));
+    if (!row) return null;
+    const parts = await tx
+      .select({ payerId: requests.payerId })
+      .from(requests)
+      .where(eq(requests.splitId, row.id));
+    const same =
+      row.totalCents === input.totalCents &&
+      row.concept === input.concept &&
+      parts.length === input.people.length &&
+      parts.every((part) => input.people.includes(part.payerId));
+    if (!same) throw new LumenError('CONFLICT');
+    return row.id;
+  }
+
+  /** Mis gastos divididos, del último al primero, con el estado de cada parte; o solo uno. */
+  async list(ownerId: string, id?: string): Promise<Split[]> {
+    const rows = await this.ctx.db
+      .select()
+      .from(splits)
+      .where(and(eq(splits.ownerId, ownerId), id ? eq(splits.id, id) : undefined))
       .orderBy(desc(splits.id));
-    const rows = await (limit === undefined ? mine : mine.limit(limit));
     if (!rows.length) return [];
     const parts = await this.ctx.db
       .select()

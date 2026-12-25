@@ -8,14 +8,14 @@ import {
   type ScheduledPaymentCreate,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, eq, gt, gte, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, count, eq, gt, gte, isNull, like, lte, or, type SQL } from 'drizzle-orm';
 import type { AccountService } from './accounts';
-import { addDays, dayOf, nextMonthDay } from './calendar';
-import type { WalletContext } from './context';
+import { addDays, dayOf, idFrom, nextMonthDay } from './calendar';
+import type { WalletContext, WalletDb, WalletTx } from './context';
 import { SCHEDULED_ORIGIN, type FraudGuard } from './fraud';
 import type { Ledger } from './ledger';
 import type { PaymentService } from './payments';
-import { scheduledPayments } from './schema';
+import { scheduledPayments, transfers } from './schema';
 
 type ScheduledRow = typeof scheduledPayments.$inferSelect;
 
@@ -80,11 +80,15 @@ export class ScheduledPaymentService {
     }));
   }
 
-  async list(ownerId: string): Promise<ScheduledPayment[]> {
+  list(ownerId: string): Promise<ScheduledPayment[]> {
+    return this.views(this.visible(ownerId));
+  }
+
+  private async views(where: SQL | undefined): Promise<ScheduledPayment[]> {
     const rows = await this.ctx.db
       .select()
       .from(scheduledPayments)
-      .where(this.visible(ownerId))
+      .where(where)
       .orderBy(asc(scheduledPayments.nextOn));
     const people = await this.ctx.identity.profiles(rows.map((row) => row.payeeId));
     const personOf = new Map(people.map((person) => [person.accountId, person]));
@@ -96,6 +100,7 @@ export class ScheduledPaymentService {
       every: row.every,
       nextOn: row.nextOn,
       lastFailed: row.failedAt !== null,
+      ...(row.endedAt ? { ended: true as const } : {}),
     }));
   }
 
@@ -107,9 +112,10 @@ export class ScheduledPaymentService {
     if (input.startsOn <= today || input.startsOn > addDays(today, SCHEDULE_AHEAD_DAYS)) {
       throw new LumenError('VALIDATION_FAILED');
     }
-    const id = uuidv7();
-    await this.ledger.run(async (tx) => {
+    const id = await this.ledger.run(async (tx) => {
       await this.accounts.lock(tx, ownerId);
+      const repeated = await this.repeated(tx, ownerId, input);
+      if (repeated) return repeated;
       const [{ total } = { total: 0 }] = await tx
         .select({ total: count() })
         .from(scheduledPayments)
@@ -117,8 +123,9 @@ export class ScheduledPaymentService {
       if (total >= SCHEDULED_PAYMENTS_MAX) throw new LumenError('CONFLICT');
       // Programar para mañana a varios destinos nuevos es lo mismo que pagarles hoy (BAN-32).
       await this.fraud.screen(tx, { ownerId, accountId: from.id, payee: to.id });
+      const newId = uuidv7();
       await tx.insert(scheduledPayments).values({
-        id,
+        id: newId,
         ownerId,
         payeeId: input.to,
         amountCents: input.amountCents,
@@ -127,10 +134,35 @@ export class ScheduledPaymentService {
         nextOn: input.startsOn,
         anchorDay: Number(input.startsOn.slice(8)),
         runKey: uuidv7(),
+        operationKey: input.idempotencyKey,
         createdAt: now,
       });
+      return newId;
     });
-    return (await this.list(ownerId)).find((item) => item.id === id)!;
+    const [created] = await this.views(eq(scheduledPayments.id, id));
+    return created!;
+  }
+
+  /** El que ya se programó con esa clave: un reintento no crea dos cobros cada mes. */
+  private async repeated(tx: WalletTx, ownerId: string, input: ScheduledPaymentCreate) {
+    if (!input.idempotencyKey) return null;
+    const [row] = await tx
+      .select()
+      .from(scheduledPayments)
+      .where(
+        and(
+          eq(scheduledPayments.ownerId, ownerId),
+          eq(scheduledPayments.operationKey, input.idempotencyKey),
+        ),
+      );
+    if (!row) return null;
+    const same =
+      row.payeeId === input.to &&
+      row.amountCents === input.amountCents &&
+      row.concept === input.concept &&
+      row.every === input.every;
+    if (!same) throw new LumenError('CONFLICT');
+    return row.id;
   }
 
   /** Cancela uno en marcha o quita de la lista uno que falló. Uno ajeno no cambia. */
@@ -176,47 +208,74 @@ export class ScheduledPaymentService {
     return paid;
   }
 
+  /** Un intento de cobro. Lo que no sea una regla de la Cartera es un fallo nuestro y se lanza. */
   private async runOne(id: string, now: Date, today: string): Promise<boolean> {
-    // Se lee otra vez: ha podido cancelarse mientras se cobraban los anteriores.
     const mine = and(eq(scheduledPayments.id, id), this.due(today));
     const [row] = await this.ctx.db.select().from(scheduledPayments).where(mine);
     if (!row) return false;
-    const failure = await this.attempt(row);
-    if (failure && TEMPORARY.includes(failure) && today <= addDays(row.nextOn, RETRY_DAYS)) {
-      // La clave se mantiene: es el mismo pago, que se vuelve a intentar en la próxima pasada.
-      await this.ctx.db
-        .update(scheduledPayments)
-        .set({ failedAt: row.failedAt ?? now })
-        .where(mine);
+    try {
+      return await this.charge(row, mine, now, today);
+    } catch (error) {
+      if (!(error instanceof LumenError)) throw error;
+      await this.settle(this.ctx.db, row, mine, { failure: error.code, now, today });
       return false;
     }
-    const next = nextAfter(row, today);
-    await this.ctx.db
-      .update(scheduledPayments)
-      .set({
-        failedAt: failure ? (row.failedAt ?? now) : null,
-        runKey: uuidv7(),
-        ...(next ? { nextOn: next } : { endedAt: now }),
-      })
-      .where(mine);
-    return !failure;
   }
 
-  /** Intenta el pago; devuelve por qué no se puede hacer. Lo que no sea una regla es un fallo nuestro. */
-  private async attempt(row: ScheduledRow): Promise<ErrorCode | null> {
-    const payment = {
-      to: row.payeeId,
-      amountCents: row.amountCents,
-      concept: row.concept,
-      idempotencyKey: row.runKey,
-    };
-    try {
-      await this.payments.pay(row.ownerId, payment, { origin: `${SCHEDULED_ORIGIN}${row.id}` });
-      return null;
-    } catch (error) {
-      if (error instanceof LumenError) return error.code;
-      throw error;
-    }
+  /**
+   * El pago y la siguiente fecha van en la misma transacción, con la fila bloqueada: cancelarlo
+   * espera a que acabe y, si llega antes, ya no se cobra.
+   */
+  private async charge(row: ScheduledRow, mine: SQL | undefined, now: Date, today: string) {
+    const { from, to } = await this.payments.parties(row.ownerId, row.payeeId);
+    return this.ledger.run(async (tx) => {
+      const [current] = await tx.select().from(scheduledPayments).where(mine).for('update');
+      if (!current) return false;
+      const { amountCents, concept, runKey: idempotencyKey } = current;
+      await this.payments.transfer(tx, { amountCents, concept, idempotencyKey }, from, to, {
+        origin: `${SCHEDULED_ORIGIN}${row.id}`,
+      });
+      await this.settle(tx, current, mine, { failure: null, now, today });
+      return true;
+    });
+  }
+
+  /** Apunta cómo fue el intento: o se vuelve a intentar en la próxima pasada, o toca la siguiente fecha. */
+  private async settle(
+    db: WalletDb | WalletTx,
+    row: ScheduledRow,
+    mine: SQL | undefined,
+    { failure, now, today }: { failure: ErrorCode | null; now: Date; today: string },
+  ): Promise<void> {
+    // Los reintentos de una misma fecha son un solo fallo, con un solo aviso; el de otra fecha es otro.
+    const sameDate = row.failedAt !== null && dayOf(row.failedAt) >= row.nextOn;
+    const failedAt = failure ? (sameDate ? row.failedAt : now) : null;
+    const retry =
+      failure && TEMPORARY.includes(failure) && today <= addDays(row.nextOn, RETRY_DAYS);
+    const next = nextAfter(row, today);
+    await db
+      .update(scheduledPayments)
+      .set({
+        failedAt,
+        // Al reintentar se mantiene la clave: es el mismo pago.
+        ...(retry ? {} : { runKey: uuidv7(), ...(next ? { nextOn: next } : { endedAt: now }) }),
+      })
+      .where(and(mine, eq(scheduledPayments.runKey, row.runKey)));
+  }
+
+  /** Los asientos de pagos programados que salieron desde una fecha, para avisar a quien paga. */
+  async paidSince(accountId: string, since: Date): Promise<Set<string>> {
+    const rows = await this.ctx.db
+      .select({ id: transfers.id })
+      .from(transfers)
+      .where(
+        and(
+          eq(transfers.debitAccountId, accountId),
+          gte(transfers.id, idFrom(since)),
+          like(transfers.origin, `${SCHEDULED_ORIGIN}%`),
+        ),
+      );
+    return new Set(rows.map((row) => row.id));
   }
 
   /** Baja de la cuenta: se paran todos y pierden el concepto, también los ya terminados. */

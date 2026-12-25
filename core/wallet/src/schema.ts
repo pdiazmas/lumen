@@ -1,5 +1,7 @@
 import type {
+  CardChannel,
   CardCategory,
+  CardDeclineReason,
   CardKind,
   CardStatus,
   DisputeReason,
@@ -35,9 +37,13 @@ const at = (name: string) => timestamp(name, { withTimezone: true });
 
 /**
  * Cuentas del sistema. `exterior` es el resto del mundo: de ahí vienen las recargas. `comercios`
- * guarda lo cobrado por los pilares hasta que se liquida a cada comercio (COM-29).
+ * guarda lo cobrado por los pilares hasta que se liquida a cada comercio (COM-29) y `comisiones`,
+ * lo que LUMEN gana con ello.
  */
-export type SystemAccount = 'exterior' | 'comercios';
+export type SystemAccount = 'exterior' | 'comercios' | 'comisiones';
+
+/** Tipos de asiento: los que ve una persona y la comisión, que va entre dos cuentas del sistema. */
+export type TransferKind = MovementKind | 'comision';
 
 export const accounts = wallet.table('accounts', {
   id: uuid('id').primaryKey(),
@@ -58,7 +64,7 @@ export const transfers = wallet.table(
   'transfers',
   {
     id: uuid('id').primaryKey(),
-    kind: text('kind').$type<MovementKind>().notNull(),
+    kind: text('kind').$type<TransferKind>().notNull(),
     /** Cuenta de usuario que ordena la operación. */
     initiatorId: uuid('initiator_id').notNull(),
     /** Clave de la operación: repetirla devuelve el mismo asiento. */
@@ -130,6 +136,8 @@ export const requests = wallet.table(
     transferId: uuid('transfer_id').references(() => transfers.id),
     /** Gasto dividido del que sale la petición (BAN-12). */
     splitId: uuid('split_id'),
+    /** Clave de la operación: repetirla devuelve la misma petición. */
+    operationKey: uuid('operation_key'),
     createdAt: at('created_at').notNull(),
     resolvedAt: at('resolved_at'),
   },
@@ -137,6 +145,7 @@ export const requests = wallet.table(
     index('requests_payer_idx').on(t.payerId, t.status),
     index('requests_requester_idx').on(t.requesterId, t.id),
     index('requests_split_idx').on(t.splitId),
+    uniqueIndex('requests_operation_idx').on(t.requesterId, t.operationKey),
     check('requests_amount_positive', sql`${t.amountCents} > 0`),
   ],
 );
@@ -195,6 +204,27 @@ export const cards = wallet.table(
   ],
 );
 
+/** Compras rechazadas (BAN-06): no hay asiento, pero la persona tiene que poder verlas. */
+export const cardDeclines = wallet.table(
+  'card_declines',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    cardId: uuid('card_id')
+      .notNull()
+      .references(() => cards.id),
+    merchant: text('merchant').notNull(),
+    amountCents: integer('amount_cents').notNull(),
+    channel: text('channel').$type<CardChannel>().notNull(),
+    reason: text('reason').$type<CardDeclineReason>().notNull(),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [
+    index('card_declines_card_idx').on(t.cardId, t.id),
+    index('card_declines_owner_idx').on(t.ownerId, t.id),
+  ],
+);
+
 /** Beneficiario de una transferencia a un IBAN (BAN-10); el dinero está en su asiento. */
 export const sepaTransfers = wallet.table(
   'sepa_transfers',
@@ -220,9 +250,13 @@ export const splits = wallet.table(
     concept: text('concept').notNull(),
     totalCents: integer('total_cents').notNull(),
     shareCents: integer('share_cents').notNull(),
+    operationKey: uuid('operation_key'),
     createdAt: at('created_at').notNull(),
   },
-  (t) => [index('splits_owner_idx').on(t.ownerId, t.id)],
+  (t) => [
+    index('splits_owner_idx').on(t.ownerId, t.id),
+    uniqueIndex('splits_operation_idx').on(t.ownerId, t.operationKey),
+  ],
 );
 
 /** Comercios cuyos cobros con tarjeta rechaza cada persona (BAN-07). */
@@ -230,7 +264,7 @@ export const merchantBlocks = wallet.table(
   'merchant_blocks',
   {
     ownerId: uuid('owner_id').notNull(),
-    /** El nombre en minúsculas y sin espacios alrededor: con él se compara. */
+    /** Forma normalizada del nombre al bloquearlo. Al comparar se vuelve a calcular. */
     key: text('key').notNull(),
     merchant: text('merchant').notNull(),
     createdAt: at('created_at').notNull(),
@@ -260,6 +294,8 @@ export const scheduledPayments = wallet.table(
     runKey: uuid('run_key').notNull(),
     /** Día del mes en que se pidió: un pago del 31 vuelve al 31 después de febrero. */
     anchorDay: integer('anchor_day').notNull(),
+    /** Clave con la que se programó: repetirla devuelve el mismo pago programado. */
+    operationKey: uuid('operation_key'),
     /** Cuándo falló el último intento; vacío si salió bien. */
     failedAt: at('failed_at'),
     createdAt: at('created_at').notNull(),
@@ -267,6 +303,7 @@ export const scheduledPayments = wallet.table(
   },
   (t) => [
     index('scheduled_owner_idx').on(t.ownerId, t.id),
+    uniqueIndex('scheduled_operation_idx').on(t.ownerId, t.operationKey),
     index('scheduled_due_idx')
       .on(t.nextOn)
       .where(sql`${t.endedAt} is null`),

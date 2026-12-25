@@ -83,6 +83,10 @@ import {
   MoneyRequestSchema,
   MonthSummarySchema,
   MovementPageSchema,
+  CardDeclineListSchema,
+  MovementDetailsSchema,
+  TransferCheckResultSchema,
+  TransferCheckSchema,
   MovementSchema,
   MyCompanyListSchema,
   MyCompanySchema,
@@ -186,6 +190,13 @@ export const BANCO_ROUTES = routes([
     MovementSchema,
   ],
   [
+    'get',
+    '/v1/banco/movements/{id}/details',
+    'Transferencia, reclamación o devolución de un movimiento propio',
+    undefined,
+    MovementDetailsSchema,
+  ],
+  [
     'post',
     '/v1/banco/topups',
     'Recargar la cuenta (idempotente)',
@@ -266,6 +277,13 @@ export const BANCO_ROUTES = routes([
     CardSchema,
   ],
   [
+    'get',
+    '/v1/banco/cards/{id}/declines',
+    'Últimas compras rechazadas con la tarjeta y por qué',
+    undefined,
+    CardDeclineListSchema,
+  ],
+  [
     'post',
     '/v1/banco/cards/{id}/activation',
     'Activar la tarjeta física al recibirla',
@@ -317,6 +335,13 @@ export const BANCO_ROUTES = routes([
     'Transferir a un IBAN, ordinaria o inmediata (idempotente)',
     SepaTransferCreateSchema,
     MovementSchema,
+  ],
+  [
+    'post',
+    '/v1/banco/transfers/check',
+    'Comprobar el nombre del titular de un IBAN y desde cuándo se le puede transferir',
+    TransferCheckSchema,
+    TransferCheckResultSchema,
   ],
   [
     'get',

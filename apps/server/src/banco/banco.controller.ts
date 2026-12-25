@@ -15,6 +15,7 @@ import {
   type MoneyRequestList,
   type MoneyRequestPay,
   type Movement,
+  type MovementDetails,
   type MovementPage,
   type MovementQuery,
   type Payee,
@@ -68,6 +69,15 @@ export class BancoController extends BancoEndpoints {
   @Get('movements/:id')
   movement(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Movement> {
     return this.wallet.movements.get(me.accountId, id);
+  }
+
+  @AllowUnverified()
+  @Get('movements/:id/details')
+  movementDetails(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<MovementDetails> {
+    return this.wallet.details.get(me.accountId, id);
   }
 
   @Post('topups')

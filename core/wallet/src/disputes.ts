@@ -5,7 +5,7 @@ import {
   type DisputeCreate,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, type SQL } from 'drizzle-orm';
 import type { AccountService } from './accounts';
 import type { WalletContext } from './context';
 import { disputes, transfers } from './schema';
@@ -34,9 +34,9 @@ export class DisputeService {
       .innerJoin(transfers, eq(transfers.id, disputes.transferId));
   }
 
-  async list(ownerId: string): Promise<Dispute[]> {
+  private async views(where: SQL | undefined): Promise<Dispute[]> {
     const rows = await this.selection()
-      .where(eq(disputes.ownerId, ownerId))
+      .where(where)
       .orderBy(desc(disputes.id))
       .limit(DISPUTES_SHOWN);
     return rows.map(({ dispute, merchant, amountCents }) => ({
@@ -50,7 +50,22 @@ export class DisputeService {
     }));
   }
 
-  /** Reclamar dos veces el mismo cargo devuelve la reclamación que ya había. */
+  list(ownerId: string): Promise<Dispute[]> {
+    return this.views(eq(disputes.ownerId, ownerId));
+  }
+
+  /** La reclamación de un cargo propio, si la hay. */
+  async of(ownerId: string, movementId: string): Promise<Dispute | null> {
+    const [dispute] = await this.views(
+      and(eq(disputes.ownerId, ownerId), eq(disputes.transferId, movementId)),
+    );
+    return dispute ?? null;
+  }
+
+  /**
+   * Reclamar otra vez el mismo cargo con lo mismo devuelve la reclamación que ya había; con otro
+   * motivo o más datos se rechaza, para que nadie crea que ha quedado apuntado lo que no.
+   */
   async open(ownerId: string, movementId: string, input: DisputeCreate): Promise<Dispute> {
     const account = await this.accounts.require(ownerId);
     const [charge] = await this.ctx.db
@@ -67,7 +82,7 @@ export class DisputeService {
     if (!charge) throw new LumenError('NOT_FOUND');
     const now = this.ctx.clock.now();
     if (now.getTime() - charge.createdAt.getTime() > DISPUTE_WINDOW_DAYS * DAY_MS) {
-      throw new LumenError('CONFLICT');
+      throw new LumenError('VALIDATION_FAILED');
     }
     await this.ctx.db
       .insert(disputes)
@@ -75,13 +90,19 @@ export class DisputeService {
         id: uuidv7(),
         ownerId,
         transferId: charge.id,
-        reason: input.reason,
-        details: input.details,
+        ...input,
         status: 'abierta',
         createdAt: now,
       })
       .onConflictDoNothing();
-    return (await this.list(ownerId)).find((item) => item.movementId === movementId)!;
+    const [saved] = await this.ctx.db
+      .select()
+      .from(disputes)
+      .where(eq(disputes.transferId, charge.id));
+    if (saved!.reason !== input.reason || saved!.details !== input.details) {
+      throw new LumenError('CONFLICT');
+    }
+    return (await this.of(ownerId, charge.id))!;
   }
 
   /** Todas las reclamaciones, con lo que escribió la persona, para la copia de sus datos (NUC-13). */

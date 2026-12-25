@@ -9,7 +9,7 @@ import { uuidv7 } from '@lumen/crypto';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { AccountService } from './accounts';
 import type { WalletContext } from './context';
-import type { Ledger } from './ledger';
+import type { Ledger, TransferRow } from './ledger';
 import type { MovementService } from './movements';
 import { nameKey } from './names';
 import { mandates, transfers } from './schema';
@@ -56,7 +56,6 @@ export class DirectDebitService {
           )
       : [];
     const returnedIds = new Set(returned.map((row) => row.of));
-    const deadline = this.ctx.clock.now().getTime() - RETURN_MS;
     return {
       mandates: permits.map((permit) => ({
         id: permit.id,
@@ -72,7 +71,7 @@ export class DirectDebitService {
           amountCents: charge.amountCents,
           at: charge.createdAt.toISOString(),
           returned: wasReturned,
-          returnable: !wasReturned && charge.createdAt.getTime() >= deadline,
+          returnable: !wasReturned && this.inTime(charge),
         };
       }),
     };
@@ -122,41 +121,51 @@ export class DirectDebitService {
     if (!changed.length) throw new LumenError('NOT_FOUND');
   }
 
-  /** Devuelve un recibo propio entero, una sola vez y dentro del plazo. */
+  private own(accountId: string, movementId: string) {
+    return and(
+      eq(transfers.id, movementId),
+      eq(transfers.kind, 'recibo'),
+      eq(transfers.debitAccountId, accountId),
+    );
+  }
+
+  private inTime(charge: Pick<TransferRow, 'createdAt'>): boolean {
+    return charge.createdAt.getTime() >= this.ctx.clock.now().getTime() - RETURN_MS;
+  }
+
+  /** Si un recibo propio ya se ha devuelto o aún se puede; `null` si no es un recibo suyo. */
+  async stateOf(accountId: string, movementId: string) {
+    const [charge] = await this.ctx.db
+      .select()
+      .from(transfers)
+      .where(this.own(accountId, movementId));
+    if (!charge) return null;
+    const [refund] = await this.ctx.db
+      .select({ id: transfers.id })
+      .from(transfers)
+      .where(eq(transfers.refundOf, charge.id));
+    return { returned: !!refund, returnable: !refund && this.inTime(charge) };
+  }
+
+  /**
+   * Devuelve un recibo propio entero, una sola vez y dentro del plazo. Pedirlo otra vez, con la
+   * misma clave o con otra, da la devolución que ya se hizo.
+   */
   async giveBack(ownerId: string, movementId: string, idempotencyKey: string): Promise<Movement> {
     const { account, exterior } = await this.accounts.withExterior(ownerId);
     const row = await this.ledger.run(async (tx) => {
-      // El recibo se bloquea para que dos devoluciones a la vez no lo devuelvan dos veces.
-      const [charge] = await tx
-        .select()
-        .from(transfers)
-        .where(
-          and(
-            eq(transfers.id, movementId),
-            eq(transfers.kind, 'recibo'),
-            eq(transfers.debitAccountId, account.id),
-          ),
-        )
-        .for('update');
+      await this.accounts.lock(tx, ownerId);
+      const [charge] = await tx.select().from(transfers).where(this.own(account.id, movementId));
       if (!charge) throw new LumenError('NOT_FOUND');
-      const repeated = await this.ledger.find(ownerId, idempotencyKey, tx);
-      if (!repeated) {
-        const [already] = await tx
-          .select({ id: transfers.id })
-          .from(transfers)
-          .where(eq(transfers.refundOf, charge.id));
-        const late = charge.createdAt.getTime() < this.ctx.clock.now().getTime() - RETURN_MS;
-        if (already || late) throw new LumenError('CONFLICT');
-      }
-      return this.ledger.post(tx, {
-        kind: 'reembolso',
-        initiatorId: ownerId,
+      const [returned] = await tx.select().from(transfers).where(eq(transfers.refundOf, charge.id));
+      if (returned) return returned;
+      if (!this.inTime(charge)) throw new LumenError('CONFLICT');
+      return this.ledger.refund(tx, {
+        chargeId: charge.id,
+        kind: 'recibo',
         idempotencyKey,
-        debit: exterior,
-        credit: account,
-        amountCents: charge.amountCents,
-        concept: charge.concept,
-        refundOf: charge.id,
+        account,
+        from: exterior,
       });
     });
     const [movement] = await this.movements.hydrate(account, [row]);

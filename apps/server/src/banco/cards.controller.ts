@@ -6,6 +6,7 @@ import {
   PhysicalCardOrderSchema,
   type Card,
   type CardCreate,
+  type CardDeclineList,
   type CardDetails,
   type CardList,
   type CardPurchase,
@@ -68,6 +69,16 @@ export class CardsController extends BancoEndpoints {
     @ZodBody(CardUpdateSchema) body: CardUpdate,
   ): Promise<Card> {
     return this.wallet.cards.update(me.accountId, id, body);
+  }
+
+  /** Compras rechazadas con la tarjeta y su motivo. */
+  @AllowUnverified()
+  @Get(':id/declines')
+  async declines(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<CardDeclineList> {
+    return { declines: await this.wallet.cards.declines(me.accountId, id) };
   }
 
   @Post(':id/activation')

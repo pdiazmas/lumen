@@ -127,10 +127,14 @@ describe('Suscripciones, reclamaciones, nómina y cashback (BAN-08, BAN-33, BAN-
     expect(opened).toMatchObject({ merchant: 'Tienda Rara', amountCents: 1500, status: 'abierta' });
     expect((await wallet().disputes.open(MARTA, charge.id, claim)).id).toBe(opened.id);
     expect(await wallet().disputes.list(MARTA)).toHaveLength(1);
+    // Con otro motivo no se da por enviada una reclamación que no se ha apuntado.
+    await expect(
+      wallet().disputes.open(MARTA, charge.id, { reason: 'duplicado', details: '' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
     const old = await buy(cardId, 'Tienda Vieja', 500);
     later(121 * DAY);
     await expect(wallet().disputes.open(MARTA, old.id, claim)).rejects.toMatchObject({
-      code: 'CONFLICT',
+      code: 'VALIDATION_FAILED',
     });
   });
 
@@ -209,9 +213,8 @@ describe('Recibos domiciliados (BAN-39)', () => {
     expect(back).toMatchObject({ kind: 'reembolso', amountCents: 3200 });
     // Repetir la misma operación no devuelve dos veces; otra devolución del mismo recibo, tampoco.
     await wallet().debits.giveBack(MARTA, charged.id, key);
-    await expect(wallet().debits.giveBack(MARTA, charged.id, uuidv7())).rejects.toMatchObject({
-      code: 'CONFLICT',
-    });
+    // Pedirlo otra vez, aunque la app haya cambiado de clave, dice que ya está hecho.
+    expect((await wallet().debits.giveBack(MARTA, charged.id, uuidv7())).id).toBe(back.id);
     expect(await balance(MARTA)).toBe(10_000);
     expect((await wallet().debits.list(MARTA)).debits).toMatchObject([
       { returned: true, returnable: false },

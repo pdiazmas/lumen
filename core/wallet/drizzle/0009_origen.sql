@@ -4,7 +4,8 @@ ALTER TABLE "wallet"."scheduled_payments" ADD COLUMN "anchor_day" integer;--> st
 UPDATE "wallet"."scheduled_payments" SET "anchor_day" = substr("next_on", 9, 2)::integer;--> statement-breakpoint
 ALTER TABLE "wallet"."scheduled_payments" ALTER COLUMN "anchor_day" SET NOT NULL;--> statement-breakpoint
 ALTER TABLE "wallet"."scheduled_payments" ADD COLUMN "failed_at" timestamp with time zone;--> statement-breakpoint
-UPDATE "wallet"."scheduled_payments" SET "failed_at" = now() WHERE "last_failed" AND "ended_at" IS NULL;--> statement-breakpoint
+-- Fecha antigua: conserva la marca de «no salió» sin dar hoy un aviso de algo de hace semanas.
+UPDATE "wallet"."scheduled_payments" SET "failed_at" = now() - interval '8 days' WHERE "last_failed" AND "ended_at" IS NULL;--> statement-breakpoint
 ALTER TABLE "wallet"."transfers" ADD COLUMN "origin" text;--> statement-breakpoint
 CREATE INDEX "entries_account_idx" ON "wallet"."entries" USING btree ("account_id","created_at","amount_cents");--> statement-breakpoint
 CREATE INDEX "scheduled_due_idx" ON "wallet"."scheduled_payments" USING btree ("next_on") WHERE "wallet"."scheduled_payments"."ended_at" is null;--> statement-breakpoint

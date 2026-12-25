@@ -4,6 +4,7 @@ import { AccountService } from './accounts';
 import { CardService } from './cards';
 import { CashbackService } from './cashback';
 import { DirectDebitService } from './debits';
+import { MovementDetailService } from './details';
 import { DisputeService } from './disputes';
 import { FraudGuard } from './fraud';
 import { InsightService } from './insights';
@@ -46,7 +47,7 @@ export function createWallet(ctx: WalletContext) {
   const merchantBlocks = new MerchantBlockService(ctx, accounts);
   const cards = new CardService(ctx, accounts, ledger, movements, merchantBlocks, fraud);
   const sepa = new SepaService(ctx, accounts, ledger, movements);
-  const splits = new SplitService(ctx, payments, requests);
+  const splits = new SplitService(ctx, accounts, ledger, payments, requests);
   const insights = new InsightService(ctx, accounts, movements);
   const scheduled = new ScheduledPaymentService(ctx, accounts, ledger, fraud, payments);
   const disputes = new DisputeService(ctx, accounts);
@@ -56,6 +57,7 @@ export function createWallet(ctx: WalletContext) {
     ledger,
     accounts,
     movements,
+    details: new MovementDetailService(accounts, movements, sepa, disputes, merchantBlocks, debits),
     payments,
     requests,
     pots,
@@ -71,8 +73,8 @@ export function createWallet(ctx: WalletContext) {
     subscriptions: new SubscriptionService(ctx, accounts, merchantBlocks),
     cashback,
     /** Lo único que los demás pilares pueden usar de la Cartera: cobrar y devolver (BAN-38). */
-    merchants: new MerchantService(ctx, accounts, ledger, movements),
-    center: walletCenterSource(ctx, accounts, movements, requests, scheduled),
+    merchants: new MerchantService(accounts, ledger, movements),
+    center: walletCenterSource(ctx, accounts, movements, requests, scheduled, cards, insights),
     securityCenter: walletSecuritySource(fraud),
 
     /** Bloqueo global entre dos cuentas (NUC-19): se retira lo que tuvieran pendiente. */
@@ -96,6 +98,7 @@ export function createWallet(ctx: WalletContext) {
         pots: (await pots.list(accountId)).pots,
         closedPots: await pots.closed(accountId),
         cards: (await cards.list(accountId)).cards,
+        cardDeclines: await cards.exportDeclines(accountId),
         cardShipping: await cards.shipping(accountId),
         blockedMerchants: await merchantBlocks.list(accountId),
         directDebits: await debits.list(accountId),

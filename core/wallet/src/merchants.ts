@@ -5,12 +5,9 @@ import {
   type MerchantRefund,
   type Movement,
 } from '@lumen/contracts';
-import { and, eq, sql } from 'drizzle-orm';
 import type { AccountService } from './accounts';
-import type { WalletContext, WalletTx } from './context';
 import type { Ledger } from './ledger';
 import type { MovementService } from './movements';
-import { transfers } from './schema';
 
 /** Pilar que cobra: queda en el asiento y la misma clave desde otro pilar es otra operación. */
 export type MerchantOrigin = 'comida' | 'tienda';
@@ -21,19 +18,10 @@ export type MerchantOrigin = 'comida' | 'tienda';
  */
 export class MerchantService {
   constructor(
-    private readonly ctx: WalletContext,
     private readonly accounts: AccountService,
     private readonly ledger: Ledger,
     private readonly movements: MovementService,
   ) {}
-
-  private async refundedCents(tx: WalletTx, chargeId: string): Promise<number> {
-    const [row] = await tx
-      .select({ total: sql<string>`coalesce(sum(${transfers.amountCents}), 0)` })
-      .from(transfers)
-      .where(eq(transfers.refundOf, chargeId));
-    return Number(row!.total);
-  }
 
   /**
    * Cobra a la cuenta de una persona. Repetir la clave devuelve el mismo cobro, salvo que ya se
@@ -55,7 +43,7 @@ export class MerchantService {
         concept: input.merchant,
         origin,
       });
-      if ((await this.refundedCents(tx, charge.id)) > 0) throw new LumenError('CONFLICT');
+      if ((await this.ledger.refundedCents(tx, charge.id)) > 0) throw new LumenError('CONFLICT');
       return charge;
     });
     const [movement] = await this.movements.hydrate(account, [row]);
@@ -72,25 +60,38 @@ export class MerchantService {
 
   /**
    * Liquida a la cuenta de quien gestiona un comercio lo que se cobró por él (COM-29). Sale de la
-   * cuenta `comercios` y nunca más de lo que hay en ella: un cálculo equivocado no crea dinero.
+   * cuenta `comercios` y nunca más de lo que hay en ella: un cálculo equivocado no crea dinero. La
+   * comisión de LUMEN sale en la misma transacción hacia `comisiones`, y se repite con la misma clave.
    */
   async payout(payeeId: string, input: MerchantPayout): Promise<Movement> {
-    const [account, merchants] = await Promise.all([
+    const [account, merchants, fees] = await Promise.all([
       this.accounts.requireVerified(payeeId),
       this.accounts.system('comercios'),
+      this.accounts.system('comisiones'),
     ]);
-    const row = await this.ledger.run((tx) =>
-      this.ledger.post(tx, {
+    const paid = { covered: true, debit: merchants, idempotencyKey: input.idempotencyKey } as const;
+    const row = await this.ledger.run(async (tx) => {
+      const payout = await this.ledger.post(tx, {
+        ...paid,
         kind: 'liquidacion',
-        covered: true,
         initiatorId: payeeId,
-        idempotencyKey: input.idempotencyKey,
-        debit: merchants,
         credit: account,
         amountCents: input.amountCents,
         concept: input.merchant,
-      }),
-    );
+      });
+      if (input.feeCents) {
+        await this.ledger.post(tx, {
+          ...paid,
+          kind: 'comision',
+          initiatorId: merchants.id,
+          credit: fees,
+          amountCents: input.feeCents,
+          concept: '',
+          origin: `liquidacion:${payout.id}`,
+        });
+      }
+      return payout;
+    });
     const [movement] = await this.movements.hydrate(account, [row]);
     return movement!;
   }
@@ -101,38 +102,16 @@ export class MerchantService {
       this.accounts.require(ownerId),
       this.accounts.system('comercios'),
     ]);
-    const row = await this.ledger.run(async (tx) => {
-      // El cobro se bloquea para que dos devoluciones a la vez no sumen más que él.
-      const [charge] = await tx
-        .select()
-        .from(transfers)
-        .where(
-          and(
-            eq(transfers.id, input.movementId),
-            eq(transfers.kind, 'compra'),
-            eq(transfers.debitAccountId, account.id),
-          ),
-        )
-        .for('update');
-      if (!charge) throw new LumenError('NOT_FOUND');
-      const repeated = await this.ledger.find(ownerId, input.idempotencyKey, tx);
-      if (!repeated) {
-        const refunded = await this.refundedCents(tx, charge.id);
-        if (refunded + input.amountCents > charge.amountCents) {
-          throw new LumenError('CONFLICT');
-        }
-      }
-      return this.ledger.post(tx, {
-        kind: 'reembolso',
-        initiatorId: ownerId,
+    const row = await this.ledger.run((tx) =>
+      this.ledger.refund(tx, {
+        chargeId: input.movementId,
+        kind: 'compra',
         idempotencyKey: input.idempotencyKey,
-        debit: merchants,
-        credit: account,
+        account,
+        from: merchants,
         amountCents: input.amountCents,
-        concept: charge.concept,
-        refundOf: charge.id,
-      });
-    });
+      }),
+    );
     const [movement] = await this.movements.hydrate(account, [row]);
     return movement!;
   }

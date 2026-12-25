@@ -9,7 +9,7 @@ import {
   type Movement,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, count, desc, eq, inArray, or } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, or } from 'drizzle-orm';
 import type { AccountService } from './accounts';
 import type { WalletContext, WalletTx } from './context';
 import type { Ledger } from './ledger';
@@ -35,7 +35,10 @@ export class RequestService {
     // Mismas reglas que un pago, con los papeles cambiados: paga la otra persona.
     await this.payments.parties(input.from, ownerId);
     const createdAt = this.ctx.clock.now();
-    const [row] = await this.ctx.db.transaction(async (tx) => {
+    const [row] = await this.ledger.run(async (tx) => {
+      await this.accounts.lock(tx, ownerId);
+      const repeated = await this.repeated(tx, ownerId, input);
+      if (repeated) return [repeated];
       await this.assertRoom(tx, ownerId, [input.from]);
       return tx
         .insert(requests)
@@ -46,6 +49,7 @@ export class RequestService {
           amountCents: input.amountCents,
           concept: input.concept,
           status: 'pendiente',
+          operationKey: input.idempotencyKey,
           createdAt,
         })
         .returning();
@@ -54,12 +58,29 @@ export class RequestService {
     return view!;
   }
 
+  /** La petición que ya se hizo con esa clave; con otra cosa dentro, la clave no vale. */
+  private async repeated(tx: WalletTx, ownerId: string, input: MoneyRequestCreate) {
+    if (!input.idempotencyKey) return null;
+    const [row] = await tx
+      .select()
+      .from(requests)
+      .where(
+        and(eq(requests.requesterId, ownerId), eq(requests.operationKey, input.idempotencyKey)),
+      );
+    if (!row) return null;
+    const same =
+      row.payerId === input.from &&
+      row.amountCents === input.amountCents &&
+      row.concept === input.concept;
+    if (!same) throw new LumenError('CONFLICT');
+    return row;
+  }
+
   /**
-   * Nadie llena la bandeja de otra persona: con unas cuantas peticiones suyas sin contestar no se le
+   * Con la cuenta de quien pide ya bloqueada. Nadie llena la bandeja de otra persona: con unas cuantas peticiones suyas sin contestar no se le
    * pide más. Vale también para las partes de un gasto dividido.
    */
   async assertRoom(tx: WalletTx, requesterId: string, payerIds: string[]): Promise<void> {
-    await this.accounts.lock(tx, requesterId);
     const pending = await tx
       .select({ total: count() })
       .from(requests)
@@ -96,6 +117,27 @@ export class RequestService {
       .orderBy(desc(requests.id))
       .limit(LIST_MAX);
     return this.views(ownerId, rows);
+  }
+
+  /** Las que hizo una persona y se han contestado desde una fecha, para avisarle. */
+  async answeredSince(ownerId: string, since: Date) {
+    const rows = await this.ctx.db
+      .select()
+      .from(requests)
+      .where(
+        and(
+          eq(requests.requesterId, ownerId),
+          inArray(requests.status, ['pagada', 'rechazada']),
+          gte(requests.resolvedAt, since),
+        ),
+      )
+      .orderBy(desc(requests.resolvedAt))
+      .limit(LIST_MAX);
+    const views = new Map((await this.views(ownerId, rows)).map((view) => [view.id, view]));
+    return rows.flatMap(({ id, transferId, resolvedAt }) => {
+      const view = views.get(id);
+      return view ? [{ ...view, transferId, resolvedAt: resolvedAt! }] : [];
+    });
   }
 
   /** Paga una petición recibida. El pago y el cambio de estado van juntos o no van. */

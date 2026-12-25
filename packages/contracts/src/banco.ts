@@ -180,7 +180,13 @@ export type MoneyRequestStatus = z.infer<typeof MoneyRequestStatusSchema>;
 export const PENDING_REQUESTS_MAX = 5;
 /** Pedir dinero a alguien (BAN-09, m-ban-cobrar). */
 export const MoneyRequestCreateSchema = z
-  .object({ from: IdSchema, amountCents: CentsSchema, concept: ConceptSchema })
+  .object({
+    from: IdSchema,
+    amountCents: CentsSchema,
+    concept: ConceptSchema,
+    /** Repetir la clave devuelve la petición que ya se hizo. */
+    idempotencyKey: IdempotencyKeySchema.optional(),
+  })
   .strict();
 export type MoneyRequestCreate = z.infer<typeof MoneyRequestCreateSchema>;
 
@@ -336,6 +342,37 @@ export const BlockedMerchantListSchema = z
   .strict();
 export type BlockedMerchantList = z.infer<typeof BlockedMerchantListSchema>;
 
+/** Por qué se rechazó una compra con tarjeta. */
+export const CARD_DECLINE_REASONS = [
+  'inactiva',
+  'congelada',
+  'caducada',
+  'canal',
+  'extranjero',
+  'categoria',
+  'limite',
+  'comercio',
+  'saldo',
+  'seguridad',
+] as const;
+export const CardDeclineReasonSchema = z.enum(CARD_DECLINE_REASONS);
+export type CardDeclineReason = z.infer<typeof CardDeclineReasonSchema>;
+
+/** Una compra rechazada (BAN-06): también avisa de que alguien prueba una tarjeta robada. */
+export const CardDeclineSchema = z
+  .object({
+    id: IdSchema,
+    merchant: z.string(),
+    amountCents: z.number().int(),
+    channel: CardChannelSchema,
+    reason: CardDeclineReasonSchema,
+    at: IsoDateTimeSchema,
+  })
+  .strict();
+export type CardDecline = z.infer<typeof CardDeclineSchema>;
+export const CardDeclineListSchema = z.object({ declines: z.array(CardDeclineSchema) }).strict();
+export type CardDeclineList = z.infer<typeof CardDeclineListSchema>;
+
 /** Una compra con tarjeta tal como la manda la red de tarjetas; en el banco simulado, la app. */
 export const CardPurchaseSchema = z
   .object({
@@ -362,6 +399,8 @@ export interface MerchantPayout {
   amountCents: number;
   /** Nombre del comercio, tal como saldrá en los movimientos de quien cobra. */
   merchant: string;
+  /** Comisión de LUMEN por ese cobro, que se aparta en el mismo momento. */
+  feeCents?: number;
   idempotencyKey: string;
 }
 
@@ -405,6 +444,22 @@ export const SepaTransferCreateSchema = z
   .strict();
 export type SepaTransferCreate = z.infer<typeof SepaTransferCreateSchema>;
 
+/**
+ * Comprobación previa de una transferencia: si el nombre es el del titular del IBAN y desde cuándo
+ * se puede enviar a otros bancos. Nunca dice el nombre de verdad.
+ */
+export const TransferCheckSchema = SepaTransferCreateSchema.pick({ iban: true, beneficiary: true });
+export type TransferCheck = z.infer<typeof TransferCheckSchema>;
+export const PAYEE_NAME_MATCHES = ['coincide', 'no-coincide', 'sin-comprobar'] as const;
+export const TransferCheckResultSchema = z
+  .object({
+    name: z.enum(PAYEE_NAME_MATCHES),
+    /** Primer día en que esta cuenta puede transferir a ese banco; `null` si ya puede. */
+    availableOn: IsoDateSchema.nullable(),
+  })
+  .strict();
+export type TransferCheckResult = z.infer<typeof TransferCheckResultSchema>;
+
 /** A quién ya se ha transferido: para no volver a teclear el IBAN. */
 export const BeneficiarySchema = z.object({ iban: z.string(), name: z.string() }).strict();
 export type Beneficiary = z.infer<typeof BeneficiarySchema>;
@@ -421,6 +476,7 @@ export const SplitCreateSchema = z
     concept: lineText(CONCEPT_MAX, 1),
     /** Con quién se reparte, sin contar a quien lo crea. */
     people: z.array(IdSchema).min(1).max(SPLIT_PEOPLE_MAX),
+    idempotencyKey: IdempotencyKeySchema.optional(),
   })
   .strict()
   .refine((split) => new Set(split.people).size === split.people.length, { path: ['people'] });
@@ -494,6 +550,7 @@ export const ScheduledPaymentCreateSchema = z
     every: SchedulePeriodSchema,
     /** Día del primer pago, de mañana en adelante. */
     startsOn: IsoDateSchema,
+    idempotencyKey: IdempotencyKeySchema.optional(),
   })
   .strict();
 export type ScheduledPaymentCreate = z.infer<typeof ScheduledPaymentCreateSchema>;
@@ -509,6 +566,8 @@ export const ScheduledPaymentSchema = z
     nextOn: IsoDateSchema,
     /** El último intento no se pudo cobrar (sin saldo o sin cuenta de destino). */
     lastFailed: z.boolean(),
+    /** Era de una sola vez y no se pudo hacer: ya no se volverá a intentar. */
+    ended: z.literal(true).optional(),
   })
   .strict();
 export type ScheduledPayment = z.infer<typeof ScheduledPaymentSchema>;
@@ -566,6 +625,29 @@ export const DisputeSchema = z
 export type Dispute = z.infer<typeof DisputeSchema>;
 export const DisputeListSchema = z.object({ disputes: z.array(DisputeSchema) }).strict();
 export type DisputeList = z.infer<typeof DisputeListSchema>;
+
+/** Lo que solo se ve al abrir un movimiento (BAN-02): su transferencia, reclamación o devolución. */
+export const MovementDetailsSchema = z
+  .object({
+    /** Datos de una transferencia enviada; quien la recibe no los ve. */
+    transfer: z
+      .object({
+        iban: z.string(),
+        concept: z.string(),
+        instant: z.boolean(),
+        /** Día en que llega una ordinaria a otro banco; `null` si ya ha llegado. */
+        arrivesOn: IsoDateSchema.nullable(),
+      })
+      .strict()
+      .nullable(),
+    dispute: DisputeSchema.nullable(),
+    /** El comercio del cargo está bloqueado (BAN-07). */
+    merchantBlocked: z.boolean(),
+    /** De un recibo: si se ha devuelto o aún se puede. */
+    debit: z.object({ returned: z.boolean(), returnable: z.boolean() }).strict().nullable(),
+  })
+  .strict();
+export type MovementDetails = z.infer<typeof MovementDetailsSchema>;
 
 /** Cashback (BAN-21): un porcentaje de lo pagado en los pilares, cuando ya no admite devolución. */
 export const CASHBACK_PERCENT = 1;
