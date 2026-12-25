@@ -38,7 +38,7 @@ import { useAction } from '@/lib/useAction';
 import { isForbidden, useResource } from '@/lib/useResource';
 
 const EVENT: Record<AccountEvent['kind'], { label: string; detail: (value: string) => string }> = {
-  denuncia: { label: 'Denuncia recibida', detail: (v) => REASON[v as ModerationReason] },
+  denuncia: { label: 'Caso abierto', detail: (v) => REASON[v as ModerationReason] },
   decision: { label: 'Decisión', detail: (v) => ACTION[v as DecisionAction] },
   verificacion: { label: 'Verificación', detail: (v) => VERIFICATION_RESULT[v] ?? v },
 };
