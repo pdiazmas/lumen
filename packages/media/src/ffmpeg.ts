@@ -41,10 +41,11 @@ process.once('exit', () => {
 /**
  * Se llaman sin shell, con los argumentos por separado y con la prioridad más baja, para que las
  * peticiones de los demás pasen delante. Si los mata el sistema (memoria), el plazo o `signal`, el
- * archivo no tiene la culpa: `MediaUnavailableError`.
+ * archivo no tiene la culpa: `MediaUnavailableError`. Con SIGKILL, porque lo que deja a medias se
+ * tira y no hay nada que terminar con calma.
  */
 export async function run(program: string, args: string[], signal?: AbortSignal): Promise<string> {
-  const started = exec(program, args, { timeout: TIMEOUT_MS, signal });
+  const started = exec(program, args, { timeout: TIMEOUT_MS, killSignal: 'SIGKILL', signal });
   const { child } = started;
   running.add(child);
   try {

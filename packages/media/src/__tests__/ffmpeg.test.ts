@@ -21,9 +21,16 @@ describe('ffmpeg interrumpido', () => {
     while (!(await pid())) await pause(10);
     gone.abort();
     await expect(work).rejects.toBeInstanceOf(MediaUnavailableError);
-    await pause(100);
     const stopped = await pid();
-    expect(() => process.kill(stopped, 0)).toThrow();
+    const alive = () => {
+      try {
+        return process.kill(stopped, 0);
+      } catch {
+        return false;
+      }
+    };
+    // Con la máquina cargada, el sistema tarda un poco en retirarlo.
+    while (alive()) await pause(10);
     await rm(dir, { recursive: true });
   });
 });
