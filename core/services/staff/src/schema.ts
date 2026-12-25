@@ -1,4 +1,4 @@
-import type { AccessScope, Pillar, StaffRole } from '@lumen/contracts';
+import type { AccessScope, DecisionRequest, Pillar, StaffRole } from '@lumen/contracts';
 import { sql } from 'drizzle-orm';
 import {
   bigserial,
@@ -6,9 +6,11 @@ import {
   customType,
   index,
   integer,
+  jsonb,
   pgSchema,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -28,6 +30,8 @@ export const members = staff.table('members', {
   createdAt: ts('created_at').notNull(),
   /** Quién le invitó: ninguno de los dos aprueba los accesos del otro (SEG-52). */
   invitedBy: uuid('invited_by'),
+  /** Su cuenta de LUMEN, seudonimizada como en el registro: no decide nada sobre ella (PER-14). */
+  ownAccount: text('own_account'),
 });
 
 /** Invitaciones de un solo uso para dar de alta una llave. Solo se guarda su huella. */
@@ -111,6 +115,34 @@ export const grants = staff.table(
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('grants_member').on(t.memberId, t.accountId), index('grants_status').on(t.status)],
+);
+
+/** Decisiones que esperan a una segunda persona (SEG-56). */
+export const proposals = staff.table(
+  'proposals',
+  {
+    id: uuid('id').primaryKey(),
+    kind: text('kind', { enum: ['cierre', 'kyc'] }).notNull(),
+    /** El caso o la verificación. */
+    targetId: text('target_id').notNull(),
+    accountId: uuid('account_id').notNull(),
+    /** La decisión completa de un cierre; una verificación solo se propone aprobar. */
+    decision: jsonb('decision').$type<DecisionRequest>(),
+    memberId: uuid('member_id')
+      .notNull()
+      .references(() => members.id),
+    status: text('status', { enum: ['pendiente', 'aprobada', 'rechazada'] })
+      .notNull()
+      .default('pendiente'),
+    answeredBy: uuid('answered_by').references(() => members.id),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('proposals_once')
+      .on(t.kind, t.targetId)
+      .where(sql`${t.status} = 'pendiente'`),
+    index('proposals_account').on(t.accountId),
+  ],
 );
 
 /**

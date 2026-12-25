@@ -1,9 +1,11 @@
 import {
+  LumenError,
   StaffEnrollFinishSchema,
   StaffEnrollStartSchema,
   StaffInviteRequestSchema,
   StaffKeyRemoveSchema,
   StaffLoginFinishSchema,
+  StaffOwnAccountSchema,
   type StaffEnrollFinish,
   type StaffEnrollStart,
   type StaffInviteCreated,
@@ -12,15 +14,18 @@ import {
   type StaffKey,
   type StaffKeyRemove,
   type StaffLoginResult,
+  type StaffOwnAccount,
   type StaffSession,
   type StaffTeam,
   type WebAuthnChallenge,
 } from '@lumen/contracts';
+import type { Identity } from '@lumen/identity';
 import type { Staff, StaffPrincipal } from '@lumen/staff';
 import { Controller, Delete, Get, HttpCode, Inject, Post, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { IdParam, perHourByIp } from '../http/routes';
+import { IDENTITY } from '../identity/tokens';
 import { STAFF } from '../moderation/tokens';
 import { Public } from '../security/decorators';
 import { ZodBody } from '../security/validation';
@@ -32,7 +37,10 @@ const KEY_THROTTLE = perHourByIp(30);
 @Controller('v1/admin')
 @Public()
 export class AdminSessionController {
-  constructor(@Inject(STAFF) private readonly staff: Staff) {}
+  constructor(
+    @Inject(STAFF) private readonly staff: Staff,
+    @Inject(IDENTITY) private readonly identity: Identity,
+  ) {}
 
   @Post('session/options')
   @HttpCode(200)
@@ -146,6 +154,23 @@ export class AdminSessionController {
   @RequiresStaff('staff')
   cancelInvite(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
     return this.staff.keys.cancelInvite(me.member.id, id);
+  }
+
+  /** La cuenta de LUMEN de un miembro, para que no decida nada sobre ella (PER-14). */
+  @Post('staff/:id/account')
+  @HttpCode(204)
+  @UseGuards(StaffGuard)
+  @RequiresStaff('staff')
+  async ownAccount(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+    @ZodBody(StaffOwnAccountSchema) { username }: StaffOwnAccount,
+  ): Promise<void> {
+    // En la vista del personal: la cuenta puede estar restringida o cerrada.
+    const found = username ? await this.identity.staff.search(username, 'todos') : [];
+    const account = found.find((a) => a.username === username);
+    if (username && !account) throw new LumenError('NOT_FOUND');
+    await this.staff.team.setOwnAccount(me.member.id, id, account?.id ?? null);
   }
 
   /** Baja de un miembro: no vuelve a entrar y se le cierran las sesiones. */

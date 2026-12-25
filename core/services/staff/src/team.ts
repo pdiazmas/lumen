@@ -19,7 +19,41 @@ export class TeamService {
       role: row.role,
       active: row.active,
       since: row.createdAt.toISOString(),
+      ownAccount: row.ownAccount !== null,
     }));
+  }
+
+  /** Apunta cuál es la cuenta de LUMEN de alguien del personal, o que no tiene (PER-14). */
+  async setOwnAccount(
+    byMemberId: string,
+    memberId: string,
+    accountId: string | null,
+  ): Promise<void> {
+    await this.ctx.db.transaction(async (tx) => {
+      const [member] = await tx
+        .update(members)
+        .set({ ownAccount: accountId && this.audit.subject(accountId) })
+        .where(eq(members.id, memberId))
+        .returning();
+      if (!member) throw new LumenError('NOT_FOUND');
+      await this.audit.record(
+        {
+          memberId: byMemberId,
+          action: `Cuenta propia de ${member.name}: ${accountId ? 'apuntada' : 'ninguna'}`,
+          accountId,
+        },
+        tx,
+      );
+    });
+  }
+
+  /** Si esa cuenta es la suya: nadie decide sobre sí mismo. */
+  async owns(memberId: string, accountId: string): Promise<boolean> {
+    const own = and(
+      eq(members.id, memberId),
+      eq(members.ownAccount, this.audit.subject(accountId)),
+    );
+    return (await this.ctx.db.$count(members, own)) > 0;
   }
 
   /**

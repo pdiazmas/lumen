@@ -10,7 +10,7 @@ import {
   type OpenAppeal,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { CaseService, openCaseOf, PRIORITY } from './cases';
 import type { ModerationContext, ModerationDb } from './context';
 import type { ReplyService } from './replies';
@@ -36,10 +36,10 @@ async function lastDecision(db: ModerationDb, caseId: string): Promise<DecisionR
 }
 
 /**
- * Tras prosperar una reclamación, no vuelve a decidir quien tomó la decisión reclamada (art. 20.6),
+ * Tras prosperar una reclamación, no vuelve a decidir quien tomó o aprobó lo reclamado (art. 20.6),
  * aunque después haya otras.
  */
-async function assertAnotherPerson(db: ModerationDb, caseId: string, staffId: string) {
+async function assertOtherPeople(db: ModerationDb, caseId: string, staffIds: string[]) {
   const [revoked] = await db
     .select({ id: appeals.id })
     .from(appeals)
@@ -47,7 +47,7 @@ async function assertAnotherPerson(db: ModerationDb, caseId: string, staffId: st
     .where(
       and(
         eq(decisions.caseId, caseId),
-        eq(decisions.staffId, staffId),
+        or(inArray(decisions.staffId, staffIds), inArray(decisions.approvedBy, staffIds)),
         eq(appeals.status, 'revocada'),
       ),
     )
@@ -82,9 +82,14 @@ export class DecisionService {
   /**
    * Cierra el caso con una decisión nueva, que sustituye a la anterior si la hubo. El caso se
    * reserva antes de aplicar la medida: de dos decisiones a la vez solo vale una, y si la medida
-   * falla no queda nada escrito.
+   * falla no queda nada escrito. `approvedBy` es la segunda persona, cuando hace falta (SEG-56).
    */
-  async decide(caseId: string, staffId: string, request: DecisionRequest): Promise<void> {
+  async decide(
+    caseId: string,
+    staffId: string,
+    request: DecisionRequest,
+    approvedBy: string | null = null,
+  ): Promise<void> {
     // Si no existe, NOT_FOUND; que siga abierto lo decide la reserva.
     await this.cases.find(caseId);
     const now = this.ctx.clock.now();
@@ -96,7 +101,7 @@ export class DecisionService {
         .returning();
       if (!row) throw new LumenError('CONFLICT');
       this.assertPossible(row, request.action);
-      await assertAnotherPerson(tx, caseId, staffId);
+      await assertOtherPeople(tx, caseId, approvedBy ? [staffId, approvedBy] : [staffId]);
       const previous = await lastDecision(tx, caseId);
       await tx.insert(decisions).values({
         id: uuidv7(),
@@ -104,11 +109,30 @@ export class DecisionService {
         ...request,
         automatedDetection: row.detection === 'automatica',
         staffId,
+        approvedBy,
         decidedAt: now,
       });
       await this.enforce(tx, row, [request.action, previous?.action]);
     });
     await this.replies.decided(caseId, request.action);
+  }
+
+  /**
+   * Restringe la cuenta mientras otra persona aprueba el cierre (SEG-56): protege ya y se puede
+   * deshacer. Rechaza lo mismo que rechazaría la decisión.
+   */
+  async hold(caseId: string, staffId: string, { action }: DecisionRequest): Promise<void> {
+    const row = await this.cases.find(caseId);
+    if (row.status !== 'abierto') throw new LumenError('CONFLICT');
+    this.assertPossible(row, action);
+    await assertOtherPeople(this.ctx.db, caseId, [staffId]);
+    await this.ctx.db.transaction((tx) => this.measureAccount(tx, row, ['restringir']));
+  }
+
+  /** El cierre no se aprobó: la cuenta queda como manden las decisiones vigentes. */
+  async release(caseId: string): Promise<void> {
+    const row = await this.cases.find(caseId);
+    await this.ctx.db.transaction((tx) => this.measureAccount(tx, row));
   }
 
   /**
@@ -178,7 +202,8 @@ export class DecisionService {
   ) {
     const { appeal, decision } = await this.findAppeal(appealId);
     if (appeal.status !== 'abierta') throw new LumenError('CONFLICT');
-    if (decision.staffId === staffId) throw new LumenError('FORBIDDEN');
+    if ([decision.staffId, decision.approvedBy].includes(staffId))
+      throw new LumenError('FORBIDDEN');
     const row = await this.cases.find(decision.caseId);
     const now = this.ctx.clock.now();
     await this.ctx.db.transaction(async (tx) => {
@@ -236,12 +261,18 @@ export class DecisionService {
         await enforcer?.remove?.(row.target, row.targetId);
       else await enforcer?.restore?.(row.target, row.targetId);
     }
-    if (row.accountId && changed.some((action) => action && ON_ACCOUNT.includes(action))) {
-      const inForce = await actionsInForce(tx, row, eq(cases.accountId, row.accountId));
-      if (inForce.includes('cerrar')) await this.ctx.accounts.close(row.accountId);
-      else if (inForce.includes('restringir')) await this.ctx.accounts.restrict(row.accountId);
-      else await this.ctx.accounts.reinstate(row.accountId);
-    }
+    if (changed.some((action) => action && ON_ACCOUNT.includes(action)))
+      await this.measureAccount(tx, row);
+  }
+
+  /** La medida más grave de las decisiones vigentes sobre la cuenta, más las de `extra`. */
+  private async measureAccount(tx: ModerationDb, row: CaseRow, extra: DecisionAction[] = []) {
+    if (!row.accountId) return;
+    const decided = await actionsInForce(tx, row, eq(cases.accountId, row.accountId));
+    const inForce = [...decided, ...extra];
+    if (inForce.includes('cerrar')) await this.ctx.accounts.close(row.accountId);
+    else if (inForce.includes('restringir')) await this.ctx.accounts.restrict(row.accountId);
+    else await this.ctx.accounts.reinstate(row.accountId);
   }
 
   /** La reclamación de la persona afectada prospera: se deshace la medida y se anota. */

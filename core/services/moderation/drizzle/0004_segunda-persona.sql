@@ -1,0 +1,1 @@
+ALTER TABLE "moderation"."decisions" ADD COLUMN "approved_by" uuid;

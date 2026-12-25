@@ -102,7 +102,7 @@ describe('vista del personal (TRV-11, TRV-22, SEC-36)', () => {
     const { account, sessionId } = await inManualReview();
     expect(await env.identity.staff.kycOpen(account.id)).toEqual([sessionId]);
     expect((await env.identity.staff.kycStats()).pending).toBe(1);
-    expect(await env.identity.staff.kycAccount(sessionId)).toBe(account.id);
+    expect(await env.identity.staff.kycReview(sessionId)).toMatchObject({ accountId: account.id });
     const checks = await env.verifier.checks();
     env.verifier.checks = () => Promise.resolve({ ...checks, adult: false });
     await expect(

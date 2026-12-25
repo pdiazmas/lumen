@@ -25,6 +25,70 @@ import { ROLE, formatDateTime } from '@/lib/text';
 import { useAction, type RunAction } from '@/lib/useAction';
 import { useResource } from '@/lib/useResource';
 
+/** Con su cuenta apuntada, nadie ve ni decide su propio caso (PER-14). */
+function OwnAccount({ members, run }: { members: StaffTeamMember[]; run: RunAction }) {
+  const [memberId, setMemberId] = useState(members[0]?.id ?? '');
+  const [username, setUsername] = useState('');
+  const save = (value: string | null, done: string) =>
+    run(() => api('POST', `staff/${memberId}/account`, { username: value }), done, {
+      NOT_FOUND: 'No hay ninguna cuenta con ese nombre de usuario.',
+    });
+  const member = members.find((m) => m.id === memberId);
+  return (
+    <section className="card" aria-label="Cuentas propias en LUMEN">
+      <strong>Cuentas propias en LUMEN</strong>
+      <span className="mut">
+        Apunta la cuenta de cada persona del equipo: el panel no le deja ver ni decidir nada sobre
+        ella.
+      </span>
+      <div className="row row--end">
+        <Field label="Persona">
+          {(control) => (
+            <select {...control} value={memberId} onChange={(e) => setMemberId(e.target.value)}>
+              {members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} · {m.ownAccount ? 'apuntada' : 'sin apuntar'}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label="Nombre de usuario">
+          {(control) => (
+            <input
+              {...control}
+              maxLength={40}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
+          )}
+        </Field>
+        <Button
+          disabled={!username.trim()}
+          onClick={async () => {
+            const saved = await save(
+              username.trim().replace(/^@/, '').toLowerCase(),
+              `Cuenta de ${member?.name} apuntada.`,
+            );
+            if (saved) setUsername('');
+          }}
+        >
+          Apuntar
+        </Button>
+        {member?.ownAccount ? (
+          <ConfirmButton
+            small
+            variant="secondary"
+            label="Quitar"
+            confirm={`${member.name} no tiene cuenta`}
+            onConfirm={() => save(null, `${member.name} queda sin cuenta apuntada.`)}
+          />
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 function Members({ members, run }: { members: StaffTeamMember[]; run: RunAction }) {
   const me = useStaffSession().member.id;
   const guards = members.filter((m) => m.active && m.role === 'seguridad').length;
@@ -190,6 +254,7 @@ export default function StaffPage() {
         {({ members, invites }) => (
           <>
             <Members members={members} run={run} />
+            <OwnAccount members={members.filter((m) => m.active)} run={run} />
             <Invites invites={invites} run={run} />
           </>
         )}

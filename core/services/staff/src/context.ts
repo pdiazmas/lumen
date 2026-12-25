@@ -1,5 +1,6 @@
 import { LumenError, STAFF_APPROVER_MIN_DAYS } from '@lumen/contracts';
 import { deriveSubkey } from '@lumen/crypto';
+import { inArray } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
 
@@ -31,8 +32,9 @@ export interface StaffContext {
   /** Dominio del panel interno y orígenes desde los que se usa la llave. */
   webauthn: { rpId: string; rpName: string; origins: string[] };
   /**
-   * Doble control (SEG-52): las invitaciones las aprueba otra persona de seguridad y nadie
-   * aprueba accesos de quien invitó o le invitó. Apagado hasta que haya esa segunda persona
+   * Doble control: las invitaciones las aprueba otra persona de seguridad, nadie aprueba accesos de
+   * quien invitó o le invitó (SEG-52) y ni los cierres de cuenta ni las verificaciones con dudas
+   * los decide una persona sola (SEG-56). Apagado hasta que haya esa segunda persona
    * (`STAFF_DUAL_CONTROL`).
    */
   dualControl?: boolean;
@@ -51,5 +53,28 @@ export function assertSeasoned(
 ): void {
   const since = addMinutes(ctx.clock.now(), -STAFF_APPROVER_MIN_DAYS * 24 * 60);
   if (ctx.dualControl && member.invitedBy !== null && member.createdAt > since)
-    throw new LumenError('FORBIDDEN', 'Tiene que hacerlo otra persona de seguridad');
+    throw new LumenError('FORBIDDEN', 'Tiene que hacerlo otra persona');
+}
+
+/**
+ * Quien aprueba no puede haber invitado a quien pide, ni al revés, ni ser un alta reciente
+ * (SEG-52): así nadie se da de alta una segunda identidad para aprobarse a sí mismo.
+ */
+export async function assertIndependent(
+  ctx: StaffContext,
+  approverId: string,
+  requesterId: string,
+): Promise<void> {
+  if (!ctx.dualControl) return;
+  const { members } = schema;
+  const rows = await ctx.db
+    .select()
+    .from(members)
+    .where(inArray(members.id, [approverId, requesterId]));
+  const approver = rows.find((row) => row.id === approverId);
+  const requester = rows.find((row) => row.id === requesterId);
+  if (!approver || !requester) throw new LumenError('FORBIDDEN');
+  if (approver.invitedBy === requester.id || requester.invitedBy === approver.id)
+    throw new LumenError('FORBIDDEN', 'Tiene que hacerlo otra persona');
+  assertSeasoned(ctx, approver);
 }

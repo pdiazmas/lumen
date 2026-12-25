@@ -6,12 +6,14 @@ import {
   type CaseDetail,
   type ModerationQueue,
   type StaffAppeal,
+  type StaffCase,
 } from '@lumen/contracts';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { CaseLoaded } from '@/components/CaseLookup';
 import { AppealForm, DecisionForm } from '@/components/DecisionForm';
+import { ProposalCard } from '@/components/ProposalCard';
 import { useStaffSession } from '@/components/Shell';
 import {
   Alert,
@@ -178,7 +180,7 @@ function NextCase() {
 export default function CasePage() {
   const { id } = useParams<{ id: string }>();
   const me = useStaffSession().member.id;
-  const detail = useResource(() => api<CaseDetail>('GET', `moderation/cases/${id}`), [id]);
+  const detail = useResource(() => api<StaffCase>('GET', `moderation/cases/${id}`), [id]);
   const { result, run } = useAction(detail.reload);
   const item = detail.data?.case;
   return (
@@ -189,7 +191,7 @@ export default function CasePage() {
       <TemporaryAccess />
       <CaseLoaded resource={detail} path={`moderation/cases/${id}`}>
         {(data) => {
-          const { case: c, decisions, appeals, reasons } = data;
+          const { case: c, decisions, appeals, reasons, secondPerson } = data;
           const claimed = (a: StaffAppeal) => decisions.find((d) => d.id === a.decisionId);
           return (
             <>
@@ -229,14 +231,27 @@ export default function CasePage() {
                 </Table>
               ) : null}
               {appeals.map((a) => (
-                <Appeal key={a.id} appeal={a} decidedByMe={claimed(a)?.staffId === me} run={run} />
+                <Appeal
+                  key={a.id}
+                  appeal={a}
+                  decidedByMe={[claimed(a)?.staffId, claimed(a)?.approvedBy].includes(me)}
+                  run={run}
+                />
               ))}
               {c.status === 'abierto' && c.target === 'enlace' ? (
                 <FindContent caseId={c.id} run={run} />
               ) : null}
-              {c.status === 'abierto' ? (
+              {secondPerson.proposal ? (
+                <ProposalCard
+                  proposal={secondPerson.proposal}
+                  path={`moderation/cases/${id}/proposal`}
+                  what="Cerrar la cuenta y sus sesiones"
+                  run={run}
+                />
+              ) : c.status === 'abierto' ? (
                 <DecisionForm
                   item={c}
+                  closingNeedsTwo={secondPerson.needed}
                   measured={decisions.some((d) => d.action !== 'sin-infraccion')}
                   run={run}
                 />

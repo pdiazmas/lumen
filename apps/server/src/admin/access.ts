@@ -1,4 +1,4 @@
-import type { AccessGrant } from '@lumen/contracts';
+import { LumenError, type AccessGrant } from '@lumen/contracts';
 import type { Staff, StaffPrincipal } from '@lumen/staff';
 import { Inject, Injectable } from '@nestjs/common';
 import { STAFF } from '../moderation/tokens';
@@ -22,6 +22,7 @@ export class AdminAccess {
     caseRef: string,
     justified: boolean,
   ): Promise<AccessGrant> {
+    await this.assertNotOwn(who, accountId, caseRef);
     return (
       (await this.staff.grants.active(who.member.id, accountId, 'caso', caseRef)) ??
       this.staff.grants.request(
@@ -30,6 +31,17 @@ export class AdminAccess {
         justified,
       )
     );
+  }
+
+  /** Nadie ve su propio caso ni decide sobre su propia cuenta (PER-14); el intento queda anotado. */
+  async assertNotOwn(
+    who: StaffPrincipal,
+    accountId: string,
+    caseRef: string | null = null,
+  ): Promise<void> {
+    if (!(await this.staff.team.owns(who.member.id, accountId))) return;
+    await this.record(who, 'Acceso denegado: cuenta propia', { accountId, caseRef });
+    throw new LumenError('FORBIDDEN');
   }
 
   /**

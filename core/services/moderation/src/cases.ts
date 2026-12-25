@@ -211,7 +211,12 @@ export class CaseService {
       evidence,
       notices: received.map(({ seq, ...notice }) => ({ ...notice, ref: caseRef(seq ?? row.seq) })),
       reasons,
-      decisions: history.map((d) => ({ ...toDecision(d), id: d.id, staffId: d.staffId })),
+      decisions: history.map((d) => ({
+        ...toDecision(d),
+        id: d.id,
+        staffId: d.staffId,
+        approvedBy: d.approvedBy,
+      })),
       appeals: await this.appeals(row, history),
     };
   }

@@ -130,6 +130,8 @@ export const decisions = moderation.table(
     statement: text('statement').notNull(),
     automatedDetection: boolean('automated_detection').notNull(),
     staffId: uuid('staff_id').notNull(),
+    /** Segunda persona, si hizo falta (SEG-56): tampoco resuelve la reclamación. */
+    approvedBy: uuid('approved_by'),
     decidedAt: ts('decided_at').notNull(),
   },
   (t) => [index('decisions_case').on(t.caseId, t.decidedAt)],

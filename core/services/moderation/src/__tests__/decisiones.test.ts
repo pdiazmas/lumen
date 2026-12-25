@@ -46,6 +46,22 @@ describe('medidas sobre la cuenta y orden de la cola (TRV-07, CUM-02)', () => {
     });
   });
 
+  it('quien aprobó un cierre tampoco resuelve su reclamación (SEG-56)', async () => {
+    const { moderation, accounts } = await createTestModeration();
+    const caseId = await moderation.intake.report(report());
+    await moderation.decisions.hold(caseId, MOD_A, decision('cerrar'));
+    expect(accounts.state.get(ADRIAN)).toBe('restringida');
+    await moderation.decisions.decide(caseId, MOD_A, decision('cerrar'), MOD_B);
+    expect(accounts.state.get(ADRIAN)).toBe('cerrada');
+    const appeal = await moderation.decisions.appeal(ADRIAN, caseId, { text: 'No envío nada.' });
+    for (const staffId of [MOD_A, MOD_B])
+      await expect(
+        moderation.decisions.resolveAppeal(appeal, staffId, revoke),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await moderation.decisions.resolveAppeal(appeal, id(7), revoke);
+    expect(accounts.state.has(ADRIAN)).toBe(false);
+  });
+
   it('acoso y menores van antes que lo anterior en la cola, y el filtro separa por origen', async () => {
     const { moderation, clock } = await createTestModeration();
     const first = await moderation.intake.report(report());

@@ -3,6 +3,7 @@ import type { StaffContext } from './context';
 import { GrantService } from './grants';
 import { SecurityKeyService } from './keys';
 import { PauseService } from './pauses';
+import { ProposalService } from './proposals';
 import { StaffSessionService } from './sessions';
 import { TeamService } from './team';
 
@@ -16,13 +17,21 @@ export const STAFF_MIGRATIONS = `${__dirname}/../drizzle`;
 
 export function createStaff(ctx: StaffContext) {
   const audit = new AuditService(ctx);
+  const grants = new GrantService(ctx, audit);
+  const proposals = new ProposalService(ctx);
   return {
     audit,
     keys: new SecurityKeyService(ctx, audit),
     sessions: new StaffSessionService(ctx, audit),
-    grants: new GrantService(ctx, audit),
+    grants,
+    proposals,
     team: new TeamService(ctx, audit),
     pauses: new PauseService(ctx, audit),
+    /** Al borrar una cuenta se va lo que se pidió o propuso sobre ella; el registro la seudonimiza. */
+    purgeAccount: async (accountId: string) => {
+      await grants.purgeAccount(accountId);
+      await proposals.purgeAccount(accountId);
+    },
   };
 }
 

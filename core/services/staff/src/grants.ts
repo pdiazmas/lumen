@@ -7,7 +7,7 @@ import {
 import { uuidv7 } from '@lumen/crypto';
 import { aliasedTable, and, desc, eq, gt, inArray } from 'drizzle-orm';
 import { toMember, type AuditService } from './audit';
-import { addMinutes, assertSeasoned, type StaffContext } from './context';
+import { addMinutes, assertIndependent, type StaffContext } from './context';
 import { grants, members } from './schema';
 import type { StaffPrincipal } from './sessions';
 
@@ -82,7 +82,7 @@ export class GrantService {
     const grant = await this.get(grantId);
     if (grant.staff.id === approver.member.id) throw new LumenError('FORBIDDEN');
     const now = this.ctx.clock.now();
-    if (approve) await this.assertIndependent(approver.member.id, grant.staff.id);
+    if (approve) await assertIndependent(this.ctx, approver.member.id, grant.staff.id);
     await this.ctx.db.transaction(async (tx) => {
       const decided = await tx
         .update(grants)
@@ -110,24 +110,6 @@ export class GrantService {
       );
     });
     return this.get(grantId);
-  }
-
-  /**
-   * Quien aprueba no puede haber invitado a quien pide, ni al revés, ni ser un alta reciente
-   * (SEG-52): así nadie se da de alta una segunda identidad para aprobarse a sí mismo.
-   */
-  private async assertIndependent(approverId: string, requesterId: string) {
-    if (!this.ctx.dualControl) return;
-    const rows = await this.ctx.db
-      .select()
-      .from(members)
-      .where(inArray(members.id, [approverId, requesterId]));
-    const approver = rows.find((row) => row.id === approverId);
-    const requester = rows.find((row) => row.id === requesterId);
-    if (!approver || !requester) throw new LumenError('FORBIDDEN');
-    if (approver.invitedBy === requester.id || requester.invitedBy === approver.id)
-      throw new LumenError('FORBIDDEN', 'Tiene que hacerlo otra persona de seguridad');
-    assertSeasoned(this.ctx, approver);
   }
 
   /** Peticiones que aún se pueden decidir: ni caducadas ni de alguien que ya no está. */

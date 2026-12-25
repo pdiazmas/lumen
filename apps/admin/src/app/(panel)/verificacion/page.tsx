@@ -1,5 +1,5 @@
 'use client';
-import { kycRef, type KycDecision, type KycReview } from '@lumen/contracts';
+import { FACE_MATCH_OK, kycRef, type KycDecision, type StaffKycReview } from '@lumen/contracts';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
@@ -12,12 +12,12 @@ import {
   Table,
   TemporaryAccess,
 } from '@/components/ui';
+import { ProposalCard } from '@/components/ProposalCard';
 import { api } from '@/lib/api';
 import { formatMinutes, minutesSince, personName } from '@/lib/text';
 import { useAction, type RunAction } from '@/lib/useAction';
 import { useResource } from '@/lib/useResource';
 
-const FACE_MATCH_OK = 0.9;
 const percent = (ratio: number) => `${Math.round(ratio * 100)} %`;
 
 const DONE: Record<KycDecision['outcome'], string> = {
@@ -36,14 +36,16 @@ function Check({ label, ok, detail }: { label: string; ok: boolean; detail?: str
   );
 }
 
-function Review({ review, run }: { review: KycReview; run: RunAction }) {
-  const { sessionId, accountId, checks } = review;
+function Review({ review, run }: { review: StaffKycReview; run: RunAction }) {
+  const { sessionId, accountId, checks, secondPerson } = review;
   const name = personName(review.username, accountId);
   const ref = kycRef(sessionId);
   const decide = (outcome: KycDecision['outcome']) =>
     run(
       () => api('POST', `people/kyc/${sessionId}`, { outcome }),
-      `Verificación de ${name} ${DONE[outcome]}.`,
+      outcome === 'aprobar' && secondPerson.needed
+        ? 'Aprobación propuesta. Falta que la confirme otra persona.'
+        : `Verificación de ${name} ${DONE[outcome]}.`,
       { CONFLICT: 'Esa verificación ya no está en revisión, o es de alguien menor de edad.' },
     );
   return (
@@ -73,32 +75,48 @@ function Review({ review, run }: { review: KycReview; run: RunAction }) {
       {checks.adult ? null : (
         <span className="mut">El documento es de alguien menor de edad: no se puede aprobar.</span>
       )}
-      <div className="row">
-        <ConfirmButton
-          small
-          variant="solid"
-          label="Aprobar"
-          confirm={`Aprobar a ${name}`}
-          disabled={!checks.adult}
-          onConfirm={() => decide('aprobar')}
+      {secondPerson.proposal ? (
+        <ProposalCard
+          proposal={secondPerson.proposal}
+          path={`people/kyc/${sessionId}/proposal`}
+          what={`Aprobar a ${name}`}
+          run={run}
         />
-        <Button small variant="secondary" onClick={() => decide('nuevas-fotos')}>
-          Pedir nuevas fotos
-        </Button>
-        <ConfirmButton
-          small
-          label="Rechazar"
-          confirm={`Rechazar a ${name}`}
-          onConfirm={() => decide('rechazar')}
-        />
-      </div>
+      ) : (
+        <>
+          {secondPerson.needed && checks.adult ? (
+            <span className="mut">
+              Hay algo que revisar: si la apruebas, la tendrá que confirmar otra persona.
+            </span>
+          ) : null}
+          <div className="row">
+            <ConfirmButton
+              small
+              variant="solid"
+              label="Aprobar"
+              confirm={`Aprobar a ${name}`}
+              disabled={!checks.adult}
+              onConfirm={() => decide('aprobar')}
+            />
+            <Button small variant="secondary" onClick={() => decide('nuevas-fotos')}>
+              Pedir nuevas fotos
+            </Button>
+            <ConfirmButton
+              small
+              label="Rechazar"
+              confirm={`Rechazar a ${name}`}
+              onConfirm={() => decide('rechazar')}
+            />
+          </div>
+        </>
+      )}
     </section>
   );
 }
 
 /** Revisión manual de identidad (d-adm-kyc). Nunca hay nadie elegido sin haberlo pedido. */
 export default function Verification() {
-  const queue = useResource(() => api<KycReview[]>('GET', 'people/kyc'), []);
+  const queue = useResource(() => api<StaffKycReview[]>('GET', 'people/kyc'), []);
   const [selected, setSelected] = useState<string | null>(null);
   const { result, run } = useAction(queue.reload);
   return (

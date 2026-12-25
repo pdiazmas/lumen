@@ -63,7 +63,17 @@ const detail = {
   reasons: [{ reason: 'acoso', reports: 2 }],
   decisions: [],
   appeals: [],
+  secondPerson: { needed: false, proposal: null as unknown },
 };
+const proposed = (id: string, decision: unknown = null) => ({
+  needed: true,
+  proposal: {
+    id: OTHER,
+    by: { id, name: 'Núria V.', role: 'moderacion' },
+    decision,
+    createdAt: NOW,
+  },
+});
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -558,6 +568,30 @@ describe('verificación de identidad (INT-01)', () => {
     username: `persona_${n}`,
     checks: { documentAuthentic: true, adult, faceMatch: 0.71, noDuplicates: true },
     createdAt: NOW,
+    secondPerson: { needed: false, proposal: null as unknown },
+  });
+
+  test('con doble control se propone, y lo confirma otra persona (SEG-56)', async () => {
+    const route = 'people/kyc/sesion-000001';
+    const calls = mockApi({
+      'GET admin/people/kyc': [
+        { body: [{ ...review(1), secondPerson: { needed: true, proposal: null } }] },
+        { body: [{ ...review(1), secondPerson: proposed(OTHER) }] },
+        { body: [] },
+      ],
+      [`POST admin/${route}`]: DONE,
+      [`POST admin/${route}/proposal`]: DONE,
+    });
+    as('verificacion', <Verification />);
+    fireEvent.click(await screen.findByText('Revisar'));
+    fireEvent.click(await screen.findByText('Aprobar'));
+    fireEvent.click(await screen.findByText('Aprobar a @persona_1'));
+    expect(await screen.findByText(/Aprobación propuesta/)).toBeTruthy();
+    expect(await screen.findByText(/Lo propone Núria V./)).toBeTruthy();
+    click('Aprobar la propuesta');
+    fireEvent.click(await screen.findByText('Aprobar a @persona_1'));
+    expect(await screen.findByText('Propuesta aprobada.')).toBeTruthy();
+    expect(calls.at(-2)).toMatchObject({ body: { id: OTHER, approve: true } });
   });
 
   test('nadie está elegido de entrada, se dice a quién se aprueba y no se pasa a la siguiente', async () => {
@@ -593,6 +627,7 @@ describe('personal del panel (SEG-52)', () => {
       role,
       active: true,
       since: NOW,
+      ownAccount: false,
     });
     const invite = {
       id: ID,
@@ -608,6 +643,7 @@ describe('personal del panel (SEG-52)', () => {
       'GET admin/staff': { body: { members, invites: [invite] } },
       [`POST admin/invites/${ID}/approve`]: DONE,
       [`POST admin/staff/${OTHER}/disable`]: DONE,
+      [`POST admin/staff/${ME}/account`]: DONE,
     });
     as('seguridad', <StaffPage />);
     expect(await screen.findByText('Núria V.')).toBeTruthy();
@@ -618,7 +654,31 @@ describe('personal del panel (SEG-52)', () => {
     click('Dar de baja');
     fireEvent.click(await screen.findByText('Dar de baja a Núria V.'));
     expect(await screen.findByText('Núria V. ya no puede entrar en el panel.')).toBeTruthy();
-    expect(calls.filter((c) => c.route.startsWith('POST'))).toHaveLength(2);
+    type('Nombre de usuario', '@RosaF');
+    click('Apuntar');
+    expect(await screen.findByText('Cuenta de Rosa F. apuntada.')).toBeTruthy();
+    const sent = calls.filter((c) => c.route.startsWith('POST'));
+    expect(sent).toHaveLength(3);
+    expect(sent[2]).toMatchObject({ body: { username: 'rosaf' } });
+  });
+
+  test('quien propuso un cierre solo puede retirarlo (SEG-56)', async () => {
+    const statement = 'Suplanta a otra persona con sus fotos.';
+    const secondPerson = proposed(ME, { action: 'cerrar', ground: 'condiciones', statement });
+    const calls = mockApi({
+      [`GET admin/moderation/cases/${ID}`]: [
+        { body: { ...detail, secondPerson } },
+        { body: detail },
+      ],
+      [`POST admin/moderation/cases/${ID}/proposal`]: DONE,
+    });
+    as('moderacion', <CasePage />);
+    expect(await screen.findByText(statement)).toBeTruthy();
+    expect(screen.queryByText('Aprobar la propuesta')).toBeNull();
+    expect(screen.queryByText('Guardar decisión')).toBeNull();
+    click('Retirar la propuesta');
+    expect(await screen.findByText('Guardar decisión')).toBeTruthy();
+    expect(calls[1]).toMatchObject({ body: { id: OTHER, approve: false } });
   });
 
   test('antes de aprobar un acceso se ve de quién son los datos y qué se abre (INT-11)', async () => {

@@ -151,6 +151,7 @@ export class AdminSupportController {
     if (!this.comida) throw new LumenError('NOT_FOUND');
     const claim = (await this.comida.orders.claims('soporte')).find((c) => c.orderId === id);
     if (!claim) throw new LumenError('NOT_FOUND');
+    await this.access.assertNotOwn(me, claim.customerId);
     const action = body.refund ? 'Incidencia de pedido devuelta' : 'Incidencia de pedido denegada';
     await this.access.record(me, action, { accountId: claim.customerId, caseRef: null });
     await this.comida.orders.answerClaim('soporte', id, body.refund);

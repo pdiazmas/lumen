@@ -88,6 +88,7 @@ export function citasAppHarness() {
       pillars = '',
       {
         moderation = false,
+        dualControl = false,
         support = false,
         analytics = false,
         social = false,
@@ -133,7 +134,7 @@ export function citasAppHarness() {
             },
           })
         : undefined;
-      const staffEnv = moderation ? await createTestStaff() : undefined;
+      const staffEnv = moderation ? await createTestStaff({ dualControl }) : undefined;
       const supportEnv = support ? await createTestSupport() : undefined;
       const analyticsEnv = analytics ? await createTestAnalytics() : undefined;
       const comidaEnv = walletEnv
@@ -182,6 +183,10 @@ export function citasAppHarness() {
     citas: (): Citas => current().citasEnv.citas,
     identity: (): Identity => current().identityEnv.identity,
     staff: (): Staff => current().staffEnv!.staff,
+    /** Reloj del personal, para probar plazos. */
+    staffClock: () => current().staffEnv!.clock,
+    /** El proveedor de verificación simulado: se elige qué contesta. */
+    verifier: () => current().identityEnv.verifier,
     /** Correos y SMS que han salido, con su plantilla. */
     sent: () => current().identityEnv.sender.sent,
     /**

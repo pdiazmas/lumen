@@ -29,6 +29,13 @@
       "when": 1798166424825,
       "tag": "0003_revision",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798168998009,
+      "tag": "0004_segunda-persona",
+      "breakpoints": true
     }
   ]
 }
