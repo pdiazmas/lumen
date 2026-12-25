@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, IsoDateTimeSchema, LocaleSchema } from './common';
 import type { DatingReportReason } from './citas';
 import type { ReportReason } from './messaging';
 import { PillarSchema } from './pillars';
+import type { JobReport } from './trabajo';
 
 /**
  * Moderación del Núcleo (TRV-07, CUM-02): una cola común para lo que denuncian las personas, lo
@@ -23,11 +24,21 @@ export const MODERATION_TARGETS = [
   'comentario',
   'historia',
   'producto',
+  'oferta',
   'mensajes',
   'enlace',
 ] as const;
 export const ModerationTargetSchema = z.enum(MODERATION_TARGETS);
 export type ModerationTarget = z.infer<typeof ModerationTargetSchema>;
+/** Lo que se puede retirar por separado, sin tocar la cuenta. */
+export const REMOVABLE_TARGETS: readonly ModerationTarget[] = [
+  'perfil',
+  'publicacion',
+  'comentario',
+  'historia',
+  'producto',
+  'oferta',
+];
 
 /** Motivos comunes a todos los pilares (d-trv-denunciar). Cada pilar traduce los suyos. */
 export const MODERATION_REASONS = [
@@ -64,6 +75,14 @@ export const FROM_DATING_REASON: Record<DatingReportReason, ModerationReason> = 
   otro: 'otro',
 };
 
+/** Motivos de las denuncias de ofertas de Trabajo en la cola común. */
+export const FROM_JOB_REASON: Record<JobReport['reason'], ModerationReason> = {
+  'pide-dinero': 'fraude',
+  'pide-datos': 'fraude',
+  falsa: 'fraude',
+  discriminatoria: 'odio',
+};
+
 /** Cómo llegó el caso: denuncia de una persona, revisión automática o aviso de la DSA (art. 16). */
 export const DetectionSchema = z.enum(['usuario', 'automatica', 'aviso']);
 export type Detection = z.infer<typeof DetectionSchema>;
@@ -81,6 +100,14 @@ export const DECISION_ACTIONS = [
 ] as const;
 export const DecisionActionSchema = z.enum(DECISION_ACTIONS);
 export type DecisionAction = z.infer<typeof DecisionActionSchema>;
+
+/** Si la medida tiene sentido en ese caso: sin una cuenta detrás no hay a quién avisar ni cerrar. */
+export const actionFits = (
+  action: DecisionAction,
+  { target, accountId }: { target: ModerationTarget; accountId: string | null },
+): boolean =>
+  action === 'sin-infraccion' ||
+  (action === 'retirar' ? REMOVABLE_TARGETS.includes(target) : accountId !== null);
 
 /** Base de la decisión (DSA art. 17.3): ley aplicable o condiciones de uso. */
 export const DecisionGroundSchema = z.enum(['condiciones', 'ilegal']);
@@ -147,6 +174,8 @@ export const IllegalContentNoticeSchema = z
     name: z.string().trim().min(2).max(100).nullable(),
     email: z.email().max(200).nullable(),
     goodFaith: z.literal(true),
+    /** Idioma en que se le contesta. */
+    language: LocaleSchema.optional(),
   })
   .strict()
   .refine((n) => n.childAbuse || (n.name !== null && n.email !== null), {
@@ -190,6 +219,13 @@ export interface ModerationEnforcer {
    */
   remove?(target: ModerationTarget, targetId: string): Promise<void>;
   restore?(target: ModerationTarget, targetId: string): Promise<void>;
+  /** Retira solo al juntar denuncias: cualquier decisión tiene que retirarlo o devolverlo. */
+  readonly hidesOnReports?: boolean;
+  /** De qué cuenta es ese contenido, para llevar allí un aviso; null si no existe. */
+  ownerOf?(
+    target: ModerationTarget,
+    targetId: string,
+  ): Promise<{ accountId: string | null } | null>;
   /** Lo que ve el equipo para decidir, a partir de las denuncias del pilar (`sourceIds`). */
   evidence(target: ModerationTarget, targetId: string, sourceIds: string[]): Promise<CaseEvidence>;
 }
@@ -200,6 +236,8 @@ export const CaseEvidenceSchema = z
     mediaIds: z.array(IdSchema),
     /** Mensajes que adjuntaron quienes denunciaron, si los hay. */
     messages: z.array(z.object({ sentAt: IsoDateTimeSchema, text: z.string() }).strict()),
+    /** Lo que contó quien denunció, aparte del contenido denunciado. */
+    told: z.array(z.string()),
   })
   .strict();
 export type CaseEvidence = z.infer<typeof CaseEvidenceSchema>;

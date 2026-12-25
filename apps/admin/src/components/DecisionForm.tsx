@@ -1,5 +1,6 @@
 'use client';
 import {
+  actionFits,
   AppealResolutionSchema,
   DECISION_ACTIONS,
   DecisionRequestSchema,
@@ -15,28 +16,12 @@ import { api, isValid } from '@/lib/api';
 import { ACTION, GROUND } from '@/lib/text';
 import type { RunAction } from '@/lib/useAction';
 
-const REMOVABLE = new Set<ModerationCase['target']>([
-  'perfil',
-  'publicacion',
-  'comentario',
-  'historia',
-  'producto',
-]);
-const ACCOUNT_ACTIONS = new Set<DecisionAction>(['restringir', 'cerrar']);
-
 /** Decisión motivada (DSA art. 17): se explica a la persona afectada y puede reclamarse 6 meses. */
 export function DecisionForm({ item, run }: { item: ModerationCase; run: RunAction }) {
   const [action, setAction] = useState<DecisionAction | null>(null);
   const [ground, setGround] = useState<DecisionGround>('condiciones');
   const [statement, setStatement] = useState('');
   const [issue, setIssue] = useState<'action' | 'statement' | null>(null);
-
-  const allowed = (a: DecisionAction) =>
-    a === 'retirar'
-      ? REMOVABLE.has(item.target)
-      : ACCOUNT_ACTIONS.has(a)
-        ? item.accountId !== null
-        : true;
 
   const submit = async () => {
     if (!action) return setIssue('action');
@@ -66,7 +51,7 @@ export function DecisionForm({ item, run }: { item: ModerationCase; run: RunActi
             type="button"
             className="chip"
             aria-pressed={a === action}
-            disabled={!allowed(a)}
+            disabled={!actionFits(a, item)}
             onClick={() => setAction(a)}
           >
             {ACTION[a]}

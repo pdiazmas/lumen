@@ -28,10 +28,10 @@ const POOL_LIMITS = {
 };
 
 /**
- * Crea la base de un módulo nuevo la primera vez, para que añadir un pilar no exija entrar en el
- * servidor de datos. Solo las nuestras: con otro nombre, falla como siempre.
+ * Conecta con la base de un módulo y, si es nueva, la crea antes: añadir un pilar no exige entrar en
+ * el servidor de datos. Solo las nuestras: con otro nombre, falla como siempre.
  */
-async function ensureDatabase(connectionString: string): Promise<void> {
+async function connectOrCreate(connectionString: string): Promise<Client> {
   const client = new Client({ connectionString });
   const missing = await client.connect().then(
     () => false,
@@ -40,12 +40,21 @@ async function ensureDatabase(connectionString: string): Promise<void> {
       throw error;
     },
   );
-  if (!missing) return client.end();
+  if (!missing) return client;
+  await createDatabase(connectionString);
+  const created = new Client({ connectionString });
+  await created.connect();
+  return created;
+}
+
+async function createDatabase(connectionString: string): Promise<void> {
   const admin = new URL(connectionString);
   const name = admin.pathname.slice(1);
   if (!/^lumen_[a-z]+$/.test(name)) throw new Error('La base de datos indicada no existe');
   admin.pathname = '/postgres';
-  await withClient(admin.href, async (maintenance) => {
+  const maintenance = new Client({ connectionString: admin.href });
+  await maintenance.connect();
+  try {
     // CREATE DATABASE no admite parámetros: la orden la escribe PostgreSQL, con el nombre escapado.
     const { rows } = await maintenance.query<{ statement: string }>(
       "SELECT format('CREATE DATABASE %I', $1::text) AS statement",
@@ -57,31 +66,26 @@ async function ensureDatabase(connectionString: string): Promise<void> {
         if (!ALREADY_CREATED.has(error.code ?? '')) throw error;
       },
     );
-  });
-}
-
-async function withClient<T>(connectionString: string, use: (client: Client) => Promise<T>) {
-  const client = new Client({ connectionString });
-  await client.connect();
-  try {
-    return await use(client);
   } finally {
-    await client.end();
+    await maintenance.end();
   }
 }
 
 /**
  * Aplica las migraciones que falten, una vez aunque arranquen dos procesos a la vez. Va por su propia
- * conexión, sin los límites de tiempo del grupo: crear un índice puede tardar. El cerrojo se suelta
- * solo al cerrar la transacción.
+ * conexión, sin los límites de tiempo del grupo: crear un índice puede tardar. Una sola por base: el
+ * servidor gratuito se duerme, y cada conexión de más alarga la espera de quien lo despierta (REN-04).
  */
 async function applyMigrations(url: string, migrationsFolder: string): Promise<void> {
-  await withClient(url, async (lock) => {
-    await lock.query('BEGIN');
-    await lock.query('SELECT pg_advisory_xact_lock($1)', [MIGRATION_LOCK]);
-    await withClient(url, (client) => migrate(drizzle({ client }), { migrationsFolder }));
-    await lock.query('COMMIT');
-  });
+  const client = await connectOrCreate(url);
+  try {
+    // La transacción de drizzle continúa esta (PostgreSQL no las anida) y su COMMIT suelta el cerrojo.
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock($1)', [MIGRATION_LOCK]);
+    await migrate(drizzle({ client }), { migrationsFolder });
+  } finally {
+    await client.end();
+  }
 }
 
 /**
@@ -121,7 +125,6 @@ export async function openDatabase<S extends Record<string, unknown>>(
   schema: S,
   migrationsFolder: string,
 ) {
-  await ensureDatabase(url);
   await applyMigrations(url, migrationsFolder);
   const pool = createPool(url);
   pools.add(pool);

@@ -3,11 +3,18 @@ import type { DeliveryNotifier, Messaging } from '@lumen/messaging';
 import type { IncomingMessage, Server } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { AuthVerifier } from '../security/auth';
+import { networkOf } from '../security/throttling';
 
 const AUTH_TIMEOUT_MS = 5_000;
 const MAX_MESSAGE_BYTES = 1_024;
 /** Cada cuánto se comprueba que el otro lado sigue ahí; también evita que un proxy corte por inactividad. */
 const HEARTBEAT_MS = 25_000;
+/** Un móvil usa un canal; se dejan dos más por si la red lo ha dejado colgado al reconectar. */
+const MAX_PER_DEVICE = 3;
+/** Canales de una misma red que aún no han dicho de quién son. */
+const MAX_ANONYMOUS_PER_NETWORK = 20;
+/** Un canal no dura más que esto: la app reconecta y se vuelve a comprobar su sesión. */
+const MAX_AGE_MS = 3_600_000;
 export const STREAM_PATH = '/v1/messaging/stream';
 
 /**
@@ -16,6 +23,8 @@ export const STREAM_PATH = '/v1/messaging/stream';
  */
 export class DeliveryHub implements DeliveryNotifier {
   private readonly sockets = new Map<string, Set<WebSocket>>();
+  /** Canales sin identificar de cada red. */
+  private readonly anonymous = new Map<string, number>();
   private server: WebSocketServer | null = null;
   private heartbeat: ReturnType<typeof setInterval> | undefined;
   private readonly silent = new WeakSet<WebSocket>();
@@ -31,6 +40,7 @@ export class DeliveryHub implements DeliveryNotifier {
     verifier: AuthVerifier,
     messaging: Messaging,
     allowedOrigins: string[],
+    trustedProxies = 0,
   ): void {
     this.server = new WebSocketServer({
       server: http,
@@ -41,12 +51,13 @@ export class DeliveryHub implements DeliveryNotifier {
       verifyClient: ({ origin, req }: { origin?: string; req: IncomingMessage }) =>
         !origin || allowedOrigins.includes(origin) || sameHost(origin, req.headers.host),
     });
-    this.server.on('connection', (socket) => {
+    this.server.on('connection', (socket, req) => {
       // Un marco roto o demasiado grande emite `error`: sin nadie que lo escuche, Node cierra el
       // proceso entero, y para mandarlo no hace falta ni cuenta (SRV-01).
       socket.on('error', () => socket.terminate());
       socket.on('pong', () => this.silent.delete(socket));
-      this.accept(socket, verifier, messaging);
+      const identified = this.countAnonymous(socket, networkOf(clientIp(req, trustedProxies)));
+      if (identified) this.accept(socket, verifier, messaging, identified);
     });
     this.heartbeat = setInterval(() => this.checkAlive(), HEARTBEAT_MS);
     this.heartbeat.unref();
@@ -71,7 +82,35 @@ export class DeliveryHub implements DeliveryNotifier {
     this.server?.close();
   }
 
-  private accept(socket: WebSocket, verifier: AuthVerifier, messaging: Messaging) {
+  /**
+   * Apunta un canal que aún no ha dicho de quién es y devuelve cómo darlo por identificado. Por
+   * encima del tope de su red lo cierra: abrir canales no pide cuenta.
+   */
+  private countAnonymous(socket: WebSocket, network: string): (() => void) | null {
+    const waiting = this.anonymous.get(network) ?? 0;
+    if (waiting >= MAX_ANONYMOUS_PER_NETWORK) {
+      socket.close(4429, 'busy');
+      return null;
+    }
+    this.anonymous.set(network, waiting + 1);
+    let counted = true;
+    const release = () => {
+      if (!counted) return;
+      counted = false;
+      const left = this.anonymous.get(network)! - 1;
+      if (left) this.anonymous.set(network, left);
+      else this.anonymous.delete(network);
+    };
+    socket.once('close', release);
+    return release;
+  }
+
+  private accept(
+    socket: WebSocket,
+    verifier: AuthVerifier,
+    messaging: Messaging,
+    identified: () => void,
+  ) {
     const timer = setTimeout(() => socket.close(4401, 'auth'), AUTH_TIMEOUT_MS);
     socket.once('close', () => clearTimeout(timer));
     socket.once('message', async (data) => {
@@ -81,6 +120,7 @@ export class DeliveryHub implements DeliveryNotifier {
         const principal = await verifier.verify(message.accessToken);
         if (!principal || principal.frozen) throw new Error('auth');
         const device = await messaging.devices.requireOwn(principal);
+        identified();
         this.register(`${device.accountId}.${device.deviceId}`, socket);
         this.sendTo(socket, { type: 'ready' });
       } catch {
@@ -93,10 +133,14 @@ export class DeliveryHub implements DeliveryNotifier {
     // Se fue mientras se comprobaba el token: su `close` ya pasó y nadie lo quitaría de la lista.
     if (socket.readyState !== socket.OPEN) return;
     const set = this.sockets.get(key) ?? new Set<WebSocket>();
+    // El conjunto guarda el orden de llegada: sobra el más antiguo.
+    if (set.size >= MAX_PER_DEVICE) [...set][0]!.close(4408, 'replaced');
     set.add(socket);
     this.sockets.set(key, set);
     socket.on('message', () => socket.close(4400, 'unexpected'));
+    const expiry = setTimeout(() => socket.close(4408, 'expired'), MAX_AGE_MS).unref();
     socket.on('close', () => {
+      clearTimeout(expiry);
       set.delete(socket);
       if (!set.size) this.sockets.delete(key);
     });
@@ -105,6 +149,13 @@ export class DeliveryHub implements DeliveryNotifier {
   private sendTo(socket: WebSocket, message: StreamServerMessage) {
     if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
   }
+}
+
+/** La IP de quien conecta: la que anotó el último proxy de confianza, igual que en las rutas HTTP. */
+function clientIp(req: IncomingMessage, trustedProxies: number): string | undefined {
+  const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',');
+  const hops = [...forwarded.map((ip) => ip.trim()).filter(Boolean), req.socket.remoteAddress];
+  return hops.at(-1 - trustedProxies) ?? hops[0];
 }
 
 function sameHost(origin: string, host: string | undefined): boolean {

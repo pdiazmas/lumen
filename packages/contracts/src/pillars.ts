@@ -13,9 +13,6 @@ export const PILLARS = [
 export const PillarSchema = z.enum(PILLARS);
 export type Pillar = z.infer<typeof PillarSchema>;
 
-/** Pilares de la primera versión pública (sección 12 de AGENTS.md). */
-export const PUBLIC_PILLARS: readonly Pillar[] = ['social', 'citas'];
-
 /**
  * Lee LUMEN_PILLARS ("social,citas", "all" o vacío = todos). Rechaza nombres desconocidos
  * para que un error de escritura no encienda ni apague un pilar sin querer.

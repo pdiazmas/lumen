@@ -15,6 +15,13 @@
       "when": 1798120775909,
       "tag": "0001_doble-control",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798160160491,
+      "tag": "0002_segunda-llave",
+      "breakpoints": true
     }
   ]
 }

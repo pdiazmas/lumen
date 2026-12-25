@@ -36,6 +36,11 @@ export class TiendaModeration implements ModerationEnforcer {
     return row;
   }
 
+  async ownerOf(_target: ModerationTarget, id: string) {
+    const row = await this.product(id);
+    return row ? { accountId: row.sellerId } : null;
+  }
+
   async evidence(
     _target: ModerationTarget,
     id: string,
@@ -50,11 +55,11 @@ export class TiendaModeration implements ModerationEnforcer {
             .where(inArray(reports.id, sourceIds))
         : [],
     ]);
-    const parts = [row?.product.name, row?.product.description, ...told.map((one) => one.text)];
     return {
-      text: parts.filter(Boolean).join('\n\n') || null,
+      text: row ? `${row.product.name}\n\n${row.product.description}` : null,
       mediaIds: row?.product.photoIds ?? [],
       messages: [],
+      told: told.flatMap(({ text }) => text || []),
     };
   }
 

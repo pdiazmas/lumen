@@ -4,10 +4,12 @@ import { setupIdentity } from '@lumen/identity/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { loadConfig } from '../config';
+import { watchContract } from '../testing/contract';
 import { createApp } from '../create-app';
 
 describe('confirmar la identidad antes de una acción delicada (EST-60, SEG-03)', () => {
   let app: NestExpressApplication;
+  let mismatches: ReadonlySet<string>;
   let env: Awaited<ReturnType<typeof setupIdentity>>;
   const http = () => request(app.getHttpServer());
 
@@ -20,6 +22,7 @@ describe('confirmar la identidad antes de una acción delicada (EST-60, SEG-03)'
       CONFIRM_SENSITIVE_ACTIONS: confirm,
     });
     app = await createApp({ config, identity: env.identity });
+    mismatches = watchContract(app);
     const started = await http()
       .post('/v1/auth/otp/start')
       .send({
@@ -41,6 +44,7 @@ describe('confirmar la identidad antes de una acción delicada (EST-60, SEG-03)'
   afterEach(async () => {
     await app.close();
     await env.close();
+    expect([...mismatches]).toEqual([]);
   });
 
   test('pasado el plazo, quitar el segundo paso o borrar la cuenta piden un código', async () => {

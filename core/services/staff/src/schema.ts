@@ -42,6 +42,8 @@ export const invites = staff.table('invites', {
   id: uuid('id'),
   /** Segunda persona de seguridad que la ha aprobado (SEG-52). */
   approvedBy: uuid('approved_by'),
+  /** Miembro que ya existe y suma otra llave suya; vacío si da de alta a alguien nuevo. */
+  memberId: uuid('member_id').references(() => members.id),
 });
 
 /** Llaves físicas: ligadas a un aparato, sin copia en la nube (se comprueba al darlas de alta). */

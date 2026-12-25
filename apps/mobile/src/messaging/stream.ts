@@ -1,4 +1,4 @@
-import { StreamServerMessageSchema } from '@lumen/contracts';
+import { parseResponse, StreamServerMessageSchema } from '@lumen/contracts';
 import { API_URL } from '@/api/client';
 
 const STREAM_PATH = '/v1/messaging/stream';
@@ -8,7 +8,8 @@ const READY_WAIT_MS = 5_000;
 
 function isServerMessage(data: unknown): boolean {
   try {
-    return StreamServerMessageSchema.safeParse(JSON.parse(String(data))).success;
+    parseResponse(StreamServerMessageSchema, JSON.parse(String(data)));
+    return true;
   } catch {
     return false;
   }

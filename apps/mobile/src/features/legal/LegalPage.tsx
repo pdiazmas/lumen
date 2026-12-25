@@ -1,3 +1,8 @@
+import {
+  AD_COMMISSION_PERCENT,
+  SETTLEMENT_COMMISSION_PERCENT,
+  SHOP_COMMISSION_PERCENT,
+} from '@lumen/contracts';
 import { SecurityAlert, Text, space } from '@lumen/ui';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +29,9 @@ export default function LegalPage() {
   const sections = t(`legal.doc.${doc}.sections`, {
     returnObjects: true,
     pillars: pillarList(t),
+    foodCommission: SETTLEMENT_COMMISSION_PERCENT,
+    shopCommission: SHOP_COMMISSION_PERCENT,
+    adCommission: AD_COMMISSION_PERCENT,
   }) as Section[];
   const pillars: readonly string[] = compiledPillars();
   const shown = sections.filter((s) => !s.pillar || pillars.includes(s.pillar));

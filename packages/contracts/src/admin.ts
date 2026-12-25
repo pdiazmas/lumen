@@ -128,6 +128,21 @@ export const StaffLoginFinishSchema = z
   .strict();
 export type StaffLoginFinish = z.infer<typeof StaffLoginFinishSchema>;
 
+/** Cuántas llaves puede tener una persona: la de diario, la de reserva y una de cambio. */
+export const STAFF_KEYS_MAX = 3;
+
+/** Una llave propia, para reconocerla al retirarla. */
+export const StaffKeySchema = z
+  .object({
+    id: z.string(),
+    createdAt: IsoDateTimeSchema,
+    lastUsedAt: IsoDateTimeSchema.nullable(),
+  })
+  .strict();
+export type StaffKey = z.infer<typeof StaffKeySchema>;
+export const StaffKeyRemoveSchema = z.object({ id: z.string().min(1).max(1_400) }).strict();
+export type StaffKeyRemove = z.infer<typeof StaffKeyRemoveSchema>;
+
 /** Reto WebAuthn para la llave: se devuelve tal cual al navegador. */
 export const WebAuthnChallengeSchema = z
   .object({ challengeId: IdSchema, options: z.record(z.string(), z.unknown()) })
@@ -262,7 +277,6 @@ export const StaffDecisionSchema = DecisionSchema.extend({
   id: IdSchema,
   staffId: IdSchema,
 });
-export type StaffDecision = z.infer<typeof StaffDecisionSchema>;
 
 export const StaffAppealSchema = z
   .object({
@@ -278,12 +292,17 @@ export const StaffAppealSchema = z
   .strict();
 export type StaffAppeal = z.infer<typeof StaffAppealSchema>;
 
+/** Dirección del contenido al que se refiere un aviso, encontrada por el equipo. */
+export const NoticeContentSchema = z.object({ url: z.url().max(500) }).strict();
+export type NoticeContent = z.infer<typeof NoticeContentSchema>;
+
 export const CaseDetailSchema = z
   .object({
     case: ModerationCaseSchema,
     evidence: CaseEvidenceSchema,
     /** Solo en avisos de la DSA: la dirección y la explicación de quien avisa. */
-    notice: z.object({ url: z.string(), explanation: z.string() }).strict().nullable(),
+    /** Avisos de contenido ilegal que tratan de esto (DSA art. 16). */
+    notices: z.array(z.object({ url: z.string(), explanation: z.string() }).strict()),
     decisions: z.array(StaffDecisionSchema),
     appeals: z.array(StaffAppealSchema),
   })
@@ -377,7 +396,6 @@ export const KycChecksSchema = z
     noDuplicates: z.boolean(),
   })
   .strict();
-export type KycChecks = z.infer<typeof KycChecksSchema>;
 
 export const KycReviewSchema = z
   .object({

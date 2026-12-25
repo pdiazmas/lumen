@@ -26,23 +26,27 @@ const SHUTDOWN_GRACE_MS = 5_000;
 async function main() {
   const config = loadConfig();
   const storage = config.s3 && new S3BlobStore(config.s3);
-  const { identity, devOutbox } = await bootstrapIdentity(config);
-  const { messaging, hub } = await bootstrapMessaging(config, identity);
-  const { social } = await bootstrapSocial(config, identity);
-  const { citas } = await bootstrapCitas(config, identity);
-  const { wallet } = await bootstrapWallet(config, identity);
-  const { tienda } = await bootstrapTienda(config, identity, wallet);
-  const { moderation, staff } = await bootstrapModeration(config, {
-    identity,
-    messaging,
-    social,
-    citas,
-    tienda,
-  });
-  const { support } = await bootstrapSupport(config);
-  const { analytics } = await bootstrapAnalytics(config);
-  const { comida } = await bootstrapComida(config, wallet);
+  const { identity, devOutbox, sender } = await bootstrapIdentity(config);
+  // Las que no dependen entre sí, a la vez: quien despierta al servidor espera lo que tarde esto.
+  const [{ messaging, hub }, { social }, { citas }, { wallet }, { support }, { analytics }] =
+    await Promise.all([
+      bootstrapMessaging(config, identity),
+      bootstrapSocial(config, identity),
+      bootstrapCitas(config, identity),
+      bootstrapWallet(config, identity),
+      bootstrapSupport(config),
+      bootstrapAnalytics(config),
+    ]);
+  const [{ tienda }, { comida }] = await Promise.all([
+    bootstrapTienda(config, identity, wallet),
+    bootstrapComida(config, wallet),
+  ]);
   const { trabajo } = await bootstrapTrabajo(config, identity, wallet, comida);
+  const { moderation, staff } = await bootstrapModeration(
+    config,
+    { identity, messaging, social, citas, tienda, trabajo },
+    sender,
+  );
   const app = await createApp({
     config,
     identity,
@@ -65,7 +69,13 @@ async function main() {
   server.requestTimeout = UPLOAD_MAX_MS;
   if (config.metrics) startMetricsServer(config.metrics.port, config.metrics.host);
   if (identity && messaging && hub) {
-    hub.attach(app.getHttpServer(), new SessionVerifier(identity), messaging, config.corsOrigins);
+    hub.attach(
+      app.getHttpServer(),
+      new SessionVerifier(identity),
+      messaging,
+      config.corsOrigins,
+      config.trustedProxies,
+    );
   }
   // Al parar (cada despliegue), los canales abiertos se cortan ya: las apps reconectan con el
   // proceso nuevo en vez de quedarse colgadas de este, y el cierre no espera a nadie.

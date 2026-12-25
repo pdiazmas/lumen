@@ -451,13 +451,33 @@ describe('Alertas de empleo (TRA-13)', () => {
 describe('Denuncias de ofertas (TRA-36)', () => {
   it('tres personas distintas retiran la oferta; la misma persona cuenta una vez', async () => {
     const { id } = await job('Auxiliar administrativo de recepción');
-    await trabajo().jobs.report(MARTA, id, { reason: 'pide-dinero' });
-    await trabajo().jobs.report(MARTA, id, { reason: 'falsa' });
-    await trabajo().jobs.report(LAIA, id, { reason: 'pide-datos' });
+    await trabajo().moderation.report(MARTA, id, { reason: 'pide-dinero' });
+    await trabajo().moderation.report(MARTA, id, { reason: 'falsa' });
+    await trabajo().moderation.report(LAIA, id, { reason: 'pide-datos' });
     expect(await trabajo().jobs.search(POL, { category: 'administracion' })).toHaveLength(1);
-    await trabajo().jobs.report(POL, id, { reason: 'falsa' });
+    await trabajo().moderation.report(POL, id, { reason: 'falsa' });
     expect(await trabajo().jobs.search(POL, { category: 'administracion' })).toEqual([]);
     await expect(trabajo().jobs.get(POL, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('la da por buena una persona y las denuncias ya no la retiran solas (USO-04)', async () => {
+    const { id } = await job('Auxiliar administrativo de recepción');
+    const { moderation, jobs } = trabajo();
+    for (const who of [MARTA, LAIA, POL]) await moderation.report(who, id, { reason: 'falsa' });
+    expect(await moderation.evidence('oferta', id)).toMatchObject({
+      text: expect.stringContaining('Auxiliar administrativo de recepción'),
+    });
+    await moderation.restore('oferta', id);
+    await moderation.report(LAIA, id, { reason: 'falsa' });
+    expect((await jobs.get(MARTA, id)).open).toBe(true);
+    await moderation.remove('oferta', id);
+    await expect(jobs.get(POL, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('responde de la oferta quien es propietario de la empresa; las de prueba, nadie', async () => {
+    const { id } = await job('Auxiliar administrativo de recepción');
+    expect(await trabajo().moderation.ownerOf('oferta', id)).toEqual({ accountId: null });
+    expect(await trabajo().moderation.ownerOf('oferta', LAIA)).toBeNull();
   });
 });
 

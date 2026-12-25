@@ -8,6 +8,7 @@ import { ContractService } from './contracts';
 import { cvFileName, cvPdf } from './cv';
 import { JobService } from './jobs';
 import { CoverLetterService } from './letters';
+import { TrabajoModeration } from './moderation';
 import { ProfileService } from './profiles';
 import { RatingService } from './ratings';
 import { linkDemoVenue, seedDemo } from './seed';
@@ -28,6 +29,7 @@ export function createTrabajo(ctx: TrabajoContext) {
   const applications = new ApplicationService(ctx, jobs, companies, profiles, ratings);
   const contracts = new ContractService(ctx, jobs, companies, profiles);
   const alerts = new AlertService(ctx, jobs);
+  const moderation = new TrabajoModeration(ctx);
   const letters = new CoverLetterService(ctx);
   return {
     ctx,
@@ -40,6 +42,8 @@ export function createTrabajo(ctx: TrabajoContext) {
     alerts,
     letters,
     contracts,
+    /** Denuncias de ofertas y decisiones del equipo sobre ellas (TRA-36, TRV-07). */
+    moderation,
     /** CV en PDF del perfil de una persona (TRA-02); sin perfil, «no encontrado». */
     async cv(accountId: string, lang: Locale): Promise<CvDocument> {
       const profile = await profiles.get(accountId);
@@ -87,7 +91,7 @@ export function createTrabajo(ctx: TrabajoContext) {
       await applications.purge(accountId);
       await alerts.purge(accountId);
       await letters.purge(accountId);
-      await jobs.purge(accountId);
+      await moderation.purge(accountId);
       await contracts.purge(accountId);
       await companies.purge(accountId);
       await profiles.purge(accountId);

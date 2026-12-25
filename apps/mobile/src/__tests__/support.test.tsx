@@ -170,6 +170,13 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
     expect(screen.getByText('Tus derechos')).toBeTruthy();
   });
 
+  test('las comisiones son las que se cobran, y no se promete garantía sobre dinero de prueba (USO-22)', async () => {
+    await renderRouter(routes(), { initialUrl: '/legal/comisiones' });
+    expect(await screen.findByText(/paga a LUMEN el 10 % de cada pedido/)).toBeTruthy();
+    expect(screen.getByText(/el 10 % de cada venta .* un 5 % más/)).toBeTruthy();
+    expect(screen.getByText(/el dinero de Banco es inventado/)).toBeTruthy();
+  });
+
   test('las licencias incluyen el cifrado y se leen enteras, con su copyright', async () => {
     await renderRouter(routes(), { initialUrl: '/legal/licencias' });
     await fireEvent.press(await screen.findByText('vodozemac'));
@@ -209,6 +216,7 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
         name: null,
         email: null,
         goodFaith: true,
+        language: 'es',
       },
     });
   });

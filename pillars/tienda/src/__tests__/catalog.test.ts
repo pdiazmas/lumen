@@ -140,7 +140,8 @@ describe('Vender', () => {
     const filed = await moderation.report(CARLA, id, report);
     expect(filed.sellerId).toBe(ANA);
     expect(await moderation.evidence('producto', id, [filed.id])).toMatchObject({
-      text: 'Taza de barro\n\nHecha a mano\n\nEs una copia',
+      text: 'Taza de barro\n\nHecha a mano',
+      told: ['Es una copia'],
     });
     for (const [who, what] of [
       [ANA, id],

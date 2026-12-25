@@ -12,11 +12,14 @@ import { useFormatDate } from '@/shell/useFormatDate';
 import { supportApi } from './api';
 import { GUIDES, availableGuides, type GuideTopic } from './guides';
 
+/** Pasadas las 24 horas prometidas, no se siguen prometiendo. */
+const late = (since: string) => Date.now() - Date.parse(since) > 24 * 3_600_000;
+
 function caseSubtitle(c: SupportCase, t: TFunction, date: (iso: string) => string) {
   if (c.status === 'resuelto') return t('support.resolvedOn', { date: date(c.updatedAt) });
   const status = t(`support.status.${c.status}`);
   return c.awaiting === 'equipo'
-    ? t('support.waitingTeam', { status })
+    ? t(late(c.updatedAt) ? 'support.waitingLate' : 'support.waitingTeam', { status })
     : t('support.waitingYou', { status });
 }
 

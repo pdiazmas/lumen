@@ -36,7 +36,7 @@ import {
   type Principal,
 } from '../http/pillar';
 import { IDENTITY } from '../identity/tokens';
-import { trabajoIdentityPort } from '../trabajo/bootstrap';
+import { isVerified } from '../http/ports';
 import { COMIDA } from './tokens';
 
 /** Abrir un restaurante lo pone a la vista de todos: muy pocas veces por hora. */
@@ -67,7 +67,7 @@ export class ComidaOwnerController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(OwnedRestaurantInputSchema) body: OwnedRestaurantInput,
   ): Promise<OwnedRestaurant> {
-    const verified = await trabajoIdentityPort(this.identity).isVerified(me.accountId);
+    const verified = await isVerified(this.identity)(me.accountId);
     if (!verified) throw new LumenError('FORBIDDEN');
     return this.comida.owners.create(me.accountId, body);
   }

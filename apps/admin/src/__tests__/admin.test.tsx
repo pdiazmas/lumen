@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import type { ReactNode } from 'react';
 import AccessLog from '@/app/(panel)/accesos/page';
 import ServiceStatus from '@/app/(panel)/estado/page';
+import KeysPage from '@/app/(panel)/llaves/page';
 import ModerationPage from '@/app/(panel)/moderacion/page';
 import CasePage from '@/app/(panel)/moderacion/[id]/page';
 import Summary, { QueueBadge } from '@/app/(panel)/page';
@@ -22,6 +23,13 @@ const ME = '0191e7a0-0000-7000-8000-0000000000b1';
 const OTHER = '0191e7a0-0000-7000-8000-0000000000b2';
 const NOW = new Date().toISOString();
 const LATER = new Date(Date.now() + 3_600_000).toISOString();
+
+jest.mock('@simplewebauthn/browser', () => ({
+  startAuthentication: async () => ({ id: 'vieja' }),
+  startRegistration: jest
+    .fn(async () => ({ id: 'nueva' }))
+    .mockRejectedValueOnce(new Error('cancelada')),
+}));
 
 const mockReplace = jest.fn();
 let mockQuery = '';
@@ -47,8 +55,8 @@ const item: ModerationCase = {
 };
 const detail = {
   case: item,
-  evidence: { text: 'Te voy a encontrar', mediaIds: [], messages: [] },
-  notice: null,
+  evidence: { text: 'Te voy a encontrar', mediaIds: [], messages: [], told: [] },
+  notices: [],
   decisions: [],
   appeals: [],
 };
@@ -129,6 +137,52 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
     expect(document.activeElement?.textContent).toBe('Cancelar');
     fireEvent.click(await screen.findByText('Cerrar la cuenta y sus sesiones'));
     await waitFor(() => expect(calls[1]).toMatchObject({ body: { action: 'cerrar' } }));
+  });
+
+  test('lo que cuenta quien denunció va aparte, y sin pruebas no se dice que se borraran (USO-20)', async () => {
+    mockApi({
+      [`GET admin/moderation/cases/${ID}`]: {
+        body: {
+          ...detail,
+          case: { ...item, target: 'cuenta' },
+          evidence: { text: null, mediaIds: [], messages: [], told: ['Usa mis fotos'] },
+        },
+      },
+    });
+    as('moderacion', <CasePage />);
+    expect((await screen.findByText('Usa mis fotos')).closest('.quote')!.textContent).toMatch(
+      /^Lo que cuenta quien denunció/,
+    );
+    expect(screen.getByText('Quien denunció no adjuntó pruebas.')).toBeTruthy();
+  });
+
+  test('un aviso sin contenido no ofrece medidas que no harían nada; se vincula y se abre su caso (USO-06)', async () => {
+    const OTHER = '01900000-0000-7000-8000-000000000099';
+    const content = `POST admin/moderation/cases/${ID}/content`;
+    const calls = mockApi({
+      [`GET admin/moderation/cases/${ID}`]: {
+        body: {
+          ...detail,
+          case: { ...item, target: 'enlace', accountId: null },
+          notices: [{ url: 'https://lumen.app/', explanation: 'Vende entradas falsas.' }],
+        },
+      },
+      [content]: { body: { id: OTHER } },
+    });
+    as('moderacion', <CasePage />);
+    await screen.findByText('Vende entradas falsas.');
+    for (const action of ['Retirar contenido', 'Avisar', 'Cerrar cuenta'])
+      expect(button(action).disabled).toBe(true);
+    expect(button('Sin infracción').disabled).toBe(false);
+    type('Dirección en LUMEN', 'p/123');
+    click('Vincular');
+    expect((await screen.findByRole('alert')).textContent).toBe('Escribe la dirección completa.');
+    type('Dirección en LUMEN', `https://lumen.app/p/${OTHER}`);
+    click('Vincular');
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/moderacion/${OTHER}`));
+    expect(calls.find((c) => c.route === content)).toMatchObject({
+      body: { url: `https://lumen.app/p/${OTHER}` },
+    });
   });
 
   test('si otra persona ya ha decidido, se explica', async () => {
@@ -535,5 +589,38 @@ describe('uso anónimo en el resumen (TRV-12)', () => {
     render(<Summary />);
     expect(await screen.findByText('Pilar abierto')).toBeTruthy();
     expect(screen.getByText('5')).toBeTruthy();
+  });
+});
+
+describe('mis llaves (PER-13)', () => {
+  const key = (id: string) => ({ id, createdAt: NOW, lastUsedAt: null });
+
+  test('con una sola avisa y no deja retirarla; la nueva se registra tras tocar la que ya vale', async () => {
+    const challenge = { body: { challengeId: ID, options: {} } };
+    const calls = mockApi({
+      'GET admin/keys': [{ body: [key('vieja')] }, { body: [key('vieja'), key('nueva')] }],
+      'POST admin/session/options': challenge,
+      'POST admin/keys': { status: 201, body: { invite: 'codigo-corto', id: ID } },
+      'POST admin/enroll/options': challenge,
+      'POST admin/enroll': DONE,
+    });
+    as('soporte', <KeysPage />);
+    await screen.findByText('Solo tienes una llave');
+    expect(screen.queryByRole('button', { name: 'Retirar' })).toBeNull();
+
+    click('Confirmar con mi llave');
+    await screen.findByText(/conecta la nueva/);
+    // Cancelar no obliga a empezar de cero.
+    click('Registrar la llave nueva');
+    await screen.findByText(/No se ha usado ninguna llave/);
+    click('Registrar la llave nueva');
+    await screen.findByText(/Llave registrada/);
+    expect(calls.find(({ route }) => route === 'POST admin/enroll')?.body).toEqual({
+      invite: 'codigo-corto',
+      challengeId: ID,
+      response: { id: 'nueva' },
+    });
+    expect(await screen.findAllByRole('button', { name: 'Retirar' })).toHaveLength(2);
+    expect(screen.queryByText('Solo tienes una llave')).toBeNull();
   });
 });

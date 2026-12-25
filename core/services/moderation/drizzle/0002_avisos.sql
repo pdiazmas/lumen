@@ -1,0 +1,1 @@
+ALTER TABLE "moderation"."notices" ADD COLUMN "language" text;

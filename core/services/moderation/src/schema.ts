@@ -3,6 +3,7 @@ import type {
   DecisionAction,
   DecisionGround,
   Detection,
+  Locale,
   ModerationOrigin,
   ModerationReason,
   ModerationTarget,
@@ -54,7 +55,11 @@ export const cases = moderation.table(
     uniqueIndex('cases_open_once')
       .on(t.origin, t.target, t.targetId)
       .where(sql`${t.status} = 'abierto'`),
-    index('cases_queue').on(t.status, t.priority, t.openedAt),
+    // En el orden exacto de la cola: lo urgente primero y, dentro, lo más antiguo.
+    index('cases_queue')
+      .on(t.priority.desc(), t.openedAt)
+      .where(sql`${t.status} = 'abierto'`),
+    index('cases_opened').on(t.openedAt),
     index('cases_account').on(t.accountId),
   ],
 );
@@ -84,17 +89,22 @@ export const reports = moderation.table(
 );
 
 /** Avisos de contenido ilegal (DSA art. 16). Nombre y correo sirven solo para responder. */
-export const notices = moderation.table('notices', {
-  id: uuid('id').primaryKey(),
-  caseId: uuid('case_id')
-    .notNull()
-    .references(() => cases.id, { onDelete: 'cascade' }),
-  url: text('url').notNull(),
-  explanation: text('explanation').notNull(),
-  name: text('name'),
-  email: text('email'),
-  createdAt: ts('created_at').notNull(),
-});
+export const notices = moderation.table(
+  'notices',
+  {
+    id: uuid('id').primaryKey(),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    url: text('url').notNull(),
+    explanation: text('explanation').notNull(),
+    name: text('name'),
+    email: text('email'),
+    language: text('language').$type<Locale>(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('notices_case').on(t.caseId)],
+);
 
 /** Decisiones con su motivación (DSA art. 17). La última de cada caso es la que vale. */
 export const decisions = moderation.table(

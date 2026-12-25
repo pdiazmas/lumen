@@ -144,11 +144,6 @@ export function equalConstantTime(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && lib().equal(a, b);
 }
 
-/** Borra una clave de memoria en cuanto deja de hacer falta. */
-export function wipe(buf: Uint8Array): void {
-  buf.fill(0);
-}
-
 function assertKey(key: Uint8Array) {
   if (!(key instanceof Uint8Array) || key.length !== KEY_BYTES) throw new Error('Clave no válida');
   if (key.every((b) => b === 0)) throw new Error('Clave no válida');

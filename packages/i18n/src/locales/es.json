@@ -411,9 +411,13 @@
     "deleteWarn": "Esto no se puede deshacer",
     "deleteWarnText": "Se eliminarán tu perfil, tus publicaciones, tus chats y tus datos de cada pilar.",
     "balanceRemaining": "Deja a cero tu cuenta de Banco y tus huchas antes de borrar la cuenta.",
-    "beforeDelete": "Antes de borrar",
-    "legalKeep": "Datos que la ley obliga a conservar",
-    "legalKeepSub": "Movimientos bancarios, 10 años",
+    "beforeDelete": "Se conserva, sin tu nombre ni tu dirección",
+    "kept": {
+      "banco": "Movimientos de dinero",
+      "comida": "Pedidos",
+      "tienda": "Compras y ventas",
+      "trabajo": "Contratos firmados"
+    },
     "confirmWord": "BORRAR",
     "confirmLabel": "Escribe {{word}} para confirmar",
     "cancel": "Cancelar",
@@ -1704,7 +1708,8 @@
       "historia": "Historia",
       "mensajes": "Mensajes",
       "enlace": "Enlace",
-      "producto": "Producto"
+      "producto": "Producto",
+      "oferta": "Oferta de trabajo"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -1770,6 +1775,7 @@
       "resuelto": "Resuelto"
     },
     "waitingTeam": "{{status}} · Respuesta antes de 24 h",
+    "waitingLate": "{{status}} · Vamos con retraso, te contestaremos",
     "waitingYou": "{{status}} · Tienes respuesta",
     "resolvedOn": "Resuelto el {{date}}",
     "caseTitle": "Caso {{ref}}",
@@ -1957,7 +1963,7 @@
           },
           {
             "heading": "Normas y moderación",
-            "text": "Si incumples las Normas de la comunidad podemos retirar contenido o restringir la cuenta. Siempre te diremos el motivo y podrás reclamar."
+            "text": "Si incumples las Normas de la comunidad podemos avisarte, retirar contenido, restringir la cuenta o cerrarla. Siempre te diremos el motivo y podrás reclamar: lo revisa otra persona del equipo."
           },
           {
             "heading": "Cambios",
@@ -1970,11 +1976,49 @@
         "sections": [
           {
             "heading": "Qué datos tratamos",
-            "text": "Tu contacto, tu perfil y lo que publicas. Los mensajes van cifrados de extremo a extremo y no podemos leerlos. Los datos de Citas se cifran aparte y no salen de Citas."
+            "text": "Tu contacto, tu perfil, lo que publicas, los avisos de seguridad de tu cuenta y lo que escribes a soporte. Los mensajes van cifrados de extremo a extremo y no podemos leerlos."
+          },
+          {
+            "pillar": "social",
+            "heading": "En Social",
+            "text": "Tus publicaciones, a quién sigues y, durante 90 días, qué publicaciones y anuncios has mirado, para ordenar lo que te enseñamos. Puedes reiniciar tus recomendaciones cuando quieras."
+          },
+          {
+            "pillar": "citas",
+            "heading": "En Citas",
+            "text": "Tus fotos, tus preferencias y tu zona aproximada. Se cifran aparte y no salen de Citas."
+          },
+          {
+            "pillar": "banco",
+            "heading": "En Banco",
+            "text": "Tus movimientos, tarjetas, huchas y transferencias."
+          },
+          {
+            "pillar": "comida",
+            "heading": "En Comida",
+            "text": "Tus direcciones, pedidos, reservas y reseñas. El restaurante ve solo lo que necesita para servirte."
+          },
+          {
+            "pillar": "trabajo",
+            "heading": "En Trabajo",
+            "text": "Tu perfil profesional, tus candidaturas y tus contratos. Cada empresa ve solo las candidaturas que le envías."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "En la Tienda",
+            "text": "Tus compras, tus ventas y la dirección de envío, que ve quien te vende."
           },
           {
             "heading": "Para qué",
-            "text": "Para darte el servicio, mantener la seguridad y cumplir la ley. Nunca vendemos tus datos ni los usamos para publicidad sin tu permiso."
+            "text": "Para darte el servicio, mantener la seguridad y cumplir la ley. No vendemos tus datos. Solo contamos cómo se usa la app si nos das permiso, y sin guardar quién eres."
+          },
+          {
+            "heading": "Con quién los compartimos",
+            "text": "Con las empresas que nos prestan el servicio por encargo: el alojamiento del servidor y de las bases de datos, dentro de la Unión Europea, y el envío de códigos por correo y SMS."
+          },
+          {
+            "heading": "Cuánto los guardamos",
+            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos y las ventas quedan sin tu nombre ni tu dirección."
           },
           {
             "heading": "Tus derechos",
@@ -1991,7 +2035,7 @@
           },
           {
             "heading": "Sin seguimiento",
-            "text": "No usamos cookies de publicidad ni de terceros. Si algún día medimos el uso de la app, te lo preguntaremos antes."
+            "text": "No usamos cookies de publicidad ni de terceros. Contamos cuántas veces se usa cada función solo si lo aceptas en el Centro de privacidad, y sin saber quién la ha usado."
           }
         ]
       },
@@ -2026,6 +2070,16 @@
           {
             "heading": "Legalidad",
             "text": "No publiques contenido ilegal. Cualquier persona puede avisarnos, también sin cuenta."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "Lo que se vende",
+            "text": "Solo productos legales, tuyos y tal como los describes. Nada de falsificaciones, armas, drogas, medicamentos ni animales."
+          },
+          {
+            "pillar": "trabajo",
+            "heading": "Ofertas de trabajo",
+            "text": "Empleos reales, con su salario. Nunca se pide dinero ni datos bancarios a quien se inscribe."
           }
         ]
       },
@@ -2045,7 +2099,17 @@
           {
             "pillar": "banco",
             "heading": "Tus fondos",
-            "text": "El dinero del pilar Banco lo custodia una entidad autorizada y está protegido por el sistema de garantía que corresponda. El pilar Banco aún no está disponible."
+            "text": "En esta versión de prueba el dinero de Banco es inventado: no hay fondos reales que guardar ni garantía que los cubra. Cuando sea real lo custodiará una entidad autorizada, y aquí diremos cuál."
+          },
+          {
+            "pillar": "comida",
+            "heading": "Restaurantes",
+            "text": "El restaurante paga a LUMEN el {{foodCommission}} % de cada pedido. Quien pide ve el total antes de pagar."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "Vender en la Tienda",
+            "text": "Quien vende paga el {{shopCommission}} % de cada venta y, si la compra llega desde un anuncio, un {{adCommission}} % más. Quien compra no paga comisión."
           }
         ]
       }
@@ -3043,7 +3107,7 @@
     "report": "Denunciar oferta",
     "sendReport": "Enviar denuncia",
     "reported": "Denuncia enviada",
-    "reportedText": "Gracias. Si varias personas la denuncian, la oferta se retira hasta que la revisemos.",
+    "reportedText": "Gracias. Una persona del equipo revisará la oferta y te contaremos qué hicimos en «Tus denuncias».",
     "reason": {
       "pide-dinero": "Pide dinero para empezar",
       "pide-datos": "Pide datos bancarios o documentos",

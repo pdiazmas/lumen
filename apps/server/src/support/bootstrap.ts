@@ -1,10 +1,4 @@
-import {
-  createSupport,
-  SUPPORT_MIGRATIONS,
-  supportSchema,
-  type Support,
-  type SupportDb,
-} from '@lumen/support';
+import { createSupport, SUPPORT_MIGRATIONS, supportSchema, type Support } from '@lumen/support';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
 
@@ -13,6 +7,6 @@ export async function bootstrapSupport(config: AppConfig): Promise<{ support?: S
   if (!config.support) return {};
   const { db } = await openDatabase(config.support.databaseUrl, supportSchema, SUPPORT_MIGRATIONS);
   return {
-    support: createSupport({ db: db as unknown as SupportDb, clock: { now: () => new Date() } }),
+    support: createSupport({ db, clock: { now: () => new Date() } }),
   };
 }

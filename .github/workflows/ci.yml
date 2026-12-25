@@ -67,9 +67,13 @@ jobs:
         run: pnpm migrations:check
       - run: pnpm format:check
       - run: pnpm lint
+      - name: Las propias comprobaciones detectan lo que dicen
+        run: pnpm test:scripts
       - run: pnpm duplicates
       - run: pnpm build
       - run: pnpm typecheck
+      - name: El contrato OpenAPI publicado está al día
+        run: pnpm openapi && git diff --exit-code docs/api
       # De dos en dos: con todos los paquetes a la vez las bases de prueba se quedan sin CPU.
       - run: pnpm test --concurrency=2
       # Aparte: con las demás suites a la vez mediría el reparto de CPU y no la API.

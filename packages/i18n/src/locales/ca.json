@@ -411,9 +411,13 @@
     "deleteWarn": "Això no es pot desfer",
     "deleteWarnText": "S’eliminaran el teu perfil, les teves publicacions, els teus xats i les teves dades de cada pilar.",
     "balanceRemaining": "Deixa a zero el teu compte de Banc i les teves guardioles abans d’esborrar el compte.",
-    "beforeDelete": "Abans d’esborrar",
-    "legalKeep": "Dades que la llei obliga a conservar",
-    "legalKeepSub": "Moviments bancaris, 10 anys",
+    "beforeDelete": "Es conserva, sense el teu nom ni la teva adreça",
+    "kept": {
+      "banco": "Moviments de diners",
+      "comida": "Comandes",
+      "tienda": "Compres i vendes",
+      "trabajo": "Contractes signats"
+    },
     "confirmWord": "ESBORRAR",
     "confirmLabel": "Escriu {{word}} per confirmar",
     "cancel": "Cancel·lar",
@@ -1704,7 +1708,8 @@
       "historia": "Història",
       "mensajes": "Missatges",
       "enlace": "Enllaç",
-      "producto": "Producte"
+      "producto": "Producte",
+      "oferta": "Oferta de feina"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -1770,6 +1775,7 @@
       "resuelto": "Resolt"
     },
     "waitingTeam": "{{status}} · Resposta abans de 24 h",
+    "waitingLate": "{{status}} · Anem amb retard, et contestarem",
     "waitingYou": "{{status}} · Tens resposta",
     "resolvedOn": "Resolt el {{date}}",
     "caseTitle": "Cas {{ref}}",
@@ -1860,7 +1866,7 @@
       "comida": {
         "cancel": {
           "q": "Com cancel·lar una comanda",
-          "a": "Obre la comanda a Comandes i toca Cancel·lar comanda. Abans de confirmar veuràs quant se't retorna."
+          "a": "Obre la comanda a Comandes i toca Cancel·la la comanda. Abans de confirmar veuràs quant se't retorna."
         },
         "pickup": {
           "q": "Com demanar per recollir",
@@ -1957,7 +1963,7 @@
           },
           {
             "heading": "Normes i moderació",
-            "text": "Si incompleixes les Normes de la comunitat podem retirar contingut o restringir el compte. Sempre et direm el motiu i podràs reclamar."
+            "text": "Si incompleixes les Normes de la comunitat et podem avisar, retirar contingut, restringir el compte o tancar-lo. Sempre et direm el motiu i podràs reclamar: ho revisa una altra persona de l’equip."
           },
           {
             "heading": "Canvis",
@@ -1970,11 +1976,49 @@
         "sections": [
           {
             "heading": "Quines dades tractem",
-            "text": "El teu contacte, el teu perfil i el que publiques. Els missatges van xifrats d'extrem a extrem i no els podem llegir. Les dades de Cites es xifren a part i no surten de Cites."
+            "text": "El teu contacte, el teu perfil, el que publiques, els avisos de seguretat del compte i el que escrius a suport. Els missatges van xifrats d’extrem a extrem i no els podem llegir."
+          },
+          {
+            "pillar": "social",
+            "heading": "A Social",
+            "text": "Les teves publicacions, a qui segueixes i, durant 90 dies, quines publicacions i anuncis has mirat, per ordenar el que t’ensenyem. Pots reiniciar les recomanacions quan vulguis."
+          },
+          {
+            "pillar": "citas",
+            "heading": "A Cites",
+            "text": "Les teves fotos, les teves preferències i la teva zona aproximada. Es xifren a part i no surten de Cites."
+          },
+          {
+            "pillar": "banco",
+            "heading": "A Banc",
+            "text": "Els teus moviments, targetes, guardioles i transferències."
+          },
+          {
+            "pillar": "comida",
+            "heading": "A Menjar",
+            "text": "Les teves adreces, comandes, reserves i ressenyes. El restaurant només veu el que necessita per servir-te."
+          },
+          {
+            "pillar": "trabajo",
+            "heading": "A Feina",
+            "text": "El teu perfil professional, les teves candidatures i els teus contractes. Cada empresa només veu les candidatures que li envies."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "A la Botiga",
+            "text": "Les teves compres, les teves vendes i l’adreça d’enviament, que veu qui et ven."
           },
           {
             "heading": "Per a què",
-            "text": "Per donar-te el servei, mantenir la seguretat i complir la llei. Mai no venem les teves dades ni les fem servir per a publicitat sense permís."
+            "text": "Per donar-te el servei, mantenir la seguretat i complir la llei. No venem les teves dades. Només comptem com es fa servir l’app si ens hi dones permís, i sense desar qui ets."
+          },
+          {
+            "heading": "Amb qui les compartim",
+            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor i de les bases de dades, dins de la Unió Europea, i l’enviament de codis per correu i SMS."
+          },
+          {
+            "heading": "Quant de temps les desem",
+            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes i les vendes queden sense el teu nom ni la teva adreça."
           },
           {
             "heading": "Els teus drets",
@@ -1991,7 +2035,7 @@
           },
           {
             "heading": "Sense seguiment",
-            "text": "No fem servir galetes de publicitat ni de tercers. Si algun dia mesurem l'ús de l'app, t'ho preguntarem abans."
+            "text": "No fem servir galetes de publicitat ni de tercers. Comptem quantes vegades es fa servir cada funció només si ho acceptes al Centre de privadesa, i sense saber qui l’ha feta servir."
           }
         ]
       },
@@ -2026,6 +2070,16 @@
           {
             "heading": "Legalitat",
             "text": "No publiquis contingut il·legal. Qualsevol persona ens pot avisar, també sense compte."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "El que es ven",
+            "text": "Només productes legals, teus i tal com els descrius. Res de falsificacions, armes, drogues, medicaments ni animals."
+          },
+          {
+            "pillar": "trabajo",
+            "heading": "Ofertes de feina",
+            "text": "Feines reals, amb el seu salari. Mai no es demanen diners ni dades bancàries a qui s’hi inscriu."
           }
         ]
       },
@@ -2045,7 +2099,17 @@
           {
             "pillar": "banco",
             "heading": "Els teus fons",
-            "text": "Els diners del pilar Banc els custodia una entitat autoritzada i estan protegits pel sistema de garantia que correspongui. El pilar Banc encara no està disponible."
+            "text": "En aquesta versió de prova els diners de Banc són inventats: no hi ha fons reals per desar ni garantia que els cobreixi. Quan siguin reals els custodiarà una entitat autoritzada, i aquí direm quina."
+          },
+          {
+            "pillar": "comida",
+            "heading": "Restaurants",
+            "text": "El restaurant paga a LUMEN el {{foodCommission}} % de cada comanda. Qui demana veu el total abans de pagar."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "Vendre a la Botiga",
+            "text": "Qui ven paga el {{shopCommission}} % de cada venda i, si la compra arriba des d’un anunci, un {{adCommission}} % més. Qui compra no paga comissió."
           }
         ]
       }
@@ -3043,7 +3107,7 @@
     "report": "Denuncia l’oferta",
     "sendReport": "Envia la denúncia",
     "reported": "Denúncia enviada",
-    "reportedText": "Gràcies. Si diverses persones la denuncien, l’oferta es retira fins que la revisem.",
+    "reportedText": "Gràcies. Una persona de l'equip revisarà l'oferta i t'explicarem què hem fet a «Les teves denúncies».",
     "reason": {
       "pide-dinero": "Demana diners per començar",
       "pide-datos": "Demana dades bancàries o documents",

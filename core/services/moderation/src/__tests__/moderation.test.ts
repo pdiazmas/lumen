@@ -185,7 +185,7 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
     );
     const detail = await moderation.cases.detail(caseId);
     expect(detail.case).toMatchObject({ target: 'enlace', detection: 'aviso', urgent: true });
-    expect(detail.notice?.url).toBe('https://lumen.example/social/p/1');
+    expect(detail.notices[0]?.url).toBe('https://lumen.example/social/p/1');
   });
 
   it('el informe de transparencia cuenta casos, decisiones y reclamaciones del periodo', async () => {

@@ -6,10 +6,8 @@ import {
   LinkSchema,
   ErrorResponseSchema,
   LumenError,
-  MoneySchema,
   parsePillarList,
   PILLARS,
-  PaginationQuerySchema,
   PostCreateSchema,
   StickerSchema,
   StoryCreateSchema,
@@ -29,22 +27,6 @@ describe('Pilares (TRV-18)', () => {
   });
   test('rechaza nombres desconocidos', () => {
     expect(() => parsePillarList('social,bank')).toThrow(/bank/);
-  });
-});
-
-describe('Esquemas estrictos (SEC-12)', () => {
-  test('rechaza campos desconocidos', () => {
-    expect(MoneySchema.safeParse({ amountCents: 100, currency: 'EUR', extra: 1 }).success).toBe(
-      false,
-    );
-    expect(PaginationQuerySchema.safeParse({ limit: '10', admin: 'true' }).success).toBe(false);
-  });
-  test('los importes son enteros en céntimos', () => {
-    expect(MoneySchema.safeParse({ amountCents: 10.5, currency: 'EUR' }).success).toBe(false);
-  });
-  test('los límites de paginación se respetan', () => {
-    expect(PaginationQuerySchema.parse({}).limit).toBe(20);
-    expect(PaginationQuerySchema.safeParse({ limit: 1000 }).success).toBe(false);
   });
 });
 

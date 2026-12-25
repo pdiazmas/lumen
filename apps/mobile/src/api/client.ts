@@ -1,4 +1,4 @@
-import { ErrorResponseSchema, type ErrorCode } from '@lumen/contracts';
+import { parseErrorResponse, parseResponse, type ErrorCode } from '@lumen/contracts';
 import type { z } from 'zod';
 
 /** Dirección del servidor. En el móvil por la red local, pon la IP de tu ordenador en EXPO_PUBLIC_API_URL. */
@@ -93,7 +93,7 @@ export async function request<T extends z.ZodType = z.ZodVoid>(
     async (response) =>
       schema && response.status !== 204 ? ((await response.json()) as unknown) : NO_BODY,
   );
-  return answer === NO_BODY ? (undefined as z.infer<T>) : schema!.parse(answer);
+  return answer === NO_BODY ? (undefined as z.infer<T>) : parseResponse(schema!, answer);
 }
 
 /** Bytes en bruto (copia cifrada): ni se interpretan ni se validan aquí, ya van cifrados. */
@@ -117,8 +117,7 @@ export async function requestBytes(
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
-  const parsed = ErrorResponseSchema.safeParse(await response.json().catch(() => null));
-  return parsed.success
-    ? new ApiError(parsed.data.error.code, parsed.data.error.message, response.status)
-    : new ApiError('INTERNAL', 'Algo ha ido mal. Inténtalo de nuevo.', response.status);
+  const body: unknown = await response.json().catch(() => null);
+  const { code, message } = parseErrorResponse(body, response.status);
+  return new ApiError(code, message, response.status);
 }

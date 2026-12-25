@@ -2,8 +2,14 @@ import { createDatingProfile } from '@lumen/citas/testing';
 import { enrollMember, VirtualSecurityKey } from '@lumen/staff/testing';
 import { citasAppHarness } from '../testing/citas-app';
 
+const REMOVAL = {
+  action: 'retirar',
+  ground: 'condiciones',
+  statement: 'La oferta pide dinero por adelantado, algo que prohíben las condiciones.',
+};
+
 describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)', () => {
-  const { start, http, user, verify, citas, staff } = citasAppHarness();
+  const { start, http, user, verify, citas, staff, sent } = citasAppHarness();
 
   /** Dos personas en Citas; Marta denuncia a Laia por perfil falso. */
   async function reportedCase() {
@@ -83,6 +89,66 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     await http().post(`/v1/admin/invites/${created.body.id}/approve`).set(bossAuth).expect(403);
   });
 
+  /** Una oferta de prueba y quien la mira, con la edad comprobada. */
+  async function openJob() {
+    await start('', { moderation: true, trabajo: true });
+    const people = [await user('martasoler'), await user('laiagiro'), await user('polserra')];
+    for (const { auth } of people) await verify(auth);
+    const { jobs } = (await http().get('/v1/trabajo/jobs').set(people[0]!.auth).expect(200)).body;
+    const url = `/v1/trabajo/jobs/${jobs[0].id}`;
+    return { people, url, jobId: jobs[0].id as string, marta: people[0]! };
+  }
+
+  test('las denuncias de una oferta llegan a la cola y «sin infracción» la devuelve (USO-04)', async () => {
+    const { people, url, marta } = await openJob();
+    for (const { auth } of people)
+      await http().post(`${url}/reports`).set(auth).send({ reason: 'pide-dinero' }).expect(204);
+    await http().get(url).set(marta.auth).expect(404);
+    const { modAuth } = await team();
+    const queue = await http().get('/v1/admin/moderation/cases').set(modAuth).expect(200);
+    expect(queue.body.cases).toMatchObject([
+      { origin: 'trabajo', target: 'oferta', reason: 'fraude', reports: 3 },
+    ]);
+    await http()
+      .post(`/v1/admin/moderation/cases/${queue.body.cases[0].id}/decision`)
+      .set(modAuth)
+      .send({ ...REMOVAL, action: 'sin-infraccion' })
+      .expect(204);
+    await http().get(url).set(marta.auth).expect(200);
+    const mine = await http().get('/v1/moderation').set(marta.auth).expect(200);
+    expect(mine.body.reports).toMatchObject([
+      { target: 'oferta', decision: { action: 'sin-infraccion' } },
+    ]);
+  });
+
+  test('un aviso sin cuenta: se busca el contenido, se retira y se contesta por correo (USO-06)', async () => {
+    const { url, jobId, marta } = await openJob();
+    const { id } = (
+      await http()
+        .post('/v1/illegal-content')
+        .send({
+          url: 'https://lumen.app/trabajo',
+          explanation: 'Una oferta pide dinero por adelantado para el uniforme.',
+          childAbuse: false,
+          name: 'Rosa Ferrer',
+          email: 'rosa@example.com',
+          goodFaith: true,
+          language: 'ca',
+        })
+        .expect(201)
+    ).body;
+    const { modAuth } = await team();
+    const path = `/v1/admin/moderation/cases/${id}`;
+    await http().post(`${path}/decision`).set(modAuth).send(REMOVAL).expect(400);
+    const link = (to: string) => http().post(`${path}/content`).set(modAuth).send({ url: to });
+    await link('https://lumen.app/trabajo').expect(404);
+    await link(`https://lumen.app/trabajo/oferta/${jobId}`).expect(200, { id });
+    await http().post(`${path}/decision`).set(modAuth).send(REMOVAL).expect(204);
+    await http().get(url).set(marta.auth).expect(404);
+    const letters = sent().filter(({ address }) => address === 'rosa@example.com');
+    expect(letters.map(({ template }) => template)).toEqual(['notice_received', 'notice_upheld']);
+  });
+
   test('la denuncia llega a la cola; decidir retira el perfil y la persona puede reclamar', async () => {
     const { laia, marta } = await reportedCase();
     const { modAuth, bossAuth } = await team();
@@ -98,7 +164,7 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       .get(`/v1/admin/moderation/cases/${caseId}`)
       .set(modAuth)
       .expect(200);
-    expect(detail.body.evidence.text).toBe('Usa las fotos de una amiga mía');
+    expect(detail.body.evidence.told).toEqual(['Usa las fotos de una amiga mía']);
     expect(JSON.stringify(detail.body)).not.toContain(marta.accountId);
 
     await http()

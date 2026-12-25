@@ -42,7 +42,7 @@ export function toDecision(row: DecisionRow): Decision {
   };
 }
 
-const EMPTY_EVIDENCE: CaseEvidence = { text: null, mediaIds: [], messages: [] };
+const EMPTY_EVIDENCE: CaseEvidence = { text: null, mediaIds: [], messages: [], told: [] };
 
 /** Cola de moderación y ficha de cada caso para el personal (TRV-22). */
 export class CaseService {
@@ -138,32 +138,38 @@ export class CaseService {
 
   async detail(caseId: string): Promise<CaseDetail> {
     const row = await this.find(caseId);
-    const [summary] = await this.withCounts([row]);
-    const sources = await this.ctx.db
-      .select({ id: reports.sourceId })
-      .from(reports)
-      .where(and(eq(reports.caseId, caseId), isNotNull(reports.sourceId)));
-    const enforcer = this.ctx.enforcers[row.origin];
-    const evidence =
-      enforcer && row.target !== 'enlace'
-        ? await enforcer.evidence(
-            row.target,
-            row.targetId,
-            sources.map((s) => s.id!),
-          )
-        : EMPTY_EVIDENCE;
-    const [notice] = await this.ctx.db
-      .select({ url: notices.url, explanation: notices.explanation })
-      .from(notices)
-      .where(eq(notices.caseId, caseId));
-    const history = await this.decisions(caseId);
+    const [[summary], evidence, received, history] = await Promise.all([
+      this.withCounts([row]),
+      this.evidence(row),
+      this.ctx.db
+        .select({ url: notices.url, explanation: notices.explanation })
+        .from(notices)
+        .where(eq(notices.caseId, caseId))
+        .orderBy(asc(notices.createdAt)),
+      this.decisions(caseId),
+    ]);
     return {
       case: summary!,
       evidence,
-      notice: notice ?? null,
+      notices: received,
       decisions: history.map((d) => ({ ...toDecision(d), id: d.id, staffId: d.staffId })),
       appeals: await this.appeals(row, history),
     };
+  }
+
+  /** Lo denunciado, con los mensajes o fotos concretos que señaló quien denunció. */
+  private async evidence(row: CaseRow) {
+    const enforcer = this.ctx.enforcers[row.origin];
+    if (!enforcer || row.target === 'enlace') return EMPTY_EVIDENCE;
+    const sources = await this.ctx.db
+      .select({ id: reports.sourceId })
+      .from(reports)
+      .where(and(eq(reports.caseId, row.id), isNotNull(reports.sourceId)));
+    return enforcer.evidence(
+      row.target,
+      row.targetId,
+      sources.map((s) => s.id!),
+    );
   }
 
   decisions(caseId: string): Promise<DecisionRow[]> {

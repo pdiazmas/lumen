@@ -1,4 +1,4 @@
-import { IllegalContentNoticeSchema } from '@lumen/contracts';
+import { IllegalContentNoticeSchema, LocaleSchema } from '@lumen/contracts';
 import { Button, Checkbox, SecurityAlert, Text, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +14,7 @@ const orNull = (s: string) => s.trim() || null;
  * Nombre y correo solo pueden faltar si se avisa de abuso sexual infantil.
  */
 export default function IllegalContentForm() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [url, setUrl] = useState('');
   const [explanation, setExplanation] = useState('');
   const [name, setName] = useState('');
@@ -29,6 +29,7 @@ export default function IllegalContentForm() {
     name: orNull(name),
     email: orNull(email),
     goodFaith,
+    language: LocaleSchema.safeParse(i18n.language).data,
   });
   const send = useAction(async () => {
     if (!notice.success) return;

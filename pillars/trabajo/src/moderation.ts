@@ -1,0 +1,88 @@
+import {
+  JOB_REPORTS_TO_HIDE,
+  LumenError,
+  type CaseEvidence,
+  type JobReport,
+  type ModerationEnforcer,
+  type ModerationTarget,
+} from '@lumen/contracts';
+import { and, eq, isNull } from 'drizzle-orm';
+import type { TrabajoContext } from './context';
+import { jobs, members, reports } from './schema';
+
+/**
+ * Denuncias de ofertas (TRA-36) y lo que Trabajo hace con las decisiones de moderación (TRV-07). Al
+ * llegar al umbral la oferta deja de verse hasta que una persona de LUMEN decida.
+ */
+export class TrabajoModeration implements ModerationEnforcer {
+  readonly hidesOnReports = true;
+
+  constructor(private readonly ctx: TrabajoContext) {}
+
+  async remove(target: ModerationTarget, id: string): Promise<void> {
+    if (target === 'oferta')
+      await this.ctx.db.update(jobs).set({ hiddenAt: this.ctx.clock.now() }).where(eq(jobs.id, id));
+  }
+
+  /** Tras revisarla una persona, las denuncias ya no la retiran solas: abren otro caso. */
+  async restore(target: ModerationTarget, id: string): Promise<void> {
+    if (target === 'oferta')
+      await this.ctx.db
+        .update(jobs)
+        .set({ hiddenAt: null, reviewedAt: this.ctx.clock.now() })
+        .where(eq(jobs.id, id));
+  }
+
+  private async job(id: string) {
+    const [row] = await this.ctx.db.select().from(jobs).where(eq(jobs.id, id));
+    return row;
+  }
+
+  /** Responde de la oferta quien es propietario de la empresa; las de prueba no tienen a nadie. */
+  async ownerOf(_target: ModerationTarget, id: string) {
+    const [row] = await this.ctx.db
+      .select({ accountId: members.accountId })
+      .from(jobs)
+      .leftJoin(
+        members,
+        and(
+          eq(members.companyId, jobs.companyId),
+          eq(members.role, 'propietario'),
+          eq(members.pending, false),
+        ),
+      )
+      .where(eq(jobs.id, id));
+    return row ?? null;
+  }
+
+  async evidence(_target: ModerationTarget, id: string): Promise<CaseEvidence> {
+    const row = await this.job(id);
+    const text = row ? `${row.title}\n\n${row.description}` : null;
+    return { text, mediaIds: [], messages: [], told: [] };
+  }
+
+  /** Guarda la denuncia, una por persona, y dice de quién es la oferta y qué texto tiene. */
+  async report(
+    reporterId: string,
+    id: string,
+    { reason }: JobReport,
+  ): Promise<{ accountId: string | null; text: string }> {
+    const [row, owner] = await Promise.all([this.job(id), this.ownerOf('oferta', id)]);
+    if (!row || !owner) throw new LumenError('NOT_FOUND');
+    await this.ctx.db
+      .insert(reports)
+      .values({ jobId: id, reporterId, reason, at: this.ctx.clock.now() })
+      .onConflictDoNothing();
+    const total = await this.ctx.db.$count(reports, eq(reports.jobId, id));
+    if (total >= JOB_REPORTS_TO_HIDE)
+      await this.ctx.db
+        .update(jobs)
+        .set({ hiddenAt: this.ctx.clock.now() })
+        .where(and(eq(jobs.id, id), isNull(jobs.hiddenAt), isNull(jobs.reviewedAt)));
+    return { ...owner, text: `${row.title}\n\n${row.description}` };
+  }
+
+  async purge(accountId: string): Promise<void> {
+    await this.ctx.db.delete(reports).where(eq(reports.reporterId, accountId));
+  }
+}

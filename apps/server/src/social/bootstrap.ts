@@ -6,7 +6,6 @@ import {
   socialSchema,
   type IdentityPort,
   type Social,
-  type SocialDb,
 } from '@lumen/social';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
@@ -39,7 +38,7 @@ export async function bootstrapSocial(
     SOCIAL_MIGRATIONS,
   );
   const social = createSocial({
-    db: db as unknown as SocialDb,
+    db,
     identity: socialIdentityPort(identity),
     blobs: blobStore(config),
     clock: { now: () => new Date() },

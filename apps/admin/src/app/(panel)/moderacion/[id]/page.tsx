@@ -1,13 +1,22 @@
 'use client';
-import type { AppealStatus, CaseDetail, StaffAppeal } from '@lumen/contracts';
+import {
+  NoticeContentSchema,
+  REMOVABLE_TARGETS,
+  type AppealStatus,
+  type CaseDetail,
+  type StaffAppeal,
+} from '@lumen/contracts';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { AppealForm, DecisionForm } from '@/components/DecisionForm';
 import { useStaffSession } from '@/components/Shell';
 import {
   Alert,
   Badge,
+  Button,
   ConfirmButton,
+  Field,
   Loaded,
   Page,
   Quote,
@@ -15,7 +24,7 @@ import {
   Table,
   TemporaryAccess,
 } from '@/components/ui';
-import { api } from '@/lib/api';
+import { api, isValid } from '@/lib/api';
 import { ACTION, DETECTION, ORIGIN, REASON, TARGET, formatDateTime, reports } from '@/lib/text';
 import { useAction, type RunAction } from '@/lib/useAction';
 import { useResource } from '@/lib/useResource';
@@ -26,19 +35,20 @@ const APPEAL_STATUS: Record<AppealStatus, string> = {
   revocada: 'Revocada',
 };
 
-function Evidence({ detail: { evidence, notice } }: { detail: CaseDetail }) {
-  const { text, mediaIds, messages } = evidence;
+function Evidence({ detail: { case: item, evidence, notices } }: { detail: CaseDetail }) {
+  const { text, mediaIds, messages, told } = evidence;
   const nothing = !text && mediaIds.length === 0 && messages.length === 0;
   return (
     <>
-      {notice ? (
-        <section className="card" aria-label="Aviso de contenido ilegal">
+      {notices.map((notice, i) => (
+        <section key={i} className="card" aria-label="Aviso de contenido ilegal">
           <strong>Aviso de contenido ilegal</strong>
           {/* Sin enlace: la dirección la escribe quien avisa y puede llevar a cualquier sitio. */}
           <Quote>{notice.url}</Quote>
           <Quote>{notice.explanation}</Quote>
         </section>
-      ) : (
+      ))}
+      {item.target === 'enlace' ? null : (
         <section className="card" aria-label="Pruebas">
           <strong>Pruebas</strong>
           {text ? <Quote>{text}</Quote> : null}
@@ -50,10 +60,66 @@ function Evidence({ detail: { evidence, notice } }: { detail: CaseDetail }) {
               {m.text}
             </Quote>
           ))}
-          {nothing ? <span className="mut">El contenido ya no está disponible.</span> : null}
+          {nothing ? (
+            <span className="mut">
+              {REMOVABLE_TARGETS.includes(item.target)
+                ? 'El contenido ya no está disponible.'
+                : 'Quien denunció no adjuntó pruebas.'}
+            </span>
+          ) : null}
+          {told.map((words, i) => (
+            <Quote key={i} by="Lo que cuenta quien denunció">
+              {words}
+            </Quote>
+          ))}
         </section>
       )}
     </>
+  );
+}
+
+/** Un aviso cuya dirección no llevaba a nada: hasta encontrar el contenido no se puede retirar. */
+function FindContent({ caseId, run }: { caseId: string; run: RunAction }) {
+  const router = useRouter();
+  const [url, setUrl] = useState('');
+  const [issue, setIssue] = useState<string | null>(null);
+  const link = async () => {
+    const request = { url: url.trim() };
+    if (!isValid(NoticeContentSchema, request)) return setIssue('Escribe la dirección completa.');
+    setIssue(null);
+    await run(
+      async () => {
+        const { id } = await api<{ id: string }>(
+          'POST',
+          `moderation/cases/${caseId}/content`,
+          request,
+        );
+        if (id !== caseId) router.replace(`/moderacion/${id}`);
+      },
+      'Caso vinculado a su contenido.',
+      {
+        NOT_FOUND: 'Esa dirección no lleva a ninguna publicación, producto, oferta o perfil.',
+      },
+    );
+  };
+  return (
+    <section className="card" aria-label="De qué contenido trata">
+      <strong>De qué contenido trata</strong>
+      <Field
+        label="Dirección en LUMEN"
+        hint="Búscalo en la app y copia su enlace. Hasta entonces no se puede retirar."
+        error={issue}
+      >
+        {(control) => (
+          <input {...control} type="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+        )}
+      </Field>
+      <div className="row">
+        <Button variant="secondary" small onClick={link}>
+          Vincular
+        </Button>
+      </div>
+    </section>
   );
 }
 
@@ -142,6 +208,9 @@ export default function CasePage() {
                   run={run}
                 />
               ))}
+              {c.status === 'abierto' && c.target === 'enlace' ? (
+                <FindContent caseId={c.id} run={run} />
+              ) : null}
               {c.status === 'abierto' ? (
                 <DecisionForm item={c} run={run} />
               ) : appeals.some((a) => a.status === 'abierta') ? null : (

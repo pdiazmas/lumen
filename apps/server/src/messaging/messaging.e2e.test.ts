@@ -12,6 +12,7 @@ import { SessionVerifier } from '../identity/verifier';
 import { identityPort } from './bootstrap';
 import { DeliveryHub, STREAM_PATH } from './delivery-hub';
 import { signUpUser } from '../testing/e2e';
+import { watchContract } from '../testing/contract';
 import { messagingPhone } from '../testing/phone';
 
 const header = () => ({
@@ -24,6 +25,7 @@ const text = (value: string): ChatContent => ({ ...header(), kind: 'text', text:
 
 describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
   let app: NestExpressApplication;
+  let mismatches: ReadonlySet<string>;
   let identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
   let messagingEnv: Awaited<ReturnType<typeof createTestMessaging>>;
   let hub: DeliveryHub;
@@ -43,6 +45,7 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
       identity: identityEnv.identity,
       messaging: messagingEnv.messaging,
     });
+    mismatches = watchContract(app);
     await app.listen(0, '127.0.0.1');
     hub.attach(
       app.getHttpServer(),
@@ -56,6 +59,7 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
     await app.close();
     await messagingEnv.close();
     await identityEnv.close();
+    expect([...mismatches]).toEqual([]);
   });
 
   const http = () => request(app.getHttpServer());
