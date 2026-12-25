@@ -1,13 +1,9 @@
 import { otpChallenges, pendingLogins, sessions, webauthnChallenges } from '../schema';
-import { PHONE, setupIdentity, signUp } from '../testing';
+import { PHONE, signUp } from '../testing';
+import { freshIdentity } from './env';
 
 const DAY = 24 * 3600;
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 const count = async (
   table: typeof otpChallenges | typeof pendingLogins | typeof webauthnChallenges,

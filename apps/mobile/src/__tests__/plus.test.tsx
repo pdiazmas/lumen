@@ -50,6 +50,8 @@ describe('LUMEN Plus (NUC-21)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/ajustes/plus' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar suscripción' }));
+    expect(calls.some((c) => c.path === '/v1/plus/cancel')).toBe(false);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Cancelar suscripción' })[0]!);
     expect(await screen.findByText('Suscripción cancelada')).toBeTruthy();
     expect(calls.some((c) => c.path === '/v1/plus/cancel')).toBe(true);
   });

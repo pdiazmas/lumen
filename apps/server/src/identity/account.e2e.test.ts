@@ -1,11 +1,9 @@
 import { AUTH_THROTTLE } from './auth.controller';
 import { NOTIFICATION_DEFAULTS, RECOVERY_WAIT_SECONDS } from '@lumen/contracts';
-import { setupIdentity } from '@lumen/identity/testing';
+import type { setupIdentity } from '@lumen/identity/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { loadConfig } from '../config';
-import { createApp } from '../create-app';
-import { signUpUser, verifyIdentity } from '../testing/e2e';
+import { closeIdentityApp, identityApp, signUpUser, verifyIdentity } from '../testing/e2e';
 
 const device = { name: 'iPad de Marta', platform: 'ios' };
 const PASSWORD = 'castillo-gardeny-1';
@@ -17,18 +15,9 @@ describe('rutas de la cuenta: entrar, recuperar y protegerla', () => {
   const user = (username: string) => signUpUser(app, env, username);
 
   beforeEach(async () => {
-    env = await setupIdentity();
-    const config = loadConfig({
-      NODE_ENV: 'test',
-      LOG_LEVEL: 'silent',
-      RATE_LIMIT_PER_MINUTE: '1000',
-    });
-    app = await createApp({ config, identity: env.identity });
+    ({ app, env } = await identityApp());
   });
-  afterEach(async () => {
-    await app.close();
-    await env.close();
-  });
+  afterEach(() => closeIdentityApp({ app, env }));
 
   const enter = async (phone: string) => {
     const started = await http()

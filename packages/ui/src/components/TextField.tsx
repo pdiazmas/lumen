@@ -1,5 +1,6 @@
 import { useId, type ComponentRef, type Ref } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
+import { useAnnounce } from '../announce';
 import { useTheme } from '../theme';
 import { radius, size, space, textStyle } from '../tokens';
 import { useFocusRing } from './focus';
@@ -46,6 +47,7 @@ export function TextField({
   const { focusProps, focusStyle } = useFocusRing();
   const id = useId();
   const message = error ?? help;
+  useAnnounce(error);
   return (
     <View style={{ gap: space[2], alignSelf: 'stretch' }}>
       {pill ? null : (
@@ -64,6 +66,8 @@ export function TextField({
           accessibilityLabelledBy={pill ? undefined : `${id}-label`}
           accessibilityHint={message}
           aria-invalid={!!error}
+          // Solo existe en la web: une el campo con su ayuda o su error.
+          {...(message ? { 'aria-describedby': `${id}-message` } : null)}
           placeholderTextColor={colors.inkSubtle}
           // El texto crece con el del sistema, pero con tope: sin él llenaba el campo entero.
           maxFontSizeMultiplier={1.4}
@@ -136,6 +140,7 @@ export function TextField({
       </View>
       {message ? (
         <Text
+          nativeID={`${id}-message`}
           variant="bodySm"
           tone={error ? 'danger' : 'inkMuted'}
           accessibilityLiveRegion={error ? 'polite' : 'none'}

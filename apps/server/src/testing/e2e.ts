@@ -1,7 +1,9 @@
 import { CURRENT_TERMS_VERSION } from '@lumen/contracts';
-import { signUp, type setupIdentity } from '@lumen/identity/testing';
+import { setupIdentity, signUp } from '@lumen/identity/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
+import { loadConfig } from '../config';
+import { createApp } from '../create-app';
 
 /** PNG sintético de 1 × 1 píxel. */
 export const PIXEL = Buffer.from(
@@ -75,4 +77,23 @@ export async function verifyIdentity(app: NestExpressApplication, auth: Record<s
     .post(`/v1/identity-verification/${start.body.sessionId}/complete`)
     .set(auth)
     .expect(200);
+}
+
+type IdentityEnv = Awaited<ReturnType<typeof setupIdentity>>;
+type IdentityApp = { app: NestExpressApplication; env: IdentityEnv };
+
+/** Servidor con solo la identidad, para las pruebas de sus rutas. Se cierra con `closeIdentityApp`. */
+export async function identityApp(): Promise<IdentityApp> {
+  const env = await setupIdentity();
+  const config = loadConfig({
+    NODE_ENV: 'test',
+    LOG_LEVEL: 'silent',
+    RATE_LIMIT_PER_MINUTE: '1000',
+  });
+  return { env, app: await createApp({ config, identity: env.identity }) };
+}
+
+export async function closeIdentityApp({ app, env }: IdentityApp) {
+  await app.close();
+  await env.close();
 }

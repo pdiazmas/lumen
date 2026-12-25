@@ -1,4 +1,4 @@
-import { Button } from '@lumen/ui';
+import { Button, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
@@ -10,12 +10,14 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 export default function EditarConsentimientos() {
   const { t } = useTranslation();
   const consent = useConsentChoices();
-  const { run, busy } = useAction(async () => {
+  const { run, busy, error } = useAction(async () => {
     await consent.save();
     router.back();
   });
   return (
     <Screen
+      failed={consent.failed}
+      onRefresh={consent.reload}
       header={<ScreenHeader title={t('privacy.consentsTitle')} leading={<BackButton />} />}
       footer={
         <Button
@@ -28,6 +30,7 @@ export default function EditarConsentimientos() {
       }
     >
       <ConsentChoices choices={consent.choices} set={consent.set} />
+      <StatusText error={error} />
     </Screen>
   );
 }

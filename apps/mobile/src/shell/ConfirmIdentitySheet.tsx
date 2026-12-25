@@ -1,5 +1,5 @@
 import type { ConfirmationStart, Locale } from '@lumen/contracts';
-import { Button, OtpField, Sheet, Text, space } from '@lumen/ui';
+import { Button, OtpField, Sheet, StatusText, Text, space } from '@lumen/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -43,7 +43,12 @@ export function ConfirmIdentitySheet({
     <Sheet visible title={t('security.confirmTitle')} onClose={onClose}>
       <View style={{ gap: space[3] }}>
         <Text tone="inkMuted">
-          {t(sent?.channel === 'email' ? 'security.confirmSentEmail' : 'security.confirmSentPhone')}
+          {(() => {
+            if (!sent) return t('security.confirmSending');
+            return t(
+              sent.channel === 'email' ? 'security.confirmSentEmail' : 'security.confirmSentPhone',
+            );
+          })()}
         </Text>
         <OtpField
           label={t('auth.codeLabel')}
@@ -52,10 +57,9 @@ export function ConfirmIdentitySheet({
           onChange={setCode}
           autoFocus
         />
-        {error ? (
-          <Text variant="bodySm" tone="danger">
-            {error}
-          </Text>
+        <StatusText error={error} />
+        {sendError ? (
+          <Button label={t('auth.resend')} variant="secondary" block onPress={() => void send()} />
         ) : null}
         <Button
           label={t('security.confirmButton')}

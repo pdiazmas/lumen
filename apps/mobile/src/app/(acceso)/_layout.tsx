@@ -1,6 +1,8 @@
 import { useTheme } from '@lumen/ui';
 import { Stack } from 'expo-router';
 
+export { CrashScreen as ErrorBoundary } from '@/shell/CrashScreen';
+
 export default function AccessLayout() {
   const { colors } = useTheme();
   return (

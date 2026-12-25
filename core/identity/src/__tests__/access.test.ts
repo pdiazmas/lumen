@@ -1,13 +1,9 @@
 import { CURRENT_TERMS_VERSION, LumenError } from '@lumen/contracts';
 import { OTP_MAX_ATTEMPTS, OTP_MAX_PER_HOUR, OTP_TTL_SECONDS } from '../otp';
-import { DEVICE, PHONE, setupIdentity, signUp } from '../testing';
+import { DEVICE, PHONE, signUp } from '../testing';
+import { freshIdentity } from './env';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 const signUpRequest = { contact: PHONE, termsVersion: CURRENT_TERMS_VERSION, adultConfirmed: true };
 

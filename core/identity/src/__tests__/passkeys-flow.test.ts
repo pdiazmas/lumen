@@ -1,12 +1,8 @@
-import { DEVICE, PHONE, setupIdentity, signUp } from '../testing';
+import { DEVICE, PHONE, signUp } from '../testing';
+import { freshIdentity } from './env';
 import { VirtualAuthenticator } from './virtual-authenticator';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 /** Cuenta con una passkey dada de alta de verdad. */
 async function withPasskey(phone: string = PHONE.destination) {

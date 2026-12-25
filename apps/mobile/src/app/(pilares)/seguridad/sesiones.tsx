@@ -1,5 +1,5 @@
 import type { Session } from '@lumen/contracts';
-import { Button, ListItem, Text } from '@lumen/ui';
+import { Button, ListItem, StatusText, Text } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
@@ -67,6 +67,7 @@ export default function Sesiones() {
               s.current ? undefined : (
                 <Button
                   label={t('security.close')}
+                  accessibilityLabel={t('security.closeOne', { name: s.deviceName })}
                   variant="secondary"
                   small
                   onPress={() => void close.run(s.id)}
@@ -76,11 +77,7 @@ export default function Sesiones() {
           />
         ))}
       </View>
-      {(close.error ?? closeOthers.error) ? (
-        <Text variant="bodySm" tone="danger">
-          {close.error ?? closeOthers.error}
-        </Text>
-      ) : null}
+      <StatusText error={close.error ?? closeOthers.error} />
     </Screen>
   );
 }

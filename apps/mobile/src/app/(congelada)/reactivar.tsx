@@ -1,10 +1,11 @@
 import { SecondFactorPasswordSchema, type UnfreezeRequest } from '@lumen/contracts';
-import { Button, Text, TextField } from '@lumen/ui';
+import { Button, StatusText, Text, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accountApi, authApi } from '@/api/identity';
 import { passkeysSupported, signWithPasskey } from '@/api/passkeys';
+import { refreshAccount } from '@/api/refreshAccount';
 import { safetyApi } from '@/api/safety';
 import { useAction } from '@/api/useAction';
 import { CaptureFlow } from '@/features/kyc/CaptureFlow';
@@ -25,16 +26,19 @@ export default function Reactivar() {
     if (verification !== 'approved') throw new Error('Selfie no aprobado');
     setSelfie(sessionId);
   };
-  const unfreeze = useAction(async (proof: UnfreezeRequest['proof']) => {
-    await safetyApi.unfreeze({ verificationSessionId: selfie!, proof });
-    useSession.getState().setAccount(await accountApi.me());
-    router.replace('/inicio');
-  });
-  const withPasskey = async () => {
+  const passkeyProof = async (): Promise<UnfreezeRequest['proof']> => {
     const { challengeId, options } = await authApi.passkeyOptions();
-    const response = { ...(await signWithPasskey(options)) };
-    await unfreeze.run({ kind: 'passkey', challengeId, response });
+    return { kind: 'passkey', challengeId, response: { ...(await signWithPasskey(options)) } };
   };
+  const unfreeze = useAction(
+    async (kind: 'passkey' | 'password') => {
+      const proof = kind === 'passkey' ? await passkeyProof() : { kind, password };
+      await safetyApi.unfreeze({ verificationSessionId: selfie ?? '', proof });
+      await refreshAccount();
+      router.replace('/inicio');
+    },
+    { INVALID_CREDENTIALS: 'auth.invalidPassword' },
+  );
 
   if (!selfie) return <CaptureFlow steps={['selfie']} onComplete={takeSelfie} />;
 
@@ -51,7 +55,7 @@ export default function Reactivar() {
               icon="huella"
               block
               loading={unfreeze.busy}
-              onPress={() => void withPasskey()}
+              onPress={() => void unfreeze.run('passkey')}
             />
           ) : null}
           {canPassword ? (
@@ -61,7 +65,7 @@ export default function Reactivar() {
               block
               disabled={!SecondFactorPasswordSchema.safeParse(password).success}
               loading={unfreeze.busy}
-              onPress={() => void unfreeze.run({ kind: 'password', password })}
+              onPress={() => void unfreeze.run('password')}
             />
           ) : null}
         </>
@@ -77,13 +81,11 @@ export default function Reactivar() {
           onChangeText={setPassword}
           secureTextEntry
           autoComplete="current-password"
+          error={unfreeze.error ?? undefined}
         />
-      ) : null}
-      {unfreeze.error ? (
-        <Text variant="bodySm" tone="danger">
-          {unfreeze.error}
-        </Text>
-      ) : null}
+      ) : (
+        <StatusText error={unfreeze.error} />
+      )}
     </Screen>
   );
 }

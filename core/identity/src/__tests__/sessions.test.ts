@@ -1,12 +1,8 @@
 import { ACCESS_TTL_SECONDS, REFRESH_RETRY_SECONDS } from '../sessions';
-import { setupIdentity, signUp } from '../testing';
+import { signUp } from '../testing';
+import { freshIdentity } from './env';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
   test('el token de acceso caduca a los 15 minutos', async () => {

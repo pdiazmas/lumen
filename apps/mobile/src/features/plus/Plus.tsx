@@ -10,12 +10,12 @@ import { Badge, Button, ListItem, ModeSwitcher, SecurityAlert, Text, space } fro
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { compiledPillars } from '@/pillars/registry';
 import { PurchaseSheet } from '@/purchases/PurchaseSheet';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -43,10 +43,12 @@ export default function Plus() {
   const tier = chosen ?? (data?.tier === 'gratis' ? 'plus' : (data?.tier ?? 'plus'));
   const paid: PaidPlusTier | null = tier === 'gratis' ? null : tier;
   const perks = usePerks(tier);
-  const cancel = useAction(async () => {
+  const [cancelling, setCancelling] = useState(false);
+  const cancel = async () => {
     await plusApi.cancel();
     await reload();
-  });
+    setCancelling(false);
+  };
   const current = data?.tier === tier;
   const trial = !!data?.trialAvailable;
   const renewal = new Date(Date.now() + (trial ? PLUS_TRIAL_DAYS : 30) * DAY_MS).toISOString();
@@ -59,8 +61,7 @@ export default function Plus() {
           label={t('plus.cancel')}
           variant="secondary"
           block
-          loading={cancel.busy}
-          onPress={() => void cancel.run()}
+          onPress={() => setCancelling(true)}
         />
       );
     return (
@@ -125,10 +126,19 @@ export default function Plus() {
           {t('plus.more')}
         </Text>
       ) : null}
-      <Text variant="bodySm" tone="inkMuted">
-        {t('plus.renewNote')}
-      </Text>
-      {cancel.error ? <Text tone="danger">{cancel.error}</Text> : null}
+      {tier === 'gratis' || (current && data?.endsAt) ? null : (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('plus.renewNote')}
+        </Text>
+      )}
+      {cancelling ? (
+        <ConfirmSheet
+          title={t('plus.cancel')}
+          text={t('plus.cancelText')}
+          onConfirm={cancel}
+          onClose={() => setCancelling(false)}
+        />
+      ) : null}
       {buying && paid ? (
         <PurchaseSheet
           title={t('purchase.title')}

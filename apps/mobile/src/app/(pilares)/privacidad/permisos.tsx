@@ -29,11 +29,13 @@ export default function Permisos() {
   const { t } = useTranslation();
   const date = useFormatDate();
   const load = useCallback(() => privacyApi.history(), []);
-  const { data } = useResource<ConsentRecord[]>(load);
+  const { data, failed, reload } = useResource<ConsentRecord[]>(load);
   const history = [...(data ?? [])].reverse();
 
   return (
     <Screen
+      failed={failed && !data}
+      onRefresh={reload}
       header={<ScreenHeader title={t('privacy.permissionsTitle')} leading={<BackButton />} />}
     >
       {Platform.OS !== 'web' ? (

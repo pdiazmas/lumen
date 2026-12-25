@@ -1,15 +1,11 @@
 /** Estados que se cruzan: dos peticiones a la vez, pasos a medias y decisiones que llegan tarde. */
 import { CURRENT_TERMS_VERSION, LumenError, RECOVERY_WAIT_SECONDS } from '@lumen/contracts';
 import { recoveries } from '../schema';
-import { DEVICE, PHONE, setupIdentity, signUp } from '../testing';
+import { DEVICE, PHONE, signUp } from '../testing';
+import { freshIdentity } from './env';
 import { VirtualAuthenticator } from './virtual-authenticator';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 const P = 'castillo-gardeny-1';
 const who = async (t: string) => (await env.identity.sessions.authenticate(t))!;
 async function verified(username = 'martasoler', phone: string = PHONE.destination) {

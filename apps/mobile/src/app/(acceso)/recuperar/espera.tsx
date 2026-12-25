@@ -1,12 +1,14 @@
 import type { RecoveryStatus } from '@lumen/contracts';
-import { Button, EmptyState } from '@lumen/ui';
+import { Button, EmptyState, StatusText } from '@lumen/ui';
+import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { completeSignIn } from '@/api/completeSignIn';
 import { recoveryApi } from '@/api/safety';
 import { useAction } from '@/api/useAction';
-import { useResource } from '@/api/useResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { AuthScreen } from '@/shell/AuthScreen';
+import { LoadError } from '@/shell/LoadError';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { recoveryStorage } from '@/state/tokenStorage';
 
@@ -21,53 +23,74 @@ const loadStatus = async (): Promise<(RecoveryStatus & { recoveryId: string }) |
 export default function RecuperarEspera() {
   const { t } = useTranslation();
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
-  const load = useCallback(loadStatus, []);
-  const { data, reload } = useResource(load);
-  const enter = useAction(async (recoveryId: string) => {
-    const result = await recoveryApi.finish(recoveryId);
+  const load = useCallback(async () => ({ recovery: await loadStatus() }), []);
+  const { data, failed, reload } = useFocusedResource(load);
+  const enter = useAction(
+    async (recoveryId: string) => {
+      const result = await recoveryApi.finish(recoveryId);
+      await recoveryStorage.clear();
+      await completeSignIn(result);
+      // La cuenta sigue atada al correo o al teléfono de antes: es el momento de cambiarlo.
+      router.push({ pathname: '/ajustes/contacto', params: { recuperada: '1' } });
+    },
+    { FORBIDDEN: 'safety.recoverClosed' },
+  );
+  const restart = async () => {
     await recoveryStorage.clear();
-    await completeSignIn(result);
-  });
+    router.replace('/recuperar/identidad');
+  };
+  const recovery = data?.recovery;
 
   const view = (() => {
-    if (!data) return { icon: 'alerta' as const, title: t('safety.recoverNone') };
-    if (data.status === 'ready')
+    if (!recovery) return { icon: 'alerta' as const, title: t('safety.recoverNone') };
+    if (recovery.status === 'ready')
       return { icon: 'verificado' as const, title: t('safety.recoverReady') };
-    if (data.status === 'waiting')
+    if (recovery.status === 'waiting')
       return {
         icon: 'calendario' as const,
         title: t('safety.recoverWaitTitle'),
-        text: t('safety.recoverWaiting', { date: date(data.readyAt!) }),
+        text: t('safety.recoverWaiting', { date: date(recovery.readyAt!) }),
       };
-    return { icon: 'alerta' as const, title: t('safety.recoverRejected') };
+    if (recovery.status === 'rejected')
+      return { icon: 'alerta' as const, title: t('safety.recoverRejected') };
+    return { icon: 'alerta' as const, title: t('safety.recoverClosed') };
   })();
 
-  const footer =
-    data?.status === 'ready' ? (
-      <Button
-        label={t('safety.recoverEnter')}
-        block
-        loading={enter.busy}
-        onPress={() => void enter.run(data.recoveryId)}
-      />
-    ) : undefined;
+  const action = (() => {
+    if (recovery?.status === 'ready') return undefined;
+    if (recovery?.status === 'waiting')
+      return (
+        <Button
+          label={t('safety.recoverCheck')}
+          variant="secondary"
+          onPress={() => void reload()}
+        />
+      );
+    return (
+      <Button label={t('auth.startAgain')} variant="secondary" onPress={() => void restart()} />
+    );
+  })();
 
   return (
-    <AuthScreen title={t('safety.recoverTitle')} footer={footer}>
-      <EmptyState
-        icon={view.icon}
-        title={view.title}
-        text={view.text}
-        action={
-          data?.status === 'waiting' ? (
-            <Button
-              label={t('safety.recoverCheck')}
-              variant="secondary"
-              onPress={() => void reload()}
-            />
-          ) : undefined
-        }
-      />
+    <AuthScreen
+      title={t('safety.recoverTitle')}
+      footer={
+        recovery?.status === 'ready' ? (
+          <Button
+            label={t('safety.recoverEnter')}
+            block
+            loading={enter.busy}
+            onPress={() => void enter.run(recovery.recoveryId)}
+          />
+        ) : undefined
+      }
+    >
+      {/* Sin red no se dice que no hay ninguna: quien lo lea empezaría otra, con otras 24 horas. */}
+      {failed && !data ? <LoadError onRetry={reload} /> : null}
+      {data ? (
+        <EmptyState icon={view.icon} title={view.title} text={view.text} action={action} />
+      ) : null}
+      <StatusText error={enter.error} />
     </AuthScreen>
   );
 }

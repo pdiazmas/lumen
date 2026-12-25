@@ -2,14 +2,10 @@ import { RECOVERY_WAIT_SECONDS } from '@lumen/contracts';
 import { eq } from 'drizzle-orm';
 import { accounts } from '../schema';
 import { REFRESH_TTL_SECONDS } from '../sessions';
-import { DEVICE, PHONE, setupIdentity, signUp } from '../testing';
+import { DEVICE, PHONE, signUp } from '../testing';
+import { freshIdentity } from './env';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 const refused = { code: 'UNAUTHENTICATED' };
 

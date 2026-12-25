@@ -26,10 +26,12 @@ import { Platform } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { accountApi } from '@/api/identity';
 import { useRetryWhile } from '@/api/useRetryWhile';
-import { acceptPendingInvite } from '@/features/plus/pendingInvite';
+import { acceptPendingInvite, usePendingInvite } from '@/features/plus/pendingInvite';
 import { i18n } from '@/shell/i18n';
 import { restorePreferences, usePreferences } from '@/state/preferences';
 import { useSession } from '@/state/session';
+
+export { CrashScreen as ErrorBoundary } from '@/shell/CrashScreen';
 
 void SplashScreen.preventAutoHideAsync();
 // En la vista de apps de iOS, LUMEN sale borroso: ni chats ni perfiles a la vista (SEC-05).
@@ -107,9 +109,12 @@ export default function RootLayout() {
   }, [needsAccount, loadAccount]);
   // Abierta sin conexión, la cuenta se vuelve a pedir sola hasta que llega.
   useRetryWhile(needsAccount, loadAccount);
+  const invited = usePendingInvite((s) => s.code !== null) && sessionStatus === 'signedIn';
   useEffect(() => {
-    if (sessionStatus === 'signedIn') void acceptPendingInvite();
-  }, [sessionStatus]);
+    if (invited) void acceptPendingInvite();
+  }, [invited]);
+  // Sin conexión, la invitación no se pierde: se repite hasta que el servidor contesta.
+  useRetryWhile(invited, acceptPendingInvite);
   // En la web se pinta ya con la fuente del sistema y Geist entra al cargar (NFR-20); en el móvil
   // la pantalla de inicio la tapa y se espera a la fuente para no ver el cambio.
   const ready = (loaded || Platform.OS === 'web') && sessionStatus !== 'loading';

@@ -1,12 +1,12 @@
 import type { Account } from '@lumen/contracts';
-import { Button, ListItem, SecurityAlert, Text } from '@lumen/ui';
+import { Button, ListItem, SecurityAlert, StatusText, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { accountApi } from '@/api/identity';
 import { safetyApi } from '@/api/safety';
 import { useAction } from '@/api/useAction';
-import { useResource } from '@/api/useResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { passkeysSupported } from '@/api/passkeys';
 import { compiledPillars } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
@@ -31,7 +31,7 @@ const identityStatus = (account: Account, t: TFunction) => {
 /** Seguridad (m-nuc-seguridad): acceso, dispositivos y emergencia. */
 export default function Seguridad() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useResource(loadSecurity);
+  const { data, failed, reload } = useFocusedResource(loadSecurity);
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const cancelRecovery = useAction(async () => {
     await safetyApi.cancelRecovery();
@@ -63,6 +63,7 @@ export default function Seguridad() {
           }
         />
       ) : null}
+      <StatusText error={cancelRecovery.error} />
       {data ? (
         <SecurityAlert
           tone={strong ? 'success' : 'warning'}
@@ -70,7 +71,12 @@ export default function Seguridad() {
           title={t(strong ? 'security.protected' : 'security.improve')}
           text={
             strong
-              ? t('security.protectedText', { count: data.sessions })
+              ? t(
+                  data.account.passkeys > 0
+                    ? 'security.protectedText'
+                    : 'security.protectedTextNoPasskey',
+                  { count: data.sessions },
+                )
               : t(passkeys ? 'security.improveText' : 'security.improveTextNoPasskey')
           }
         />

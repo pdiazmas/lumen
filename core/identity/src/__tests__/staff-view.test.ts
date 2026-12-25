@@ -1,11 +1,7 @@
-import { DEVICE, setupIdentity, signUp } from '../testing';
+import { DEVICE, signUp } from '../testing';
+import { freshIdentity } from './env';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 async function named(username: string, phone: string) {
   const session = await signUp(env, DEVICE, phone);

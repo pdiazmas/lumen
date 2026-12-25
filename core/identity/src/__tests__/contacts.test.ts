@@ -1,12 +1,8 @@
 import { LumenError, type Destination } from '@lumen/contracts';
-import { DEVICE, PHONE, setupIdentity, signUp } from '../testing';
+import { DEVICE, PHONE, signUp } from '../testing';
+import { freshIdentity } from './env';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 const EMAIL = { channel: 'email', destination: 'marta@example.com' } as const;
 const OTHER_PHONE = { channel: 'phone', destination: '+34600000055' } as const;

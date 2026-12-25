@@ -23,7 +23,7 @@ describe('Modos y privacidad (NUC-09, NUC-10)', () => {
     await renderRouter(routes(), { initialUrl: '/modos' });
     expect(!!screen.queryByRole('switch', { name: 'Trabajo' })).toBe(isCompiled('trabajo'));
     await fireEvent.press(screen.getByRole('switch', { name: 'Citas' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Entrar en LUMEN' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(screen).toHavePathname('/consentimientos'));
     const modeCalls = calls.filter((c) => c.path.startsWith('/v1/modes'));
     const all = [

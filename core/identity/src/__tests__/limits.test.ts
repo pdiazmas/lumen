@@ -3,14 +3,10 @@ import { CONFIRMATION_TTL_SECONDS } from '../confirmation';
 import { IDENTITY_RETENTION_DAYS } from '../retention';
 import { OTP_MAX_ATTEMPTS, OTP_MAX_PER_HOUR, OTP_RESEND_SECONDS, OTP_TTL_SECONDS } from '../otp';
 import { ACCESS_TTL_SECONDS, REFRESH_RETRY_SECONDS, REFRESH_TTL_SECONDS } from '../sessions';
-import { DEVICE, PHONE, setupIdentity, signUp } from '../testing';
+import { DEVICE, PHONE, signUp } from '../testing';
+import { freshIdentity } from './env';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 const PASSWORD = 'castillo-gardeny-1';
 const DAY = 24 * 3600;

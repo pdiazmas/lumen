@@ -28,6 +28,7 @@ export { OtpField, type OtpFieldProps } from './components/OtpField';
 export { PaymentSheet, type PaymentSheetProps } from './components/PaymentSheet';
 export { SecurityAlert, type AlertTone, type SecurityAlertProps } from './components/SecurityAlert';
 export { Sheet, KeyValue, SheetInsetContext, type SheetProps } from './components/Sheet';
+export { StatusText, type StatusTextProps } from './components/StatusText';
 export { Switch, type SwitchProps } from './components/Switch';
 export { Checkbox, type CheckboxProps } from './components/Checkbox';
 export { TabBar, type TabItem } from './components/TabBar';
