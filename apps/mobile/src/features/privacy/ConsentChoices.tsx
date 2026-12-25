@@ -1,6 +1,6 @@
 import { OPTIONAL_PURPOSES, type Consent } from '@lumen/contracts';
 import { Switch, Text } from '@lumen/ui';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { forgetAnalyticsConsent } from '@/analytics/track';
@@ -16,13 +16,14 @@ export function useConsentChoices() {
   const load = useCallback(() => privacyApi.consents(), []);
   const { data, failed, reload } = useResource<Consent[]>(load);
   const [choices, setChoices] = useState<Choices>(NONE);
+  /** Lo que tiene el servidor: a eso se vuelve si algo no se puede guardar. */
+  const stored = useRef<Choices>(NONE);
   useEffect(() => {
-    if (data)
-      setChoices(
-        Object.fromEntries(
-          OPTIONAL_PURPOSES.map((p) => [p, !!data.find((c) => c.purpose === p)?.granted]),
-        ) as Choices,
-      );
+    if (!data) return;
+    stored.current = Object.fromEntries(
+      OPTIONAL_PURPOSES.map((p) => [p, !!data.find((c) => c.purpose === p)?.granted]),
+    ) as Choices;
+    setChoices(stored.current);
   }, [data]);
 
   const save = async (values: Choices = choices) => {
@@ -34,15 +35,16 @@ export function useConsentChoices() {
   };
   const set = (purpose: Optional, value: boolean) =>
     setChoices((c) => ({ ...c, [purpose]: value }));
-  /** Guarda uno al momento; si no se puede, el interruptor vuelve a como estaba. */
+  /** Guarda uno al momento; si no se puede, el interruptor vuelve a como está guardado. */
   const decide = async (purpose: Optional, granted: boolean) => {
     set(purpose, granted);
     try {
       await privacyApi.decide({ decisions: [{ purpose, granted }] });
     } catch (error) {
-      set(purpose, !granted);
+      set(purpose, stored.current[purpose]);
       throw error;
     }
+    stored.current = { ...stored.current, [purpose]: granted };
     forgetAnalyticsConsent();
   };
   return {

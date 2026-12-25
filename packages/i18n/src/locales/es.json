@@ -183,7 +183,7 @@
     "usernameLabel": "Nombre de usuario",
     "usernameAvailable": "Disponible. De 3 a 35 caracteres.",
     "usernameTaken": "No disponible. Prueba con otro.",
-    "usernameRules": "De 3 a 35 caracteres: letras, números, punto o guion bajo.",
+    "usernameRules": "De 3 a 35 caracteres: letras sin tilde ni ñ, números, punto o guion bajo. No puede empezar ni acabar en punto o guion bajo.",
     "displayName": "Nombre visible",
     "passkeyTitle": "Entra sin contraseña",
     "passkeyCreate": "Crea tu passkey",
@@ -196,13 +196,12 @@
     "notNow": "Ahora no",
     "passkeyUnavailable": "Las passkeys aún no están disponibles en esta versión de la app. Puedes crearlas desde el navegador.",
     "secondFactorTitle": "Verificación en dos pasos",
-    "secondFactorIntro": "Una contraseña que solo sabes tú. Se pedirá al entrar desde un dispositivo nuevo.",
+    "secondFactorIntro": "Una contraseña que solo sabes tú. Se pedirá cada vez que entres con un código.",
     "password": "Contraseña",
     "passwordHelp": "Mínimo 12 caracteres, con letras y números.",
     "passwordRepeat": "Repite la contraseña",
     "passwordMismatch": "Las contraseñas no coinciden.",
     "hint": "Pista (opcional)",
-    "hintPlaceholder": "Solo la verás tú",
     "activate": "Activar",
     "secondFactorLoginIntro": "Tu cuenta tiene verificación en dos pasos. Escribe tu contraseña.",
     "hintIs": "Pista: {{hint}}",
@@ -241,7 +240,12 @@
     "secondFactorActiveText": "Se pide al entrar desde un dispositivo nuevo. Aquí puedes cambiarla.",
     "secondFactorRemove": "Quitar los dos pasos",
     "secondFactorRemoveText": "Para entrar bastará con el código que te enviamos. No podrás congelar la cuenta si no tienes una passkey.",
-    "secondFactorUnverified": "Apúntala bien: si la olvidas, solo puedes recuperar la cuenta si has verificado tu identidad."
+    "secondFactorUnverified": "Apúntala bien: si la olvidas, solo puedes recuperar la cuenta si has verificado tu identidad.",
+    "hintHelp": "La verá quien intente entrar en tu cuenta. No pongas nada que ayude a adivinarla.",
+    "displayNameMissing": "Escribe el nombre que verán los demás.",
+    "passkeyCancelled": "No se ha completado con la passkey. Puedes intentarlo otra vez.",
+    "passkeyAlready": "Este dispositivo ya tiene una passkey de tu cuenta.",
+    "sessionClosed": "Se ha cerrado tu sesión en este dispositivo. Entra otra vez para seguir."
   },
   "security": {
     "title": "Seguridad",
@@ -278,7 +282,9 @@
     "noPasskeys": "Aún no tienes ninguna passkey",
     "closeOne": "Cerrar la sesión de {{name}}",
     "confirmSending": "Te enviamos un código para comprobar que eres tú.",
-    "improvePasskey": "Activa también una passkey."
+    "improvePasskey": "Activa también una passkey.",
+    "removePasskeyText": "Ya no servirá para entrar en tu cuenta.",
+    "removeLastPasskeyText": "Es la única que tienes. Después entrarás con un código."
   },
   "kyc": {
     "title": "Verifica tu identidad",
@@ -304,7 +310,7 @@
     "approved": "Identidad verificada",
     "approvedText": "Ya puedes usar {{pillars}}. Tu insignia aparece junto a tu nombre.",
     "pending": "En revisión",
-    "pendingText": "Suele tardar menos de 10 minutos.",
+    "pendingText": "La está mirando una persona del equipo. Puede tardar unas horas.",
     "rejected": "No hemos podido verificarte",
     "rejectedText": "Repite las fotos con mejor luz.",
     "underage": "Menor de 18 años",
@@ -440,7 +446,8 @@
     "deleted": "Tu cuenta está borrada.",
     "beforeDeleteNote": "Los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí.",
     "consentsEditIntro": "Lo imprescindible está siempre activo. Lo demás lo decides tú, y se guarda al momento.",
-    "recoveryOpen": "Alguien está recuperando esta cuenta. No se puede borrar hasta que termine: mira en Seguridad."
+    "recoveryOpen": "Alguien está recuperando esta cuenta. No se puede borrar hasta que termine: mira en Seguridad.",
+    "deleteSubscriptions": "Si pagas LUMEN Plus o un plan de Citas, deja de renovarse. Si quieres que te devolvamos la parte sin usar, pídelo antes en Ayuda y soporte."
   },
   "onboarding": {
     "title": "Tus pilares, una sola cuenta",
@@ -561,7 +568,10 @@
     "selfieAgainTitle": "Hace falta otro selfie",
     "selfieAgainText": "El anterior ya no sirve: no se ha podido aprobar o se han fallado demasiadas contraseñas con él.",
     "selfieAgain": "Hacer otro selfie",
-    "recoveryTooLate": "Ya no hay nada que cancelar: ha terminado o se ha cancelado. Si alguien ha entrado sin ser tú, escribe a soporte."
+    "recoveryTooLate": "Ya no hay nada que cancelar: ha terminado o se ha cancelado. Si alguien ha entrado sin ser tú, escribe a soporte.",
+    "recoverSame": "Comprobado ahora mismo: sigue igual.",
+    "leaveDating": "Dejar mi plan de Citas",
+    "leaveDatingText": "Si pagas un plan de Citas, no se renovará y perderás sus ventajas ahora."
   },
   "messages": {
     "title": "Mensajes",
@@ -1964,7 +1974,15 @@
     "missing": {
       "subject": "Escribe un asunto de al menos 3 letras",
       "text": "Cuéntanos qué pasa para poder ayudarte"
-    }
+    },
+    "contactSub": "Si nada de esto te sirve. Te contestamos por correo.",
+    "contactIntro": "Cuéntanos qué te impide entrar. Lo lee una persona del equipo y te contesta por correo.",
+    "contactEmail": "Tu email",
+    "contactEmailHelp": "Uno que puedas abrir ahora. Ahí te contestaremos.",
+    "contactTextHelp": "Si lo recuerdas, dinos tu nombre de usuario.",
+    "contactSentTitle": "Lo hemos recibido: {{ref}}",
+    "contactSent": "Te contestaremos a {{email}}. Guarda ese número por si vuelves a escribirnos.",
+    "contactFull": "Ya tenemos varios mensajes tuyos sin contestar. Te escribiremos en cuanto podamos."
   },
   "accessibility": {
     "title": "Accesibilidad",
@@ -2225,7 +2243,7 @@
     "needsVerificationText": "Las ventajas de Plus son de Citas, donde solo entran personas verificadas mayores de edad. Verifícate antes de suscribirte.",
     "adultsOnlyText": "Las ventajas de Plus son de Citas, que es solo para mayores de edad.",
     "manage": "Tu suscripción a LUMEN Plus",
-    "datingPlan": "Si ya pagas un plan de Citas, déjalo en Citas, Planes: no se cancela solo."
+    "datingPlan": "Si ya pagas un plan de Citas, cancélalo en Citas, Planes: no se cancela solo."
   },
   "invite": {
     "title": "Invita a tus amigos",

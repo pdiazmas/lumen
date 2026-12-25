@@ -183,7 +183,7 @@
     "usernameLabel": "Nom d'usuari",
     "usernameAvailable": "Disponible. De 3 a 35 caràcters.",
     "usernameTaken": "No disponible. Prova'n un altre.",
-    "usernameRules": "De 3 a 35 caràcters: lletres, números, punt o guió baix.",
+    "usernameRules": "De 3 a 35 caràcters: lletres sense accent, ç ni ñ, números, punt o guió baix. No pot començar ni acabar amb punt o guió baix.",
     "displayName": "Nom visible",
     "passkeyTitle": "Entra sense contrasenya",
     "passkeyCreate": "Crea la teva passkey",
@@ -196,13 +196,12 @@
     "notNow": "Ara no",
     "passkeyUnavailable": "Les passkeys encara no estan disponibles en aquesta versió de l'app. Les pots crear des del navegador.",
     "secondFactorTitle": "Verificació en dos passos",
-    "secondFactorIntro": "Una contrasenya que només saps tu. Es demanarà en entrar des d'un dispositiu nou.",
+    "secondFactorIntro": "Una contrasenya que només saps tu. Es demanarà cada cop que entris amb un codi.",
     "password": "Contrasenya",
     "passwordHelp": "Mínim 12 caràcters, amb lletres i números.",
     "passwordRepeat": "Repeteix la contrasenya",
     "passwordMismatch": "Les contrasenyes no coincideixen.",
     "hint": "Pista (opcional)",
-    "hintPlaceholder": "Només la veuràs tu",
     "activate": "Activa",
     "secondFactorLoginIntro": "El teu compte té verificació en dos passos. Escriu la contrasenya.",
     "hintIs": "Pista: {{hint}}",
@@ -219,7 +218,7 @@
     "tooMany": "Massa intents. Espera un moment.",
     "tooManyMinutes_one": "Massa intents. Torna-ho a provar d’aquí a {{count}} minut.",
     "tooManyMinutes_other": "Massa intents. Torna-ho a provar d’aquí a {{count}} minuts.",
-    "readTerms": "Llegir els termes i la privadesa",
+    "readTerms": "Llegir les condicions i la privadesa",
     "notDelivered": "No t'hem pogut enviar el codi. Torna-ho a provar d'aquí a un moment.",
     "phoneInvalid": "Revisa el número: ha de ser un mòbil. Si no és d'Espanya, escriu-lo amb el prefix, com +33.",
     "emailInvalid": "Revisa el correu: sembla incomplet.",
@@ -241,7 +240,12 @@
     "secondFactorActiveText": "Es demana en entrar des d’un dispositiu nou. Aquí la pots canviar.",
     "secondFactorRemove": "Treure els dos passos",
     "secondFactorRemoveText": "Per entrar n’hi haurà prou amb el codi que t’enviem. No podràs congelar el compte si no tens una passkey.",
-    "secondFactorUnverified": "Apunta-la bé: si l’oblides, només pots recuperar el compte si has verificat la teva identitat."
+    "secondFactorUnverified": "Apunta-la bé: si l’oblides, només pots recuperar el compte si has verificat la teva identitat.",
+    "hintHelp": "La veurà qui intenti entrar al teu compte. No hi posis res que ajudi a endevinar-la.",
+    "displayNameMissing": "Escriu el nom que veuran els altres.",
+    "passkeyCancelled": "No s’ha completat amb la passkey. Ho pots tornar a provar.",
+    "passkeyAlready": "Aquest dispositiu ja té una passkey del teu compte.",
+    "sessionClosed": "S’ha tancat la teva sessió en aquest dispositiu. Torna a entrar per continuar."
   },
   "security": {
     "title": "Seguretat",
@@ -278,7 +282,9 @@
     "noPasskeys": "Encara no tens cap passkey",
     "closeOne": "Tancar la sessió de {{name}}",
     "confirmSending": "T’enviem un codi per comprovar que ets tu.",
-    "improvePasskey": "Activa també una passkey."
+    "improvePasskey": "Activa també una passkey.",
+    "removePasskeyText": "Ja no servirà per entrar al teu compte.",
+    "removeLastPasskeyText": "És l’única que tens. Després entraràs amb un codi."
   },
   "kyc": {
     "title": "Verifica la teva identitat",
@@ -304,7 +310,7 @@
     "approved": "Identitat verificada",
     "approvedText": "Ja pots fer servir {{pillars}}. La teva insígnia apareix al costat del nom.",
     "pending": "En revisió",
-    "pendingText": "Sol trigar menys de 10 minuts.",
+    "pendingText": "L’està mirant una persona de l’equip. Pot trigar unes hores.",
     "rejected": "No t'hem pogut verificar",
     "rejectedText": "Repeteix les fotos amb més llum.",
     "underage": "Menor de 18 anys",
@@ -363,7 +369,7 @@
       "dating": "Apagat: el teu perfil de Cites no surt a ningú nou",
       "work": "Apagat al teu perfil. Les teves candidatures segueixen en marxa."
     },
-    "modeDisabled": "Tens Social apagat. Encén-lo a Configuració › Modes i privacitat per publicar."
+    "modeDisabled": "Tens Social apagat. Encén-lo a Configuració › Modes i privadesa per publicar."
   },
   "privacy": {
     "consentsTitle": "Les teves dades, les teves regles",
@@ -440,7 +446,8 @@
     "deleted": "El teu compte està esborrat.",
     "beforeDeleteNote": "Els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar.",
     "consentsEditIntro": "L’imprescindible està sempre actiu. La resta ho decideixes tu, i es desa a l’instant.",
-    "recoveryOpen": "Algú està recuperant aquest compte. No es pot esborrar fins que acabi: mira-ho a Seguretat."
+    "recoveryOpen": "Algú està recuperant aquest compte. No es pot esborrar fins que acabi: mira-ho a Seguretat.",
+    "deleteSubscriptions": "Si pagues LUMEN Plus o un pla de Cites, deixa de renovar-se. Si vols que et tornem la part sense fer servir, demana-ho abans a Ajuda i suport."
   },
   "onboarding": {
     "title": "Els teus pilars, un sol compte",
@@ -467,7 +474,7 @@
     "emergencySubCore": "Tanca totes les sessions i congela el compte",
     "frozenTextCore": "Des del {{date}}. Ningú pot fer servir el teu compte. Només s’hi pot entrar per reactivar-lo.",
     "freezeConfirm": "Vols congelar el compte?",
-    "freezeNoteNoFactor": "Per reactivar-lo necessitaràs una selfie i la contrasenya de dos passos, que encara no tens.",
+    "freezeNoteNoFactor": "Per reactivar-lo necessitaràs un selfie i la contrasenya de dos passos, que encara no tens.",
     "noFactorTitle": "Sense manera de reactivar-lo",
     "noFactorText": "Activa abans la contrasenya de dos passos: sense ella no podràs reactivar el compte tu mateix.",
     "noFactorAction": "Activar dos passos",
@@ -542,7 +549,7 @@
     "comeBackSub": "Un avís a la tarda si fa un dia que no entres, com a màxim quatre dies seguits.",
     "sounds": "So dels avisos",
     "soundsSub": "Un so curt quan arriba alguna cosa nova amb l'app oberta.",
-    "freezeNotePassword": "La podràs reactivar amb la contrasenya de dos passos i una selfie.",
+    "freezeNotePassword": "El podràs reactivar amb la contrasenya de dos passos i un selfie.",
     "frozenSignOut": "El teu compte continuarà congelat. Podràs tornar a entrar amb el teu codi per reactivar-lo.",
     "recoverOngoing": "Continuar la recuperació",
     "recoverOngoingSub": "Ja n’has començat una en aquest dispositiu",
@@ -561,7 +568,10 @@
     "selfieAgainTitle": "Cal una altra selfie",
     "selfieAgainText": "L’anterior ja no serveix: no s’ha pogut aprovar o s’hi han fallat massa contrasenyes.",
     "selfieAgain": "Fer una altra selfie",
-    "recoveryTooLate": "Ja no hi ha res per cancel·lar: ha acabat o s’ha cancel·lat. Si algú ha entrat sense ser tu, escriu a suport."
+    "recoveryTooLate": "Ja no hi ha res per cancel·lar: ha acabat o s’ha cancel·lat. Si algú ha entrat sense ser tu, escriu a suport.",
+    "recoverSame": "Comprovat ara mateix: continua igual.",
+    "leaveDating": "Deixar el meu pla de Cites",
+    "leaveDatingText": "Si pagues un pla de Cites, no es renovarà i en perdràs els avantatges ara."
   },
   "messages": {
     "title": "Missatges",
@@ -1964,7 +1974,15 @@
     "missing": {
       "subject": "Escriu un assumpte de 3 lletres com a mínim",
       "text": "Explica'ns què passa per poder ajudar-te"
-    }
+    },
+    "contactSub": "Si res d’això et serveix. Et contestem per correu.",
+    "contactIntro": "Explica’ns què t’impedeix entrar. Ho llegeix una persona de l’equip i et contesta per correu.",
+    "contactEmail": "El teu correu",
+    "contactEmailHelp": "Un que puguis obrir ara. T’hi contestarem.",
+    "contactTextHelp": "Si el recordes, digues-nos el teu nom d’usuari.",
+    "contactSentTitle": "Ho hem rebut: {{ref}}",
+    "contactSent": "Et contestarem a {{email}}. Guarda aquest número per si ens tornes a escriure.",
+    "contactFull": "Ja tenim diversos missatges teus sense contestar. T’escriurem tan aviat com puguem."
   },
   "accessibility": {
     "title": "Accessibilitat",
@@ -2225,7 +2243,7 @@
     "needsVerificationText": "Els avantatges de Plus són de Cites, on només entren persones verificades majors d’edat. Verifica’t abans de subscriure-t’hi.",
     "adultsOnlyText": "Els avantatges de Plus són de Cites, que és només per a majors d’edat.",
     "manage": "La teva subscripció a LUMEN Plus",
-    "datingPlan": "Si ja pagues un pla de Cites, deixa’l a Cites, Plans: no es cancel·la sol."
+    "datingPlan": "Si ja pagues un pla de Cites, cancel·la’l a Cites, Plans: no es cancel·la sol."
   },
   "invite": {
     "title": "Convida els teus amics",

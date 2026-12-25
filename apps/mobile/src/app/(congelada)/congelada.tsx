@@ -29,7 +29,9 @@ export default function Congelada() {
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const { data, reload } = useFocusedResource(loadFrozen);
   const bank = compiledPillars().includes('banco');
+  const dating = compiledPillars().includes('citas');
   const [leaving, setLeaving] = useState(false);
+  const [leavingPlan, setLeavingPlan] = useState(false);
   const status: [string, string][] = [
     ...(bank
       ? [
@@ -95,10 +97,29 @@ export default function Congelada() {
           icon="estrella"
           title={t('plus.manage')}
           chevron
-          last
+          last={!dating}
           onPress={() => router.push('/ajustes/plus')}
         />
+        {dating ? (
+          <ListItem
+            icon="citas"
+            title={t('safety.leaveDating')}
+            last
+            onPress={() => setLeavingPlan(true)}
+          />
+        ) : null}
       </ListSection>
+      {leavingPlan ? (
+        <ConfirmSheet
+          title={t('safety.leaveDating')}
+          text={t('safety.leaveDatingText')}
+          onConfirm={async () => {
+            await safetyApi.leaveDatingPlan();
+            setLeavingPlan(false);
+          }}
+          onClose={() => setLeavingPlan(false)}
+        />
+      ) : null}
       {leaving ? (
         <ConfirmSheet
           title={t('settings.signOut')}

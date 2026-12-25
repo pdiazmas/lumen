@@ -143,7 +143,7 @@ export function citasAppHarness() {
           })
         : undefined;
       const staffEnv = moderation ? await createTestStaff({ dualControl }) : undefined;
-      const supportEnv = support ? await createTestSupport() : undefined;
+      const supportEnv = support ? await createTestSupport(identityEnv.sender) : undefined;
       const analyticsEnv = analytics ? await createTestAnalytics() : undefined;
       const config = loadConfig({
         NODE_ENV: 'test',

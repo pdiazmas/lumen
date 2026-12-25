@@ -95,6 +95,7 @@ import { TRABAJO } from './trabajo/tokens';
 import { TrabajoDocumentsController } from './trabajo/documents.controller';
 import { TrabajoCompanyController, TrabajoController } from './trabajo/trabajo.controller';
 import { AdminSupportController } from './admin/support.controller';
+import { SupportContactController } from './support/contact.controller';
 import { SupportController } from './support/support.controller';
 
 export interface AppModuleOptions {
@@ -293,7 +294,7 @@ export class AppModule {
         ...socialControllers,
         ...(citas ? [CitasController, CitasDiscoveryController, CitasSettingsController] : []),
         ...(moderationReady ? [ModerationController] : []),
-        ...(supportReady ? [SupportController] : []),
+        ...(supportReady ? [SupportController, SupportContactController] : []),
         ...(analyticsReady ? [AnalyticsController] : []),
         ...(walletReady
           ? [

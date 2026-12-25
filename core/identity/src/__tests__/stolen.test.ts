@@ -1,5 +1,5 @@
 import { RECOVERY_WAIT_SECONDS } from '@lumen/contracts';
-import { FREE_FAILURES } from '../second-factor';
+import { FREE_FAILURES, WARN_AGAIN_EVERY } from '../second-factor';
 import { DEVICE, signUp } from '../testing';
 import { RENAMES_MAX } from '../usernames';
 import { awaitingPassword, freshIdentity, sessionOf } from './env';
@@ -50,16 +50,17 @@ describe('adivinar la contraseña de dos pasos', () => {
     await expect(guess(PASSWORD)).resolves.toMatchObject({ status: 'authenticated' });
   });
 
-  test('la espera no pasa de una hora', async () => {
+  test('la espera no pasa de un cuarto de hora y, si siguen, se vuelve a avisar', async () => {
     const { id } = await owner();
     await env.identity.secondFactor.enable(id, { password: PASSWORD });
     const { secondFactor } = env.identity;
-    for (let i = 0; i < FREE_FAILURES + 8; i++) {
+    for (let i = 0; i < FREE_FAILURES + WARN_AGAIN_EVERY; i++) {
       await expect(secondFactor.check(id, 'otra-clave-mala-1')).rejects.toMatchObject({
         code: 'INVALID_CREDENTIALS',
       });
-      env.clock.advance(HOUR);
+      env.clock.advance(HOUR / 4);
     }
+    expect(env.sender.sent.filter((m) => m.template === 'password_guessing')).toHaveLength(2);
     await expect(secondFactor.check(id, PASSWORD)).resolves.toBeUndefined();
   });
 });
@@ -128,6 +129,47 @@ test('el @usuario cambia pocas veces al mes', async () => {
   await expect(rename('marta_otra')).rejects.toMatchObject({ code: 'RATE_LIMITED' });
   env.clock.advance(31 * 24 * HOUR);
   await expect(rename('marta_otra')).resolves.toBeUndefined();
+});
+
+test('alternar dos nombres también gasta los cambios, y recuperar la cuenta los devuelve', async () => {
+  const { id } = await owner();
+  const rename = (username: string) =>
+    env.identity.usernames.set(id, { username, displayName: 'Marta' });
+  for (let i = 0; i < RENAMES_MAX; i++) await rename(i % 2 ? 'marta_a' : 'marta_b');
+  await expect(rename('marta_a')).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+  const recovery = await env.identity.recovery.start('marta_b');
+  await env.identity.recovery.verify(recovery.recoveryId);
+  env.clock.advance(24 * HOUR);
+  await env.identity.recovery.finish(recovery.recoveryId, DEVICE);
+  await expect(rename('marta_a')).resolves.toBeUndefined();
+});
+
+test('los fallos de otra persona al entrar no impiden a la dueña reactivar su cuenta', async () => {
+  const { account, tokens } = await signUp(env);
+  const { secondFactor, emergency, verification, sessions } = env.identity;
+  await secondFactor.enable(account.id, { password: PASSWORD });
+  const me = (await sessions.authenticate(tokens.accessToken))!;
+  await emergency.freeze(me);
+  for (let i = 0; i < FREE_FAILURES; i++)
+    await secondFactor.check(account.id, 'otra-clave-mala-1').catch(() => undefined);
+  await expect(secondFactor.check(account.id, PASSWORD)).rejects.toMatchObject({
+    code: 'RATE_LIMITED',
+  });
+  env.clock.advance(1);
+  env.verifier.outcome = 'needs_review';
+  const left = await verification.start(account.id);
+  await verification.complete(account.id, left.sessionId);
+  env.verifier.outcome = 'approved';
+  const { sessionId } = await verification.start(account.id);
+  await verification.complete(account.id, sessionId);
+  await emergency.unfreeze(me, {
+    verificationSessionId: sessionId,
+    proof: { kind: 'password', password: PASSWORD },
+  });
+  // El selfie que se quedó esperando ya no lo mira nadie ni se confunde con su verificación.
+  await expect(verification.complete(account.id, left.sessionId)).rejects.toMatchObject({
+    code: 'NOT_FOUND',
+  });
 });
 
 test('soporte deja repetir la verificación a quien se marcó como menor por error', async () => {

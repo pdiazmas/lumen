@@ -52,6 +52,9 @@ export const accounts = identity.table(
       .default('active'),
     username: text('username').unique(),
     displayName: text('display_name'),
+    /** Cambios de @usuario desde `renamesSince`: tienen tope. */
+    renames: integer('renames').notNull().default(0),
+    renamesSince: ts('renames_since'),
     termsVersion: text('terms_version').notNull(),
     adultConfirmedAt: ts('adult_confirmed_at').notNull(),
     /** Resultado de la verificación de identidad y edad (NUC-05, NUC-06). Nunca el documento. */

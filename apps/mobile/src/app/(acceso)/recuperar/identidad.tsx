@@ -1,4 +1,4 @@
-import { UsernameSchema, type Locale } from '@lumen/contracts';
+import { RecoveryStartRequestSchema, type Locale } from '@lumen/contracts';
 import { Button, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -7,15 +7,23 @@ import { recoveryApi } from '@/api/safety';
 import { useAction } from '@/api/useAction';
 import { CaptureFlow, FULL_CAPTURE } from '@/features/kyc/CaptureFlow';
 import { AuthScreen } from '@/shell/AuthScreen';
+import { useCheckedForm } from '@/shell/useCheckedForm';
+import { useAccessFlow } from '@/state/accessFlow';
 import { recoveryStorage } from '@/state/tokenStorage';
+
+/** Como se escribe en la app (`@marta`) también vale. */
+const plain = (typed: string) => typed.replace(/[@\s]/g, '').toLowerCase();
 
 /** Recuperar con verificación de identidad: nombre de usuario, documento y selfie. */
 export default function RecuperarIdentidad() {
   const { t, i18n } = useTranslation();
-  const [username, setUsername] = useState('');
+  const { username, setUsername } = useAccessFlow();
   const [recoveryId, setRecoveryId] = useState<string | null>(null);
+  const { errorOf, submit } = useCheckedForm(RecoveryStartRequestSchema, {
+    username: plain(username),
+  });
   const start = useAction(async () => {
-    const started = await recoveryApi.start(username.trim().toLowerCase());
+    const started = await recoveryApi.start(plain(username));
     setRecoveryId(started.recoveryId);
   });
 
@@ -23,6 +31,7 @@ export default function RecuperarIdentidad() {
     return (
       <CaptureFlow
         steps={FULL_CAPTURE}
+        onBack={() => setRecoveryId(null)}
         onComplete={async () => {
           const { status } = await recoveryApi.verify(recoveryId, i18n.language as Locale);
           // Una que no sale adelante no pisa la que ya estaba esperando en este móvil.
@@ -40,9 +49,8 @@ export default function RecuperarIdentidad() {
         <Button
           label={t('common.continue')}
           block
-          disabled={!UsernameSchema.safeParse(username.trim().toLowerCase()).success}
           loading={start.busy}
-          onPress={() => void start.run()}
+          onPress={submit(() => void start.run())}
         />
       }
     >
@@ -54,7 +62,7 @@ export default function RecuperarIdentidad() {
         autoCapitalize="none"
         autoCorrect={false}
         help={t('safety.recoverUsernameHelp')}
-        error={start.error ?? undefined}
+        error={errorOf('username', t('auth.usernameRules')) ?? start.error ?? undefined}
       />
     </AuthScreen>
   );

@@ -183,7 +183,7 @@
     "usernameLabel": "Username",
     "usernameAvailable": "Available. 3 to 35 characters.",
     "usernameTaken": "Not available. Try another one.",
-    "usernameRules": "3 to 35 characters: letters, numbers, dot or underscore.",
+    "usernameRules": "3 to 35 characters: unaccented letters, numbers, dot or underscore. It cannot start or end with a dot or underscore.",
     "displayName": "Display name",
     "passkeyTitle": "Sign in without a password",
     "passkeyCreate": "Create your passkey",
@@ -196,13 +196,12 @@
     "notNow": "Not now",
     "passkeyUnavailable": "Passkeys aren't available in this version of the app yet. You can create them from the browser.",
     "secondFactorTitle": "Two-step verification",
-    "secondFactorIntro": "A password only you know. You'll be asked for it when signing in on a new device.",
+    "secondFactorIntro": "A password only you know. You'll be asked for it every time you sign in with a code.",
     "password": "Password",
     "passwordHelp": "At least 12 characters, with letters and numbers.",
     "passwordRepeat": "Repeat password",
     "passwordMismatch": "Passwords don't match.",
     "hint": "Hint (optional)",
-    "hintPlaceholder": "Only you will see it",
     "activate": "Turn on",
     "secondFactorLoginIntro": "Your account has two-step verification. Enter your password.",
     "hintIs": "Hint: {{hint}}",
@@ -241,7 +240,12 @@
     "secondFactorActiveText": "We ask for it when you sign in on a new device. You can change it here.",
     "secondFactorRemove": "Turn off two steps",
     "secondFactorRemoveText": "The code we send you will be enough to sign in. You won’t be able to freeze your account without a passkey.",
-    "secondFactorUnverified": "Keep it safe: if you forget it, you can only recover your account if you have verified your identity."
+    "secondFactorUnverified": "Keep it safe: if you forget it, you can only recover your account if you have verified your identity.",
+    "hintHelp": "Anyone trying to sign in to your account will see it. Don't write anything that helps guess it.",
+    "displayNameMissing": "Write the name others will see.",
+    "passkeyCancelled": "The passkey wasn't completed. You can try again.",
+    "passkeyAlready": "This device already has a passkey for your account.",
+    "sessionClosed": "You have been signed out on this device. Sign in again to continue."
   },
   "security": {
     "title": "Security",
@@ -278,7 +282,9 @@
     "noPasskeys": "You don’t have any passkeys yet",
     "closeOne": "Close the session on {{name}}",
     "confirmSending": "We’re sending you a code to check it’s you.",
-    "improvePasskey": "Turn on a passkey too."
+    "improvePasskey": "Turn on a passkey too.",
+    "removePasskeyText": "It will no longer sign in to your account.",
+    "removeLastPasskeyText": "It's the only one you have. After this you'll sign in with a code."
   },
   "kyc": {
     "title": "Verify your identity",
@@ -304,7 +310,7 @@
     "approved": "Identity verified",
     "approvedText": "You can now use {{pillars}}. Your badge appears next to your name.",
     "pending": "Under review",
-    "pendingText": "It usually takes under 10 minutes.",
+    "pendingText": "Someone on our team is looking at it. It can take a few hours.",
     "rejected": "We couldn't verify you",
     "rejectedText": "Retake the photos with better light.",
     "underage": "Under 18",
@@ -440,7 +446,8 @@
     "deleted": "Your account has been deleted.",
     "beforeDeleteNote": "Notes you wrote on payments and your business name may remain.",
     "consentsEditIntro": "The essentials are always on. You decide the rest, and it’s saved right away.",
-    "recoveryOpen": "Someone is recovering this account. It can’t be deleted until that ends: check Security."
+    "recoveryOpen": "Someone is recovering this account. It can’t be deleted until that ends: check Security.",
+    "deleteSubscriptions": "If you pay for LUMEN Plus or a Dating plan, it stops renewing. If you want a refund for the unused part, ask in Help and support first."
   },
   "onboarding": {
     "title": "Your pillars, one account",
@@ -561,7 +568,10 @@
     "selfieAgainTitle": "We need another selfie",
     "selfieAgainText": "The last one no longer works: it couldn’t be approved or there were too many wrong passwords.",
     "selfieAgain": "Take another selfie",
-    "recoveryTooLate": "There is nothing left to cancel: it has finished or been cancelled. If someone got in and it wasn't you, write to support."
+    "recoveryTooLate": "There is nothing left to cancel: it has finished or been cancelled. If someone got in and it wasn't you, write to support.",
+    "recoverSame": "Checked just now: nothing has changed.",
+    "leaveDating": "Leave my Dating plan",
+    "leaveDatingText": "If you pay for a Dating plan, it won't renew and you'll lose its benefits now."
   },
   "messages": {
     "title": "Messages",
@@ -1964,7 +1974,15 @@
     "missing": {
       "subject": "Write a subject of at least 3 letters",
       "text": "Tell us what's going on so we can help"
-    }
+    },
+    "contactSub": "If none of this works for you. We'll reply by email.",
+    "contactIntro": "Tell us what's stopping you from signing in. Someone on our team will read it and reply by email.",
+    "contactEmail": "Your email",
+    "contactEmailHelp": "One you can open now. We'll reply there.",
+    "contactTextHelp": "If you remember it, tell us your username.",
+    "contactSentTitle": "We have received it: {{ref}}",
+    "contactSent": "We'll reply to {{email}}. Keep that number in case you write to us again.",
+    "contactFull": "We already have several messages from you waiting. We'll write to you as soon as we can."
   },
   "accessibility": {
     "title": "Accessibility",
@@ -2225,7 +2243,7 @@
     "needsVerificationText": "Plus benefits belong to Dating, which is only for verified adults. Verify before you subscribe.",
     "adultsOnlyText": "Plus benefits belong to Dating, which is only for adults.",
     "manage": "Your LUMEN Plus subscription",
-    "datingPlan": "If you already pay for a Dating plan, leave it in Dating, Plans: it does not cancel itself."
+    "datingPlan": "If you already pay for a Dating plan, cancel it in Dating, Plans: it doesn't cancel itself."
   },
   "invite": {
     "title": "Invite your friends",

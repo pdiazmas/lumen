@@ -36,6 +36,16 @@ describe('envío de códigos (NUC-01)', () => {
     expect(outbox.send).not.toHaveBeenCalled();
   });
 
+  test('lo que escribe soporte llega como texto, sin etiquetas y con sus saltos', async () => {
+    const sender = createMessageSender({ email }, outbox);
+    await sender.send({ channel: 'email', address: 'marta@ejemplo.com' }, 'support_reply', {
+      ref: 'S-7',
+      text: 'Hola:\n<b>pulsa</b> & entra',
+    });
+    const { htmlContent } = JSON.parse(fetchMock.mock.calls[0]![1]!.body as string);
+    expect(htmlContent).toContain('Hola:<br>&lt;b&gt;pulsa&lt;/b&gt; &amp; entra');
+  });
+
   test('el SMS sale por Twilio, cabe en uno y solo va a los países permitidos', async () => {
     const sender = createMessageSender({ sms }, outbox);
     await sender.send({ channel: 'sms', address: '+34612345678' }, 'otp', otp);

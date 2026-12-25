@@ -1,4 +1,4 @@
-import { SecondFactorPasswordSchema, type UnfreezeRequest } from '@lumen/contracts';
+import { EnableSecondFactorRequestSchema, type UnfreezeRequest } from '@lumen/contracts';
 import { Button, EmptyState, StatusText, Text, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -11,10 +11,12 @@ import { safetyApi } from '@/api/safety';
 import { signOutHere } from '@/api/signOutHere';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
+import { CheckAgain } from '@/features/access/CheckAgain';
 import { CaptureFlow } from '@/features/kyc/CaptureFlow';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useCheckedForm } from '@/shell/useCheckedForm';
 import { pendingSelfie } from '@/state/selfie';
 import { useSession } from '@/state/session';
 
@@ -25,6 +27,7 @@ export default function Reactivar() {
   const [selfie, setSelfie] = useState<string | null>(null);
   const [password, setPassword] = useState('');
   const [recovering, setRecovering] = useState(false);
+  const [tried, setTried] = useState<UnfreezeRequest['proof']['kind']>('passkey');
 
   const [review, setReview] = useState<'none' | 'waiting' | 'rejected'>('none');
 
@@ -71,10 +74,18 @@ export default function Reactivar() {
     { INVALID_CREDENTIALS: 'auth.invalidPassword' },
   );
 
+  const { errorOf, submit } = useCheckedForm(EnableSecondFactorRequestSchema, { password });
+  const prove = (kind: UnfreezeRequest['proof']['kind']) => {
+    setTried(kind);
+    return unfreeze.run(kind);
+  };
+  // Que falle la passkey no dice nada de la contraseña.
+  const wrongPassword = tried === 'password' ? unfreeze.error : null;
+
   if (!selfie && (!resumed || review !== 'none'))
     return (
       <Screen
-        failed={failed}
+        failed={failed && review !== 'waiting'}
         onRefresh={reload}
         header={<ScreenHeader title={t('safety.reactivateTitle')} leading={<BackButton />} />}
       >
@@ -83,13 +94,7 @@ export default function Reactivar() {
             icon="calendario"
             title={t('safety.selfieReviewTitle')}
             text={t('safety.selfieReviewText')}
-            action={
-              <Button
-                label={t('safety.recoverCheck')}
-                variant="secondary"
-                onPress={() => void reload()}
-              />
-            }
+            action={<CheckAgain check={reload} failed={failed} />}
           />
         ) : null}
         {review === 'rejected' ? (
@@ -117,7 +122,7 @@ export default function Reactivar() {
               icon="huella"
               block
               loading={unfreeze.busy}
-              onPress={() => void unfreeze.run('passkey')}
+              onPress={() => void prove('passkey')}
             />
           ) : null}
           {canPassword ? (
@@ -125,9 +130,8 @@ export default function Reactivar() {
               label={t('safety.reactivateTitle')}
               variant={canPasskey ? 'secondary' : 'primary'}
               block
-              disabled={!SecondFactorPasswordSchema.safeParse(password).success}
               loading={unfreeze.busy}
-              onPress={() => void unfreeze.run('password')}
+              onPress={submit(() => void prove('password'))}
             />
           ) : null}
           {/* La passkey puede estar en el móvil perdido, y la contraseña olvidada: siempre hay salida. */}
@@ -150,11 +154,10 @@ export default function Reactivar() {
           onChangeText={setPassword}
           secureTextEntry
           autoComplete="current-password"
-          error={unfreeze.error ?? undefined}
+          error={errorOf('password', t('auth.passwordHelp')) ?? wrongPassword ?? undefined}
         />
-      ) : (
-        <StatusText variant="bodySm" message={unfreeze.error} />
-      )}
+      ) : null}
+      <StatusText variant="bodySm" message={tried === 'passkey' ? unfreeze.error : null} />
       {recovering ? (
         <ConfirmSheet
           title={t('safety.noProofAction')}

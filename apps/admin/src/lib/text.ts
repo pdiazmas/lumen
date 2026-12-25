@@ -125,7 +125,8 @@ export const VERIFICATION_RESULT: Record<string, string> = {
 export const reports = (count: number) => (count === 1 ? '1 denuncia' : `${count} denuncias`);
 
 /** Cómo se nombra a una persona en el panel. */
-export const personName = (username: string | null, id: string) => (username ? `@${username}` : id);
+export const personName = (username: string | null, id: string | null) =>
+  username ? `@${username}` : (id ?? 'Sin identificar');
 
 /** Una cuenta dentro de una frase. */
 export const accountName = (username: string | null) =>

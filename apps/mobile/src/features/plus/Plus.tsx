@@ -7,6 +7,7 @@ import {
   type PlusTier,
 } from '@lumen/contracts';
 import { Badge, Button, ListItem, ModeSwitcher, SecurityAlert, Text, space } from '@lumen/ui';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -112,6 +113,16 @@ export default function Plus() {
           text={t(
             verification === 'underage' ? 'plus.adultsOnlyText' : 'plus.needsVerificationText',
           )}
+          actions={
+            verification === 'underage' || limited ? undefined : (
+              <Button
+                label={t('kyc.title')}
+                variant="secondary"
+                small
+                onPress={() => router.push('/verificacion')}
+              />
+            )
+          }
         />
       ) : null}
       {current && data?.endsAt ? (

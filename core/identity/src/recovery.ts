@@ -33,6 +33,7 @@ import {
 } from './schema';
 import { digestOf } from './sealing';
 import { formerOwner } from './usernames';
+import { dropUnusedSelfies } from './verification';
 
 const REJECTED: RecoveryStatus = { status: 'rejected', readyAt: null };
 
@@ -186,8 +187,10 @@ export class RecoveryService {
       await this.cancelAll(tx, accountId);
       await tx
         .update(accounts)
-        .set({ status: 'active', frozenAt: null })
+        // El cupo de cambios de @usuario lo pudo gastar quien robó la cuenta.
+        .set({ status: 'active', frozenAt: null, renames: 0, renamesSince: null })
         .where(eq(accounts.id, accountId));
+      await dropUnusedSelfies(tx, accountId);
       const out = await undoContactChanges(tx, account, row.createdAt);
       dropped = out.map((contact) => openContact(this.ctx, contact));
       for (const table of [passkeys, secondFactors, pendingLogins])

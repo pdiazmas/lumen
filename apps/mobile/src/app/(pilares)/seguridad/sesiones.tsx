@@ -1,5 +1,6 @@
 import type { Session } from '@lumen/contracts';
 import { Button, ListItem, StatusText, Text } from '@lumen/ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
@@ -28,6 +29,8 @@ export default function Sesiones() {
     await accountApi.closeOtherSessions();
     await reload();
   });
+  /** Solo se enseña el fallo de lo último que se ha hecho. */
+  const [last, setLast] = useState<'one' | 'others'>('one');
   const when = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const others = (data ?? []).filter((s) => !s.current).length;
 
@@ -43,7 +46,10 @@ export default function Sesiones() {
             variant="danger"
             block
             loading={closeOthers.busy}
-            onPress={() => void closeOthers.run()}
+            onPress={() => {
+              setLast('others');
+              void closeOthers.run();
+            }}
           />
         ) : undefined
       }
@@ -70,14 +76,17 @@ export default function Sesiones() {
                   accessibilityLabel={t('security.closeOne', { name: s.deviceName })}
                   variant="secondary"
                   small
-                  onPress={() => void close.run(s.id)}
+                  onPress={() => {
+                    setLast('one');
+                    void close.run(s.id);
+                  }}
                 />
               )
             }
           />
         ))}
       </View>
-      <StatusText variant="bodySm" message={close.error ?? closeOthers.error} />
+      <StatusText variant="bodySm" message={(last === 'one' ? close : closeOthers).error} />
     </Screen>
   );
 }

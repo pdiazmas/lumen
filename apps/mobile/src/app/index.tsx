@@ -20,6 +20,7 @@ function Resume() {
 export default function Welcome() {
   const { t } = useTranslation();
   const status = useSession((s) => s.status);
+  const expelled = useSession((s) => s.expelled);
   const { baja } = useLocalSearchParams<{ baja?: string }>();
   if (status === 'signedIn') return <Resume />;
   return (
@@ -43,7 +44,11 @@ export default function Welcome() {
         </>
       }
     >
-      <StatusText variant="bodySm" tone="inkMuted" message={baja ? t('privacy.deleted') : null} />
+      <StatusText
+        variant="bodySm"
+        tone="inkMuted"
+        message={baja ? t('privacy.deleted') : expelled ? t('auth.sessionClosed') : null}
+      />
       <Logo height={44} />
       <Text variant="displayXl" accessibilityRole="header">
         {t('app.tagline')}

@@ -29,6 +29,11 @@ import { ZodBody, ZodQuery } from '../security/validation';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff } from './staff.guard';
 
+/** Las cuentas de unos casos, sin repetir ni contar a quien escribió sin entrar en la suya. */
+const accountsOf = (cases: { accountId: string | null }[]) => [
+  ...new Set(cases.flatMap(({ accountId }) => accountId ?? [])),
+];
+
 /**
  * Cola de soporte (d-adm-soporte). Abrir un caso da acceso temporal a esa persona y queda en el
  * registro. El panel no puede ver ni cambiar credenciales de nadie.
@@ -60,14 +65,14 @@ export class AdminSupportController {
   }
 
   /** Sin los suyos, que no podría abrir (PER-14). */
-  private async notOwn<T extends { accountId: string }>(me: StaffPrincipal, items: T[]) {
+  private async notOwn<T extends { accountId: string | null }>(me: StaffPrincipal, items: T[]) {
     const own = await this.access.ownership(me);
-    return items.filter((item) => !own(item.accountId));
+    return items.filter(({ accountId }) => !accountId || !own(accountId));
   }
 
   /** La cola dice cómo se llama cada persona: queda quién las ha visto (REP9-10). */
-  private async listed(me: StaffPrincipal, action: string, cases: { accountId: string }[]) {
-    const seen = [...new Set(cases.map(({ accountId }) => accountId))];
+  private async listed(me: StaffPrincipal, action: string, cases: { accountId: string | null }[]) {
+    const seen = accountsOf(cases);
     if (seen.length) await this.access.record(me, action, null, seen);
   }
 
@@ -119,7 +124,7 @@ export class AdminSupportController {
   @HttpCode(204)
   async reopen(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
     const { accountId, ref: caseRef } = await this.support.cases.summary(id);
-    await this.access.assertNotOwn(me, [accountId], caseRef);
+    if (accountId) await this.access.assertNotOwn(me, [accountId], caseRef);
     await this.access.record(me, 'Caso de soporte reabierto', { accountId, caseRef });
     await this.support.cases.reopen(id);
   }
@@ -134,6 +139,7 @@ export class AdminSupportController {
   async announceCall(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
     if (!this.wallet) throw new LumenError('NOT_FOUND');
     const item = await this.unresolved(id);
+    if (!item.accountId) throw new LumenError('FORBIDDEN');
     // Sin verificar, congelada o cerrada no entra en Banco, y la app no se lo podría confirmar (JOR-06).
     const { verification } = await this.identity.staff.account(item.accountId);
     if (verification !== 'approved' || (await this.identity.staff.isCutOff(item.accountId)))
@@ -144,6 +150,7 @@ export class AdminSupportController {
 
   /** Sin centro de avisos solo se entera por correo o SMS. */
   private async tellIfCutOff({ accountId }: QueuedCase): Promise<void> {
+    if (!accountId) return;
     const cutOff = await this.identity.staff.isCutOff(accountId).catch(() => false);
     if (cutOff) await this.identity.staff.tell(accountId, 'support_answered');
   }
@@ -157,14 +164,16 @@ export class AdminSupportController {
   /** Escribir en un caso o cerrarlo pide el mismo acceso que leerlo, y deja rastro (EST-71). */
   private async audited(me: StaffPrincipal, item: QueuedCase, action: string): Promise<void> {
     const { accountId, ref, status } = item;
+    // Sin saber de quién es no hay cuenta que abrir: este caso no da acceso a ninguna.
+    if (!accountId) return this.access.record(me, action, { accountId, caseRef: ref });
     await this.access.assertNotOwn(me, [accountId], ref);
     const grant = await this.access.forCase(me, accountId, ref, status !== 'resuelto');
     await this.access.record(me, action, grant);
   }
 
   private async named(cases: QueuedCase[]): Promise<StaffSupportCase[]> {
-    const names = await this.identity.staff.usernames(cases.map((c) => c.accountId));
-    return cases.map((c) => ({ ...c, username: names.get(c.accountId) ?? null }));
+    const names = await this.identity.staff.usernames(accountsOf(cases));
+    return cases.map((c) => ({ ...c, username: (c.accountId && names.get(c.accountId)) || null }));
   }
 
   /** Incidencias «no llegó» que el restaurante no ha aceptado o no ha contestado (SEG-28). */

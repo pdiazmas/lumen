@@ -57,11 +57,15 @@ async function post(channel: Channel, url: string, init: RequestInit): Promise<v
   );
 }
 
+/** Lo que escribe una persona del equipo se lee tal cual: ni etiquetas ni saltos perdidos. */
+const asHtml = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+
 function html(title: string, highlight: string | undefined, body: string): string {
   const code = highlight
     ? `<p style="font:600 34px/1.2 monospace;letter-spacing:6px;margin:24px 0">${highlight}</p>`
     : '';
-  return `<div style="max-width:440px;margin:auto;padding:32px 20px;font:16px/1.5 -apple-system,Segoe UI,sans-serif;color:#111"><p style="font-weight:700;letter-spacing:2px">LUMEN</p><h1 style="font-size:20px">${title}</h1>${code}<p style="color:#555">${body}</p></div>`;
+  return `<div style="max-width:440px;margin:auto;padding:32px 20px;font:16px/1.5 -apple-system,Segoe UI,sans-serif;color:#111"><p style="font-weight:700;letter-spacing:2px">LUMEN</p><h1 style="font-size:20px">${title}</h1>${code}<p style="color:#555">${asHtml(body)}</p></div>`;
 }
 
 /** Emails con la API HTTP de Brevo: el plan gratuito de Render no deja salir por SMTP. */

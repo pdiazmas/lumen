@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema, knownOnly, visibleText } from './common';
+import { IdSchema, IsoDateTimeSchema, knownOnly, LocaleSchema, visibleText } from './common';
 import { ModerationOriginSchema } from './moderation';
 
 /** Tema de un caso de soporte: el Núcleo (cuenta y mensajes) o un pilar (TRV-08). */
@@ -69,12 +69,26 @@ export const SupportOpenSchema = z
   .strict();
 export type SupportOpen = z.infer<typeof SupportOpenSchema>;
 
+/** Quien no puede entrar en su cuenta escribe sin sesión y se le contesta por correo. */
+export const SupportContactSchema = SupportOpenSchema.omit({ topic: true })
+  .extend({
+    email: z.email().max(200),
+    /** Idioma del correo con la respuesta. */
+    language: LocaleSchema.optional(),
+  })
+  .strict();
+export type SupportContact = z.infer<typeof SupportContactSchema>;
+/** Lo mismo exista o no una cuenta con ese correo. */
+export const SupportContactedSchema = SupportCaseSchema.pick({ ref: true });
+export type SupportContacted = z.infer<typeof SupportContactedSchema>;
+
 export const SupportWriteSchema = z.object({ id: OwnIdSchema, text: SupportTextSchema }).strict();
 export type SupportWrite = z.infer<typeof SupportWriteSchema>;
 
 /** Caso en la cola del panel: sin nombre ni contacto de la persona (SEC-21). */
 export const StaffSupportCaseSchema = SupportCaseSchema.extend({
-  accountId: IdSchema,
+  /** `null` si escribió sin entrar en su cuenta: no se sabe quién es, aunque diga serlo. */
+  accountId: IdSchema.nullable(),
   username: z.string().nullable(),
   /** Minutos que lleva esperando respuesta del equipo; `null` si espera a la persona. */
   waitingMinutes: z.number().int().min(0).nullable(),
@@ -99,6 +113,11 @@ export const StaffSupportReplySchema = z
 export type StaffSupportReply = z.infer<typeof StaffSupportReplySchema>;
 
 export const StaffSupportThreadSchema = z
-  .object({ case: StaffSupportCaseSchema, messages: z.array(SupportMessageSchema) })
+  .object({
+    case: StaffSupportCaseSchema,
+    messages: z.array(SupportMessageSchema),
+    /** Adonde sale la respuesta de quien escribió sin entrar en su cuenta. */
+    email: z.string().nullable(),
+  })
   .strict();
 export type StaffSupportThread = z.infer<typeof StaffSupportThreadSchema>;

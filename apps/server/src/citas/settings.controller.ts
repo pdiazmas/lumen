@@ -15,6 +15,7 @@ import { Delete, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
+import { AllowFrozen, AllowUnverified } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 
 const SETTINGS_THROTTLE = perHour(60);
@@ -93,5 +94,15 @@ export class CitasSettingsController extends CitasEndpoints {
     @ZodBody(PlanChangeSchema) body: PlanChange,
   ): Promise<void> {
     await this.citas.plans.change(me.accountId, body);
+  }
+
+  /** Dejar el plan de pago, también con la cuenta congelada: se seguiría cobrando sin poder usarlo. */
+  @Delete('plan')
+  @HttpCode(204)
+  @AllowFrozen()
+  @AllowUnverified()
+  @Throttle(SETTINGS_THROTTLE)
+  async leavePlan(@CurrentPrincipal() me: Principal): Promise<void> {
+    await this.citas.plans.purge(me.accountId);
   }
 }

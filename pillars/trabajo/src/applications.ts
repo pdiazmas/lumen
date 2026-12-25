@@ -71,13 +71,13 @@ export class ApplicationService {
     }));
   }
 
-  async list(candidateId: string): Promise<Application[]> {
+  async list(candidateId: string, limit = APPLICATIONS_SHOWN): Promise<Application[]> {
     const rows = await this.ctx.db
       .select()
       .from(applications)
       .where(eq(applications.candidateId, candidateId))
       .orderBy(desc(applications.id))
-      .limit(APPLICATIONS_SHOWN);
+      .limit(limit);
     return this.views(candidateId, rows);
   }
 

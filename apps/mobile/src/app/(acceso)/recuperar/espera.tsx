@@ -7,6 +7,7 @@ import { completeSignIn } from '@/api/completeSignIn';
 import { recoveryApi } from '@/api/safety';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { CheckAgain } from '@/features/access/CheckAgain';
 import { AuthScreen } from '@/shell/AuthScreen';
 import { LoadError } from '@/shell/LoadError';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -70,14 +71,7 @@ export default function RecuperarEspera() {
 
   const action = (() => {
     if (recovery?.status === 'ready') return undefined;
-    if (recovery?.status === 'waiting')
-      return (
-        <Button
-          label={t('safety.recoverCheck')}
-          variant="secondary"
-          onPress={() => void reload()}
-        />
-      );
+    if (recovery?.status === 'waiting') return <CheckAgain check={reload} failed={failed} />;
     return (
       <Button label={t('auth.startAgain')} variant="secondary" onPress={() => void restart()} />
     );

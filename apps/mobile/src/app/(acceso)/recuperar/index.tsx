@@ -32,7 +32,6 @@ export default function Recuperar() {
           title={t('safety.recoverIdentity')}
           subtitle={t('safety.recoverIdentitySub')}
           chevron
-          last={!passkeysSupported()}
           onPress={() => router.push('/recuperar/identidad')}
         />
         {passkeysSupported() ? (
@@ -41,10 +40,17 @@ export default function Recuperar() {
             title={t('safety.recoverPasskey')}
             subtitle={t('safety.recoverPasskeySub')}
             chevron
-            last
             onPress={() => router.push('/entrar')}
           />
         ) : null}
+        <ListItem
+          icon="chat"
+          title={t('support.contact')}
+          subtitle={t('support.contactSub')}
+          chevron
+          last
+          onPress={() => router.push('/recuperar/soporte')}
+        />
       </View>
       <SecurityAlert
         icon="alerta"

@@ -31,7 +31,7 @@ test('los casos de soporte pedidos a la vez no pasan del tope', async () => {
   const url = await freshDatabase('lumen_cerrojos');
   const { db, close } = await openDatabase(url, supportSchema, SUPPORT_MIGRATIONS);
   closers.push(close);
-  const { cases } = createSupport({ db, clock });
+  const { cases } = createSupport({ db, clock, sender: { send: async () => {} } });
   const question = { topic: 'nucleo' as const, subject: 'No me llega el código', text: 'Ayuda.' };
   await Promise.allSettled(Array.from({ length: 10 }, () => cases.open(ACCOUNT, question)));
   expect(await cases.mine(ACCOUNT)).toHaveLength(5);

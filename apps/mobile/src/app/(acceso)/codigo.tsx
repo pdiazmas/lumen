@@ -3,6 +3,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { completeSignIn } from '@/api/completeSignIn';
+import { ApiError } from '@/api/client';
 import { authApi } from '@/api/identity';
 import { useAction } from '@/api/useAction';
 import { ResendCode } from '@/features/access/ResendCode';
@@ -24,7 +25,8 @@ export default function Codigo() {
     try {
       await completeSignIn(await authApi.verifyCode(challengeId ?? '', typed));
     } catch (error) {
-      setCode('');
+      // Sin red el código no se ha mirado y sigue valiendo.
+      if (!(error instanceof ApiError) || error.code !== 'NETWORK') setCode('');
       throw error;
     }
   });
@@ -85,6 +87,12 @@ export default function Codigo() {
         variant="ghost"
         small
         onPress={() => router.back()}
+      />
+      <Button
+        label={t('auth.cantSignIn')}
+        variant="ghost"
+        small
+        onPress={() => router.push('/recuperar')}
       />
       <SecurityAlert
         tone="info"
