@@ -120,6 +120,7 @@ export const VERIFICATION_RESULT: Record<string, string> = {
   needs_review: 'En revisión',
   approved: 'Aprobada',
   rejected: 'Rechazada',
+  underage: 'Menor de edad',
 };
 
 export const reports = (count: number) => (count === 1 ? '1 denuncia' : `${count} denuncias`);

@@ -16,16 +16,19 @@ const STEPS = {
 export function CaptureFlow({
   steps,
   onComplete,
+  messages,
   onBack,
 }: {
   steps: readonly CaptureStep[];
   onComplete: () => Promise<void>;
+  /** Textos propios para los errores de `onComplete`. */
+  messages?: Parameters<typeof useAction>[1];
   /** Volver desde la primera; si falta, se sale de la pantalla. */
   onBack?: () => void;
 }) {
   const { t } = useTranslation();
   const [index, setIndex] = useState(0);
-  const { run, busy, error } = useAction(onComplete);
+  const { run, busy, error } = useAction(onComplete, messages);
   const step = steps[index]!;
   const capture = () => (index < steps.length - 1 ? setIndex(index + 1) : void run());
 

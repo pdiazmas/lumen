@@ -1,4 +1,5 @@
-import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { router } from 'expo-router';
 import {
   mockServer,
   routes,
@@ -8,6 +9,7 @@ import {
   TEST_ACCOUNT,
   TEST_TOKENS,
 } from '@/testing/router';
+import { useAccessFlow } from '@/state/accessFlow';
 import { useSession } from '@/state/session';
 
 const challenge = {
@@ -94,7 +96,7 @@ describe('Crear cuenta (NUC-01)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(screen).toHavePathname('/codigo'));
     await fireEvent.changeText(screen.getByLabelText('Código de verificación'), '000000');
-    expect(await screen.findByText('El código no es correcto.')).toBeTruthy();
+    expect(await screen.findByText(/El código no es correcto/)).toBeTruthy();
   });
   test('entrar con un número sin cuenta lo dice y lleva a crearla', async () => {
     global.fetch = jest.fn(async (url: string) =>
@@ -171,6 +173,53 @@ describe('Códigos por teléfono y email', () => {
     await fireEvent.press(next());
     expect(await screen.findByText(/No hemos podido enviarte el código/)).toBeTruthy();
     expect(screen).toHavePathname('/entrar-con-codigo');
+  });
+
+  test('una respuesta tardía no cambia de pantalla a quien ha vuelto atrás (ESP9-06)', async () => {
+    let answer = () => undefined as void;
+    global.fetch = jest.fn((url: string) =>
+      url.endsWith('/otp/start')
+        ? new Promise((resolve) => {
+            answer = () => resolve({ ok: true, status: 200, json: async () => challenge });
+          })
+        : Promise.resolve({ ok: true, status: 204, json: async () => null }),
+    ) as unknown as typeof fetch;
+    await renderRouter(routes(), { initialUrl: '/' });
+    await act(async () => router.push('/entrar-con-codigo'));
+    await fireEvent.changeText(screen.getByLabelText('Número de teléfono'), '612345678');
+    await fireEvent.press(next());
+    await act(async () => router.back());
+    await act(async () => answer());
+    expect(screen).toHavePathname('/');
+    expect(useAccessFlow.getState().challengeId).toBeNull();
+  });
+
+  test('si el servidor falla, el código escrito se queda (ESP9-08)', async () => {
+    mockServer({
+      '/v1/auth/otp/start': [challenge],
+      '/v1/auth/otp/verify': [serverFailure(502, 'INTERNAL')],
+    });
+    await renderRouter(routes(), { initialUrl: '/entrar-con-codigo' });
+    await fireEvent.changeText(screen.getByLabelText('Número de teléfono'), '612345678');
+    await fireEvent.press(next());
+    const field = await screen.findByLabelText('Código de verificación');
+    await fireEvent.changeText(field, '123456');
+    expect(await screen.findByText(/Algo ha ido mal/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Verificar' })).toBeEnabled();
+  });
+
+  test('con el servidor arrancando dice por qué tarda, y al final que no contesta (ESP9-05)', async () => {
+    global.fetch = jest.fn(() => new Promise(() => undefined)) as unknown as typeof fetch;
+    await renderRouter(routes(), { initialUrl: '/entrar-con-codigo' });
+    await fireEvent.changeText(screen.getByLabelText('Número de teléfono'), '612345678');
+    jest.useFakeTimers();
+    await fireEvent.press(next());
+    await act(async () => jest.advanceTimersByTimeAsync(6_000));
+    expect(screen.getByText(/Estamos arrancando el servidor/)).toBeTruthy();
+    await act(async () => jest.advanceTimersByTimeAsync(70_000));
+    expect(screen.queryByText(/Estamos arrancando el servidor/)).toBeNull();
+    expect(screen.getByText(/está tardando en contestar/)).toBeTruthy();
+    jest.useRealTimers();
   });
 
   test('reenviar en un alta conserva los Términos, y el código se comprueba solo', async () => {

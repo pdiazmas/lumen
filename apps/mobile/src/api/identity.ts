@@ -24,7 +24,7 @@ import { Platform } from 'react-native';
 import { z } from 'zod';
 import { i18n } from '@/shell/i18n';
 import { authedRequest } from '@/state/session';
-import { request } from './client';
+import { request, WAKE_TIMEOUT_MS } from './client';
 
 /** Nombre del dispositivo para la lista de sesiones. El usuario lo verá en «Sesiones abiertas». */
 export function currentDevice(): DeviceInfo {
@@ -39,9 +39,18 @@ export function currentDevice(): DeviceInfo {
 }
 
 export const authApi = {
-  methods: () => request('/v1/auth/methods', { schema: AccessMethodsSchema }),
+  /** Despierta el servidor mientras se lee la bienvenida: lo que conteste da igual. */
+  wake: () => request('/v1/health', { timeoutMs: WAKE_TIMEOUT_MS }).catch(() => undefined),
+  methods: () =>
+    request('/v1/auth/methods', { schema: AccessMethodsSchema, timeoutMs: WAKE_TIMEOUT_MS }),
   startCode: (body: OtpStartRequest) =>
-    request('/v1/auth/otp/start', { method: 'POST', body, schema: OtpStartResponseSchema }),
+    request('/v1/auth/otp/start', {
+      method: 'POST',
+      body,
+      schema: OtpStartResponseSchema,
+      // Repetirlo mandaría otro código, y solo vale el último (ESP9-05).
+      timeoutMs: WAKE_TIMEOUT_MS,
+    }),
   verifyCode: (challengeId: string, code: string) =>
     request('/v1/auth/otp/verify', {
       method: 'POST',

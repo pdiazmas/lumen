@@ -3,7 +3,6 @@ import {
   NoticeContentSchema,
   REMOVABLE_TARGETS,
   type AppealStatus,
-  type CaseDetail,
   type ModerationQueue,
   type OpenAppeal,
   type StaffAppeal,
@@ -35,6 +34,7 @@ import {
   ORIGIN,
   REASON,
   TARGET,
+  VERIFICATION,
   accountName,
   formatDateTime,
   reports,
@@ -75,12 +75,14 @@ function Elsewhere({ measures }: { measures: StaffCase['elsewhere'] }) {
 }
 
 function Evidence({
-  detail: { case: item, evidence, notices, changedFrom },
+  detail: { case: item, evidence, notices, changedFrom, verification },
 }: {
-  detail: CaseDetail;
+  detail: StaffCase;
 }) {
   const { text, about, mediaIds, messages, told } = evidence;
   const nothing = !text && mediaIds.length === 0 && messages.length === 0;
+  const byVerification =
+    item.detection === 'automatica' && item.target === 'cuenta' && item.reason === 'menor';
   return (
     <>
       {notices.map((notice, i) => (
@@ -111,7 +113,15 @@ function Evidence({
               {m.text}
             </Quote>
           ))}
-          {nothing ? (
+          {byVerification ? (
+            <span>
+              {verification === 'underage'
+                ? 'Lo abrió la verificación de identidad: el documento es de alguien menor de edad.'
+                : 'Lo abrió la verificación de identidad, que daba a esta persona por menor de edad. Ese resultado ya no vale.'}
+              {verification ? ` Verificación ahora: ${VERIFICATION[verification]}.` : null}
+            </span>
+          ) : null}
+          {nothing && !(byVerification && item.reports === 0) ? (
             <span className="mut">
               {REMOVABLE_TARGETS.includes(item.target)
                 ? 'El contenido ya no está disponible.'

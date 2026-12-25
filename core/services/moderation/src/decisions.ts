@@ -228,6 +228,30 @@ export class DecisionService {
   }
 
   /**
+   * La verificación que daba a alguien por menor era un error (ESP9-03): quien tenga abierto su caso
+   * lo tiene que volver a leer antes de decidir, y si ya se le puso una medida, vuelve a la cola. Con
+   * una reclamación pendiente no hace falta: ya la va a mirar otra persona.
+   */
+  async minorCorrected(accountId: string): Promise<void> {
+    const about = and(
+      eq(cases.accountId, accountId),
+      eq(cases.origin, 'nucleo'),
+      eq(cases.target, 'cuenta'),
+      eq(cases.reason, 'menor'),
+    );
+    await this.ctx.db
+      .update(cases)
+      .set({ revision: NEXT_REVISION })
+      .where(and(about, eq(cases.status, 'abierto')));
+    for (const { id, action } of await decisionsInForce(this.ctx.db, about)) {
+      if (!ON_ACCOUNT.includes(action)) continue;
+      await this.reopen(id).catch((error: unknown) => {
+        if (!(error instanceof LumenError && error.code === 'CONFLICT')) throw error;
+      });
+    }
+  }
+
+  /**
    * Reclama la persona afectada o quien denunció, una vez por decisión y dentro de plazo. Repetir el
    * mismo envío no es otra reclamación, y una decisión que no ha leído no se reclama.
    */

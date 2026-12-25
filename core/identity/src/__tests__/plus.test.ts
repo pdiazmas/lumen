@@ -1,5 +1,5 @@
 import { signUp } from '../testing';
-import { buy, freshIdentity, namedAccount } from './env';
+import { buy, freshIdentity, minor, namedAccount } from './env';
 
 const DAY = 86_400;
 const env = freshIdentity();
@@ -36,10 +36,7 @@ describe('LUMEN Plus (NUC-21)', () => {
   });
 
   test('un menor no puede suscribirse, porque todo lo que da es de Citas', async () => {
-    const { account } = await signUp(env);
-    env.verifier.outcome = 'underage';
-    const { sessionId } = await env.identity.verification.start(account.id);
-    await env.identity.verification.complete(account.id, sessionId);
+    const account = await minor(env);
     await expect(env.identity.plus.subscribe(account.id, buy('plus'))).rejects.toMatchObject({
       code: 'FORBIDDEN',
     });

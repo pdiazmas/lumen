@@ -3,8 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { enrollMember, VirtualSecurityKey } from '@lumen/staff/testing';
 import type { Comida } from '@lumen/comida';
 import type { Identity } from '@lumen/identity';
+import type { Moderation } from '@lumen/moderation';
 import { COMIDA } from '../comida/tokens';
 import { IDENTITY } from '../identity/tokens';
+import { MODERATION } from '../moderation/tokens';
 import { citasAppHarness } from '../testing/citas-app';
 
 const REMOVAL = {
@@ -385,12 +387,22 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     const { id } = (await http().post('/v1/support/cases').set(ana.auth).send(ASK).expect(201))
       .body;
     const support = await staffAuth('soporte');
+    const moderation = service<Moderation>(MODERATION);
+    const identity = service<Identity>(IDENTITY);
+    await moderation.intake.minors(await identity.staff.underage());
+    const [opened] = (await moderation.cases.queue()).cases;
+    const mod = await staffAuth('moderacion');
+    const seen = async () =>
+      (await http().get(`/v1/admin/moderation/cases/${opened!.id}`).set(mod).expect(200)).body;
+    expect(await seen()).toMatchObject({ verification: 'underage', revision: 0 });
     const reset = () =>
       http().post(`/v1/admin/people/accounts/${ana.accountId}/verification/reset`).set(support);
     await reset().expect(403);
     await http().get(`/v1/admin/support/cases/${id}`).set(support).expect(200);
     await reset().expect(204);
     await reset().expect(409);
+    // Quien lo tuviera delante lo tiene que volver a leer.
+    expect(await seen()).toMatchObject({ verification: 'none', revision: 1 });
     const { body } = await http().get('/v1/account').set(ana.auth).expect(200);
     expect(body.verification).toBe('none');
     expect(sent().at(-1)).toMatchObject({ template: 'verification_again' });

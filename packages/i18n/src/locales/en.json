@@ -101,7 +101,8 @@
     "paused": "This part of LUMEN is paused. Try again later.",
     "outdated": "This version of LUMEN may be out of date. Update it and check whether it went through before trying again.",
     "outdatedTitle": "Update LUMEN",
-    "outdatedText": "This version no longer works. Install the latest one: your account and chats are still on this phone."
+    "outdatedText": "This version no longer works. Install the latest one: your account and chats are still on this phone.",
+    "noAnswer": "The server is taking a while to answer. Try again in a moment."
   },
   "settings": {
     "title": "Settings",
@@ -215,7 +216,7 @@
     "useCode": "Use a code",
     "cantSignIn": "I can't sign in",
     "signInTitle": "Sign in",
-    "invalidCode": "That code isn't right.",
+    "invalidCode": "That code isn't right. If you got more than one, use the latest.",
     "noAccount": "There's no account for this number or email yet. Create one to get started.",
     "expired": "That code is no longer valid. Request a new one.",
     "tooMany": "Too many attempts. Wait a moment.",
@@ -234,7 +235,7 @@
     "codeResent": "We've sent you a new code. You don't need the previous one.",
     "browser": "Browser",
     "invalidPassword": "That password isn’t right.",
-    "signInExpired": "It took too long or there were too many tries. Start again.",
+    "signInExpired": "You need to start again: sign in once more.",
     "startAgain": "Start again",
     "forgotPassword": "I forgot my password",
     "usernameUnchecked": "We couldn’t check it now. We’ll check when you continue.",
@@ -251,7 +252,8 @@
     "displayNameMissing": "Write the name others will see.",
     "passkeyCancelled": "The passkey wasn't completed. You can try again.",
     "passkeyAlready": "This device already has a passkey for your account.",
-    "sessionClosed": "You have been signed out on this device. Sign in again to continue."
+    "sessionClosed": "You have been signed out on this device. Sign in again to continue.",
+    "serverStarting": "The server is starting up. It can take a minute; no need to try again."
   },
   "security": {
     "title": "Security",
@@ -290,7 +292,8 @@
     "confirmSending": "We’re sending you a code to check it’s you.",
     "improvePasskey": "Turn on a passkey too.",
     "removePasskeyText": "It will no longer sign in to your account.",
-    "removeLastPasskeyText": "It's the only one you have. After this you'll sign in with a code."
+    "removeLastPasskeyText": "It's the only one you have. After this you'll sign in with a code.",
+    "confirmNoContact": "We can't text you a code right now, and your account has no email. Write to us and we'll help."
   },
   "kyc": {
     "title": "Verify your identity",
@@ -578,7 +581,8 @@
     "recoveryTooLate": "There is nothing left to cancel: it has finished or been cancelled. If someone got in and it wasn't you, write to support.",
     "recoverSame": "Checked just now: nothing has changed.",
     "leaveDating": "Leave my Dating plan",
-    "leaveDatingText": "If you pay for a Dating plan, it won't renew and you'll lose its benefits now."
+    "leaveDatingText": "If you pay for a Dating plan, it won't renew and you'll lose its benefits now.",
+    "recoverNotTold": "We couldn't let the account's contacts know, and recovery can't start without that. Try again in a few minutes."
   },
   "messages": {
     "title": "Messages",

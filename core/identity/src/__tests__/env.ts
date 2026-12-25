@@ -55,3 +55,12 @@ export const buy = (tier: 'plus' | 'total') => ({
   tier,
   purchase: { platform: 'ios' as const, receipt: simulatedReceipt(PLUS_PRODUCTS[tier]) },
 });
+
+/** Una cuenta que la verificación da por menor de edad. */
+export async function minor(env: IdentityEnv) {
+  const { account } = await signUp(env);
+  env.verifier.outcome = 'underage';
+  const { sessionId } = await env.identity.verification.start(account.id);
+  await env.identity.verification.complete(account.id, sessionId);
+  return account;
+}

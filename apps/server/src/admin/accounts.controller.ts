@@ -150,6 +150,10 @@ export class AdminAccountsController {
     @IdParam('id') id: string,
   ): Promise<void> {
     await this.withCase(me, id, 'Verificación por repetir');
+    const { verification } = await this.identity.staff.account(id);
+    if (verification !== 'underage') throw new LumenError('CONFLICT');
+    // Primero la moderación: si algo falla, se puede repetir entero.
+    await this.moderation.decisions.minorCorrected(id);
     await this.identity.staff.clearUnderage(id);
   }
 

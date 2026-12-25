@@ -482,6 +482,8 @@ export type CaseDetail = z.infer<typeof CaseDetailSchema>;
 export const StaffCaseSchema = CaseDetailSchema.extend({
   /** Nombre de usuario de la cuenta afectada, si la hay. */
   username: z.string().nullable(),
+  /** Cómo está ahora su verificación: en un caso de «menor» es de lo que se trata. */
+  verification: VerificationStateSchema.nullable(),
   mine: z.boolean(),
   secondPerson: SecondPersonSchema,
   /** Quienes decidieron o aprobaron algo en el caso, para poner nombre a sus decisiones. */

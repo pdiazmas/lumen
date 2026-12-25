@@ -277,7 +277,8 @@ export function mockServer(responses: Record<string, unknown[]>) {
   global.fetch = jest.fn(async (url: string, init?: { body?: unknown }) => {
     const { pathname: path, search: query } = new URL(url);
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body;
-    calls.push(query ? { path, query, body } : { path, body });
+    // La bienvenida despierta el servidor cada vez que sale: no es de lo que trata ninguna prueba.
+    if (path !== '/v1/health') calls.push(query ? { path, query, body } : { path, body });
     const next = responses[path]?.shift();
     if (next === undefined) return { ok: true, status: 204, json: async () => null };
     if (next instanceof ServerFailure) {

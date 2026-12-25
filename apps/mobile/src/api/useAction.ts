@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionError } from './actionError';
-import { ApiError } from './client';
+import { ApiError, NoAnswerError } from './client';
 
 type MessageKeys = Partial<Record<ApiError['code'], string>>;
 
@@ -75,7 +75,9 @@ export function useAction<A extends unknown[]>(
               : t(
                   e instanceof ActionError
                     ? e.key
-                    : ((code && (messages?.[code] ?? MESSAGE_KEYS[code])) ?? 'errors.generic'),
+                    : e instanceof NoAnswerError
+                      ? 'errors.noAnswer'
+                      : ((code && (messages?.[code] ?? MESSAGE_KEYS[code])) ?? 'errors.generic'),
                 ),
         );
       } finally {

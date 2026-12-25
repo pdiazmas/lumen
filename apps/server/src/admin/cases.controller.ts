@@ -105,10 +105,11 @@ export class AdminCasesController {
     const [queued] = await this.moderation.decisions.withMine(me.member.id, [item]);
     const deciders = detail.decisions.flatMap(decidersOf);
     const { accountId } = item;
-    const names = await this.identity.staff.usernames(accountId ? [accountId] : []);
+    const account = accountId ? await this.identity.staff.accountIfAny(accountId) : null;
     return {
       ...detail,
-      username: (accountId && names.get(accountId)) || null,
+      username: account?.username ?? null,
+      verification: account?.verification ?? null,
       deciders: await this.staff.team.named(deciders),
       mine: queued!.mine,
       secondPerson: { needed: this.staff.proposals.required, proposal },

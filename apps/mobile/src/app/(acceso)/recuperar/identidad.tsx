@@ -32,6 +32,7 @@ export default function RecuperarIdentidad() {
       <CaptureFlow
         steps={FULL_CAPTURE}
         onBack={() => setRecoveryId(null)}
+        messages={{ DELIVERY_FAILED: 'safety.recoverNotTold' }}
         onComplete={async () => {
           const { status } = await recoveryApi.verify(recoveryId, i18n.language as Locale);
           // Una que no sale adelante no pisa la que ya estaba esperando en este móvil.

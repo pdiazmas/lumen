@@ -101,7 +101,8 @@
     "paused": "Aquesta part de LUMEN està en pausa. Torna-ho a provar més tard.",
     "outdated": "Pot ser que aquesta versió de LUMEN estigui antiquada. Actualitza-la i comprova si ja està fet abans de repetir-ho.",
     "outdatedTitle": "Actualitza LUMEN",
-    "outdatedText": "Aquesta versió ja no funciona. Instal·la l'última: el teu compte i els teus xats segueixen en aquest mòbil."
+    "outdatedText": "Aquesta versió ja no funciona. Instal·la l'última: el teu compte i els teus xats segueixen en aquest mòbil.",
+    "noAnswer": "El servidor triga a respondre. Torna-ho a provar d'aquí a un moment."
   },
   "settings": {
     "title": "Configuració",
@@ -215,7 +216,7 @@
     "useCode": "Fes servir un codi",
     "cantSignIn": "No puc entrar",
     "signInTitle": "Entra",
-    "invalidCode": "El codi no és correcte.",
+    "invalidCode": "El codi no és correcte. Si te n'han arribat uns quants, fes servir l'últim.",
     "noAccount": "Aquest número o correu encara no té compte. Crea'n un per començar.",
     "expired": "Aquest codi ja no val. Demana’n un de nou.",
     "tooMany": "Massa intents. Espera un moment.",
@@ -234,7 +235,7 @@
     "codeResent": "T'hem enviat un codi nou. L'anterior ja no cal.",
     "browser": "Navegador",
     "invalidPassword": "La contrasenya no és correcta.",
-    "signInExpired": "Ha passat massa temps o has fallat diverses vegades. Torna a començar.",
+    "signInExpired": "Cal tornar a començar: torna a entrar.",
     "startAgain": "Tornar a començar",
     "forgotPassword": "He oblidat la contrasenya",
     "usernameUnchecked": "Ara no ho hem pogut comprovar. Ho mirarem en continuar.",
@@ -251,7 +252,8 @@
     "displayNameMissing": "Escriu el nom que veuran els altres.",
     "passkeyCancelled": "No s’ha completat amb la passkey. Ho pots tornar a provar.",
     "passkeyAlready": "Aquest dispositiu ja té una passkey del teu compte.",
-    "sessionClosed": "S’ha tancat la teva sessió en aquest dispositiu. Torna a entrar per continuar."
+    "sessionClosed": "S’ha tancat la teva sessió en aquest dispositiu. Torna a entrar per continuar.",
+    "serverStarting": "Estem engegant el servidor. Pot trigar un minut; no cal que ho repeteixis."
   },
   "security": {
     "title": "Seguretat",
@@ -290,7 +292,8 @@
     "confirmSending": "T’enviem un codi per comprovar que ets tu.",
     "improvePasskey": "Activa també una passkey.",
     "removePasskeyText": "Ja no servirà per entrar al teu compte.",
-    "removeLastPasskeyText": "És l’única que tens. Després entraràs amb un codi."
+    "removeLastPasskeyText": "És l’única que tens. Després entraràs amb un codi.",
+    "confirmNoContact": "Ara mateix no et podem enviar un codi al telèfon, i el teu compte no té correu. Escriu-nos i t'ajudem."
   },
   "kyc": {
     "title": "Verifica la teva identitat",
@@ -578,7 +581,8 @@
     "recoveryTooLate": "Ja no hi ha res per cancel·lar: ha acabat o s’ha cancel·lat. Si algú ha entrat sense ser tu, escriu a suport.",
     "recoverSame": "Comprovat ara mateix: continua igual.",
     "leaveDating": "Deixar el meu pla de Cites",
-    "leaveDatingText": "Si pagues un pla de Cites, no es renovarà i en perdràs els avantatges ara."
+    "leaveDatingText": "Si pagues un pla de Cites, no es renovarà i en perdràs els avantatges ara.",
+    "recoverNotTold": "No hem pogut avisar els contactes del compte, i sense això la recuperació no comença. Torna-ho a provar d'aquí a uns minuts."
   },
   "messages": {
     "title": "Missatges",

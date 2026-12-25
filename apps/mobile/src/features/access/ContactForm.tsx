@@ -1,7 +1,7 @@
 import { CURRENT_TERMS_VERSION, type Destination, type OtpStartRequest } from '@lumen/contracts';
 import type { Language } from '@lumen/i18n';
 import { Button, Checkbox, ModeSwitcher, StatusText, Text } from '@lumen/ui';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -10,6 +10,7 @@ import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { AuthScreen } from '@/shell/AuthScreen';
 import { useCheckedForm } from '@/shell/useCheckedForm';
+import { useIsSlow } from '@/shell/useIsSlow';
 import { useAccessFlow } from '@/state/accessFlow';
 import { usePendingInvite } from '@/features/plus/pendingInvite';
 import { ContactEntrySchema, parseContact } from './contact';
@@ -22,6 +23,7 @@ const FormSchema = ContactEntrySchema.extend({ terms: z.literal(true), adult: z.
 /** Formulario de contacto: crear cuenta (m-nuc-registro, d-nuc-registro) o entrar con código. */
 export function ContactForm({ signUp }: { signUp: boolean }) {
   const { t, i18n } = useTranslation();
+  const navigation = useNavigation();
   // Si se viene de intentar entrar sin cuenta, el contacto ya escrito se conserva.
   const previous = useAccessFlow((s) => s.contact);
   // Mientras no responde el servidor (o si no contesta) se ofrecen los dos canales.
@@ -53,10 +55,13 @@ export function ContactForm({ signUp }: { signUp: boolean }) {
       ...(signUp ? { termsVersion: CURRENT_TERMS_VERSION, adultConfirmed: true } : {}),
     };
     const res = await authApi.startCode(request);
+    // Ya no está aquí: quizá ha vuelto a corregir el correo y espera el código de otro (ESP9-06).
+    if (!navigation.isFocused()) return;
     useAccessFlow.getState().setChallenge(request, res.challengeId, res.resendAfterSeconds);
     router.push('/codigo');
   });
 
+  const slow = useIsSlow(busy);
   return (
     <AuthScreen
       title={t(signUp ? 'auth.createTitle' : 'auth.signInTitle')}
@@ -86,6 +91,11 @@ export function ContactForm({ signUp }: { signUp: boolean }) {
         ref={refOf('contact')}
         missing={failed('contact')}
         error={error}
+      />
+      <StatusText
+        variant="bodySm"
+        tone="inkMuted"
+        message={slow ? t('auth.serverStarting') : null}
       />
       {signUp ? (
         <>

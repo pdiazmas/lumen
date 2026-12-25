@@ -93,10 +93,12 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
   });
 
   it('una cuenta verificada como menor abre un solo caso, primero en la cola (LEG-02)', async () => {
-    const { moderation } = await createTestModeration();
+    const { moderation, clock } = await createTestModeration();
+    const found = (accountId: string) => ({ accountId, since: clock.now() });
+    const adrian = found(ADRIAN);
     await moderation.intake.minors([]);
-    await moderation.intake.minors([ADRIAN]);
-    await moderation.intake.minors([ADRIAN, LAIA]);
+    await moderation.intake.minors([adrian]);
+    await moderation.intake.minors([adrian, found(LAIA)]);
     const { cases: open } = await moderation.cases.queue();
     expect(open).toHaveLength(2);
     expect(open[0]).toMatchObject({
@@ -112,8 +114,45 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
       statement: 'La cuenta ya no entra en los pilares para mayores.',
     });
     // Resuelto, no se vuelve a abrir en cada pasada.
-    await moderation.intake.minors([ADRIAN]);
+    await moderation.intake.minors([adrian]);
     expect((await moderation.cases.queue()).total).toBe(1);
+    // Repetida y otra vez menor: es un resultado nuevo.
+    clock.offsetMs += 60_000;
+    await moderation.intake.minors([found(ADRIAN)]);
+    expect((await moderation.cases.queue()).total).toBe(2);
+  });
+
+  it('una denuncia de «menor» ya resuelta no tapa lo que diga la verificación (ESP9-02)', async () => {
+    const { moderation, clock } = await createTestModeration();
+    const target = { origin: 'nucleo', target: 'cuenta', targetId: ADRIAN } as const;
+    const reported = await moderation.intake.report(report({ ...target, reason: 'menor' }));
+    await moderation.decisions.decide(reported, MOD_A, {
+      action: 'sin-infraccion',
+      ground: 'condiciones',
+      statement: 'No hay nada que lo indique en su perfil.',
+    });
+    const minor = { accountId: ADRIAN, since: clock.now() };
+    await moderation.intake.minors([minor]);
+    await moderation.intake.minors([minor]);
+    const { cases: open } = await moderation.cases.queue();
+    expect(open).toMatchObject([{ accountId: ADRIAN, detection: 'automatica' }]);
+    expect((await moderation.cases.detail(open[0]!.id)).revision).toBe(0);
+  });
+
+  it('corregir un «menor» obliga a releer el caso, y con una medida puesta lo devuelve a la cola (ESP9-03)', async () => {
+    const { moderation, clock } = await createTestModeration();
+    await moderation.intake.minors([{ accountId: ADRIAN, since: clock.now() }]);
+    const { id } = (await moderation.cases.queue()).cases[0]!;
+    await moderation.decisions.minorCorrected(ADRIAN);
+    expect((await moderation.cases.detail(id)).revision).toBe(1);
+    await moderation.decisions.decide(id, MOD_A, {
+      action: 'restringir',
+      ground: 'condiciones',
+      statement: 'La verificación dice que es menor de edad.',
+    });
+    expect((await moderation.cases.queue()).total).toBe(0);
+    await moderation.decisions.minorCorrected(ADRIAN);
+    expect((await moderation.cases.queue()).cases).toMatchObject([{ id }]);
   });
 
   it('reclamar: una vez, dentro de plazo y solo quien está implicado', async () => {
