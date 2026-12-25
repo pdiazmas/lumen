@@ -26,6 +26,7 @@ import {
   isMember,
   memberIds,
   mergeLabels,
+  newGroupId,
   systemEvents,
   withoutMember,
 } from './groups';
@@ -37,24 +38,47 @@ import {
   type ChatSettings,
   type Conversation,
   type GroupRecord,
+  type History,
   type MessageBody,
   type MessagingStore,
+  OUTBOX_MAX,
+  type Outgoing,
+  type OutgoingFile,
   type Preferences,
   type StoredMessage,
-  UNSENT_MAX,
-  type PendingMessage,
 } from './store';
 
-/** El envío no ha llegado al servidor porque no hay conexión (lo dice la capa de red). */
-const isOffline = (error: unknown) => (error as { code?: unknown } | null)?.code === 'NETWORK';
+export type { OutgoingFile };
+
+/** Mandarlo más tarde puede salir bien: no hay red, el servidor está caído o pide esperar. */
+function isTransient(error: unknown): boolean {
+  const { code, status } = (error ?? {}) as { code?: unknown; status?: unknown };
+  return (
+    code === 'NETWORK' ||
+    code === 'RATE_LIMITED' ||
+    code === 'UNAUTHENTICATED' ||
+    (typeof status === 'number' && status >= 500)
+  );
+}
+
+/** Un reloj mal puesto no ordena los mensajes ni alarga el plazo de edición: manda el del servidor. */
+const CLOCK_TOLERANCE_MS = 5 * 60_000;
+const trustedTime = (sentAt: string, serverTimestamp: string) =>
+  Math.abs(Date.parse(sentAt) - Date.parse(serverTimestamp)) <= CLOCK_TOLERANCE_MS
+    ? sentAt
+    : serverTimestamp;
 
 type Content<K extends ChatContent['kind']> = Extract<ChatContent, { kind: K }>;
-/** Lo que se ve en el chat; lo demás (reacciones, votos, cambios del grupo) modifica lo existente. */
 /** Avisos por contacto que se guardan en el móvil hasta que se leen. */
 export const PEER_NOTICES = ['unreadableFrom', 'newDeviceOf'] as const;
 export type PeerNotice = (typeof PEER_NOTICES)[number];
 
+/** Lo que se ve en el chat; lo demás (reacciones, votos, cambios del grupo) modifica lo existente. */
 const VISIBLE = new Set<ChatContent['kind']>(['text', 'attachment', 'contact', 'poll', 'event']);
+
+/** Escribir o llamar: lo que en un grupo puede estar reservado a los administradores. */
+const speaks = (body: ChatBody | ChatContent) =>
+  VISIBLE.has(body.kind) || (body.kind === 'call' && body.action === 'invite');
 
 /** Un aviso de llamada que no es una invitación (la clave de un enlace, colgar) no abre chat. */
 const opensChat = (content: ChatContent) => content.kind !== 'call' || content.action === 'invite';
@@ -101,17 +125,6 @@ export interface RuntimeDeps {
   now?: () => Date;
 }
 
-/** Archivo elegido en el móvil, antes de cifrarlo. */
-export interface OutgoingFile {
-  uri: string;
-  type: AttachmentPointer['type'];
-  mime: string;
-  name?: string;
-  width?: number;
-  height?: number;
-  durationMs?: number;
-}
-
 /**
  * Mensajería de la cuenta abierta en este móvil: cifra, envía, recibe y guarda el historial local.
  * Las reacciones, ediciones y borrados viajan como mensajes cifrados y se aplican igual al enviar
@@ -126,10 +139,18 @@ export class MessagingRuntime {
   private syncing: Promise<void> | null = null;
   /** Han pedido otra descarga con una en marcha: se repite al terminar. */
   private syncAgain = false;
-  /** El último envío fallido de cada chat, para repetirlo con el mismo id. */
-  private readonly unsent = new Map<string, { what: string; content: ChatContent }>();
-  /** Textos que no han salido por falta de conexión, en el orden en que se escribieron. */
-  private pending: PendingMessage[] = [];
+  /** Lo que aún no ha salido, en el orden en que se escribió; la copia de `outbox` en memoria. */
+  private outbox: Outgoing[] = [];
+  /** Quien está esperando a que salga lo suyo: se entera si el servidor lo rechaza. */
+  private readonly waiters = new Map<
+    string,
+    { resolve: () => void; reject: (error: unknown) => void }
+  >();
+  /** Grupos desconocidos cuyo estado ya se ha pedido. */
+  private readonly requestedGroups = new Set<string>();
+  private readonly answeredRequests = new Set<string>();
+  /** Leer, cambiar y guardar va de uno en uno: dos cambios a la vez no se pisan (ROB-18). */
+  private changes: Promise<unknown> = Promise.resolve();
   private flushing: Promise<void> | null = null;
   /** Sube con cada cambio: las pantallas lo usan para saber cuándo releer. */
   version = 0;
@@ -153,9 +174,26 @@ export class MessagingRuntime {
     await this.client.start();
     const saved = await this.preferences();
     for (const kind of PEER_NOTICES) for (const id of saved[kind] ?? []) this[kind].add(id);
-    for (const { peerId, ...failed } of saved.unsent ?? []) this.unsent.set(peerId, failed);
-    this.pending = saved.pending ?? [];
+    this.outbox = await this.loadOutbox();
     if (sync) await this.sync();
+  }
+
+  /** La bandeja de salida, con los textos que las versiones anteriores guardaban en preferencias. */
+  private async loadOutbox(): Promise<Outgoing[]> {
+    const { store } = this.deps;
+    const {
+      pending,
+      unsent: _unsent,
+      ...preferences
+    } = (await store.loadPreferences()) as Preferences & {
+      pending?: Pick<Outgoing, 'peerId' | 'content'>[];
+      unsent?: unknown;
+    };
+    for (const [seq, { peerId, content }] of (pending ?? []).entries()) {
+      await store.saveOutgoing({ id: content.id, seq, peerId, content });
+    }
+    if (pending) await store.savePreferences(preferences);
+    return store.listOutgoing();
   }
 
   /** Borra del móvil los mensajes temporales caducados y sus archivos (MSG-06). */
@@ -209,16 +247,17 @@ export class MessagingRuntime {
       await this.fetchAll();
     } while (this.syncAgain);
     // Si se ha podido descargar hay conexión: sale lo que se escribió sin ella.
-    void this.flushPending();
+    void this.flushPending().catch(() => undefined);
   }
 
   /**
    * Envía cualquier contenido a un contacto o a un grupo y lo aplica en local como si hubiera
-   * llegado. En un grupo va cifrado a cada miembro por separado.
+   * llegado. En un grupo va cifrado a cada miembro por separado. Sin conexión no falla: queda en la
+   * bandeja de salida y sale solo al volver. Solo lanza si no se puede enviar de ninguna manera.
    */
-  async send(peerId: string, mode: ModeKey, body: ChatBody): Promise<void> {
+  async send(peerId: string, mode: ModeKey, body: ChatBody, file?: OutgoingFile): Promise<void> {
     const group = await this.deps.store.getGroup(peerId);
-    if (group && !this.mayPost(group, this.accountId, body.kind)) {
+    if (group && !this.mayPost(group, this.accountId, body)) {
       throw new Error('Sin permiso en el grupo');
     }
     if (!group && (await this.allowedIn(mode, peerId)) === false) {
@@ -226,101 +265,210 @@ export class MessagingRuntime {
     }
     const { timer } = await this.chat(peerId);
     const timed = timer && VISIBLE.has(body.kind) ? { ...body, expiresIn: timer } : body;
-    // Un envío que falla se repite con el mismo id: si la primera vez sí llegó (se perdió solo la
-    // respuesta) o llegó a parte del grupo, quien ya lo tiene no lo ve dos veces (EST-80).
-    const what = JSON.stringify(timed);
-    const failed = this.unsent.get(peerId);
-    const content =
-      failed?.what === what
-        ? failed.content
-        : this.envelope(timed as ChatBody, group?.mode ?? mode, group?.id);
-    // Detrás de un texto pendiente del mismo chat va el siguiente, para que lleguen en orden.
-    if (body.kind === 'text' && this.pending.some((p) => p.peerId === peerId)) {
-      await this.setAside(peerId, content);
-      return this.flushPending();
+    const content = this.envelope(timed as ChatBody, group?.mode ?? mode, group?.id);
+    const waiting = group ? memberIds(group) : undefined;
+    // Un aviso de llamada solo vale ahora: si no sale, no se guarda para luego.
+    if (content.kind === 'call') {
+      const call: Outgoing = { id: content.id, seq: 0, peerId, content, waiting };
+      return this.deliver(call).catch((error: unknown) => {
+        // En un grupo basta con que le haya llegado a alguien.
+        if (!call.applied) throw error;
+      });
     }
-    this.unsent.set(peerId, { what, content });
-    if (failed?.what !== what) await this.saveUnsent();
+    await this.enqueue({ peerId, content, waiting, file });
+  }
+
+  /** Guarda el contenido antes de enviarlo y espera a que salga o a que se quede pendiente. */
+  private async enqueue(entry: Omit<Outgoing, 'id' | 'seq'>): Promise<void> {
+    if (this.outbox.length >= OUTBOX_MAX) throw new Error('Demasiados mensajes sin enviar');
+    const item: Outgoing = {
+      ...entry,
+      id: entry.content.id,
+      seq: (this.outbox.at(-1)?.seq ?? 0) + 1,
+    };
+    this.outbox.push(item);
     try {
-      await this.deliver(peerId, content);
+      await this.deps.store.saveOutgoing(item);
     } catch (error) {
-      // Un texto escrito sin conexión no se pierde ni hay que repetirlo: queda pendiente.
-      if (body.kind !== 'text' || !isOffline(error)) throw error;
-      return this.setAside(peerId, content);
+      this.outbox = this.outbox.filter((other) => other !== item);
+      throw error;
     }
-    this.unsent.delete(peerId);
-    await this.saveUnsent();
+    const sent = new Promise<void>((resolve, reject) =>
+      this.waiters.set(item.id, { resolve, reject }),
+    );
+    void this.flushPending();
+    return sent;
   }
 
   /** Cifra y manda un contenido ya montado, y lo aplica en local como si hubiera llegado. */
-  private async deliver(peerId: string, content: ChatContent): Promise<void> {
-    const group = await this.deps.store.getGroup(peerId);
-    if (group) await this.client.sendToMany(memberIds(group), content);
-    else {
-      await this.client.send(peerId, content).catch((error: unknown) => {
-        // La identidad del contacto ha cambiado: sale el aviso para aceptarla antes de escribirle.
-        if (error instanceof E2eError && error.code === 'UNTRUSTED_IDENTITY') {
-          this.identityChanges.add(peerId);
-          this.notify();
-        }
-        throw error;
-      });
-      if (await this.noteNewDevices()) this.notify();
-      if (VISIBLE.has(content.kind)) await this.updateChat(peerId, { accepted: true });
+  private async deliver(item: Outgoing): Promise<void> {
+    if (item.file) await this.uploadFile(item);
+    // Un temporal que ha esperado empieza a contar cuando sale: si no, llegaría ya caducado.
+    if (VISIBLE.has(item.content.kind) && 'expiresIn' in item.content && !item.applied) {
+      item.content = { ...item.content, sentAt: this.now().toISOString() };
     }
-    await this.apply(this.accountId, peerId, content);
+    const group = await this.deps.store.getGroup(item.peerId);
+    if (group) item.waiting ??= memberIds(group);
+    const serverTimestamp = item.waiting
+      ? await this.deliverToGroup(item, item.waiting)
+      : await this.deliverToPeer(item);
+    await this.applyOutgoing(item, serverTimestamp);
   }
 
-  private async setAside(peerId: string, content: ChatContent): Promise<void> {
-    this.unsent.delete(peerId);
-    this.pending = [...this.pending, { peerId, content }].slice(-UNSENT_MAX);
-    await this.saveUnsent();
-    this.notify();
+  private async deliverToPeer({ peerId, content }: Outgoing): Promise<string> {
+    const serverTimestamp = await this.client.send(peerId, content).catch((error: unknown) => {
+      // La identidad del contacto ha cambiado: sale el aviso para aceptarla antes de escribirle.
+      if (error instanceof E2eError && error.code === 'UNTRUSTED_IDENTITY') {
+        this.identityChanges.add(peerId);
+        this.notify();
+      }
+      throw error;
+    });
+    if (await this.noteNewDevices()) this.notify();
+    // A quien escribes o llamas ya le conoces: si te contesta o te devuelve la llamada, no es extraño.
+    if (speaks(content)) await this.updateChat(peerId, { accepted: true });
+    return serverTimestamp;
   }
 
-  /** Los textos de un chat que esperan a salir, para pintarlos como pendientes. */
-  pendingIn = async (peerId: string): Promise<PendingMessage[]> =>
-    this.pending.filter((p) => p.peerId === peerId);
+  /**
+   * A cada miembro que falta. Si alguno no se puede ahora, lo que falta queda apuntado y se repite
+   * solo a ellos; los demás ya lo tienen y aquí ya se ve.
+   */
+  private async deliverToGroup(item: Outgoing, waiting: string[]): Promise<string> {
+    const group = await this.deps.store.getGroup(item.peerId);
+    if (group && !item.applied && !this.mayPost(group, this.accountId, item.content)) {
+      throw new Error('Sin permiso en el grupo');
+    }
+    const report = await this.client.sendToMany(waiting, item.content);
+    report.untrusted.forEach((id) => this.identityChanges.add(id));
+    if ((await this.noteNewDevices()) || report.untrusted.length) this.notify();
+    const [first] = report.failed;
+    if (first) {
+      if (report.serverTimestamp) await this.applyOutgoing(item, report.serverTimestamp);
+      item.waiting = report.failed.map((f) => f.accountId);
+      throw first.error;
+    }
+    return report.serverTimestamp ?? item.content.sentAt;
+  }
+
+  private async applyOutgoing(item: Outgoing, serverTimestamp?: string): Promise<void> {
+    if (item.applied) return;
+    const sentAt = serverTimestamp
+      ? trustedTime(item.content.sentAt, serverTimestamp)
+      : item.content.sentAt;
+    await this.apply(this.accountId, item.peerId, { ...item.content, sentAt });
+    item.applied = true;
+  }
+
+  /** Sube el adjunto y lo apunta antes de seguir: repetir el envío no lo sube otra vez. */
+  private async uploadFile(item: Outgoing): Promise<void> {
+    const { content, file } = item;
+    if (!file || content.kind !== 'attachment') return;
+    const { id, key, size } = await this.deps.files.upload(file.uri);
+    item.content = { ...content, attachment: { ...content.attachment, id, key, size } };
+    delete item.file;
+    await this.deps.store.saveOutgoing(item);
+    await this.deps.files.release(file.uri);
+  }
+
+  /**
+   * Lo de un chat que espera a salir, para pintarlo como pendiente. Lo que se está enviando ahora
+   * mismo no cuenta: aún lo tiene en la mano quien lo ha escrito.
+   */
+  pendingIn = async (peerId: string): Promise<Outgoing[]> =>
+    this.outbox.filter(
+      (item) =>
+        item.peerId === peerId &&
+        VISIBLE.has(item.content.kind) &&
+        !item.applied &&
+        !this.waiters.has(item.id),
+    );
 
   /** Manda lo pendiente, en orden. Se llama sola al volver la conexión; una sola a la vez. */
   flushPending(): Promise<void> {
-    this.flushing ??= this.drainPending()
-      .catch(() => undefined)
-      .finally(() => {
-        this.flushing = null;
-      });
+    if (!this.nextOutgoing()) return Promise.resolve();
+    this.flushing ??= this.drainOutbox();
     return this.flushing;
   }
 
-  private async drainPending(): Promise<void> {
-    for (const next of this.pending.filter((p) => !p.failed)) {
-      try {
-        await this.deliver(next.peerId, next.content);
-        this.pending = this.pending.filter((p) => p !== next);
-      } catch (error) {
-        // Sigue sin conexión: se queda todo como está hasta la próxima vez.
-        if (isOffline(error)) return;
-        // Otro fallo (identidad nueva, bloqueo): no se insiste solo; la persona decide.
-        this.pending = this.pending.map((p) => (p === next ? { ...p, failed: true as const } : p));
+  private nextOutgoing = () => this.outbox.find((item) => !item.failed);
+
+  private async drainOutbox(): Promise<void> {
+    try {
+      // Se mira la lista en cada vuelta: lo que se descarta o se escribe entretanto cuenta.
+      for (let next = this.nextOutgoing(); next; next = this.nextOutgoing()) {
+        const waiter = this.waiters.get(next.id);
+        try {
+          await this.deliver(next);
+        } catch (error) {
+          if (isTransient(error)) return await this.postpone();
+          // Otro fallo (identidad nueva, bloqueo) no se insiste solo. A quien lo acaba de escribir
+          // se le dice y se queda con ello; lo que ya esperaba queda marcado para que decida.
+          if (!waiter && VISIBLE.has(next.content.kind) && !next.applied) {
+            next.failed = true;
+            await this.deps.store.saveOutgoing(next);
+            this.notify();
+            continue;
+          }
+          await this.dropOutgoing(next);
+          this.settleWaiter(next.id, error);
+          continue;
+        }
+        await this.dropOutgoing(next);
+        this.settleWaiter(next.id);
       }
-      await this.saveUnsent();
-      this.notify();
+    } catch (error) {
+      // El almacén no ha podido guardar: nadie se queda esperando para siempre.
+      [...this.waiters.keys()].forEach((id) => this.settleWaiter(id, error));
+    } finally {
+      this.flushing = null;
     }
+  }
+
+  /**
+   * No hay conexión: se queda todo como está hasta la próxima vez. Lo que no es un mensaje (una
+   * reacción, borrar para todos) ya se ve hecho en este móvil.
+   */
+  private async postpone(): Promise<void> {
+    for (const item of this.outbox) {
+      if (!item.applied && !VISIBLE.has(item.content.kind)) await this.applyOutgoing(item);
+      await this.deps.store.saveOutgoing(item);
+    }
+    [...this.waiters.keys()].forEach((id) => this.settleWaiter(id));
+    this.notify();
+  }
+
+  private settleWaiter(id: string, error?: unknown): void {
+    const waiter = this.waiters.get(id);
+    this.waiters.delete(id);
+    if (error === undefined) waiter?.resolve();
+    else waiter?.reject(error);
+  }
+
+  private async dropOutgoing(item: Outgoing): Promise<void> {
+    this.outbox = this.outbox.filter((other) => other !== item);
+    await this.deps.store.deleteOutgoing(item.id);
+    if (item.file) await this.deps.files.release(item.file.uri);
+    this.notify();
   }
 
   /** Reintenta un pendiente que falló, o lo descarta. */
   async retryPending(id: string): Promise<void> {
-    this.pending = this.pending.map((p) =>
-      p.content.id === id ? { peerId: p.peerId, content: p.content } : p,
-    );
+    await this.retry((item) => item.id === id);
+  }
+
+  private async retry(which: (item: Outgoing) => boolean): Promise<void> {
+    for (const item of this.outbox.filter((i) => i.failed && which(i))) {
+      delete item.failed;
+      await this.deps.store.saveOutgoing(item);
+    }
     this.notify();
     await this.flushPending();
   }
 
   async discardPending(id: string): Promise<void> {
-    this.pending = this.pending.filter((p) => p.content.id !== id);
-    await this.saveUnsent();
-    this.notify();
+    const item = this.outbox.find((other) => other.id === id);
+    if (item) await this.dropOutgoing(item);
   }
 
   chat = async (peerId: string): Promise<ChatSettings> =>
@@ -333,7 +481,7 @@ export class MessagingRuntime {
   preferences = (): Promise<Preferences> => this.deps.store.loadPreferences();
 
   async setReadReceipts(readReceipts: boolean): Promise<void> {
-    await this.deps.store.savePreferences({ ...(await this.preferences()), readReceipts });
+    await this.updatePreferences({ readReceipts });
     this.notify();
   }
 
@@ -341,7 +489,7 @@ export class MessagingRuntime {
   async setSecretCode(code: string): Promise<void> {
     await initCrypto();
     const secretCode = hashPassword(code.normalize('NFKC'));
-    await this.deps.store.savePreferences({ ...(await this.preferences()), secretCode });
+    await this.updatePreferences({ secretCode });
     this.notify();
   }
 
@@ -372,23 +520,49 @@ export class MessagingRuntime {
 
   /** Solicitudes de desconocidos: no saben si las has leído hasta que las aceptas (MSG-33). */
   async requests(mode: ModeKey): Promise<Conversation[]> {
-    if (this.rules(mode).allows) return [];
-    const pending = new Set(
-      (await this.deps.store.listChats()).filter((c) => !c.accepted).map((c) => c.peerId),
-    );
-    return summarize(await this.deps.store.listMessages(mode)).filter((c) => pending.has(c.peerId));
+    const { waiting } = await this.inbox(mode);
+    return waiting;
+  }
+
+  /**
+   * Las conversaciones de un modo, separadas en aceptadas y solicitudes. En un modo con regla propia
+   * (un match) los chats de dos no pasan por Solicitudes; los grupos, siempre.
+   */
+  private async inbox(mode: ModeKey) {
+    const chats = new Map((await this.deps.store.listChats()).map((c) => [c.peerId, c]));
+    const groups = new Set((await this.deps.store.listGroups()).map((g) => g.id));
+    const ruled = !!this.rules(mode).allows;
+    const all = summarize(await this.deps.store.listMessages(mode));
+    const isWaiting = ({ peerId }: Conversation) =>
+      chats.get(peerId)?.accepted === false && (!ruled || groups.has(peerId));
+    return {
+      waiting: all.filter(isWaiting),
+      accepted: all.filter((c) => !isWaiting(c)),
+      chats,
+    };
   }
 
   accept = (peerId: string) => this.updateChat(peerId, { accepted: true });
 
-  /** ¿Es alguien con quien ya se habla? En los modos con regla propia (un match) siempre lo es. */
-  knows = async (peerId: string, mode: ModeKey): Promise<boolean> =>
-    !!this.rules(mode).allows || (await this.chat(peerId)).accepted;
+  /**
+   * ¿Es alguien con quien ya se habla? En los modos con regla propia, un match; en un grupo, que lo
+   * hayas aceptado. Si no se sabe, no.
+   */
+  knows = async (peerId: string, mode: ModeKey): Promise<boolean> => {
+    const { allows } = this.rules(mode);
+    const group = await this.deps.store.getGroup(peerId);
+    if (allows && !group) return allows(peerId).catch(() => false);
+    return (await this.deps.store.getChat(peerId))?.accepted ?? !!group;
+  };
 
-  /** Borra la solicitud y sus mensajes; si vuelve a escribir, llega otra solicitud. */
+  /**
+   * Borra la solicitud y sus mensajes; si vuelve a escribir, llega otra solicitud. De un grupo,
+   * además, se deja de formar parte en este móvil sin decírselo a nadie.
+   */
   async decline(peerId: string, mode: ModeKey): Promise<void> {
     await this.forget(mode, peerId);
-    await this.updateChat(peerId, { accepted: true });
+    await this.updateGroupRecord(peerId, (group) => ({ ...group, left: true }));
+    await this.updateChat(peerId, { accepted: false });
   }
 
   /** Borra de este móvil una conversación de un modo con sus archivos (deshacer un match). */
@@ -432,7 +606,7 @@ export class MessagingRuntime {
 
   /** Crea un grupo en el que somos administradores (MSG-02). Devuelve su id. */
   async createGroup(mode: ModeKey, name: string, members: string[]): Promise<string> {
-    const id = uuidv7(this.now().getTime());
+    const id = newGroupId(this.now().getTime());
     const others = [...new Set(members)].filter((m) => m !== this.accountId);
     const group: GroupState = {
       id,
@@ -453,7 +627,7 @@ export class MessagingRuntime {
   async updateGroup(groupId: string, change: (g: GroupState) => GroupState): Promise<void> {
     const current = await this.deps.store.getGroup(groupId);
     if (!current) throw new Error('Grupo desconocido');
-    const { mode, left: _left, ...state } = current;
+    const { mode, left: _left, changeId: _change, ...state } = current;
     const next = { ...change(state), revision: current.revision + 1 };
     if (!allowedChange(current, next, this.accountId)) throw new Error('Sin permiso en el grupo');
     await this.publishGroup(current, next, mode);
@@ -498,19 +672,17 @@ export class MessagingRuntime {
     options: { caption?: string; viewOnce?: boolean } = {},
   ): Promise<void> {
     const { uri, ...meta } = file;
-    const uploaded = await this.deps.files.upload(uri);
-    const attachment: AttachmentPointer = {
-      ...meta,
-      id: uploaded.id,
-      key: uploaded.key,
-      size: uploaded.size,
-    };
-    await this.send(peerId, mode, {
-      kind: 'attachment',
+    // El sistema vacía la caché de la cámara y la grabadora: se guarda una copia hasta que salga.
+    const kept = { ...file, uri: await this.deps.files.keep(uri) };
+    // Aún no tiene id ni clave: los pone la subida, justo antes de enviarlo.
+    const attachment: AttachmentPointer = { ...meta, id: '', key: '', size: 0 };
+    const body = {
+      kind: 'attachment' as const,
       attachment,
       ...(options.caption ? { caption: options.caption } : {}),
       ...(options.viewOnce ? { viewOnce: true } : {}),
-    });
+    };
+    await this.send(peerId, mode, body, kept);
   }
 
   react = (m: StoredMessage, emoji: ReactionEmoji | null) =>
@@ -543,12 +715,9 @@ export class MessagingRuntime {
   /** Al cerrarla se borra el archivo y queda solo «Abierta». */
   async closeViewOnce(m: StoredMessage): Promise<void> {
     if (m.body.kind !== 'attachment' || !m.body.viewOnce) return;
+    const { type } = m.body.attachment;
     await this.removeFile(m);
-    await this.deps.store.updateMessage({
-      ...m,
-      body: { kind: 'opened', type: m.body.attachment.type },
-    });
-    this.notify();
+    await this.updateMessage(m.id, (now) => ({ ...now, body: { kind: 'opened', type } }));
   }
 
   canEdit = (m: StoredMessage) =>
@@ -561,12 +730,8 @@ export class MessagingRuntime {
    * política, todo lo que queda ya está permitido.
    */
   async conversations(mode: ModeKey): Promise<Conversation[]> {
-    const chats = new Map((await this.deps.store.listChats()).map((c) => [c.peerId, c]));
-    return summarize(await this.deps.store.listMessages(mode)).filter((c) => {
-      const chat = chats.get(c.peerId);
-      const accepted = !!this.rules(mode).allows || !!chat?.accepted;
-      return !chat || (accepted && (!chat.hidden || this.revealed));
-    });
+    const { accepted, chats } = await this.inbox(mode);
+    return accepted.filter((c) => this.revealed || !chats.get(c.peerId)?.hidden);
   }
 
   thread = (mode: ModeKey, peerId: string): Promise<StoredMessage[]> =>
@@ -598,15 +763,55 @@ export class MessagingRuntime {
   openAttachment = (pointer: AttachmentPointer) => this.deps.files.download(pointer);
 
   async saveTranscript(m: StoredMessage, transcript: string): Promise<void> {
-    await this.deps.store.updateMessage({ ...m, transcript });
-    this.notify();
+    await this.updateMessage(m.id, (now) => ({ ...now, transcript }));
   }
 
-  allMessages = (): Promise<StoredMessage[]> => this.deps.store.allMessages();
+  /** Para descargar los datos: los chats ocultos solo entran tras escribir el código (MSG-07). */
+  async allMessages(): Promise<StoredMessage[]> {
+    return this.withoutHidden(await this.deps.store.allMessages());
+  }
 
-  /** Recupera el historial de una copia: lo que ya existe no se duplica. */
-  async restore(messages: StoredMessage[]): Promise<void> {
-    await this.deps.store.saveMessages(messages);
+  /** Llamadas y enlaces de un modo. Las de Citas y las de chats ocultos no se asoman a los demás. */
+  async callHistory(mode: ModeKey): Promise<CallRecord[]> {
+    const calls = await this.withoutHidden(await this.calls());
+    return calls.filter((c) => (c.mode === 'dating') === (mode === 'dating'));
+  }
+
+  private async withoutHidden<T extends { peerId: string }>(items: T[]): Promise<T[]> {
+    if (this.revealed) return items;
+    const chats = await this.deps.store.listChats();
+    const hidden = new Set(chats.filter((c) => c.hidden).map((c) => c.peerId));
+    return items.filter((item) => !hidden.has(item.peerId));
+  }
+
+  /** Lo que se guarda en la copia: ni los temporales ni lo de una sola vez, que nacen para borrarse. */
+  async history(): Promise<History> {
+    const { store } = this.deps;
+    const { secretCode } = await this.preferences();
+    return {
+      messages: (await store.allMessages()).filter((m) => !m.expiresAt && !isUnopened(m)),
+      groups: await store.listGroups(),
+      chats: await store.listChats(),
+      ...(secretCode ? { secretCode } : {}),
+    };
+  }
+
+  /** Recupera el historial de una copia: lo que ya existe en este móvil no se duplica ni se pisa. */
+  async restore({ messages, groups, chats, secretCode }: History): Promise<void> {
+    const { store } = this.deps;
+    if (secretCode && !(await this.preferences()).secretCode) {
+      await this.updatePreferences({ secretCode });
+    }
+    for (const group of groups) {
+      if (!(await store.getGroup(group.id))) await store.saveGroup(group);
+    }
+    for (const chat of chats) {
+      const current = await store.getChat(chat.peerId);
+      // Quien haya escrito antes de restaurar está como solicitud: si ya se le conocía, deja de serlo.
+      if (!current?.accepted) await store.saveChat(chat);
+    }
+    await store.saveMessages(messages);
+    for (const group of groups) await this.releaseHeld(group.id);
     this.notify();
   }
 
@@ -632,27 +837,23 @@ export class MessagingRuntime {
 
   /** Los avisos se guardan en el móvil: cerrar la app antes de verlos no los pierde (ROB-65). */
   private async saveNotices(): Promise<void> {
-    await this.deps.store.savePreferences({
-      ...(await this.preferences()),
+    await this.updatePreferences({
       unreadableFrom: [...this.unreadableFrom],
       newDeviceOf: [...this.newDeviceOf],
     });
   }
 
-  /**
-   * El envío en curso de cada chat se apunta antes de salir: si la app se cierra a medias o falla,
-   * repetirlo después usa el mismo id y quien ya lo recibió no lo ve dos veces (EST-80).
-   */
-  private async saveUnsent(): Promise<void> {
-    const unsent = [...this.unsent]
-      .slice(-UNSENT_MAX)
-      .map(([peerId, failed]) => ({ peerId, ...failed }));
-    const { pending: _old, ...saved } = await this.preferences();
-    await this.deps.store.savePreferences({
-      ...saved,
-      unsent,
-      ...(this.pending.length ? { pending: this.pending } : {}),
-    });
+  private updatePreferences(change: Partial<Preferences>): Promise<void> {
+    return this.change(async () =>
+      this.deps.store.savePreferences({ ...(await this.preferences()), ...change }),
+    );
+  }
+
+  /** Una lectura y su escritura, sin que otra se cuele en medio. */
+  private change<T>(run: () => Promise<T>): Promise<T> {
+    const next = this.changes.then(run, run);
+    this.changes = next.catch(() => undefined);
+    return next;
   }
 
   /** Recoge del cliente los contactos con dispositivo nuevo; true si hay alguno. */
@@ -667,7 +868,8 @@ export class MessagingRuntime {
     await this.client.acceptIdentity(peerId);
     this.identityChanges.delete(peerId);
     this.notify();
-    // Lo que esa persona envió con su identidad nueva estaba retenido: ahora sí se puede abrir.
+    // Lo que no le había llegado por eso sale ahora, y lo que envió estaba retenido: ya se puede abrir.
+    await this.retry((item) => item.peerId === peerId);
     await this.sync();
   }
 
@@ -691,18 +893,23 @@ export class MessagingRuntime {
       .map((p) => p.accountId);
   }
 
-  /** Manda el estado nuevo a los miembros de antes y de después: así los quitados se enteran. */
+  /**
+   * Cambia el grupo aquí y lo manda a los miembros de antes y de después: así los quitados se
+   * enteran. Primero aquí: si el envío se queda a medias, este móvil no va por detrás del resto y lo
+   * que falta sale de la bandeja de salida (ROB-03).
+   */
   private async publishGroup(current: GroupState | null, next: GroupState, mode: ModeKey) {
     const content = this.envelope({ kind: 'group', group: next }, mode, next.id);
-    const recipients = [...(current ? memberIds(current) : []), ...memberIds(next)];
-    await this.client.sendToMany(recipients, content);
+    const waiting = [
+      ...new Set([...(current ? memberIds(current) : []), ...memberIds(next), this.accountId]),
+    ];
     await this.apply(this.accountId, next.id, content);
+    await this.enqueue({ peerId: next.id, content, waiting, applied: true });
   }
 
-  /** En un grupo escribe quien es miembro y, si solo escriben los administradores, quien lo es. */
-  private mayPost(group: GroupRecord, senderId: string, kind: ChatContent['kind']) {
-    if (VISIBLE.has(kind)) return canSend(group, senderId);
-    return !group.left && isMember(group, senderId);
+  /** En un grupo escribe y llama quien es miembro y, si solo escriben los administradores, quien lo es. */
+  private mayPost(group: GroupRecord, senderId: string, body: ChatBody | ChatContent) {
+    return speaks(body) ? canSend(group, senderId) : !group.left && isMember(group, senderId);
   }
 
   private async fetchAll() {
@@ -711,14 +918,21 @@ export class MessagingRuntime {
     unreadableFrom.forEach((id) => this.unreadableFrom.add(id));
     if (unreadableFrom.length) await this.saveNotices();
     const added = await this.noteNewDevices();
-    for (const { senderId, content } of messages) {
+    for (const { id, senderId, content, serverTimestamp } of messages) {
       const peerId =
         content.groupId ??
         (senderId === this.accountId ? (content.conversationWith ?? senderId) : senderId);
-      await this.apply(senderId, peerId, content);
+      const sentAt = trustedTime(content.sentAt, serverTimestamp);
+      try {
+        await this.apply(senderId, peerId, { ...content, sentAt });
+      } catch (error) {
+        // Un contenido que no se entiende se suelta y no frena lo que viene detrás (SEC-01). Un
+        // fallo del almacén, en cambio, corta: lo no confirmado sale otra vez en la próxima.
+        if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
+      }
+      // Ya está guardado en el móvil: deja de estar pendiente en el cliente.
+      await this.client.settle([id]);
     }
-    // Ya están guardados en el móvil: dejan de estar pendientes en el cliente.
-    await this.client.settle(messages.map((message) => message.id));
     if (identityChanges.length || unreadableFrom.length || added) this.notify();
     await this.purgeExpired();
     await this.enforcePolicies();
@@ -744,22 +958,37 @@ export class MessagingRuntime {
   private async mayInvite(senderId: string, mode: ModeKey): Promise<boolean> {
     if (senderId === this.accountId) return true;
     if ((await this.allowedIn(mode, senderId)) === false) return false;
-    if (await this.deps.store.getChat(senderId)) return true;
+    if ((await this.deps.store.getChat(senderId))?.accepted) return true;
     return !(await this.closedTo(mode));
   }
 
   /** Aplica un contenido, propio o ajeno, al historial local. */
-  private async apply(senderId: string, peerId: string, content: ChatContent) {
-    if (content.kind === 'group') return this.applyGroup(senderId, content);
-    const group = content.groupId ? await this.deps.store.getGroup(content.groupId) : null;
-    if (content.groupId && (!group || !this.mayPost(group, senderId, content.kind))) return;
+  private async apply(senderId: string, peerId: string, received: ChatContent): Promise<void> {
+    if (received.kind === 'group') return this.applyGroup(senderId, received);
+    if (received.kind === 'groupRequest') return this.answerGroupRequest(senderId, received);
+    const group = received.groupId ? await this.deps.store.getGroup(received.groupId) : null;
+    if (received.groupId && !group) return this.awaitGroup(senderId, peerId, received);
+    if (group && !this.mayPost(group, senderId, received)) return;
+    // El modo de un grupo es el suyo, diga lo que diga el mensaje: así no se cuela en otra bandeja.
+    const content = group ? { ...received, mode: group.mode } : received;
     const direct = !group && senderId !== this.accountId;
     const allowed = direct ? await this.allowedIn(content.mode, peerId) : null;
     if (allowed === false) return;
-    const first = direct && !(await this.deps.store.getChat(peerId));
-    if (first && (await this.closedTo(content.mode))) return;
-    if (allowed === null && first && opensChat(content)) {
+    const chat = direct ? await this.deps.store.getChat(peerId) : null;
+    if (direct && !chat?.accepted && (await this.closedTo(content.mode))) {
+      // Una solicitud que ya estaba sigue; una borrada, o alguien nuevo, no entra.
+      if (!(await this.deps.store.listMessages(content.mode, peerId)).length) return;
+    }
+    if (allowed === null && direct && !chat && opensChat(content)) {
       await this.updateChat(peerId, { accepted: false });
+    }
+    if (
+      'targetId' in content &&
+      content.targetId &&
+      !(await this.deps.store.getMessage(content.targetId))
+    ) {
+      const { id, targetId } = content;
+      return this.deps.store.hold({ id, targetId, senderId, peerId, content });
     }
     switch (content.kind) {
       case 'reaction':
@@ -802,10 +1031,10 @@ export class MessagingRuntime {
             : null,
         );
       case 'groupLabel':
-        return this.saveGroup({
-          ...group!,
-          labels: setOrDelete(group!.labels, senderId, content.label),
-        });
+        return this.updateGroupRecord(peerId, (g) => ({
+          ...g,
+          labels: setOrDelete(g.labels, senderId, content.label),
+        }));
       case 'call':
         if (senderId !== this.accountId)
           this.callListeners.forEach((l) => l({ senderId, peerId, content }));
@@ -831,10 +1060,11 @@ export class MessagingRuntime {
         }
         return;
       case 'groupLeave':
-        await this.saveGroup({
-          ...withoutMember(group!, senderId),
-          left: group!.left || senderId === this.accountId,
-        });
+        if (!group) return;
+        await this.updateGroupRecord(peerId, (g) => ({
+          ...withoutMember(g, senderId),
+          left: g.left || senderId === this.accountId,
+        }));
         return this.saveVisible(senderId, peerId, content, {
           kind: 'system',
           event: 'left',
@@ -870,9 +1100,12 @@ export class MessagingRuntime {
     extra: VisibleExtra = {},
   ) {
     const mine = senderId === this.accountId;
+    // El id lo pone quien escribe: repetir el de otro mensaje no puede taparlo (SEC-17).
+    const existing = await this.deps.store.getMessage(content.id);
+    const clash = existing && (existing.senderId !== senderId || existing.peerId !== peerId);
     await this.deps.store.saveMessages([
       {
-        id: content.id,
+        id: clash ? uuidv7() : content.id,
         peerId,
         senderId,
         mode: content.mode,
@@ -887,6 +1120,46 @@ export class MessagingRuntime {
       },
     ]);
     this.notify();
+    if (!clash) await this.releaseHeld(content.id);
+  }
+
+  /** Lo que llegó antes que este mensaje o este grupo ya tiene dónde aplicarse (ROB-08). */
+  private async releaseHeld(targetId: string) {
+    for (const { senderId, peerId, content } of await this.deps.store.takeHeld(targetId)) {
+      await this.apply(senderId, peerId, content);
+    }
+  }
+
+  /**
+   * Un mensaje de un grupo que este móvil no conoce (recién estrenado, o el mensaje ha adelantado a
+   * la creación): se guarda y se pide el grupo a quien lo ha mandado, una vez (ROB-07).
+   */
+  private async awaitGroup(senderId: string, groupId: string, content: ChatContent) {
+    await this.deps.store.hold({
+      id: content.id,
+      targetId: groupId,
+      senderId,
+      peerId: groupId,
+      content,
+    });
+    if (senderId === this.accountId || this.requestedGroups.has(groupId)) return;
+    this.requestedGroups.add(groupId);
+    const request = this.envelope({ kind: 'groupRequest' }, content.mode, groupId);
+    await this.client.sendToMany([senderId], request);
+  }
+
+  /** Solo se le dice cómo es el grupo a quien ya consta como miembro, y una vez por arranque. */
+  private async answerGroupRequest(senderId: string, { groupId }: Content<'groupRequest'>) {
+    const group = await this.deps.store.getGroup(groupId);
+    const key = `${groupId}:${senderId}`;
+    if (!group || group.left || senderId === this.accountId || !isMember(group, senderId)) return;
+    if (this.answeredRequests.has(key)) return;
+    this.answeredRequests.add(key);
+    const { mode, left: _left, changeId: _change, ...state } = group;
+    await this.client.sendToMany(
+      [senderId],
+      this.envelope({ kind: 'group', group: state }, mode, groupId),
+    );
   }
 
   /** Crear o cambiar un grupo: cada miembro comprueba que quien lo cambia tiene permiso. */
@@ -894,50 +1167,101 @@ export class MessagingRuntime {
     const next = content.group;
     const current = await this.deps.store.getGroup(next.id);
     if (content.groupId !== next.id) return;
-    const accepted = current
-      ? allowedChange(current, next, senderId)
-      : allowedCreation(next, senderId, this.accountId);
-    if (!accepted) return;
+    if (!this.acceptsGroup(current, next, senderId, content.id)) return;
     if (!current && !(await this.mayInvite(senderId, content.mode))) return;
+    if (!current && senderId !== this.accountId) {
+      // Que te meta en un grupo alguien a quien no conoces también es una solicitud (SEC-03).
+      const accepted = await this.knows(senderId, content.mode);
+      if (!accepted) await this.updateChat(next.id, { accepted });
+    }
     await this.deps.store.saveGroup({
       ...next,
       labels: mergeLabels(current, next),
       mode: current?.mode ?? content.mode,
       left: !isMember(next, this.accountId),
+      changeId: content.id,
     });
     for (const body of systemEvents(current, next, senderId)) {
       await this.saveVisible(senderId, next.id, { ...content, id: uuidv7() }, body);
     }
     this.notify();
+    if (!current) await this.releaseHeld(next.id);
   }
 
-  private async saveGroup(group: GroupRecord) {
-    await this.deps.store.saveGroup(group);
+  private acceptsGroup(
+    current: GroupRecord | null,
+    next: GroupState,
+    senderId: string,
+    changeId: string,
+  ): boolean {
+    if (!current) {
+      // Lo hemos pedido nosotros: basta con que quien contesta sea miembro.
+      const answer = this.requestedGroups.has(next.id) && isMember(next, senderId);
+      return (
+        allowedCreation(next, senderId, this.accountId) ||
+        (answer &&
+          allowedCreation(
+            { ...next, revision: 1, settings: DEFAULT_GROUP_SETTINGS },
+            senderId,
+            this.accountId,
+          ))
+      );
+    }
+    // Dos administradores han cambiado el grupo a la vez: en todos los móviles gana el mismo.
+    const tie = next.revision === current.revision && !!current.changeId;
+    if (tie) return changeId < current.changeId! && isAdmin(current, senderId);
+    return allowedChange(current, next, senderId);
+  }
+
+  private async updateGroupRecord(id: string, update: (g: GroupRecord) => GroupRecord) {
+    await this.change(async () => {
+      const group = await this.deps.store.getGroup(id);
+      if (group) await this.deps.store.saveGroup(update(group));
+    });
     this.notify();
   }
 
   /**
    * Solo se cambia un mensaje de la misma conversación; quien edita o borra tiene que ser su autor
-   * (`change` devuelve null si no se cumple).
+   * (`change` devuelve null si no se cumple). Los avisos del grupo no se tocan.
    */
-  private async updateTarget(
+  private updateTarget(
     targetId: string,
     peerId: string,
     change: (m: StoredMessage) => StoredMessage | null,
   ) {
-    const target = await this.deps.store.getMessage(targetId);
-    if (!target || target.peerId !== peerId || target.body.kind === 'deleted') return;
-    const next = change(target);
-    if (!next) return;
-    await this.deps.store.updateMessage(next);
-    this.notify();
+    return this.updateMessage(targetId, (m) =>
+      m.peerId === peerId && m.body.kind !== 'deleted' && m.body.kind !== 'system'
+        ? change(m)
+        : null,
+    );
+  }
+
+  /** Cambia un mensaje tal como está ahora en el móvil, no como lo tenía la pantalla. */
+  private async updateMessage(id: string, update: (m: StoredMessage) => StoredMessage | null) {
+    const changed = await this.change(async () => {
+      const before = await this.deps.store.getMessage(id);
+      const next = before && update(before);
+      if (!before || !next) return false;
+      await this.deps.store.updateMessage(next);
+      // Borrado para todos: su copia descifrada también se va (SEC-15).
+      if (next.body.kind === 'deleted') await this.removeFile(before);
+      return true;
+    });
+    if (changed) this.notify();
   }
 
   isAdminOf = (group: GroupRecord) => isAdmin(group, this.accountId);
 
   private async updateChat(peerId: string, change: Partial<Omit<ChatSettings, 'peerId'>>) {
-    await this.deps.store.saveChat({ ...(await this.chat(peerId)), ...change });
-    this.notify();
+    const changed = await this.change(async () => {
+      const chat = await this.deps.store.getChat(peerId);
+      const next = { ...(chat ?? defaultChatSettings(peerId)), ...change };
+      if (chat && JSON.stringify(chat) === JSON.stringify(next)) return false;
+      await this.deps.store.saveChat(next);
+      return true;
+    });
+    if (changed) this.notify();
   }
 
   /** Borra la copia local descifrada de un adjunto, si la hay. */
@@ -964,6 +1288,8 @@ function setOrDelete<V>(
   const { [key]: _old, ...rest } = record;
   return value === null ? rest : { ...rest, [key]: value };
 }
+
+const isUnopened = (m: StoredMessage) => m.body.kind === 'attachment' && isViewOnce(m);
 
 const validChoices = (choices: number[], options: number, multiple: boolean) =>
   new Set(choices).size === choices.length &&

@@ -338,6 +338,42 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect(laia.client.drainNewDevices()).toEqual([jordi.accountId]);
   });
 
+  test('un dispositivo nuevo en la cuenta propia se avisa, y los que ya estaban no (SEC-05)', async () => {
+    const marta = await phone(env);
+    const laia = await phone(env);
+    await send(marta, laia, 'hola');
+    expect(marta.client.drainNewDevices()).toEqual([]);
+
+    const tablet = await phone(env, marta.accountId);
+    expect(tablet.client.drainNewDevices()).toEqual([]);
+    await send(marta, laia, 'otra vez');
+    expect(marta.client.drainNewDevices()).toEqual([marta.accountId]);
+    await send(marta, laia, 'y otra');
+    expect(marta.client.drainNewDevices()).toEqual([]);
+    expect(await receive(tablet)).toEqual(['otra vez', 'y otra']);
+  });
+
+  test('un grupo llega a todos los que se puede y dice qué ha pasado con el resto (SEC-07)', async () => {
+    const [marta, laia, eva, jordi] = [
+      await phone(env),
+      await phone(env),
+      await phone(env),
+      await phone(env),
+    ];
+    await send(marta, eva, 'hola');
+    await receive(eva);
+    await reinstall(eva, marta);
+    env.identity.block(jordi.accountId, marta.accountId);
+    const everyone = [jordi, eva, laia].map((p) => p.accountId);
+    const report = await marta.client.sendToMany(everyone, content('para todos'));
+    expect(report).toMatchObject({
+      unreachable: [jordi.accountId],
+      untrusted: [eva.accountId],
+      failed: [],
+    });
+    expect(await receive(laia)).toEqual(['para todos']);
+  });
+
   test('si no se puede guardar el estado del cifrado, el envío falla y el siguiente funciona (EST-81)', async () => {
     const store = new MemoryDeviceStore();
     const marta = await phone(env, uuidv7(), store);

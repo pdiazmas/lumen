@@ -8,6 +8,7 @@ const steps = [
   ['Dependencias fijadas', 'pnpm deps:pinned'],
   ['Nombres de archivo válidos en macOS', 'pnpm case:check'],
   ['Sistema de diseño y accesibilidad', 'pnpm design:check'],
+  ['Migraciones en orden', 'pnpm migrations:check'],
   ['Formato', 'pnpm format:check'],
   ['Lint', 'pnpm lint'],
   ['Código duplicado', 'pnpm duplicates'],

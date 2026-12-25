@@ -6,10 +6,13 @@ import * as SQLite from 'expo-sqlite';
 import { secureValue } from '@/state/secureValue';
 import {
   DEFAULT_PREFERENCES,
+  HELD_MAX,
   type CallRecord,
   type ChatSettings,
   type GroupRecord,
+  type Held,
   type MessagingStore,
+  type Outgoing,
   type Preferences,
   type StoredMessage,
 } from './store';
@@ -37,7 +40,17 @@ const SCHEMA_V1 = `
   CREATE TABLE IF NOT EXISTS preferences (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS calls (id TEXT PRIMARY KEY, started_at TEXT NOT NULL, data TEXT NOT NULL);
 `;
-const SCHEMA_STEPS = [SCHEMA_V1] as const;
+/** Bandeja de salida y lo que llegó antes de tiempo. `seq` y `rowid` conservan el orden. */
+const SCHEMA_V2 = `
+  CREATE TABLE outbox (id TEXT PRIMARY KEY, seq INTEGER NOT NULL, data TEXT NOT NULL);
+  CREATE INDEX outbox_order ON outbox (seq);
+  CREATE TABLE held (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, target_id TEXT NOT NULL, data TEXT NOT NULL
+  );
+  CREATE INDEX held_target ON held (target_id);
+  CREATE TABLE owner (id INTEGER PRIMARY KEY CHECK (id = 1), account_id TEXT NOT NULL);
+`;
+const SCHEMA_STEPS = [SCHEMA_V1, SCHEMA_V2] as const;
 
 const toMessage = (r: { data: string }) => JSON.parse(r.data) as StoredMessage;
 const SELECT = 'SELECT data FROM messages';
@@ -86,6 +99,19 @@ async function openWithKey(key: string): Promise<SQLite.SQLiteDatabase> {
   }
 }
 
+/**
+ * ¿La base es de esta cuenta? (ROB-09) No basta con borrarla al salir: si el borrado no llega a
+ * hacerse, la cuenta siguiente vería los chats de la anterior. Una base sin dueño es de antes de
+ * llevar la cuenta: se queda con la que la abre.
+ */
+async function belongsTo(db: SQLite.SQLiteDatabase, accountId: string): Promise<boolean> {
+  await db.runAsync('INSERT OR IGNORE INTO owner (id, account_id) VALUES (1, ?)', accountId);
+  const row = await db.getFirstAsync<{ account_id: string }>(
+    'SELECT account_id FROM owner WHERE id = 1',
+  );
+  return !row || row.account_id === accountId;
+}
+
 /** SQLCipher dice «file is not a database» (código 26) cuando la clave no es la del fichero. */
 const isWrongKey = (error: unknown) =>
   error instanceof Error && /not a database|NOTADB/i.test(error.message);
@@ -96,7 +122,7 @@ const isWrongKey = (error: unknown) =>
  * de una sesión anterior), no se puede leer: se borra y se empieza de cero. Si la clave era la de
  * siempre, el fichero está dañado: se aparta sin borrarlo.
  */
-export async function openMessagingStore(): Promise<MessagingStore> {
+export async function openMessagingStore(accountId: string): Promise<MessagingStore> {
   const { key, created } = await loadOrCreateKey();
   const db = await openWithKey(key).catch(async (error: unknown) => {
     // Solo se borra si la clave no abre el fichero. Con cualquier otro fallo (disco lleno, fichero
@@ -107,6 +133,10 @@ export async function openMessagingStore(): Promise<MessagingStore> {
     return openWithKey(key);
   });
   opened = db;
+  if (!(await belongsTo(db, accountId))) {
+    await wipeMessagingStore();
+    return openMessagingStore(accountId);
+  }
 
   // withExclusiveTransactionAsync abre otra conexión, que no tiene la clave de SQLCipher y falla
   // con «file is not a database». Las transacciones van en esta conexión, una detrás de otra.
@@ -117,6 +147,10 @@ export async function openMessagingStore(): Promise<MessagingStore> {
     return next;
   };
 
+  /** Una escritura suelta espera su turno: dentro de una transacción ajena se desharía con ella. */
+  const write = (sql: string, ...params: SQLite.SQLiteBindValue[]) =>
+    transaction(async (tx) => void (await tx.runAsync(sql, ...params)));
+
   return {
     async loadState() {
       const row = await db.getFirstAsync<{ state: string }>(
@@ -125,7 +159,7 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       return row ? (JSON.parse(row.state) as DeviceState) : null;
     },
     async saveState(state) {
-      await db.runAsync(
+      await write(
         'INSERT OR REPLACE INTO device_state (id, state) VALUES (1, ?)',
         JSON.stringify(state),
       );
@@ -164,7 +198,7 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       });
     },
     async updateMessage(m) {
-      await db.runAsync('UPDATE messages SET data = ? WHERE id = ?', JSON.stringify(m), m.id);
+      await write('UPDATE messages SET data = ? WHERE id = ?', JSON.stringify(m), m.id);
     },
     async getMessage(id) {
       const row = await db.getFirstAsync<{ data: string }>(`${SELECT} WHERE id = ?`, id);
@@ -200,7 +234,7 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       });
     },
     async saveGroup(group) {
-      await db.runAsync(
+      await write(
         'INSERT INTO groups (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data',
         group.id,
         JSON.stringify(group),
@@ -226,11 +260,52 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       return row ? (JSON.parse(row.data) as ChatSettings) : null;
     },
     async saveChat(settings) {
-      await db.runAsync(
+      await write(
         'INSERT INTO chats (peer_id, data) VALUES (?, ?) ON CONFLICT (peer_id) DO UPDATE SET data = excluded.data',
         settings.peerId,
         JSON.stringify(settings),
       );
+    },
+    async listGroups() {
+      const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM groups');
+      return rows.map((r) => JSON.parse(r.data) as GroupRecord);
+    },
+    async listOutgoing() {
+      const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM outbox ORDER BY seq');
+      return rows.map((r) => JSON.parse(r.data) as Outgoing);
+    },
+    async saveOutgoing(item) {
+      await write(
+        'INSERT INTO outbox (id, seq, data) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data',
+        item.id,
+        item.seq,
+        JSON.stringify(item),
+      );
+    },
+    async deleteOutgoing(id) {
+      await write('DELETE FROM outbox WHERE id = ?', id);
+    },
+    async hold(item) {
+      await transaction(async (tx) => {
+        await tx.runAsync(
+          'INSERT OR IGNORE INTO held (id, target_id, data) VALUES (?, ?, ?)',
+          item.id,
+          item.targetId,
+          JSON.stringify(item),
+        );
+        await tx.runAsync(
+          'DELETE FROM held WHERE seq NOT IN (SELECT seq FROM held ORDER BY seq DESC LIMIT ?)',
+          HELD_MAX,
+        );
+      });
+    },
+    async takeHeld(targetId) {
+      const rows = await db.getAllAsync<{ data: string }>(
+        'SELECT data FROM held WHERE target_id = ? ORDER BY seq',
+        targetId,
+      );
+      if (rows.length) await write('DELETE FROM held WHERE target_id = ?', targetId);
+      return rows.map((r) => JSON.parse(r.data) as Held);
     },
     async listChats() {
       const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM chats');
@@ -243,7 +318,7 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       return row ? (JSON.parse(row.data) as Preferences) : DEFAULT_PREFERENCES;
     },
     async saveCall(call) {
-      await db.runAsync(
+      await write(
         'INSERT INTO calls (id, started_at, data) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data',
         call.id,
         call.startedAt,
@@ -257,7 +332,7 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       return rows.map((r) => JSON.parse(r.data) as CallRecord);
     },
     async savePreferences(preferences) {
-      await db.runAsync(
+      await write(
         'INSERT OR REPLACE INTO preferences (id, data) VALUES (1, ?)',
         JSON.stringify(preferences),
       );
@@ -267,9 +342,10 @@ export async function openMessagingStore(): Promise<MessagingStore> {
 
 /** Al cerrar sesión el dispositivo deja de existir para el servidor: se borra todo lo local. */
 export async function wipeMessagingStore(): Promise<void> {
+  // Primero la clave: sin ella el fichero ya no se puede leer, aunque algo de lo siguiente falle.
+  await dbKey.clear();
   // Con la conexión abierta, el fichero no se puede borrar.
-  await opened?.closeAsync();
+  await opened?.closeAsync().catch(() => undefined);
   opened = null;
   await SQLite.deleteDatabaseAsync(DB_NAME).catch(() => undefined);
-  await dbKey.clear();
 }
