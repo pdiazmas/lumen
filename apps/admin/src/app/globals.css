@@ -51,6 +51,10 @@ h2 {
   padding: var(--s-6) var(--s-4);
   border-right: 1px solid var(--c-border);
   background: var(--c-surface0);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
 }
 .logo {
   font-weight: 700;
@@ -150,6 +154,10 @@ h2 {
   align-items: center;
   flex-wrap: wrap;
 }
+.row > form {
+  min-width: 0;
+  max-width: 100%;
+}
 .row > .wrap {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -216,6 +224,18 @@ td {
   overflow-wrap: break-word;
   max-width: 320px;
 }
+/* Lo que escribe una persona: noventa letras seguidas no pueden sacar los botones de la vista. */
+.free {
+  overflow-wrap: anywhere;
+}
+/* Números, fechas e importes: enteros en su línea. */
+.fix {
+  white-space: nowrap;
+}
+/* Una fila que sigue en la de debajo. */
+.joined > td {
+  border-bottom: 0;
+}
 .scroll {
   overflow-x: auto;
 }
@@ -256,6 +276,7 @@ td {
   color: var(--c-on-accent);
 }
 .btn:disabled,
+.chip:disabled,
 .btn[aria-disabled='true'] {
   opacity: 0.5;
   cursor: not-allowed;
@@ -314,6 +335,10 @@ td {
   background: var(--c-surface1);
   display: grid;
   gap: var(--s-1);
+}
+/* Dentro de una tarjeta, el fondo de siempre no se distingue. */
+.card .alert:not([class*='--']) {
+  background: var(--c-surface2);
 }
 .alert--info {
   background: var(--c-info-soft);
@@ -395,6 +420,8 @@ textarea {
   }
   .side {
     flex-flow: row wrap;
+    position: static;
+    height: auto;
     align-items: center;
     border-right: 0;
     border-bottom: 1px solid var(--c-border);

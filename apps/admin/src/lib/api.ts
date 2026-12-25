@@ -1,6 +1,6 @@
 import type { ErrorCode, ErrorResponse } from '@lumen/contracts';
 import type { z } from 'zod';
-import { staffToken } from './session';
+import { signInPath, staffToken } from './session';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
@@ -18,6 +18,11 @@ export class ApiError extends Error {
 const TIMEOUT_MS = 20_000;
 const TOO_SLOW =
   'El servidor tarda demasiado. Comprueba si se ha guardado antes de volver a intentarlo.';
+/** Con un límite por hora, repetir enseguida no sirve de nada: se dice cuánto falta. */
+const waitFor = (response: Response) => {
+  const minutes = Math.ceil(Number(response.headers?.get('Retry-After')) / 60);
+  return minutes > 1 ? ` Vuelve a probar dentro de ${minutes} minutos.` : '';
+};
 const UNREACHABLE = 'No hay conexión con el servidor. Inténtalo de nuevo.';
 const UNEXPECTED = 'El servidor no ha contestado bien. Inténtalo de nuevo.';
 
@@ -41,7 +46,10 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!response.ok) {
     const { error } = (await response.json().catch(() => ({}))) as Partial<ErrorResponse>;
-    throw new ApiError(error?.code ?? 'INTERNAL', error?.message ?? UNEXPECTED);
+    throw new ApiError(
+      error?.code ?? 'INTERNAL',
+      (error?.message ?? UNEXPECTED) + waitFor(response),
+    );
   }
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
 }
@@ -62,9 +70,7 @@ export async function api<T = void>(method: Method, path: string, body?: unknown
   } catch (error) {
     if (token && error instanceof ApiError && error.code === 'UNAUTHENTICATED') {
       staffToken.expire();
-      const { pathname, search } = window.location;
-      const back = new URLSearchParams({ motivo: 'caducada', volver: pathname + search });
-      window.location.assign(`/entrar?${back}`);
+      window.location.assign(signInPath({ motivo: 'caducada' }));
     }
     throw error;
   }

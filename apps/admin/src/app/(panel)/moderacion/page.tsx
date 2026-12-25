@@ -33,7 +33,7 @@ function CaseRow({
 }) {
   return (
     <tr>
-      <td>
+      <td className="fix">
         {item.ref} {item.urgent ? <Badge tone="danger">Urgente</Badge> : null}
       </td>
       <td>{REASON[item.reason]}</td>
@@ -42,7 +42,7 @@ function CaseRow({
         {DETECTION[item.detection]}
         {item.reports > 1 ? ` · ${reports(item.reports)}` : ''}
       </td>
-      <td>{formatMinutes(minutesSince(since))}</td>
+      <td className="fix">{formatMinutes(minutesSince(since))}</td>
       <td>
         <Link
           className="btn btn--secondary btn--sm"
@@ -58,14 +58,19 @@ function CaseRow({
 
 const HEAD = ['Caso', 'Motivo', 'Pilar', 'Detección', 'Espera', 'Acción'];
 
-/** Cierres propuestos: van delante de la cola porque la cuenta ya está restringida (SEG-56). */
-function Closings() {
-  const { data } = useResource(() => api<ModerationCase[]>('GET', 'moderation/cases/closings'), []);
-  if (!data?.length) return null;
+function CaseTable({
+  label,
+  cases,
+  origin,
+}: {
+  label: string;
+  cases: ModerationCase[];
+  origin?: string;
+}) {
   return (
-    <Table label="Cierres por aprobar" head={HEAD}>
-      {data.map((c) => (
-        <CaseRow key={c.id} item={c} since={c.openedAt} />
+    <Table label={label} head={HEAD} empty="No hay casos abiertos aquí.">
+      {cases.map((c) => (
+        <CaseRow key={c.id} item={c} since={c.openedAt} origin={origin} />
       ))}
     </Table>
   );
@@ -76,31 +81,42 @@ function Queue({ origin }: { origin?: string }) {
     const query = new URLSearchParams({ ...(origin && { origin }), ...(after && { after }) });
     return api<ModerationQueue>('GET', `moderation/cases${query.size ? `?${query}` : ''}`);
   };
-  const [more, setMore] = useState<ModerationCase[]>([]);
-  const queue = useResource(() => page(), [origin]);
+  const [more, setMore] = useState<ModerationQueue[]>([]);
+  // Las dos listas a la vez: si una llega después, mueve la otra bajo el ratón (VIS-06).
+  const queue = useResource(
+    () => Promise.all([page(), api<ModerationCase[]>('GET', 'moderation/cases/closings')]),
+    [origin],
+  );
   const { result, run } = useAction();
   return (
     <Loaded resource={queue}>
-      {({ cases: first, total }) => {
-        const cases = [...first, ...more];
+      {([first, held]) => {
+        const pages = [first, ...more];
+        const { total, next } = pages.at(-1)!;
+        // Uno que se ha vuelto urgente entre dos páginas puede salir en las dos.
+        const cases = [...new Map(pages.flatMap((p) => p.cases).map((c) => [c.id, c])).values()];
+        const closings = held.filter((c) => !origin || c.origin === origin);
         return (
           <>
+            {/* Van delante: la cuenta ya está restringida mientras esperan (SEG-56). */}
+            {closings.length > 0 ? (
+              <section className="card" aria-label="Cierres por aprobar">
+                <h2>Cierres por aprobar</h2>
+                <CaseTable label="Cierres por aprobar" cases={closings} origin={origin} />
+              </section>
+            ) : null}
             <p className="mut" role="status">
-              {total > cases.length ? `${cases.length} de ${total} abiertos` : `${total} abiertos`}
+              {next ? `${cases.length} de ${total} abiertos` : `${total} abiertos`}
             </p>
-            <Table label="Casos abiertos" head={HEAD} empty="No hay casos abiertos aquí.">
-              {cases.map((c) => (
-                <CaseRow key={c.id} item={c} since={c.openedAt} origin={origin} />
-              ))}
-            </Table>
-            {total > cases.length ? (
+            <CaseTable label="Casos abiertos" cases={cases} origin={origin} />
+            {next ? (
               <Button
                 small
                 variant="secondary"
                 onClick={() =>
                   run(async () => {
-                    const next = await page(cases.at(-1)?.id);
-                    setMore([...more, ...next.cases]);
+                    const following = await page(next);
+                    setMore([...more, following]);
                   }, 'Más casos cargados.')
                 }
               >
@@ -130,7 +146,7 @@ function Decided() {
           >
             {cases.map((c) => (
               <tr key={c.id}>
-                <td>{c.ref}</td>
+                <td className="fix">{c.ref}</td>
                 <td>{REASON[c.reason]}</td>
                 <td>{ORIGIN[c.origin]}</td>
                 <td>
@@ -153,7 +169,7 @@ function Appeals() {
       {(list) => (
         <Table label="Reclamaciones" head={HEAD} empty="No hay reclamaciones por resolver.">
           {list.map((a) => (
-            <CaseRow key={a.id} item={a.case} since={a.createdAt} />
+            <CaseRow key={a.id} item={a.case} since={a.createdAt} origin="reclamaciones" />
           ))}
         </Table>
       )}
@@ -177,10 +193,7 @@ export default function ModerationPage() {
       ) : filter === 'decididos' ? (
         <Decided />
       ) : (
-        <>
-          {origin ? null : <Closings />}
-          <Queue key={filter} origin={origin} />
-        </>
+        <Queue key={filter} origin={origin} />
       )}
     </Page>
   );

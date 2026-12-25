@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Loaded, Page } from '@/components/ui';
 import { api } from '@/lib/api';
-import { staffToken } from '@/lib/session';
+import { signInPath, staffToken } from '@/lib/session';
 import { ROLE } from '@/lib/text';
 import { useResource } from '@/lib/useResource';
 
@@ -87,7 +87,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const signedIn = useResource(async () => {
     if (staffToken.get()) return api<StaffSession>('GET', 'session');
-    router.replace('/entrar');
+    router.replace(signInPath());
     return null;
   }, []);
   const session = signedIn.data;

@@ -27,6 +27,12 @@ export const drafts = {
     text ? sessionStorage.setItem(DRAFT + key, text) : sessionStorage.removeItem(DRAFT + key),
 };
 
+/** Dónde entrar para volver después a la página en la que se está. */
+export const signInPath = (why: Record<string, string> = {}) => {
+  const { pathname, search } = window.location;
+  return `/entrar?${new URLSearchParams({ ...why, volver: pathname + search })}`;
+};
+
 /** Página del panel a la que volver tras entrar; nada que lleve fuera de él. */
 export function insidePath(path: string | null): string {
   const url = path ? URL.parse(path, window.location.origin) : null;

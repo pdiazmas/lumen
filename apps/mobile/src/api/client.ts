@@ -9,6 +9,8 @@ export class ApiError extends Error {
     public readonly code: ErrorCode | 'NETWORK',
     message: string,
     public readonly status = 0,
+    /** Segundos que pide esperar el servidor. */
+    public readonly retryAfter = 0,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -119,5 +121,6 @@ export async function requestBytes(
 async function toApiError(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => null);
   const { code, message } = parseErrorResponse(body, response.status);
-  return new ApiError(code, message, response.status);
+  const retryAfter = Number(response.headers?.get('Retry-After')) || 0;
+  return new ApiError(code, message, response.status, retryAfter);
 }

@@ -60,7 +60,8 @@ creadas da errores.
 
 En la máquina propia: `lumen restaurar AAAA-MM-DD`. Para el servidor, restaura las doce bases aparte y,
 solo si todas coinciden con la huella que se guardó al copiar, cambia los nombres a la vez. Si alguna no
-vale, no se toca nada y el servidor vuelve con lo que había. Nunca se restaura una base sola: si el
+vale, no se toca nada y el servidor vuelve con lo que había. La base de un módulo que ese día no
+existía queda vacía, y los pilares en pausa siguen en pausa. Nunca se restaura una base sola: si el
 libro de Banco y los pedidos son de días distintos, habrá cobros sin pedido.
 
 1. Mirar los días que hay en `/var/backups/lumen` y restaurar uno.

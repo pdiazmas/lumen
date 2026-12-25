@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema, LocaleSchema, visibleText } from './common';
+import { IdSchema, IsoDateTimeSchema, knownOnly, LocaleSchema, visibleText } from './common';
 import type { DatingReportReason } from './citas';
 import type { ReportReason } from './messaging';
 import { PillarSchema } from './pillars';
@@ -217,6 +217,12 @@ export const MyModerationSchema = z
   .object({ reports: z.array(MyReportSchema), decisions: z.array(MyDecisionSchema) })
   .strict();
 export type MyModeration = z.infer<typeof MyModerationSchema>;
+
+/** Las denuncias como las lee la app: una de algo que todavía no conoce no esconde las demás. */
+export const ReceivedModerationSchema = z.object({
+  reports: knownOnly(MyReportSchema),
+  decisions: knownOnly(MyDecisionSchema),
+});
 
 /** Lo que cada pilar sabe hacer con una decisión sobre su contenido. */
 export interface ModerationEnforcer {

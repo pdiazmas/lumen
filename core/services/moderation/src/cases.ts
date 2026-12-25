@@ -7,7 +7,20 @@ import type {
   StaffAppeal,
 } from '@lumen/contracts';
 import { APPEAL_WINDOW_DAYS, LumenError } from '@lumen/contracts';
-import { and, asc, count, desc, eq, exists, inArray, isNotNull, min, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  isNull,
+  min,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type { ModerationContext } from './context';
 import { appeals, cases, decisions, notices, reports } from './schema';
 
@@ -27,8 +40,21 @@ const RESOLVED_PAGE = 50;
  */
 const unidentified = sql`(${cases.target} = 'enlace')`;
 const QUEUE_ORDER = [desc(cases.priority), asc(unidentified), asc(cases.openedAt), asc(cases.id)];
-const afterCase = (row: CaseRow) =>
-  sql`(-${cases.priority}, ${unidentified}, ${cases.openedAt}, ${cases.id}) > (${-row.priority}::int, ${row.target === 'enlace'}::boolean, ${row.openedAt.toISOString()}::timestamptz, ${row.id}::uuid)`;
+
+/**
+ * Dónde acabó una página: la posición del último caso y no solo su número, porque para la siguiente
+ * puede haberse decidido, vinculado a otro o vuelto urgente (CON-04).
+ */
+const cursorOf = ({ priority, target, openedAt, id }: CaseRow) =>
+  [priority, Number(target === 'enlace'), openedAt.getTime(), id].join('.');
+const CURSOR = /^(\d)\.([01])\.(\d{1,14})\.([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})$/;
+
+function afterCursor(cursor: string) {
+  const [, priority, last, openedAt, id] = CURSOR.exec(cursor) ?? [];
+  if (!id) throw new LumenError('VALIDATION_FAILED');
+  const opened = new Date(Number(openedAt)).toISOString();
+  return sql`(-${cases.priority}, ${unidentified}, ${cases.openedAt}, ${cases.id}) > (${-Number(priority)}::int, ${last === '1'}::boolean, ${opened}::timestamptz, ${id}::uuid)`;
+}
 
 /**
  * Cuántas personas han denunciado. Los avisos sin cuenta pueden ser todos de la misma: suman uno.
@@ -76,19 +102,28 @@ export class CaseService {
   }
 
   /**
-   * Casos abiertos, urgentes primero y luego por antigüedad (d-adm-moderacion). `after` es el
-   * último caso de la página anterior.
+   * Casos abiertos, urgentes primero y luego por antigüedad (d-adm-moderacion). Los que esperan a
+   * que otra persona apruebe un cierre no: tienen su lista. `after` es el `next` de la página anterior.
    */
   async queue(origin?: ModerationCase['origin'], after?: string): Promise<ModerationQueue> {
-    const where = and(eq(cases.status, 'abierto'), origin ? eq(cases.origin, origin) : undefined);
+    const where = and(
+      eq(cases.status, 'abierto'),
+      isNull(cases.heldAt),
+      origin ? eq(cases.origin, origin) : undefined,
+    );
     const total = await this.ctx.db.$count(cases, where);
     const rows = await this.ctx.db
       .select()
       .from(cases)
-      .where(and(where, after ? afterCase(await this.find(after)) : undefined))
+      .where(and(where, after ? afterCursor(after) : undefined))
       .orderBy(...QUEUE_ORDER)
-      .limit(QUEUE_PAGE);
-    return { cases: await this.withCounts(rows), total };
+      .limit(QUEUE_PAGE + 1);
+    const page = rows.slice(0, QUEUE_PAGE);
+    return {
+      cases: await this.withCounts(page),
+      total,
+      next: rows.length > QUEUE_PAGE ? cursorOf(page.at(-1)!) : null,
+    };
   }
 
   /** Los últimos decididos, por si hay que reabrir uno. */
@@ -238,18 +273,27 @@ export class CaseService {
 
   /** A quién afecta un caso: la persona denunciada, quienes la denunciaron y quienes reclamaron. */
   async parties(caseId: string): Promise<string[]> {
-    const { accountId } = await this.find(caseId);
+    return (await this.partiesOf([await this.find(caseId)])).map(({ id }) => id);
+  }
+
+  /** Lo mismo de varios casos a la vez, para no enseñar en una cola los de quien la mira. */
+  async partiesOf(
+    items: Pick<ModerationCase, 'id' | 'accountId'>[],
+  ): Promise<{ caseId: string; id: string }[]> {
+    if (items.length === 0) return [];
+    const ids = items.map((item) => item.id);
     const reporters = await this.ctx.db
-      .select({ id: reports.reporterId })
+      .select({ caseId: reports.caseId, id: reports.reporterId })
       .from(reports)
-      .where(eq(reports.caseId, caseId));
+      .where(inArray(reports.caseId, ids));
     const claimants = await this.ctx.db
-      .select({ id: appeals.accountId })
+      .select({ caseId: decisions.caseId, id: appeals.accountId })
       .from(appeals)
       .innerJoin(decisions, eq(decisions.id, appeals.decisionId))
-      .where(eq(decisions.caseId, caseId));
-    return [accountId, ...[...reporters, ...claimants].map((r) => r.id)].filter(
-      (id) => id !== null,
+      .where(inArray(decisions.caseId, ids));
+    const accused = items.map(({ id: caseId, accountId: id }) => ({ caseId, id }));
+    return [...accused, ...reporters, ...claimants].flatMap(({ caseId, id }) =>
+      id === null ? [] : [{ caseId, id }],
     );
   }
 

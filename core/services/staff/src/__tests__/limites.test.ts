@@ -142,6 +142,8 @@ describe('bajas, rescate y registro (PER-05 a PER-18)', () => {
       caseRef: 'M-12',
     });
     const asked = await staff.grants.request(mod.principal, contact, true);
+    // Pedida otra vez porque se cortó la red, sigue siendo la misma (CON-07).
+    expect(await staff.grants.request(mod.principal, contact, true)).toEqual(asked);
     clock.offsetMs = 25 * 60 * MINUTE;
     await expect(staff.grants.decide(boss.principal, asked.id, true)).rejects.toMatchObject({
       code: 'CONFLICT',

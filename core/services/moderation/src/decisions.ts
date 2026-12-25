@@ -18,6 +18,7 @@ import { appeals, cases, decisions, reports } from './schema';
 
 const ON_ACCOUNT: readonly DecisionAction[] = ['restringir', 'cerrar'];
 const DAY_MS = 86_400_000;
+const UNIQUE_VIOLATION = '23505';
 
 type CaseRow = typeof cases.$inferSelect;
 type DecisionRow = typeof decisions.$inferSelect;
@@ -168,9 +169,10 @@ export class DecisionService {
   /**
    * Devuelve a la cola un caso decidido por error (USO-08). La medida sigue puesta hasta la
    * decisión nueva, que la mantiene, la cambia o la deshace. Con una reclamación pendiente no se
-   * reabre: resolverla ya es la forma de cambiarla, y la hace otra persona.
+   * reabre: resolverla ya es la forma de cambiarla, y la hace otra persona. Devuelve el caso que
+   * queda en la cola: si había otro abierto de lo mismo, es ese.
    */
-  async reopen(caseId: string): Promise<void> {
+  async reopen(caseId: string): Promise<string> {
     const row = await this.cases.find(caseId);
     if (row.status !== 'resuelto' || !(await lastDecision(this.ctx.db, caseId)))
       throw new LumenError('CONFLICT');
@@ -181,7 +183,7 @@ export class DecisionService {
       .where(and(eq(decisions.caseId, caseId), eq(appeals.status, 'abierta')))
       .limit(1);
     if (claimed) throw new LumenError('CONFLICT');
-    await this.backToQueue(this.ctx.db, row);
+    return this.backToQueue(this.ctx.db, row);
   }
 
   /** Reclama la persona afectada o quien denunció, una vez por decisión y dentro de plazo. */
@@ -201,20 +203,27 @@ export class DecisionService {
     return id;
   }
 
-  /** Reclamaciones abiertas, la más antigua primero. */
-  async openAppeals(): Promise<OpenAppeal[]> {
+  /** Reclamaciones abiertas, la más antigua primero, y si `staffId` las puede resolver. */
+  async openAppeals(staffId: string): Promise<OpenAppeal[]> {
     const rows = await this.ctx.db
-      .select({ id: appeals.id, createdAt: appeals.createdAt, case: cases })
+      .select({
+        id: appeals.id,
+        createdAt: appeals.createdAt,
+        case: cases,
+        decidedBy: decisions.staffId,
+        approvedBy: decisions.approvedBy,
+      })
       .from(appeals)
       .innerJoin(decisions, eq(decisions.id, appeals.decisionId))
       .innerJoin(cases, eq(cases.id, decisions.caseId))
       .where(eq(appeals.status, 'abierta'))
       .orderBy(appeals.createdAt);
     const summaries = await this.cases.withCounts(rows.map((r) => r.case));
-    return rows.map(({ id, createdAt }, i) => ({
+    return rows.map(({ id, createdAt, decidedBy, approvedBy }, i) => ({
       id,
       createdAt: createdAt.toISOString(),
       case: summaries[i]!,
+      mine: ![decidedBy, approvedBy].includes(staffId),
     }));
   }
 
@@ -328,15 +337,22 @@ export class DecisionService {
     await this.enforce(tx, row, [action]);
   }
 
-  /** El caso vuelve a la cola para una decisión nueva. */
-  private async backToQueue(tx: ModerationDb, row: CaseRow) {
+  /** El caso vuelve a la cola para una decisión nueva; devuelve el que queda en ella. */
+  private async backToQueue(tx: ModerationDb, row: CaseRow): Promise<string> {
     const [open] = await tx.select({ id: cases.id }).from(cases).where(openCaseOf(row));
     // Si ya hay otro caso abierto sobre lo mismo (denuncias nuevas), se decide en ese.
     const priority = sql`greatest(${cases.priority}, ${PRIORITY.urgent})`;
+    const id = open?.id ?? row.id;
     await tx
       .update(cases)
       .set(open ? { priority } : { status: 'abierto', closedAt: null, heldAt: null, priority })
-      .where(eq(cases.id, open?.id ?? row.id));
+      .where(eq(cases.id, id))
+      .catch((error: Error) => {
+        // Alguien ha abierto otro de lo mismo en ese instante: solo cabe uno.
+        const { code } = (error.cause ?? {}) as { code?: string };
+        throw code === UNIQUE_VIOLATION ? new LumenError('CONFLICT') : error;
+      });
+    return id;
   }
 
   private async involved(row: CaseRow, accountId: string): Promise<boolean> {

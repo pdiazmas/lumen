@@ -1,5 +1,6 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { Client, Pool, type PoolClient } from 'pg';
 import { keyedDigest } from '@lumen/crypto';
 import { Logger } from '@nestjs/common';
@@ -13,6 +14,8 @@ const MISSING_DATABASE = '3D000';
 const ALREADY_CREATED = new Set(['42P04', '23505']);
 /** Cerrojo con el que un solo proceso a la vez aplica las migraciones de una base. */
 const MIGRATION_LOCK = 7_214_001;
+/** Lo que contesta PostgreSQL al vencer `lock_timeout`. */
+const LOCK_NOT_AVAILABLE = '55P03';
 /** Lo que dice `pg` cuando vence `query_timeout`: no le pone código. */
 const QUERY_TIMEOUT = 'Query read timeout';
 
@@ -111,9 +114,36 @@ async function assertSameKey(client: Client, { variable, value }: MasterKey): Pr
  * conexión, sin los límites de tiempo del grupo: crear un índice puede tardar. Una sola por base: el
  * servidor gratuito se duerme, y cada conexión de más alarga la espera de quien lo despierta (REN-04).
  */
-async function applyMigrations(
+export async function applyMigrations(
   url: string,
   migrationsFolder: string,
+  masterKey?: MasterKey,
+  waits = { lockMs: 3_000, retryMs: 2_000, tries: 10 },
+): Promise<void> {
+  for (let left = waits.tries - 1; ; left -= 1) {
+    try {
+      return await migrateOnce(url, migrationsFolder, waits.lockMs, masterKey);
+    } catch (error) {
+      if (!left || !isLocked(error)) throw error;
+      logger.warn({ database: nameOf(url) }, 'Una tabla está en uso: la migración se reintenta');
+      await sleep(waits.retryMs);
+    }
+  }
+}
+
+/** La migración pedía una tabla que otra transacción tiene ocupada. Drizzle la envuelve en `cause`. */
+const isLocked = (error: unknown): boolean =>
+  error instanceof Error &&
+  ((error as { code?: string }).code === LOCK_NOT_AVAILABLE || isLocked(error.cause));
+
+/**
+ * Una pasada. Quien espera por una tabla deja esperando detrás a todas las lecturas de esa tabla: por
+ * eso se rinde pronto y se vuelve a intentar, en vez de aguardar a que acabe una copia (ACT-08).
+ */
+async function migrateOnce(
+  url: string,
+  migrationsFolder: string,
+  lockMs: number,
   masterKey?: MasterKey,
 ): Promise<void> {
   const client = await connectOrCreate(url);
@@ -121,6 +151,7 @@ async function applyMigrations(
     // La transacción de drizzle continúa esta (PostgreSQL no las anida) y su COMMIT suelta el cerrojo.
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock($1)', [MIGRATION_LOCK]);
+    await client.query("SELECT set_config('lock_timeout', $1, true)", [String(lockMs)]);
     if (masterKey) await assertSameKey(client, masterKey);
     await migrate(drizzle({ client }), { migrationsFolder });
   } finally {

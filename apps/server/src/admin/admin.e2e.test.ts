@@ -182,7 +182,7 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     await remove();
     // Decidido por error: vuelve a la cola y se decide otra vez. Solo quien modera puede.
     await reopen(bossAuth).expect(403);
-    await reopen(modAuth).expect(204);
+    expect((await reopen(modAuth).expect(200)).body).toEqual({ id: caseId });
     const again = await http().get('/v1/admin/moderation/cases').set(modAuth).expect(200);
     expect(again.body.total).toBe(1);
     await remove();
@@ -213,7 +213,11 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     const audit = await http().get('/v1/admin/platform/audit').set(bossAuth).expect(200);
     expect(audit.body.intact).toBe(true);
     expect(audit.body.entries.map((e: { action: string }) => e.action)).toEqual(
-      expect.arrayContaining(['Caso de moderación', 'Decisión: retirar', 'Acceso a un caso']),
+      expect.arrayContaining([
+        'Caso de moderación',
+        'Decisión: retirar el contenido',
+        'Acceso a un caso',
+      ]),
     );
   });
 

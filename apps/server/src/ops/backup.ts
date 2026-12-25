@@ -30,6 +30,8 @@ import {
   streamHeaderBytes,
   STREAM_CHUNK_BYTES,
 } from '@lumen/crypto';
+import { STAFF_MIGRATIONS } from '@lumen/staff';
+import { applyMigrations } from '../database';
 
 /** Las bases de infra/postgres/init.sql: una por módulo (NFR-08). */
 export const DATABASES = [
@@ -222,69 +224,122 @@ const onServer = (order: string) => withDatabase('postgres', (client) => client.
 
 /** Restaura la copia de una base en otra nueva y dice si tiene las mismas tablas y filas. */
 async function restoresLike(
-  expected: string | undefined,
+  expected: string,
   database: string,
   file: string,
   target: string,
 ): Promise<boolean> {
   let ok = false;
-  if (expected) {
-    await onServer(`drop database if exists ${target}`);
-    await onServer(`create database ${target}`);
-    try {
-      const source = open(backupKey(), createReadStream(file));
-      await run('pg_restore', ['--no-owner', '--exit-on-error', '-d', target], source).done;
-      ok = (await withDatabase(target, fingerprint)) === expected;
-    } catch (error) {
-      process.stderr.write(`${database}: ${(error as Error).message}\n`);
-    }
+  await onServer(`drop database if exists ${target}`);
+  await onServer(`create database ${target}`);
+  try {
+    const source = open(backupKey(), createReadStream(file));
+    await run('pg_restore', ['--no-owner', '--exit-on-error', '-d', target], source).done;
+    ok = (await withDatabase(target, fingerprint)) === expected;
+  } catch (error) {
+    process.stderr.write(`${database}: ${(error as Error).message}\n`);
   }
   process.stdout.write(`${database}: ${ok ? 'restaurada igual que la original' : 'NO vale'}\n`);
   return ok;
 }
 
+/**
+ * Las bases que hay en la copia de un día, con su huella. Pueden no ser las de ahora: una copia de antes
+ * de un módulo nuevo sigue siendo buena (ACT-01).
+ */
+async function copyOf(dir: string, day: string): Promise<Record<string, string>> {
+  const fingerprints = await readFile(join(dir, day, FINGERPRINTS), 'utf8').catch(() => {
+    throw new Error(`No hay copia del ${day}, o no se terminó`);
+  });
+  return JSON.parse(fingerprints) as Record<string, string>;
+}
+
 /** Restaura las copias de un día, cada una en `<base><suffix>`, y falla si alguna no vale. */
-async function restoreDay(dir: string, day: string, databases: string[], suffix: string) {
-  const fingerprints = JSON.parse(
-    await readFile(join(dir, day, FINGERPRINTS), 'utf8').catch(() => {
-      throw new Error(`No hay copia del ${day}, o no se terminó`);
-    }),
-  ) as Record<string, string>;
+async function restoreDay(folder: string, fingerprints: Record<string, string>, suffix: string) {
   const failures: string[] = [];
-  for (const database of databases) {
-    const file = join(dir, day, database + SUFFIX);
-    if (!(await restoresLike(fingerprints[database], database, file, database + suffix))) {
+  for (const [database, expected] of Object.entries(fingerprints)) {
+    const file = join(folder, database + SUFFIX);
+    if (!(await restoresLike(expected, database, file, database + suffix))) {
       failures.push(database);
     }
   }
   if (failures.length) throw new Error(`Restauración incompleta: ${failures.join(', ')}`);
 }
 
-const dropAll = async (databases: string[], suffix: string) => {
-  for (const database of databases) await onServer(`drop database if exists ${database}${suffix}`);
-};
+/** Quita las bases a medio restaurar. Las de `_anterior` no: pueden ser lo único bueno que queda. */
+const dropAll = (suffix: '_nueva' | '_restore_check') =>
+  withDatabase('postgres', async (client) => {
+    const { rows } = await client.query<{ statement: string }>(
+      "select format('drop database %I', datname) as statement from pg_database where datname ~ $1",
+      [`^lumen_[a-z]+${suffix}$`],
+    );
+    for (const { statement } of rows) await client.query(statement);
+  });
 
 /** Restaura la última copia en bases temporales y falla si falta alguna o no coincide con su huella. */
-export async function restoreCheck(dir: string, databases = DATABASES) {
+export async function restoreCheck(dir: string) {
   await initCrypto();
   const day = readdirSync(dir)
     .filter((name) => DAY.test(name))
     .sort()
     .at(-1);
   if (!day) throw new Error('No hay copias');
-  await restoreDay(dir, day, databases, '_restore_check').finally(() =>
-    dropAll(databases, '_restore_check'),
+  await restoreDay(join(dir, day), await copyOf(dir, day), '_restore_check').finally(() =>
+    dropAll('_restore_check'),
   );
 }
 
 /**
- * Vuelve a la copia de un día. Se restaura todo aparte y solo si las doce bases valen se cambian los
- * nombres, a la vez: o vuelven todas o no se toca ninguna. Lo que había queda en `<base>_anterior`.
+ * Lo que está en pausa por una avería sigue en pausa al volver atrás: si no, Banco abriría y pagaría
+ * lo programado nada más arrancar, antes de que nadie lo revise (ACT-02).
  */
-export async function restore(dir: string, day: string, databases = DATABASES) {
+async function keepPauses(staff: string) {
+  const paused = await withDatabase(staff, async (client) => {
+    const { rows } = await client.query<{ known: boolean }>(
+      "select to_regclass('staff.pauses') is not null as known",
+    );
+    if (!rows[0]!.known) return [];
+    return (await client.query<{ pillar: string }>('select * from staff.pauses')).rows;
+  });
+  if (!paused.length) return;
+  const restored = `${staff}_nueva`;
+  const url = new URL(required('BACKUP_DATABASE_URL'));
+  url.pathname = `/${restored}`;
+  // La copia puede ser de antes de que hubiera pausas.
+  await applyMigrations(url.href, STAFF_MIGRATIONS);
+  const { rows } = await withDatabase(restored, async (client) => {
+    await client.query('delete from staff.pauses');
+    return client.query<{ pillar: string }>(
+      `insert into staff.pauses select * from json_populate_recordset(null::staff.pauses, $1)
+        where member_id in (select id from staff.members) returning pillar`,
+      [JSON.stringify(paused)],
+    );
+  });
+  const kept = rows.map(({ pillar }) => pillar);
+  for (const { pillar } of paused)
+    process.stdout.write(
+      kept.includes(pillar)
+        ? `${pillar}: sigue en pausa\n`
+        : `${pillar}: estaba en pausa y ARRANCA ABIERTO: quien lo paró no está en la copia\n`,
+    );
+}
+
+/**
+ * Vuelve a la copia de un día. Se restaura todo aparte y solo si las doce bases valen se cambian los
+ * nombres, a la vez: o vuelven todas o no se toca ninguna. Lo que había queda en `<base>_anterior`. La
+ * de un módulo que aún no existía ese día se queda vacía: sus datos son de después.
+ */
+export async function restore(
+  dir: string,
+  day: string,
+  expected = DATABASES,
+  staff = 'lumen_staff',
+) {
   if (!DAY.test(day)) throw new Error('El día se escribe AAAA-MM-DD');
   await initCrypto();
-  await withDatabase('postgres', async (client) => {
+  const copy = await copyOf(dir, day);
+  const databases = [...new Set([...expected, ...Object.keys(copy)])];
+  const current = await withDatabase('postgres', async (client) => {
     const { rows } = await client.query<{ datname: string }>(
       'select distinct datname from pg_stat_activity where datname = any($1)',
       [databases],
@@ -297,23 +352,29 @@ export async function restore(dir: string, day: string, databases = DATABASES) {
       databases.map((name) => `${name}_anterior`),
     ]);
     if (rowCount) throw new Error('Quedan bases «_anterior» de otra vuelta atrás: bórralas antes');
-  });
-  await restoreDay(dir, day, databases, '_nueva').catch(async (error: unknown) => {
-    await dropAll(databases, '_nueva');
-    throw error;
-  });
-  await withDatabase('postgres', async (client) => {
-    const { rows } = await client.query<{ datname: string }>(
+    const existing = await client.query<{ datname: string }>(
       'select datname from pg_database where datname = any($1)',
       [databases],
     );
-    const renames = [
-      ...rows.map(({ datname }) => `alter database ${datname} rename to ${datname}_anterior`),
-      ...databases.map((name) => `alter database ${name}_nueva rename to ${name}`),
-    ];
-    // Una sola orden es una sola transacción.
-    await client.query(renames.join(';'));
+    return existing.rows.map(({ datname }) => datname);
   });
+  try {
+    await restoreDay(join(dir, day), copy, '_nueva');
+    for (const database of databases.filter((name) => !(name in copy))) {
+      await onServer(`create database ${database}_nueva`);
+      process.stdout.write(`${database}: no existía ese día, queda vacía\n`);
+    }
+    if (current.includes(staff)) await keepPauses(staff);
+  } catch (error) {
+    await dropAll('_nueva');
+    throw error;
+  }
+  const renames = [
+    ...current.map((name) => `alter database ${name} rename to ${name}_anterior`),
+    ...databases.map((name) => `alter database ${name}_nueva rename to ${name}`),
+  ];
+  // Una sola orden es una sola transacción.
+  await onServer(renames.join(';'));
 }
 
 if (require.main === module) {

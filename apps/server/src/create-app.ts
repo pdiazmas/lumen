@@ -13,6 +13,8 @@ import { BEARER } from './security/auth';
 import { floodGate } from './security/throttling';
 
 const MESSAGING_BODY_LIMIT = '2mb';
+/** Lo que el navegador recuerda que un origen puede llamar, para no preguntarlo en cada petición. */
+const PREFLIGHT_SECONDS = 600;
 /** Lo más que se espera sin recibir nada de alguien que está mandando un cuerpo. */
 const IDLE_UPLOAD_MS = 120_000;
 
@@ -65,6 +67,15 @@ export async function createApp(options: AppModuleOptions): Promise<NestExpressA
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     next();
   });
+  // El panel interno es una web aparte: sus orígenes se permiten solo si el panel está configurado.
+  // Va antes que los límites: sin esto, el navegador esconde sus errores y parece que no hay red.
+  const origins = [...config.corsOrigins, ...(config.staff?.webauthn.origins ?? [])];
+  app.enableCors({
+    origin: origins.length ? origins : false,
+    credentials: false,
+    exposedHeaders: ['Retry-After'],
+    maxAge: PREFLIGHT_SECONDS,
+  });
   app.use(floodGate(app.get<ThrottlerStorage>(getStorageToken()), config.rateLimitPerMinute));
   app.use(cutIdleUploads);
   // Claves poscuánticas y sobres cifrados pesan más: límite propio solo en la mensajería (SEC-12).
@@ -74,12 +85,6 @@ export async function createApp(options: AppModuleOptions): Promise<NestExpressA
     express.json({ limit: MESSAGING_BODY_LIMIT, strict: true, type: ['application/json'] }),
   );
   app.use(express.json({ limit: config.bodyLimit, strict: true, type: ['application/json'] }));
-  // El panel interno es una web aparte: sus orígenes se permiten solo si el panel está configurado.
-  const origins = [...config.corsOrigins, ...(config.staff?.webauthn.origins ?? [])];
-  app.enableCors({
-    origin: origins.length ? origins : false,
-    credentials: false,
-  });
   app.enableShutdownHooks();
   await app.init();
   app.use(expressErrorHandler);

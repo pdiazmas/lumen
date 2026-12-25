@@ -1,5 +1,5 @@
 import { LumenError, type StaffTeamMember } from '@lumen/contracts';
-import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { AuditService } from './audit';
 import { assertSeasoned, type StaffContext } from './context';
 import { invites, members, sessions } from './schema';
@@ -49,11 +49,14 @@ export class TeamService {
     });
   }
 
-  /** Si alguna de esas cuentas es la suya: nadie decide sobre sí mismo. */
-  async owns(memberId: string, accountIds: string[]): Promise<boolean> {
-    const subjects = accountIds.map((id) => this.audit.subject(id));
-    const own = and(eq(members.id, memberId), inArray(members.ownAccount, subjects));
-    return (await this.ctx.db.$count(members, own)) > 0;
+  /** Para saber si una cuenta es la suya: nadie decide sobre sí mismo. */
+  async ownership(memberId: string): Promise<(accountId: string) => boolean> {
+    const [member] = await this.ctx.db
+      .select({ own: members.ownAccount })
+      .from(members)
+      .where(eq(members.id, memberId));
+    const own = member?.own;
+    return (accountId) => !!own && this.audit.subject(accountId) === own;
   }
 
   /**

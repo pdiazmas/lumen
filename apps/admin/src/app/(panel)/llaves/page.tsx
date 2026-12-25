@@ -22,7 +22,7 @@ function Keys({ keys, run }: { keys: StaffKey[]; run: RunAction }) {
         {keys.map((key, i) => (
           <tr key={key.id}>
             <td>Llave {i + 1}</td>
-            <td>{formatDateTime(key.createdAt)}</td>
+            <td className="fix">{formatDateTime(key.createdAt)}</td>
             <td>{key.lastUsedAt ? formatDateTime(key.lastUsedAt) : 'Sin usar'}</td>
             <td>
               {keys.length > 1 ? (

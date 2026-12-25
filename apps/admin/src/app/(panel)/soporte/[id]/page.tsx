@@ -3,12 +3,13 @@ import {
   SUPPORT_TEXT_MAX,
   SupportWriteSchema,
   type StaffSupportCase,
+  type StaffSupportQueue,
   type StaffSupportThread,
 } from '@lumen/contracts';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { CaseLoaded, Reopen } from '@/components/CaseLookup';
+import { CaseLoaded, NextCase, Reopen } from '@/components/CaseLookup';
 import {
   Alert,
   Badge,
@@ -31,6 +32,16 @@ const CHANGED = {
   CONFLICT:
     'El caso ha cambiado: hay un mensaje nuevo o alguien lo ha cerrado. Lee lo nuevo antes de seguir.',
 };
+
+/** Con más mensajes, la respuesta queda fuera de la vista. */
+const LONG = 6;
+
+/** El primero que espera al equipo; sin ninguno, la cola. */
+async function nextWaiting(): Promise<string> {
+  const { cases } = await api<StaffSupportQueue>('GET', 'support/cases');
+  const next = cases.find((c) => c.waitingMinutes !== null);
+  return next ? `/soporte/${next.id}` : '/soporte';
+}
 
 function Answer({ item, run, reload }: { item: StaffSupportCase; run: RunAction } & Reload) {
   const { text, write, sent: clear } = useDraft(`soporte.${item.id}`);
@@ -57,7 +68,7 @@ function Answer({ item, run, reload }: { item: StaffSupportCase; run: RunAction 
   };
 
   return (
-    <section className="card" aria-label="Contestar">
+    <section className="card" id="respuesta" tabIndex={-1} aria-label="Contestar">
       <Alert title="No pidas ni aceptes códigos">
         El panel no permite ver ni cambiar credenciales de un usuario.
       </Alert>
@@ -124,6 +135,11 @@ export default function SupportCasePage() {
               >
                 Ver ficha
               </Link>
+              {messages.length > LONG && item.status !== 'resuelto' ? (
+                <a className="btn btn--secondary btn--sm" href="#respuesta">
+                  Ir a la respuesta
+                </a>
+              ) : null}
             </div>
             <section className="card" aria-label="Conversación">
               {messages.map((m) => (
@@ -151,6 +167,7 @@ export default function SupportCasePage() {
           </>
         )}
       </CaseLoaded>
+      {thread.data?.case.waitingMinutes === null ? <NextCase find={nextWaiting} /> : null}
       <Result value={result} />
     </Page>
   );

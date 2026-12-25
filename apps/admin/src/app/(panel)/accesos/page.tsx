@@ -41,17 +41,16 @@ function PendingGrants() {
               <h2>Accesos por aprobar</h2>
               <Table
                 label="Accesos por aprobar"
-                head={['Quién lo pide', 'Datos de', 'Qué abre', 'Caso', 'Motivo', 'Acción']}
+                head={['Quién lo pide', 'Datos de', 'Qué abre', 'Caso', 'Acción']}
               >
-                {pending.map((g) => (
-                  <tr key={g.id}>
-                    <td>
+                {pending.flatMap((g) => [
+                  <tr key={g.id} className="joined">
+                    <td className="free">
                       {g.staff.name} · {ROLE[g.staff.role]}
                     </td>
-                    <td>{personName(g.username, g.accountId)}</td>
+                    <td className="free">{personName(g.username, g.accountId)}</td>
                     <td>{SCOPE[g.scope]}</td>
-                    <td>{g.caseRef}</td>
-                    <td>{g.justification}</td>
+                    <td className="fix">{g.caseRef}</td>
                     <td>
                       <div className="row">
                         <Button small onClick={() => decide(g.id, true)}>
@@ -62,8 +61,13 @@ function PendingGrants() {
                         </Button>
                       </div>
                     </td>
-                  </tr>
-                ))}
+                  </tr>,
+                  <tr key={`${g.id}-motivo`}>
+                    <td className="free" colSpan={5}>
+                      <span className="mut">Motivo:</span> <bdi>{g.justification}</bdi>
+                    </td>
+                  </tr>,
+                ])}
               </Table>
             </section>
           )
@@ -128,10 +132,12 @@ export default function AccessLog() {
             >
               {entries.map((e) => (
                 <tr key={e.seq}>
-                  <td>{formatDateTime(e.at)}</td>
-                  <td>{e.staff ? `${e.staff.name} · ${ROLE[e.staff.role]}` : 'Sistema'}</td>
-                  <td>{e.action}</td>
-                  <td>{e.caseRef ?? '—'}</td>
+                  <td className="fix">{formatDateTime(e.at)}</td>
+                  <td className="free">
+                    {e.staff ? `${e.staff.name} · ${ROLE[e.staff.role]}` : 'Sistema'}
+                  </td>
+                  <td className="free">{e.action}</td>
+                  <td className="fix">{e.caseRef ?? '—'}</td>
                   <td>{e.approvedBy ?? '—'}</td>
                 </tr>
               ))}

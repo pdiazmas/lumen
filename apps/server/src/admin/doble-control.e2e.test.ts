@@ -71,8 +71,11 @@ describe('decisiones de dos personas (SEG-56) y cuentas propias (PER-14)', () =>
     await post(marc, 'proposal', { id: first.id, approve: true }).expect(409);
 
     await post(nuria, 'decision', CLOSING).expect(204);
-    const waiting = await http().get('/v1/admin/moderation/cases/closings').set(marc.auth);
-    expect(waiting.body).toMatchObject([{ id: cases[0].id }]);
+    const list = async (who: Person, path = 'cases/closings') =>
+      (await http().get(`/v1/admin/moderation/${path}`).set(who.auth).expect(200)).body;
+    expect(await list(marc)).toMatchObject([{ id: cases[0].id }]);
+    // Está en esa lista y no en la cola: «Siguiente caso» no puede quedarse en él (VIS-01).
+    expect(await list(marc, 'cases')).toEqual({ cases: [], total: 0, next: null });
     const second = await proposal();
     await post(marc, 'proposal', { id: second.id, approve: true }).expect(204);
     expect(await stateOf(laia.accountId, nuria)).toBe('cerrada');
@@ -94,6 +97,11 @@ describe('decisiones de dos personas (SEG-56) y cuentas propias (PER-14)', () =>
       const denied = await http().get(url).set(ana.auth).expect(403);
       expect(denied.body.error.code).toBe('OWN_ACCOUNT');
     }
+    // Reabierto, sale en la cola de los demás y no en la de quien no lo podría abrir.
+    const reopened = await post(marc, 'reopen', {}).expect(200);
+    expect(reopened.body).toEqual({ id: cases[0].id });
+    expect(await list(marc, 'cases')).toMatchObject({ cases: [{ id: cases[0].id }], total: 1 });
+    expect(await list(ana, 'cases')).toEqual({ cases: [], total: 0, next: null });
   });
 
   test('una identidad con dudas la confirman dos personas', async () => {

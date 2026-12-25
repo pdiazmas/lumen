@@ -6,7 +6,6 @@ import {
   DecisionRequestSchema,
   STATEMENT_MAX,
   type AppealResolution,
-  type DecisionAction,
   type DecisionGround,
   type ModerationCase,
 } from '@lumen/contracts';
@@ -31,9 +30,12 @@ export function DecisionForm({
   closingNeedsTwo: boolean;
   run: RunAction;
 }) {
-  const [action, setAction] = useState<DecisionAction | null>(null);
-  const [ground, setGround] = useState<DecisionGround>('condiciones');
+  // Se guarda todo: volver con los motivos y sin la decisión llevaría a firmar otra (VIS-05).
+  const chosen = useDraft(`moderacion.${item.id}.accion`);
+  const basis = useDraft(`moderacion.${item.id}.fundamento`);
   const { text: statement, write: setStatement, sent } = useDraft(`moderacion.${item.id}`);
+  const action = DECISION_ACTIONS.find((a) => a === chosen.text && actionFits(a, item));
+  const ground = (basis.text || 'condiciones') as DecisionGround;
   const [issue, setIssue] = useState<'action' | 'statement' | null>(null);
 
   const proposing = action === 'cerrar' && closingNeedsTwo;
@@ -55,7 +57,10 @@ export function DecisionForm({
           'Lo tiene que decidir otra persona: una reclamación dio la razón contra tu decisión.',
       },
     );
-    if (saved) sent(statement);
+    if (!saved) return;
+    sent(statement);
+    chosen.sent(action);
+    basis.sent(basis.text);
   };
 
   return (
@@ -75,7 +80,7 @@ export function DecisionForm({
             className="chip"
             aria-pressed={a === action}
             disabled={!actionFits(a, item)}
-            onClick={() => setAction(a)}
+            onClick={() => chosen.write(a)}
           >
             {ACTION[a]}
           </button>
@@ -88,11 +93,7 @@ export function DecisionForm({
       ) : null}
       <Field label="Fundamento">
         {(control) => (
-          <select
-            {...control}
-            value={ground}
-            onChange={(e) => setGround(e.target.value as DecisionGround)}
-          >
+          <select {...control} value={ground} onChange={(e) => basis.write(e.target.value)}>
             {Object.entries(GROUND).map(([key, label]) => (
               <option key={key} value={key}>
                 {label}
@@ -170,12 +171,20 @@ export function AppealForm({ appealId, run }: { appealId: string; run: RunAction
         )}
       </Field>
       <div className="row">
-        <Button variant="secondary" small onClick={() => resolve('confirmada')}>
-          Confirmar la decisión
-        </Button>
-        <Button variant="solid" small onClick={() => resolve('revocada')}>
-          Revocar la decisión
-        </Button>
+        <ConfirmButton
+          small
+          variant="secondary"
+          label="Mantener la decisión"
+          confirm="Desestimar la reclamación"
+          onConfirm={() => resolve('confirmada')}
+        />
+        <ConfirmButton
+          small
+          variant="solid"
+          label="Dar la razón a quien reclama"
+          confirm="Revocar la decisión"
+          onConfirm={() => resolve('revocada')}
+        />
       </div>
     </>
   );

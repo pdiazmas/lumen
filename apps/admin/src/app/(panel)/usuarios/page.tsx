@@ -1,7 +1,7 @@
 'use client';
-import { ACCOUNTS_PAGE, type AccountFilter, type StaffAccount } from '@lumen/contracts';
+import { ACCOUNTS_PAGE, type StaffAccount } from '@lumen/contracts';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Badge, Chips, Loaded, Page, SearchForm, Table } from '@/components/ui';
 import { api } from '@/lib/api';
 import { ACCOUNT_STATUS, VERIFICATION, formatDate, personName } from '@/lib/text';
@@ -15,9 +15,14 @@ const FILTERS = [
 
 /** Búsqueda de cuentas (d-adm-usuarios): sin teléfono, correo ni mensajes. */
 export default function Accounts() {
-  const [q, setQ] = useState('');
-  const [filter, setFilter] = useState<AccountFilter>('todos');
+  const router = useRouter();
+  const asked = useSearchParams();
+  const q = asked.get('q') ?? '';
+  const [filter] = FILTERS.find(([key]) => key === asked.get('filter')) ?? FILTERS[0];
   const params = new URLSearchParams({ q, filter }).toString();
+  // En la dirección, para encontrar la misma lista al volver de una ficha.
+  const show = (change: { q?: string; filter?: string }) =>
+    router.replace(`/usuarios?${new URLSearchParams({ q, filter, ...change })}`);
   const accounts = useResource(
     () => api<StaffAccount[]>('GET', `people/accounts?${params}`),
     [params],
@@ -25,9 +30,18 @@ export default function Accounts() {
   return (
     <Page title="Usuarios">
       <div className="row">
-        <SearchForm label="Buscar por @usuario o identificador" onSearch={setQ} />
+        <SearchForm
+          label="Buscar por @usuario o identificador"
+          initial={q}
+          onSearch={(text) => show({ q: text })}
+        />
         <span className="sp" />
-        <Chips label="Qué cuentas ver" options={FILTERS} value={filter} onChange={setFilter} />
+        <Chips
+          label="Qué cuentas ver"
+          options={FILTERS}
+          value={filter}
+          onChange={(key) => show({ filter: key })}
+        />
       </div>
       <Loaded
         resource={accounts}
@@ -47,14 +61,14 @@ export default function Accounts() {
             >
               {list.map((a) => (
                 <tr key={a.id}>
-                  <td>{personName(a.username, a.id)}</td>
+                  <td className="free">{personName(a.username, a.id)}</td>
                   <td>
                     <Badge tone={a.status === 'activa' ? undefined : 'danger'}>
                       {ACCOUNT_STATUS[a.status]}
                     </Badge>
                   </td>
                   <td>{VERIFICATION[a.verification]}</td>
-                  <td>{formatDate(a.createdAt)}</td>
+                  <td className="fix">{formatDate(a.createdAt)}</td>
                   <td>{a.reports}</td>
                   <td>
                     <Link

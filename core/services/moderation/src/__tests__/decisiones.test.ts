@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { APPEAL_WINDOW_DAYS, type DecisionRequest } from '@lumen/contracts';
-import { moderationSchema, type ReportInput } from '../index';
+import { MODERATION_MIGRATIONS, moderationSchema, type ReportInput } from '../index';
 import { closeTestModeration, createTestModeration } from '../testing';
 
 afterEach(closeTestModeration);
@@ -37,10 +39,13 @@ describe('medidas sobre la cuenta y orden de la cola (TRV-07, CUM-02)', () => {
     await moderation.decisions.decide(caseId, MOD_A, decision(action));
     expect(accounts.state.get(ADRIAN)).toBe(state);
     const appeal = await moderation.decisions.appeal(ADRIAN, caseId, { text: 'No envío nada.' });
-    expect(await moderation.decisions.openAppeals()).toHaveLength(1);
+    expect(await moderation.decisions.openAppeals(MOD_B)).toMatchObject([
+      { id: appeal, mine: true },
+    ]);
+    expect(await moderation.decisions.openAppeals(MOD_A)).toMatchObject([{ mine: false }]);
     await moderation.decisions.resolveAppeal(appeal, MOD_B, revoke);
     expect(accounts.state.has(ADRIAN)).toBe(false);
-    expect(await moderation.decisions.openAppeals()).toHaveLength(0);
+    expect(await moderation.decisions.openAppeals(MOD_B)).toEqual([]);
     await expect(moderation.decisions.resolveAppeal(appeal, MOD_B, revoke)).rejects.toMatchObject({
       code: 'CONFLICT',
     });
@@ -51,6 +56,8 @@ describe('medidas sobre la cuenta y orden de la cola (TRV-07, CUM-02)', () => {
     const caseId = await moderation.intake.report(report());
     await moderation.decisions.hold(caseId, MOD_A, decision('cerrar'));
     expect(accounts.state.get(ADRIAN)).toBe('restringida');
+    // Mientras espera a la segunda persona no está en la cola: tiene su lista (VIS-01).
+    expect(await moderation.cases.queue()).toMatchObject({ cases: [], total: 0 });
     await moderation.decisions.decide(caseId, MOD_A, decision('cerrar'), MOD_B);
     expect(accounts.state.get(ADRIAN)).toBe('cerrada');
     const appeal = await moderation.decisions.appeal(ADRIAN, caseId, { text: 'No envío nada.' });
@@ -173,6 +180,17 @@ describe('varios casos de la misma cuenta (PER-02, PER-06, PER-11)', () => {
     expect(accounts.state.has(ADRIAN)).toBe(false);
   });
 
+  it('reabrir uno del que ya hay otro abierto lleva a ese (CON-03)', async () => {
+    const { moderation, a } = await twoCases();
+    await moderation.decisions.decide(a, MOD_A, decision('sin-infraccion'));
+    const newer = await moderation.intake.report(report({ reporterId: MOD_B }));
+    expect(newer).not.toBe(a);
+    expect(await moderation.decisions.reopen(a)).toBe(newer);
+    expect((await moderation.cases.summary(a)).status).toBe('resuelto');
+    await moderation.decisions.decide(newer, MOD_A, decision('sin-infraccion'));
+    expect(await moderation.decisions.reopen(a)).toBe(a);
+  });
+
   it('si prospera la reclamación de quien denunció, decide otra persona y vuelve a revisión', async () => {
     const { moderation, a } = await twoCases();
     await moderation.decisions.decide(a, MOD_A, decision('sin-infraccion'));
@@ -240,6 +258,34 @@ describe('avisos de menores y borrado (PRI-04, PRI-08, PRI-11)', () => {
     ]);
     for (const trace of [ADRIAN, MARTA, 'Vic', 'adrian', 'publicidad'])
       expect(rows).not.toContain(trace);
+  });
+
+  it('la migración limpia lo que dejaron las cuentas ya borradas, y nada más (ACT-05)', async () => {
+    const { moderation, db } = await createTestModeration();
+    const { cases, notices } = moderationSchema;
+    const gone = await moderation.intake.report(report());
+    await moderation.decisions.decide(gone, MOD_A, decision('restringir'));
+    await db.update(cases).set({ accountId: null });
+    const url = 'https://lumen.app/u/adrian';
+    await db.insert(notices).values({
+      id: id(30),
+      caseId: gone,
+      url,
+      explanation: 'Adrián publica esto.',
+      createdAt: new Date(),
+    });
+    const alive = await moderation.intake.report(report({ targetId: MARTA, accountId: MARTA }));
+    await moderation.decisions.decide(alive, MOD_A, decision('restringir'));
+    const link = await moderation.intake.notice(notice, null);
+    await moderation.decisions.decide(link, MOD_A, decision('sin-infraccion'));
+
+    const file = join(MODERATION_MIGRATIONS, '0005_cuentas-borradas.sql');
+    for (const statement of readFileSync(file, 'utf8').split('--> statement-breakpoint'))
+      await db.execute(statement);
+    const left = JSON.stringify([await db.select().from(cases), await db.select().from(notices)]);
+    for (const trace of [ADRIAN, url, 'Adrián']) expect(left).not.toContain(trace);
+    expect((await moderation.cases.find(alive)).targetId).toBe(MARTA);
+    expect((await moderation.cases.detail(link)).notices).toMatchObject([{ url: notice.url }]);
   });
 
   it('el nombre de quien avisó se borra cuando ya no cabe reclamar', async () => {

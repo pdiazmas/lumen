@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { Client } from 'pg';
 import { generateKey, initCrypto } from '@lumen/crypto';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { createPool, openDatabase, POOL_LIMITS } from './database';
+import { applyMigrations, createPool, openDatabase, POOL_LIMITS } from './database';
 import { DATABASES } from './ops/backup';
 import { toErrorResponse } from './security/errors';
 import { freshDatabase, onServer } from './testing/postgres';
@@ -100,6 +100,30 @@ describe('Base de datos con PostgreSQL real', () => {
     await expect(openDatabase(url, supportSchema, folder)).rejects.toThrow();
     const pool = createPool(url);
     expect((await pool.query("select to_regclass('a') as t")).rows).toEqual([{ t: null }]);
+    await pool.end();
+  });
+
+  test('una migración que encuentra una tabla en uso no se queda delante de quien lee (ACT-08)', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'migraciones-'));
+    mkdirSync(join(folder, 'meta'));
+    writeFileSync(
+      join(folder, 'meta/_journal.json'),
+      JSON.stringify({ entries: [{ idx: 0, when: 1, tag: '0000_a', breakpoints: true }] }),
+    );
+    writeFileSync(join(folder, '0000_a.sql'), 'alter table public.a add column m int;');
+    await onServer(`create database ${NAME}`);
+    const pool = createPool(url);
+    await pool.query('create table public.a (n int)');
+    const reader = await pool.connect();
+    await reader.query('begin');
+    await reader.query('select * from a');
+    const waits = { lockMs: 100, retryMs: 300, tries: 10 };
+    const migrated = applyMigrations(url, folder, undefined, waits);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await reader.query('commit');
+    reader.release();
+    await migrated;
+    expect((await pool.query('select m from a')).rows).toEqual([]);
     await pool.end();
   });
 

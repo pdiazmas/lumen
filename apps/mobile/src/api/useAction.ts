@@ -49,7 +49,13 @@ export function useAction<A extends unknown[]>(action: (...args: A) => Promise<u
       } catch (e) {
         const code = e instanceof ApiError ? e.code : null;
         setErrorCode(code);
-        setError(t((code && MESSAGE_KEYS[code]) ?? 'errors.generic'));
+        const minutes = e instanceof ApiError ? Math.ceil(e.retryAfter / 60) : 0;
+        // Con un límite por hora, «espera un momento» haría volver a probar para nada.
+        setError(
+          code === 'RATE_LIMITED' && minutes > 1
+            ? t('auth.tooManyMinutes', { count: minutes })
+            : t((code && MESSAGE_KEYS[code]) ?? 'errors.generic'),
+        );
       } finally {
         running.current = false;
         setBusy(false);

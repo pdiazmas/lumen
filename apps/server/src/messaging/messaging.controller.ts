@@ -2,6 +2,8 @@ import {
   FROM_REPORT_REASON,
   AckRequestSchema,
   IdSchema,
+  InboxQuerySchema,
+  type InboxQuery,
   RegisterDeviceRequestSchema,
   ReportRequestSchema,
   SendMessageRequestSchema,
@@ -25,15 +27,13 @@ import {
   Param,
   Post,
   Put,
-  Query,
   Req,
   StreamableFile,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { ZodBody, ZodPipe } from '../security/validation';
-import { z } from 'zod';
+import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
 import { MESSAGING } from './tokens';
 import { ReportForwarder, reportFrom } from '../moderation/forwarder';
 
@@ -47,7 +47,6 @@ const CALL_JOIN_THROTTLE = { default: { limit: 120, ttl: 3_600_000 } };
 
 /** Claves públicas, sobres cifrados y copia cifrada (MSG-01, MSG-28). El servidor no lee nada. */
 /** `after`: el último sobre ya visto, para seguir por los que vienen detrás. */
-const InboxQuerySchema = z.object({ after: IdSchema.optional() }).strict();
 
 @Controller('v1/messaging')
 export class MessagingController {
@@ -109,7 +108,7 @@ export class MessagingController {
   @Get('messages')
   inbox(
     @CurrentPrincipal() me: Principal,
-    @Query(new ZodPipe(InboxQuerySchema)) query: { after?: string },
+    @ZodQuery(InboxQuerySchema) query: InboxQuery,
   ): Promise<{ envelopes: IncomingEnvelope[]; more: boolean }> {
     return this.messaging.messages.inbox(me, query.after);
   }

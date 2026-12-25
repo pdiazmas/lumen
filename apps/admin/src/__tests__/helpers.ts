@@ -1,4 +1,4 @@
-type Reply = { status?: number; body?: unknown };
+type Reply = { status?: number; body?: unknown; headers?: Record<string, string> };
 
 /**
  * Servidor falso: contesta a cada «MÉTODO ruta» (sin `/v1/`) con lo que se le diga; con una lista,
@@ -19,8 +19,9 @@ export function mockApi(routes: Record<string, Reply | Reply[]>) {
         ? planned.shift()!
         : planned[0]!
       : planned;
-    const { status = 200, body } = reply ?? failure(404, 'NOT_FOUND', 'No encontrado.');
-    return { ok: status < 400, status, json: async () => body } as Response;
+    const { status = 200, body, headers } = reply ?? failure(404, 'NOT_FOUND', 'No encontrado.');
+    const answer = { ok: status < 400, status, headers: new Headers(headers) };
+    return { ...answer, json: async () => body } as Response;
   }) as unknown as typeof fetch;
   return calls;
 }

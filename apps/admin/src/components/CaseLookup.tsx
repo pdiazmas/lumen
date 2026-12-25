@@ -41,15 +41,42 @@ export function CaseLookup({
   );
 }
 
-/** Devuelve a la cola un caso cerrado por error, desde su ficha o desde la lista. */
-export function Reopen({ path, label, run }: { path: string; label: string; run: RunAction }) {
+/**
+ * Devuelve a la cola un caso cerrado por error. Si ya había otro abierto de lo mismo, es ese el que
+ * queda y se va a él.
+ */
+export function useReopen(run: RunAction) {
+  const router = useRouter();
+  return (path: string, done = 'Caso reabierto.') =>
+    run(async () => {
+      const open = await api<{ id: string } | undefined>('POST', `${path}/reopen`);
+      if (open && !path.endsWith(open.id)) router.push(`/moderacion/${open.id}`);
+    }, done);
+}
+
+/** Tras acabar con un caso, el siguiente de la misma cola. */
+export function NextCase({ find }: { find: () => Promise<string> }) {
+  const router = useRouter();
+  const { result, run } = useAction();
   return (
-    <Button
-      small
-      variant="secondary"
-      onClick={() => run(() => api('POST', `${path}/reopen`), 'Caso reabierto.')}
-      aria-label={`Reabrir ${label}`}
-    >
+    <div className="row">
+      <Button
+        small
+        variant="solid"
+        onClick={() => run(async () => router.push(await find()), 'Abriendo el siguiente caso…')}
+      >
+        Siguiente caso
+      </Button>
+      {result?.tone === 'danger' ? <Result value={result} /> : null}
+    </div>
+  );
+}
+
+/** Reabrir, desde la ficha o desde la lista. */
+export function Reopen({ path, label, run }: { path: string; label: string; run: RunAction }) {
+  const reopen = useReopen(run);
+  return (
+    <Button small variant="secondary" onClick={() => reopen(path)} aria-label={`Reabrir ${label}`}>
       Reabrir
     </Button>
   );

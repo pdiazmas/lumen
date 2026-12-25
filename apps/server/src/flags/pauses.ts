@@ -3,7 +3,7 @@ import type { Staff } from '@lumen/staff';
 import { Logger } from '@nestjs/common';
 import { safeError } from '../security/logging';
 
-/** Lo que tarda en enterarse otro servidor de una pausa puesta en este. */
+/** Cada cuánto se repasan: mientras se despliega hay dos servidores y el otro se entera así. */
 const REFRESH_MS = 30_000;
 const logger = new Logger('Pausas');
 

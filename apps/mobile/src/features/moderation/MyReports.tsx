@@ -79,7 +79,7 @@ function Outcome({ entry }: { entry: Entry }) {
         {entry.mine
           ? t('moderation.whatWeDid', { item: itemTitle(entry, t) })
           : t('moderation.onYouTitle', {
-              target: t(`moderation.target.${entry.target}`).toLowerCase(),
+              target: t(`moderation.target.${entry.target}`),
             })}
       </Text>
       {entry.mine ? (

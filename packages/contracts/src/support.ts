@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema, visibleText } from './common';
+import { IdSchema, IsoDateTimeSchema, knownOnly, visibleText } from './common';
 import { ModerationOriginSchema } from './moderation';
 
 /** Tema de un caso de soporte: el Núcleo (cuenta y mensajes) o un pilar (TRV-08). */
@@ -33,6 +33,8 @@ export const SupportCaseSchema = z
   })
   .strict();
 export type SupportCase = z.infer<typeof SupportCaseSchema>;
+/** Los casos como los lee la app: uno que todavía no entiende no esconde los demás. */
+export const ReceivedCasesSchema = knownOnly(SupportCaseSchema);
 
 export const SupportMessageSchema = z
   .object({
@@ -51,8 +53,15 @@ export const SupportThreadSchema = z
   .strict();
 export type SupportThread = z.infer<typeof SupportThreadSchema>;
 
+/**
+ * Lo pone quien escribe, y es el mismo si lo vuelve a mandar porque se cortó la red: así no queda
+ * dos veces.
+ */
+const OwnIdSchema = IdSchema.optional();
+
 export const SupportOpenSchema = z
   .object({
+    id: OwnIdSchema,
     topic: SupportTopicSchema,
     subject: visibleText(SUPPORT_SUBJECT_MAX, 3),
     text: SupportTextSchema,
@@ -60,7 +69,7 @@ export const SupportOpenSchema = z
   .strict();
 export type SupportOpen = z.infer<typeof SupportOpenSchema>;
 
-export const SupportWriteSchema = z.object({ text: SupportTextSchema }).strict();
+export const SupportWriteSchema = z.object({ id: OwnIdSchema, text: SupportTextSchema }).strict();
 export type SupportWrite = z.infer<typeof SupportWriteSchema>;
 
 /** Caso en la cola del panel: sin nombre ni contacto de la persona (SEC-21). */
@@ -84,7 +93,9 @@ export type StaffSupportQueue = z.infer<typeof StaffSupportQueueSchema>;
  */
 export const StaffSupportSeenSchema = z.object({ seenAt: IsoDateTimeSchema }).strict();
 export type StaffSupportSeen = z.infer<typeof StaffSupportSeenSchema>;
-export const StaffSupportReplySchema = SupportWriteSchema.extend({ seenAt: IsoDateTimeSchema });
+export const StaffSupportReplySchema = z
+  .object({ text: SupportTextSchema, seenAt: IsoDateTimeSchema })
+  .strict();
 export type StaffSupportReply = z.infer<typeof StaffSupportReplySchema>;
 
 export const StaffSupportThreadSchema = z

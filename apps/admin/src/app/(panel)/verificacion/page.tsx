@@ -137,10 +137,10 @@ export default function Verification() {
               >
                 {reviews.map((r) => (
                   <tr key={r.sessionId}>
-                    <td>{personName(r.username, r.accountId)}</td>
-                    <td>{kycRef(r.sessionId)}</td>
-                    <td>{formatMinutes(minutesSince(r.createdAt))}</td>
-                    <td>{percent(r.checks.faceMatch)}</td>
+                    <td className="free">{personName(r.username, r.accountId)}</td>
+                    <td className="fix">{kycRef(r.sessionId)}</td>
+                    <td className="fix">{formatMinutes(minutesSince(r.createdAt))}</td>
+                    <td className="fix">{percent(r.checks.faceMatch)}</td>
                     <td>
                       <Button
                         small

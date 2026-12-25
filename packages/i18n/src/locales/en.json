@@ -213,6 +213,8 @@
     "noAccount": "There's no account for this number or email yet. Create one to get started.",
     "expired": "It has expired. Request a new one.",
     "tooMany": "Too many attempts. Wait a moment.",
+    "tooManyMinutes_one": "Too many attempts. Try again in {{count}} minute.",
+    "tooManyMinutes_other": "Too many attempts. Try again in {{count}} minutes.",
     "readTerms": "Read the terms and privacy policy",
     "notDelivered": "We couldn't send you the code. Try again in a moment.",
     "phoneInvalid": "Check the number. If it isn't Spanish, include its prefix, like +33.",
@@ -263,7 +265,7 @@
     "badge": "Verified badge",
     "badgeSub": "Visible in all your modes",
     "dataTitle": "What we do with your data",
-    "dataText": "Your document is encrypted and only the verification team sees it. We check you're over 18.",
+    "dataText": "The verification provider checks your document and selfie, and LUMEN keeps only the result. We check you're over 18.",
     "start": "Start",
     "docTitle": "Document photo",
     "docFront": "Place the front of your ID inside the frame",
@@ -1718,7 +1720,7 @@
       "nucleo": "LUMEN",
       "social": "Social",
       "banco": "Bank",
-      "trabajo": "Jobs",
+      "trabajo": "Work",
       "citas": "Dating",
       "comida": "Food",
       "empresas": "Business",
@@ -1753,7 +1755,7 @@
     "thanks": "Thanks for letting us know.",
     "onYou": "Decisions about your account",
     "sentByYou": "Reports you have sent",
-    "onYouTitle": "Decision about your {{target}}",
+    "onYouTitle": "Decision: {{target}}",
     "automated": "It was detected automatically and decided by a person on our team.",
     "appealHint": "If you disagree with a decision, you can appeal it for 6 months.",
     "appeal": "Appeal a decision",
@@ -2041,7 +2043,7 @@
           },
           {
             "heading": "Your rights",
-            "text": "You can download, correct or delete your data from Privacy. You can also complain to the Spanish Data Protection Agency."
+            "text": "You can download, correct or delete your data from Settings › Privacy center. You can also complain to the Spanish Data Protection Agency."
           }
         ]
       },

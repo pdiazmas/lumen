@@ -5,13 +5,14 @@ import {
   type AppealStatus,
   type CaseDetail,
   type ModerationQueue,
+  type OpenAppeal,
   type StaffAppeal,
   type StaffCase,
 } from '@lumen/contracts';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { CaseLoaded } from '@/components/CaseLookup';
+import { CaseLoaded, NextCase, useReopen } from '@/components/CaseLookup';
 import { AppealForm, DecisionForm } from '@/components/DecisionForm';
 import { ProposalCard } from '@/components/ProposalCard';
 import { useStaffSession } from '@/components/Shell';
@@ -154,26 +155,18 @@ function Appeal({
   );
 }
 
-/** Tras cerrar uno, el primero que espera en la misma cola. */
-function NextCase() {
-  const router = useRouter();
-  const origin = useSearchParams().get('ver');
-  const { result, run } = useAction();
-  const next = () =>
-    run(async () => {
-      const query = origin ? `?origin=${origin}` : '';
-      const [first] = (await api<ModerationQueue>('GET', `moderation/cases${query}`)).cases;
-      const back = origin ? `?ver=${origin}` : '';
-      router.push(first ? `/moderacion/${first.id}${back}` : `/moderacion${back}`);
-    }, 'Abriendo el siguiente caso…');
-  return (
-    <div className="row">
-      <Button small variant="solid" onClick={next}>
-        Siguiente caso
-      </Button>
-      {result?.tone === 'danger' ? <Result value={result} /> : null}
-    </div>
-  );
+/** El primero que espera donde se estaba: la cola, la de un pilar o las reclamaciones. */
+async function nextCase(from: string | null, current: string): Promise<string> {
+  const back = from ? `?ver=${from}` : '';
+  const first =
+    from === 'reclamaciones'
+      ? (await api<OpenAppeal[]>('GET', 'moderation/appeals'))
+          .filter((a) => a.mine)
+          .map((a) => a.case)
+          .find((c) => c.id !== current)
+      : (await api<ModerationQueue>('GET', `moderation/cases${from ? `?origin=${from}` : ''}`))
+          .cases[0];
+  return first ? `/moderacion/${first.id}${back}` : `/moderacion${back}`;
 }
 
 /** Detalle de un caso: pruebas, historial de decisiones y reclamaciones. */
@@ -181,7 +174,9 @@ export default function CasePage() {
   const { id } = useParams<{ id: string }>();
   const me = useStaffSession().member.id;
   const detail = useResource(() => api<StaffCase>('GET', `moderation/cases/${id}`), [id]);
+  const from = useSearchParams().get('ver');
   const { result, run } = useAction(detail.reload);
+  const reopen = useReopen(run);
   const item = detail.data?.case;
   return (
     <Page
@@ -222,10 +217,10 @@ export default function CasePage() {
                 >
                   {decisions.map((d) => (
                     <tr key={d.id}>
-                      <td>{formatDateTime(d.decidedAt)}</td>
+                      <td className="fix">{formatDateTime(d.decidedAt)}</td>
                       <td>{ACTION[d.action]}</td>
-                      <td>{d.statement}</td>
-                      <td>{formatDateTime(d.appealUntil)}</td>
+                      <td className="free">{d.statement}</td>
+                      <td className="fix">{formatDateTime(d.appealUntil)}</td>
                     </tr>
                   ))}
                 </Table>
@@ -264,8 +259,8 @@ export default function CasePage() {
                     label="Reabrir el caso"
                     confirm={`Devolver ${c.ref} a la cola`}
                     onConfirm={() =>
-                      run(
-                        () => api('POST', `moderation/cases/${id}/reopen`),
+                      reopen(
+                        `moderation/cases/${id}`,
                         'Caso reabierto. La medida sigue en vigor hasta la nueva decisión.',
                       )
                     }
@@ -276,7 +271,9 @@ export default function CasePage() {
           );
         }}
       </CaseLoaded>
-      {item?.status === 'resuelto' ? <NextCase /> : null}
+      {item?.status === 'resuelto' || detail.data?.secondPerson.proposal ? (
+        <NextCase find={() => nextCase(from, id)} />
+      ) : null}
       <Result value={result} />
     </Page>
   );

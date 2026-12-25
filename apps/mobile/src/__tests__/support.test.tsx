@@ -106,6 +106,7 @@ describe('Ayuda y soporte (TRV-08, TRV-15)', () => {
     await fireEvent.press(screen.getByText('Abrir caso'));
     expect(await screen.findByText('Caso S-48213')).toBeTruthy();
     expect(calls.find((c) => c.path === '/v1/support/cases' && c.body)?.body).toEqual({
+      id: expect.any(String),
       topic: 'citas',
       subject: 'No veo perfiles',
       text: 'Descubrir sale vacío desde ayer.',
@@ -129,9 +130,47 @@ describe('Ayuda y soporte (TRV-08, TRV-15)', () => {
     await fireEvent.press(screen.getByLabelText('Enviar'));
     await waitFor(() =>
       expect(calls.find((c) => c.path === `/v1/support/cases/${CASE}/messages`)?.body).toEqual({
+        id: expect.any(String),
         text: 'Gracias, espero.',
       }),
     );
+  });
+
+  test('reintentar manda el mismo id; con el límite por hora se dice cuánto falta (CON-02, CON-09)', async () => {
+    const path = `/v1/support/cases/${CASE}/messages`;
+    const calls = mockServer({
+      [`/v1/support/cases/${CASE}`]: Array.from({ length: 6 }, () => thread),
+      [path]: [
+        serverFailure(500, 'INTERNAL'),
+        serverFailure(429, 'RATE_LIMITED', { 'Retry-After': '1500' }),
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: `/ayuda/caso/${CASE}` });
+    const send = async () => fireEvent.press(await screen.findByLabelText('Enviar'));
+    const written = () => calls.filter((c) => c.path === path).map((c) => c.body as { id: string });
+    await fireEvent.changeText(await screen.findByLabelText('Escribe a soporte'), 'Hola');
+    await send();
+    await waitFor(() => expect(written()).toHaveLength(1));
+    await send();
+    expect(
+      await screen.findByText('Demasiados intentos. Vuelve a probar dentro de 25 minutos.'),
+    ).toBeTruthy();
+    await send();
+    await waitFor(() => expect(written()).toHaveLength(3));
+    await waitFor(() => expect(screen.getByLabelText('Escribe a soporte').props.value).toBe(''));
+    await fireEvent.changeText(screen.getByLabelText('Escribe a soporte'), 'Hola');
+    await send();
+    await waitFor(() => expect(written()).toHaveLength(4));
+    const [first, second, third, again] = written();
+    expect([second!.id, third!.id]).toEqual([first!.id, first!.id]);
+    expect(again!.id).not.toBe(first!.id);
+  });
+
+  test('un caso que esta versión no entiende no esconde los demás (CON-01)', async () => {
+    const strange = { ...open, id: OLD, status: 'en-otro-sitio' };
+    mockServer({ '/v1/support/cases': [[strange, open]] });
+    await renderRouter(routes(), { initialUrl: '/ayuda' });
+    expect(await screen.findByText('No puedo cambiar mi usuario')).toBeTruthy();
   });
 
   test('el aviso de una respuesta de soporte lleva al caso', async () => {

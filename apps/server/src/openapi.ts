@@ -3,6 +3,7 @@ import {
   OpenApiGeneratorV31,
   extendZodWithOpenApi,
 } from '@asteasolutions/zod-to-openapi';
+import { HEADERS, QUERIES } from './openapi-queries';
 import { BANCO_ROUTES, COMIDA_ROUTES, TIENDA_ROUTES, TRABAJO_ROUTES } from './openapi-pillars';
 import {
   ConfirmationRequestSchema,
@@ -875,7 +876,8 @@ const ADMIN_ROUTES: Route[] = (
     {
       method: 'post',
       path: '/v1/admin/moderation/cases/{id}/reopen',
-      summary: 'Devolver a la cola un caso decidido por error',
+      summary: 'Devolver a la cola un caso decidido por error, o el que ya hubiera de lo mismo',
+      response: CreatedResponseSchema,
     },
     {
       method: 'get',
@@ -1812,6 +1814,13 @@ export const ROUTES: Route[] = [
   ...TRABAJO_ROUTES,
 ];
 
+/** Lo que va fuera del cuerpo: en la dirección y en las cabeceras. */
+const parametersOf = (method: Method, path: string) => ({
+  params: paramsOf(path),
+  query: QUERIES[`${method} ${path}`],
+  headers: HEADERS[`${method} ${path}`],
+});
+
 function register(registry: OpenAPIRegistry, route: Route) {
   const error = { description: 'Error', ...json(ErrorResponseSchema) };
   registry.registerPath({
@@ -1819,7 +1828,10 @@ function register(registry: OpenAPIRegistry, route: Route) {
     path: route.path,
     summary: route.summary,
     security: route.auth === 'staff' ? [{ staff: [] }] : route.auth ? [{ bearer: [] }] : [],
-    request: { params: paramsOf(route.path), ...(route.body && { body: json(route.body) }) },
+    request: {
+      ...parametersOf(route.method, route.path),
+      ...(route.body && { body: json(route.body) }),
+    },
     responses: {
       ...(route.bytes
         ? {
@@ -1865,6 +1877,7 @@ export function buildOpenApi() {
     method: 'get',
     path: '/v1/flags/pillars',
     summary: 'Pilares activos para el contexto actual (TRV-18)',
+    request: parametersOf('get', '/v1/flags/pillars'),
     responses: {
       200: {
         description: 'OK',
