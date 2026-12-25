@@ -1,5 +1,6 @@
 import { LocaleSchema, SupportContactSchema, type SupportContact } from '@lumen/contracts';
 import { Button, SecurityAlert, StatusText, Text, TextField } from '@lumen/ui';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
@@ -63,6 +64,15 @@ export default function Contact() {
         autoComplete="email"
       />
       <CaseFields {...fields} errorOf={errorOf} textHelp={t('support.contactTextHelp')} />
+      <Text variant="bodySm" tone="inkMuted">
+        {t('support.contactPrivacy')}
+      </Text>
+      <Button
+        label={t('legal.doc.privacidad.title')}
+        variant="ghost"
+        small
+        onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'privacidad' } })}
+      />
       <StatusText message={send.error} />
     </AuthScreen>
   );

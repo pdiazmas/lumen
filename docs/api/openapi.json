@@ -842,6 +842,12 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "username": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -1111,6 +1117,12 @@
                           "type": "string"
                         },
                         "hint": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "username": {
                           "type": [
                             "string",
                             "null"
@@ -1527,6 +1539,12 @@
                           "type": "string"
                         },
                         "hint": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "username": {
                           "type": [
                             "string",
                             "null"
@@ -7524,6 +7542,12 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "username": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -7892,6 +7916,7 @@
                               "seguridad.measure",
                               "seguridad.appeal",
                               "seguridad.soporte",
+                              "seguridad.verificacion",
                               "social.like",
                               "social.comment",
                               "social.mention",
@@ -51534,17 +51559,165 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "plus": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "tier": {
+                          "type": "string",
+                          "enum": [
+                            "plus",
+                            "total"
+                          ]
+                        },
+                        "trial": {
+                          "type": "boolean"
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "endsAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "tier",
+                        "trial",
+                        "startedAt",
+                        "endsAt"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "case",
                     "messages",
-                    "email"
+                    "email",
+                    "plus"
                   ],
                   "additionalProperties": false
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Borrar lo que escribió alguien sin entrar en su cuenta, si lo pide",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
           },
           "default": {
             "description": "Error",

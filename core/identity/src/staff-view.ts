@@ -27,6 +27,7 @@ import type { PlusService } from './plus';
 import type { RecoveryService } from './recovery';
 import { accounts, recoveries, verifications } from './schema';
 import type { SessionService } from './sessions';
+import { dropUndecided } from './verification';
 
 /** Cuenta para el panel interno, sin el recuento de denuncias (lo pone la moderación). */
 export type StaffAccountView = Omit<StaffAccount, 'reports'>;
@@ -257,6 +258,7 @@ export class StaffViewService {
         .set({
           status: approved ? 'approved' : 'rejected',
           completedAt: now,
+          reviewedAt: now,
           ...(approved ? { isAdult: true } : {}),
         })
         .where(and(eq(verifications.id, sessionId), eq(verifications.status, 'needs_review')))
@@ -273,6 +275,7 @@ export class StaffViewService {
         .where(and(eq(accounts.id, session.accountId), UNDECIDED))
         .returning({ id: accounts.id });
       if (approved && !changed.length && !forRecovery) throw new LumenError('CONFLICT');
+      if (approved && changed.length) await dropUndecided(tx, session.accountId, 'identity');
     });
     // Decidida está: si el aviso al dueño no sale, quien recupera lo reintenta al consultarla.
     if (forRecovery) await this.recovery.reviewed(sessionId).catch(() => undefined);

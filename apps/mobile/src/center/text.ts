@@ -49,6 +49,10 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
       return notice.detail === 'resuelto'
         ? { title: t('center.notice.supportDone'), subtitle: t('center.notice.supportDoneSub') }
         : { title: t('center.notice.support'), subtitle: t('center.notice.supportSub') };
+    case 'seguridad.verificacion':
+      return notice.detail === 'approved'
+        ? { title: t('kyc.approved'), subtitle: t('center.notice.verifiedSub') }
+        : { title: t('kyc.rejected'), subtitle: t('kyc.rejectedText') };
     case 'citas.match':
       return { title: t('center.notice.match', { name }), subtitle: t('center.notice.matchSub') };
     case 'citas.like':
@@ -113,6 +117,8 @@ export function noticeTarget(notice: Notice): Href {
       return '/seguridad/denuncias';
     case 'seguridad.soporte':
       return notice.ref ? { pathname: '/ayuda/caso/[id]', params: { id: notice.ref } } : '/ayuda';
+    case 'seguridad.verificacion':
+      return '/verificacion/estado';
     case 'citas.match':
       return notice.ref
         ? { pathname: '/citas/match/[id]', params: { id: notice.ref } }

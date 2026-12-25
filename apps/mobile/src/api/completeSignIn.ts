@@ -7,7 +7,11 @@ import { useSession } from '@/state/session';
 /** Termina el acceso: guarda la sesión o pide la contraseña de dos pasos, y lleva a la siguiente pantalla. */
 export async function completeSignIn(result: AuthResult) {
   if (result.status === 'second_factor_required') {
-    useAccessFlow.getState().setPending({ id: result.pendingId, hint: result.hint });
+    useAccessFlow.getState().setPending({
+      id: result.pendingId,
+      hint: result.hint,
+      username: result.username ?? null,
+    });
     router.push('/dos-pasos');
     return;
   }

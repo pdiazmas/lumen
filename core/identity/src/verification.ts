@@ -1,8 +1,9 @@
 import { LumenError, type VerificationResult, type VerificationState } from '@lumen/contracts';
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { and, eq, inArray, ne, notExists } from 'drizzle-orm';
 import type { IdentityContext } from './context';
 import type { IdentityTx } from './db';
-import { accounts, verifications } from './schema';
+import { PlusService } from './plus';
+import { accounts, recoveries, verifications } from './schema';
 
 type ProviderResult = Awaited<ReturnType<IdentityContext['verifier']['result']>>;
 
@@ -13,18 +14,31 @@ function toState({ status, isAdult }: ProviderResult): VerificationState {
   return 'pending';
 }
 
-/** Con la cuenta ya activa, los selfies para reactivarla que esperaban a alguien no hacen falta. */
-export async function dropUnusedSelfies(
+/** Qué sobra de cada cosa al conseguirla. Una que sigue en marcha aún puede decir que es menor. */
+const LEFTOVER = {
+  identity: ['needs_review'],
+  reactivate: ['pending', 'needs_review'],
+} as const;
+
+/**
+ * Conseguido aquello para lo que eran (la insignia o reactivar la cuenta), las comprobaciones que
+ * esperaban a alguien sobran. Las de una recuperación siguen.
+ */
+export async function dropUndecided(
   db: IdentityContext['db'] | IdentityTx,
   accountId: string,
+  purpose: keyof typeof LEFTOVER,
 ): Promise<void> {
   await db
     .delete(verifications)
     .where(
       and(
         eq(verifications.accountId, accountId),
-        eq(verifications.purpose, 'reactivate'),
-        inArray(verifications.status, ['pending', 'needs_review']),
+        eq(verifications.purpose, purpose),
+        inArray(verifications.status, LEFTOVER[purpose]),
+        notExists(
+          db.select().from(recoveries).where(eq(recoveries.verificationId, verifications.id)),
+        ),
       ),
     );
 }
@@ -130,7 +144,12 @@ export class VerificationService {
         ),
       )
       .returning({ id: accounts.id });
-    if (updated) return verification;
+    if (updated) {
+      if (verification === 'approved') await dropUndecided(this.ctx.db, accountId, 'identity');
+      // Lo que da Plus es de Citas, donde ya no puede entrar: que no se le siga cobrando.
+      if (verification === 'underage') await new PlusService(this.ctx).cancel(accountId);
+      return verification;
+    }
     const [row] = await this.ctx.db
       .select({ verification: accounts.verification })
       .from(accounts)

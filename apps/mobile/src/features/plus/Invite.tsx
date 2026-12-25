@@ -81,7 +81,9 @@ export default function Invite() {
               subtitle={t(`invite.status.${inv.status}`)}
               trailing={
                 <Text variant="bodySm" tone={inv.rewardCents ? 'success' : 'inkMuted'}>
-                  {inv.rewardCents ? `+${euros(inv.rewardCents)}` : t('invite.pending')}
+                  {inv.rewardCents
+                    ? `+${euros(inv.rewardCents)}`
+                    : t(inv.status === 'pendiente' ? 'invite.pending' : 'invite.overLimit')}
                 </Text>
               }
               last={i === data.invitations.length - 1}

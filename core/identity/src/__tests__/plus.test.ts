@@ -59,14 +59,20 @@ describe('LUMEN Plus (NUC-21)', () => {
 });
 
 describe('invitaciones (TRV-13)', () => {
-  test('dos personas no pueden invitarse la una a la otra, ni a la vez', async () => {
-    const marta = await person('marta', '+34600000301');
-    const jordi = await person('jordi', '+34600000302');
-    const results = await Promise.allSettled([
-      env.identity.invitations.accept(marta, 'jordi'),
-      env.identity.invitations.accept(jordi, 'marta'),
-    ]);
-    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+  test('nadie cuenta como invitado de quien llegó después, ni en círculo (NEG7-05)', async () => {
+    const marta = await person('marta', '+34600000101');
+    const jordi = await person('jordi', '+34600000102');
+    const aina = await person('aina', '+34600000103');
+    const { accept, mine } = {
+      accept: (id: string, code: string) => env.identity.invitations.accept(id, code),
+      mine: async (id: string) => (await env.identity.invitations.mine(id)).invitations,
+    };
+    await accept(jordi, 'marta');
+    await accept(aina, 'jordi');
+    for (const newer of ['aina', 'jordi'])
+      await expect(accept(marta, newer)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    expect(await mine(marta)).toHaveLength(1);
+    expect(await mine(aina)).toEqual([]);
   });
 
   test('el enlace enviado vale tras cambiar de @usuario', async () => {

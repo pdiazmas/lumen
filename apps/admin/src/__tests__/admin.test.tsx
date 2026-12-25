@@ -660,7 +660,10 @@ describe('cola de soporte (TRV-08)', () => {
   const reply = `POST admin/support/cases/${ID}/messages`;
 
   test('contesta diciendo hasta dónde ha leído, y lo confirma', async () => {
-    const calls = mockApi({ [thread]: { body: { case: supportCase, messages } }, [reply]: DONE });
+    const calls = mockApi({
+      [thread]: { body: { case: supportCase, messages, email: null, plus: null } },
+      [reply]: DONE,
+    });
     render(<SupportCasePage />);
     expect(await screen.findByText('Lo he pedido tres veces.')).toBeTruthy();
     expect(screen.getByText('No pidas ni aceptes códigos')).toBeTruthy();
@@ -679,8 +682,15 @@ describe('cola de soporte (TRV-08)', () => {
     const newer = { ...messages[0], id: OTHER, text: 'Me han robado la cuenta.' };
     mockApi({
       [thread]: [
-        { body: { case: supportCase, messages } },
-        { body: { case: { ...supportCase, updatedAt: LATER }, messages: [...messages, newer] } },
+        { body: { case: supportCase, messages, email: null, plus: null } },
+        {
+          body: {
+            case: { ...supportCase, updatedAt: LATER },
+            messages: [...messages, newer],
+            email: null,
+            plus: null,
+          },
+        },
       ],
       [reply]: failure(409, 'CONFLICT', 'Conflicto'),
     });
@@ -693,6 +703,28 @@ describe('cola de soporte (TRV-08)', () => {
     expect((screen.getByLabelText('Respuesta') as HTMLTextAreaElement).value).toBe(
       'Te lo reenvío ahora.',
     );
+  });
+
+  test('enseña el Plus de quien escribe, y lo de quien no tiene cuenta se puede borrar', async () => {
+    const plus = { tier: 'plus', trial: false, startedAt: NOW, endsAt: null };
+    mockApi({ [thread]: { body: { case: supportCase, messages, email: null, plus } } });
+    const page = render(<SupportCasePage />);
+    expect(await screen.findByRole('region', { name: 'LUMEN Plus' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Borrar el caso' })).toBeNull();
+    page.unmount();
+
+    const unknown = { ...supportCase, accountId: null, username: null };
+    const calls = mockApi({
+      [thread]: { body: { case: unknown, messages, email: 'marta@example.test', plus: null } },
+      [`DELETE admin/support/cases/${ID}`]: DONE,
+    });
+    render(<SupportCasePage />);
+    await screen.findByText('Escribió sin entrar en su cuenta');
+    click('Dar por resuelto');
+    expect(screen.getByRole('group', { name: /sin contestar: no se le avisa/ })).toBeTruthy();
+    click('Borrar el caso');
+    click('Borrar S-1 y sus mensajes para siempre');
+    await waitFor(() => expect(calls.at(-1)?.route).toBe(`DELETE admin/support/cases/${ID}`));
   });
 
   test('un pedido que no llegó: devolverlo se confirma con el importe a la vista (SEG-28)', async () => {

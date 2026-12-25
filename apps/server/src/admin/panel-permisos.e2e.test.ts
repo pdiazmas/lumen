@@ -5,7 +5,7 @@ import { citasAppHarness } from '../testing/citas-app';
 
 const ID = '00000000-0000-7000-8000-000000000000';
 /** Cada ruta del panel con el permiso que exige. */
-const ROUTES: [StaffPermission, 'get' | 'post', string][] = [
+const ROUTES: [StaffPermission, 'get' | 'post' | 'delete', string][] = [
   ['moderation', 'get', 'moderation/cases'],
   ['moderation', 'get', 'moderation/cases/resolved'],
   ['moderation', 'get', 'moderation/cases/numbered'],
@@ -31,6 +31,7 @@ const ROUTES: [StaffPermission, 'get' | 'post', string][] = [
   ['support', 'post', `support/cases/${ID}/reopen`],
   ['support', 'get', 'support/cases/numbered'],
   ['support', 'get', `support/cases/${ID}`],
+  ['support', 'delete', `support/cases/${ID}`],
   ['support', 'post', `support/cases/${ID}/call`],
   ['support', 'get', 'support/order-claims'],
   ['support', 'post', `support/order-claims/${ID}`],

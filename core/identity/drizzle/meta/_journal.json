@@ -99,6 +99,13 @@
       "when": 1798215636333,
       "tag": "0013_cuentas_ronda6",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798218405398,
+      "tag": "0014_cuentas_ronda7",
+      "breakpoints": true
     }
   ]
 }

@@ -2,12 +2,13 @@
 import {
   SUPPORT_TEXT_MAX,
   SupportWriteSchema,
+  type StaffPlus,
   type StaffSupportCase,
   type StaffSupportQueue,
   type StaffSupportThread,
 } from '@lumen/contracts';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { CaseLoaded, NextCase, Reopen } from '@/components/CaseLookup';
 import {
@@ -22,7 +23,7 @@ import {
   TemporaryAccess,
 } from '@/components/ui';
 import { api, isValid } from '@/lib/api';
-import { ORIGIN, formatDateTime, personName } from '@/lib/text';
+import { ORIGIN, formatDate, formatDateTime, personName } from '@/lib/text';
 import { drafts } from '@/lib/session';
 import { useAction, type RunAction } from '@/lib/useAction';
 import { useDraft } from '@/lib/useDraft';
@@ -119,7 +120,9 @@ function Answer({
           small
           variant="secondary"
           label="Dar por resuelto"
-          confirm={`Cerrar ${item.ref}`}
+          confirm={
+            email ? `Cerrar ${item.ref} sin contestar: no se le avisa` : `Cerrar ${item.ref}`
+          }
           onConfirm={resolve}
         />
       </div>
@@ -128,6 +131,47 @@ function Answer({
 }
 
 type Reload = { reload: () => void };
+
+/** Quien escribió sin cuenta puede pedir que se borre lo que mandó, y no tiene dónde hacerlo. */
+function Erase({ item }: { item: StaffSupportCase }) {
+  const { result, run } = useAction();
+  const router = useRouter();
+  return (
+    <div className="row">
+      <ConfirmButton
+        small
+        label="Borrar el caso"
+        confirm={`Borrar ${item.ref} y sus mensajes para siempre`}
+        onConfirm={() =>
+          run(async () => {
+            await api('DELETE', `support/cases/${item.id}`);
+            router.replace('/soporte');
+          }, 'Caso borrado.')
+        }
+      />
+      <span className="mut">Solo si lo pide desde ese mismo correo.</span>
+      <Result value={result} />
+    </div>
+  );
+}
+
+/** El plan que tiene, para atender una baja o un desistimiento (D-115). */
+function Plus({ plus: { tier, trial, startedAt, endsAt } }: { plus: StaffPlus }) {
+  return (
+    <section className="card" aria-label="LUMEN Plus">
+      <h2>{tier === 'total' ? 'Plus Total' : 'LUMEN Plus'}</h2>
+      <span>
+        Desde el {formatDate(startedAt)}
+        {trial ? ' · en el mes de prueba, sin nada cobrado' : ''}
+        {endsAt ? ` · cancelado, le dura hasta el ${formatDate(endsAt)}` : ''}
+      </span>
+      <span className="mut">
+        Puede desistir en los 14 días siguientes a la compra. El panel aún no hace devoluciones:
+        pásalo a quien lleve los pagos.
+      </span>
+    </section>
+  );
+}
 
 /** Un caso de soporte: la conversación entera y lo que se puede hacer con ella. */
 export default function SupportCasePage() {
@@ -139,7 +183,7 @@ export default function SupportCasePage() {
     <Page title={ref ? `Caso ${ref}` : 'Caso de soporte'} about={ref}>
       <TemporaryAccess />
       <CaseLoaded resource={thread} path={`support/cases/${id}`}>
-        {({ case: item, messages, email }) => (
+        {({ case: item, messages, email, plus }) => (
           <>
             <div className="row">
               <strong className="wrap">{item.subject}</strong>
@@ -160,11 +204,15 @@ export default function SupportCasePage() {
               ) : null}
             </div>
             {email ? (
-              <Alert title="Escribió sin entrar en su cuenta">
-                No sabemos quién es, aunque diga serlo. No le confirmes si una cuenta existe ni le
-                des datos de ninguna: dile cómo recuperarla desde la app.
-              </Alert>
+              <>
+                <Alert title="Escribió sin entrar en su cuenta">
+                  No sabemos quién es, aunque diga serlo. No le confirmes si una cuenta existe ni le
+                  des datos de ninguna: dile cómo recuperarla desde la app.
+                </Alert>
+                <Erase item={item} />
+              </>
             ) : null}
+            {plus ? <Plus plus={plus} /> : null}
             <section className="card" aria-label="Conversación">
               {messages.map((m) => (
                 <Quote

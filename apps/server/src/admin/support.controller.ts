@@ -18,7 +18,7 @@ import type { Identity } from '@lumen/identity';
 import type { StaffPrincipal } from '@lumen/staff';
 import type { QueuedCase, Support } from '@lumen/support';
 import type { Wallet } from '@lumen/wallet';
-import { Get, HttpCode, Inject, Optional, Post } from '@nestjs/common';
+import { Delete, Get, HttpCode, Inject, Optional, Post } from '@nestjs/common';
 import { WALLET } from '../banco/tokens';
 import { COMIDA } from '../comida/tokens';
 import { IdParam } from '../http/routes';
@@ -90,7 +90,9 @@ export class AdminSupportController {
     const thread = await this.support.cases.detail(id);
     await this.audited(me, thread.case, 'Caso de soporte');
     const [named] = await this.named([thread.case]);
-    return { ...thread, case: named! };
+    const { accountId } = thread.case;
+    const plus = accountId ? await this.identity.plus.forStaff(accountId) : null;
+    return { ...thread, case: named!, plus };
   }
 
   @Post('cases/:id/messages')
@@ -127,6 +129,16 @@ export class AdminSupportController {
     if (accountId) await this.access.assertNotOwn(me, [accountId], caseRef);
     await this.access.record(me, 'Caso de soporte reabierto', { accountId, caseRef });
     await this.support.cases.reopen(id);
+  }
+
+  /** Lo pide quien escribió sin entrar en su cuenta, desde ese correo: no tiene dónde borrarlo. */
+  @Delete('cases/:id')
+  @HttpCode(204)
+  async remove(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
+    const { accountId, ref: caseRef } = await this.support.cases.summary(id);
+    if (accountId) throw new LumenError('FORBIDDEN');
+    await this.access.record(me, 'Caso de soporte borrado', { accountId, caseRef });
+    await this.support.cases.remove(id);
   }
 
   /**

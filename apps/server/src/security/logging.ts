@@ -66,7 +66,8 @@ export const routeOf = (url: string): string =>
   String(url)
     .split('?')[0]!
     .replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ':id')
-    .replace(/\/(profiles|username-availability)\/[^/]+/g, '/$1/:usuario');
+    .replace(/\/(profiles|username-availability)\/[^/]+/g, '/$1/:usuario')
+    .replace(/\/(identity-verification|passkeys|kyc)\/(?!options\b)[^/]+/g, '/$1/:id');
 
 export function loggerParams(level: string, pretty: boolean): Params {
   return {

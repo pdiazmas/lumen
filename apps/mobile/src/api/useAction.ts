@@ -32,6 +32,9 @@ const MESSAGE_KEYS: MessageKeys = {
   APP_OUTDATED: 'errors.outdated',
 };
 
+/** Un día, en minutos. */
+const DAY = 24 * 60;
+
 /**
  * Ejecuta una acción con estado de carga y un mensaje de error traducido y genérico. Mientras
  * una ejecución está en curso, las demás se ignoran: varios toques seguidos no repiten la acción.
@@ -64,7 +67,9 @@ export function useAction<A extends unknown[]>(
         // Con un límite por hora, «espera un momento» haría volver a probar para nada.
         setError(
           code === 'RATE_LIMITED' && minutes > 1
-            ? t('auth.tooManyMinutes', { count: minutes })
+            ? minutes > DAY
+              ? t('auth.tooManyDays', { count: Math.ceil(minutes / DAY) })
+              : t('auth.tooManyMinutes', { count: minutes })
             : reference
               ? t('errors.reference', { id: reference })
               : t(

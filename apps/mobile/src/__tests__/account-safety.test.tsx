@@ -32,14 +32,20 @@ const at = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOStrin
 describe('Entrar con dos pasos (NUC-04)', () => {
   beforeEach(signedOut);
   async function submitPassword() {
-    useAccessFlow.getState().setPending({ id: 'pendiente-0123456789', hint: null });
+    useAccessFlow
+      .getState()
+      .setPending({ id: 'pendiente-0123456789', hint: null, username: 'martasoler' });
     await renderRouter(routes(), { initialUrl: '/dos-pasos' });
     await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'castillo-gardeny-1');
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
   }
 
   test('enseña la pista, manda la contraseña con su inicio y si no vale no abre sesión', async () => {
-    useAccessFlow.getState().setPending({ id: 'pendiente-0123456789', hint: 'el castillo' });
+    useAccessFlow.getState().setPending({
+      id: 'pendiente-0123456789',
+      hint: 'el castillo',
+      username: 'martasoler',
+    });
     const calls = mockServer({
       '/v1/auth/second-factor': [serverFailure(401, 'INVALID_CREDENTIALS')],
     });
@@ -58,6 +64,9 @@ describe('Entrar con dos pasos (NUC-04)', () => {
     );
     expect(screen).toHavePathname('/dos-pasos');
     expect(useSession.getState().status).toBe('signedOut');
+    // Quien la ha olvidado llega a recuperarla con su @usuario ya escrito (PER6-01).
+    await fireEvent.press(screen.getByRole('button', { name: 'He olvidado la contraseña' }));
+    expect(useAccessFlow.getState().username).toBe('martasoler');
   });
 
   test('con la contraseña buena entra, sin quedarse en blanco (UI-01)', async () => {

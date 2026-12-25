@@ -6,6 +6,7 @@ import {
   type PlusStatus,
   type PlusSubscribe,
   type PlusTier,
+  type StaffPlus,
 } from '@lumen/contracts';
 import { eq, inArray } from 'drizzle-orm';
 import { findAccount } from './accounts';
@@ -43,6 +44,14 @@ export class PlusService {
       endsAt: row.cancelledAt ? row.renewsAt.toISOString() : null,
       trialAvailable: false,
     };
+  }
+
+  /** Lo que soporte necesita para atender una baja o un desistimiento; sin suscripción, `null`. */
+  async forStaff(accountId: string): Promise<StaffPlus | null> {
+    const { tier, trial, endsAt } = await this.status(accountId);
+    const row = await this.find(accountId);
+    if (!row || tier === 'gratis') return null;
+    return { tier, trial, startedAt: row.startedAt.toISOString(), endsAt };
   }
 
   /** Nivel vigente de varias cuentas, para los pilares (Citas da sus ventajas a Plus). */

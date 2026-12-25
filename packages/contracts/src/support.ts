@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { IdSchema, IsoDateTimeSchema, knownOnly, LocaleSchema, visibleText } from './common';
 import { ModerationOriginSchema } from './moderation';
+import { StaffPlusSchema } from './plus';
 
 /** Tema de un caso de soporte: el Núcleo (cuenta y mensajes) o un pilar (TRV-08). */
 export const SupportTopicSchema = ModerationOriginSchema;
@@ -13,6 +14,11 @@ export const SUPPORT_TEXT_MAX = 2000;
 export const SUPPORT_SUBJECT_MAX = 120;
 /** Casos esperando respuesta del equipo a la vez por persona, para que la cola no se llene de duplicados. */
 export const SUPPORT_OPEN_MAX = 5;
+/**
+ * Lo mismo por correo, sin haber entrado. Más alto porque cualquiera puede escribir el de otra persona:
+ * con uno bajo le quitaría esta vía.
+ */
+export const SUPPORT_CONTACT_OPEN_MAX = 20;
 
 const SupportTextSchema = visibleText(SUPPORT_TEXT_MAX);
 
@@ -118,6 +124,8 @@ export const StaffSupportThreadSchema = z
     messages: z.array(SupportMessageSchema),
     /** Adonde sale la respuesta de quien escribió sin entrar en su cuenta. */
     email: z.string().nullable(),
+    /** Su LUMEN Plus, si tiene: para atender una baja o un desistimiento. */
+    plus: StaffPlusSchema.nullable(),
   })
   .strict();
 export type StaffSupportThread = z.infer<typeof StaffSupportThreadSchema>;

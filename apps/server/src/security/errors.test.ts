@@ -43,6 +43,8 @@ test('una línea del registro no dice a quién se mira ni lleva credenciales o d
     `banco/people/${id}?q=secreto`,
     'profiles/secreto',
     'username-availability/secreto',
+    'account/passkeys/secreto',
+    'identity-verification/secreto/complete',
   ])
     log.info({ req: { id: 1, method: 'GET', url: `/v1/${path}`, headers } });
   const cause = new Error('invalid input: secreto');
@@ -62,8 +64,8 @@ test('una línea del registro no dice a quién se mira ni lleva credenciales o d
     'document',
   ];
   log.info({ person: Object.fromEntries(fields.map((field) => [field, 'secreto'])) });
-  expect(lines).toHaveLength(7);
-  for (const line of lines.slice(3, 6)) expect(line).toContain('"type":"Error (Error)"');
+  expect(lines).toHaveLength(9);
+  for (const line of lines.slice(5, 8)) expect(line).toContain('"type":"Error (Error)"');
   expect(lines[0]).toContain('/v1/banco/people/:id');
   for (const trace of ['secreto', id]) expect(lines.join('')).not.toContain(trace);
 });

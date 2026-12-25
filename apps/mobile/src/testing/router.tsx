@@ -49,6 +49,7 @@ const ROUTES = [
   '(pilares)/ajustes/accesibilidad',
   '(pilares)/ajustes/plus',
   '(pilares)/ajustes/invitar',
+  '(pilares)/ajustes/usuario',
   '(pilares)/ajustes/contacto/index',
   '(pilares)/ajustes/contacto/[canal]',
   'i/[codigo]',

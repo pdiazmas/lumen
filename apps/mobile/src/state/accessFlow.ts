@@ -12,7 +12,7 @@ interface AccessFlow {
   request: OtpStartRequest | null;
   challengeId: string | null;
   resendAfterSeconds: number;
-  pending: { id: string; hint: string | null } | null;
+  pending: { id: string; hint: string | null; username: string | null } | null;
   setChallenge: (request: OtpStartRequest, challengeId: string, resendAfterSeconds: number) => void;
   setPending: (pending: AccessFlow['pending']) => void;
   reset: () => void;

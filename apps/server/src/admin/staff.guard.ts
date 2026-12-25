@@ -8,6 +8,7 @@ import {
   Injectable,
   SetMetadata,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { LumenError, type StaffPermission } from '@lumen/contracts';
@@ -15,6 +16,7 @@ import { assertPermission, type Staff, type StaffPrincipal } from '@lumen/staff'
 import type { Request } from 'express';
 import { Public } from '../security/decorators';
 import { STAFF } from '../moderation/tokens';
+import { UndoneInterceptor } from './undone.interceptor';
 
 const STAFF_PERMISSION = 'lumen:staff-permission';
 type StaffRequest = Request & { staff?: StaffPrincipal };
@@ -55,6 +57,7 @@ export const AdminRoutes = (path: string, permission?: StaffPermission) =>
     Public(),
     SetMetadata(STAFF_PERMISSION, permission ?? null),
     UseGuards(StaffGuard),
+    UseInterceptors(UndoneInterceptor),
   );
 
 /** Permiso propio de una ruta en vez del del controlador; `null` vale para cualquier rol. */

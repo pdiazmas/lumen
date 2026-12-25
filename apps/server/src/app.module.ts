@@ -176,11 +176,13 @@ export class AppModule {
       ...(comida ? [(id: string) => comida.assertSettled(id)] : []),
       ...(wallet ? [(id: string) => wallet.purgeAccount(id)] : []),
     ];
+    // Lo que escribió a soporte sin entrar solo se sabe que es suyo por el correo.
+    const emailOf = async (id: string) => (await identity?.staff.contact(id))?.email;
     const purgers: AccountPurger[] = [
       ...(messaging ? [(id: string) => messaging.purgeAccount(id)] : []),
       ...(social ? [(id: string) => social.purgeAccount(id)] : []),
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
-      ...(support ? [(id: string) => support.cases.purgeAccount(id)] : []),
+      ...(support ? [async (id: string) => support.cases.purgeAccount(id, await emailOf(id))] : []),
       ...(moderation ? [(id: string) => moderation.retention.purgeAccount(id)] : []),
       ...(staff ? [(id: string) => staff.purgeAccount(id)] : []),
       ...(tienda ? [(id: string) => tienda.purgeAccount(id)] : []),
@@ -191,7 +193,7 @@ export class AppModule {
       // Lo de los servicios comunes va con la cuenta: denuncias hechas y recibidas, y soporte.
       account: async (id: string) => ({
         ...(moderation ? { moderation: await moderation.mine.export(id) } : {}),
-        ...(support ? { support: await support.cases.export(id) } : {}),
+        ...(support ? { support: await support.cases.export(id, await emailOf(id)) } : {}),
         ...(messaging ? { messaging: await messaging.exportAccount(id) } : {}),
       }),
       ...(social ? { posts: (id: string) => social.exportAccount(id) } : {}),

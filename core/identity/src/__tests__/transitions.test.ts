@@ -124,6 +124,7 @@ test('dos altas a la vez con el mismo contacto: la segunda no da un error intern
 });
 test('dos cuentas no se pueden invitar la una a la otra', async () => {
   const marta = await verified('marta', '+34600000001');
+  env.clock.advance(1);
   const jordi = await verified('jordi', '+34600000002');
   await env.identity.invitations.accept(jordi.account.id, 'marta');
   await env.identity.invitations.accept(marta.account.id, 'jordi').catch(() => null);

@@ -7,7 +7,7 @@ import {
 } from '@lumen/contracts';
 import { randomToken, uuidv7 } from '@lumen/crypto';
 import { and, eq, lt, sql } from 'drizzle-orm';
-import { describeAccount } from './accounts';
+import { describeAccount, findAccount } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
 import { isUniqueViolation, type IdentityTx } from './db';
 import { OtpService, type VerifiedChallenge } from './otp';
@@ -173,6 +173,8 @@ export class AccessService {
       status: 'second_factor_required',
       pendingId: id,
       hint: await this.secondFactor.hint(accountId),
+      // Quien olvidó la contraseña lo necesita para recuperarla, y ya ha probado que el contacto es suyo.
+      username: (await findAccount(this.ctx, accountId)).username,
     };
   }
 

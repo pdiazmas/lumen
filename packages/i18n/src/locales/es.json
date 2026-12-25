@@ -118,6 +118,8 @@
     "systemTextSize": "Usar el tamaño de texto del sistema",
     "systemTextSizeHelp": "Hasta un 200 %",
     "account": "Cuenta",
+    "username": "Nombre de usuario",
+    "usernameChangeText": "Avisaremos a tus contactos de acceso. Durante 30 días guardamos el anterior: nadie más puede cogerlo y tus invitaciones enviadas siguen valiendo. Puedes cambiarlo hasta 5 veces en ese tiempo.",
     "preferences": "Preferencias",
     "securitySub": "Passkeys, sesiones, dos pasos",
     "help": "Ayuda",
@@ -218,6 +220,8 @@
     "tooMany": "Demasiados intentos. Espera un momento.",
     "tooManyMinutes_one": "Demasiados intentos. Vuelve a probar dentro de {{count}} minuto.",
     "tooManyMinutes_other": "Demasiados intentos. Vuelve a probar dentro de {{count}} minutos.",
+    "tooManyDays_one": "Demasiados cambios o intentos. Vuelve a probar dentro de {{count}} día.",
+    "tooManyDays_other": "Demasiados cambios o intentos. Vuelve a probar dentro de {{count}} días.",
     "readTerms": "Leer los términos y la privacidad",
     "notDelivered": "No hemos podido enviarte el código. Inténtalo de nuevo en un momento.",
     "phoneInvalid": "Revisa el número: tiene que ser un móvil. Si no es de España, escríbelo con su prefijo, como +33.",
@@ -1671,6 +1675,7 @@
       "supportSub": "Mira la respuesta",
       "supportDone": "Soporte ha cerrado tu caso",
       "supportDoneSub": "Si sigue sin resolverse, escribe y lo reabrimos",
+      "verifiedSub": "Ya puedes usar todo LUMEN",
       "charge": "Cargo de {{amount}} en tu cuenta",
       "income": "Has recibido {{amount}}",
       "hold": "Hemos parado tus envíos por seguridad",
@@ -1982,7 +1987,8 @@
     "contactTextHelp": "Si lo recuerdas, dinos tu nombre de usuario.",
     "contactSentTitle": "Lo hemos recibido: {{ref}}",
     "contactSent": "Te contestaremos a {{email}}. Guarda ese número por si vuelves a escribirnos.",
-    "contactFull": "Ya tenemos varios mensajes tuyos sin contestar. Te escribiremos en cuanto podamos."
+    "contactFull": "Hay demasiados mensajes sin contestar con este correo. Prueba con otro.",
+    "contactPrivacy": "Usamos tu correo y lo que escribes solo para contestarte. Se borra 90 días después de cerrar el caso, o antes si nos lo pides por aquí."
   },
   "accessibility": {
     "title": "Accesibilidad",
@@ -2098,11 +2104,11 @@
           },
           {
             "heading": "Con quién los compartimos",
-            "text": "Con las empresas que nos prestan el servicio por encargo: el alojamiento del servidor, de las bases de datos y de las fotos y archivos, dentro de la Unión Europea; el envío de códigos por correo (Brevo) y SMS (Twilio), que reciben tu correo o tu teléfono, y quien comprueba tu documento y tu selfie si verificas tu identidad."
+            "text": "Con las empresas que nos prestan el servicio por encargo: el alojamiento del servidor, de las bases de datos y de las fotos y archivos, dentro de la Unión Europea; el envío de códigos por correo (Brevo) y SMS (Twilio), que reciben tu correo o tu teléfono y el texto de lo que te mandamos, también las respuestas de soporte a quien escribe sin entrar en su cuenta, y quien comprueba tu documento y tu selfie si verificas tu identidad."
           },
           {
             "heading": "Cuánto los guardamos",
-            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas, los contratos y las decisiones de moderación quedan sin tus datos de contacto, aunque los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir."
+            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas, los contratos y las decisiones de moderación quedan sin tus datos de contacto, aunque los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir. Lo que escribes a soporte sin entrar en tu cuenta se borra 90 días después de resolverlo, o a los seis meses si queda sin respuesta; puedes pedirnos que lo borremos antes. De una cuenta cerrada por incumplir las normas guardamos un año una huella de su contacto, que no permite leerlo, para que no se abra otra con él."
           },
           {
             "heading": "Tus derechos",
@@ -2259,6 +2265,7 @@
       "verificada": "Verificado"
     },
     "pending": "Pendiente",
+    "overLimit": "Máximo alcanzado",
     "walletNote": "En esta versión de prueba la recompensa todavía no se paga.",
     "invitedBy": "Te invita @{{user}}."
   },

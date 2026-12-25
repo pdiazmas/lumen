@@ -182,6 +182,8 @@ export const AuthResultSchema = z.discriminatedUnion('status', [
       status: z.literal('second_factor_required'),
       pendingId: z.string(),
       hint: z.string().nullable(),
+      /** Un servidor anterior no lo manda. */
+      username: z.string().nullable().optional(),
     })
     .strict(),
 ]);
