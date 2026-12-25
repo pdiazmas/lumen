@@ -15,7 +15,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { StatGrid } from '@/shell/StatGrid';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
-import { ContractList } from './Contracts';
+import { ContractList, isOwed } from './Contracts';
 import { JobRows } from './JobRow';
 
 const ACTIVITY_SHOWN = 8;
@@ -56,7 +56,7 @@ function LeaveCompany({ id }: { id: string }) {
 }
 
 /** Lo que ve quien está en el equipo sin gestionar: las ofertas de su empresa y cómo salir. */
-function EmployeePanel({ id }: { id: string }) {
+function EmployeePanel({ id, title }: { id: string; title: string }) {
   const { t } = useTranslation();
   const jobs = useFocusedResource(useCallback(() => trabajoApi.companyJobs(id), [id]));
   return (
@@ -64,7 +64,7 @@ function EmployeePanel({ id }: { id: string }) {
       onRefresh={jobs.reload}
       failed={jobs.failed && !jobs.data}
       missing={jobs.missing}
-      header={<ScreenHeader title={t('trabajo.panel')} leading={<BackButton />} />}
+      header={<ScreenHeader title={title} leading={<BackButton />} />}
     >
       <Text tone="inkMuted">{t('trabajo.employeePanel')}</Text>
       {jobs.data && !jobs.data.jobs.length ? (
@@ -80,17 +80,22 @@ function EmployeePanel({ id }: { id: string }) {
 export default function CompanyPanel() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const mine = useResource(trabajoApi.myCompanies);
-  const role = mine.data?.companies.find((company) => company.id === id)?.role;
-  if (!mine.data && !mine.failed) return <Screen>{null}</Screen>;
-  if (role === 'empleado') return <EmployeePanel id={id} />;
-  return <ManagerPanel id={id} canLeave={role === 'gestor'} />;
+  const { t } = useTranslation();
+  const company = mine.data?.companies.find((own) => own.id === id);
+  // El nombre va en el título: quien lleva dos empresas tiene que saber en cuál publica o paga.
+  const title = company?.name ?? t('trabajo.panel');
+  if (!mine.data && !mine.failed) {
+    return <Screen header={<ScreenHeader title={title} leading={<BackButton />} />}>{null}</Screen>;
+  }
+  if (company?.role === 'empleado') return <EmployeePanel id={id} title={title} />;
+  return <ManagerPanel id={id} title={title} canLeave={company?.role === 'gestor'} />;
 }
 
 /**
  * Gestión de una empresa (m-emp-panel; TRA-16, EMP-08): sus ofertas con los inscritos, publicar una
  * nueva, cerrar las abiertas y el registro de quién hizo qué.
  */
-function ManagerPanel({ id, canLeave }: { id: string; canLeave: boolean }) {
+function ManagerPanel({ id, title, canLeave }: { id: string; title: string; canLeave: boolean }) {
   const { t } = useTranslation();
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const jobs = useFocusedResource(useCallback(() => trabajoApi.companyJobs(id), [id]));
@@ -119,7 +124,7 @@ function ManagerPanel({ id, canLeave }: { id: string; canLeave: boolean }) {
       onRefresh={reload}
       failed={jobs.failed && !jobs.data}
       missing={jobs.missing}
-      header={<ScreenHeader title={t('trabajo.panel')} leading={<BackButton />} />}
+      header={<ScreenHeader title={title} leading={<BackButton />} />}
       footer={
         <Button
           label={t('trabajo.publish')}
@@ -142,6 +147,13 @@ function ManagerPanel({ id, canLeave }: { id: string; canLeave: boolean }) {
           ]}
         />
       ) : null}
+      {/* Lo que se debe, antes que nada: debajo de las ofertas no se veía. */}
+      <ContractList
+        title={t('trabajo.deal.owedList')}
+        contracts={contracts.data?.contracts.filter(isOwed) ?? []}
+        failed={false}
+        onChanged={() => void reload()}
+      />
       {jobs.data && !list.length ? (
         <EmptyState icon="documento" title={t('trabajo.noJobs')} text={t('trabajo.noJobsText')} />
       ) : null}
@@ -176,7 +188,7 @@ function ManagerPanel({ id, canLeave }: { id: string; canLeave: boolean }) {
         </ListSection>
       ))}
       <ContractList
-        contracts={contracts.data?.contracts ?? null}
+        contracts={contracts.data?.contracts.filter((c) => !isOwed(c)) ?? null}
         failed={contracts.failed}
         onChanged={() => void reload()}
       />
@@ -206,6 +218,7 @@ function ManagerPanel({ id, canLeave }: { id: string; canLeave: boolean }) {
       {closing ? (
         <ConfirmSheet
           title={t('trabajo.closeJob', { title: closing.title })}
+          confirmLabel={t('trabajo.closeOffer')}
           text={t('trabajo.closeJobText')}
           onConfirm={() => close(closing)}
           onClose={() => setClosing(null)}

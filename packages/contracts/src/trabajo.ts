@@ -110,6 +110,8 @@ export const JOB_DESCRIPTION_MAX = 2000;
 export const JOB_QUESTIONS_MAX = 5;
 export const JOB_OPTIONS_MAX = 5;
 export const JOB_SKILLS_MAX = 8;
+/** Letras de cada habilidad. */
+export const SKILL_MAX = 30;
 export const ANSWER_MAX = 400;
 export const COVER_LETTER_MAX = 1200;
 
@@ -119,7 +121,7 @@ export const COVER_LETTER_MAX = 1200;
  * por aquí, así que se vuelve a leer igual.
  */
 const short = (max: number) => visibleText(max);
-const SkillSchema = visibleText(30, 2).transform((skill) => skill.toLowerCase());
+const SkillSchema = visibleText(SKILL_MAX, 2).transform((skill) => skill.toLowerCase());
 
 /** Empresa que publica: la insignia y el tiempo de respuesta se ven en cada oferta (TRA-20). */
 export const CompanyCardSchema = z

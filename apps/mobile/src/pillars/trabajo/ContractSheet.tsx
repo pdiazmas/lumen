@@ -1,12 +1,14 @@
 import {
   CONTRACT_TERMS_MAX,
   ContractOfferSchema,
+  SHIFT_HOURS_MAX,
   type Applicant,
   type Job,
 } from '@lumen/contracts';
-import { Button, Sheet, Text, TextField } from '@lumen/ui';
+import { Button, KeyValue, Sheet, Text, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useEuros } from '@/purchases/useEuros';
 import { dayFromToday, useDayLabel } from '@/shell/calendarDay';
@@ -49,6 +51,7 @@ export function ContractSheet({
     !job.shiftDate &&
     typed.length === 10 &&
     (startsOn < dayFromToday(0) || startsOn > dayFromToday(START_MAX_DAYS));
+  const badHours = hours !== '' && !(Number(hours) >= 1 && Number(hours) <= SHIFT_HOURS_MAX);
   const send = useAction(async () => {
     if (!body.success) return;
     await trabajoApi.offerContract(applicant.id, body.data);
@@ -62,6 +65,14 @@ export function ContractSheet({
       onClose={onClose}
     >
       <Text tone="inkMuted">{t('trabajo.deal.sendText')}</Text>
+      {/* La cifra que se firma: en una oferta con banda, su mínimo. */}
+      <View>
+        <KeyValue
+          label={t('trabajo.deal.pay')}
+          value={t(`trabajo.salary.${job.salary.period}`, { amount: euros(job.salary.minCents) })}
+        />
+        <KeyValue label={t('trabajo.agreement')} value={job.salary.agreement} />
+      </View>
       {job.shiftDate ? (
         <Text>{t('trabajo.deal.shiftDay', { day: dayLabel(job.shiftDate) })}</Text>
       ) : (
@@ -78,6 +89,8 @@ export function ContractSheet({
       {shift ? (
         <TextField
           label={t('trabajo.deal.hours')}
+          help={t('trabajo.deal.hoursHelp', { max: SHIFT_HOURS_MAX })}
+          error={badHours ? t('trabajo.deal.hoursHelp', { max: SHIFT_HOURS_MAX }) : undefined}
           value={hours}
           onChangeText={setHours}
           keyboardType="number-pad"

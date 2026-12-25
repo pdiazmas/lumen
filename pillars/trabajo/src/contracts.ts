@@ -304,6 +304,9 @@ export class ContractService {
         // La Cartera ha dicho que no: el turno vuelve a estar libre. Cualquier otro fallo no dice si
         // el dinero se movió, y la reserva se queda hasta que `settlePayments` lo compruebe.
         if (!(error instanceof LumenError) || error.code === 'INTERNAL') throw error;
+        // Un intento anterior pudo pagar sin que llegara la respuesta: ese «no» es solo del reintento.
+        const done = await this.ctx.wallet!.findPayment(actorId, id);
+        if (done) return done;
         await this.release(id, now);
         throw error.code === 'NOT_FOUND' ? new LumenError('PAYEE_UNAVAILABLE') : error;
       });

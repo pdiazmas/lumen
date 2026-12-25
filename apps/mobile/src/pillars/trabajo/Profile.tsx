@@ -31,6 +31,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection, SectionTitle } from '@/shell/ListSection';
 import { trabajoApi } from './api';
+import { parseSkills, useSkillsError } from './texts';
 import { ProfileDocuments } from './ProfileDocuments';
 import { PeriodEntries } from './PeriodEntries';
 
@@ -46,16 +47,6 @@ const EMPTY: WorkProfile = {
   availability: 'inmediata',
   openToWork: true,
 };
-
-/** «sala, caja» → ['sala', 'caja']: sin repetidos ni huecos, en minúsculas como las guarda el servidor. */
-const parseSkills = (text: string) => [
-  ...new Set(
-    text
-      .split(',')
-      .map((skill) => skill.trim().toLowerCase())
-      .filter((skill) => skill.length >= 2),
-  ),
-];
 
 /** El formulario entero como texto: comparar dos dice si hay cambios sin guardar. */
 const snapshot = (profile: WorkProfile, skills: string) => JSON.stringify([profile, skills]);
@@ -95,6 +86,7 @@ function LanguageSheet({ onAdd, onClose }: { onAdd: (l: Language) => void; onClo
  */
 export default function Profile() {
   const { t } = useTranslation();
+  const skillsError = useSkillsError();
   const { data, failed, reload } = useFocusedResource(trabajoApi.profile);
   const [profile, setProfile] = useState<WorkProfile>(EMPTY);
   const [skills, setSkills] = useState('');
@@ -118,7 +110,7 @@ export default function Profile() {
   const save = useAction(async () => {
     await trabajoApi.saveProfile({
       ...profile,
-      skills: parseSkills(skills).slice(0, PROFILE_SKILLS_MAX),
+      skills: parseSkills(skills),
     });
     setSavedOnce(true);
     setBaseline(snapshot(profile, skills));
@@ -142,7 +134,9 @@ export default function Profile() {
     <EditScreen
       title={t('trabajo.profile')}
       save={save}
-      canSave={Boolean(profile.name.trim() && profile.headline.trim())}
+      canSave={Boolean(
+        profile.name.trim() && profile.headline.trim() && !skillsError(skills, PROFILE_SKILLS_MAX),
+      )}
       changed={snapshot(profile, skills) !== baseline}
     >
       {/* Arriba del todo: al final del formulario quedaba junto al pie «Guardar» y no se llegaba. */}
@@ -229,6 +223,7 @@ export default function Profile() {
       <TextField
         label={t('trabajo.skills')}
         help={t('trabajo.skillsHelp')}
+        error={skillsError(skills, PROFILE_SKILLS_MAX)}
         value={skills}
         onChangeText={setSkills}
         autoCapitalize="none"
@@ -274,6 +269,7 @@ export default function Profile() {
             key={`${index}:${language.name}`}
             title={language.name}
             subtitle={t(`trabajo.level.${language.level}`)}
+            last={index === profile.languages.length - 1}
             trailing={
               <IconButton
                 icon="papelera"
@@ -288,15 +284,19 @@ export default function Profile() {
             }
           />
         ))}
-        <Button
-          label={t('trabajo.addLanguage')}
-          variant="secondary"
-          icon="anadir"
-          small
-          onPress={
-            profile.languages.length < PROFILE_ITEMS_MAX ? () => setAddingLanguage(true) : undefined
-          }
-        />
+        <View style={{ marginTop: space[2] }}>
+          <Button
+            label={t('trabajo.addLanguage')}
+            variant="secondary"
+            icon="anadir"
+            small
+            onPress={
+              profile.languages.length < PROFILE_ITEMS_MAX
+                ? () => setAddingLanguage(true)
+                : undefined
+            }
+          />
+        </View>
       </ListSection>
       {exists ? <ProfileDocuments /> : null}
       {addingLanguage ? (

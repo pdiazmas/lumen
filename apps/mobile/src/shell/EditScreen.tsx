@@ -17,6 +17,7 @@ export function EditScreen({
   changed = true,
   saveLabel,
   missing,
+  hint,
   children,
 }: {
   title: string;
@@ -32,6 +33,8 @@ export function EditScreen({
   saveLabel?: string;
   /** Lo que se iba a editar no existe o no es de esta cuenta: «no encontrado» en vez del formulario. */
   missing?: boolean;
+  /** Qué falta para poder guardar: un botón apagado sin motivo no deja seguir. */
+  hint?: string;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -45,6 +48,11 @@ export function EditScreen({
             // Si se sabe qué ha pasado, se dice: «no se ha podido guardar» solo invita a repetir.
             <Text tone="danger" accessibilityLiveRegion="polite">
               {save.error === t('errors.generic') ? t('common.saveFailed') : save.error}
+            </Text>
+          ) : null}
+          {hint ? (
+            <Text variant="bodySm" tone="inkMuted">
+              {hint}
             </Text>
           ) : null}
           <Button

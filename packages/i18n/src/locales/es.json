@@ -156,7 +156,8 @@
       "remove": "Quitar la foto {{n}}",
       "add": "Añadir foto",
       "failed": "No se ha podido subir. Inténtalo otra vez."
-    }
+    },
+    "goBack": "Volver"
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -3196,7 +3197,8 @@
         "paid": "Pagado",
         "cancelled": "Anulado",
         "refused": "Rechazado",
-        "paying": "Pago en curso"
+        "paying": "Pago en curso",
+        "owed": "Por pagar"
       },
       "payShift": "Pagar turno · {{amount}}",
       "payTitle": "Pagar el turno",
@@ -3228,7 +3230,11 @@
       "payeeUnavailable": "Esa persona aún no tiene cuenta en Banco o no puede recibir tu pago. Escríbele para que la abra.",
       "payingText": "Estamos comprobando el pago. No hace falta repetirlo.",
       "shiftDay": "Día del turno: {{day}}",
-      "startsError": "Elige un día de hoy a un año"
+      "startsError": "Elige un día de hoy a un año",
+      "hoursHelp": "De 1 a {{max}} horas",
+      "owedList": "Por pagar",
+      "showPast": "Ver contratos anteriores ({{count}})",
+      "hidePast": "Ocultar contratos anteriores"
     },
     "rate": {
       "action": "Valorar",
@@ -3310,8 +3316,8 @@
       "removeEmployeeText": "Dejará de figurar como parte del equipo de la empresa.",
       "full": "El equipo está completo",
       "fullText": "Quita a alguien o cancela una invitación antes de invitar a otra persona.",
-      "cancelInvite": "Cancelar",
-      "cancelInviteName": "Cancelar la invitación de {{name}}",
+      "cancelInvite": "Anular",
+      "cancelInviteName": "Anular la invitación de {{name}}",
       "cancelInviteText": "Ya no podrá aceptarla. Puedes volver a invitarle cuando quieras.",
       "leave": "Salir de la empresa",
       "leaveText": "Dejarás de ver su panel. Para volver tendrán que invitarte otra vez."
@@ -3348,7 +3354,14 @@
     "any": "Cualquiera",
     "salaryFrom": "Desde (€ brutos al año)",
     "minSalary": "desde {{amount}}",
-    "contractsFailed": "No se han podido cargar los contratos."
+    "contractsFailed": "No se han podido cargar los contratos.",
+    "presentation": "Presentación",
+    "lacking": "Te falta: {{fields}}",
+    "publishAs": "Publicas como {{name}}",
+    "skillTooLong": "Cada habilidad, {{max}} letras como mucho",
+    "skillsTooMany": "Como mucho, {{max}} habilidades",
+    "deleteAction": "Eliminar",
+    "closeOffer": "Cerrar oferta"
   },
   "tienda": {
     "loading": "Cargando el producto…",

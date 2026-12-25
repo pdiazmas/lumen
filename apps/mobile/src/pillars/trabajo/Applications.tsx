@@ -40,7 +40,8 @@ export default function Applications() {
     >
       <ContractList
         contracts={contracts.data?.contracts ?? null}
-        failed={contracts.failed}
+        // Si no carga nada, la pantalla ya lo dice una vez.
+        failed={contracts.failed && Boolean(data)}
         // Firmar o rechazar cambia también la candidatura de abajo.
         onChanged={() => void reload()}
       />
@@ -96,7 +97,7 @@ export default function Applications() {
             </View>
           </Card>
           {application.hired ? null : (
-            <View style={{ alignItems: 'flex-end' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
               <Button
                 label={t('trabajo.withdraw')}
                 variant="ghost"
@@ -111,6 +112,7 @@ export default function Applications() {
       {withdrawing ? (
         <ConfirmSheet
           title={t('trabajo.withdrawFrom', { title: withdrawing.job.title })}
+          confirmLabel={t('trabajo.withdraw')}
           text={t('trabajo.withdrawText')}
           onConfirm={() => withdraw(withdrawing)}
           onClose={() => setWithdrawing(null)}

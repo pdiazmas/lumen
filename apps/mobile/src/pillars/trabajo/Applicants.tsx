@@ -156,6 +156,7 @@ function ApplicantCard({
       {discarding ? (
         <ConfirmSheet
           title={t('trabajo.discardName', { name: profile.name })}
+          confirmLabel={t('trabajo.moveTo.descartada')}
           text={t(applicant.contracted ? 'trabajo.discardContractText' : 'trabajo.discardText')}
           onConfirm={async () => {
             await trabajoApi.setStatus(applicant.id, { status: 'descartada' });

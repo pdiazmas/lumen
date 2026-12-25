@@ -1,5 +1,15 @@
 import { COMPANY_NAME_MAX, JOB_CATEGORIES, type JobCategory } from '@lumen/contracts';
-import { Badge, Button, EmptyState, ListItem, Sheet, Text, TextField, space } from '@lumen/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ListItem,
+  Sheet,
+  Text,
+  TextField,
+  space,
+} from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +17,7 @@ import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
+import { CardHeading } from '@/shell/CardHeading';
 import { Choice } from '@/shell/Choice';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -113,35 +124,39 @@ export default function MyCompanies() {
         // Nadie entra en el equipo de una empresa sin decir que sí (SEG-36).
         <ListSection title={t('trabajo.invitations.title')}>
           {answer.error ? <Text tone="danger">{t('trabajo.invitations.failed')}</Text> : null}
-          {invitations.map((company, i) => (
-            <ListItem
-              key={company.id}
-              icon="trabajo"
-              title={company.name}
-              subtitle={`${t(`trabajo.role.${company.role}`)} · ${company.city}`}
-              trailing={
-                <View style={{ flexDirection: 'row', gap: space[2] }}>
-                  <Button
-                    label={t('trabajo.invitations.decline')}
-                    accessibilityLabel={t('trabajo.invitations.declineName', {
-                      name: company.name,
-                    })}
-                    variant="ghost"
-                    small
-                    onPress={() => void answer.run(company.id, false)}
+          <View style={{ gap: space[3] }}>
+            {invitations.map((company) => (
+              // Los botones van debajo: al lado, en un móvil estrecho no se leía quién invita.
+              <Card key={company.id}>
+                <View style={{ gap: space[2] }}>
+                  <CardHeading
+                    title={company.name}
+                    subtitle={`${t(`trabajo.role.${company.role}`)} · ${company.city}`}
                   />
-                  <Button
-                    label={t('trabajo.invitations.accept')}
-                    accessibilityLabel={t('trabajo.invitations.acceptName', { name: company.name })}
-                    variant="secondary"
-                    small
-                    onPress={() => void answer.run(company.id, true)}
-                  />
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+                    <Button
+                      label={t('trabajo.invitations.accept')}
+                      accessibilityLabel={t('trabajo.invitations.acceptName', {
+                        name: company.name,
+                      })}
+                      variant="secondary"
+                      small
+                      onPress={() => void answer.run(company.id, true)}
+                    />
+                    <Button
+                      label={t('trabajo.invitations.decline')}
+                      accessibilityLabel={t('trabajo.invitations.declineName', {
+                        name: company.name,
+                      })}
+                      variant="ghost"
+                      small
+                      onPress={() => void answer.run(company.id, false)}
+                    />
+                  </View>
                 </View>
-              }
-              last={i === invitations.length - 1}
-            />
-          ))}
+              </Card>
+            ))}
+          </View>
         </ListSection>
       ) : null}
       {data && !companies.length && !invitations.length ? (

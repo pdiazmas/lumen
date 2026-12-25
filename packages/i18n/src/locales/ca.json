@@ -156,7 +156,8 @@
       "remove": "Treure la foto {{n}}",
       "add": "Afegir foto",
       "failed": "No s'ha pogut pujar. Torna-ho a provar."
-    }
+    },
+    "goBack": "Torna"
   },
   "auth": {
     "createTitle": "Crear compte",
@@ -3196,7 +3197,8 @@
         "paid": "Pagat",
         "cancelled": "Anul·lat",
         "refused": "Rebutjat",
-        "paying": "Pagament en curs"
+        "paying": "Pagament en curs",
+        "owed": "Per pagar"
       },
       "payShift": "Paga el torn · {{amount}}",
       "payTitle": "Paga el torn",
@@ -3228,7 +3230,11 @@
       "payeeUnavailable": "Aquesta persona encara no té compte a Banc o no pot rebre el teu pagament. Escriu-li perquè l'obri.",
       "payingText": "Estem comprovant el pagament. No cal repetir-lo.",
       "shiftDay": "Dia del torn: {{day}}",
-      "startsError": "Tria un dia d'avui a un any"
+      "startsError": "Tria un dia d'avui a un any",
+      "hoursHelp": "D'1 a {{max}} hores",
+      "owedList": "Per pagar",
+      "showPast": "Mostra els contractes anteriors ({{count}})",
+      "hidePast": "Amaga els contractes anteriors"
     },
     "rate": {
       "action": "Valora",
@@ -3310,8 +3316,8 @@
       "removeEmployeeText": "Deixarà de constar com a part de l'equip de l'empresa.",
       "full": "L'equip és complet",
       "fullText": "Treu algú o cancel·la una invitació abans de convidar una altra persona.",
-      "cancelInvite": "Cancel·la",
-      "cancelInviteName": "Cancel·la la invitació de {{name}}",
+      "cancelInvite": "Anul·la",
+      "cancelInviteName": "Anul·la la invitació de {{name}}",
       "cancelInviteText": "Ja no la podrà acceptar. El pots tornar a convidar quan vulguis.",
       "leave": "Surt de l'empresa",
       "leaveText": "Deixaràs de veure el seu panell. Per tornar-hi t'hauran de convidar una altra vegada."
@@ -3348,7 +3354,14 @@
     "any": "Qualsevol",
     "salaryFrom": "Des de (€ bruts l'any)",
     "minSalary": "des de {{amount}}",
-    "contractsFailed": "No s'han pogut carregar els contractes."
+    "contractsFailed": "No s'han pogut carregar els contractes.",
+    "presentation": "Presentació",
+    "lacking": "Et falta: {{fields}}",
+    "publishAs": "Publiques com a {{name}}",
+    "skillTooLong": "Cada habilitat, {{max}} lletres com a màxim",
+    "skillsTooMany": "Com a màxim, {{max}} habilitats",
+    "deleteAction": "Elimina",
+    "closeOffer": "Tanca l'oferta"
   },
   "tienda": {
     "loading": "Carregant el producte…",

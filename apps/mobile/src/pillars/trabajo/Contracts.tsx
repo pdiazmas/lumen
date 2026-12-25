@@ -16,13 +16,14 @@ import { RatingSheet } from '@/shell/RatingSheet';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
 
-type State = 'pending' | 'signed' | 'paying' | 'paid' | 'cancelled' | 'refused';
+type State = 'owed' | 'pending' | 'signed' | 'paying' | 'paid' | 'cancelled' | 'refused';
 
 const STATE_TONE: Record<State, BadgeTone> = {
   pending: 'warning',
   signed: 'success',
   paying: 'warning',
   paid: 'success',
+  owed: 'warning',
   cancelled: 'neutral',
   refused: 'neutral',
 };
@@ -34,8 +35,20 @@ function stateOf(contract: WorkContract): State {
   }
   if (contract.paidAt) return 'paid';
   if (contract.paying) return 'paying';
-  return contract.workerSignedAt ? 'signed' : 'pending';
+  if (!contract.workerSignedAt) return 'pending';
+  // Un turno hecho y sin pagar no es lo mismo que uno por venir. A quien trabajó se le dice «Firmado».
+  const due =
+    contract.side === 'empresa' &&
+    contract.totalCents !== null &&
+    contract.startsOn <= dayFromToday(0);
+  return due ? 'owed' : 'signed';
 }
+
+/** Turnos que la empresa ya puede pagar: van por delante de todo lo demás. */
+export const isOwed = (contract: WorkContract) => stateOf(contract) === 'owed';
+
+/** Contratos en los que ya no queda nada por hacer. */
+const FINISHED: State[] = ['paid', 'cancelled', 'refused'];
 
 function useContractTexts() {
   const { t } = useTranslation();
@@ -154,7 +167,8 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
   const state = stateOf(contract);
   // Se paga y se valora lo trabajado: desde el día en que empieza.
   const started = contract.startsOn <= dayFromToday(0);
-  const owed = !worker && state === 'signed' && contract.totalCents !== null;
+  const owed = state === 'owed';
+  const upcoming = !worker && state === 'signed' && contract.totalCents !== null;
   const rateable = Boolean(contract.workerSignedAt) && started && contract.myRating === null;
   const total = contract.totalCents ?? 0;
   const named = { name: party, title: contract.jobTitle };
@@ -171,7 +185,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
             ? texts.pay(contract)
             : t('trabajo.deal.shiftTotal', { count: contract.hours ?? 0, amount: euros(total) })}
         </Text>
-        {owed && !started ? (
+        {upcoming ? (
           <Text variant="bodySm" tone="inkMuted">
             {t('trabajo.deal.payFrom', { day: texts.starts(contract) })}
           </Text>
@@ -191,7 +205,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
               onPress={() => setSheet('details')}
             />
           ) : null}
-          {owed && started ? (
+          {owed ? (
             <Button
               label={t('trabajo.deal.payShift', { amount: euros(total) })}
               variant="solid"
@@ -289,18 +303,25 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
   );
 }
 
-/** Contratos de una persona o de una empresa, con lo que toca hacer en cada uno (TRA-26 a 28). */
+/**
+ * Contratos de una persona o de una empresa, con lo que toca hacer en cada uno (TRA-26 a 28).
+ * Los que ya han acabado quedan plegados: llenaban la pantalla por delante de lo que sigue vivo.
+ */
 export function ContractList({
+  title,
   contracts,
   failed,
   onChanged,
 }: {
+  /** Por defecto, «Contratos». */
+  title?: string;
   /** `null` mientras no hayan cargado. */
   contracts: WorkContract[] | null;
   failed: boolean;
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
+  const [showPast, setShowPast] = useState(false);
   if (!contracts) {
     // Que no carguen no puede parecer que no hay: podría haber uno por firmar o por pagar.
     return failed ? (
@@ -313,12 +334,24 @@ export function ContractList({
     ) : null;
   }
   if (!contracts.length) return null;
+  const live = contracts.filter((contract) => !FINISHED.includes(stateOf(contract)));
+  const past = contracts.length - live.length;
   return (
-    <ListSection title={t('trabajo.deal.list')}>
+    <ListSection title={title ?? t('trabajo.deal.list')}>
       <View style={{ gap: space[3] }}>
-        {contracts.map((contract) => (
-          <ContractCard key={contract.id} contract={contract} onChanged={onChanged} />
-        ))}
+        {(showPast ? [...live, ...contracts.filter((c) => !live.includes(c))] : live).map(
+          (contract) => (
+            <ContractCard key={contract.id} contract={contract} onChanged={onChanged} />
+          ),
+        )}
+        {past ? (
+          <Button
+            label={t(showPast ? 'trabajo.deal.hidePast' : 'trabajo.deal.showPast', { count: past })}
+            variant="ghost"
+            small
+            onPress={() => setShowPast(!showPast)}
+          />
+        ) : null}
       </View>
     </ListSection>
   );

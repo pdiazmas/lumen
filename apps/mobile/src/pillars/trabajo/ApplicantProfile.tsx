@@ -28,7 +28,7 @@ export function ApplicantProfile({ profile }: { profile: WorkProfile }) {
       {profile.openToWork ? (
         <Badge label={t('trabajo.openToWork')} tone="success" icon="confirmar" />
       ) : null}
-      <Lines title={t('trabajo.aboutMe')} lines={profile.about ? [profile.about] : []} />
+      <Lines title={t('trabajo.presentation')} lines={profile.about ? [profile.about] : []} />
       <Lines
         title={t('trabajo.experience')}
         lines={profile.experience.map((item) => `${item.role}, ${item.company} · ${years(item)}`)}

@@ -10,7 +10,7 @@ export function CardHeading({
 }: {
   title: string;
   subtitle: string;
-  trailing: ReactNode;
+  trailing?: ReactNode;
 }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space[2] }}>

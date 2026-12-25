@@ -15,7 +15,7 @@ import {
   type JobProvince,
   type JobSchedule,
 } from '@lumen/contracts';
-import { SecurityAlert, TextField, space } from '@lumen/ui';
+import { SecurityAlert, Text, TextField, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -30,6 +30,7 @@ import { euroCents } from '@/shell/euroCents';
 import { isoDay, maskDay } from '@/shell/masks';
 import { trabajoApi } from './api';
 import { PasskeyNeeded } from './PasskeyNeeded';
+import { parseSkills, useSkillsError } from './texts';
 
 /**
  * Publicar una oferta (m-emp-publicar; TRA-16, TRA-33): sin salario y convenio no se puede
@@ -40,10 +41,10 @@ export default function PublishJob() {
   const { id } = useLocalSearchParams<{ id: string }>();
   // Solo publica quien gestiona la empresa: con el enlace de otra no se enseña el formulario.
   const mine = useResource(trabajoApi.myCompanies);
-  const foreign = mine.data
-    ? !mine.data.companies.some((own) => own.id === id && own.role !== 'empleado')
-    : mine.missing;
+  const company = mine.data?.companies.find((own) => own.id === id && own.role !== 'empleado');
+  const foreign = mine.data ? !company : mine.missing;
   const euros = useEuros();
+  const skillsError = useSkillsError();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<JobCategory>('hosteleria');
@@ -84,11 +85,7 @@ export default function PublishJob() {
     contract,
     shiftDate: shiftDate || null,
     salary: { minCents, maxCents, period, agreement },
-    skills: skills
-      .split(',')
-      .map((skill) => skill.trim())
-      .filter((skill) => skill.length >= 2)
-      .slice(0, JOB_SKILLS_MAX),
+    skills: parseSkills(skills),
     // Preguntas de respuesta libre, una por línea (TRA-15).
     questions: questions
       .split('\n')
@@ -97,6 +94,14 @@ export default function PublishJob() {
       .slice(0, JOB_QUESTIONS_MAX)
       .map((text) => ({ text, options: null })),
   });
+  // Lo obligatorio que aún está vacío se nombra junto al botón apagado.
+  const lacking = [
+    title.trim() ? null : t('trabajo.jobTitle'),
+    description.trim() ? null : t('trabajo.jobDescription'),
+    hourly && !shiftDate ? t('trabajo.shiftDay') : null,
+    minCents === null ? t(hourly ? 'trabajo.salaryMinHour' : 'trabajo.salaryMinYear') : null,
+    agreement.trim() ? null : t('trabajo.agreement'),
+  ].filter(Boolean);
   const save = useAction(async () => {
     if (!body.success) return;
     await trabajoApi.publish(id, body.data);
@@ -109,7 +114,11 @@ export default function PublishJob() {
       canSave={body.success && !tooLow && !pastShift}
       saveLabel={t('trabajo.publish')}
       missing={foreign}
+      hint={lacking.length ? t('trabajo.lacking', { fields: lacking.join(', ') }) : undefined}
     >
+      {company ? (
+        <Text tone="inkMuted">{t('trabajo.publishAs', { name: company.name })}</Text>
+      ) : null}
       {save.errorCode === 'PASSKEY_REQUIRED' ? <PasskeyNeeded /> : null}
       {save.errorCode === 'CONTENT_REJECTED' ? (
         <SecurityAlert
@@ -209,6 +218,7 @@ export default function PublishJob() {
         label={t('trabajo.skills')}
         autoCorrect={false}
         help={t('trabajo.skillsHelp')}
+        error={skillsError(skills, JOB_SKILLS_MAX)}
         value={skills}
         onChangeText={setSkills}
         autoCapitalize="none"

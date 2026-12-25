@@ -1,4 +1,10 @@
-import type { ApplicationStatus, JobCard, JobQuery, Salary } from '@lumen/contracts';
+import {
+  SKILL_MAX,
+  type ApplicationStatus,
+  type JobCard,
+  type JobQuery,
+  type Salary,
+} from '@lumen/contracts';
 import type { BadgeTone } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { useEuros } from '@/purchases/useEuros';
@@ -53,6 +59,28 @@ export function useQuerySummary() {
       query.minSalaryCents && t('trabajo.minSalary', { amount: euros(query.minSalaryCents) }),
     ].filter(Boolean);
     return parts.length ? parts.join(' · ') : t('trabajo.allJobs');
+  };
+}
+
+/** «sala, caja» → ['sala', 'caja']: sin repetidos ni huecos, en minúsculas como las guarda el servidor. */
+export const parseSkills = (text: string) => [
+  ...new Set(
+    text
+      .split(',')
+      .map((skill) => skill.trim().toLowerCase())
+      .filter((skill) => skill.length >= 2),
+  ),
+];
+
+/** Por qué no valen las habilidades escritas, junto a su campo. */
+export function useSkillsError() {
+  const { t } = useTranslation();
+  return (text: string, max: number) => {
+    const skills = parseSkills(text);
+    if (skills.some((skill) => skill.length > SKILL_MAX)) {
+      return t('trabajo.skillTooLong', { max: SKILL_MAX });
+    }
+    return skills.length > max ? t('trabajo.skillsTooMany', { max }) : undefined;
   };
 }
 

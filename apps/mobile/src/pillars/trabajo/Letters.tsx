@@ -68,6 +68,7 @@ export default function Letters() {
       {removing ? (
         <ConfirmSheet
           title={t('trabajo.letters.delete', { name: removing.title })}
+          confirmLabel={t('trabajo.deleteAction')}
           text={t('trabajo.letters.deleteText')}
           onConfirm={() => remove(removing)}
           onClose={() => setRemoving(null)}
