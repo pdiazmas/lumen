@@ -381,6 +381,16 @@ describe('Centro, copia de datos y baja (BAN-34, NUC-13, NUC-14)', () => {
     });
   });
 
+  test('la copia lleva todas las peticiones, aunque la app enseñe solo las últimas', async () => {
+    await env.client.query(
+      `insert into wallet.requests (id, requester_id, payer_id, amount_cents, concept, status, created_at)
+       select gen_random_uuid(), $1, $2, 100, 'Café', 'cancelada', now() from generate_series(1, 60)`,
+      [MARTA, LAIA],
+    );
+    expect((await wallet().requests.list(MARTA)).requests).toHaveLength(50);
+    expect((await wallet().exportAccount(MARTA))?.requests).toHaveLength(60);
+  });
+
   test('al darse de baja la cuenta se cierra sin datos personales y el libro se conserva', async () => {
     await topup(MARTA, 5000);
     await pay(MARTA, LAIA, 1250);

@@ -57,6 +57,13 @@
       "when": 1798208899882,
       "tag": "0007_nombre_en_actividad",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798212446930,
+      "tag": "0008_nombres_antiguos",
+      "breakpoints": true
     }
   ]
 }

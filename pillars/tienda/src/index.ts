@@ -1,4 +1,4 @@
-import { isEmptyCopy } from '@lumen/contracts';
+import { isEmptyCopy, WHOLE_COPY } from '@lumen/contracts';
 import { eq } from 'drizzle-orm';
 import { CatalogService } from './catalog';
 import { tiendaCenterSource } from './center';
@@ -42,7 +42,7 @@ export function createTienda(ctx: TiendaContext) {
     /** Copia de los datos de la Tienda de una cuenta (NUC-13). */
     async exportAccount(accountId: string) {
       const [history, own, rows, liked] = await Promise.all([
-        orders.list(accountId),
+        orders.list(accountId, WHOLE_COPY),
         seller.panel(accountId),
         exportTiendaRows(ctx, accountId),
         ctx.db.select().from(saved).where(eq(saved.accountId, accountId)),

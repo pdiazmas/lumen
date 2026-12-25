@@ -98,7 +98,7 @@ export class AdminSupportController {
     const item = await this.unresolved(id);
     await this.audited(me, item, 'Respuesta de soporte');
     await this.support.cases.reply(me.member, id, body.text, new Date(body.seenAt));
-    await this.identity.staff.tellIfCutOff(item.accountId, 'support_answered');
+    await this.tellIfCutOff(item);
   }
 
   @Post('cases/:id/resolve')
@@ -111,7 +111,8 @@ export class AdminSupportController {
     const item = await this.unresolved(id);
     await this.audited(me, item, 'Caso resuelto');
     await this.support.cases.resolve(id, new Date(body.seenAt));
-    await this.identity.staff.tellIfCutOff(item.accountId, 'support_answered');
+    // Ya contestado, se le avisó al escribirle.
+    if (item.status === 'abierto') await this.tellIfCutOff(item);
   }
 
   @Post('cases/:id/reopen')
@@ -139,6 +140,12 @@ export class AdminSupportController {
       throw new LumenError('FORBIDDEN');
     await this.audited(me, item, 'Llamada anunciada');
     await this.wallet.fraud.announceCall(item.accountId);
+  }
+
+  /** Sin centro de avisos solo se entera por correo o SMS. */
+  private async tellIfCutOff({ accountId }: QueuedCase): Promise<void> {
+    const cutOff = await this.identity.staff.isCutOff(accountId).catch(() => false);
+    if (cutOff) await this.identity.staff.tell(accountId, 'support_answered');
   }
 
   private async unresolved(id: string): Promise<QueuedCase> {

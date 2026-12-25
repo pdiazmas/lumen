@@ -272,14 +272,14 @@ export class ShopOrderService {
     );
   }
 
-  async list(buyerId: string): Promise<ShopOrder[]> {
+  async list(buyerId: string, max = LISTED): Promise<ShopOrder[]> {
     return this.views(
       await this.ctx.db
         .select()
         .from(orders)
         .where(eq(orders.buyerId, buyerId))
         .orderBy(desc(orders.createdAt), desc(orders.id))
-        .limit(LISTED),
+        .limit(max),
     );
   }
 

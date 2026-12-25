@@ -92,11 +92,14 @@ describe('qué sesiones quedan abiertas (SEC-09, NUC-14, TRV-22)', () => {
     env.clock.advance(60);
     const { sessionId } = await env.identity.verification.start(account.id);
     await env.identity.verification.complete(account.id, sessionId);
-    const unfreeze = (secret: string) =>
-      env.identity.emergency.unfreeze(account.id, {
-        verificationSessionId: sessionId,
-        proof: { kind: 'password', password: secret },
-      });
+    const unfreeze = async (secret: string) =>
+      env.identity.emergency.unfreeze(
+        (await env.identity.sessions.authenticate(tokens.accessToken))!,
+        {
+          verificationSessionId: sessionId,
+          proof: { kind: 'password', password: secret },
+        },
+      );
     await expect(unfreeze('otra-cosa-12')).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
     expect((await env.identity.staff.account(account.id)).status).toBe('congelada');
     await unfreeze(password);

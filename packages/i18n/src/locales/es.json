@@ -560,7 +560,8 @@
     "selfieReviewText": "El selfie no ha quedado claro. Cuando lo aprobemos, vuelve aquí para terminar de reactivar la cuenta: no hace falta repetirlo.",
     "selfieAgainTitle": "Hace falta otro selfie",
     "selfieAgainText": "El anterior ya no sirve: no se ha podido aprobar o se han fallado demasiadas contraseñas con él.",
-    "selfieAgain": "Hacer otro selfie"
+    "selfieAgain": "Hacer otro selfie",
+    "recoveryTooLate": "Ya no hay nada que cancelar: ha terminado o se ha cancelado. Si alguien ha entrado sin ser tú, escribe a soporte."
   },
   "messages": {
     "title": "Mensajes",
@@ -2222,7 +2223,9 @@
     "cancelText": "Conservas las ventajas hasta que acabe lo que ya tienes. Después no se renueva.",
     "needsVerification": "Necesitas verificarte",
     "needsVerificationText": "Las ventajas de Plus son de Citas, donde solo entran personas verificadas mayores de edad. Verifícate antes de suscribirte.",
-    "adultsOnlyText": "Las ventajas de Plus son de Citas, que es solo para mayores de edad."
+    "adultsOnlyText": "Las ventajas de Plus son de Citas, que es solo para mayores de edad.",
+    "manage": "Tu suscripción a LUMEN Plus",
+    "datingPlan": "Si ya pagas un plan de Citas, déjalo en Citas, Planes: no se cancela solo."
   },
   "invite": {
     "title": "Invita a tus amigos",

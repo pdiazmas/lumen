@@ -2,7 +2,7 @@ import { LumenError, type DeviceInfo, type Session, type SessionTokens } from '@
 import { randomToken, uuidv7 } from '@lumen/crypto';
 import { and, eq, gt, isNull, ne } from 'drizzle-orm';
 import { addSeconds, type IdentityContext } from './context';
-import type { IdentityTx } from './db';
+import { lockAccount, type IdentityTx } from './db';
 import { accounts, sessions, sessionTokens } from './schema';
 import { digestOf } from './sealing';
 
@@ -30,6 +30,15 @@ export interface Principal {
   closed?: boolean;
 }
 
+/** Lo que se hace desde una sesión que otra petición ha podido cerrar entretanto. */
+export async function assertOpen(tx: IdentityTx, sessionId: string): Promise<void> {
+  const [open] = await tx
+    .select({ id: sessions.id })
+    .from(sessions)
+    .where(and(eq(sessions.id, sessionId), isNull(sessions.revokedAt)));
+  if (!open) throw new LumenError('UNAUTHENTICATED');
+}
+
 /**
  * Sesiones por dispositivo con tokens opacos de vida corta y refresco rotatorio (SEC-09, NUC-11, NUC-13).
  * Reutilizar un token de refresco ya usado revoca la sesión entera: es señal de robo.
@@ -40,8 +49,20 @@ export class SessionService {
 
   constructor(private readonly ctx: IdentityContext) {}
 
-  open(accountId: string, device: DeviceInfo): Promise<SessionTokens> {
-    return this.insert(this.newId(), accountId, device, this.ctx.db);
+  /**
+   * `proof` vuelve a mirar, con la cuenta bloqueada, que sigue valiendo aquello con lo que se entra:
+   * terminar una recuperación quita contactos y llaves a la vez que cierra las sesiones.
+   */
+  async open(
+    accountId: string,
+    device: DeviceInfo,
+    proof?: (tx: IdentityTx) => Promise<boolean>,
+  ): Promise<SessionTokens> {
+    return this.ctx.db.transaction(async (tx) => {
+      await lockAccount(tx, accountId);
+      if (proof && !(await proof(tx))) throw new LumenError('CHALLENGE_EXPIRED');
+      return this.insert(this.newId(), accountId, device, tx);
+    });
   }
 
   /**

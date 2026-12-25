@@ -26,6 +26,7 @@ import { VerificationService } from './verification';
 export * from './context';
 export { FakeIdentityVerifier, type FakeOutcome } from './adapters/fake-verifier';
 export { describeAccount } from './accounts';
+export { assertModeAllows } from './modes';
 export { IDENTITY_COPY } from './privacy';
 export type { Principal } from './sessions';
 export type { StaffAccountView } from './staff-view';

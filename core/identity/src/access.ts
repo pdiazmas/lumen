@@ -9,10 +9,10 @@ import { randomToken, uuidv7 } from '@lumen/crypto';
 import { and, eq, lt, sql } from 'drizzle-orm';
 import { describeAccount } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
-import { isUniqueViolation } from './db';
+import { isUniqueViolation, type IdentityTx } from './db';
 import { OtpService, type VerifiedChallenge } from './otp';
 import { PasskeyService } from './passkeys';
-import { accounts, closedContacts, consents, contacts, pendingLogins } from './schema';
+import { accounts, closedContacts, consents, contacts, passkeys, pendingLogins } from './schema';
 import { seal } from './sealing';
 import { SecondFactorService } from './second-factor';
 import { SessionService } from './sessions';
@@ -33,7 +33,7 @@ export class AccessService {
   async verifyCode(req: OtpVerifyRequest): Promise<AuthResult> {
     const verified = await this.otp.verify(req.challengeId, req.code, 'login');
     const accountId = await this.accountFor(verified.contactDigest);
-    if (accountId) return this.enter(accountId, req.device);
+    if (accountId) return this.enter(accountId, req.device, verified.contactDigest);
     // Quien entra con un contacto sin cuenta ya ha demostrado que es suyo: se le dice que la
     // cree. Un reto de inicio de sesión no lleva los Términos aceptados, así que no sirve.
     if (verified.termsVersion === null) throw new LumenError('ACCOUNT_NOT_FOUND');
@@ -43,7 +43,7 @@ export class AccessService {
       // Dos altas a la vez con el mismo contacto: la segunda entra en la cuenta de la primera.
       const created = isUniqueViolation(error) && (await this.accountFor(verified.contactDigest));
       if (!created) throw error;
-      return this.enter(created, req.device);
+      return this.enter(created, req.device, verified.contactDigest);
     }
   }
 
@@ -51,29 +51,40 @@ export class AccessService {
    * Con la cuenta congelada también se entra: la sesión solo sirve para reactivarla (NUC-25). Sin
    * esto, quien pierde la sesión desde la que congeló no podría volver nunca.
    */
-  private async enter(accountId: string, device: DeviceInfo): Promise<AuthResult> {
+  private async enter(
+    accountId: string,
+    device: DeviceInfo,
+    contactDigest: string,
+  ): Promise<AuthResult> {
     if (await this.secondFactor.isEnabled(accountId))
       return this.askSecondFactor(accountId, device);
-    return this.signIn(accountId, device, false);
+    return this.signIn(accountId, device, async (tx) => {
+      const [own] = await tx
+        .select({ accountId: contacts.accountId })
+        .from(contacts)
+        .where(eq(contacts.digest, contactDigest));
+      return own?.accountId === accountId;
+    });
   }
 
   async completeSecondFactor(pendingId: string, password: string): Promise<AuthResult> {
     const pending = await this.takePending(pendingId);
     await this.secondFactor.check(pending.accountId, password).catch(async (error: unknown) => {
-      // Sin sitio para comprobarla no ha fallado nadie: el intento no cuenta (RES-06).
-      if ((error as { code?: string }).code === 'PASSWORDS_BUSY') await this.refund(pendingId);
+      // Sin sitio para comprobarla, o en plena espera, no se ha mirado: el intento no cuenta (RES-06).
+      if ((error as { code?: string }).code !== 'INVALID_CREDENTIALS') await this.refund(pendingId);
       throw error;
     });
-    // Se gasta al acertar: el mismo paso intermedio no abre dos sesiones.
-    const taken = await this.ctx.db
-      .delete(pendingLogins)
-      .where(eq(pendingLogins.id, pendingId))
-      .returning({ id: pendingLogins.id });
-    if (!taken.length) throw new LumenError('CHALLENGE_EXPIRED');
     return this.signIn(
       pending.accountId,
       { name: pending.deviceName, platform: pending.platform as DeviceInfo['platform'] },
-      false,
+      // Se gasta al acertar: el mismo paso intermedio no abre dos sesiones.
+      async (tx) => {
+        const taken = await tx
+          .delete(pendingLogins)
+          .where(eq(pendingLogins.id, pendingId))
+          .returning({ id: pendingLogins.id });
+        return taken.length > 0;
+      },
     );
   }
 
@@ -83,8 +94,14 @@ export class AccessService {
     response: unknown,
     device: DeviceInfo,
   ): Promise<AuthResult> {
-    const accountId = await this.passkeys.authenticate(challengeId, response);
-    return this.signIn(accountId, device, false);
+    const { accountId, passkeyId } = await this.passkeys.authenticate(challengeId, response);
+    return this.signIn(accountId, device, async (tx) => {
+      const [own] = await tx
+        .select({ id: passkeys.id })
+        .from(passkeys)
+        .where(eq(passkeys.id, passkeyId));
+      return !!own;
+    });
   }
 
   private async register(verified: VerifiedChallenge, device: DeviceInfo): Promise<AuthResult> {
@@ -125,15 +142,19 @@ export class AccessService {
         decidedAt: now,
       });
     });
-    return this.signIn(accountId, device, true);
+    return { ...(await this.signIn(accountId, device)), created: true };
   }
 
   /** Abre una sesión nueva en el dispositivo y devuelve la cuenta. */
-  async signIn(accountId: string, device: DeviceInfo, created = false): Promise<AuthResult> {
-    const tokens = await this.sessions.open(accountId, device);
+  private async signIn(
+    accountId: string,
+    device: DeviceInfo,
+    proof?: (tx: IdentityTx) => Promise<boolean>,
+  ) {
+    const tokens = await this.sessions.open(accountId, device, proof);
     return {
-      status: 'authenticated',
-      created,
+      status: 'authenticated' as const,
+      created: false,
       account: await describeAccount(this.ctx, accountId),
       tokens,
     };

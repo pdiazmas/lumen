@@ -81,6 +81,9 @@ export async function formerOwner(
   return row?.accountId;
 }
 
+/** Cambios de @usuario que caben en el tiempo que se guarda el anterior. */
+export const RENAMES_MAX = 5;
+
 /** @usuario único para contactar sin compartir el teléfono (NUC-02). */
 export class UsernameService {
   constructor(private readonly ctx: IdentityContext) {}
@@ -110,6 +113,15 @@ export class UsernameService {
           .set({ username: req.username, displayName: req.displayName })
           .where(eq(accounts.id, accountId));
         if (!username || username === req.username) return null;
+        const recent = await tx.$count(
+          previousUsernames,
+          and(
+            eq(previousUsernames.accountId, accountId),
+            gt(previousUsernames.changedAt, addSeconds(changedAt, -CONTACT_UNDO_DAYS * 24 * 3600)),
+          ),
+        );
+        // Cada cambio reserva el nombre anterior y avisa a cada contacto.
+        if (recent >= RENAMES_MAX) throw new LumenError('RATE_LIMITED');
         await tx
           .insert(previousUsernames)
           .values({ username, accountId, changedAt })

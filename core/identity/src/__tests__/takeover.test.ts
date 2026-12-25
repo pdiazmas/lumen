@@ -254,12 +254,8 @@ test('en la cola solo caben unas pocas comprobaciones dudosas de una cuenta', as
 test('cada selfie vale para cinco contraseñas falladas al reactivar', async () => {
   const id = await victim();
   await env.identity.secondFactor.enable(id, { password: PASSWORD });
-  const { tokens } = await env.identity.access
-    .signIn(id, DEVICE)
-    .then((r) => r as never as Awaited<ReturnType<typeof signUp>>);
-  await env.identity.emergency.freeze(
-    (await env.identity.sessions.authenticate(tokens.accessToken))!,
-  );
+  const me = await sessionOf(env, id);
+  await env.identity.emergency.freeze(me);
   env.clock.advance(1);
   const selfie = async () => {
     const { sessionId } = await env.identity.verification.start(id);
@@ -267,7 +263,7 @@ test('cada selfie vale para cinco contraseñas falladas al reactivar', async () 
     return sessionId;
   };
   const unfreeze = (verificationSessionId: string, password: string) =>
-    env.identity.emergency.unfreeze(id, {
+    env.identity.emergency.unfreeze(me, {
       verificationSessionId,
       proof: { kind: 'password', password },
     });
@@ -277,5 +273,6 @@ test('cada selfie vale para cinco contraseñas falladas al reactivar', async () 
       code: 'INVALID_CREDENTIALS',
     });
   await expect(unfreeze(first, PASSWORD)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  env.clock.advance(60);
   await unfreeze(await selfie(), PASSWORD);
 });

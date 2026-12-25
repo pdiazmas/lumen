@@ -1,6 +1,6 @@
 import { CONFIRMATION_TTL_SECONDS } from '../confirmation';
 import { DEVICE, signUp } from '../testing';
-import { freshIdentity } from './env';
+import { freshIdentity, verifiedWithLate } from './env';
 
 const env = freshIdentity();
 
@@ -57,7 +57,7 @@ describe('cada cuenta solo toca lo suyo (SEC-11)', () => {
     const { sessionId } = await env.identity.verification.start(adrian.account.id);
     await env.identity.verification.complete(adrian.account.id, sessionId);
     await expect(
-      env.identity.emergency.unfreeze(marta.account.id, {
+      env.identity.emergency.unfreeze(await principalOf(marta.tokens.accessToken), {
         verificationSessionId: sessionId,
         proof: { kind: 'password', password: 'castillo-gardeny-1' },
       }),
@@ -69,7 +69,10 @@ describe('cada cuenta solo toca lo suyo (SEC-11)', () => {
     const proof = { kind: 'password' as const, password: 'castillo-gardeny-1' };
     await env.identity.secondFactor.enable(account.id, { password: proof.password });
     await expect(
-      env.identity.emergency.unfreeze(account.id, { verificationSessionId: 'fake_x', proof }),
+      env.identity.emergency.unfreeze(await principalOf(tokens.accessToken), {
+        verificationSessionId: 'fake_x',
+        proof,
+      }),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
     await env.identity.emergency.freeze(await principalOf(tokens.accessToken));
     env.clock.advance(60);
@@ -77,7 +80,10 @@ describe('cada cuenta solo toca lo suyo (SEC-11)', () => {
     const { sessionId } = await env.identity.verification.start(account.id);
     await env.identity.verification.complete(account.id, sessionId);
     await expect(
-      env.identity.emergency.unfreeze(account.id, { verificationSessionId: sessionId, proof }),
+      env.identity.emergency.unfreeze(await principalOf(tokens.accessToken), {
+        verificationSessionId: sessionId,
+        proof,
+      }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
@@ -91,16 +97,13 @@ describe('cada cuenta solo toca lo suyo (SEC-11)', () => {
     expect(again.account.id).not.toBe(marta.account.id);
   });
 
-  test('pedir otra comprobación no quita la insignia a quien ya la tiene (NUC-07)', async () => {
-    const { account } = await signUp(env);
-    const verify = async () => {
-      const { sessionId } = await env.identity.verification.start(account.id);
-      return env.identity.verification.complete(account.id, sessionId);
-    };
-    await verify();
+  test('otra comprobación en marcha no quita la insignia, y con ella no se empieza otra (NUC-07)', async () => {
+    const { id, late } = await verifiedWithLate(env);
+    const { verification } = env.identity;
     env.verifier.outcome = 'rejected';
-    await verify();
-    await expect(env.identity.verification.assertVerified(account.id)).resolves.toBeUndefined();
+    await verification.complete(id, late);
+    await expect(verification.start(id)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(verification.assertVerified(id)).resolves.toBeUndefined();
   });
 
   test('rechazar en revisión manual deja la cuenta rechazada y sin acceso a los pilares de adultos', async () => {

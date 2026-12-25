@@ -55,11 +55,10 @@ describe('vista del personal (TRV-11, TRV-22, SEC-36)', () => {
   test('a quien no puede entrar en el centro de avisos se le dice por su contacto que le han contestado', async () => {
     const adrian = await named('adrianr', '+34600000002');
     const { staff } = env.identity;
-    const before = env.sender.sent.length;
-    await staff.tellIfCutOff(adrian.account.id, 'support_answered');
-    expect(env.sender.sent).toHaveLength(before);
+    expect(await staff.isCutOff(adrian.account.id)).toBe(false);
     await staff.close(adrian.account.id);
-    await staff.tellIfCutOff(adrian.account.id, 'appeal_answered');
+    expect(await staff.isCutOff(adrian.account.id)).toBe(true);
+    await staff.tell(adrian.account.id, 'appeal_answered');
     expect(env.sender.sent.at(-1)).toMatchObject({ template: 'appeal_answered' });
   });
 

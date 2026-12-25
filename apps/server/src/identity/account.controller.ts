@@ -118,7 +118,7 @@ export class AccountController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(EnableSecondFactorRequestSchema) body: z.infer<typeof EnableSecondFactorRequestSchema>,
   ) {
-    return this.identity.secondFactor.enable(me.accountId, body);
+    return this.identity.secondFactor.enable(me.accountId, body, me.sessionId);
   }
 
   @Delete('second-factor')
@@ -151,6 +151,7 @@ export class AccountController {
       body.challengeId,
       body.name,
       body.response,
+      me.sessionId,
     );
   }
 

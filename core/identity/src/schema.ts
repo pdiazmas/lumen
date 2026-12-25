@@ -34,6 +34,9 @@ const bytea = customType<{ data: Uint8Array<ArrayBuffer>; driverData: Uint8Array
 });
 export const VERIFICATION_STATES = ['none', 'pending', 'approved', 'rejected', 'underage'] as const;
 
+/** Para qué se hace una comprobación: verificar la cuenta, o reactivarla si está congelada. */
+export const VERIFICATION_PURPOSES = ['identity', 'reactivate'] as const;
+
 /** Para qué se pidió un código: entrar, confirmar una acción delicada o añadir un contacto. */
 export const OTP_PURPOSES = ['login', 'confirm', 'contact'] as const;
 export type OtpPurpose = (typeof OTP_PURPOSES)[number];
@@ -77,6 +80,7 @@ export const verifications = identity.table(
     accountId: uuid('account_id')
       .notNull()
       .references(() => accounts.id, { onDelete: 'cascade' }),
+    purpose: text('purpose', { enum: VERIFICATION_PURPOSES }).notNull().default('identity'),
     status: text('status', { enum: ['pending', 'approved', 'rejected', 'needs_review'] }).notNull(),
     isAdult: boolean('is_adult'),
     createdAt: ts('created_at').notNull(),
@@ -189,6 +193,9 @@ export const secondFactors = identity.table('second_factors', {
   passwordHash: text('password_hash').notNull(),
   sealedHint: text('sealed_hint'),
   createdAt: ts('created_at').notNull(),
+  /** Fallos seguidos, desde cualquier dispositivo, y hasta cuándo hay que esperar para probar otra. */
+  failures: integer('failures').notNull().default(0),
+  retryAt: ts('retry_at'),
 });
 
 export const passkeys = identity.table(

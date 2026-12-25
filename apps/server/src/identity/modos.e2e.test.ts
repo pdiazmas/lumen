@@ -52,6 +52,11 @@ describe('los modos se cumplen en el servidor (NUC-09, NUC-10)', () => {
     await http().get('/v1/social/profiles/martasoler').set(marta.auth).expect(200);
     const refused = await publish();
     expect(refused.body.error.code).toBe('MODE_DISABLED');
+    const like = await http().post(`/v1/social/posts/${post.body.id}/like`).set(marta.auth);
+    expect(like.body.error.code).toBe('MODE_DISABLED');
+    // Un cambio con un valor que no vale no se queda a medias.
+    await setMode(marta.auth, 'social', { visibility: 'private', messages: 'matches' }).expect(400);
+    expect(await modeOf(marta.auth, 'social')).toMatchObject({ visibility: 'public' });
 
     await setMode(marta.auth, 'social', { enabled: true }).expect(200);
     await http().get(`/v1/social/posts/${post.body.id}`).set(laia.auth).expect(200);

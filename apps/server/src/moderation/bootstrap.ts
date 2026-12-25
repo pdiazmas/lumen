@@ -42,6 +42,17 @@ interface Modules {
 
 const clock = { now: () => new Date() };
 
+/** Las medidas sobre una cuenta entera, con lo que cada una arrastra en los pilares. */
+export const accountMeasures = (identity: Identity, citas?: Citas) => ({
+  restrict: (id: string) => identity.staff.restrict(id),
+  reinstate: (id: string) => identity.staff.reinstate(id),
+  close: async (id: string) => {
+    await identity.staff.close(id);
+    // Sin poder entrar en Citas no puede dejar el plan que paga.
+    await citas?.plans.change(id, { plan: 'gratis' });
+  },
+});
+
 /** Moderación con lo que aporta cada módulo activo y, si se configura, el panel del personal. */
 export async function bootstrapModeration(
   config: AppConfig,
@@ -58,7 +69,7 @@ export async function bootstrapModeration(
     db: mod.db,
     clock,
     classifier: new RuleClassifier(),
-    accounts: identity.staff,
+    accounts: accountMeasures(identity, citas),
     accountByUsername: (username) => identity.staff.idByUsername(username),
     webHosts: config.corsOrigins.flatMap((origin) => URL.parse(origin)?.host ?? []),
     sender,

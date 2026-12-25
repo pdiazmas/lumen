@@ -26,6 +26,7 @@ export class EventService {
 
   /** Crear un evento. Solo se invita a quien te sigue: nadie recibe invitaciones de desconocidos. */
   async create(hostId: string, input: EventCreate): Promise<SocialEvent> {
+    await this.ctx.identity.assertModeOn(hostId);
     const now = this.ctx.clock.now();
     const startsAt = new Date(input.startsAt);
     if (startsAt <= now) throw new LumenError('VALIDATION_FAILED');

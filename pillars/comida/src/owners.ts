@@ -328,6 +328,14 @@ export class OwnerService {
 
   /** Baja de la cuenta (NUC-14): sus restaurantes dejan de salir y pierden a su dueño. */
   async purge(ownerId: string): Promise<void> {
+    const own = this.ctx.db
+      .select({ id: restaurants.id })
+      .from(restaurants)
+      .where(eq(restaurants.ownerId, ownerId));
+    await this.ctx.db
+      .update(dishes)
+      .set({ description: '' })
+      .where(inArray(dishes.restaurantId, own));
     await this.ctx.db
       .update(restaurants)
       // El nombre queda en los pedidos de los demás; lo demás del local ya no le hace falta a nadie.

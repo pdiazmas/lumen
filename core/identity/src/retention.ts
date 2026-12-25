@@ -1,4 +1,4 @@
-import { and, inArray, isNotNull, isNull, lt, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lt, notInArray, or } from 'drizzle-orm';
 import { REFRESH_TTL_SECONDS } from './sessions';
 import { addSeconds, type IdentityContext } from './context';
 import {
@@ -86,7 +86,19 @@ export class RetentionService {
           db
             .select({ id: recoveries.accountId })
             .from(recoveries)
-            .where(inArray(recoveries.status, ['verifying', 'waiting'])),
+            // Una recién empezada no cuenta: cualquiera puede empezarla sin sesión.
+            .where(
+              or(
+                eq(recoveries.status, 'waiting'),
+                and(
+                  eq(recoveries.status, 'verifying'),
+                  inArray(
+                    recoveries.verificationId,
+                    db.select({ id: verifications.id }).from(verifications),
+                  ),
+                ),
+              ),
+            ),
         ),
       ),
     );

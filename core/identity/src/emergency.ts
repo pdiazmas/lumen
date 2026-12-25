@@ -49,11 +49,12 @@ export class EmergencyService {
 
   /**
    * Reactivar exige un selfie aprobado después de congelar y otra prueba: passkey o contraseña. Si
-   * el selfie dice que es menor también se reactiva: sigue sin pilares de adultos, pero congelada no
-   * podría ni llevarse ni borrar sus datos. Los
-   * fallos se cuentan por selfie: quien ha entrado solo con el código no gasta los del dueño.
+   * el selfie dice que es menor también se reactiva: congelada no podría ni llevarse ni borrar sus
+   * datos. Los fallos se cuentan por selfie: quien ha entrado solo con el código no gasta los del
+   * dueño. Y se cierran las demás sesiones: congelada, cualquiera con el código pudo abrir una.
    */
-  async unfreeze(accountId: string, req: UnfreezeRequest): Promise<void> {
+  async unfreeze(principal: Principal, req: UnfreezeRequest): Promise<void> {
+    const { accountId } = principal;
     const account = await findAccount(this.ctx, accountId);
     if (account.status !== 'frozen' || !account.frozenAt) throw new LumenError('CONFLICT');
     const [selfie] = await this.ctx.db
@@ -74,6 +75,7 @@ export class EmergencyService {
       .update(accounts)
       .set({ status: 'active', frozenAt: null })
       .where(eq(accounts.id, accountId));
+    await this.sessions.closeOthers(principal);
   }
 
   private async checkProof(
@@ -93,7 +95,7 @@ export class EmergencyService {
       return;
     }
     const owner = await this.passkeys.authenticate(proof.challengeId, proof.response);
-    if (owner !== accountId) throw new LumenError('INVALID_CREDENTIALS');
+    if (owner.accountId !== accountId) throw new LumenError('INVALID_CREDENTIALS');
   }
 
   private async count(selfieId: string, by: 1 | -1): Promise<boolean> {

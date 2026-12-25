@@ -101,8 +101,10 @@ export class AccountThrottlerGuard extends ThrottlerGuard {
   protected override async handleRequest(request: ThrottlerRequest): Promise<boolean> {
     // El techo por IP ya se contó antes de autenticar.
     if (request.throttler.name !== 'default') return true;
-    const accountId = principalOf(request.context)!.accountId;
-    return super.handleRequest({ ...request, getTracker: async () => `a:${accountId}` });
+    const { accountId, sessionId, frozen } = principalOf(request.context)!;
+    // Congelada, puede haber dos personas dentro: el ladrón no gasta los intentos de su dueño.
+    const key = frozen ? `a:${accountId}:${sessionId}` : `a:${accountId}`;
+    return super.handleRequest({ ...request, getTracker: async () => key });
   }
 }
 

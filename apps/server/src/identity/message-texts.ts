@@ -204,7 +204,7 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
       subject: () => 'Hem tancat les teves sessions de LUMEN',
       title: 'Hem tancat totes les teves sessions',
       body: () =>
-        "L'equip de suport ha tancat la sessió a tots els teus dispositius per protegir el teu compte. Torna a entrar i revisa a Ajustos, Seguretat, els teus contactes i les teves claus d'accés. Si no t'ho esperaves, escriu-nos des d'Ajuda.",
+        "L'equip de suport ha tancat la sessió a tots els teus dispositius per protegir el teu compte. Torna a entrar i revisa a Configuració, Seguretat, els teus contactes i les teves claus d'accés. Si no t'ho esperaves, escriu-nos des d'Ajuda.",
     },
     en: {
       sms: () =>
@@ -213,6 +213,55 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
       title: 'We have closed all your sessions',
       body: () =>
         "Our support team has signed you out on all your devices to protect your account. Sign in again and check your contacts and passkeys in Settings, Security. If you weren't expecting this, write to us from Help.",
+    },
+  },
+  password_guessing: {
+    es: {
+      sms: () =>
+        'LUMEN: alguien falla una y otra vez tu contrasena de dos pasos. Si no eres tu, revisa tu correo y Seguridad.',
+      subject: () => 'Alguien está probando tu contraseña de LUMEN',
+      title: 'Demasiados intentos con tu contraseña',
+      body: () =>
+        'Alguien ha superado el código de acceso a tu cuenta y está fallando la contraseña de la verificación en dos pasos. Hemos puesto una espera entre intentos. Si no eres tú, puede que lea tu correo o tus SMS: cambia la contraseña de tu correo y revisa Seguridad en LUMEN.',
+    },
+    ca: {
+      sms: () =>
+        'LUMEN: algú falla un cop i un altre la teva contrasenya de dos passos. Si no ets tu, revisa Seguretat.',
+      subject: () => 'Algú està provant la teva contrasenya de LUMEN',
+      title: 'Massa intents amb la teva contrasenya',
+      body: () =>
+        "Algú ha superat el codi d'accés al teu compte i està fallant la contrasenya de la verificació en dos passos. Hem posat una espera entre intents. Si no ets tu, pot ser que llegeixi el teu correu o els teus SMS: canvia la contrasenya del correu i revisa Seguretat a LUMEN.",
+    },
+    en: {
+      sms: () =>
+        "LUMEN: someone keeps failing your two-step password. If it isn't you, check your email and Security.",
+      subject: () => 'Someone is guessing your LUMEN password',
+      title: 'Too many attempts with your password',
+      body: () =>
+        "Someone got past the sign-in code for your account and keeps failing the two-step verification password. We have added a wait between attempts. If it isn't you, they may be reading your email or texts: change your email password and check Security in LUMEN.",
+    },
+  },
+  verification_again: {
+    es: {
+      sms: () => 'LUMEN: ya puedes volver a verificar tu identidad desde Ajustes.',
+      subject: () => 'Puedes volver a verificar tu identidad en LUMEN',
+      title: 'Vuelve a verificar tu identidad',
+      body: () =>
+        'Hemos revisado tu caso y puedes repetir la verificación. Ten tu documento a mano y ábrela desde Ajustes, en Verificación de identidad.',
+    },
+    ca: {
+      sms: () => 'LUMEN: ja pots tornar a verificar la teva identitat des de Configuració.',
+      subject: () => 'Pots tornar a verificar la teva identitat a LUMEN',
+      title: 'Torna a verificar la teva identitat',
+      body: () =>
+        'Hem revisat el teu cas i pots repetir la verificació. Tingues el document a mà i obre-la des de Configuració, a Verificació d’identitat.',
+    },
+    en: {
+      sms: () => 'LUMEN: you can now verify your identity again from Settings.',
+      subject: () => 'You can verify your identity on LUMEN again',
+      title: 'Verify your identity again',
+      body: () =>
+        'We have reviewed your case and you can repeat the verification. Have your document ready and open it from Settings, in Identity verification.',
     },
   },
   username_changed: {
@@ -317,7 +366,7 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
       subject: () => 'Hemos cerrado tu cuenta de LUMEN',
       title: 'Hemos cerrado tu cuenta',
       body: () =>
-        'Ha sido una decisión de nuestro equipo de moderación. Entra en la app como siempre para ver el motivo, reclamar si no estás de acuerdo, descargar tus datos o borrar la cuenta.',
+        'Ha sido una decisión de nuestro equipo de moderación. Entra en la app como siempre para ver el motivo, reclamar si no estás de acuerdo, descargar tus datos o borrar la cuenta. Si pagabas LUMEN Plus o un plan de Citas, no se renovará.',
     },
     ca: {
       sms: () =>
@@ -325,7 +374,7 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
       subject: () => 'Hem tancat el teu compte de LUMEN',
       title: 'Hem tancat el teu compte',
       body: () =>
-        'Ha estat una decisió del nostre equip de moderació. Entra a l’app com sempre per veure el motiu, reclamar si no hi estàs d’acord, baixar les teves dades o esborrar el compte.',
+        'Ha estat una decisió del nostre equip de moderació. Entra a l’app com sempre per veure el motiu, reclamar si no hi estàs d’acord, baixar les teves dades o esborrar el compte. Si pagaves LUMEN Plus o un pla de Cites, no es renovarà.',
     },
     en: {
       sms: () =>
@@ -333,7 +382,7 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
       subject: () => 'We have closed your LUMEN account',
       title: 'We have closed your account',
       body: () =>
-        'Our moderation team took this decision. Sign in to the app as usual to see why, appeal if you disagree, download your data or delete the account.',
+        'Our moderation team took this decision. Sign in to the app as usual to see why, appeal if you disagree, download your data or delete the account. If you were paying for LUMEN Plus or a Dating plan, it will not renew.',
     },
   },
   notice_received: {

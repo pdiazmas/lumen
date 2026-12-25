@@ -1,4 +1,4 @@
-import { LumenError } from '@lumen/contracts';
+import { LumenError, WHOLE_COPY } from '@lumen/contracts';
 import { and, eq, isNull } from 'drizzle-orm';
 import { AccountService } from './accounts';
 import { CardService } from './cards';
@@ -30,9 +30,6 @@ export * as walletSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `wallet`. */
 export const WALLET_MIGRATIONS = `${__dirname}/../drizzle`;
-
-/** Movimientos que entran en la copia de los datos de una cuenta (NUC-13). */
-const EXPORT_PAGES_MAX = 100;
 
 /**
  * Cartera del Núcleo (BAN): cuentas, libro contable y pagos. Todo el dinero pasa por aquí; los
@@ -87,15 +84,14 @@ export function createWallet(ctx: WalletContext) {
       if (!row) return null;
       const history = [];
       let cursor: string | undefined;
-      for (let page = 0; page < EXPORT_PAGES_MAX; page++) {
+      do {
         const { movements: items, next } = await movements.list(accountId, {
           filter: 'todo',
           cursor,
         });
         history.push(...items);
-        if (!next) break;
-        cursor = next;
-      }
+        cursor = next ?? undefined;
+      } while (cursor);
       return {
         account: {
           ...(await accounts.view(row)),
@@ -103,7 +99,7 @@ export function createWallet(ctx: WalletContext) {
           employment: row.employment,
         },
         movements: history,
-        requests: (await requests.list(accountId)).requests,
+        requests: (await requests.list(accountId, WHOLE_COPY)).requests,
         pots: (await pots.list(accountId)).pots,
         ...(await exportWalletRows(ctx, accountId)),
       };
