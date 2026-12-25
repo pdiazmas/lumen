@@ -451,10 +451,22 @@ export const CaseDetailSchema = z
     appeals: z.array(StaffAppealSchema),
     /** Sube con cada denuncia o aviso que se suma: se manda de vuelta al decidir. */
     revision: z.number().int(),
-    /** Medidas sobre lo mismo que ponen otros casos: decidir en este no las quita. */
+    /**
+     * Medidas sobre lo mismo que ponen otros casos. Decidir en este no las quita, salvo las de los que
+     * se reabrieron y se unieron a él (`joined`).
+     */
     elsewhere: z.array(
-      z.object({ id: IdSchema, ref: z.string(), action: DecisionActionSchema }).strict(),
+      z
+        .object({
+          id: IdSchema,
+          ref: z.string(),
+          action: DecisionActionSchema,
+          joined: z.boolean(),
+        })
+        .strict(),
     ),
+    /** Lo que decía al denunciarlo, si ya no dice lo mismo. */
+    changedFrom: z.array(z.string()),
   })
   .strict();
 export type CaseDetail = z.infer<typeof CaseDetailSchema>;

@@ -67,7 +67,8 @@ const detail = {
   secondPerson: { needed: false, proposal: null as unknown },
   deciders: [],
   revision: 3,
-  elsewhere: [] as { id: string; ref: string; action: string }[],
+  elsewhere: [] as { id: string; ref: string; action: string; joined: boolean }[],
+  changedFrom: [] as string[],
 };
 const proposed = (id: string, decision: unknown = null) => ({
   needed: true,
@@ -186,12 +187,40 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
   test('se ve qué otros casos mantienen una medida, con su enlace', async () => {
     mockApi({
       [`GET admin/moderation/cases/${ID}`]: {
-        body: { ...detail, elsewhere: [{ id: OTHER, ref: 'M-12', action: 'restringir' }] },
+        body: {
+          ...detail,
+          elsewhere: [
+            { id: OTHER, ref: 'M-12', action: 'restringir', joined: false },
+            { id: ME, ref: 'M-14', action: 'cerrar', joined: true },
+          ],
+        },
       },
     });
     as('moderacion', <CasePage />);
     const link = (await screen.findByText('M-12')) as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe(`/moderacion/${OTHER}`);
+    // La del caso que se unió a este sí se quita al decidir (REP9-01).
+    expect(screen.getByText('También se decide aquí').parentElement?.textContent).toMatch(
+      /M-14 \(Cerrar.*\)\. Si no repites la medida, se quita\./,
+    );
+  });
+
+  test('se lee lo que se denunció aunque después lo hayan cambiado (REP9-04)', async () => {
+    const said = 'Vive en la calle Mayor, 3';
+    mockApi({
+      [`GET admin/moderation/cases/${ID}`]: { body: { ...detail, changedFrom: [said] } },
+    });
+    as('moderacion', <CasePage />);
+    expect(await screen.findByText(said)).toBeTruthy();
+    expect(screen.getByText('Lo que dice ahora')).toBeTruthy();
+  });
+
+  test('con el servidor en otra versión, se dice qué hacer (SOL-01)', async () => {
+    mockApi({
+      [`GET admin/moderation/cases/${ID}`]: failure(426, 'APP_OUTDATED', 'Actualiza LUMEN.'),
+    });
+    as('moderacion', <CasePage />);
+    expect(await screen.findByText(/versiones distintas. Recarga la página/)).toBeTruthy();
   });
 
   test('una cuenta no se retira: se restringe o, confirmándolo, se cierra', async () => {

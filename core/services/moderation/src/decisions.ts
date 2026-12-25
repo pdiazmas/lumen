@@ -21,12 +21,15 @@ import {
   PRIORITY,
   sameContent,
 } from './cases';
+import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import type { ModerationContext, ModerationDb } from './context';
 import type { ReplyService } from './replies';
 import { appeals, cases, decisions, reports } from './schema';
 
 const DAY_MS = 86_400_000;
 const UNIQUE_VIOLATION = '23505';
+/** Quien tuviera el caso abierto en el panel tiene que volver a leerlo antes de decidir. */
+const NEXT_REVISION = sql`${cases.revision} + 1`;
 
 type CaseRow = typeof cases.$inferSelect;
 type DecisionRow = typeof decisions.$inferSelect;
@@ -106,6 +109,7 @@ export class DecisionService {
           status: 'resuelto',
           closedAt: now,
           heldAt: null,
+          heldRevision: null,
         },
       );
       this.assertPossible(row, request.action);
@@ -138,7 +142,7 @@ export class DecisionService {
     tx: ModerationDb,
     caseId: string,
     { held, seen }: { held: boolean; seen: number | undefined },
-    change: Partial<CaseRow>,
+    change: PgUpdateSetSource<typeof cases>,
   ): Promise<CaseRow> {
     const waiting = held ? isNotNull(cases.heldAt) : isNull(cases.heldAt);
     const read = seen === undefined ? undefined : eq(cases.revision, seen);
@@ -183,7 +187,8 @@ export class DecisionService {
   ): Promise<void> {
     await this.measure(caseId, async (tx) => {
       const heldAt = this.ctx.clock.now();
-      const row = await this.reserve(tx, caseId, { held: false, seen }, { heldAt });
+      const held = { heldAt, heldRevision: sql`${cases.revision}` };
+      const row = await this.reserve(tx, caseId, { held: false, seen }, held);
       this.assertPossible(row, request.action);
       await assertOtherPeople(tx, caseId, [staffId]);
       // Si este mismo caso ya la tenía cerrada, sigue cerrada.
@@ -194,7 +199,10 @@ export class DecisionService {
 
   /** El cierre no se aprobó: el caso sigue en la cola y la restricción, hasta la nueva decisión. */
   async release(caseId: string): Promise<void> {
-    await this.ctx.db.update(cases).set({ heldAt: null }).where(eq(cases.id, caseId));
+    await this.ctx.db
+      .update(cases)
+      .set({ heldAt: null, heldRevision: null, revision: NEXT_REVISION })
+      .where(eq(cases.id, caseId));
   }
 
   /**
@@ -357,7 +365,8 @@ export class DecisionService {
 
   /**
    * La reclamación de la persona afectada prospera: se deshace la medida y se anota. Si había un
-   * cierre propuesto, tampoco sigue adelante.
+   * cierre propuesto, tampoco sigue adelante. Si el caso tiene denuncias que nadie ha leído, vuelve a
+   * la cola: esta reclamación no iba de ellas.
    */
   private async revert(
     tx: ModerationDb,
@@ -377,9 +386,14 @@ export class DecisionService {
       staffId,
       decidedAt,
     });
+    const read = or(eq(cases.status, 'resuelto'), eq(cases.heldRevision, cases.revision));
     await tx
       .update(cases)
-      .set({ status: 'resuelto', closedAt: decidedAt, heldAt: null })
+      .set({
+        status: sql`case when ${read} then 'resuelto' else 'abierto' end`,
+        closedAt: sql`case when ${read} then ${decidedAt.toISOString()}::timestamptz end`,
+        ...{ heldAt: null, heldRevision: null, revision: NEXT_REVISION },
+      })
       .where(eq(cases.id, row.id));
     await this.enforce(tx, row);
   }
@@ -399,11 +413,21 @@ export class DecisionService {
         .update(cases)
         .set({ joinedTo: open.id, joinedAt: this.ctx.clock.now() })
         .where(eq(cases.id, row.id));
-    const priority = sql`greatest(${cases.priority}, ${PRIORITY.urgent})`;
+    const queued = {
+      priority: sql`greatest(${cases.priority}, ${PRIORITY.urgent})`,
+      revision: NEXT_REVISION,
+    };
     const id = open?.id ?? row.id;
     await tx
       .update(cases)
-      .set(open ? { priority } : { status: 'abierto', closedAt: null, heldAt: null, priority })
+      .set(
+        open
+          ? queued
+          : {
+              ...queued,
+              ...{ status: 'abierto', closedAt: null, heldAt: null, heldRevision: null },
+            },
+      )
       .where(eq(cases.id, id))
       .catch((error: Error) => {
         // Alguien ha abierto otro de lo mismo en ese instante: solo cabe uno.

@@ -188,26 +188,28 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     expect(detail.body.evidence.told).toEqual(['Usa las fotos de una amiga mía']);
     expect(JSON.stringify(detail.body)).not.toContain(marta.accountId);
 
-    const remove = () =>
-      http()
-        .post(`/v1/admin/moderation/cases/${caseId}/decision`)
-        .set(modAuth)
-        .send({
-          action: 'retirar',
-          ground: 'condiciones',
-          statement: 'El perfil usa fotos de otra persona, algo que prohíben las condiciones.',
-          seen: 0,
-        })
-        .expect(204);
+    const remove = (seen: number) =>
+      http().post(`/v1/admin/moderation/cases/${caseId}/decision`).set(modAuth).send({
+        action: 'retirar',
+        ground: 'condiciones',
+        statement: 'El perfil usa fotos de otra persona, algo que prohíben las condiciones.',
+        seen,
+      });
     const reopen = (auth: typeof modAuth) =>
       http().post(`/v1/admin/moderation/cases/${caseId}/reopen`).set(auth);
-    await remove();
+    await remove(0).expect(204);
     // Decidido por error: vuelve a la cola y se decide otra vez. Solo quien modera puede.
     await reopen(bossAuth).expect(403);
     expect((await reopen(modAuth).expect(200)).body).toEqual({ id: caseId });
     const again = await http().get('/v1/admin/moderation/cases').set(modAuth).expect(200);
     expect(again.body.total).toBe(1);
-    await remove();
+    // Con lo que se leyó antes de reabrirlo no se decide (REP9-01).
+    await remove(0).expect(409);
+    const reread = await http()
+      .get(`/v1/admin/moderation/cases/${caseId}`)
+      .set(modAuth)
+      .expect(200);
+    await remove(reread.body.revision).expect(204);
     await http().get(`/v1/citas/profiles/${laia.accountId}`).set(marta.auth).expect(404);
 
     const mine = await http().get('/v1/moderation').set(laia.auth).expect(200);

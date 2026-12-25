@@ -25,6 +25,7 @@ export class ReportForwarder {
     await this.report({
       ...{ origin, target: 'resena', targetId: id, accountId },
       ...{ reporterId, reason: FROM_REPORT_REASON[reason], sourceId: null, text },
+      keepText: true,
     });
   }
 

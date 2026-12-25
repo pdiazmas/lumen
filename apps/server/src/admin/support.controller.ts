@@ -49,13 +49,22 @@ export class AdminSupportController {
     // El suyo no lo podría abrir (PER-14).
     const own = await this.access.ownership(me);
     const theirs = cases.filter((item) => !own(item.accountId));
+    await this.listed(me, 'Cola de soporte', theirs);
     return { cases: await this.named(theirs), total: total - cases.length + theirs.length };
   }
 
   /** Los últimos resueltos, por si hay que reabrir uno cerrado por error. */
   @Get('cases/resolved')
-  async resolved(): Promise<StaffSupportCase[]> {
-    return this.named(await this.support.cases.resolved());
+  async resolved(@CurrentStaff() me: StaffPrincipal): Promise<StaffSupportCase[]> {
+    const cases = await this.support.cases.resolved();
+    await this.listed(me, 'Casos de soporte resueltos', cases);
+    return this.named(cases);
+  }
+
+  /** La cola dice cómo se llama cada persona: queda quién las ha visto (REP9-10). */
+  private async listed(me: StaffPrincipal, action: string, cases: { accountId: string }[]) {
+    const seen = [...new Set(cases.map(({ accountId }) => accountId))];
+    if (seen.length) await this.access.record(me, action, null, seen);
   }
 
   /** A qué caso lleva el número que da quien escribe. */

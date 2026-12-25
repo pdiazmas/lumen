@@ -16,10 +16,11 @@ export class PhotoService {
     const { data } = await cleanPhoto(body);
     const id = uuidv7();
     const objectKey = `tienda/${id}`;
-    await this.ctx.blobs.put(objectKey, Readable.from([data]), data.length);
+    // Su fila antes que el archivo: si algo se corta en medio, la limpieza sabe qué borrar (DOR-02).
     await this.ctx.db
       .insert(photos)
       .values({ id, ownerId, objectKey, bytes: data.length, createdAt: this.ctx.clock.now() });
+    await this.ctx.blobs.put(objectKey, Readable.from([data]), data.length);
     return { id };
   }
 

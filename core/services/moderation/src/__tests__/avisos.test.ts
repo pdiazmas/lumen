@@ -272,6 +272,24 @@ describe('avisos de contenido ilegal (USO-06, DSA art. 16)', () => {
     expect(sender.sent.slice(before)).toMatchObject([{ template: 'notice_dismissed' }]);
   });
 
+  it('una contestación cortada porque el servidor se paró se manda después, y dos pasadas a la vez no la repiten (DOR-03)', async () => {
+    const { moderation, sender, clock } = await withPost();
+    const caseId = await moderation.intake.notice(notice, null);
+    const send = sender.send.bind(sender);
+    // El proceso muere con el correo a medias: ni sale ni falla.
+    sender.send = () => new Promise(() => {});
+    void moderation.decisions.decide(caseId, MOD, decision('sin-infraccion'));
+    while ((await moderation.cases.summary(caseId)).status === 'abierto');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    sender.send = send;
+    const before = sender.sent.length;
+    await moderation.retention.purgeExpired();
+    expect(sender.sent).toHaveLength(before);
+    clock.offsetMs = 11 * 60_000;
+    await Promise.all([moderation.retention.purgeExpired(), moderation.retention.purgeExpired()]);
+    expect(sender.sent.slice(before)).toMatchObject([{ template: 'notice_dismissed' }]);
+  });
+
   it('a quien avisa mucho se le contesta todo: lo que espera por el tope va junto (RED-07)', async () => {
     const { moderation, sender, clock, social } = await withPost();
     const refs = new Set<string>();

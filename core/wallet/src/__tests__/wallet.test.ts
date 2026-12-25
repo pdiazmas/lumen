@@ -886,6 +886,16 @@ describe('Pagos programados (BAN-40)', () => {
     expect(await ledgerTotal()).toBe(0);
   });
 
+  test('tras semanas sin servidor se paga una vez, no una por cada fecha pasada (DOR-05)', async () => {
+    await topup(MARTA, 9000);
+    await schedule('semanal');
+    later(22 * DAY);
+    expect(await wallet().scheduled.runDue()).toBe(1);
+    expect(await wallet().scheduled.runDue()).toBe(0);
+    const [left] = await wallet().scheduled.list(MARTA);
+    expect(left!.nextOn > day(0)).toBe(true);
+  });
+
   test('sin saldo no se cobra: queda marcado y pasa a la fecha siguiente', async () => {
     const monthly = await schedule('mensual');
     later(DAY);

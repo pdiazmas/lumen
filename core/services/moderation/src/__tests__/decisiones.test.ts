@@ -483,15 +483,55 @@ describe('nada se decide sin haberlo leído, y toda medida se puede deshacer (ro
       report({ target: 'publicacion', targetId: id(9) }),
     );
     expect((await moderation.cases.detail(second)).elsewhere).toMatchObject([
-      { id: first, action: 'restringir' },
+      { id: first, action: 'restringir', joined: false },
     ]);
+    const { revision: seen } = await moderation.cases.detail(second);
     expect(await moderation.decisions.reopen(first)).toBe(second);
+    // Quien ya leía el segundo creía que decidir en él no tocaba la restricción (REP9-01).
+    expect((await moderation.cases.detail(second)).elsewhere).toMatchObject([{ joined: true }]);
+    await expect(
+      moderation.decisions.decide(second, MOD_A, decision('avisar'), { seen }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
     // Hasta que se decida, la medida sigue, también si se decide otra cosa entretanto.
     await moderation.decisions.decide(apart, MOD_A, decision('avisar'));
     expect(accounts.state.get(ADRIAN)).toBe('restringida');
     await moderation.decisions.decide(second, MOD_A, decision('sin-infraccion'));
     expect(accounts.state.has(ADRIAN)).toBe(false);
     expect((await moderation.cases.detail(second)).elsewhere).toEqual([]);
+  });
+
+  it('una decisión que otra persona tomó y reabrió también hay que leerla (REP9-06)', async () => {
+    const { moderation, accounts } = await createTestModeration();
+    const caseId = await moderation.intake.report(report());
+    const { revision: seen } = await moderation.cases.detail(caseId);
+    await moderation.decisions.decide(caseId, MOD_B, decision('restringir'), { seen });
+    await moderation.decisions.reopen(caseId);
+    await expect(
+      moderation.decisions.decide(caseId, MOD_A, decision('sin-infraccion'), { seen }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(accounts.state.get(ADRIAN)).toBe('restringida');
+  });
+
+  it('ganar una reclamación no cierra las denuncias que nadie ha leído (REP9-03)', async () => {
+    const { moderation, accounts } = await createTestModeration();
+    const { cases, decisions, intake } = moderation;
+    const caseId = await intake.report(report());
+    // La misma persona avisa de algo peor mientras el cierre espera a que lo aprueben.
+    await decisions.hold(caseId, MOD_A, decision('cerrar'));
+    await intake.report(report({ reason: 'menor' }));
+    const affected = await decisions.appeal(ADRIAN, caseId, { text: 'No envío nada.' });
+    await decisions.resolveAppeal(affected, MOD_B, revoke);
+    expect(accounts.state.has(ADRIAN)).toBe(false);
+    expect((await cases.queue()).cases).toMatchObject([{ id: caseId, reason: 'menor' }]);
+
+    // Y con el caso ya en la cola porque prosperó lo que reclamó quien denunció.
+    await decisions.decide(caseId, MOD_B, decision('restringir'));
+    const claims = await Promise.all(
+      [MARTA, ADRIAN].map((who) => decisions.appeal(who, caseId, { text: 'No es justo.' })),
+    );
+    for (const claim of claims) await decisions.resolveAppeal(claim, id(7), revoke);
+    expect(accounts.state.has(ADRIAN)).toBe(false);
+    expect((await cases.queue()).total).toBe(1);
   });
 
   it('un caso que no se ha reabierto sigue mandando, y se ve cuál es', async () => {

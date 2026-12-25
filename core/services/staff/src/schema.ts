@@ -179,3 +179,9 @@ export const auditCheck = staff.table('audit_check', {
   at: ts('at').notNull(),
   signature: text('signature').notNull(),
 });
+
+/** Averías que siguen sin arreglar. Solo sirven para enseñarlas en «Estado del servicio». */
+export const outages = staff.table('outages', {
+  name: text('name').primaryKey(),
+  since: ts('since').notNull(),
+});

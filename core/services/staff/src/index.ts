@@ -2,6 +2,7 @@ import { AuditService } from './audit';
 import type { StaffContext } from './context';
 import { GrantService } from './grants';
 import { SecurityKeyService } from './keys';
+import { OutageService } from './outages';
 import { PauseService } from './pauses';
 import { ProposalService } from './proposals';
 import { StaffSessionService } from './sessions';
@@ -27,6 +28,7 @@ export function createStaff(ctx: StaffContext) {
     proposals,
     team: new TeamService(ctx, audit),
     pauses: new PauseService(ctx, audit),
+    outages: new OutageService(ctx),
     /** Al borrar una cuenta se va lo que se pidió o propuso sobre ella; el registro la seudonimiza. */
     purgeAccount: async (accountId: string) => {
       await grants.purgeAccount(accountId);

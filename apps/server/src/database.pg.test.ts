@@ -30,9 +30,10 @@ const cutConnections = () =>
 async function relayTo(url: string) {
   const target = new URL(url);
   const { hostname, port } = target;
-  const state = { silent: false };
+  const state = { silent: false, refuse: 0 };
   const sockets: Socket[] = [];
   const server = createServer((client) => {
+    if (state.refuse-- > 0) return client.destroy();
     const upstream = connect(Number(port || 5432), hostname);
     sockets.push(client, upstream);
     for (const socket of [client, upstream]) socket.on('error', () => undefined);
@@ -178,6 +179,19 @@ describe('Base de datos con PostgreSQL real', () => {
     await expect(Promise.all([inTransaction(), inTransaction()])).resolves.toHaveLength(2);
     expect(pool.totalCount).toBe(2);
     await pool.end();
+    relay.close();
+  });
+
+  test('un corte al arrancar se reintenta, y una base que no vuelve acaba en error (DOR-04)', async () => {
+    const relay = await relayTo(url);
+    const start = () =>
+      applyMigrations(relay.url, SUPPORT_MIGRATIONS, undefined, {
+        ...{ lockMs: 1_000, retryMs: 10, tries: 10 },
+      });
+    relay.state.refuse = 2;
+    await expect(start()).resolves.toBeUndefined();
+    relay.state.refuse = 4;
+    await expect(start()).rejects.toThrow();
     relay.close();
   });
 

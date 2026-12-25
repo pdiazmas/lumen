@@ -86,11 +86,13 @@ las anteriores, también la hora: `lumen restaurar 2026-12-25_0310`.
    `lumen_*_anterior`, que ocupan lo mismo que las buenas.
 2. **`lumen repetir-bajas`**: las cuentas borradas después de la copia han reaparecido, y esa gente pidió
    que no estuvieran. Las busca comparando con `lumen_identity_anterior`, así que va antes del paso 4; el
-   servidor las borra en la hora siguiente.
+   servidor las borra en la hora siguiente. Si «bajas repetidas» falla en «Estado del servicio», alguna no
+   se puede borrar porque ha vuelto con dinero o con pedidos en marcha: el registro dice qué cuentas. Ese
+   dinero ya salió de LUMEN antes de la baja, así que se corrige con un asiento de Banco, nunca pagándolo.
 3. Revisar lo que también ha vuelto atrás y nadie repite solo: las decisiones de moderación tomadas desde
    entonces (panel, «Moderación», «Resueltos»), las cuentas del equipo dadas de baja («Personal») y las
    sesiones cerradas. Ante la duda, cerrarlas todas (`security/playbooks/incidentes.md`).
-4. `lumen terminar` borra las bases `lumen_*_anterior`. Hasta entonces no se puede volver a restaurar, para
+4. Con «bajas repetidas» en «Bien», `lumen terminar` borra las bases `lumen_*_anterior`. Hasta entonces no se puede volver a restaurar, para
    que una segunda vuelta atrás no se lleve por delante los datos buenos.
 
 #### En Neon
@@ -103,8 +105,16 @@ lo que llegue antes: lo que se rompe de madrugada y se ve por la tarde ya no vue
 3. «Restore» de la rama principal a la hora de antes del fallo. Vuelven las doce bases a la vez.
 4. Revisar las pausas antes de abrir: las puestas después de esa hora ya no están. En `lumen_staff`,
    `select * from staff.pauses`.
-5. Reanudar en Render y seguir los pasos 1 y 3 de «Después de restaurar». Las cuentas que hay que volver a
-   borrar son las de `identity.accounts` que no están en la rama del paso 2.
+5. Reanudar en Render y seguir los pasos 1 y 3 de «Después de restaurar».
+6. Repetir las bajas, comparando con la rama del paso 2, desde un ordenador con el mismo commit, ya
+   compilado. Las dos direcciones, en Neon → «Connect», eligiendo la rama y la base `lumen_identity`:
+
+   ```sh
+   BACKUP_DATABASE_URL=… node apps/server/dist/ops/backup.js \
+     repetir-bajas 'postgresql://…RAMA…/lumen_identity?sslmode=require'
+   ```
+
+   Cuando «bajas repetidas» salga bien, borrar la rama.
 
 Cada base guarda la huella de su clave maestra (`server.master_key`). Si las `*_MASTER_KEY` no son las
 de antes, el servidor no arranca y dice cuál: hay que recuperar la clave, no borrar la huella. Borrarla

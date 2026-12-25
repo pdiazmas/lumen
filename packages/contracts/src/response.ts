@@ -57,6 +57,14 @@ export const APP_CONTRACT = 1;
 /** Las apps de antes de este contrato no pueden seguir: el servidor les contesta APP_OUTDATED. */
 export const OLDEST_APP_CONTRACT = 1;
 
+/** Cabecera con la que el panel interno dice qué contrato entiende. */
+export const PANEL_CONTRACT_HEADER = 'X-Lumen-Panel';
+/**
+ * Sube de uno en uno al cambiar lo que mandan o reciben las rutas de `/v1/admin`. Panel y servidor se
+ * despliegan juntos: si no coincide, se le contesta APP_OUTDATED en vez de un error en cada botón.
+ */
+export const PANEL_CONTRACT = 2;
+
 /** El código más general de cada estado, para uno que esta versión no conoce. */
 const GENERAL_CODES: ErrorCode[] = [
   'BAD_REQUEST',

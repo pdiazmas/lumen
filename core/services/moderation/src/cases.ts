@@ -97,6 +97,7 @@ export function decisionsInForce(db: ModerationDb, where: SQL | undefined) {
       id: decisions.caseId,
       seq: cases.seq,
       action: decisions.action,
+      joinedTo: cases.joinedTo,
     })
     .from(decisions)
     .innerJoin(cases, eq(cases.id, decisions.caseId))
@@ -276,7 +277,7 @@ export class CaseService {
 
   async detail(caseId: string): Promise<CaseDetail> {
     const row = await this.find(caseId);
-    const [[summary], evidence, received, reasons, history, elsewhere] = await Promise.all([
+    const [[summary], evidence, received, reasons, history, elsewhere, quotes] = await Promise.all([
       this.withCounts([row]),
       this.evidence(row),
       this.ctx.db
@@ -292,10 +293,15 @@ export class CaseService {
         .orderBy(desc(people), asc(reports.reason)),
       this.decisions(caseId),
       this.elsewhere(row),
+      this.ctx.db
+        .selectDistinct({ quote: sql<string>`${reports.quote}` })
+        .from(reports)
+        .where(and(eq(reports.caseId, caseId), isNotNull(reports.quote))),
     ]);
     return {
       case: summary!,
       evidence,
+      changedFrom: quotes.map(({ quote }) => quote).filter((quote) => quote !== evidence.text),
       notices: received.map(({ seq, ...notice }) => ({ ...notice, ref: caseRef(seq ?? row.seq) })),
       reasons,
       decisions: history.map((d) => ({
@@ -321,7 +327,11 @@ export class CaseService {
     return [
       ...onContent.filter(({ action }) => action === 'retirar'),
       ...onAccount.filter(({ action }) => ON_ACCOUNT.includes(action)),
-    ].map(({ id, seq, action }) => ({ id, ref: caseRef(seq), action }));
+    ].map(({ id, seq, action, joinedTo }) => ({
+      ...{ id, ref: caseRef(seq), action },
+      // Se reabrió y se unió a este: lo que se decida aquí sustituye a lo suyo.
+      joined: joinedTo === row.id,
+    }));
   }
 
   /** Lo denunciado, con los mensajes o fotos concretos que señaló quien denunció. */

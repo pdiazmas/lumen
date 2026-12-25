@@ -43,7 +43,7 @@ export class ComidaModeration implements ModerationEnforcer {
     const [row] = await this.ctx.db.select().from(reviews).where(eq(reviews.id, id));
     // La respuesta del restaurante se retira con la reseña: quien decide tiene que verla.
     const text = row && [row.text, row.reply && `Respuesta: ${row.reply}`].filter(Boolean);
-    return { text: text?.join('\n\n') ?? null, mediaIds: [], messages: [], told: [] };
+    return { text: text?.join('\n\n') || null, mediaIds: [], messages: [], told: [] };
   }
 
   /** De quién es la reseña ajena que se denuncia, y qué dice. */
@@ -54,7 +54,7 @@ export class ComidaModeration implements ModerationEnforcer {
     const [row] = await this.ctx.db
       .select({ accountId: reviews.authorId, text: reviews.text })
       .from(reviews)
-      .where(and(eq(reviews.id, id), isNull(reviews.removedAt)));
+      .where(and(eq(reviews.id, id), isNull(reviews.removedAt), isNull(reviews.deletedAt)));
     if (!row || row.accountId === reporterId) throw new LumenError('NOT_FOUND');
     return row;
   }

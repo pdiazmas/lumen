@@ -14,6 +14,12 @@ export class AccountDeletion {
   ) {}
 
   async run(accountId: string): Promise<void> {
+    const { privacy } = this.identity;
+    await privacy.deletionStarted(accountId);
+    await this.erase(accountId).finally(() => privacy.deletionEnded(accountId));
+  }
+
+  private async erase(accountId: string): Promise<void> {
     // Primero los datos de los demás módulos; la cuenta, al final, para poder reintentar.
     for (const purge of this.purgers) await purge(accountId);
     await this.identity.privacy.deleteAccount(accountId);
@@ -24,9 +30,25 @@ export class AccountDeletion {
       );
   }
 
-  /** Las bajas que una copia restaurada deshizo, cuando el equipo pide repetirlas (SIM-09). */
+  /**
+   * Las bajas que se quedaron a medias al pararse el servidor y las que una copia restaurada deshizo,
+   * cuando el equipo pide repetirlas (SIM-09). La que no se puede hacer, por ejemplo porque ha vuelto
+   * con dinero, no frena a las demás.
+   */
   async repeat(): Promise<void> {
-    for (const accountId of await this.identity.privacy.deletionsToRepeat())
-      await this.run(accountId);
+    const left: string[] = [];
+    for (const accountId of await this.identity.privacy.deletionsToRepeat()) {
+      try {
+        await this.erase(accountId);
+        await this.identity.privacy.deletionEnded(accountId);
+      } catch (error) {
+        left.push(accountId);
+        this.logger.error(
+          { accountId, error: safeError(error) },
+          'Baja que no se ha podido repetir',
+        );
+      }
+    }
+    if (left.length) throw new Error(`Quedan ${left.length} bajas por repetir`);
   }
 }

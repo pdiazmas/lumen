@@ -1,7 +1,13 @@
 import type { Pillar } from '@lumen/contracts';
-import type { FlagService } from '@lumen/flags';
+import { FlagService } from '@lumen/flags';
 import type { Staff } from '@lumen/staff';
-import { Logger } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  type OnApplicationShutdown,
+  type OnModuleDestroy,
+} from '@nestjs/common';
 import { databaseSizes } from '../database';
 import { failedTasks, lastTaskSuccess, taskFailing } from '../observability/metrics';
 import { taskOutcomes } from '../observability/outcomes';
@@ -13,6 +19,12 @@ import { safeError } from '../security/logging';
  */
 export type Task = readonly [name: string, work: () => Promise<unknown>, ...needs: Pillar[]];
 
+/**
+ * Cuándo se repiten las que fallan, sin esperar a la hora: al despertar, la base puede tardar en
+ * contestar, y el servidor gratuito se vuelve a dormir a los quince minutos (DOR-08).
+ */
+const RETRIES_MS = [120_000, 480_000];
+
 const logger = new Logger('Tareas');
 
 const enabled = (needs: Pillar[], flags: FlagService) =>
@@ -20,10 +32,18 @@ const enabled = (needs: Pillar[], flags: FlagService) =>
 
 /**
  * Pasa las tareas de una en una, para no competir con las peticiones. La que falla se anota y no
- * frena a las demás: la siguiente pasada la repite. La de un pilar en pausa espera a que vuelva.
+ * frena a las demás. La de un pilar en pausa espera a que vuelva. Devuelve las que han fallado; con
+ * `stopping`, no empieza ninguna más.
  */
-export async function runTasks(tasks: readonly Task[], flags: FlagService): Promise<void> {
-  for (const [name, work, ...needs] of tasks) {
+export async function runTasks(
+  tasks: readonly Task[],
+  flags: FlagService,
+  stopping = () => false,
+): Promise<Task[]> {
+  const failures: Task[] = [];
+  for (const task of tasks) {
+    if (stopping()) break;
+    const [name, work, ...needs] = task;
     if (!enabled(needs, flags)) {
       // Sin series: si no, la que no se hace a propósito saltaría como parada o averiada (RES-03).
       lastTaskSuccess.remove({ task: name });
@@ -42,8 +62,10 @@ export async function runTasks(tasks: readonly Task[], flags: FlagService): Prom
       taskFailing.set({ task: name }, 1);
       taskOutcomes.failed(name);
       logger.error({ error: safeError(error) }, `Ha fallado la tarea «${name}»`);
+      failures.push(task);
     }
   }
+  return failures;
 }
 
 /**
@@ -68,21 +90,41 @@ export async function checkSpace(limit: number | null, sizes = databaseSizes): P
     throw new Error(`Las bases ocupan el ${Math.round((used / limit) * 100)} % de lo que cabe`);
 }
 
-/** Repite las tareas cada `everyMs`; si la pasada anterior no ha acabado, no empieza otra. */
-export function scheduleTasks(tasks: readonly Task[], everyMs: number, flags: FlagService): void {
-  for (const [name, , ...needs] of tasks) {
-    taskOutcomes.expect(name);
-    // Una que se atasque en la primera pasada también tiene que saltar en las alertas.
-    if (enabled(needs, flags)) lastTaskSuccess.setToCurrentTime({ task: name });
+/** Pasa las tareas al arrancar y cada poco, y al parar el servidor acaba la que esté a medias. */
+@Injectable()
+export class TaskRunner implements OnModuleDestroy, OnApplicationShutdown {
+  private running?: Promise<unknown>;
+  private stopping = false;
+
+  constructor(@Inject(FlagService) private readonly flags: FlagService) {}
+
+  start(tasks: readonly Task[], everyMs: number): void {
+    for (const [name, , ...needs] of tasks) {
+      taskOutcomes.expect(name);
+      // Una que se atasque en la primera pasada también tiene que saltar en las alertas.
+      if (enabled(needs, this.flags)) lastTaskSuccess.setToCurrentTime({ task: name });
+    }
+    // También al arrancar: un servidor que se duerme sin tráfico puede no llegar nunca a la hora.
+    void this.pass(tasks);
+    setInterval(() => void this.pass(tasks), everyMs).unref();
   }
-  let running = false;
-  const pass = async () => {
-    if (running) return;
-    running = true;
-    await runTasks(tasks, flags);
-    running = false;
-  };
-  // También al arrancar: un servidor que se duerme sin tráfico puede no llegar nunca a la hora.
-  void pass();
-  setInterval(() => void pass(), everyMs).unref();
+
+  /** Si la pasada anterior no ha acabado, no empieza otra. Las que fallan se repiten enseguida. */
+  private async pass(tasks: readonly Task[], [next, ...later] = RETRIES_MS): Promise<void> {
+    if (this.running || this.stopping) return;
+    const pass = runTasks(tasks, this.flags, () => this.stopping);
+    this.running = pass;
+    const failed = await pass;
+    this.running = undefined;
+    if (failed.length && next) setTimeout(() => void this.pass(failed, later), next).unref();
+  }
+
+  onModuleDestroy(): void {
+    this.stopping = true;
+  }
+
+  /** Cortada a medias, una contestación obligatoria constaría como dada sin haber salido (DOR-03). */
+  async onApplicationShutdown(): Promise<void> {
+    await this.running;
+  }
 }

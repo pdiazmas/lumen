@@ -50,7 +50,8 @@ function Inside({ status }: { status: ServiceStatus }) {
   return (
     <>
       <p className="t-body-sm mut">
-        En marcha desde {formatDateTime(startedAt)}. Lo de abajo cuenta desde entonces.
+        En marcha desde {formatDateTime(startedAt)}. Lo de abajo cuenta desde entonces, salvo los
+        envíos que ya fallaban.
       </p>
       <section className="card" aria-label="Bases de datos">
         <h2>Bases de datos</h2>

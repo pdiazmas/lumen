@@ -23,7 +23,10 @@ import {
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
-/** Esquema de la moderación. No guarda contenido de los pilares: solo a qué apunta cada caso. */
+/**
+ * Esquema de la moderación. No guarda contenido de los pilares, solo a qué apunta cada caso; la
+ * excepción es `reports.quote`.
+ */
 export const moderation = pgSchema('moderation');
 
 const CASE_STATUSES = ['abierto', 'resuelto'] as const;
@@ -58,7 +61,9 @@ export const cases = moderation.table(
     closedAt: ts('closed_at'),
     /** Un cierre de cuenta espera a otra persona: hasta entonces no se decide otra cosa (SEG-56). */
     heldAt: ts('held_at'),
-    /** Sube con cada denuncia que se suma, para no decidir sin haberla leído. */
+    /** La `revision` que tenía al proponerlo: si ha subido, hay algo que nadie ha leído. */
+    heldRevision: integer('held_revision'),
+    /** Sube con cada denuncia que se suma y al volver a la cola, para no decidir sin haberlo leído. */
     revision: integer('revision').notNull().default(0),
     /**
      * Al reabrirlo ya había otro caso abierto de lo mismo: lo que se decida en ese desde entonces
@@ -97,6 +102,8 @@ export const reports = moderation.table(
     reason: text('reason').$type<ModerationReason>().notNull(),
     /** Denuncia original en el pilar, para que el pilar enseñe sus pruebas. */
     sourceId: uuid('source_id'),
+    /** Lo que decía al denunciarlo, si quien lo escribió lo puede cambiar después sin dejar rastro. */
+    quote: text('quote'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [
@@ -122,6 +129,8 @@ export const notices = moderation.table(
     ref: integer('ref'),
     /** Última vez que se le escribió con una decisión. */
     answeredAt: ts('answered_at'),
+    /** Se le está escribiendo; si pasa mucho rato, el servidor se paró a medias y se repite. */
+    answeringAt: ts('answering_at'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('notices_case').on(t.caseId)],

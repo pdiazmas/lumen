@@ -10,9 +10,10 @@ const USAGE = 'Uso: node dist/staff-invite.js [--rescate] "Nombre"';
  * quien las tenía. Solo lee lo del personal: DATABASE_SERVER_URL y STAFF_MASTER_KEY.
  */
 async function main(args: string[]) {
-  const rescue = args[0] === '--rescate';
-  const name = args[rescue ? 1 : 0]?.trim();
-  if (!name || name.startsWith('--')) throw new Error(USAGE);
+  const [options, names] = [true, false].map((is) => args.filter((a) => a.startsWith('--') === is));
+  const rescue = options![0] === '--rescate';
+  const name = names![0]?.trim();
+  if (!name || names!.length > 1 || options!.length > Number(rescue)) throw new Error(USAGE);
   const { staff, close } = await openStaff(loadStaffConfig());
   try {
     const invite = await staff.keys.bootstrapInvite(name, { rescue });

@@ -4,6 +4,8 @@ import {
   APP_CONTRACT_HEADER,
   LumenError,
   OLDEST_APP_CONTRACT,
+  PANEL_CONTRACT,
+  PANEL_CONTRACT_HEADER,
 } from '@lumen/contracts';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -48,6 +50,16 @@ function requireCurrentApp(
   next(
     Number(sent ?? APP_CONTRACT) < OLDEST_APP_CONTRACT ? new LumenError('APP_OUTDATED') : undefined,
   );
+}
+
+/** Un panel de otra versión, por una pestaña abierta o una vuelta atrás, se entera a la primera (SOL-01). */
+function requireSamePanel(
+  req: express.Request,
+  _res: express.Response,
+  next: express.NextFunction,
+) {
+  const sent = req.get(PANEL_CONTRACT_HEADER) ?? String(PANEL_CONTRACT);
+  next(sent === String(PANEL_CONTRACT) ? undefined : new LumenError('APP_OUTDATED'));
 }
 
 /** Toda la mensajería es privada: sin sesión no se leen sus 2 MB. */
@@ -96,6 +108,7 @@ export async function createApp(options: AppModuleOptions): Promise<NestExpressA
   app.use(floodGate(app.get<ThrottlerStorage>(getStorageToken()), config.rateLimitPerMinute));
   app.use(cutIdleUploads);
   app.use(requireCurrentApp);
+  app.use('/v1/admin', requireSamePanel);
   // Claves poscuánticas y sobres cifrados pesan más: límite propio solo en la mensajería (SEC-12).
   app.use(
     '/v1/messaging',

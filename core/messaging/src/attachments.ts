@@ -29,10 +29,13 @@ export class AttachmentService {
     const objectKey = `attachments/${id}`;
     const room = this.quotaBytes - (await this.stored(accountId));
     if (room <= 0) throw new LumenError('PAYLOAD_TOO_LARGE');
+    // Su fila antes que el archivo: si algo se corta en medio, la limpieza sabe qué borrar (DOR-02).
+    await this.ctx.db.insert(attachments).values({
+      ...{ id, uploaderId: accountId, objectKey, size: 0 },
+      createdAt: this.ctx.clock.now(),
+    });
     const size = await this.ctx.blobs.put(objectKey, body, Math.min(MAX_ATTACHMENT_BYTES, room));
-    await this.ctx.db
-      .insert(attachments)
-      .values({ id, uploaderId: accountId, objectKey, size, createdAt: this.ctx.clock.now() });
+    await this.ctx.db.update(attachments).set({ size }).where(eq(attachments.id, id));
     return id;
   }
 

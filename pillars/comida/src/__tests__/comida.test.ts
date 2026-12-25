@@ -489,6 +489,14 @@ describe('Favoritos y reseñas verificadas (COM-06, COM-07)', () => {
     expect((await moderation.evidence('resena', review)).text).toBe('Bien.');
     await moderation.restore('resena', review);
     expect(await reviews.list(id, MARTA)).toEqual(changed);
+    // Borrarla y escribir otra no la libra de lo denunciado: sigue siendo la misma (REP9-04).
+    await reviews.remove(MARTA, id);
+    expect(await reviews.list(id, MARTA)).toEqual({ rating: null, reviews: [], canReview: true });
+    expect((await moderation.evidence('resena', review)).text).toBeNull();
+    await expect(moderation.reportedReview(LAIA, review)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    expect((await reviews.save(MARTA, id, good)).reviews).toMatchObject([{ id: review, stars: 5 }]);
     await comida().purgeAccount(MARTA);
     expect((await comida().restaurants.get(id, LAIA)).rating).toBeNull();
   });

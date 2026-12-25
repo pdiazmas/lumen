@@ -70,14 +70,17 @@ describe('decisiones de dos personas (SEG-56) y cuentas propias (PER-14)', () =>
     expect(await stateOf(laia.accountId, nuria)).toBe('restringida');
     await post(marc, 'proposal', { id: first.id, approve: true, seen: 0 }).expect(409);
 
-    await post(nuria, 'decision', { ...CLOSING, seen: 0 }).expect(204);
+    // Rechazarla cambia el caso: hay que haberlo vuelto a leer (REP9-01).
+    await post(nuria, 'decision', { ...CLOSING, seen: 0 }).expect(409);
+    const { revision: seen } = (await http().get(url).set(nuria.auth).expect(200)).body;
+    await post(nuria, 'decision', { ...CLOSING, seen }).expect(204);
     const list = async (who: Person, path = 'cases/closings') =>
       (await http().get(`/v1/admin/moderation/${path}`).set(who.auth).expect(200)).body;
     expect(await list(marc)).toMatchObject([{ id: cases[0].id }]);
     // Está en esa lista y no en la cola: «Siguiente caso» no puede quedarse en él (VIS-01).
     expect(await list(marc, 'cases')).toEqual({ cases: [], total: 0, next: null });
     const second = await proposal();
-    await post(marc, 'proposal', { id: second.id, approve: true, seen: 0 }).expect(204);
+    await post(marc, 'proposal', { id: second.id, approve: true, seen }).expect(204);
     expect(await stateOf(laia.accountId, nuria)).toBe('cerrada');
     const { decisions } = (await http().get(url).set(marc.auth).expect(200)).body;
     expect(decisions).toMatchObject([

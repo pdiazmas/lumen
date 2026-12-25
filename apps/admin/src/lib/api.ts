@@ -1,4 +1,9 @@
-import type { ErrorCode, ErrorResponse } from '@lumen/contracts';
+import {
+  PANEL_CONTRACT,
+  PANEL_CONTRACT_HEADER,
+  type ErrorCode,
+  type ErrorResponse,
+} from '@lumen/contracts';
 import type { z } from 'zod';
 import { activity, signInPath, staffToken } from './session';
 
@@ -14,10 +19,17 @@ export class ApiError extends Error {
   }
 }
 
-/** Lo que se espera al servidor antes de darlo por perdido: los envíos lentos acaban mucho antes. */
+/** Lo que se espera a un envío antes de darlo por perdido: los lentos acaban mucho antes. */
 const TIMEOUT_MS = 20_000;
-const TOO_SLOW =
-  'El servidor tarda demasiado. Comprueba si se ha guardado antes de volver a intentarlo.';
+/** Lo que se espera a una lectura: el servidor gratuito tarda un minuto en despertar (DOR-09). */
+const WAKING_MS = 90_000;
+const SLOW = 'El servidor tarda demasiado.';
+const TOO_SLOW = {
+  reading: `${SLOW} Inténtalo de nuevo.`,
+  sending: `${SLOW} Comprueba si se ha guardado antes de volver a intentarlo.`,
+};
+const OUTDATED =
+  'El panel y el servidor son de versiones distintas. Recarga la página; si sigue igual, hay que poner la misma versión en los dos.';
 /** Con un límite por hora, repetir enseguida no sirve de nada: se dice cuánto falta. */
 const waitFor = (response: Response) => {
   const minutes = Math.ceil(Number(response.headers?.get('Retry-After')) / 60);
@@ -36,19 +48,21 @@ type Method = 'GET' | 'POST' | 'DELETE';
 
 /** Llamada pública al servidor; falla con `ApiError` si no hay red o la respuesta no es buena. */
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const reading = (init?.method ?? 'GET') === 'GET';
   let response: Response;
   try {
     response = await fetch(`${API_URL}/v1/${path}`, {
       cache: 'no-store',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(reading ? WAKING_MS : TIMEOUT_MS),
       ...init,
     });
   } catch (error) {
     const slow = error instanceof DOMException && error.name === 'TimeoutError';
-    throw new ApiError('NETWORK', slow ? TOO_SLOW : UNREACHABLE);
+    throw new ApiError('NETWORK', slow ? TOO_SLOW[reading ? 'reading' : 'sending'] : UNREACHABLE);
   }
   if (!response.ok) {
     const { error } = (await response.json().catch(() => ({}))) as Partial<ErrorResponse>;
+    if (error?.code === 'APP_OUTDATED') throw new ApiError(error.code, OUTDATED);
     throw new ApiError(
       error?.code ?? 'INTERNAL',
       (error?.message ?? UNEXPECTED) + waitFor(response) + reference(error),
@@ -64,6 +78,7 @@ export async function api<T = void>(method: Method, path: string, body?: unknown
     const answer = await request<T>(`admin/${path}`, {
       method,
       headers: {
+        [PANEL_CONTRACT_HEADER]: String(PANEL_CONTRACT),
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },

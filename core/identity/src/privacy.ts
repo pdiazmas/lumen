@@ -56,6 +56,22 @@ export class PrivacyService {
     return pending.map(({ id }) => id);
   }
 
+  /** Una baja ha empezado: si el servidor se para a medias, consta para acabarla (DOR-06). */
+  async deletionStarted(accountId: string): Promise<void> {
+    await this.ctx.db.execute(sql`create schema if not exists server`);
+    await this.ctx.db.execute(
+      sql`create table if not exists server.deleted_accounts (id uuid primary key)`,
+    );
+    await this.ctx.db.execute(
+      sql`insert into server.deleted_accounts values (${accountId}) on conflict do nothing`,
+    );
+  }
+
+  /** Ha acabado, o no se ha podido hacer y ya se le ha dicho a quien la pidió. */
+  async deletionEnded(accountId: string): Promise<void> {
+    await this.ctx.db.execute(sql`delete from server.deleted_accounts where id = ${accountId}`);
+  }
+
   async deleteAccount(accountId: string): Promise<void> {
     await findAccount(this.ctx, accountId);
     await this.ctx.db.delete(accounts).where(eq(accounts.id, accountId));

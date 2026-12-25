@@ -50,6 +50,13 @@
       "when": 1798188828420,
       "tag": "0006_caso-leido",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798193107177,
+      "tag": "0007_texto-denunciado",
+      "breakpoints": true
     }
   ]
 }

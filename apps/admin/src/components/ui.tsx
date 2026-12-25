@@ -325,6 +325,18 @@ export function Table({
   );
 }
 
+/** Lo que tarda en decirse por qué no llega: despierto, el servidor contesta mucho antes. */
+const WAKING_AFTER_MS = 5_000;
+
+function Loading() {
+  const [waking, setWaking] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setWaking(true), WAKING_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return waking ? 'El servidor está despertando: puede tardar un minuto…' : 'Cargando…';
+}
+
 /** Pinta lo cargado; si falla, dice por qué y deja reintentar sin esconder lo que ya había. */
 export function Loaded<T>({
   resource: { data, error, reload },
@@ -353,7 +365,7 @@ export function Loaded<T>({
       {/* Siempre el mismo elemento: un lector de pantalla solo anuncia lo que cambia dentro. */}
       {loading || found ? (
         <p className={loading ? 'mut' : 'said'} role="status">
-          {loading ? 'Cargando…' : data !== null && found?.(data)}
+          {loading ? <Loading /> : data !== null && found?.(data)}
         </p>
       ) : null}
       {data === null ? null : children(data)}

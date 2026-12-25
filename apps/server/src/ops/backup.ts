@@ -162,8 +162,10 @@ function clientOf(database: string): Client {
   return new Client({ connectionString: url.href });
 }
 
-async function withDatabase<T>(database: string, use: (client: Client) => Promise<T>): Promise<T> {
-  const client = clientOf(database);
+const withDatabase = <T>(database: string, use: (client: Client) => Promise<T>): Promise<T> =>
+  withClient(clientOf(database), use);
+
+async function withClient<T>(client: Client, use: (client: Client) => Promise<T>): Promise<T> {
   await client.connect();
   try {
     return await use(client);
@@ -413,9 +415,14 @@ const accountIds = async (client: Client): Promise<string[]> => {
  * Pide al servidor que repita las bajas posteriores a la copia: las cuentas que han vuelto y ya no
  * estaban en lo que había antes de restaurar (SIM-09). No se hace solo al restaurar: si lo que se
  * arregla es justo un borrado por error, las volvería a borrar. Las sesiones se cierran ya.
+ * `previous`: la dirección de lo que había antes, si no está en el mismo servidor (Neon).
  */
-export async function repeatDeletions(identity = 'lumen_identity'): Promise<number> {
-  const before = new Set(await withDatabase(`${identity}_anterior`, accountIds));
+export async function repeatDeletions(identity = 'lumen_identity', previous = ''): Promise<number> {
+  const before = new Set(
+    await (previous
+      ? withClient(new Client(previous), accountIds)
+      : withDatabase(`${identity}_anterior`, accountIds)),
+  );
   return withDatabase(identity, async (client) => {
     const deleted = (await accountIds(client)).filter((id) => !before.has(id));
     await client.query('begin');
@@ -444,13 +451,15 @@ if (require.main === module) {
     comprobar: () => restoreCheck(dir),
     restaurar: () => restore(dir, day),
     'repetir-bajas': async () =>
-      say(`Bajas por repetir: ${await repeatDeletions()}. El servidor las hace en la próxima hora`),
+      say(
+        `Bajas por repetir: ${await repeatDeletions(undefined, day)}. El servidor las hace en la próxima hora`,
+      ),
     terminar: async () => say(`Bases «_anterior» borradas: ${await dropAll('_anterior')}`),
   };
   const task = commands[command ?? '']?.();
   if (!task) {
     console.error(
-      'Uso: backup.js copia | comprobar | restaurar AAAA-MM-DD | repetir-bajas | terminar',
+      'Uso: backup.js copia | comprobar | restaurar AAAA-MM-DD | repetir-bajas [BASE DE ANTES] | terminar',
     );
     process.exit(2);
   }

@@ -19,8 +19,9 @@ import { AccountDeletion } from './identity/account-deletion';
 import { S3BlobStore } from './messaging/s3-blobs';
 import { followRequests } from './http/draining';
 import { startMetricsServer } from './observability/metrics';
+import { messageOutcomes, rememberOutcomes } from './observability/outcomes';
 import { VERSION } from './observability/version';
-import { checkSpace, checkStaffAudit, scheduleTasks } from './ops/tasks';
+import { checkSpace, checkStaffAudit, TaskRunner } from './ops/tasks';
 import { safeError } from './security/logging';
 import { Logger } from '@nestjs/common';
 
@@ -29,7 +30,7 @@ const TASKS_EVERY_MS = 3_600_000;
 /** Lo más que puede tardar en llegar una petición entera. */
 const UPLOAD_MAX_MS = 3_600_000;
 /**
- * Lo más que se espera a las peticiones en curso antes de salir: una foto en una máquina pequeña tarda
+ * Lo más que se espera a las peticiones y a la tarea en curso antes de salir: una foto en una máquina pequeña tarda
  * más de diez segundos. Menos que los 30 que dan Render y `stop_grace_period`.
  */
 const SHUTDOWN_GRACE_MS = 25_000;
@@ -104,7 +105,10 @@ async function main() {
     devOutbox,
   });
   const flags = app.get(FlagService);
-  if (staff) await followPauses(flags, staff);
+  if (staff) {
+    await followPauses(flags, staff);
+    await rememberOutcomes(messageOutcomes, staff);
+  }
   const server = await app.listen(config.port, config.host);
   // Un vídeo o una copia de chats con mala red pasa de los 5 minutos que da Node por defecto; lo que
   // se queda parado lo corta antes `cutIdleUploads`.
@@ -129,7 +133,7 @@ async function main() {
       setTimeout(() => process.exit(0), SHUTDOWN_GRACE_MS).unref();
     });
   }
-  scheduleTasks(
+  app.get(TaskRunner).start(
     [
       // El dinero va primero: si el almacén de archivos no contesta, no se queda esperando detrás.
       // Devoluciones de pedidos cancelados que la Cartera no pudo hacer a la primera.
@@ -163,7 +167,6 @@ async function main() {
       ['fotos de la Tienda', async () => tienda?.purgeUnusedPhotos()],
     ],
     TASKS_EVERY_MS,
-    flags,
   );
 }
 

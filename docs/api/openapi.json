@@ -47758,14 +47758,24 @@
                               "avisar",
                               "sin-infraccion"
                             ]
+                          },
+                          "joined": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
                           "id",
                           "ref",
-                          "action"
+                          "action",
+                          "joined"
                         ],
                         "additionalProperties": false
+                      }
+                    },
+                    "changedFrom": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
                       }
                     },
                     "mine": {
@@ -47914,6 +47924,7 @@
                     "appeals",
                     "revision",
                     "elsewhere",
+                    "changedFrom",
                     "mine",
                     "secondPerson",
                     "deciders"

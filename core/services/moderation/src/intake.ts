@@ -31,6 +31,8 @@ export interface ReportInput extends ReportedTarget {
   sourceId: string | null;
   /** Texto que el servidor ya conoce (pie de foto, comentario, mensajes adjuntos). */
   text: string | null;
+  /** Guardar ese texto con la denuncia: quien lo escribió lo puede cambiar sin dejar rastro. */
+  keepText?: boolean;
 }
 
 /** Motivos que van siempre primero en la cola. */
@@ -75,6 +77,7 @@ export class IntakeService {
           reporterId: input.reporterId,
           reason: input.reason,
           sourceId: input.sourceId,
+          quote: input.keepText ? input.text : null,
           createdAt: this.ctx.clock.now(),
         })
         .onConflictDoNothing();
