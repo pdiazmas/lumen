@@ -35,6 +35,7 @@ export class StoryService {
   ) {}
 
   async create(authorId: string, input: StoryCreate): Promise<Story> {
+    await this.ctx.identity.assertModeOn(authorId);
     await this.media.unused(authorId, [input.mediaId]);
     const mentioned = await this.mentionedIds(authorId, input.stickers);
     const now = this.ctx.clock.now();

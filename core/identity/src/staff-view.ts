@@ -22,6 +22,7 @@ import {
 } from 'drizzle-orm';
 import { accountContacts, findAccount, tellOwner, type AccountRow } from './accounts';
 import type { IdentityContext } from './context';
+import type { PlusService } from './plus';
 import type { RecoveryService } from './recovery';
 import { accounts, recoveries, verifications } from './schema';
 import type { SessionService } from './sessions';
@@ -73,6 +74,7 @@ export class StaffViewService {
     private readonly ctx: IdentityContext,
     private readonly sessions: SessionService,
     private readonly recovery: RecoveryService,
+    private readonly plus: PlusService,
   ) {}
 
   async search(query: string, filter: AccountFilter): Promise<StaffAccountView[]> {
@@ -115,6 +117,21 @@ export class StaffViewService {
     return row?.id ?? null;
   }
 
+  /** Congelada o cerrada: su app no enseña avisos ni llamadas anunciadas. */
+  async isCutOff(accountId: string): Promise<boolean> {
+    const { status, moderation } = await findAccount(this.ctx, accountId);
+    return status === 'frozen' || moderation === 'cerrada';
+  }
+
+  /** Dice por correo o SMS lo que esa persona no puede ver en el centro de avisos. */
+  async tellIfCutOff(
+    accountId: string,
+    news: 'appeal_answered' | 'support_answered',
+  ): Promise<void> {
+    const cutOff = await this.isCutOff(accountId).catch(() => false);
+    if (cutOff) await tellOwner(this.ctx, accountId, news).catch(() => {});
+  }
+
   async contact(accountId: string): Promise<AccountContact> {
     const list = await accountContacts(this.ctx, accountId);
     const of = (channel: 'phone' | 'email') =>
@@ -144,6 +161,8 @@ export class StaffViewService {
     const { moderation } = await findAccount(this.ctx, accountId);
     if (moderation === 'cerrada') return;
     await this.sessions.closeAll(accountId, (tx) => this.setModeration(accountId, 'cerrada', tx));
+    // Sin poder entrar no puede cancelar lo que paga.
+    await this.plus.cancel(accountId);
     await tellOwner(this.ctx, accountId, 'account_closed').catch(() => {});
   }
 

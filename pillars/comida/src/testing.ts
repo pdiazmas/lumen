@@ -73,7 +73,8 @@ export class FakeWallet implements WalletPort {
 /** Comida sobre PGlite con la cartera que se le pase (la real en las pruebas del servidor). */
 export async function createTestComida(
   wallet: WalletPort,
-  activeAmong: ComidaContext['activeAmong'] = async (ids) => new Set(ids),
+  /** Lo que la identidad sabe de cada cuenta: sin decir nada, todas activas y con permiso. */
+  people: Partial<Pick<ComidaContext, 'activeAmong' | 'mayUseOrders'>> = {},
 ) {
   await initCrypto();
   const client = new PGlite();
@@ -85,7 +86,14 @@ export async function createTestComida(
     offsetMs: 0,
     now: () => new Date(clock.base + clock.offsetMs),
   };
-  const comida = createComida({ db: db as unknown as ComidaDb, wallet, activeAmong, clock });
+  const comida = createComida({
+    db: db as unknown as ComidaDb,
+    wallet,
+    activeAmong: async (ids) => new Set(ids),
+    mayUseOrders: async () => true,
+    ...people,
+    clock,
+  });
   await comida.seedDemo();
   return { comida, clock, client, close: () => client.close() };
 }
@@ -94,9 +102,11 @@ export async function setupComida() {
   const wallet = new FakeWallet();
   /** Cuentas con una medida de moderación. */
   const inactive = new Set<string>();
-  const env = await createTestComida(
-    wallet,
-    async (ids) => new Set(ids.filter((id) => !inactive.has(id))),
-  );
-  return { ...env, wallet, inactive };
+  /** Cuentas que no dejan usar sus pedidos para recomendarles. */
+  const discreet = new Set<string>();
+  const env = await createTestComida(wallet, {
+    activeAmong: async (ids) => new Set(ids.filter((id) => !inactive.has(id))),
+    mayUseOrders: async (id) => !discreet.has(id),
+  });
+  return { ...env, wallet, inactive, discreet };
 }

@@ -28,6 +28,7 @@ export function CrossingConsents() {
     await reload();
   });
 
+  if (!crossings.length) return null;
   return (
     <ListSection title={t('modes.crossings')}>
       {crossings.map((purpose, i) => (

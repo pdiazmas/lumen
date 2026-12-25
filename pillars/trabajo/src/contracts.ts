@@ -230,6 +230,15 @@ export class ContractService {
 
   /** Baja de la cuenta: sus contratos quedan sin nombre; las valoraciones que puso se conservan sin autor. */
   async purge(accountId: string): Promise<void> {
+    // Lo que escribió al valorar es suyo; las estrellas cuentan en la media de la empresa.
+    const own = this.ctx.db
+      .select({ id: contracts.id })
+      .from(contracts)
+      .where(eq(contracts.workerId, accountId));
+    await this.ctx.db
+      .update(ratings)
+      .set({ comment: '' })
+      .where(and(eq(ratings.side, 'trabajador'), inArray(ratings.contractId, own)));
     await this.ctx.db
       .update(contracts)
       .set({ workerName: '' })

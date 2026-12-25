@@ -27,6 +27,17 @@ describe('cola de soporte (TRV-08)', () => {
     expect((await support.cases.mine(MARTA))[0]).toMatchObject({ awaiting: 'persona' });
   });
 
+  test('los que ya tienen respuesta del equipo tampoco cuentan para el tope', async () => {
+    const { support } = await createTestSupport();
+    const [first] = await Promise.all(
+      Array.from({ length: SUPPORT_OPEN_MAX }, () => support.cases.open(MARTA, question)),
+    );
+    await expect(support.cases.open(MARTA, question)).rejects.toMatchObject({ code: 'CONFLICT' });
+    const nuria = { id: LAIA, name: 'Núria Vidal' };
+    await support.cases.reply(nuria, first!.id, 'Ya está.', new Date(first!.updatedAt));
+    await expect(support.cases.open(MARTA, question)).resolves.toMatchObject({ status: 'abierto' });
+  });
+
   test('los casos resueltos no cuentan para el tope', async () => {
     const { support } = await createTestSupport();
     for (let i = 0; i < SUPPORT_OPEN_MAX; i++) {

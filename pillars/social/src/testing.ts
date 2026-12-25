@@ -32,6 +32,7 @@ export class FakeIdentity implements IdentityPort {
       this.frozen.has(id) && id !== viewerId ? [] : (this.accounts.get(id) ?? []),
     );
   }
+  async assertModeOn() {}
   async byUsername(username: string) {
     const found = [...this.accounts.values()].find((p) => p.username === username);
     return found && !this.frozen.has(found.accountId) ? found : null;

@@ -68,7 +68,11 @@ export class SupportService {
       if (sent?.accountId === accountId) return sent;
       const open = await tx.$count(
         cases,
-        and(eq(cases.accountId, accountId), ne(cases.status, 'resuelto')),
+        and(
+          eq(cases.accountId, accountId),
+          ne(cases.status, 'resuelto'),
+          isNotNull(cases.waitingSince),
+        ),
       );
       if (sent || open >= SUPPORT_OPEN_MAX) throw new LumenError('CONFLICT');
       const [created] = await tx

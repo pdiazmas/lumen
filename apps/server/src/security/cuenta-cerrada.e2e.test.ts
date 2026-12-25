@@ -27,6 +27,9 @@ const OPEN_WHEN_CLOSED = [
   'post /v1/privacy/export',
   'delete /v1/account',
   'get /v1/moderation',
+  // Ver y cancelar la suscripción que se sigue cobrando.
+  'get /v1/plus',
+  'post /v1/plus/cancel',
   'post /v1/moderation/{caseId}/appeals',
   'get /v1/support/cases',
   'post /v1/support/cases',

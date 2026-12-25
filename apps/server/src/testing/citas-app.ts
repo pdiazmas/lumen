@@ -17,6 +17,7 @@ import { createTestWallet } from '@lumen/wallet/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { walletIdentityPort } from '../banco/bootstrap';
+import { comidaPeople } from '../comida/bootstrap';
 import { merchantPort } from '../http/ports';
 import { tiendaPorts } from '../tienda/bootstrap';
 import { trabajoIdentityPort, trabajoWalletPort } from '../trabajo/bootstrap';
@@ -122,9 +123,7 @@ export function citasAppHarness() {
         : undefined;
       const comidaEnv = walletEnv
         ? comida
-          ? await createTestComida(merchantPort(walletEnv.wallet), (ids) =>
-              identity.directory.activeAmong(ids),
-            )
+          ? await createTestComida(merchantPort(walletEnv.wallet), comidaPeople(identity))
           : undefined
         : undefined;
       const moderationEnv = moderation

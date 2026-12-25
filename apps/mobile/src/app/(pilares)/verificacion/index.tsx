@@ -1,5 +1,5 @@
 import { Button, EmptyState, ListItem, SecurityAlert, Text } from '@lumen/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
@@ -16,11 +16,15 @@ export default function VerificacionIntro() {
   const { t } = useTranslation();
   const { volver } = useLocalSearchParams<{ volver?: string }>();
   const verified = useSession((s) => Boolean(s.account?.verified));
+  const state = useSession((s) => s.account?.verification);
   const { run, busy, error } = useAction(async () => {
     const { sessionId } = await accountApi.startVerification();
     router.push({ pathname: '/verificacion/captura', params: { sessionId, volver } });
   });
 
+  // En revisión o con un resultado definitivo no hay nada que repetir: se enseña cómo está.
+  if (state === 'pending' || state === 'underage')
+    return <Redirect href={{ pathname: '/verificacion/estado', params: { volver } }} />;
   // Con la identidad ya verificada no hay nada que empezar (un enlace antiguo puede traer aquí).
   if (verified) {
     return (

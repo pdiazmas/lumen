@@ -264,6 +264,52 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
         'Our support team has stopped the recovery of your account that was under way. Nobody will get in with it. If you had asked for it, you can start another one from the sign-in screen.',
     },
   },
+  appeal_answered: {
+    es: {
+      sms: () => 'LUMEN: ya hemos contestado a tu reclamacion. Entra en la app para leerla.',
+      subject: () => 'Hemos contestado a tu reclamación en LUMEN',
+      title: 'Tu reclamación tiene respuesta',
+      body: () =>
+        'Otra persona del equipo ha revisado tu reclamación. Entra en LUMEN para leer la respuesta y sus motivos.',
+    },
+    ca: {
+      sms: () => "LUMEN: ja hem contestat la teva reclamacio. Entra a l'app per llegir-la.",
+      subject: () => 'Hem contestat la teva reclamació a LUMEN',
+      title: 'La teva reclamació té resposta',
+      body: () =>
+        'Una altra persona de l’equip ha revisat la teva reclamació. Entra a LUMEN per llegir la resposta i els motius.',
+    },
+    en: {
+      sms: () => 'LUMEN: we have answered your appeal. Open the app to read it.',
+      subject: () => 'We have answered your LUMEN appeal',
+      title: 'Your appeal has an answer',
+      body: () =>
+        'Another member of our team has reviewed your appeal. Sign in to LUMEN to read the answer and the reasons.',
+    },
+  },
+  support_answered: {
+    es: {
+      sms: () => 'LUMEN: soporte ha contestado a tu caso. Entra en la app para leerlo.',
+      subject: () => 'Soporte de LUMEN te ha contestado',
+      title: 'Soporte te ha contestado',
+      body: () =>
+        'Hay novedades en tu caso de soporte. Por seguridad no las ponemos aquí: entra en LUMEN y ábrelo en Ayuda y soporte.',
+    },
+    ca: {
+      sms: () => "LUMEN: suport ha contestat el teu cas. Entra a l'app per llegir-lo.",
+      subject: () => 'Suport de LUMEN t’ha contestat',
+      title: 'Suport t’ha contestat',
+      body: () =>
+        'Hi ha novetats en el teu cas de suport. Per seguretat no les posem aquí: entra a LUMEN i obre’l a Ajuda i suport.',
+    },
+    en: {
+      sms: () => 'LUMEN: support has replied to your case. Open the app to read it.',
+      subject: () => 'LUMEN support has replied',
+      title: 'Support has replied',
+      body: () =>
+        'There is news on your support case. For your safety we do not include it here: sign in to LUMEN and open it in Help and support.',
+    },
+  },
   account_closed: {
     es: {
       sms: () =>

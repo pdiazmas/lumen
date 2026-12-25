@@ -25,6 +25,17 @@ export class VerificationService {
     // Congelada, el selfie es para reactivarla: no cambia ese resultado.
     if (row?.verification === 'underage' && row.status !== 'frozen')
       throw new LumenError('FORBIDDEN');
+    // La que ya está mirando una persona sirve: otra sería una segunda revisión de lo mismo.
+    if (row?.verification === 'pending' && row.status !== 'frozen') {
+      const [waiting] = await this.ctx.db
+        .select({ id: verifications.id })
+        .from(verifications)
+        .where(
+          and(eq(verifications.accountId, accountId), eq(verifications.status, 'needs_review')),
+        )
+        .limit(1);
+      if (waiting) return { sessionId: waiting.id };
+    }
     const { sessionId } = await this.ctx.verifier.start(accountId);
     await this.ctx.db.insert(verifications).values({
       id: sessionId,

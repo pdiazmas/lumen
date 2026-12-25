@@ -19,6 +19,7 @@ import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { useSession } from '@/state/session';
 import { plusApi } from './api';
 
 const DAY_MS = 86_400_000;
@@ -57,6 +58,8 @@ export default function Plus() {
   const renewal =
     periodEnd ?? new Date(Date.now() + (trial ? PLUS_TRIAL_DAYS : 30) * DAY_MS).toISOString();
 
+  // Todo lo que da es de Citas: a un menor no se le vende, y sin verificar se avisa antes.
+  const verification = useSession((s) => s.account?.verification);
   const footer = (() => {
     if (!data || tier === 'gratis') return undefined;
     if (current && !data.endsAt)
@@ -68,6 +71,7 @@ export default function Plus() {
           onPress={() => setCancelling(true)}
         />
       );
+    if (verification === 'underage') return undefined;
     return (
       <Button
         label={trial ? t('plus.tryFree', { plan: t(`plus.tier.${tier}`) }) : t('plus.subscribe')}
@@ -98,6 +102,15 @@ export default function Plus() {
         {tier !== 'gratis' && trial ? <Badge label={t('plus.trialBadge')} tone="success" /> : null}
         {current ? <Badge label={t('plus.current')} tone="neutral" /> : null}
       </View>
+      {tier !== 'gratis' && verification !== 'approved' ? (
+        <SecurityAlert
+          tone="warning"
+          title={t('plus.needsVerification')}
+          text={t(
+            verification === 'underage' ? 'plus.adultsOnlyText' : 'plus.needsVerificationText',
+          )}
+        />
+      ) : null}
       {current && data?.endsAt ? (
         <SecurityAlert
           tone="info"

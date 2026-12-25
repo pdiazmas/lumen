@@ -1,10 +1,24 @@
-import { COMIDA_MIGRATIONS, comidaSchema, createComida, type Comida } from '@lumen/comida';
+import {
+  COMIDA_MIGRATIONS,
+  comidaSchema,
+  createComida,
+  type Comida,
+  type ComidaContext,
+} from '@lumen/comida';
 import { initCrypto } from '@lumen/crypto';
 import type { Identity } from '@lumen/identity';
 import type { Wallet } from '@lumen/wallet';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
 import { merchantPort } from '../http/ports';
+
+/** Lo que Comida pregunta a la identidad. */
+export const comidaPeople = (
+  identity: Identity,
+): Pick<ComidaContext, 'activeAmong' | 'mayUseOrders'> => ({
+  activeAmong: (ids) => identity.directory.activeAmong(ids),
+  mayUseOrders: (id) => identity.consents.isGranted(id, 'cross_orders_food'),
+});
 
 /**
  * Comida, si su base de datos está configurada. Necesita la Cartera para cobrar. Fuera de
@@ -21,7 +35,7 @@ export async function bootstrapComida(
   const comida = createComida({
     db,
     wallet: merchantPort(wallet),
-    activeAmong: (ids) => identity.directory.activeAmong(ids),
+    ...comidaPeople(identity),
     clock: { now: () => new Date() },
   });
   if (config.env !== 'production') await comida.seedDemo();

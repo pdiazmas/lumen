@@ -695,7 +695,9 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     const company = await laiaCompany();
     const job = await trabajo().jobs.publish(LAIA, company.id, offer({ questions: [] }));
     identity.usernames.set('martasoler', MARTA);
+    identity.usernames.set('pol', POL);
     await trabajo().profiles.save(MARTA, profile({ name: 'Marta Soler' }));
+    await trabajo().profiles.save(POL, profile({ name: 'Pol' }));
     await trabajo().companies.addMember(LAIA, company.id, {
       username: 'martasoler',
       role: 'gestor',
@@ -704,6 +706,19 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     await trabajo().purgeAccount(LAIA);
     expect(await trabajo().companies.role(MARTA, company.id)).toBe('propietario');
     expect((await trabajo().jobs.get(MARTA, job.id)).open).toBe(true);
+    // La actividad de la empresa sigue, sin el nombre de quien se ha ido.
+    await trabajo().companies.addMember(MARTA, company.id, {
+      username: 'pol',
+      role: 'gestor',
+    });
+    await trabajo().companies.answerInvitation(POL, company.id, true);
+    const named = async () =>
+      (await trabajo().companies.activity(MARTA, company.id)).find(
+        (e) => e.action === 'miembro-anadido',
+      )?.subject;
+    expect(await named()).toBe('Pol');
+    await trabajo().purgeAccount(POL);
+    expect(await named()).toBe('');
     // Sin nadie más en el equipo, la oferta deja de estar abierta.
     await trabajo().purgeAccount(MARTA);
     expect((await trabajo().jobs.get(POL, job.id)).open).toBe(false);

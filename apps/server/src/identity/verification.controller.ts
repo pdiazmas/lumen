@@ -1,6 +1,8 @@
 import { VerificationSessionIdSchema, type VerificationResult } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
 import { Controller, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { AllowClosed, AllowFrozen } from '../security/decorators';
 import { ZodPipe } from '../security/validation';
@@ -15,6 +17,7 @@ export class VerificationController {
 
   @Post()
   @HttpCode(200)
+  @Throttle(perHour(10))
   start(@CurrentPrincipal() me: Principal) {
     return this.identity.verification.start(me.accountId);
   }

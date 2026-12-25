@@ -14,6 +14,7 @@ import { PreferencesService } from './preferences';
 import { ProfileService } from './profiles';
 
 export * from './context';
+export { CITAS_COPY } from './export';
 export { deriveCitasKeys, type CitasKeys } from './sealing';
 export * as citasSchema from './schema';
 
@@ -59,7 +60,7 @@ export function createCitas(ctx: CitasContext) {
     /** Al bloquear se borran los likes entre las dos personas (NUC-19). */
     onBlocked: (a: string, b: string) => likes.removeBetween(a, b),
     /** Copia de los datos de la cuenta (NUC-17). */
-    exportAccount: (accountId: string) => exportCitasAccount(ctx, profiles, accountId),
+    exportAccount: (accountId: string) => exportCitasAccount(ctx, profiles, safety, accountId),
     /** Borra todo lo de una cuenta al borrarla (NUC-24). */
     async purgeAccount(accountId: string): Promise<void> {
       await likes.purge(accountId);

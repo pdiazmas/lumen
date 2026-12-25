@@ -298,11 +298,12 @@ export class DecisionService {
     return this.cases.summary(decision.caseId);
   }
 
+  /** Devuelve quién reclamaba, para avisarle si no puede ver el centro de avisos. */
   async resolveAppeal(
     appealId: string,
     staffId: string,
     { outcome, resolution }: AppealResolution,
-  ) {
+  ): Promise<string> {
     const { appeal, decision } = await this.findAppeal(appealId);
     if (appeal.status !== 'abierta') throw new LumenError('CONFLICT');
     if ([decision.staffId, decision.approvedBy].includes(staffId))
@@ -328,6 +329,7 @@ export class DecisionService {
         await this.revert(tx, row, decision.ground, staffId, resolution, now);
       else await this.backToQueue(tx, row);
     });
+    return appeal.accountId;
   }
 
   private async findAppeal(appealId: string) {

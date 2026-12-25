@@ -39,6 +39,7 @@ export class PostService {
   ): Promise<Post> {
     const published = await this.media.publishedIn(authorId, input.mediaIds);
     if (published) return this.get(authorId, published);
+    await this.ctx.identity.assertModeOn(authorId);
     const items = await this.media.unused(authorId, input.mediaIds);
     const post = {
       id: uuidv7(),

@@ -325,7 +325,6 @@
     "compartmentsText": "Cada modo es un perfil aparte: lo que muestras en uno no se ve en los demás.",
     "privacyTitle": "Modos y privacidad",
     "viewing": "Estás viendo los ajustes del modo {{mode}}.",
-    "disabled": "Este modo está desactivado.",
     "enabled": "Modo activo",
     "whoSees": "Quién te ve",
     "visibility": "Perfil",
@@ -350,31 +349,21 @@
     "allow": "Permitir",
     "deny": "No permitir",
     "crossing": {
-      "cross_contacts_dating": {
-        "title": "Sugerir en Citas a amigos de amigos",
-        "sub": "Usa tus contactos de Social",
-        "ask": "¿Usar tus contactos de Social en Citas?",
-        "text": "Citas podrá saber quiénes son tus amigos para sugerirte personas cercanas y ocultarte de quien elijas. No verá tus publicaciones ni tus mensajes.",
-        "data": "Lista de contactos",
-        "user": "Citas"
-      },
-      "cross_reviews_work": {
-        "title": "Mostrar en Trabajo tus reseñas de Comida",
-        "sub": "Aparecen en tu perfil profesional",
-        "ask": "¿Mostrar tus reseñas de Comida en Trabajo?",
-        "text": "Trabajo mostrará en tu perfil profesional las reseñas que publicas en Comida. No verá tus pedidos.",
-        "data": "Reseñas de Comida",
-        "user": "Trabajo"
-      },
       "cross_orders_food": {
         "title": "Usar tus pedidos para recomendar restaurantes",
         "sub": "Solo dentro de Comida",
         "ask": "¿Usar tus pedidos para recomendarte restaurantes?",
-        "text": "Comida usará lo que pides para sugerirte sitios. Nadie más lo verá.",
+        "text": "Comida usará lo que pides para sugerirte sitios parecidos. Nadie más lo verá. Lo que ya has pedido sale siempre en «Repetir pedido».",
         "data": "Historial de pedidos",
         "user": "Comida"
       }
-    }
+    },
+    "off": {
+      "social": "Apagado: nadie ve tu perfil ni lo que publicaste. Enciéndelo para publicar.",
+      "dating": "Apagado: tu perfil de Citas no sale a nadie nuevo",
+      "work": "Apagado en tu perfil. Tus candidaturas siguen en marcha."
+    },
+    "modeDisabled": "Tienes Social apagado. Enciéndelo en Ajustes › Modos y privacidad para publicar."
   },
   "privacy": {
     "consentsTitle": "Tus datos, tus reglas",
@@ -383,7 +372,6 @@
     "essentialSub": "Necesario. No se puede desactivar.",
     "analyticsSub": "Nos ayuda a mejorar. Sin tu nombre.",
     "adsSub": "Desactivada por defecto.",
-    "newsSub": "Por notificación o correo.",
     "consentsNote": "Guardamos la fecha y la versión de cada respuesta.",
     "consentsWhere": "Puedes cambiarlo en Ajustes › Centro de privacidad.",
     "saveContinue": "Guardar y continuar",
@@ -401,11 +389,11 @@
     "centerTitle": "Centro de privacidad",
     "yourData": "Tus datos",
     "download": "Descargar mis datos",
-    "downloadSub": "Tus datos principales en un archivo",
+    "downloadSub": "Todo en un archivo, menos las fotos y los vídeos",
     "permissions": "Permisos concedidos",
     "permissionsSub": "Del móvil, y el historial de tus respuestas",
     "consents": "Consentimientos",
-    "consentsSub": "Analítica, publicidad y novedades",
+    "consentsSub": "Analítica y publicidad",
     "danger": "Zona delicada",
     "delete": "Borrar mi cuenta",
     "deleteSub": "Elimina tus datos, salvo lo que obliga la ley",
@@ -1849,8 +1837,8 @@
     "newText": "Cuéntanos qué pasa",
     "newHint": "Lo lee una persona del equipo. No incluyas códigos, contraseñas ni datos de tarjeta.",
     "newSend": "Abrir caso",
-    "tooManyTitle": "Tienes 5 casos abiertos",
-    "tooMany": "Escribe en uno de ellos o espera a que lo resolvamos.",
+    "tooManyTitle": "Tienes 5 casos esperando respuesta",
+    "tooMany": "Escribe en uno de ellos o espera a que te contestemos.",
     "guide": {
       "nucleo": "Cuenta y seguridad",
       "social": "Social y mensajes",
@@ -2231,7 +2219,10 @@
     "cancelled": "Sigues con las ventajas hasta el {{date}}. No se renovará.",
     "trialUntil": "Prueba gratis hasta el {{date}}.",
     "renewsOn": "Se renueva el {{date}}.",
-    "cancelText": "Conservas las ventajas hasta que acabe lo que ya tienes. Después no se renueva."
+    "cancelText": "Conservas las ventajas hasta que acabe lo que ya tienes. Después no se renueva.",
+    "needsVerification": "Necesitas verificarte",
+    "needsVerificationText": "Las ventajas de Plus son de Citas, donde solo entran personas verificadas mayores de edad. Verifícate antes de suscribirte.",
+    "adultsOnlyText": "Las ventajas de Plus son de Citas, que es solo para mayores de edad."
   },
   "invite": {
     "title": "Invita a tus amigos",

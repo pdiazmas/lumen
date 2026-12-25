@@ -9,6 +9,7 @@ import { FraudGuard } from './fraud';
 import { InsightService } from './insights';
 import { walletCenterSource, walletSecuritySource } from './center';
 import type { WalletContext } from './context';
+import { exportWalletRows } from './export';
 import { Ledger } from './ledger';
 import { MerchantBlockService } from './merchant-blocks';
 import { MerchantService } from './merchants';
@@ -23,6 +24,7 @@ import { SubscriptionService } from './subscriptions';
 import { accounts as accountsTable } from './schema';
 
 export * from './context';
+export { WALLET_COPY } from './export';
 export { isValidIban, SandboxBank, sandboxCardSecrets, sandboxIban } from './sandbox';
 export * as walletSchema from './schema';
 
@@ -79,7 +81,7 @@ export function createWallet(ctx: WalletContext) {
     /** Bloqueo global entre dos cuentas (NUC-19): se retira lo que tuvieran pendiente. */
     onBlocked: (a: string, b: string) => requests.cancelBetween(a, b),
 
-    /** Copia de los datos de Banco de una cuenta (NUC-13): cuenta, movimientos, peticiones, huchas y tarjetas. */
+    /** Copia de los datos de Banco de una cuenta (NUC-13): todo lo que guarda de la persona. */
     async exportAccount(accountId: string) {
       const row = await accounts.find(accountId);
       if (!row) return null;
@@ -103,7 +105,7 @@ export function createWallet(ctx: WalletContext) {
         movements: history,
         requests: (await requests.list(accountId)).requests,
         pots: (await pots.list(accountId)).pots,
-        cards: (await cards.list(accountId)).cards,
+        ...(await exportWalletRows(ctx, accountId)),
       };
     },
 

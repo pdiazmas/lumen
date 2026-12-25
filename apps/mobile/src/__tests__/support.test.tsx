@@ -113,11 +113,17 @@ describe('Ayuda y soporte (TRV-08, TRV-15)', () => {
     });
   });
 
-  test('con 5 casos abiertos no deja abrir otro', async () => {
+  test('con 5 casos esperando respuesta no deja abrir otro; los contestados no cuentan', async () => {
     const five = Array.from({ length: 5 }, (_, i) => ({ ...open, id: `${CASE.slice(0, -1)}${i}` }));
-    mockServer({ '/v1/support/cases': [five, five] });
+    const answered = { ...open, id: OLD, waitingSince: null };
+    mockServer({
+      '/v1/support/cases': [
+        [...five, answered],
+        [...five, answered],
+      ],
+    });
     await renderRouter(routes(), { initialUrl: '/ayuda/nuevo' });
-    expect(await screen.findByText('Tienes 5 casos abiertos')).toBeTruthy();
+    expect(await screen.findByText('Tienes 5 casos esperando respuesta')).toBeTruthy();
   });
 
   test('el chat avisa de que soporte no pide códigos y envía lo que escribes', async () => {

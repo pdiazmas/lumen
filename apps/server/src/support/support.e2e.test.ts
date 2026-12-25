@@ -99,7 +99,11 @@ describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
     expect(copy.body.sections.account.support).toMatchObject([
       { case: { ref: 'S-1' }, messages: [{ from: 'persona' }, { from: 'equipo' }] },
     ]);
-    expect(copy.body.sections.account.moderation).toEqual({ reports: [], decisions: [] });
+    expect(copy.body.sections.account.moderation).toEqual({
+      reports: [],
+      decisions: [],
+      appeals: [],
+    });
 
     const latest = await http().get(`/v1/admin/support/cases/${opened.body.id}`).set(auth);
     await http()

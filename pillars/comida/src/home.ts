@@ -43,9 +43,10 @@ export class HomeService {
 
   async modules(viewerId: string) {
     const ordered = await this.habits(viewerId);
-    const favourite = ordered[0]?.cuisine;
+    // «Repetir» es su propio historial; recomendar a partir de él pide permiso (NUC-10).
+    const favourite = (await this.ctx.mayUseOrders(viewerId)) ? ordered[0]?.cuisine : undefined;
     const [forYou, deals] = await Promise.all([
-      // Quien aún no ha pedido ve los sitios destacados, para que la portada no salga vacía.
+      // Quien aún no ha pedido, o no ha dado permiso, ve los sitios destacados, para que la portada no salga vacía.
       favourite
         ? this.active(
             eq(restaurants.cuisine, favourite),

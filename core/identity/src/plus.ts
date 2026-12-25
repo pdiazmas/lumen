@@ -1,4 +1,5 @@
 import {
+  LumenError,
   PLUS_PRODUCTS,
   PLUS_TRIAL_DAYS,
   confirmPurchase,
@@ -7,6 +8,7 @@ import {
   type PlusTier,
 } from '@lumen/contracts';
 import { eq, inArray } from 'drizzle-orm';
+import { findAccount } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
 import { subscriptions } from './schema';
 
@@ -58,6 +60,9 @@ export class PlusService {
 
   /** Suscribirse o cambiar de nivel. El primer mes es gratis una sola vez por cuenta. */
   async subscribe(accountId: string, { tier, purchase }: PlusSubscribe): Promise<PlusStatus> {
+    // Todo lo que da es de Citas, donde un menor no puede entrar.
+    const account = await findAccount(this.ctx, accountId);
+    if (account.verification === 'underage') throw new LumenError('FORBIDDEN');
     await confirmPurchase(this.ctx.billing, purchase, PLUS_PRODUCTS[tier]);
     const now = this.ctx.clock.now();
     const row = await this.find(accountId);

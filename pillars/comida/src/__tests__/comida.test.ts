@@ -951,6 +951,11 @@ describe('Portada personal, recomendaciones y descuentos por reservar (COM-01, C
     // «Para ti» propone la misma cocina en sitios donde aún no ha pedido, nunca el mismo sitio.
     expect(names(home.forYou)).not.toContain('Can Segre');
     for (const card of home.forYou) expect(card.cuisine).toBe('catalana');
+    // Sin su permiso, los pedidos no eligen lo que se le propone; repetir es su propio historial.
+    env.discreet.add(MARTA);
+    const discreet = await comida().home.modules(MARTA);
+    expect(names(discreet.again)).toEqual(['Can Segre']);
+    expect(names(discreet.forYou)).toEqual(names(empty.forYou));
     // Los hábitos son de cada persona.
     expect((await comida().home.modules(LAIA)).again).toEqual([]);
   });

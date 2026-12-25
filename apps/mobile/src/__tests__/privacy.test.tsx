@@ -9,7 +9,7 @@ const modes = { modes: MODES.map((mode) => ({ mode, ...MODE_DEFAULTS[mode] })) }
 const consents = (granted = false) => ({
   consents: CONSENT_PURPOSES.map((purpose) => ({
     purpose,
-    granted: granted && purpose === 'cross_contacts_dating',
+    granted: granted && purpose === 'cross_orders_food',
     version: '2026-12',
     decidedAt: null,
   })),
@@ -57,22 +57,24 @@ describe('Modos y privacidad (NUC-09, NUC-10)', () => {
   });
 
   test('un cruce pide permiso explícito antes de activarse', async () => {
+    // El único cruce que hay es de Comida: sin ella no hay nada que preguntar.
+    if (!isCompiled('comida')) return;
     const calls = mockServer({
       '/v1/modes': [modes],
       '/v1/consents': [consents(), consents(true), consents(true)],
     });
     await renderRouter(routes(), { initialUrl: '/ajustes/modos' });
     const cross = await screen.findByRole('switch', {
-      name: 'Sugerir en Citas a amigos de amigos',
+      name: 'Usar tus pedidos para recomendar restaurantes',
     });
     await fireEvent.press(cross);
-    expect(screen.getByText('¿Usar tus contactos de Social en Citas?')).toBeTruthy();
+    expect(screen.getByText('¿Usar tus pedidos para recomendarte restaurantes?')).toBeTruthy();
     expect(calls.some((c) => c.body)).toBe(false);
     await fireEvent.press(screen.getByRole('button', { name: 'Permitir' }));
     await waitFor(() =>
       expect(calls).toContainEqual({
         path: '/v1/consents',
-        body: { decisions: [{ purpose: 'cross_contacts_dating', granted: true }] },
+        body: { decisions: [{ purpose: 'cross_orders_food', granted: true }] },
       }),
     );
   });
@@ -97,7 +99,6 @@ describe('Consentimientos y centro de privacidad (NUC-17, NUC-23, NUC-24)', () =
         decisions: [
           { purpose: 'analytics', granted: false },
           { purpose: 'ads', granted: false },
-          { purpose: 'news', granted: false },
         ],
       },
     });

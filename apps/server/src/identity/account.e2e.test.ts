@@ -71,8 +71,11 @@ describe('rutas de la cuenta: entrar, recuperar y protegerla', () => {
       .send({ password: PASSWORD })
       .expect(204);
     await http().post('/v1/account/freeze').set(marta.auth).expect(204);
-    for (const path of ['/v1/blocks', '/v1/plus', '/v1/consents', '/v1/account/passkeys'])
+    for (const path of ['/v1/blocks', '/v1/consents', '/v1/account/passkeys'])
       expect((await http().get(path).set(marta.auth)).status).toBe(423);
+    // Lo que se sigue cobrando se puede ver y cancelar.
+    await http().get('/v1/plus').set(marta.auth).expect(200);
+    await http().post('/v1/plus/cancel').set(marta.auth).expect(200);
     env.clock.advance(1);
     const { body } = await http().post('/v1/identity-verification').set(marta.auth).expect(200);
     const unfreeze = (password: string) =>

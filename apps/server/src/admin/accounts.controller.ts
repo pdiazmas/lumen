@@ -172,8 +172,11 @@ export class AdminAccountsController {
   @Get('access')
   @RequiresStaff(null)
   async grants(@CurrentStaff() me: StaffPrincipal): Promise<AccessGrantList> {
-    const { pending, mine } = await this.staff.grants.list(me.member.id);
+    const { pending: asked, mine } = await this.staff.grants.list(me.member.id);
     if (!me.permissions.includes('access')) return { pending: [], mine };
+    // Quién quiere ver su propia cuenta no se le enseña: tampoco lo podría decidir (PER-14).
+    const own = await this.access.ownership(me);
+    const pending = asked.filter((grant) => !own(grant.accountId));
     const names = await this.identity.staff.usernames(pending.map((grant) => grant.accountId));
     return {
       pending: pending.map((g) => ({ ...g, username: names.get(g.accountId) ?? null })),
