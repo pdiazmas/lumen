@@ -269,11 +269,11 @@ async function restoreDay(folder: string, fingerprints: Record<string, string>, 
 /** Quita las bases a medio restaurar. Las de `_anterior` no: pueden ser lo único bueno que queda. */
 const dropAll = (suffix: '_nueva' | '_restore_check') =>
   withDatabase('postgres', async (client) => {
-    const { rows } = await client.query<{ datname: string }>(
-      'select datname from pg_database where datname ~ $1',
+    const { rows } = await client.query<{ statement: string }>(
+      "select format('drop database %I', datname) as statement from pg_database where datname ~ $1",
       [`^lumen_[a-z]+${suffix}$`],
     );
-    for (const { datname } of rows) await client.query(`drop database if exists ${datname}`);
+    for (const { statement } of rows) await client.query(statement);
   });
 
 /** Restaura la última copia en bases temporales y falla si falta alguna o no coincide con su huella. */

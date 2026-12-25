@@ -151,7 +151,7 @@ async function migrateOnce(
     // La transacción de drizzle continúa esta (PostgreSQL no las anida) y su COMMIT suelta el cerrojo.
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock($1)', [MIGRATION_LOCK]);
-    await client.query(`SET LOCAL lock_timeout = ${lockMs}`);
+    await client.query("SELECT set_config('lock_timeout', $1, true)", [String(lockMs)]);
     if (masterKey) await assertSameKey(client, masterKey);
     await migrate(drizzle({ client }), { migrationsFolder });
   } finally {
