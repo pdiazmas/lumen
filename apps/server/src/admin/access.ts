@@ -22,7 +22,6 @@ export class AdminAccess {
     caseRef: string,
     justified: boolean,
   ): Promise<AccessGrant> {
-    await this.assertNotOwn(who, accountId, caseRef);
     return (
       (await this.staff.grants.active(who.member.id, accountId, 'caso', caseRef)) ??
       this.staff.grants.request(
@@ -33,15 +32,18 @@ export class AdminAccess {
     );
   }
 
-  /** Nadie ve su propio caso ni decide sobre su propia cuenta (PER-14); el intento queda anotado. */
+  /**
+   * Nadie ve un caso que le afecta ni decide sobre su propia cuenta (PER-14); el intento queda
+   * anotado. `accounts`: la persona afectada y, en una denuncia, también quien denunció o reclamó.
+   */
   async assertNotOwn(
     who: StaffPrincipal,
-    accountId: string,
+    accounts: string[],
     caseRef: string | null = null,
   ): Promise<void> {
-    if (!(await this.staff.team.owns(who.member.id, accountId))) return;
-    await this.record(who, 'Acceso denegado: cuenta propia', { accountId, caseRef });
-    throw new LumenError('FORBIDDEN');
+    if (!(await this.staff.team.owns(who.member.id, accounts))) return;
+    await this.record(who, 'Acceso denegado: le afecta a sí mismo', { accountId: null, caseRef });
+    throw new LumenError('OWN_ACCOUNT');
   }
 
   /**

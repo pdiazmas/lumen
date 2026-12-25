@@ -227,7 +227,9 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       http().post(`/v1/admin/platform/pillars/${what}`).set(auth);
     const reason = 'Las fotos no cargan.';
     await act('citas/pause', modAuth).send({ reason }).expect(403);
-    await act('banca/pause', bossAuth).send({ reason }).expect(400);
+    // Empresas no tiene rutas propias: se para el pilar en el que está.
+    for (const wrong of ['banca', 'empresas'])
+      await act(`${wrong}/pause`, bossAuth).send({ reason }).expect(400);
     await act('citas/pause', bossAuth).send({ reason }).expect(204);
     await act('citas/pause', bossAuth).send({ reason }).expect(409);
     await likes().expect(404);

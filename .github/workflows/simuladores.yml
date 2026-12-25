@@ -87,7 +87,7 @@ jobs:
 
       - name: Recorridos con Maestro
         run: |
-          curl -fsSL https://get.maestro.mobile.dev | bash
+          curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.13.0 bash
           export PATH="$HOME/.maestro/bin:$PATH"
           status=0
           for flow in alta recorrido; do

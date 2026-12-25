@@ -21,22 +21,25 @@ import {
   Table,
 } from '@/components/ui';
 import { api } from '@/lib/api';
-import { ROLE, formatDateTime } from '@/lib/text';
+import { NOT_INDEPENDENT, ROLE, formatDateTime } from '@/lib/text';
 import { useAction, type RunAction } from '@/lib/useAction';
 import { useResource } from '@/lib/useResource';
 
 /** Con su cuenta apuntada, nadie ve ni decide su propio caso (PER-14). */
-function OwnAccount({ members, run }: { members: StaffTeamMember[]; run: RunAction }) {
-  const [memberId, setMemberId] = useState(members[0]?.id ?? '');
+function OwnAccount({ members, reload }: { members: StaffTeamMember[]; reload: () => void }) {
+  const [chosen, setChosen] = useState('');
+  const { result, run } = useAction(reload);
+  // Si a quien estaba elegido se le da de baja, se pasa a quien se ve en la lista.
+  const member = members.find((m) => m.id === chosen) ?? members[0]!;
   const [username, setUsername] = useState('');
   const save = (value: string | null, done: string) =>
-    run(() => api('POST', `staff/${memberId}/account`, { username: value }), done, {
+    run(() => api('POST', `staff/${member.id}/account`, { username: value }), done, {
       NOT_FOUND: 'No hay ninguna cuenta con ese nombre de usuario.',
+      FORBIDDEN: 'La tuya la tiene que cambiar otra persona de seguridad.',
     });
-  const member = members.find((m) => m.id === memberId);
   return (
     <section className="card" aria-label="Cuentas propias en LUMEN">
-      <strong>Cuentas propias en LUMEN</strong>
+      <h2>Cuentas propias en LUMEN</h2>
       <span className="mut">
         Apunta la cuenta de cada persona del equipo: el panel no le deja ver ni decidir nada sobre
         ella.
@@ -44,7 +47,7 @@ function OwnAccount({ members, run }: { members: StaffTeamMember[]; run: RunActi
       <div className="row row--end">
         <Field label="Persona">
           {(control) => (
-            <select {...control} value={memberId} onChange={(e) => setMemberId(e.target.value)}>
+            <select {...control} value={member.id} onChange={(e) => setChosen(e.target.value)}>
               {members.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name} · {m.ownAccount ? 'apuntada' : 'sin apuntar'}
@@ -68,14 +71,14 @@ function OwnAccount({ members, run }: { members: StaffTeamMember[]; run: RunActi
           onClick={async () => {
             const saved = await save(
               username.trim().replace(/^@/, '').toLowerCase(),
-              `Cuenta de ${member?.name} apuntada.`,
+              `Cuenta de ${member.name} apuntada.`,
             );
             if (saved) setUsername('');
           }}
         >
           Apuntar
         </Button>
-        {member?.ownAccount ? (
+        {member.ownAccount ? (
           <ConfirmButton
             small
             variant="secondary"
@@ -85,6 +88,7 @@ function OwnAccount({ members, run }: { members: StaffTeamMember[]; run: RunActi
           />
         ) : null}
       </div>
+      <Result value={result} />
     </section>
   );
 }
@@ -94,7 +98,7 @@ function Members({ members, run }: { members: StaffTeamMember[]; run: RunAction 
   const guards = members.filter((m) => m.active && m.role === 'seguridad').length;
   return (
     <section className="card" aria-label="Personas con acceso">
-      <strong>Personas con acceso</strong>
+      <h2>Personas con acceso</h2>
       {guards < 2 ? (
         <Alert title="Solo hay una persona de Seguridad">
           Sin otra no hay quien apruebe sus invitaciones ni quien entre si pierde la llave.
@@ -136,7 +140,7 @@ function Invites({ invites, run }: { invites: StaffPendingInvite[]; run: RunActi
   if (invites.length === 0) return null;
   return (
     <section className="card" aria-label="Invitaciones por usar">
-      <strong>Invitaciones por usar</strong>
+      <h2>Invitaciones por usar</h2>
       <Table
         label="Invitaciones por usar"
         head={['Para', 'Función', 'La creó', 'Caduca', 'Acción']}
@@ -157,6 +161,7 @@ function Invites({ invites, run }: { invites: StaffPendingInvite[]; run: RunActi
                     run(
                       () => api('POST', `invites/${i.id}/approve`),
                       `Invitación de ${i.name} aprobada.`,
+                      { FORBIDDEN: NOT_INDEPENDENT },
                     )
                   }
                 >
@@ -199,7 +204,7 @@ function InviteForm({ onCreated }: { onCreated: () => void }) {
   };
   return (
     <section className="card" aria-label="Invitar a una persona">
-      <strong>Invitar a una persona</strong>
+      <h2>Invitar a una persona</h2>
       <div className="row row--end">
         <Field label="Nombre">
           {(control) => (
@@ -254,7 +259,7 @@ export default function StaffPage() {
         {({ members, invites }) => (
           <>
             <Members members={members} run={run} />
-            <OwnAccount members={members.filter((m) => m.active)} run={run} />
+            <OwnAccount members={members.filter((m) => m.active)} reload={team.reload} />
             <Invites invites={invites} run={run} />
           </>
         )}

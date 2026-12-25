@@ -41,6 +41,7 @@ import { Throttle } from '@nestjs/throttler';
 import {
   CurrentPrincipal,
   IdParam,
+  NeedsPillar,
   PillarRoute,
   ZodBody,
   ZodQuery,
@@ -271,6 +272,7 @@ export class ComidaController {
   }
 
   @Post('orders')
+  @NeedsPillar('banco')
   @Throttle(ORDER_THROTTLE)
   order(
     @CurrentPrincipal() me: Principal,

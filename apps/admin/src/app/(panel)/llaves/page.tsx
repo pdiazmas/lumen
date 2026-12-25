@@ -11,7 +11,7 @@ import { useResource } from '@/lib/useResource';
 function Keys({ keys, run }: { keys: StaffKey[]; run: RunAction }) {
   return (
     <section className="card" aria-label="Llaves registradas">
-      <strong>Llaves registradas</strong>
+      <h2>Llaves registradas</h2>
       {keys.length < 2 ? (
         <Alert title="Solo tienes una llave">
           Si la pierdes, no podrás entrar. Registra otra y guárdala en un sitio distinto.
@@ -71,7 +71,7 @@ function AddKey({ onAdded }: { onAdded: () => void }) {
     });
   return (
     <section className="card" aria-label="Añadir otra llave">
-      <strong>Añadir otra llave</strong>
+      <h2>Añadir otra llave</h2>
       <p className="mut">Primero tocas la llave con la que entras y después la nueva.</p>
       {permit ? (
         <Button onClick={() => register(permit)}>Registrar la llave nueva</Button>

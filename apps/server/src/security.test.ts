@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { loadConfig } from './config';
 import { createApp } from './create-app';
 import type { AuthVerifier } from './security/auth';
-import { AllowUnverified, PillarRoute } from './security/decorators';
+import { AllowUnverified, NeedsPillar, PillarRoute } from './security/decorators';
 import { ZodBody } from './security/validation';
 import { REDACT_PATHS, safeError } from './security/logging';
 import { buildOpenApi } from './openapi';
@@ -21,6 +21,11 @@ class NotesController {
   @Post()
   create(@ZodBody(NoteSchema) body: z.infer<typeof NoteSchema>) {
     return { ok: true, length: body.text.length };
+  }
+  @Get('bote')
+  @NeedsPillar('banco')
+  pot() {
+    return { ok: true };
   }
   @Get('boom')
   boom() {
@@ -155,6 +160,8 @@ describe('Base de seguridad del servidor', () => {
       .expect(404);
     expect(res.body.error.code).toBe('PILLAR_DISABLED');
     await request(app.getHttpServer()).get('/v1/banco/test').expect(404);
+    // Ni lo de otro pilar que cuenta con él (D-184).
+    await request(app.getHttpServer()).get('/v1/test/notes/bote').expect(404);
   });
 
   test('pilares activos públicos', async () => {

@@ -13,6 +13,15 @@ import type { StaffPrincipal } from './sessions';
 
 type ProposalKind = (typeof proposals.$inferSelect)['kind'];
 
+interface Proposal {
+  kind: ProposalKind;
+  /** El caso o la verificación. */
+  targetId: string;
+  accountId: string;
+  /** La decisión de un cierre. */
+  decision?: DecisionRequest;
+}
+
 /**
  * Decisiones que no toma una persona sola (SEG-56): cerrar una cuenta y aprobar una verificación
  * con dudas. Quien decide propone y otra persona de la misma cola la aprueba o la rechaza.
@@ -31,7 +40,7 @@ export class ProposalService {
       .select()
       .from(proposals)
       .innerJoin(members, eq(members.id, proposals.memberId))
-      .where(and(eq(proposals.kind, kind), eq(proposals.status, 'pendiente')))
+      .where(this.waiting(kind))
       .orderBy(proposals.createdAt);
     return new Map(
       rows.map(({ proposals: row, members: member }) => [
@@ -51,26 +60,39 @@ export class ProposalService {
     if ((await this.pending(kind)).has(targetId)) throw new LumenError('CONFLICT');
   }
 
+  /**
+   * Deja la propuesta apuntada y hace lo que la acompaña. En este orden: sin propuesta a la vista,
+   * nadie sabría por qué un caso no se deja decidir.
+   */
   async propose(
     who: StaffPrincipal,
-    proposal: {
-      kind: ProposalKind;
-      targetId: string;
-      accountId: string;
-      decision?: DecisionRequest;
-    },
+    { kind, targetId, ...about }: Proposal,
+    apply: () => Promise<void> = async () => undefined,
   ): Promise<void> {
     const added = await this.ctx.db
       .insert(proposals)
       .values({
         id: uuidv7(),
-        ...proposal,
+        kind,
+        targetId,
+        ...about,
         memberId: who.member.id,
         createdAt: this.ctx.clock.now(),
       })
       .onConflictDoNothing()
       .returning({ id: proposals.id });
     if (added.length === 0) throw new LumenError('CONFLICT');
+    try {
+      await apply();
+    } catch (error) {
+      await this.withdraw(kind, targetId);
+      throw error;
+    }
+  }
+
+  /** Quita la que esté pendiente: lo que proponía ya no viene al caso. */
+  async withdraw(kind: ProposalKind, targetId: string): Promise<void> {
+    await this.ctx.db.delete(proposals).where(this.waiting(kind, targetId));
   }
 
   /**
@@ -99,6 +121,14 @@ export class ProposalService {
       if (answered.length === 0) throw new LumenError('CONFLICT');
       await apply(proposal);
     });
+  }
+
+  private waiting(kind: ProposalKind, targetId?: string) {
+    return and(
+      eq(proposals.kind, kind),
+      eq(proposals.status, 'pendiente'),
+      targetId ? eq(proposals.targetId, targetId) : undefined,
+    );
   }
 
   async purgeAccount(accountId: string): Promise<void> {

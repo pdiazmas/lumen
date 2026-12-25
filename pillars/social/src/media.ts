@@ -17,10 +17,10 @@ import {
   transcodeVideo,
   type OpenedMedia,
 } from '@lumen/media';
-import { and, eq, inArray, isNotNull, isNull, lte, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lte, notExists } from 'drizzle-orm';
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
-import type { ByteRange, SocialContext } from './context';
+import type { ByteRange, SocialContext, SocialDb } from './context';
 import { media, profiles } from './schema';
 import type { Visibility } from './visibility';
 
@@ -182,15 +182,16 @@ export class MediaService {
   /** Borra las fotos que nadie usa desde hace un día. Se llama cada hora desde el servidor. */
   async purgeOrphans(): Promise<number> {
     const before = new Date(this.ctx.clock.now().getTime() - ORPHAN_MS);
-    const avatars = this.ctx.db
-      .select({ id: profiles.photoMediaId })
+    // `not exists` y no `not in`: con muchos perfiles, el segundo los recorre todos por cada foto.
+    const avatar = this.ctx.db
+      .select({ id: profiles.accountId })
       .from(profiles)
-      .where(isNotNull(profiles.photoMediaId));
+      .where(eq(profiles.photoMediaId, media.id));
     const unused = and(
       isNull(media.postId),
       isNull(media.storyId),
       lte(media.createdAt, before),
-      notInArray(media.id, avatars),
+      notExists(avatar),
     );
     const found = await this.ctx.db.select({ id: media.id }).from(media).where(unused);
     return eachOrFail(found, ({ id }) =>
@@ -201,27 +202,30 @@ export class MediaService {
           .from(media)
           .where(and(eq(media.id, id), unused))
           .for('update');
-        // El archivo antes que su fila: si el almacén falla, la siguiente pasada aún sabe cuál es.
-        await this.deleteObjects(rows);
-        await tx.delete(media).where(and(eq(media.id, id), unused));
+        for (const row of rows) await this.erase(row, tx);
       }),
     );
   }
 
-  /** Quita del almacén las fotos de unas publicaciones ya borradas o de una cuenta. */
+  /** Todo lo que subió una cuenta que se borra. */
   async removeOwnedBy(ownerId: string): Promise<void> {
-    const rows = await this.ctx.db
-      .delete(media)
-      .where(eq(media.ownerId, ownerId))
-      .returning({ objectKey: media.objectKey, posterKey: media.posterKey });
-    await this.deleteObjects(rows);
+    const rows = await this.ctx.db.select().from(media).where(eq(media.ownerId, ownerId));
+    await eachOrFail(rows, (row) => this.erase(row));
   }
 
-  async deleteObjects(rows: { objectKey: string; posterKey?: string | null }[]): Promise<void> {
-    for (const row of rows) {
-      await this.ctx.blobs.delete(row.objectKey);
-      if (row.posterKey) await this.ctx.blobs.delete(row.posterKey);
-    }
+  /**
+   * Las fotos de algo que su autora acaba de borrar. Ya no las ve nadie: si el almacén falla, no es
+   * un error suyo, y la limpieza de cada hora las recoge.
+   */
+  async discard(rows: MediaRow[]): Promise<void> {
+    await eachOrFail(rows, (row) => this.erase(row)).catch(() => undefined);
+  }
+
+  /** El archivo antes que su fila: si el almacén falla, aún se sabe cuál es. */
+  private async erase(row: MediaRow, db: SocialDb = this.ctx.db): Promise<void> {
+    await this.ctx.blobs.delete(row.objectKey);
+    if (row.posterKey) await this.ctx.blobs.delete(row.posterKey);
+    await db.delete(media).where(eq(media.id, row.id));
   }
 
   private async visible(viewerId: string, mediaId: string): Promise<MediaRow> {

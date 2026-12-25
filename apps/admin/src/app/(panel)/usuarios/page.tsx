@@ -29,7 +29,12 @@ export default function Accounts() {
         <span className="sp" />
         <Chips label="Qué cuentas ver" options={FILTERS} value={filter} onChange={setFilter} />
       </div>
-      <Loaded resource={accounts}>
+      <Loaded
+        resource={accounts}
+        found={({ length }) =>
+          length === 0 ? 'Sin resultados' : length === 1 ? '1 cuenta' : `${length} cuentas`
+        }
+      >
         {(list) => (
           <>
             {list.length === ACCOUNTS_PAGE ? (

@@ -1,5 +1,5 @@
 {
-  "id": "ca62527f-493c-4035-a75a-abfa11ad4e0f",
+  "id": "f6804fed-6459-4766-8a45-64ddc226ee04",
   "prevId": "06e33b38-f643-4d87-95d9-05c5957dd4bb",
   "version": "7",
   "dialect": "postgresql",
@@ -209,6 +209,12 @@
         },
         "closed_at": {
           "name": "closed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "held_at": {
+          "name": "held_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

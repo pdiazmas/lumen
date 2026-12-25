@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { can, useStaffSession } from '@/components/Shell';
 import { Alert, Button, Chips, Loaded, Page, Result, SearchForm, Table } from '@/components/ui';
 import { api } from '@/lib/api';
-import { ROLE, formatDateTime, personName } from '@/lib/text';
+import { NOT_INDEPENDENT, ROLE, formatDateTime, personName } from '@/lib/text';
 import { useAction } from '@/lib/useAction';
 import { useResource } from '@/lib/useResource';
 
@@ -27,7 +27,10 @@ function PendingGrants() {
     run(
       () => api('POST', `people/access/${id}`, { approve }),
       approve ? 'Acceso aprobado durante 30 minutos.' : 'Acceso rechazado.',
-      { CONFLICT: 'La petición ha caducado o ya la ha resuelto otra persona.' },
+      {
+        CONFLICT: 'La petición ha caducado o ya la ha resuelto otra persona.',
+        FORBIDDEN: NOT_INDEPENDENT,
+      },
     );
   return (
     <>
@@ -35,7 +38,7 @@ function PendingGrants() {
         {({ pending }) =>
           pending.length === 0 ? null : (
             <section className="card" aria-label="Accesos por aprobar">
-              <strong>Accesos por aprobar</strong>
+              <h2>Accesos por aprobar</h2>
               <Table
                 label="Accesos por aprobar"
                 head={['Quién lo pide', 'Datos de', 'Qué abre', 'Caso', 'Motivo', 'Acción']}
@@ -105,7 +108,12 @@ export default function AccessLog() {
           }}
         />
       </div>
-      <Loaded resource={audit}>
+      <Loaded
+        resource={audit}
+        found={({ entries: { length } }) =>
+          length === 0 ? 'Sin resultados' : length === 1 ? '1 línea' : `${length} líneas`
+        }
+      >
         {({ entries, next, intact }) => (
           <>
             {intact ? null : (

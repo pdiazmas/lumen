@@ -177,7 +177,7 @@ export const AccessRequestSchema = z
     accountId: IdSchema,
     scope: AccessScopeSchema,
     caseRef: z.string().trim().min(1).max(40),
-    justification: z.string().trim().min(10).max(500),
+    justification: visibleText(500, 10),
   })
   .strict();
 export type AccessRequest = z.infer<typeof AccessRequestSchema>;
@@ -379,7 +379,7 @@ export type StaffCase = z.infer<typeof StaffCaseSchema>;
 export const AppealResolutionSchema = z
   .object({
     outcome: z.enum(['confirmada', 'revocada']),
-    resolution: z.string().trim().min(20).max(STATEMENT_MAX),
+    resolution: visibleText(STATEMENT_MAX, 20),
   })
   .strict();
 export type AppealResolution = z.infer<typeof AppealResolutionSchema>;

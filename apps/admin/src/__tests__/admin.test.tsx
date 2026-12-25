@@ -450,6 +450,7 @@ describe('cola de soporte (TRV-08)', () => {
     subject: 'No me llega el código',
     status: 'abierto',
     awaiting: 'equipo',
+    waitingSince: NOW,
     openedAt: NOW,
     updatedAt: NOW,
     accountId: ID,
@@ -545,12 +546,16 @@ describe('pilares en pausa (D-184)', () => {
     });
     as('seguridad', <Phases />);
     fireEvent.click(await screen.findByText('Poner en pausa'));
-    expect((screen.getByText('Continuar') as HTMLButtonElement).disabled).toBe(true);
+    // Al cancelar, el foco vuelve al botón; sin motivo, se dice qué falta.
+    click('Cancelar');
+    expect(document.activeElement?.textContent).toBe('Poner en pausa');
+    click('Poner en pausa Banco');
+    click('Parar Banco para todo el mundo');
+    expect(await screen.findByText('Di qué pasa, en unas palabras.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Por qué se para Banco'), {
       target: { value: 'Pagos dobles' },
     });
-    click('Continuar');
-    fireEvent.click(await screen.findByText('Parar Banco para todo el mundo'));
+    click('Parar Banco para todo el mundo');
     expect(await screen.findByText('Reanudar')).toBeTruthy();
     expect(calls.find((call) => call.body)).toMatchObject({ body: { reason: 'Pagos dobles' } });
     cleanup();
@@ -639,8 +644,14 @@ describe('personal del panel (SEG-52)', () => {
       canApprove: true,
     };
     const members = [member(ME, 'Rosa F.', 'seguridad'), member(OTHER, 'Núria V.', 'moderacion')];
+    const [rosa, nuria] = members;
+    const team = { body: { members, invites: [invite] } };
     const calls = mockApi({
-      'GET admin/staff': { body: { members, invites: [invite] } },
+      'GET admin/staff': [
+        team,
+        team,
+        { body: { members: [rosa, { ...nuria, active: false }], invites: [] } },
+      ],
       [`POST admin/invites/${ID}/approve`]: DONE,
       [`POST admin/staff/${OTHER}/disable`]: DONE,
       [`POST admin/staff/${ME}/account`]: DONE,
@@ -651,6 +662,8 @@ describe('personal del panel (SEG-52)', () => {
     expect(screen.getByText('Solo hay una persona de Seguridad')).toBeTruthy();
     click('Aprobar');
     expect(await screen.findByText('Invitación de Ana P. aprobada.')).toBeTruthy();
+    // Dar de baja a quien está elegido para apuntar su cuenta no se la apunta después a esa persona.
+    type('Persona', OTHER);
     click('Dar de baja');
     fireEvent.click(await screen.findByText('Dar de baja a Núria V.'));
     expect(await screen.findByText('Núria V. ya no puede entrar en el panel.')).toBeTruthy();

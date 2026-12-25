@@ -3,6 +3,7 @@ import type { Pillar } from '@lumen/contracts';
 
 export const IS_PUBLIC = 'lumen:public';
 export const PILLAR = 'lumen:pillar';
+export const NEEDED_PILLAR = 'lumen:needed-pillar';
 export const ALLOW_FROZEN = 'lumen:allow-frozen';
 export const ALLOW_UNVERIFIED = 'lumen:allow-unverified';
 export const CONFIRMED = 'lumen:recently-confirmed';
@@ -15,6 +16,12 @@ export const Public = () => SetMetadata(IS_PUBLIC, true);
 
 /** Asigna un controlador a un pilar: si el pilar está apagado, sus rutas no existen (TRV-18). */
 export const PillarRoute = (pillar: Pillar) => SetMetadata(PILLAR, pillar);
+
+/**
+ * Ruta de un pilar que además usa otro: con Banco en pausa no se cobra tampoco desde Comida, la
+ * Tienda o Trabajo (D-184).
+ */
+export const NeedsPillar = (pillar: Pillar) => SetMetadata(NEEDED_PILLAR, pillar);
 
 /**
  * Rutas que una cuenta congelada puede seguir usando: ver su estado y reactivarla (NUC-25).

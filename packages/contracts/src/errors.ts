@@ -27,6 +27,7 @@ export const ERROR_CODES = [
   'ORDERS_OPEN',
   'PASSKEY_REQUIRED',
   'CONFIRMATION_REQUIRED',
+  'OWN_ACCOUNT',
   'RESERVATIONS_LIMIT',
   'SLOT_FULL',
   'INTERNAL',
@@ -74,6 +75,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   ORDERS_OPEN: 409,
   PASSKEY_REQUIRED: 403,
   CONFIRMATION_REQUIRED: 403,
+  OWN_ACCOUNT: 403,
   RESERVATIONS_LIMIT: 409,
   SLOT_FULL: 409,
   INTERNAL: 500,
@@ -104,6 +106,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   TRANSFER_WAIT:
     'Las transferencias a otros bancos se activan unos días después de abrir la cuenta.',
   BALANCE_REMAINING: 'Deja a cero tu cuenta de Banco y tus huchas antes de borrar la cuenta.',
+  OWN_ACCOUNT: 'Te afecta a ti: lo tiene que llevar otra persona del equipo.',
   ORDERS_OPEN: 'Tienes pedidos de la Tienda con dinero pendiente.',
   PASSKEY_REQUIRED: 'Para gestionar una empresa hace falta una passkey.',
   CONFIRMATION_REQUIRED: 'Confirma que eres tú para seguir.',

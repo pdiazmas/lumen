@@ -500,6 +500,9 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     await env.messaging.reports.create(marta.accountId, { ...report, accountId: other });
     await env.messaging.reports.create(other, { ...report, accountId: marta.accountId });
 
+    const broken = jest.spyOn(env.blobs, 'delete').mockRejectedValueOnce(new Error('almacén'));
+    await expect(env.messaging.backups.remove(marta.accountId)).rejects.toThrow('almacén');
+    broken.mockRestore();
     await env.messaging.purgeAccount(marta.accountId);
     expect(await env.messaging.reports.against(other)).toEqual([]);
     expect(await env.messaging.reports.against(marta.accountId)).toEqual([]);

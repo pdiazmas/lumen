@@ -136,6 +136,19 @@ describe('Publicaciones y carruseles (SOC-04)', () => {
     await expect(social().posts.get(MARTA, post.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
+  test('si el almacén falla al borrarla, sus fotos se van en la limpieza del día siguiente', async () => {
+    const post = await publish(MARTA, {}, 2);
+    const broken = jest.spyOn(env().blobs, 'delete').mockRejectedValue(new Error('almacén'));
+    await social().posts.remove(MARTA, post.id);
+    broken.mockRestore();
+    await expect(social().media.open(LAIA, post.media[0]!.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    later(25 * HOUR);
+    expect(await social().media.purgeOrphans()).toBe(2);
+    expect(env().blobs.objects.size).toBe(0);
+  });
+
   test('una cuenta privada solo enseña sus publicaciones a quien la sigue', async () => {
     await social().profiles.update(MARTA, {
       displayName: null,
@@ -302,6 +315,10 @@ describe('Borrado de cuenta (NUC-24)', () => {
     const theirs = await publish(LAIA);
     await social().interactions.like(MARTA, theirs.id);
     await social().saves.save(MARTA, theirs.id, null);
+    // Una baja a medias se puede repetir: ningún archivo se queda sin quien lo nombre.
+    const broken = jest.spyOn(env().blobs, 'delete').mockRejectedValueOnce(new Error('almacén'));
+    await expect(social().purgeAccount(MARTA)).rejects.toThrow('Han fallado 1');
+    broken.mockRestore();
     await social().purgeAccount(MARTA);
     await expect(social().posts.get(LAIA, post.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect((await social().posts.get(LAIA, theirs.id)).likes).toBe(0);

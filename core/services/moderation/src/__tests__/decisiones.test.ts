@@ -62,6 +62,23 @@ describe('medidas sobre la cuenta y orden de la cola (TRV-07, CUM-02)', () => {
     expect(accounts.state.has(ADRIAN)).toBe(false);
   });
 
+  it('la restricción de un cierre propuesto se puede reclamar, y ganarla cierra el caso (SEG-56)', async () => {
+    const { moderation, accounts } = await createTestModeration();
+    const caseId = await moderation.intake.report(report());
+    await moderation.decisions.hold(caseId, MOD_A, decision('cerrar'));
+    await expect(
+      moderation.decisions.decide(caseId, MOD_B, decision('avisar')),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    const appeal = await moderation.decisions.appeal(ADRIAN, caseId, { text: 'No envío nada.' });
+    await moderation.decisions.resolveAppeal(appeal, MOD_B, revoke);
+    expect(accounts.state.has(ADRIAN)).toBe(false);
+    expect(await moderation.cases.summary(caseId)).toMatchObject({ status: 'resuelto' });
+    // En la transparencia sale la medida; deshacerla ya cuenta como reclamación.
+    const figures = await moderation.transparency.report(new Date(0), new Date('2100-01-01'));
+    expect(figures).toMatchObject({ appeals: { revocada: 1 } });
+    expect(figures.decisionsByAction).toEqual({ restringir: 1 });
+  });
+
   it('acoso y menores van antes que lo anterior en la cola, y el filtro separa por origen', async () => {
     const { moderation, clock } = await createTestModeration();
     const first = await moderation.intake.report(report());
@@ -203,17 +220,26 @@ describe('avisos de menores y borrado (PRI-04, PRI-08, PRI-11)', () => {
     await moderation.decisions.decide(decided, MOD_A, decision('restringir'));
     await moderation.decisions.appeal(ADRIAN, decided, { text: 'Soy Adrián y vivo en Vic.' });
     await moderation.intake.report(report({ target: 'publicacion', targetId: id(20) }));
+    await db.insert(moderationSchema.notices).values({
+      id: id(30),
+      caseId: decided,
+      url: 'https://lumen.app/u/adrian',
+      explanation: 'Adrián, de Vic, publica esto.',
+      createdAt: new Date(),
+    });
     await moderation.retention.purgeAccount(ADRIAN);
     await moderation.retention.purgeAccount(MARTA);
     expect((await moderation.cases.queue()).total).toBe(0);
     const tables = moderationSchema;
     const rows = JSON.stringify([
-      await db.select({ a: tables.cases.accountId }).from(tables.cases),
+      await db.select().from(tables.cases),
+      await db.select().from(tables.notices),
       await db.select().from(tables.appeals),
       await db.select().from(tables.decisions),
       await db.select().from(tables.reports),
     ]);
-    for (const trace of [ADRIAN, MARTA, 'Vic', 'publicidad']) expect(rows).not.toContain(trace);
+    for (const trace of [ADRIAN, MARTA, 'Vic', 'adrian', 'publicidad'])
+      expect(rows).not.toContain(trace);
   });
 
   it('el nombre de quien avisó se borra cuando ya no cabe reclamar', async () => {

@@ -382,7 +382,7 @@
     "consentsSub": "Historial amb data i versió",
     "danger": "Zona delicada",
     "delete": "Esborrar el meu compte",
-    "deleteSub": "Elimina totes les teves dades",
+    "deleteSub": "Elimina les teves dades, tret del que obliga la llei",
     "permissionsTitle": "Permisos i consentiments",
     "device": "Permisos del dispositiu",
     "deviceSub": "Es canvien a la configuració del telèfon",
@@ -1622,6 +1622,8 @@
       "decisionSub": "Mira què hem fet",
       "support": "Suport ha respost al teu cas",
       "supportSub": "Mira la resposta",
+      "supportDone": "Suport ha tancat el teu cas",
+      "supportDoneSub": "Si continua sense resoldre’s, escriu i el reobrim",
       "charge": "Càrrec de {{amount}} al teu compte",
       "income": "Has rebut {{amount}}",
       "hold": "Hem aturat els teus enviaments per seguretat",
@@ -1993,7 +1995,7 @@
         "sections": [
           {
             "heading": "Quines dades tractem",
-            "text": "El teu contacte, el teu perfil, el que publiques, els avisos de seguretat del compte i el que escrius a suport. Els missatges van xifrats d’extrem a extrem i no els podem llegir."
+            "text": "El teu contacte, el teu perfil, el que publiques, els avisos de seguretat del compte i el que escrius a suport. Si verifiques la teva identitat, el proveïdor comprova el document i la selfie, i nosaltres només en desem el resultat. Els missatges van xifrats d’extrem a extrem i no els podem llegir, tret dels que algú adjunti a una denúncia."
           },
           {
             "pillar": "social",
@@ -2035,7 +2037,7 @@
           },
           {
             "heading": "Quant de temps les desem",
-            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes i les vendes queden sense el teu nom ni la teva adreça."
+            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes i les decisions de moderació queden sense el teu nom ni la teva adreça. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir."
           },
           {
             "heading": "Els teus drets",

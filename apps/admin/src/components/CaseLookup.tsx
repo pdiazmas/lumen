@@ -63,7 +63,7 @@ function ClosedCase({ path, reload }: { path: string; reload: () => void }) {
   const { result, run } = useAction(reload);
   return (
     <section className="card" aria-label="Caso cerrado">
-      <strong>Este caso está cerrado</strong>
+      <h2>Este caso está cerrado</h2>
       <p className="mut">
         El acceso a sus datos acaba al cerrarlo. Si se cerró por error, reábrelo y podrás verlo.
       </p>

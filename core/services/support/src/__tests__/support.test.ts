@@ -38,7 +38,7 @@ describe('soporte con historial (TRV-08)', () => {
     expect(await support.cases.stats()).toEqual({ pending: 0, oldestMinutes: null });
 
     const notices = await support.center.notices!({ accountId: MARTA, sessionId: 'sesion' });
-    expect(notices).toMatchObject([{ kind: 'seguridad.soporte', ref: opened.id }]);
+    expect(notices).toMatchObject([{ kind: 'seguridad.soporte', ref: opened.id, detail: null }]);
   });
 
   test('borrar la cuenta borra sus casos y nada de otras personas (SEC-32)', async () => {
@@ -67,12 +67,16 @@ describe('soporte con historial (TRV-08)', () => {
     const opened = await support.cases.open(MARTA, question);
     const seenAt = new Date(opened.updatedAt);
     await support.cases.resolve(opened.id, seenAt);
+    const notices = () => support.center.notices!({ accountId: MARTA, sessionId: 'sesion' });
+    // También se avisa si se cierra sin haber contestado.
+    expect(await notices()).toMatchObject([{ ref: opened.id, detail: 'resuelto' }]);
     await expect(support.cases.reply(NURIA, opened.id, 'Más', seenAt)).rejects.toMatchObject({
       code: 'CONFLICT',
     });
     await support.cases.write(MARTA, opened.id, 'Sigue sin llegar.');
     const [mine] = await support.cases.mine(MARTA);
     expect(mine).toMatchObject({ status: 'abierto', awaiting: 'equipo' });
+    expect(await notices()).toEqual([]);
   });
 
   test('ni contestar ni cerrar tapa un mensaje que nadie ha leído (DAT-07)', async () => {

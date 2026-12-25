@@ -60,7 +60,7 @@ export function DecisionForm({
 
   return (
     <section className="card" aria-label="Decisión">
-      <strong>Caso {item.ref} · Motivos de la decisión</strong>
+      <h2>Caso {item.ref} · Motivos de la decisión</h2>
       <span className="t-body-sm mut">
         {quiet
           ? 'A la persona denunciada no se le dice nada: no se ha tomado ninguna medida.'

@@ -61,6 +61,7 @@ export class AdminAccountsController {
     @CurrentStaff() me: StaffPrincipal,
     @IdParam('id') id: string,
   ): Promise<AccountDetail> {
+    await this.access.assertNotOwn(me, [id]);
     const grant = await this.staff.grants.require(me.member.id, id, 'caso');
     const contactGrant = await this.staff.grants.active(me.member.id, id, 'contacto');
     const [view, history, verifications, counts] = await Promise.all([
@@ -109,7 +110,7 @@ export class AdminAccountsController {
     @CurrentStaff() me: StaffPrincipal,
     @ZodBody(AccessRequestSchema) body: AccessRequest,
   ): Promise<AccessGrant> {
-    await this.access.assertNotOwn(me, body.accountId, body.caseRef);
+    await this.access.assertNotOwn(me, [body.accountId], body.caseRef);
     const refs = await this.openRefs(me, body.accountId);
     return this.staff.grants.request(me, body, refs.includes(body.caseRef.toUpperCase()));
   }
@@ -141,11 +142,14 @@ export class AdminAccountsController {
 
   @Post('access/:id')
   @RequiresStaff('access')
-  decide(
+  async decide(
     @CurrentStaff() me: StaffPrincipal,
     @IdParam('id') id: string,
     @ZodBody(z.object({ approve: z.boolean() }).strict()) body: { approve: boolean },
   ): Promise<AccessGrant> {
+    const { pending } = await this.staff.grants.list(me.member.id);
+    const asked = pending.filter((grant) => grant.id === id).map((grant) => grant.accountId);
+    await this.access.assertNotOwn(me, asked);
     return this.staff.grants.decide(me, id, body.approve);
   }
 
@@ -211,7 +215,7 @@ export class AdminAccountsController {
   private async recordKyc(me: StaffPrincipal, review: KycReview, action: string): Promise<void> {
     const { accountId } = review;
     const caseRef = kycRef(review.sessionId);
-    await this.access.assertNotOwn(me, accountId, caseRef);
+    await this.access.assertNotOwn(me, [accountId], caseRef);
     await this.access.record(me, action, { accountId, caseRef });
   }
 }

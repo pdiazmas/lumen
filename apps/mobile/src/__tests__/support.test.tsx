@@ -1,7 +1,7 @@
 import type { SupportCase, SupportThread } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { usePreferences } from '@/state/preferences';
-import { mockServer, routes, signedIn, signedOut } from '@/testing/router';
+import { mockServer, routes, serverFailure, signedIn, signedOut } from '@/testing/router';
 
 const CASE = '01900000-0000-7000-8000-0000000000e1';
 const OLD = '01900000-0000-7000-8000-0000000000e2';
@@ -14,6 +14,7 @@ const open: SupportCase = {
   subject: 'No puedo cambiar mi usuario',
   status: 'en-revision',
   awaiting: 'equipo',
+  waitingSince: hoursAgo(1),
   openedAt: hoursAgo(2),
   updatedAt: hoursAgo(1),
 };
@@ -24,6 +25,7 @@ const resolved: SupportCase = {
   subject: 'Error al subir una foto',
   status: 'resuelto',
   awaiting: 'persona',
+  waitingSince: null,
 };
 const thread: SupportThread = {
   case: open,
@@ -68,6 +70,25 @@ describe('Ayuda y soporte (TRV-08, TRV-15)', () => {
     await fireEvent.press(await screen.findByText('No me llega el código'));
     expect(screen).toHavePathname('/ayuda/guia/nucleo');
     expect(screen.getByText(/Si entras con passkey, no necesitas código/)).toBeTruthy();
+  });
+
+  test('volver a escribir no reinicia el plazo de respuesta', async () => {
+    const waiting = { ...open, waitingSince: hoursAgo(30), updatedAt: hoursAgo(0) };
+    mockServer({ '/v1/support/cases': [[waiting], [waiting]] });
+    await renderRouter(routes(), { initialUrl: '/ayuda' });
+    expect(
+      await screen.findByText('En revisión · Vamos con retraso, te contestaremos'),
+    ).toBeTruthy();
+  });
+
+  test.each([
+    ['/ayuda', '/v1/support/cases'],
+    [`/ayuda/caso/${CASE}`, `/v1/support/cases/${CASE}`],
+  ])('si %s no carga, lo dice y deja reintentar', async (initialUrl, path) => {
+    const down = serverFailure(500, 'INTERNAL');
+    mockServer({ [path]: [down, down, down] });
+    await renderRouter(routes(), { initialUrl });
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy();
   });
 
   test('abrir un caso manda tema, asunto y texto y lleva a su chat', async () => {

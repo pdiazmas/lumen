@@ -10,7 +10,7 @@ import {
   type OpenAppeal,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { CaseService, openCaseOf, PRIORITY } from './cases';
 import type { ModerationContext, ModerationDb } from './context';
 import type { ReplyService } from './replies';
@@ -94,45 +94,75 @@ export class DecisionService {
     await this.cases.find(caseId);
     const now = this.ctx.clock.now();
     await this.ctx.db.transaction(async (tx) => {
-      const [row] = await tx
-        .update(cases)
-        .set({ status: 'resuelto', closedAt: now })
-        .where(and(eq(cases.id, caseId), eq(cases.status, 'abierto')))
-        .returning();
-      if (!row) throw new LumenError('CONFLICT');
+      const row = await this.reserve(tx, caseId, !!approvedBy, {
+        status: 'resuelto',
+        closedAt: now,
+        heldAt: null,
+      });
       this.assertPossible(row, request.action);
       await assertOtherPeople(tx, caseId, approvedBy ? [staffId, approvedBy] : [staffId]);
-      const previous = await lastDecision(tx, caseId);
-      await tx.insert(decisions).values({
-        id: uuidv7(),
-        caseId,
-        ...request,
-        automatedDetection: row.detection === 'automatica',
-        staffId,
-        approvedBy,
-        decidedAt: now,
-      });
-      await this.enforce(tx, row, [request.action, previous?.action]);
+      await this.record(tx, row, request, staffId, approvedBy);
     });
     await this.replies.decided(caseId, request.action);
   }
 
-  /**
-   * Restringe la cuenta mientras otra persona aprueba el cierre (SEG-56): protege ya y se puede
-   * deshacer. Rechaza lo mismo que rechazaría la decisión.
-   */
-  async hold(caseId: string, staffId: string, { action }: DecisionRequest): Promise<void> {
-    const row = await this.cases.find(caseId);
-    if (row.status !== 'abierto') throw new LumenError('CONFLICT');
-    this.assertPossible(row, action);
-    await assertOtherPeople(this.ctx.db, caseId, [staffId]);
-    await this.ctx.db.transaction((tx) => this.measureAccount(tx, row, ['restringir']));
+  /** Toma un caso abierto, con un cierre pendiente (`held`) o sin él; si ya no está así, CONFLICT. */
+  private async reserve(
+    tx: ModerationDb,
+    caseId: string,
+    held: boolean,
+    change: Partial<CaseRow>,
+  ): Promise<CaseRow> {
+    const waiting = held ? isNotNull(cases.heldAt) : isNull(cases.heldAt);
+    const [row] = await tx
+      .update(cases)
+      .set(change)
+      .where(and(eq(cases.id, caseId), eq(cases.status, 'abierto'), waiting))
+      .returning();
+    if (!row) throw new LumenError('CONFLICT');
+    return row;
   }
 
-  /** El cierre no se aprobó: la cuenta queda como manden las decisiones vigentes. */
+  /** Escribe la decisión, que sustituye a la anterior, y deja las medidas como toca. */
+  private async record(
+    tx: ModerationDb,
+    row: CaseRow,
+    request: DecisionRequest,
+    staffId: string,
+    approvedBy: string | null,
+  ) {
+    const previous = await lastDecision(tx, row.id);
+    await tx.insert(decisions).values({
+      id: uuidv7(),
+      caseId: row.id,
+      ...request,
+      automatedDetection: row.detection === 'automatica',
+      staffId,
+      approvedBy,
+      decidedAt: this.ctx.clock.now(),
+    });
+    await this.enforce(tx, row, [request.action, previous?.action]);
+  }
+
+  /**
+   * Un cierre que tiene que aprobar otra persona (SEG-56). Mientras tanto la cuenta queda restringida
+   * con una decisión como las demás: la persona ve los motivos y puede reclamar.
+   */
+  async hold(caseId: string, staffId: string, request: DecisionRequest): Promise<void> {
+    await this.cases.find(caseId);
+    await this.ctx.db.transaction(async (tx) => {
+      const row = await this.reserve(tx, caseId, false, { heldAt: this.ctx.clock.now() });
+      this.assertPossible(row, request.action);
+      await assertOtherPeople(tx, caseId, [staffId]);
+      // Si este mismo caso ya la tenía cerrada, sigue cerrada.
+      if ((await lastDecision(tx, caseId))?.action !== 'cerrar')
+        await this.record(tx, row, { ...request, action: 'restringir' }, staffId, null);
+    });
+  }
+
+  /** El cierre no se aprobó: el caso sigue en la cola y la restricción, hasta la nueva decisión. */
   async release(caseId: string): Promise<void> {
-    const row = await this.cases.find(caseId);
-    await this.ctx.db.transaction((tx) => this.measureAccount(tx, row));
+    await this.ctx.db.update(cases).set({ heldAt: null }).where(eq(cases.id, caseId));
   }
 
   /**
@@ -261,21 +291,18 @@ export class DecisionService {
         await enforcer?.remove?.(row.target, row.targetId);
       else await enforcer?.restore?.(row.target, row.targetId);
     }
-    if (changed.some((action) => action && ON_ACCOUNT.includes(action)))
-      await this.measureAccount(tx, row);
+    if (row.accountId && changed.some((action) => action && ON_ACCOUNT.includes(action))) {
+      const inForce = await actionsInForce(tx, row, eq(cases.accountId, row.accountId));
+      if (inForce.includes('cerrar')) await this.ctx.accounts.close(row.accountId);
+      else if (inForce.includes('restringir')) await this.ctx.accounts.restrict(row.accountId);
+      else await this.ctx.accounts.reinstate(row.accountId);
+    }
   }
 
-  /** La medida más grave de las decisiones vigentes sobre la cuenta, más las de `extra`. */
-  private async measureAccount(tx: ModerationDb, row: CaseRow, extra: DecisionAction[] = []) {
-    if (!row.accountId) return;
-    const decided = await actionsInForce(tx, row, eq(cases.accountId, row.accountId));
-    const inForce = [...decided, ...extra];
-    if (inForce.includes('cerrar')) await this.ctx.accounts.close(row.accountId);
-    else if (inForce.includes('restringir')) await this.ctx.accounts.restrict(row.accountId);
-    else await this.ctx.accounts.reinstate(row.accountId);
-  }
-
-  /** La reclamación de la persona afectada prospera: se deshace la medida y se anota. */
+  /**
+   * La reclamación de la persona afectada prospera: se deshace la medida y se anota. Si había un
+   * cierre propuesto, tampoco sigue adelante.
+   */
   private async revert(
     tx: ModerationDb,
     row: CaseRow,
@@ -294,6 +321,10 @@ export class DecisionService {
       staffId,
       decidedAt,
     });
+    await tx
+      .update(cases)
+      .set({ status: 'resuelto', closedAt: decidedAt, heldAt: null })
+      .where(eq(cases.id, row.id));
     await this.enforce(tx, row, [action]);
   }
 
@@ -304,7 +335,7 @@ export class DecisionService {
     const priority = sql`greatest(${cases.priority}, ${PRIORITY.urgent})`;
     await tx
       .update(cases)
-      .set(open ? { priority } : { status: 'abierto', closedAt: null, priority })
+      .set(open ? { priority } : { status: 'abierto', closedAt: null, heldAt: null, priority })
       .where(eq(cases.id, open?.id ?? row.id));
   }
 

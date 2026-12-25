@@ -65,9 +65,9 @@ describe('decisiones de dos personas (SEG-56) y cuentas propias (PER-14)', () =>
     await post(nuria, 'proposal', { id: first.id, approve: true }).expect(403);
     await post(marc, 'decision', { ...CLOSING, action: 'avisar' }).expect(409);
 
-    // Rechazada, la cuenta vuelve a estar como estaba y el caso sigue abierto.
+    // Rechazada, el caso sigue abierto y la cuenta restringida hasta la nueva decisión.
     await post(marc, 'proposal', { id: first.id, approve: false }).expect(204);
-    expect(await stateOf(laia.accountId, nuria)).toBe('activa');
+    expect(await stateOf(laia.accountId, nuria)).toBe('restringida');
     await post(marc, 'proposal', { id: first.id, approve: true }).expect(409);
 
     await post(nuria, 'decision', CLOSING).expect(204);
@@ -77,17 +77,23 @@ describe('decisiones de dos personas (SEG-56) y cuentas propias (PER-14)', () =>
     await post(marc, 'proposal', { id: second.id, approve: true }).expect(204);
     expect(await stateOf(laia.accountId, nuria)).toBe('cerrada');
     const { decisions } = (await http().get(url).set(marc.auth).expect(200)).body;
-    expect(decisions).toMatchObject([{ action: 'cerrar', staffId: nuria.id, approvedBy: marc.id }]);
+    expect(decisions).toMatchObject([
+      { action: 'restringir' },
+      { action: 'restringir' },
+      { action: 'cerrar', staffId: nuria.id, approvedBy: marc.id },
+    ]);
 
     // Reclamar un cierre de dos personas lo resuelve una tercera, y nunca la propia afectada.
     const account = (username: string | null) =>
       http().post(`/v1/admin/staff/${ana.id}/account`).set(boss.auth).send({ username });
     await account('nadie_se_llama_asi').expect(404);
-    await account('martasoler').expect(204);
-    await post(ana, 'reopen', {}).expect(204);
-    await account('laiagiro').expect(204);
-    await http().get(url).set(ana.auth).expect(403);
-    await post(ana, 'decision', { ...CLOSING, action: 'sin-infraccion' }).expect(403);
+    // Tampoco lleva el caso quien puso la denuncia.
+    for (const username of ['martasoler', 'laiagiro']) {
+      await account(username).expect(204);
+      await post(ana, 'reopen', {}).expect(403);
+      const denied = await http().get(url).set(ana.auth).expect(403);
+      expect(denied.body.error.code).toBe('OWN_ACCOUNT');
+    }
   });
 
   test('una identidad con dudas la confirman dos personas', async () => {

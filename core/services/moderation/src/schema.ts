@@ -56,6 +56,8 @@ export const cases = moderation.table(
     status: text('status', { enum: CASE_STATUSES }).notNull().default('abierto'),
     openedAt: ts('opened_at').notNull(),
     closedAt: ts('closed_at'),
+    /** Un cierre de cuenta espera a otra persona: hasta entonces no se decide otra cosa (SEG-56). */
+    heldAt: ts('held_at'),
   },
   (t) => [
     uniqueIndex('cases_open_once')

@@ -1,8 +1,8 @@
 import type { Comida } from '@lumen/comida';
 import {
   PILLARS,
+  PausablePillarSchema,
   PillarPauseSchema,
-  PillarSchema,
   QUEUE_TARGET_MINUTES,
   type AnalyticsCount,
   LumenError,
@@ -133,7 +133,7 @@ export class AdminPlatformController {
   @HttpCode(204)
   async pause(
     @CurrentStaff() me: StaffPrincipal,
-    @Param('pillar', new ZodPipe(PillarSchema)) pillar: Pillar,
+    @Param('pillar', new ZodPipe(PausablePillarSchema)) pillar: Pillar,
     @ZodBody(PillarPauseSchema) { reason }: PillarPause,
   ): Promise<void> {
     if (!this.flags.isCompiled(pillar)) throw new LumenError('CONFLICT');
@@ -146,7 +146,7 @@ export class AdminPlatformController {
   @HttpCode(204)
   async resume(
     @CurrentStaff() me: StaffPrincipal,
-    @Param('pillar', new ZodPipe(PillarSchema)) pillar: Pillar,
+    @Param('pillar', new ZodPipe(PausablePillarSchema)) pillar: Pillar,
   ): Promise<void> {
     await this.staff.pauses.resume(me, pillar);
     await applyPauses(this.flags, this.staff);

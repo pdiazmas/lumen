@@ -81,7 +81,7 @@ export class AdminCasesController {
     return { ...detail, secondPerson: { needed: this.staff.proposals.required, proposal } };
   }
 
-  /** Con doble control, cerrar una cuenta se propone: queda restringida hasta que otra persona conteste. */
+  /** Con doble control, cerrar una cuenta se propone; mientras otra persona contesta, queda restringida. */
   @Post('cases/:id/decision')
   @HttpCode(204)
   async decide(
@@ -92,13 +92,15 @@ export class AdminCasesController {
     const item = await this.moderation.cases.summary(id);
     if (item.status !== 'abierto') throw new LumenError('CONFLICT');
     const { proposals } = this.staff;
-    await proposals.assertNone('cierre', id);
     const grant = await this.accessTo(me, item, true);
     if (body.action === 'cerrar' && item.accountId && proposals.required) {
       await this.access.record(me, 'Cierre de cuenta propuesto', grant);
-      await this.moderation.decisions.hold(id, me.member.id, body);
       const { accountId } = item;
-      return proposals.propose(me, { kind: 'cierre', targetId: id, accountId, decision: body });
+      return proposals.propose(
+        me,
+        { kind: 'cierre', targetId: id, accountId, decision: body },
+        () => this.moderation.decisions.hold(id, me.member.id, body),
+      );
     }
     await this.access.record(me, `Decisión: ${body.action}`, grant);
     await this.moderation.decisions.decide(id, me.member.id, body);
@@ -141,7 +143,7 @@ export class AdminCasesController {
   @HttpCode(204)
   async reopen(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
     const item = await this.moderation.cases.summary(id);
-    if (item.accountId) await this.access.assertNotOwn(me, item.accountId, item.ref);
+    await this.assertUninvolved(me, item);
     await this.access.record(me, 'Caso de moderación reabierto', {
       accountId: item.accountId,
       caseRef: item.ref,
@@ -165,13 +167,20 @@ export class AdminCasesController {
     const grant = await this.accessTo(me, item, true);
     await this.access.record(me, `Reclamación ${body.outcome}`, grant);
     await this.moderation.decisions.resolveAppeal(id, me.member.id, body);
+    // Con la razón dada a la persona, un cierre propuesto en ese caso ya no viene a cuento.
+    if (body.outcome === 'revocada') await this.staff.proposals.withdraw('cierre', item.id);
   }
 
   /** Acceso a la persona afectada por el caso; un aviso de un enlace no tiene a nadie detrás. */
-  private accessTo(me: StaffPrincipal, item: ModerationCase, justified: boolean) {
+  private async accessTo(me: StaffPrincipal, item: ModerationCase, justified: boolean) {
+    await this.assertUninvolved(me, item);
     return item.accountId
       ? this.access.forCase(me, item.accountId, item.ref, justified)
       : { accountId: null, caseRef: item.ref };
+  }
+
+  private async assertUninvolved(me: StaffPrincipal, { id, ref }: ModerationCase) {
+    await this.access.assertNotOwn(me, await this.moderation.cases.parties(id), ref);
   }
 
   @Get('transparency')

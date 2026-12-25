@@ -45,7 +45,7 @@ function Evidence({ detail: { case: item, evidence, notices } }: { detail: CaseD
     <>
       {notices.map((notice, i) => (
         <section key={i} className="card" aria-label="Aviso de contenido ilegal">
-          <strong>Aviso de contenido ilegal · {notice.ref}</strong>
+          <h2>Aviso de contenido ilegal · {notice.ref}</h2>
           {/* Sin enlace: la dirección la escribe quien avisa y puede llevar a cualquier sitio. */}
           <Quote>{notice.url}</Quote>
           <Quote>{notice.explanation}</Quote>
@@ -53,7 +53,7 @@ function Evidence({ detail: { case: item, evidence, notices } }: { detail: CaseD
       ))}
       {item.target === 'enlace' ? null : (
         <section className="card" aria-label="Pruebas">
-          <strong>Pruebas</strong>
+          <h2>Pruebas</h2>
           {text ? <Quote>{text}</Quote> : null}
           {mediaIds.length > 0 ? (
             <span className="mut">Fotos o vídeos adjuntos: {mediaIds.length}</span>
@@ -107,7 +107,7 @@ function FindContent({ caseId, run }: { caseId: string; run: RunAction }) {
   };
   return (
     <section className="card" aria-label="De qué contenido trata">
-      <strong>De qué contenido trata</strong>
+      <h2>De qué contenido trata</h2>
       <Field
         label="Dirección en LUMEN"
         hint="Búscalo en la app y copia su enlace. Hasta entonces no se puede retirar."
@@ -137,10 +137,10 @@ function Appeal({
 }) {
   return (
     <section className="card" aria-label="Reclamación">
-      <strong>
+      <h2>
         Reclamación de {appeal.by === 'afectada' ? 'la persona afectada' : 'quien denunció'} ·{' '}
         {APPEAL_STATUS[appeal.status]}
-      </strong>
+      </h2>
       <Quote by={formatDateTime(appeal.createdAt)}>{appeal.text}</Quote>
       {appeal.resolution ? <span className="mut">{appeal.resolution}</span> : null}
       {appeal.status !== 'abierta' ? null : decidedByMe ? (
@@ -246,6 +246,7 @@ export default function CasePage() {
                   proposal={secondPerson.proposal}
                   path={`moderation/cases/${id}/proposal`}
                   what="Cerrar la cuenta y sus sesiones"
+                  onDiscard="Cierre descartado. La cuenta sigue restringida hasta la nueva decisión."
                   run={run}
                 />
               ) : c.status === 'abierto' ? (

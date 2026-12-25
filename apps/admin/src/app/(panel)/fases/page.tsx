@@ -1,5 +1,10 @@
 'use client';
-import type { PillarPause, PillarStatus } from '@lumen/contracts';
+import {
+  PausablePillarSchema,
+  PillarPauseSchema,
+  type PillarPause,
+  type PillarStatus,
+} from '@lumen/contracts';
 import { useState } from 'react';
 import { can, useStaffSession } from '@/components/Shell';
 import {
@@ -13,26 +18,42 @@ import {
   Result,
   Table,
 } from '@/components/ui';
-import { api } from '@/lib/api';
+import { api, isValid } from '@/lib/api';
 import { ORIGIN, formatDateTime } from '@/lib/text';
 import { useAction, type RunAction } from '@/lib/useAction';
 import { useResource } from '@/lib/useResource';
 
-/** Poner un pilar en pausa: antes se dice por qué, y se confirma. */
+/** Poner un pilar en pausa: antes se dice por qué, y con eso se confirma. */
 function Pause({ pillar, run }: { pillar: PillarStatus['pillar']; run: RunAction }) {
-  const [asking, setAsking] = useState(false);
+  const [step, setStep] = useState<'closed' | 'asking' | 'cancelled'>('closed');
   const [reason, setReason] = useState('');
+  const [issue, setIssue] = useState<string | null>(null);
   const name = ORIGIN[pillar];
-  if (!asking)
+  if (step !== 'asking')
     return (
-      <Button small variant="secondary" onClick={() => setAsking(true)}>
+      <Button
+        small
+        variant="secondary"
+        // Al cancelar, el foco vuelve a donde estaba.
+        autoFocus={step === 'cancelled'}
+        aria-label={`Poner en pausa ${name}`}
+        onClick={() => setStep('asking')}
+      >
         Poner en pausa
       </Button>
     );
   const body: PillarPause = { reason: reason.trim() };
+  const pause = async () => {
+    if (!isValid(PillarPauseSchema, body)) return setIssue('Di qué pasa, en unas palabras.');
+    setIssue(null);
+    await run(
+      () => api('POST', `platform/pillars/${pillar}/pause`, body),
+      `${name} está en pausa.`,
+    );
+  };
   return (
-    <div className="row">
-      <Field label={`Por qué se para ${name}`} hint="Lo lee el resto del equipo.">
+    <div className="row" onKeyDown={(event) => event.key === 'Escape' && setStep('cancelled')}>
+      <Field label={`Por qué se para ${name}`} hint="Lo lee el resto del equipo." error={issue}>
         {(control) => (
           <input
             {...control}
@@ -43,16 +64,10 @@ function Pause({ pillar, run }: { pillar: PillarStatus['pillar']; run: RunAction
           />
         )}
       </Field>
-      <ConfirmButton
-        small
-        label="Continuar"
-        confirm={`Parar ${name} para todo el mundo`}
-        disabled={body.reason.length < 5}
-        onConfirm={() =>
-          run(() => api('POST', `platform/pillars/${pillar}/pause`, body), `${name} está en pausa.`)
-        }
-      />
-      <Button small variant="secondary" onClick={() => setAsking(false)}>
+      <Button small variant="danger" onClick={pause}>
+        Parar {name} para todo el mundo
+      </Button>
+      <Button small variant="secondary" onClick={() => setStep('cancelled')}>
         Cancelar
       </Button>
     </div>
@@ -110,7 +125,11 @@ export default function Phases() {
                       ) : null}
                     </div>
                   ) : compiled && mayPause ? (
-                    <Pause pillar={pillar} run={run} />
+                    isValid(PausablePillarSchema, pillar) ? (
+                      <Pause pillar={pillar} run={run} />
+                    ) : (
+                      <span className="mut">Se para con Trabajo, Comida o Tienda.</span>
+                    )
                   ) : null}
                 </td>
               </tr>
@@ -120,9 +139,10 @@ export default function Phases() {
       </Loaded>
       <Result value={result} />
       <Alert title="Una pausa corta el pilar para todo el mundo">
-        Sus pantallas dejan de cargar al momento. No se pierde nada, y las devoluciones y los pagos
-        ya decididos siguen su curso. Añadir un pilar nuevo se hace en la configuración del
-        despliegue, con dos aprobaciones.
+        Sus pantallas dejan de cargar al momento y no se pierde nada. Con Banco en pausa tampoco se
+        cobra en Comida, Tienda ni Trabajo, y los pagos programados y los ingresos a quien vende
+        esperan a que vuelva. Las devoluciones de Comida siguen su curso. Añadir un pilar nuevo se
+        hace en la configuración del despliegue, con dos aprobaciones.
       </Alert>
     </Page>
   );

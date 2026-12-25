@@ -1,7 +1,7 @@
 'use client';
 import { FACE_MATCH_OK, kycRef, type KycDecision, type StaffKycReview } from '@lumen/contracts';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Button,
@@ -38,6 +38,9 @@ function Check({ label, ok, detail }: { label: string; ok: boolean; detail?: str
 
 function Review({ review, run }: { review: StaffKycReview; run: RunAction }) {
   const { sessionId, accountId, checks, secondPerson } = review;
+  const title = useRef<HTMLHeadingElement>(null);
+  // Se pinta debajo de la cola: sin llevar allí el foco, con muchas parecería que no pasa nada.
+  useEffect(() => title.current?.focus(), []);
   const name = personName(review.username, accountId);
   const ref = kycRef(sessionId);
   const decide = (outcome: KycDecision['outcome']) =>
@@ -51,7 +54,7 @@ function Review({ review, run }: { review: StaffKycReview; run: RunAction }) {
   return (
     <section className="card" aria-label={`Revisión de ${name}`}>
       <div className="row">
-        <h2 className="t-title-sm">
+        <h2 ref={title} tabIndex={-1} className="t-title-sm">
           Revisión de {name} · {ref}
         </h2>
         <Link className="btn btn--secondary btn--sm" href={`/usuarios/${accountId}?caso=${ref}`}>

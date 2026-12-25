@@ -150,3 +150,7 @@ export function formatMinutes(minutes: number): string {
 
 export const minutesSince = (iso: string, now = Date.now()) =>
   Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
+
+/** Lo que se dice a quien no puede aprobar algo de otra persona (SEG-52). */
+export const NOT_INDEPENDENT =
+  'Tiene que contestarla otra persona: ni quien invitó a quien la propone, ni alguien recién llegado.';

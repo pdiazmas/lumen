@@ -93,7 +93,12 @@ export function ConfirmButton({
       </Button>
     );
   return (
-    <span className="row" role="group" aria-label={confirm}>
+    <span
+      className="row"
+      role="group"
+      aria-label={confirm}
+      onKeyDown={(event) => event.key === 'Escape' && setAsking(false)}
+    >
       <Button
         variant={variant}
         small={small}
@@ -307,11 +312,15 @@ export function Table({
 /** Pinta lo cargado; si falla, dice por qué y deja reintentar sin esconder lo que ya había. */
 export function Loaded<T>({
   resource: { data, error, reload },
+  found,
   children,
 }: {
   resource: Resource<T>;
+  /** Lo que se anuncia al acabar una búsqueda: «12 cuentas». */
+  found?: (data: T) => string;
   children: (data: T) => ReactNode;
 }) {
+  const loading = data === null && !error;
   return (
     <>
       {error ? (
@@ -325,13 +334,13 @@ export function Loaded<T>({
           </div>
         </div>
       ) : null}
-      {data !== null ? (
-        children(data)
-      ) : error ? null : (
-        <p className="mut" role="status">
-          Cargando…
+      {/* Siempre el mismo elemento: un lector de pantalla solo anuncia lo que cambia dentro. */}
+      {loading || found ? (
+        <p className={loading ? 'mut' : 'said'} role="status">
+          {loading ? 'Cargando…' : data !== null && found?.(data)}
         </p>
-      )}
+      ) : null}
+      {data === null ? null : children(data)}
     </>
   );
 }

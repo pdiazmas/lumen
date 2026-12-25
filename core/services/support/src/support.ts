@@ -36,6 +36,7 @@ function toCase(row: CaseRow): SupportCase {
     subject: row.subject,
     status: row.status,
     awaiting: row.waitingSince ? 'equipo' : 'persona',
+    waitingSince: row.waitingSince?.toISOString() ?? null,
     openedAt: row.openedAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -232,35 +233,37 @@ export class SupportService {
     };
   }
 
-  /** Aviso en el centro cuando el equipo contesta (sin el texto: el móvil pone el título). */
+  /** Aviso cuando el equipo contesta o cierra el caso (sin el texto: el móvil pone el título). */
   center(): CenterSource {
     return {
       topic: 'seguridad',
       notices: async ({ accountId }) => {
         const since = new Date(this.ctx.clock.now().getTime() - NOTICE_DAYS * 86_400_000);
-        // Un aviso por caso, con la fecha de la última respuesta: tres mensajes no son tres avisos.
+        // Uno por caso, con la fecha de lo último que hizo el equipo: tres mensajes no son tres avisos.
+        const { id: ref, status, updatedAt } = cases;
         const rows = await this.ctx.db
-          .select({ caseId: messages.caseId, sentAt: max(messages.sentAt) })
-          .from(messages)
-          .innerJoin(cases, eq(cases.id, messages.caseId))
-          .where(
-            and(
-              eq(cases.accountId, accountId),
-              isNotNull(messages.staffId),
-              gt(messages.sentAt, since),
-            ),
-          )
-          .groupBy(messages.caseId);
-        return rows.map((r): Notice => ({
-          id: `seguridad.soporte:${r.caseId}`,
-          topic: 'seguridad',
-          kind: 'seguridad.soporte',
-          actors: [],
-          others: 0,
-          ref: r.caseId,
-          detail: null,
-          at: r.sentAt!.toISOString(),
-        }));
+          .select({ ref, status, updatedAt, repliedAt: max(messages.sentAt) })
+          .from(cases)
+          .leftJoin(messages, and(eq(messages.caseId, cases.id), isNotNull(messages.staffId)))
+          .where(and(eq(cases.accountId, accountId), gt(cases.updatedAt, since)))
+          .groupBy(cases.id);
+        return rows.flatMap((row): Notice[] => {
+          const resolved = row.status === 'resuelto';
+          const at = resolved ? row.updatedAt : row.repliedAt;
+          if (!at || at <= since) return [];
+          return [
+            {
+              id: `seguridad.soporte:${row.ref}`,
+              topic: 'seguridad',
+              kind: 'seguridad.soporte',
+              actors: [],
+              others: 0,
+              ref: row.ref,
+              detail: resolved ? 'resuelto' : null,
+              at: at.toISOString(),
+            },
+          ];
+        });
       },
     };
   }
