@@ -1,6 +1,7 @@
 import { FlagService } from '@lumen/flags';
 import { metricsRegistry } from '../observability/metrics';
-import { runTasks, type Task } from './tasks';
+import { taskOutcomes } from '../observability/outcomes';
+import { runTasks, scheduleTasks, type Task } from './tasks';
 
 const flags = new FlagService(['citas', 'banco']);
 
@@ -13,7 +14,12 @@ test('una tarea que falla se cuenta y no frena a las demás (ROB-06)', async () 
   ];
   await runTasks(tasks, flags);
   expect(done).toEqual(['primera', 'última']);
-  expect(await metricsRegistry.metrics()).toContain('lumen_tasks_failed_total{task="averiada"} 1');
+  const metrics = await metricsRegistry.metrics();
+  expect(metrics).toContain('lumen_tasks_failed_total{task="averiada"} 1');
+  expect(metrics).toContain('lumen_task_failing{task="averiada"} 1');
+  expect(metrics).toContain('lumen_task_failing{task="última"} 0');
+  const failing = taskOutcomes.list().filter((task) => task.failing);
+  expect(failing).toMatchObject([{ name: 'averiada', okAt: null }]);
 });
 
 test('la tarea de un pilar en pausa espera a que vuelva (D-184)', async () => {
@@ -28,4 +34,17 @@ test('la tarea de un pilar en pausa espera a que vuelva (D-184)', async () => {
   flags.pause([]);
   await runTasks(tasks, flags);
   expect(done).toEqual(['fotos', 'pagos', 'fotos']);
+});
+
+test('una tarea atascada desde el arranque ya tiene hora para las alertas (VIG-07)', async () => {
+  scheduleTasks([['atascada', () => new Promise(() => {})]], 3_600_000, flags);
+  expect(await metricsRegistry.metrics()).toMatch(
+    /lumen_task_last_success_seconds\{task="atascada"\} \d{10}/,
+  );
+  expect(taskOutcomes.list().at(-1)).toEqual({
+    name: 'atascada',
+    okAt: null,
+    failedAt: null,
+    failing: false,
+  });
 });

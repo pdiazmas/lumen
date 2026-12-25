@@ -3,7 +3,9 @@
 Para fugas de datos y accesos indebidos, `incidentes.md`. Esto es para cuando LUMEN no va.
 
 Lo primero, `https://DOMINIO/v1/health/ready` y «Estado del servicio» del panel. `version` es el cambio
-desplegado.
+desplegado. Con la sesión del panel, «Estado del servicio» dice además qué tareas de fondo fallan, si
+salen los correos y los SMS y cuánto ocupa cada base. Quien escriba a soporte por un fallo puede dar
+un código de ocho caracteres: es el principio del `req.id` del registro.
 
 | Se ve                                    | Qué pasa                                  | Qué hacer                                                                                                                                  |
 | ---------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |

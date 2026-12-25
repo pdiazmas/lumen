@@ -2324,7 +2324,7 @@
                     "type": "string",
                     "minLength": 12,
                     "maxLength": 128,
-                    "pattern": "\\p{L}/u"
+                    "pattern": "^(?=[^]*\\p{L})(?=[^]*\\d)"
                   },
                   "hint": {
                     "type": "string",
@@ -5882,7 +5882,7 @@
                             "type": "string",
                             "minLength": 12,
                             "maxLength": 128,
-                            "pattern": "\\p{L}/u"
+                            "pattern": "^(?=[^]*\\p{L})(?=[^]*\\d)"
                           }
                         },
                         "required": [
@@ -43589,6 +43589,224 @@
         }
       }
     },
+    "/v1/admin/platform/status": {
+      "get": {
+        "summary": "Bases, tareas de fondo y envíos: qué va y qué no",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "string"
+                    },
+                    "startedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "databases": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "bytes": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "bytes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "tasks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "okAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "failedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "failing": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "okAt",
+                          "failedAt",
+                          "failing"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "messages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "okAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "failedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "failing": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "okAt",
+                          "failedAt",
+                          "failing"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "startedAt",
+                    "databases",
+                    "tasks",
+                    "messages"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/platform/audit": {
       "get": {
         "summary": "Registro de accesos encadenado",
@@ -47360,6 +47578,9 @@
                         "additionalProperties": false
                       }
                     },
+                    "mine": {
+                      "type": "boolean"
+                    },
                     "secondPerson": {
                       "type": "object",
                       "properties": {
@@ -47469,6 +47690,7 @@
                     "reasons",
                     "decisions",
                     "appeals",
+                    "mine",
                     "secondPerson"
                   ],
                   "additionalProperties": false

@@ -8,12 +8,23 @@ const MEMORY_KIB = 65_536;
 const CURRENT = `$argon2id$v=19$m=${MEMORY_KIB},t=${PASSES},p=1$`;
 const STORED = /^\$argon2id\$v=19\$m=(\d+),t=(\d+),p=(\d+)\$([\w+/]+)\$([\w+/]+)$/;
 
-/** De una en una: varias a la vez suman su memoria. */
+/** Las que pueden esperar: con más, la última tardaría más de lo que aguanta la app. */
+const MAX_WAITING = 20;
+let pending = 0;
 let last: Promise<unknown> = Promise.resolve();
-function inTurn(parameters: Argon2Parameters): Promise<Buffer> {
+
+/** De una en una: varias a la vez suman su memoria. Con la cola llena se rechaza al momento. */
+async function inTurn(parameters: Argon2Parameters): Promise<Buffer> {
+  if (pending > MAX_WAITING)
+    throw Object.assign(new Error('Demasiadas contraseñas a la vez'), { code: 'PASSWORDS_BUSY' });
+  pending += 1;
   const run = last.then(() => derive('argon2id', parameters));
   last = run.catch(() => undefined);
-  return run;
+  try {
+    return await run;
+  } finally {
+    pending -= 1;
+  }
 }
 
 const encoded = (bytes: Buffer) => bytes.toString('base64').replace(/=+$/, '');

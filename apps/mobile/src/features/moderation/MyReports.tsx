@@ -1,6 +1,7 @@
 import {
   AppealRequestSchema,
   STATEMENT_MAX,
+  type AppealRequest,
   type MyDecision,
   type MyReport,
 } from '@lumen/contracts';
@@ -10,10 +11,11 @@ import {
   EmptyState,
   ListItem,
   Sheet,
+  StatusText,
   Text,
   TextField,
-  space,
   type BadgeTone,
+  space,
 } from '@lumen/ui';
 import type { TFunction } from 'i18next';
 import { useState } from 'react';
@@ -24,6 +26,7 @@ import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useCheckedForm } from '@/shell/useCheckedForm';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { moderationApi } from './api';
 
@@ -111,11 +114,11 @@ function AppealSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) 
   const { t } = useTranslation();
   const [text, setText] = useState('');
   const [sent, setSent] = useState(false);
-  const send = useAction(async () => {
-    await moderationApi.appeal(entry.caseId, { text: text.trim() });
+  const { errorOf, submit } = useCheckedForm(AppealRequestSchema, { text: text.trim() });
+  const send = useAction(async (appeal: AppealRequest) => {
+    await moderationApi.appeal(entry.caseId, appeal);
     setSent(true);
   });
-  const valid = AppealRequestSchema.safeParse({ text: text.trim() }).success;
   return (
     <Sheet visible title={t('moderation.appeal')} onClose={onClose}>
       {sent ? (
@@ -130,15 +133,16 @@ function AppealSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) 
             label={t('moderation.appealLabel')}
             value={text}
             onChangeText={setText}
+            error={errorOf('text', t('moderation.appealShort'))}
             maxLength={STATEMENT_MAX}
             multiline
           />
-          {send.error ? <Text tone="danger">{send.error}</Text> : null}
+          <StatusText message={send.error} />
           <Button
             label={t('moderation.appealSend')}
             block
             loading={send.busy}
-            onPress={valid ? () => void send.run() : undefined}
+            onPress={submit((appeal) => void send.run(appeal))}
           />
         </>
       )}

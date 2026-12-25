@@ -1,8 +1,8 @@
 import type { DecisionAction } from '@lumen/contracts';
-import { and, count, eq, gt, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { caseRef } from './cases';
 import type { ModerationContext } from './context';
-import { cases, notices } from './schema';
+import { cases, decisions, notices } from './schema';
 
 const DAY_MS = 86_400_000;
 /**
@@ -13,8 +13,13 @@ const DAY_MS = 86_400_000;
 const RECEIPTS_PER_ADDRESS = 3;
 const RECEIPTS_PER_DAY = 50;
 const DECISIONS_PER_ADDRESS = 10;
+/** Lo que se insiste con una contestación que no salió. */
+const RETRY_DAYS = 7;
 
 const address = sql<string>`lower(${notices.email})`;
+
+const templateOf = (action: DecisionAction) =>
+  action === 'sin-infraccion' ? 'notice_dismissed' : 'notice_upheld';
 
 /** Lo que se contesta por correo a quien avisa de contenido ilegal (DSA art. 16.4 y 16.5). */
 export class ReplyService {
@@ -38,7 +43,28 @@ export class ReplyService {
 
   /** La decisión, sin los motivos: pueden llevar datos de la persona afectada. */
   async decided(caseId: string, action: DecisionAction): Promise<void> {
-    await this.answer([caseId], action === 'sin-infraccion' ? 'notice_dismissed' : 'notice_upheld');
+    await this.answer([caseId], templateOf(action));
+  }
+
+  /** Vuelve a mandar las contestaciones que no salieron: decirlas es obligatorio (VIG-05). */
+  async retry(): Promise<void> {
+    const since = new Date(this.ctx.clock.now().getTime() - RETRY_DAYS * DAY_MS);
+    const waiting = await this.ctx.db
+      .selectDistinctOn([cases.id], { id: cases.id, action: decisions.action })
+      .from(cases)
+      .innerJoin(notices, eq(notices.caseId, cases.id))
+      .leftJoin(decisions, eq(decisions.caseId, cases.id))
+      .where(
+        and(
+          eq(cases.status, 'resuelto'),
+          gt(cases.closedAt, since),
+          isNotNull(notices.email),
+          isNull(notices.answeredAt),
+        ),
+      )
+      .orderBy(cases.id, desc(decisions.decidedAt));
+    for (const { id, action } of waiting)
+      await this.answer([id], action ? templateOf(action) : 'notice_gone');
   }
 
   /** La cuenta avisada ha borrado lo suyo antes de que se decidiera. */
@@ -70,26 +96,37 @@ export class ReplyService {
       sent.set(key, n);
       return n <= DECISIONS_PER_ADDRESS;
     });
-    await Promise.all(
-      allowed.map(({ email, language, ref }) => this.write(email!, language, template, ref)),
+    const outcomes = await Promise.all(
+      allowed.map(async ({ email, language, ref }) =>
+        (await this.write(email!, language, template, ref)) ? [] : [email!.toLowerCase()],
+      ),
     );
+    const failed = outcomes.flat();
+    if (!failed.length) return;
+    await db
+      .update(notices)
+      .set({ answeredAt: null })
+      .where(and(inArray(notices.caseId, caseIds), inArray(address, failed)));
   }
 
   private dayAgo() {
     return new Date(this.ctx.clock.now().getTime() - DAY_MS);
   }
 
-  /** Un correo que no sale no deshace el aviso ni la decisión: quien envía lo deja en el registro. */
+  /** Si ha salido. Que no salga no deshace el aviso ni la decisión: queda en el registro. */
   private async write(
     to: string,
     language: (typeof notices.$inferSelect)['language'],
     template: string,
     ref: number,
-  ) {
-    await this.ctx.sender
+  ): Promise<boolean> {
+    return this.ctx.sender
       .send({ channel: 'email', address: to, language: language ?? undefined }, template, {
         ref: caseRef(ref),
       })
-      .catch(() => undefined);
+      .then(
+        () => true,
+        () => false,
+      );
   }
 }

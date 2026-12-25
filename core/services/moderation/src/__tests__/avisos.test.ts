@@ -224,4 +224,18 @@ describe('avisos de contenido ilegal (USO-06, DSA art. 16)', () => {
     await moderation.intake.notice(notice, null);
     expect((await moderation.cases.queue()).total).toBe(1);
   });
+
+  it('una decisión que no pudo contarse se cuenta en la pasada siguiente, una sola vez', async () => {
+    const { moderation, sender } = await withPost();
+    const { send } = sender;
+    await moderation.intake.notice(notice, null);
+    const [item] = (await moderation.cases.queue()).cases;
+    sender.send = () => Promise.reject(new Error('sin red'));
+    await moderation.decisions.decide(item!.id, MOD, decision('sin-infraccion'));
+    sender.send = send;
+    const before = sender.sent.length;
+    await moderation.retention.purgeExpired();
+    await moderation.retention.purgeExpired();
+    expect(sender.sent.slice(before)).toMatchObject([{ template: 'notice_dismissed' }]);
+  });
 });

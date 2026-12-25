@@ -13,6 +13,8 @@ export interface Clock {
  */
 export interface IdentityPort {
   isVerified(accountId: string): Promise<boolean>;
+  /** De estas cuentas, las que pueden contratar: ni congeladas ni con una medida de moderación. */
+  activeAmong(accountIds: string[]): Promise<Set<string>>;
   hasPasskey(accountId: string): Promise<boolean>;
   /** La cuenta con ese nombre de usuario, para sumarla al equipo de una empresa (EMP-01). */
   accountByUsername(username: string): Promise<string | null>;

@@ -182,12 +182,13 @@ export default function CasePage() {
   return (
     <Page
       title={item ? `Caso ${item.ref}` : 'Caso'}
+      about={item?.ref}
       action={item?.urgent ? <Badge tone="danger">Urgente</Badge> : null}
     >
       <TemporaryAccess />
       <CaseLoaded resource={detail} path={`moderation/cases/${id}`}>
         {(data) => {
-          const { case: c, decisions, appeals, reasons, secondPerson } = data;
+          const { case: c, decisions, appeals, reasons, secondPerson, mine } = data;
           const claimed = (a: StaffAppeal) => decisions.find((d) => d.id === a.decisionId);
           return (
             <>
@@ -237,7 +238,12 @@ export default function CasePage() {
               {c.status === 'abierto' && c.target === 'enlace' ? (
                 <FindContent caseId={c.id} run={run} />
               ) : null}
-              {secondPerson.proposal ? (
+              {!mine && c.status === 'abierto' ? (
+                <Alert title="Lo decide otra persona">
+                  Ya decidiste sobre este caso y se reclamó: esta vez le toca a alguien más del
+                  equipo.
+                </Alert>
+              ) : secondPerson.proposal ? (
                 <ProposalCard
                   proposal={secondPerson.proposal}
                   path={`moderation/cases/${id}/proposal`}
@@ -272,7 +278,9 @@ export default function CasePage() {
           );
         }}
       </CaseLoaded>
-      {item?.status === 'resuelto' || detail.data?.secondPerson.proposal ? (
+      {item?.status === 'resuelto' ||
+      detail.data?.secondPerson.proposal ||
+      detail.data?.mine === false ? (
         <NextCase find={() => nextCase(from, id)} />
       ) : null}
       <Result value={result} />

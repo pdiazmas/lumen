@@ -15,7 +15,8 @@ const isSubtype = (type, accepted) =>
 
 /** Qué impide que quien espera `reader` acepte cualquier cosa hecha según `writer`. */
 function mismatches(writer, reader, at, { extraKeys }) {
-  if (!writer || !reader) return [];
+  if (!reader) return [];
+  if (!writer) return [`${at}: se esperaba un cuerpo y ya no lo hay`];
   const inside = (from, to, where) => mismatches(from, to, where, { extraKeys });
   const options = writer.anyOf ?? writer.oneOf;
   if (options) return options.flatMap((option) => inside(option, reader, at));
@@ -35,8 +36,15 @@ function mismatches(writer, reader, at, { extraKeys }) {
       found.push(`${at}: valor nuevo «${value}»`);
   for (const key of reader.required ?? [])
     if (!writer.required?.includes(key)) found.push(`${at}.${key}: hace falta y puede no estar`);
-  if (writer.maxLength > reader.maxLength || writer.minLength < reader.minLength)
-    found.push(`${at}: ahora el texto admite otra longitud`);
+  if (known && !values.length) found.push(`${at}: era una lista cerrada y ya no`);
+  for (const limit of ['maxLength', 'maximum', 'maxItems'])
+    if (limit in reader && !(writer[limit] <= reader[limit]))
+      found.push(`${at}: ${limit} distinto`);
+  for (const limit of ['minLength', 'minimum', 'minItems'])
+    if (limit in reader && !(writer[limit] >= reader[limit]))
+      found.push(`${at}: ${limit} distinto`);
+  for (const shape of ['pattern', 'format'])
+    if (reader[shape] && writer[shape] !== reader[shape]) found.push(`${at}: ${shape} distinto`);
   for (const [key, schema] of Object.entries(writer.properties ?? {})) {
     const other = reader.properties?.[key];
     if (other) found.push(...inside(schema, other, `${at}.${key}`));
@@ -59,7 +67,20 @@ export function breaks(app, today) {
         const at = `${method.toUpperCase()} ${path}`;
         const now = today.paths[path]?.[method];
         if (!now) return [`${at}: ya no existe`];
+        const params = (now.parameters ?? []).flatMap((p) => {
+          const old = before.parameters?.find((q) => q.in === p.in && q.name === p.name);
+          if (!old) return p.required ? [`${at}: hace falta ${p.name}`] : [];
+          return [
+            ...(p.required && !old.required ? [`${at}: ${p.name} ahora es obligatorio`] : []),
+            ...mismatches(old.schema, p.schema, `${at} ?${p.name}`, { extraKeys: false }),
+          ];
+        });
+        const gone = (before.parameters ?? [])
+          .filter((p) => !now.parameters?.some((q) => q.in === p.in && q.name === p.name))
+          .map((p) => `${at}: ya no se admite ${p.name}`);
         return [
+          ...params,
+          ...gone,
           ...mismatches(answerOf(now), answerOf(before), `${at} →`, { extraKeys: true }),
           ...mismatches(jsonOf(before.requestBody), jsonOf(now.requestBody), `${at} ←`, {
             extraKeys: false,
@@ -83,5 +104,9 @@ if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
     );
     process.exit(1);
   }
-  console.log(`El contrato vale para las ${commits.length} apps repartidas.`);
+  console.log(
+    commits.length
+      ? `El contrato vale para las ${commits.length} apps repartidas.`
+      : 'No hay apps apuntadas en docs/api/repartidas.txt: no se ha comparado nada.',
+  );
 }

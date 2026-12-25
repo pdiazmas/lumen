@@ -105,8 +105,17 @@ export class JobService {
       .limit(JOBS_SHOWN);
   }
 
+  /** Ofertas abiertas de empresas que alguien puede atender. */
+  private async offered(viewerId: string, where: SQL | undefined): Promise<JobRow[]> {
+    const rows = await this.found(where);
+    const closed = await this.companies.unattended(viewerId, [
+      ...new Set(rows.map((row) => row.companyId)),
+    ]);
+    return rows.filter((row) => !closed.has(row.companyId));
+  }
+
   async search(viewerId: string, query: JobQuery): Promise<JobCard[]> {
-    return this.cards(viewerId, await this.found(matching(query)));
+    return this.cards(viewerId, await this.offered(viewerId, matching(query)));
   }
 
   /** Cuántas ofertas de la búsqueda se publicaron después de `since`. */
@@ -125,7 +134,7 @@ export class JobService {
   async recommended(viewerId: string): Promise<JobCard[]> {
     const [profile, rows, past, own] = await Promise.all([
       this.profiles.get(viewerId),
-      this.found(visible),
+      this.offered(viewerId, visible),
       this.ctx.db
         .select({ category: jobs.category })
         .from(applications)
@@ -159,24 +168,36 @@ export class JobService {
     return row;
   }
 
-  /** La ficha de una oferta retirada solo la ve quien ya se inscribió o la gestiona. */
+  /**
+   * La ficha de una oferta retirada, o de una empresa que nadie atiende, solo la ve quien ya se
+   * inscribió o la gestiona.
+   */
   async get(viewerId: string, id: string): Promise<Job> {
     const row = await this.row(id);
     const [card] = await this.cards(viewerId, [row]);
-    if (row.hiddenAt && !card!.applied) throw new LumenError('NOT_FOUND');
+    if (!card!.applied && (row.hiddenAt || (await this.isUnattended(viewerId, row.companyId))))
+      throw new LumenError('NOT_FOUND');
     return { ...card!, description: row.description, skills: row.skills, questions: row.questions };
+  }
+
+  async isUnattended(viewerId: string, companyId: string): Promise<boolean> {
+    return (await this.companies.unattended(viewerId, [companyId])).has(companyId);
   }
 
   /** Ofertas abiertas de las empresas enlazadas con un restaurante de Comida (TRA-29). */
   async ofRestaurant(viewerId: string, restaurantId: string): Promise<JobCard[]> {
     const ids = await this.companies.idsOfRestaurant(restaurantId);
     if (!ids.length) return [];
-    return this.cards(viewerId, await this.found(and(visible, inArray(jobs.companyId, ids))));
+    return this.cards(
+      viewerId,
+      await this.offered(viewerId, and(visible, inArray(jobs.companyId, ids))),
+    );
   }
 
   /** Página de empresa con sus ofertas abiertas (TRA-22). */
   async company(viewerId: string, companyId: string): Promise<Company> {
     const row = await this.companies.row(companyId);
+    if (await this.isUnattended(viewerId, companyId)) throw new LumenError('NOT_FOUND');
     return {
       ...companyCard(row),
       description: row.description,

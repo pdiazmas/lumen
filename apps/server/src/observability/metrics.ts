@@ -43,6 +43,29 @@ export const lastTaskSuccess = new Gauge({
   registers: [metricsRegistry],
 });
 
+/** Uno si la última pasada falló: al contrario que el contador, sobrevive a los reinicios. */
+export const taskFailing = new Gauge({
+  name: 'lumen_task_failing',
+  help: 'Tareas de fondo cuya última pasada ha fallado',
+  labelNames: ['task'] as const,
+  registers: [metricsRegistry],
+});
+
+/** Códigos y avisos por correo y SMS: si no salen, no entra nadie nuevo. */
+export const sentMessages = new Counter({
+  name: 'lumen_messages_total',
+  help: 'Correos y SMS entregados al proveedor o rechazados por él',
+  labelNames: ['channel', 'result'] as const,
+  registers: [metricsRegistry],
+});
+
+/** Canales en directo abiertos por dispositivos identificados. */
+export const openStreams = new Gauge({
+  name: 'lumen_stream_connections',
+  help: 'Canales de avisos en directo abiertos',
+  registers: [metricsRegistry],
+});
+
 /** `/v1/social/feed` → social; todo lo que no es de un pilar es del núcleo. */
 export function areaOf(path: string): string {
   const segment = path.split('/')[2] ?? '';

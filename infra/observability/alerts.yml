@@ -21,8 +21,11 @@ groups:
         annotations:
           summary: 'Más del 1 % de errores 5xx en {{ $labels.area }}'
       - alert: TareaFallida
-        # Dos pasadas seguidas: una sola puede ser un corte pasajero, y la siguiente la repite.
-        expr: increase(lumen_tasks_failed_total[2h]) >= 2
+        # Más de una pasada (son cada hora): una sola puede ser un corte pasajero, y la siguiente la
+        # repite. No se cuentan fallos: con reinicios, un contador vuelve a empezar y no se ve subir.
+        expr: >
+          min_over_time(lumen_task_failing[70m]) == 1
+            and count_over_time(lumen_task_failing[70m]) > 50
         labels: { severity: aviso }
         annotations:
           summary: 'La tarea de fondo «{{ $labels.task }}» no se completa'

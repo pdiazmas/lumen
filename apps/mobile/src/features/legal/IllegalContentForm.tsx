@@ -5,7 +5,7 @@ import {
   STATEMENT_MAX,
   type IllegalContentNotice,
 } from '@lumen/contracts';
-import { Button, Checkbox, SecurityAlert, Text, TextField } from '@lumen/ui';
+import { Button, Checkbox, SecurityAlert, StatusText, Text, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { request } from '@/api/client';
@@ -113,8 +113,8 @@ export default function IllegalContentForm() {
             autoComplete="email"
           />
           <Checkbox label={t('legal.notice.goodFaith')} value={goodFaith} onChange={setGoodFaith} />
-          {goodFaithError ? <Text tone="danger">{goodFaithError}</Text> : null}
-          {send.error ? <Text tone="danger">{send.error}</Text> : null}
+          <StatusText message={goodFaithError} />
+          <StatusText message={send.error} />
         </>
       )}
     </Screen>

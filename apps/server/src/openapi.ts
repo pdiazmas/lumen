@@ -67,6 +67,7 @@ import {
   AccountSchema,
   PillarPauseSchema,
   PillarStatusSchema,
+  ServiceStatusSchema,
   AckRequestSchema,
   AttachmentUploadResponseSchema,
   ReportRequestSchema,
@@ -742,6 +743,12 @@ const ADMIN_ROUTES: Route[] = (
       path: '/v1/admin/platform/summary',
       summary: 'Estado de las colas de revisión',
       response: z.array(QueueStatsSchema),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/platform/status',
+      summary: 'Bases, tareas de fondo y envíos: qué va y qué no',
+      response: ServiceStatusSchema,
     },
     {
       method: 'get',
@@ -1889,11 +1896,15 @@ export function buildOpenApi() {
   registry.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer' });
   registry.registerComponent('securitySchemes', 'staff', { type: 'http', scheme: 'bearer' });
   ROUTES.forEach((route) => register(registry, route));
-  return new OpenApiGeneratorV31(registry.definitions).generateDocument({
+  const document = new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: '3.1.0',
     info: { title: 'LUMEN API', version: '0.0.0' },
     servers: [{ url: 'http://localhost:3000' }],
   });
+  // Una expresión con marcas sale escrita como en JavaScript («…/u») y no valdría en ningún cliente.
+  return JSON.parse(JSON.stringify(document), (key, value: unknown) =>
+    key === 'pattern' && typeof value === 'string' ? value.replace(/\/[dgimsuvy]+$/, '') : value,
+  ) as typeof document;
 }
 
 if (require.main === module) {

@@ -6,7 +6,7 @@ import {
   type SupportOpen,
   type SupportTopic,
 } from '@lumen/contracts';
-import { Button, Chip, SecurityAlert, Text, TextField, space } from '@lumen/ui';
+import { Button, Chip, SecurityAlert, StatusText, Text, TextField, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -91,7 +91,7 @@ export default function NewCase() {
       <Text variant="bodySm" tone="inkMuted">
         {t('support.newHint')}
       </Text>
-      {send.error ? <Text tone="danger">{send.error}</Text> : null}
+      <StatusText message={send.error} />
     </Screen>
   );
 }

@@ -68,12 +68,18 @@ export class DirectoryService {
     return rows.map((r) => r.id);
   }
 
-  async isActive(accountId: string): Promise<boolean> {
-    const [row] = await this.ctx.db
+  /** De estas cuentas, las activas y sin medida de moderación. */
+  async activeAmong(ids: string[]): Promise<Set<string>> {
+    if (!ids.length) return new Set();
+    const rows = await this.ctx.db
       .select({ id: accounts.id })
       .from(accounts)
-      .where(and(eq(accounts.id, accountId), visible));
-    return row !== undefined;
+      .where(and(inArray(accounts.id, ids), visible));
+    return new Set(rows.map((row) => row.id));
+  }
+
+  async isActive(accountId: string): Promise<boolean> {
+    return (await this.activeAmong([accountId])).has(accountId);
   }
 
   async profile(accountId: string): Promise<PublicProfile> {

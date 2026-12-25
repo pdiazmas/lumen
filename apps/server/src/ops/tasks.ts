@@ -2,7 +2,8 @@ import type { Pillar } from '@lumen/contracts';
 import type { FlagService } from '@lumen/flags';
 import type { Staff } from '@lumen/staff';
 import { Logger } from '@nestjs/common';
-import { failedTasks, lastTaskSuccess } from '../observability/metrics';
+import { failedTasks, lastTaskSuccess, taskFailing } from '../observability/metrics';
+import { taskOutcomes } from '../observability/outcomes';
 import { safeError } from '../security/logging';
 
 /**
@@ -23,8 +24,12 @@ export async function runTasks(tasks: readonly Task[], flags: FlagService): Prom
     try {
       await work();
       lastTaskSuccess.setToCurrentTime({ task: name });
+      taskFailing.set({ task: name }, 0);
+      taskOutcomes.ok(name);
     } catch (error) {
       failedTasks.inc({ task: name });
+      taskFailing.set({ task: name }, 1);
+      taskOutcomes.failed(name);
       logger.error({ error: safeError(error) }, `Ha fallado la tarea «${name}»`);
     }
   }
@@ -41,6 +46,11 @@ export async function checkStaffAudit(staff: Staff): Promise<void> {
 
 /** Repite las tareas cada `everyMs`; si la pasada anterior no ha acabado, no empieza otra. */
 export function scheduleTasks(tasks: readonly Task[], everyMs: number, flags: FlagService): void {
+  for (const [name] of tasks) {
+    taskOutcomes.expect(name);
+    // Una que se atasque en la primera pasada también tiene que saltar en las alertas.
+    lastTaskSuccess.setToCurrentTime({ task: name });
+  }
   let running = false;
   const pass = async () => {
     if (running) return;

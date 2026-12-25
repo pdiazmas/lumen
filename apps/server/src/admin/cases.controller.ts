@@ -90,7 +90,12 @@ export class AdminCasesController {
     const open = item.status === 'abierto' || appeals.some((a) => a.status === 'abierta');
     await this.access.record(me, 'Caso de moderación', await this.accessTo(me, item, open));
     const proposal = (await this.staff.proposals.pending('cierre')).get(id) ?? null;
-    return { ...detail, secondPerson: { needed: this.staff.proposals.required, proposal } };
+    const [queued] = await this.moderation.decisions.withMine(me.member.id, [item]);
+    return {
+      ...detail,
+      mine: queued!.mine,
+      secondPerson: { needed: this.staff.proposals.required, proposal },
+    };
   }
 
   /** Con doble control, cerrar una cuenta se propone; mientras otra persona contesta, queda restringida. */

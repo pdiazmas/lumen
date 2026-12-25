@@ -90,6 +90,7 @@
   },
   "errors": {
     "generic": "Alguna cosa ha anat malament. Torna-ho a provar.",
+    "reference": "Alguna cosa ha anat malament. Torna-ho a provar. Si es repeteix, digues a suport el codi {{id}}.",
     "offline": "Sense connexió",
     "notFound": "No hem trobat aquesta pàgina.",
     "loadFailed": "No s'ha pogut carregar",
@@ -1691,7 +1692,7 @@
   },
   "moderation": {
     "reportTitle": "Denunciar",
-    "reportIntro": "La teva denúncia és anònima. La revisa una persona de l'equip.",
+    "reportIntro": "No direm a aquesta persona qui l'ha denunciada. Ho revisa algú de l'equip.",
     "what": "Què passa?",
     "reason": {
       "acoso": "Assetjament o amenaces",
@@ -1752,7 +1753,7 @@
       "sin-infraccion": "Ho hem revisat i no incompleix les nostres normes."
     },
     "ground": {
-      "condiciones": "Es basa en les condicions d'ús de LUMEN.",
+      "condiciones": "Es basa en els Termes i condicions de LUMEN.",
       "ilegal": "Es basa en el fet que la llei no permet aquest contingut."
     },
     "thanks": "Gràcies per avisar.",
@@ -1760,9 +1761,10 @@
     "sentByYou": "Denúncies que has enviat",
     "onYouTitle": "Decisió: {{target}}",
     "automated": "Es va detectar de manera automàtica i ho va decidir una persona de l'equip.",
-    "appealHint": "Si no hi estàs d'acord, pots reclamar una decisió durant 6 mesos.",
+    "appealHint": "Si no hi estàs d'acord, pots reclamar una decisió durant 6 mesos. També pots acudir a un òrgan de resolució de litigis certificat o als tribunals.",
     "appeal": "Reclamar una decisió",
     "appealLabel": "Explica'ns per què no hi estàs d'acord",
+    "appealShort": "Explica-ho amb almenys 10 lletres.",
     "appealSend": "Enviar la reclamació",
     "appealSent": "Hem rebut la teva reclamació. La revisarà una altra persona de l'equip.",
     "appealAnswer": "Resposta a la teva reclamació",
@@ -1819,7 +1821,7 @@
         },
         "lost": {
           "q": "M'han robat o he perdut el mòbil",
-          "a": "Entra des d'un altre dispositiu i fes servir el Bloqueig d'emergència a Seguretat: congela el compte i tanca totes les sessions. Per reactivar-lo et demanarem un selfie i la teva passkey o la teva contrasenya."
+          "a": "Entra des d'un altre dispositiu i fes servir el Bloqueig d'emergència a Seguretat: congela el compte i tanca les altres sessions. Cal tenir una passkey o una contrasenya. Per reactivar-lo et demanarem un selfie i la teva passkey o la teva contrasenya."
         },
         "blocked": {
           "q": "Com bloquejar algú a tot LUMEN",
@@ -1837,7 +1839,7 @@
         },
         "report": {
           "q": "Com denunciar una publicació",
-          "a": "Obre el menú de la publicació i tria Denunciar. La denúncia és anònima i la revisa una persona de l'equip."
+          "a": "Obre el menú de la publicació i tria Denunciar. No direm a aquesta persona qui l'ha denunciada, i ho revisa algú de l'equip."
         },
         "encryption": {
           "q": "Algú pot llegir els meus missatges?",
@@ -2010,7 +2012,7 @@
           {
             "pillar": "citas",
             "heading": "A Cites",
-            "text": "Les teves fotos, les teves preferències i la teva zona aproximada. Es xifren a part i no surten de Cites."
+            "text": "El teu gènere, a qui vols veure, el que busques, les teves fotos i la teva veu es desen xifrats. També desem la teva data de naixement, la teva zona aproximada, els filtres que tries i a qui fas m’agrada. Res d’això surt de Cites."
           },
           {
             "pillar": "banco",
@@ -2038,7 +2040,7 @@
           },
           {
             "heading": "Amb qui les compartim",
-            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor i de les bases de dades, dins de la Unió Europea, i l’enviament de codis per correu i SMS."
+            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon, i qui comprova el teu document i la teva selfie si verifiques la teva identitat."
           },
           {
             "heading": "Quant de temps les desem",

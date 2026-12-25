@@ -90,6 +90,7 @@
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
+    "reference": "Something went wrong. Please try again. If it keeps happening, give support the code {{id}}.",
     "offline": "Offline",
     "notFound": "We couldn't find this page.",
     "loadFailed": "Couldn't load this",
@@ -1691,7 +1692,7 @@
   },
   "moderation": {
     "reportTitle": "Report",
-    "reportIntro": "Your report is anonymous. A person on our team reviews it.",
+    "reportIntro": "We won't tell that person who reported them. Someone on our team reviews it.",
     "what": "What's happening?",
     "reason": {
       "acoso": "Harassment or threats",
@@ -1752,7 +1753,7 @@
       "sin-infraccion": "We reviewed it and it does not break our rules."
     },
     "ground": {
-      "condiciones": "Based on the LUMEN terms of use.",
+      "condiciones": "Based on the LUMEN Terms and conditions.",
       "ilegal": "Based on the law, which does not allow this content."
     },
     "thanks": "Thanks for letting us know.",
@@ -1760,9 +1761,10 @@
     "sentByYou": "Reports you have sent",
     "onYouTitle": "Decision: {{target}}",
     "automated": "It was detected automatically and decided by a person on our team.",
-    "appealHint": "If you disagree with a decision, you can appeal it for 6 months.",
+    "appealHint": "If you disagree with a decision, you can appeal it for 6 months. You can also go to a certified dispute settlement body or to court.",
     "appeal": "Appeal a decision",
     "appealLabel": "Tell us why you disagree",
+    "appealShort": "Explain it in at least 10 letters.",
     "appealSend": "Send appeal",
     "appealSent": "We've received your appeal. Someone else on our team will review it.",
     "appealAnswer": "Our answer to your appeal",
@@ -1819,7 +1821,7 @@
         },
         "lost": {
           "q": "My phone was stolen or lost",
-          "a": "Sign in from another device and use the Emergency lock in Security: it freezes the account and closes every session. To reactivate it, we'll ask for a selfie and your passkey or your password."
+          "a": "Sign in from another device and use the Emergency lock in Security: it freezes the account and closes your other sessions. You need a passkey or a password. To reactivate it, we'll ask for a selfie and your passkey or your password."
         },
         "blocked": {
           "q": "How to block someone across LUMEN",
@@ -1837,7 +1839,7 @@
         },
         "report": {
           "q": "How to report a post",
-          "a": "Open the post menu and choose Report. Your report is anonymous and a person on the team reviews it."
+          "a": "Open the post menu and choose Report. We won't tell that person who reported them, and someone on the team reviews it."
         },
         "encryption": {
           "q": "Can anyone read my messages?",
@@ -1987,7 +1989,7 @@
           },
           {
             "heading": "Rules and moderation",
-            "text": "If you break the Community rules we may warn you, remove content, restrict the account or close it. We will always tell you why and you can appeal: a different person on the team reviews it."
+            "text": "If you break the Community guidelines we may warn you, remove content, restrict the account or close it. We will always tell you why and you can appeal: a different person on the team reviews it."
           },
           {
             "heading": "Changes",
@@ -2010,7 +2012,7 @@
           {
             "pillar": "citas",
             "heading": "In Dating",
-            "text": "Your photos, your preferences and your approximate area. They are encrypted separately and never leave Dating."
+            "text": "Your gender, who you want to see, what you are looking for, your photos and your voice are stored encrypted. We also keep your date of birth, your approximate area, the filters you choose and who you like. None of this leaves Dating."
           },
           {
             "pillar": "banco",
@@ -2038,7 +2040,7 @@
           },
           {
             "heading": "Who we share it with",
-            "text": "With the companies that provide services on our behalf: hosting for the server and databases, within the European Union, and sending codes by email and text message."
+            "text": "With the companies that provide services on our behalf: hosting for the server, the databases and the photos and files, within the European Union; sending codes by email (Brevo) and text message (Twilio), who receive your email or phone number; and whoever checks your document and selfie if you verify your identity."
           },
           {
             "heading": "How long we keep it",
@@ -2108,7 +2110,7 @@
         ]
       },
       "comisiones": {
-        "title": "Fees and deposit guarantee",
+        "title": "Fees and how your money is protected",
         "titleCore": "Fees",
         "sections": [
           {

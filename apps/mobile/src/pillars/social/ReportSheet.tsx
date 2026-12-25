@@ -1,5 +1,5 @@
 import type { ReportReason, SocialReport } from '@lumen/contracts';
-import { Button, Sheet, Text, space } from '@lumen/ui';
+import { Button, Sheet, StatusText, Text, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -35,7 +35,7 @@ export function ReportSheet({
           <Text variant="bodySm" tone="inkMuted">
             {t('social.reportText')}
           </Text>
-          {send.error ? <Text tone="danger">{send.error}</Text> : null}
+          <StatusText message={send.error} />
           <Button
             label={t('messages.reportSend')}
             block

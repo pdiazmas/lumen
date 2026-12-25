@@ -120,7 +120,7 @@ export default function SupportCasePage() {
   const { result, run } = useAction(thread.reload);
   const ref = thread.data?.case.ref;
   return (
-    <Page title={ref ? `Caso ${ref}` : 'Caso de soporte'}>
+    <Page title={ref ? `Caso ${ref}` : 'Caso de soporte'} about={ref}>
       <TemporaryAccess />
       <CaseLoaded resource={thread} path={`support/cases/${id}`}>
         {({ case: item, messages }) => (

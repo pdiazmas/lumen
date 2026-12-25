@@ -3,6 +3,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import type { HealthResponse } from '@lumen/contracts';
 import { FlagService } from '@lumen/flags';
 import { databasesReady } from '../database';
+import { VERSION } from '../observability/version';
 import { Public } from '../security/decorators';
 
 @Controller('v1/health')
@@ -16,8 +17,7 @@ export class HealthController {
   get(): HealthResponse {
     return {
       status: 'ok',
-      // El cambio desplegado, que Render dice solo.
-      version: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'desarrollo',
+      version: VERSION,
       pillars: [...this.flags.compiledPillars],
     };
   }

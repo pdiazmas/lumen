@@ -60,7 +60,8 @@ services:
     image: lumen-server
     build: { context: ., dockerfile: infra/docker/server.Dockerfile }
     read_only: true
-    tmpfs: [/tmp]
+    # Aquí se guarda lo que se sube mientras se trata. Es memoria: sin tope, se la come entera.
+    tmpfs: ['/tmp:size=1g']
     cap_drop: [ALL]
     environment:
       NODE_ENV: development
@@ -114,6 +115,7 @@ services:
       VIDEO_MAX_WIDTH:
       RATE_LIMIT_PER_MINUTE:
       LOG_LEVEL:
+      LUMEN_COMMIT:
     # Para probar desde el móvil en la red de casa, LAN_BIND=0.0.0.0 en .env (docs/PROBAR.md).
     ports: ['${LAN_BIND:-127.0.0.1}:3000:3000']
     depends_on:

@@ -4,6 +4,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { Client, Pool, type PoolClient } from 'pg';
 import { keyedDigest } from '@lumen/crypto';
 import { Logger } from '@nestjs/common';
+import { Gauge } from '@prometheus-io/client';
+import { metricsRegistry } from './observability/metrics';
 import { safeError } from './security/logging';
 
 const logger = new Logger('Base de datos');
@@ -209,21 +211,53 @@ function discardWhenStuck(client: PoolClient, graceMs: number): void {
 /** Los grupos abiertos, con el nombre de su base, para saber si contestan. */
 const pools = new Map<Pool, string>();
 
-/** ¿Contestan todas las bases en `withinMs`? Las que no, quedan en el registro. */
-export async function databasesReady(withinMs = 2_000): Promise<boolean> {
-  const late = new Promise<false>((resolve) => {
-    setTimeout(() => resolve(false), withinMs).unref();
+const countsOf = ({ totalCount, idleCount, waitingCount }: Pool) => ({
+  open: totalCount,
+  idle: idleCount,
+  waiting: waitingCount,
+});
+
+new Gauge({
+  name: 'lumen_db_pool',
+  help: 'Conexiones abiertas y libres de cada base, y consultas que esperan una',
+  labelNames: ['database', 'state'] as const,
+  registers: [metricsRegistry],
+  collect() {
+    for (const [pool, database] of pools)
+      for (const [state, count] of Object.entries(countsOf(pool)))
+        this.set({ database, state }, count);
+  },
+});
+
+/** Hace la misma pregunta a todas las bases; `row` es nulo en la que no contesta en `withinMs`. */
+async function askAll(question: string, withinMs = 2_000) {
+  const late = new Promise<null>((resolve) => {
+    setTimeout(() => resolve(null), withinMs).unref();
   });
-  const silent = await Promise.all(
+  return Promise.all(
     [...pools].map(async ([pool, name]) => {
-      const answer = pool.query('select 1').then(
-        () => true,
-        () => false,
+      const answer = pool.query<{ answer: string }>(question).then(
+        ({ rows }) => rows[0]!,
+        () => null,
       );
-      return (await Promise.race([answer, late])) ? [] : [name];
+      return { name, row: await Promise.race([answer, late]), ...countsOf(pool) };
     }),
   );
-  const databases = silent.flat();
+}
+
+/** Lo que ocupa cada base; `bytes` es nulo en la que no contesta. */
+export async function databaseSizes() {
+  const all = await askAll('select pg_database_size(current_database()) as answer');
+  return all.map(({ name, row }) => ({ name, bytes: row && Number(row.answer) }));
+}
+
+/**
+ * ¿Contestan todas las bases a tiempo? Las que no, quedan en el registro con sus conexiones: si hay
+ * consultas esperando, la base puede estar bien y lo lento ser nuestro.
+ */
+export async function databasesReady(withinMs?: number): Promise<boolean> {
+  const silent = (await askAll('select 1 as answer', withinMs)).filter(({ row }) => !row);
+  const databases = silent.map(({ name, open, idle, waiting }) => ({ name, open, idle, waiting }));
   if (databases.length) logger.error({ databases }, 'Hay bases que no contestan');
   return databases.length === 0;
 }
@@ -238,7 +272,10 @@ export async function openDatabase<S extends Record<string, unknown>>(
   migrationsFolder: string,
   masterKey?: MasterKey,
 ) {
-  await applyMigrations(url, migrationsFolder, masterKey);
+  await applyMigrations(url, migrationsFolder, masterKey).catch((error: unknown) => {
+    logger.error({ database: nameOf(url) }, 'No se ha podido abrir la base');
+    throw error;
+  });
   const pool = createPool(url);
   pools.set(pool, nameOf(url));
   const close = async () => {

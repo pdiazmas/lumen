@@ -15,8 +15,9 @@ backups=/var/backups/lumen
 state=/etc/lumen
 cd "$app"
 
+# El servidor dice qué commit es: el que se está desplegando o, si no, el que está en marcha.
 compose() {
-  docker compose --env-file "$config" -f docker-compose.yml -f infra/online/compose.yml "$@"
+  LUMEN_COMMIT="${commit:-$(cat "$state/desplegado" 2>/dev/null || true)}" docker compose --env-file "$config" -f docker-compose.yml -f infra/online/compose.yml "$@"
 }
 
 # El mismo cerrojo que las órdenes automáticas, que ya vienen con él: nada despliega, copia ni restaura
@@ -25,14 +26,16 @@ solo() { exec 9>/run/lumen.lock && flock 9; }
 
 # Si la versión nueva no responde, vuelve la imagen anterior. Las migraciones ya aplicadas se quedan.
 desplegar() {
-  local previous current backup
+  local previous current backup commit
   previous="$(docker image inspect --format '{{.Id}}' lumen-server 2>/dev/null || true)"
   backup="$(docker image inspect --format '{{.Id}}' lumen-backup 2>/dev/null || true)"
   current="$(git rev-parse HEAD)"
+  commit="$current"
   compose --profile backup build
   if ! compose up -d --remove-orphans --wait --wait-timeout 300; then
     compose logs --tail 50 server >&2
     echo "$current" >"$state/averiado"
+    commit=
     if [[ -n "$previous" ]]; then
       docker tag "$previous" lumen-server
       # La copia de la noche, con la misma versión: la nueva puede buscar una base que no llegó a crearse.

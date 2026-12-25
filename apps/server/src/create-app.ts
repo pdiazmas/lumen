@@ -44,8 +44,10 @@ function requireCurrentApp(
   _res: express.Response,
   next: express.NextFunction,
 ) {
-  const contract = Number(req.get(APP_CONTRACT_HEADER) ?? APP_CONTRACT);
-  next(contract < OLDEST_APP_CONTRACT ? new LumenError('APP_OUTDATED') : undefined);
+  const sent = /^\d{1,4}$/.exec(req.get(APP_CONTRACT_HEADER) ?? '')?.[0];
+  next(
+    Number(sent ?? APP_CONTRACT) < OLDEST_APP_CONTRACT ? new LumenError('APP_OUTDATED') : undefined,
+  );
 }
 
 /** Toda la mensajería es privada: sin sesión no se leen sus 2 MB. */

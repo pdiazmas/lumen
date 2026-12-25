@@ -18,6 +18,8 @@ const credential = pasted.pipe(
   z.string().regex(/^[\x21-\x7e]*$/, 'Lleva caracteres que no valen: cópiala de nuevo'),
 );
 
+const databaseUrl = pasted.pipe(z.url({ protocol: /^postgres(ql)?$/ }));
+
 export const EnvSchema = z.object({
   /**
    * `preview` es la versión de prueba alojada en internet: proveedores simulados y datos sintéticos,
@@ -45,38 +47,40 @@ export const EnvSchema = z.object({
   TRUST_PROXY_HOPS: z.coerce.number().int().min(1).max(5).default(1),
   /** Orígenes web permitidos, separados por comas. Vacío = ninguno (la app móvil no usa CORS). */
   CORS_ORIGINS: z.string().default(''),
+  /** Con todas las bases en el mismo PostgreSQL, de aquí sale la de cada módulo. */
+  DATABASE_SERVER_URL: databaseUrl.optional(),
   /** Base de datos de identidad, separada del resto (NFR-08). */
-  IDENTITY_DATABASE_URL: z.url().optional(),
+  IDENTITY_DATABASE_URL: databaseUrl.optional(),
   /** Clave maestra de identidad en base64 (32 bytes). Viene del gestor de secretos (regla 6). */
   IDENTITY_MASTER_KEY: z.base64().optional(),
   /** Dominio de las passkeys y orígenes desde los que se crean (NUC-03). */
   WEBAUTHN_RP_ID: z.string().default('localhost'),
   WEBAUTHN_ORIGINS: z.string().default('http://localhost:8081'),
   /** Base de datos de la mensajería, separada (NFR-08). Necesita la identidad. */
-  MESSAGING_DATABASE_URL: z.url().optional(),
+  MESSAGING_DATABASE_URL: databaseUrl.optional(),
   /** Base de datos del pilar Social, con su propio esquema (NFR-08). Necesita la identidad. */
-  SOCIAL_DATABASE_URL: z.url().optional(),
+  SOCIAL_DATABASE_URL: databaseUrl.optional(),
   /** Base de datos del pilar Citas, con su propio esquema (NFR-08). Necesita la identidad. */
-  CITAS_DATABASE_URL: z.url().optional(),
+  CITAS_DATABASE_URL: databaseUrl.optional(),
   CITAS_MASTER_KEY: z.base64().optional(),
   /** Moderación del Núcleo (TRV-07, CUM-02), con su propia base de datos. Necesita la identidad. */
-  MODERATION_DATABASE_URL: z.url().optional(),
+  MODERATION_DATABASE_URL: databaseUrl.optional(),
   /** Personal y panel interno (SEC-21): base de datos, clave maestra y dominio de las llaves. */
-  STAFF_DATABASE_URL: z.url().optional(),
-  SUPPORT_DATABASE_URL: z.url().optional(),
+  STAFF_DATABASE_URL: databaseUrl.optional(),
+  SUPPORT_DATABASE_URL: databaseUrl.optional(),
   /** Libro contable de la Cartera (BAN), en su propia base de datos (NFR-08). Necesita la identidad. */
-  LEDGER_DATABASE_URL: z.url().optional(),
+  LEDGER_DATABASE_URL: databaseUrl.optional(),
   /** Topes de envío de Banco, en céntimos; sin ellos valen los de `SPENDING_LIMITS`. */
   BANK_DAILY_LIMIT_CENTS: z.coerce.number().int().min(1).optional(),
   BANK_MONTHLY_LIMIT_CENTS: z.coerce.number().int().min(1).optional(),
   /** Días de espera para transferir a otros bancos; sin él vale `EXTERIOR_WAIT_DAYS`. */
   BANK_EXTERIOR_WAIT_DAYS: z.coerce.number().int().min(0).optional(),
   /** Pilar Comida (COM), en su propia base de datos. Necesita la Cartera para cobrar. */
-  COMIDA_DATABASE_URL: z.url().optional(),
+  COMIDA_DATABASE_URL: databaseUrl.optional(),
   /** Pilar Tienda (TIE), en su propia base de datos. Necesita la Cartera para cobrar. */
-  TIENDA_DATABASE_URL: z.url().optional(),
+  TIENDA_DATABASE_URL: databaseUrl.optional(),
   /** Pilar Trabajo (TRA), en su propia base de datos. */
-  TRABAJO_DATABASE_URL: z.url().optional(),
+  TRABAJO_DATABASE_URL: databaseUrl.optional(),
   /** Passkey obligatoria para gestionar empresas (EMP-09). Sin valor: solo en producción. */
   EMPLOYER_PASSKEY_REQUIRED: z.enum(['true', 'false']).optional(),
   /** Pedir un código antes de borrar la cuenta o quitar el segundo paso o una passkey (EST-60). */
@@ -84,7 +88,7 @@ export const EnvSchema = z.object({
   /** Anuncios en Reels (EMP-06). Sin valor: encendidos salvo en producción (TRV-18). */
   REEL_ADS_ENABLED: z.enum(['true', 'false']).optional(),
   /** Analítica de producto (TRV-12): solo recuentos diarios anónimos. */
-  ANALYTICS_DATABASE_URL: z.url().optional(),
+  ANALYTICS_DATABASE_URL: databaseUrl.optional(),
   STAFF_MASTER_KEY: z.base64().optional(),
   /** Doble control del personal (SEG-52): se enciende cuando hay una segunda persona de seguridad. */
   STAFF_DUAL_CONTROL: z.enum(['true', 'false']).optional(),
@@ -337,8 +341,8 @@ const DATABASE_MODULES = [
 
 /** Con todas las bases en el mismo PostgreSQL basta DATABASE_SERVER_URL; la de un módulo manda. */
 function withModuleDatabases(env: Env): Env {
-  if (!env.DATABASE_SERVER_URL) return env;
-  const server = unwrap(env.DATABASE_SERVER_URL);
+  const { DATABASE_SERVER_URL: server } = EnvSchema.pick({ DATABASE_SERVER_URL: true }).parse(env);
+  if (!server) return env;
   const derived = DATABASE_MODULES.map((module) => {
     const url = new URL(server);
     url.pathname = `/lumen_${module}`;
@@ -347,8 +351,18 @@ function withModuleDatabases(env: Env): Env {
   return { ...Object.fromEntries(derived), ...env };
 }
 
+/** Vacía es lo mismo que ausente: si no, `BANK_EXTERIOR_WAIT_DAYS=` valdría cero días. */
+const withoutEmpty = (env: Env): Env =>
+  Object.fromEntries(Object.entries(env).filter(([, value]) => value?.trim()));
+
+const OURS = /^(BANK|BREVO|LIVEKIT|METRICS|S3|STAFF|TWILIO)_/;
+
+/** Variables que parecen de LUMEN y nadie lee: una letra de más apaga una protección en silencio. */
+export const unknownVariables = (env: Env = process.env): string[] =>
+  Object.keys(env).filter((name) => OURS.test(name) && !(name in EnvSchema.shape));
+
 export function loadConfig(env: Env = process.env): AppConfig {
-  const e = EnvSchema.parse(withModuleDatabases(env));
+  const e = EnvSchema.parse(withModuleDatabases(withoutEmpty(env)));
   return {
     env: e.NODE_ENV,
     devOutbox: devOutboxConfig(e),

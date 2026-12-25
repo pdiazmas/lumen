@@ -71,6 +71,25 @@ describe('Catálogo de la Tienda', () => {
     await env.tienda.moderation.restore('producto', id);
     expect(await names()).toEqual(['Taza de barro']);
   });
+
+  test('la tienda de una cuenta congelada, restringida o cerrada no vende hasta que vuelve', async () => {
+    const shop = await env.openShop(ANA, 'Barro y Sal');
+    const { id, variants } = await env.sell(ANA);
+    const { catalog } = env.tienda;
+    env.inactive.add(ANA);
+    expect(await names()).toEqual([]);
+    expect(await catalog.cart(CARLA, [variants[0]!.id])).toEqual([]);
+    await expect(catalog.get(CARLA, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(catalog.shop(CARLA, shop.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(
+      env.buy(env.order([{ variantId: variants[0]!.id, quantity: 1 }], 1_200)),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(await catalog.promoted({ ids: [id] })).toEqual([]);
+    // Quien vende sigue viendo lo suyo.
+    expect((await catalog.shop(ANA, shop.id)).mine).toBe(true);
+    env.inactive.delete(ANA);
+    expect(await names()).toEqual(['Taza de barro']);
+  });
 });
 
 describe('Vender', () => {

@@ -1,6 +1,7 @@
 import { LumenError } from '@lumen/contracts';
 import type { ExecutionContext } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { EventEmitter } from 'node:events';
 import { ThrottlerStorageService } from '@nestjs/throttler';
 import { AUTH_THROTTLE } from '../identity/auth.controller';
 import {
@@ -9,6 +10,7 @@ import {
   PROFILE_READS_PER_HOUR,
   ProfileReadsGuard,
   throttlers,
+  UploadSlotsGuard,
 } from './throttling';
 
 const asAccount = (accountId: string) =>
@@ -69,4 +71,24 @@ describe('de qué red llega cada petición (SEG-97)', () => {
     expect(await pass('203.0.113.8')).toBeUndefined();
     storage.onApplicationShutdown();
   });
+});
+
+test('una cuenta no llena el disco con muchas subidas a la vez (REP-02)', () => {
+  const guard = new UploadSlotsGuard();
+  const upload = (accountId: string) => {
+    const res = new EventEmitter();
+    const ctx = {
+      switchToHttp: () => ({
+        getRequest: () => ({ principal: { accountId } }),
+        getResponse: () => res,
+      }),
+    } as unknown as ExecutionContext;
+    guard.canActivate(ctx);
+    return () => res.emit('close');
+  };
+  const [finish] = [upload('marta'), upload('marta'), upload('marta')];
+  expect(() => upload('marta')).toThrow(new LumenError('RATE_LIMITED'));
+  upload('laia');
+  finish!();
+  upload('marta');
 });

@@ -90,6 +90,7 @@
   },
   "errors": {
     "generic": "Algo ha ido mal. Inténtalo de nuevo.",
+    "reference": "Algo ha ido mal. Inténtalo de nuevo. Si se repite, dile a soporte el código {{id}}.",
     "offline": "Sin conexión",
     "notFound": "No hemos encontrado esta página.",
     "loadFailed": "No se ha podido cargar",
@@ -1691,7 +1692,7 @@
   },
   "moderation": {
     "reportTitle": "Denunciar",
-    "reportIntro": "Tu denuncia es anónima. La revisa una persona del equipo.",
+    "reportIntro": "No le diremos a esa persona quién la ha denunciado. Lo revisa alguien del equipo.",
     "what": "¿Qué ocurre?",
     "reason": {
       "acoso": "Acoso o amenazas",
@@ -1752,7 +1753,7 @@
       "sin-infraccion": "Lo hemos revisado y no incumple nuestras normas."
     },
     "ground": {
-      "condiciones": "Se basa en las condiciones de uso de LUMEN.",
+      "condiciones": "Se basa en los Términos y condiciones de LUMEN.",
       "ilegal": "Se basa en que la ley no permite este contenido."
     },
     "thanks": "Gracias por avisar.",
@@ -1760,9 +1761,10 @@
     "sentByYou": "Denuncias que has enviado",
     "onYouTitle": "Decisión: {{target}}",
     "automated": "Se detectó de forma automática y lo decidió una persona del equipo.",
-    "appealHint": "Si no estás de acuerdo con una decisión, puedes reclamarla durante 6 meses.",
+    "appealHint": "Si no estás de acuerdo con una decisión, puedes reclamarla durante 6 meses. También puedes acudir a un órgano de resolución de litigios certificado o a los tribunales.",
     "appeal": "Reclamar una decisión",
     "appealLabel": "Cuéntanos por qué no estás de acuerdo",
+    "appealShort": "Explícalo con al menos 10 letras.",
     "appealSend": "Enviar reclamación",
     "appealSent": "Hemos recibido tu reclamación. La revisará otra persona del equipo.",
     "appealAnswer": "Respuesta a tu reclamación",
@@ -1819,7 +1821,7 @@
         },
         "lost": {
           "q": "Me han robado o he perdido el móvil",
-          "a": "Entra desde otro dispositivo y usa el Bloqueo de emergencia en Seguridad: congela la cuenta y cierra todas las sesiones. Para reactivarla te pediremos un selfie y tu passkey o tu contraseña."
+          "a": "Entra desde otro dispositivo y usa el Bloqueo de emergencia en Seguridad: congela la cuenta y cierra las demás sesiones. Hace falta tener una passkey o una contraseña. Para reactivarla te pediremos un selfie y tu passkey o tu contraseña."
         },
         "blocked": {
           "q": "Cómo bloquear a alguien en todo LUMEN",
@@ -1837,7 +1839,7 @@
         },
         "report": {
           "q": "Cómo denunciar una publicación",
-          "a": "Abre el menú de la publicación y elige Denunciar. Tu denuncia es anónima y la revisa una persona del equipo."
+          "a": "Abre el menú de la publicación y elige Denunciar. No le diremos a esa persona quién la ha denunciado, y lo revisa alguien del equipo."
         },
         "encryption": {
           "q": "¿Alguien puede leer mis mensajes?",
@@ -2010,7 +2012,7 @@
           {
             "pillar": "citas",
             "heading": "En Citas",
-            "text": "Tus fotos, tus preferencias y tu zona aproximada. Se cifran aparte y no salen de Citas."
+            "text": "Tu género, a quién quieres ver, lo que buscas, tus fotos y tu voz se guardan cifrados. También guardamos tu fecha de nacimiento, tu zona aproximada, los filtros que eliges y a quién das like. Nada de esto sale de Citas."
           },
           {
             "pillar": "banco",
@@ -2038,7 +2040,7 @@
           },
           {
             "heading": "Con quién los compartimos",
-            "text": "Con las empresas que nos prestan el servicio por encargo: el alojamiento del servidor y de las bases de datos, dentro de la Unión Europea, y el envío de códigos por correo y SMS."
+            "text": "Con las empresas que nos prestan el servicio por encargo: el alojamiento del servidor, de las bases de datos y de las fotos y archivos, dentro de la Unión Europea; el envío de códigos por correo (Brevo) y SMS (Twilio), que reciben tu correo o tu teléfono, y quien comprueba tu documento y tu selfie si verificas tu identidad."
           },
           {
             "heading": "Cuánto los guardamos",

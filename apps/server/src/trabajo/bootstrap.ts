@@ -21,6 +21,7 @@ import { isVerified } from '../http/ports';
  */
 export const trabajoIdentityPort = (identity: Identity, requirePasskey = false): IdentityPort => ({
   isVerified: isVerified(identity),
+  activeAmong: (ids) => identity.directory.activeAmong(ids),
   hasPasskey: async (accountId) =>
     !requirePasskey || (await identity.passkeys.list(accountId)).length > 0,
   accountByUsername: async (username) =>
