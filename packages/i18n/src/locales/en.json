@@ -293,7 +293,8 @@
     "improvePasskey": "Turn on a passkey too.",
     "removePasskeyText": "It will no longer sign in to your account.",
     "removeLastPasskeyText": "It's the only one you have. After this you'll sign in with a code.",
-    "confirmNoContact": "We can't text you a code right now, and your account has no email. Write to us and we'll help."
+    "confirmNoContact": "We can't text you a code right now, and your account has no email. Write to us and we'll help.",
+    "confirmNoAccess": "I can't read that code"
   },
   "kyc": {
     "title": "Verify your identity",
@@ -582,7 +583,9 @@
     "recoverSame": "Checked just now: nothing has changed.",
     "leaveDating": "Leave my Dating plan",
     "leaveDatingText": "If you pay for a Dating plan, it won't renew and you'll lose its benefits now.",
-    "recoverNotTold": "We couldn't let the account's contacts know, and recovery can't start without that. Try again in a few minutes."
+    "recoverNotTold": "We couldn't let the account's contacts know, and recovery can't start without that. Try again in a few minutes.",
+    "proofPasskey": "Use your passkey.",
+    "proofPassword": "Enter your two-step verification password."
   },
   "messages": {
     "title": "Messages",
@@ -3676,7 +3679,7 @@
     "removePhone": "Remove phone",
     "removeText": "You won’t be able to sign in with {{contact}} any more. We’ll let it know it was removed.",
     "recoveredTitle": "You recovered your account",
-    "recoveredText": "We’ve gone back to the contacts you had before last month’s changes, and removed your passkeys and two-step password. Check your contacts and turn two-step on again in Security.",
+    "recoveredText": "We’ve gone back to the contacts you had before last month’s changes, and removed your passkeys and two-step password. Check your contacts and turn two-step on again in Security. If you no longer use that email or phone, change it now: after ten minutes we'll ask for a code sent to it.",
     "recoveredNone": "The contacts you had before now belong to another account, and we’ve removed last month’s. Add an email or phone now: without one you can’t sign in again. We’ve also removed your passkeys and two-step password."
   },
   "closed": {

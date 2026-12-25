@@ -293,7 +293,8 @@
     "improvePasskey": "Activa también una passkey.",
     "removePasskeyText": "Ya no servirá para entrar en tu cuenta.",
     "removeLastPasskeyText": "Es la única que tienes. Después entrarás con un código.",
-    "confirmNoContact": "Ahora mismo no podemos enviarte un código al teléfono, y tu cuenta no tiene correo. Escríbenos y te ayudamos."
+    "confirmNoContact": "Ahora mismo no podemos enviarte un código al teléfono, y tu cuenta no tiene correo. Escríbenos y te ayudamos.",
+    "confirmNoAccess": "No puedo leer ese código"
   },
   "kyc": {
     "title": "Verifica tu identidad",
@@ -582,7 +583,9 @@
     "recoverSame": "Comprobado ahora mismo: sigue igual.",
     "leaveDating": "Dejar mi plan de Citas",
     "leaveDatingText": "Si pagas un plan de Citas, no se renovará y perderás sus ventajas ahora.",
-    "recoverNotTold": "No hemos podido avisar a los contactos de la cuenta, y sin eso la recuperación no empieza. Inténtalo otra vez en unos minutos."
+    "recoverNotTold": "No hemos podido avisar a los contactos de la cuenta, y sin eso la recuperación no empieza. Inténtalo otra vez en unos minutos.",
+    "proofPasskey": "Usa tu passkey.",
+    "proofPassword": "Escribe la contraseña de la verificación en dos pasos."
   },
   "messages": {
     "title": "Mensajes",
@@ -3676,7 +3679,7 @@
     "removePhone": "Quitar el teléfono",
     "removeText": "Ya no podrás entrar con {{contact}}. Le avisaremos de que se ha quitado.",
     "recoveredTitle": "Has recuperado tu cuenta",
-    "recoveredText": "Hemos vuelto a los contactos que tenías antes de los cambios del último mes, y hemos quitado las passkeys y la contraseña de dos pasos. Revisa los contactos y vuelve a activar los dos pasos en Seguridad.",
+    "recoveredText": "Hemos vuelto a los contactos que tenías antes de los cambios del último mes, y hemos quitado las passkeys y la contraseña de dos pasos. Revisa los contactos y vuelve a activar los dos pasos en Seguridad. Si ya no usas ese correo o ese teléfono, cámbialo ahora: pasados diez minutos te pediremos un código que llegará a él.",
     "recoveredNone": "Los contactos que tenías antes ya son de otra cuenta, y hemos quitado los del último mes. Añade ahora un correo o un teléfono: sin ninguno no podrás volver a entrar. También hemos quitado las passkeys y la contraseña de dos pasos."
   },
   "closed": {

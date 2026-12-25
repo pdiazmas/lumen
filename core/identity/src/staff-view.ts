@@ -179,7 +179,10 @@ export class StaffViewService {
   }
 
   /** Dice por correo o SMS lo que una persona sin centro de avisos no puede ver en él. */
-  async tell(accountId: string, news: 'appeal_answered' | 'support_answered'): Promise<void> {
+  async tell(
+    accountId: string,
+    news: 'appeal_answered' | 'support_answered' | 'account_reopened',
+  ): Promise<void> {
     await tellOwner(this.ctx, accountId, news).catch(() => {});
   }
 

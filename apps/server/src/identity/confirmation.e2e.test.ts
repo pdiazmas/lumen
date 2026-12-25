@@ -96,6 +96,11 @@ describe('confirmar la identidad antes de una acción delicada (EST-60, SEG-03)'
     await download().expect(429);
   });
 
+  test('confirmar varias cosas en una hora no deja sin código para la siguiente (REC10-01)', async () => {
+    const auth = await start('true');
+    for (let i = 0; i < 7; i++) await confirm(auth);
+  });
+
   test('cancelar una recuperación y cambiar el @usuario también lo piden', async () => {
     const auth = await start('true');
     const rename = (username: string) =>

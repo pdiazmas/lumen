@@ -17,6 +17,7 @@ import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useCheckedForm } from '@/shell/useCheckedForm';
+import { useAccessFlow } from '@/state/accessFlow';
 import { pendingSelfie } from '@/state/selfie';
 import { useSession } from '@/state/session';
 
@@ -148,7 +149,15 @@ export default function Reactivar() {
       }
     >
       <Text tone="inkMuted">
-        {canPasskey || canPassword ? t('safety.proofText') : t('safety.noProof')}
+        {t(
+          canPasskey && canPassword
+            ? 'safety.proofText'
+            : canPasskey
+              ? 'safety.proofPasskey'
+              : canPassword
+                ? 'safety.proofPassword'
+                : 'safety.noProof',
+        )}
       </Text>
       {canPassword ? (
         <TextField
@@ -167,8 +176,10 @@ export default function Reactivar() {
           title={t('safety.noProofAction')}
           text={t('safety.noProofConfirm', { username: account?.username ?? '' })}
           onConfirm={async () => {
-            router.replace('/recuperar');
+            const username = account?.username ?? '';
+            router.replace('/recuperar/identidad');
             await signOutHere();
+            useAccessFlow.getState().setUsername(username);
           }}
           onClose={() => setRecovering(false)}
         />

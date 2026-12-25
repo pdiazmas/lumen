@@ -59,6 +59,10 @@ export function ConfirmIdentitySheet({
     requested.current = true;
     void send();
   }, [send]);
+  const askForHelp = () => {
+    onClose();
+    router.push('/ayuda');
+  };
   const unreachable = sendErrorCode === 'CONFLICT';
   const error = last === 'send' ? sendError : check.error;
 
@@ -84,15 +88,7 @@ export function ConfirmIdentitySheet({
         {sent ? <ResendCode sent={sent} busy={sending} onPress={() => void send()} /> : null}
         {!sent && sendError ? (
           unreachable ? (
-            <Button
-              label={t('support.contact')}
-              variant="secondary"
-              block
-              onPress={() => {
-                onClose();
-                router.push('/ayuda');
-              }}
-            />
+            <Button label={t('support.contact')} variant="secondary" block onPress={askForHelp} />
           ) : (
             <Button
               label={t('auth.resend')}
@@ -110,6 +106,14 @@ export function ConfirmIdentitySheet({
           loading={check.busy}
           onPress={() => void check.run()}
         />
+        {sent ? (
+          <Button
+            label={t('security.confirmNoAccess')}
+            variant="ghost"
+            block
+            onPress={askForHelp}
+          />
+        ) : null}
         <Button label={t('common.cancel')} variant="ghost" block onPress={onClose} />
       </View>
     </Sheet>

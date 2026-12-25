@@ -81,8 +81,9 @@ function Evidence({
 }) {
   const { text, about, mediaIds, messages, told } = evidence;
   const nothing = !text && mediaIds.length === 0 && messages.length === 0;
-  const byVerification =
-    item.detection === 'automatica' && item.target === 'cuenta' && item.reason === 'menor';
+  const aboutAge = item.target === 'cuenta' && item.reason === 'menor';
+  const byVerification = aboutAge && item.detection === 'automatica';
+  const minor = aboutAge && verification === 'underage';
   return (
     <>
       {notices.map((notice, i) => (
@@ -113,10 +114,10 @@ function Evidence({
               {m.text}
             </Quote>
           ))}
-          {byVerification ? (
+          {byVerification || minor ? (
             <span>
-              {verification === 'underage'
-                ? 'Lo abrió la verificación de identidad: el documento es de alguien menor de edad.'
+              {minor
+                ? 'La verificación de identidad dice que el documento es de alguien menor de edad.'
                 : 'Lo abrió la verificación de identidad, que daba a esta persona por menor de edad. Ese resultado ya no vale.'}
               {verification ? ` Verificación ahora: ${VERIFICATION[verification]}.` : null}
             </span>

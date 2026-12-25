@@ -139,6 +139,36 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
     expect((await moderation.cases.detail(open[0]!.id)).revision).toBe(0);
   });
 
+  it('un aviso de «menor» cerrado no cuenta como resultado de la verificación (REG10-01)', async () => {
+    const { moderation, clock } = await createTestModeration({
+      webHosts: ['lumen.app'],
+      accountByUsername: async () => ADRIAN,
+    });
+    const caseId = await moderation.intake.notice(
+      {
+        url: 'https://lumen.app/u/adrian',
+        explanation: 'Parece menor de edad y está en la app.',
+        name: null,
+        email: null,
+        childAbuse: true,
+        goodFaith: true,
+        language: 'es',
+      },
+      null,
+    );
+    const minor = { accountId: ADRIAN, since: clock.now() };
+    await moderation.intake.minors([minor]);
+    expect((await moderation.cases.queue()).cases).toMatchObject([{ id: caseId }]);
+    await moderation.decisions.decide(caseId, MOD_A, {
+      action: 'sin-infraccion',
+      ground: 'condiciones',
+      statement: 'No hay nada que lo indique en su perfil.',
+    });
+    await moderation.intake.minors([minor]);
+    await moderation.intake.minors([minor]);
+    expect((await moderation.cases.queue()).cases).toMatchObject([{ detection: 'automatica' }]);
+  });
+
   it('corregir un «menor» obliga a releer el caso, y con una medida puesta lo devuelve a la cola (ESP9-03)', async () => {
     const { moderation, clock } = await createTestModeration();
     await moderation.intake.minors([{ accountId: ADRIAN, since: clock.now() }]);

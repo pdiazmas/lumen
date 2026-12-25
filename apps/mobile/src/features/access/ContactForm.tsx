@@ -1,8 +1,8 @@
 import { CURRENT_TERMS_VERSION, type Destination, type OtpStartRequest } from '@lumen/contracts';
 import type { Language } from '@lumen/i18n';
 import { Button, Checkbox, ModeSwitcher, StatusText, Text } from '@lumen/ui';
-import { router, useNavigation } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { authApi } from '@/api/identity';
@@ -54,12 +54,26 @@ export function ContactForm({ signUp }: { signUp: boolean }) {
       language: i18n.language as Language,
       ...(signUp ? { termsVersion: CURRENT_TERMS_VERSION, adultConfirmed: true } : {}),
     };
+    useAccessFlow.setState({ asking: request });
     const res = await authApi.startCode(request);
-    // Ya no está aquí: quizá ha vuelto a corregir el correo y espera el código de otro (ESP9-06).
-    if (!navigation.isFocused()) return;
-    useAccessFlow.getState().setChallenge(request, res.challengeId, res.resendAfterSeconds);
-    router.push('/codigo');
+    // Ya ha pedido otro, quizá con el correo corregido: este llega tarde (ESP9-06).
+    if (useAccessFlow.getState().asking !== request) return;
+    const proceed = () => {
+      useAccessFlow.getState().setChallenge(request, res.challengeId, res.resendAfterSeconds);
+      router.push('/codigo');
+    };
+    if (navigation.isFocused()) proceed();
+    else onReturn.current = proceed;
   });
+  // Si el código sale mientras lee los Términos, se pide al volver; si se ha ido atrás, nunca.
+  const onReturn = useRef<(() => void) | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      const proceed = onReturn.current;
+      onReturn.current = null;
+      proceed?.();
+    }, []),
+  );
 
   const slow = useIsSlow(busy);
   return (
