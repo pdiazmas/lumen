@@ -2,7 +2,7 @@ import type { AuditEntry, AuditPage, StaffMember } from '@lumen/contracts';
 import { keyedDigest, pseudonymize } from '@lumen/crypto';
 import { and, asc, desc, eq, gt, gte, ilike, lt, or, sql } from 'drizzle-orm';
 import type { StaffContext, StaffDb } from './context';
-import { audit, members } from './schema';
+import { audit, auditCheck, members } from './schema';
 
 export interface AuditInput {
   memberId: string | null;
@@ -27,9 +27,15 @@ export interface AuditFilter {
 type AuditRow = typeof audit.$inferSelect;
 const GENESIS = 'lumen.staff.audit';
 const PAGE = 200;
-/** Líneas que se comprueban de una vez: entre tanda y tanda el servidor sigue atendiendo. */
-/** Corto: entre tanda y tanda pasan las peticiones de los demás. */
+/** Líneas que se comprueban de una vez: pocas, porque entre tanda y tanda pasan las peticiones. */
 const VERIFY_BATCH = 200;
+/** Cada cuánto se repasa el registro desde la primera línea: crece siempre, y cada hora era caro. */
+const WHOLE_EVERY_MS = 86_400_000;
+
+interface Anchor {
+  seq: number;
+  mac: string;
+}
 
 /** Lo que firma cada línea: sus datos y la firma de la anterior. */
 const payload = (row: Omit<AuditRow, 'seq' | 'mac'>, previous: string) =>
@@ -45,8 +51,8 @@ const payload = (row: Omit<AuditRow, 'seq' | 'mac'>, previous: string) =>
 
 /** Registro de accesos y acciones del personal (SEC-21, TRV-22). */
 export class AuditService {
-  /** Última línea comprobada desde que arrancó el servidor. */
-  private anchor = { seq: 0, mac: GENESIS };
+  /** Última línea comprobada por este servidor o, recién arrancado, por el anterior. */
+  private anchor: Anchor = { seq: 0, mac: GENESIS };
 
   constructor(private readonly ctx: StaffContext) {}
 
@@ -115,6 +121,7 @@ export class AuditService {
    * mano la rompe, y también que falte la del ancla (alguien ha cortado el final).
    */
   async verify(): Promise<boolean> {
+    if (this.anchor.seq === 0) this.anchor = (await this.lastWhole()) ?? this.anchor;
     const { seq, mac } = this.anchor;
     if (seq > 0) {
       const [kept] = await this.ctx.db
@@ -127,16 +134,40 @@ export class AuditService {
   }
 
   /**
-   * La cadena entera, desde la primera línea: también ve cambios en las antiguas. Devuelve la
-   * última, para guardarla fuera de esta base y poder ver si alguien corta el final.
+   * El repaso de cada hora: lo nuevo y, una vez al día, la cadena entera, que también ve cambios en
+   * las líneas antiguas. Devuelve la última, para guardarla fuera de esta base y poder ver si alguien
+   * corta el final.
    */
-  async verifyAll(): Promise<{ seq: number; mac: string }> {
-    if (!(await this.verifyFrom({ seq: 0, mac: GENESIS })))
+  async check(): Promise<Anchor> {
+    const now = this.ctx.clock.now();
+    const whole = await this.lastWhole();
+    const recent = whole && now.getTime() - whole.at.getTime() < WHOLE_EVERY_MS;
+    if (!(await this.verify()) || !(recent || (await this.verifyFrom({ seq: 0, mac: GENESIS }))))
       throw new Error('El registro del personal no está intacto');
+    if (!recent) await this.saveWhole(now);
     return this.anchor;
   }
 
-  private async verifyFrom(start: { seq: number; mac: string }): Promise<boolean> {
+  /** La última comprobación entera, si nadie la ha tocado. */
+  private async lastWhole(): Promise<(Anchor & { at: Date }) | null> {
+    const [row] = await this.ctx.db.select().from(auditCheck);
+    return row && this.sign(row, row.at) === row.signature ? row : null;
+  }
+
+  private async saveWhole(at: Date): Promise<void> {
+    const { seq, mac } = this.anchor;
+    const values = { seq, mac, at, signature: this.sign(this.anchor, at) };
+    await this.ctx.db
+      .insert(auditCheck)
+      .values(values)
+      .onConflictDoUpdate({ target: auditCheck.id, set: values });
+  }
+
+  private sign({ seq, mac }: Anchor, at: Date): string {
+    return keyedDigest(JSON.stringify([seq, mac, at.toISOString()]), this.ctx.keys.audit);
+  }
+
+  private async verifyFrom(start: Anchor): Promise<boolean> {
     const { anchor } = this;
     let last = start;
     for (;;) {

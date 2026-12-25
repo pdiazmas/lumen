@@ -40,8 +40,8 @@ export class ModerationController {
     @ZodBody(AccountReportSchema) body: AccountReport,
   ): Promise<{ id: string }> {
     if (body.accountId === me.accountId) throw new LumenError('VALIDATION_FAILED');
-    if (!(await this.identity.directory.isActive(body.accountId)))
-      throw new LumenError('NOT_FOUND');
+    // A una ya restringida también: si reincide hace falta un caso nuevo (MED-08).
+    if (!(await this.identity.directory.isOpen(body.accountId))) throw new LumenError('NOT_FOUND');
     const id = await this.moderation.intake.report({
       origin: 'nucleo',
       target: 'cuenta',

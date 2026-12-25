@@ -3,6 +3,10 @@ import type { Staff, StaffPrincipal } from '@lumen/staff';
 import { Inject, Injectable } from '@nestjs/common';
 import { STAFF } from '../moderation/tokens';
 
+/** Quien decidió y quien lo aprobó, si hizo falta. */
+export const decidersOf = (d: { staffId: string; approvedBy: string | null }): string[] =>
+  d.approvedBy ? [d.staffId, d.approvedBy] : [d.staffId];
+
 /**
  * Accesos del personal a los datos de una persona (SEC-21): cada lectura exige un acceso vigente
  * y queda en el registro con su caso y quién lo aprobó.

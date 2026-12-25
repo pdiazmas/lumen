@@ -18,7 +18,7 @@ export interface SocialRuntime {
 
 /** La identidad vista desde Social: solo lo que necesita saber. */
 export const socialIdentityPort = (identity: Identity): IdentityPort => ({
-  profiles: (ids) => identity.directory.profiles(ids),
+  profiles: (ids, viewerId) => identity.directory.profiles(ids, viewerId),
   byUsername: (username) => identity.directory.byUsername(username),
   search: (viewerId, query) => identity.directory.search(viewerId, query),
   isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),

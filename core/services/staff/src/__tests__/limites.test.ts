@@ -220,11 +220,25 @@ describe('bajas, rescate y registro (PER-05 a PER-18)', () => {
     const found = await staff.audit.page({ days: 1, text: 'baja del personal' });
     expect(found.entries.map((e) => e.action)).toEqual(['Baja del personal: Núria V.']);
 
-    const { seq } = await staff.audit.verifyAll();
+    const { seq } = await staff.audit.check();
     await db.execute(sql`alter table staff.audit disable trigger user`);
     await db.execute(sql`delete from staff.audit where seq = ${seq}`);
     expect(await staff.audit.verify()).toBe(false);
-    await expect(staff.audit.verifyAll()).rejects.toThrow('no está intacto');
+    await expect(staff.audit.check()).rejects.toThrow('no está intacto');
+  });
+
+  it('un reinicio repasa solo lo nuevo; las líneas antiguas, una vez al día (GRA-03)', async () => {
+    const { staff, db, clock, mod, boss, restart } = await team();
+    await staff.team.disable(boss.memberId, mod.memberId);
+    const { seq } = await staff.audit.check();
+    await db.execute(sql`alter table staff.audit disable trigger user`);
+    await db.execute(sql`update staff.audit set action = 'Otra cosa' where seq < ${seq}`);
+    expect(await restart().audit.check()).toMatchObject({ seq });
+    // Cambiar a mano la fecha del último repaso no lo retrasa: va firmada.
+    await db.execute(sql`update staff.audit_check set at = at + interval '1 day'`);
+    await expect(restart().audit.check()).rejects.toThrow('no está intacto');
+    clock.offsetMs = 86_400_001;
+    await expect(restart().audit.check()).rejects.toThrow('no está intacto');
   });
 
   it('pausar y reanudar un pilar quedan en el registro, con el motivo (TRV-18)', async () => {

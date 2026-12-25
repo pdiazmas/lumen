@@ -160,7 +160,9 @@ export async function createTestStaff(options: { dualControl?: boolean } = {}) {
     webauthn: { rpId: RP_ID, rpName: 'LUMEN interno', origins: [TEST_ORIGIN] },
     ...options,
   };
-  return { staff: createStaff(ctx), clock, db, client };
+  /** El mismo personal como lo vería el servidor recién arrancado. */
+  const restart = () => createStaff(ctx);
+  return { staff: restart(), restart, clock, db, client };
 }
 
 type TestStaff = Awaited<ReturnType<typeof createTestStaff>>['staff'];

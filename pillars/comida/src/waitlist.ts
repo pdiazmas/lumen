@@ -66,7 +66,11 @@ export class WaitlistService {
           time: clockText(entry.minutes),
           partySize: entry.partySize,
         };
-        const free = await this.freeAt(when, entry.restaurantId);
+        // Un restaurante que ha dejado de atender no estropea la lista de los demás.
+        const free = await this.freeAt(when, entry.restaurantId).catch((error: unknown) => {
+          if (error instanceof LumenError && error.code === 'NOT_FOUND') return undefined;
+          throw error;
+        });
         // Una hora que ya no se puede pedir (ha pasado) no se enseña.
         return free === undefined
           ? []

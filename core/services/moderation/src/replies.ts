@@ -1,5 +1,5 @@
 import type { DecisionAction } from '@lumen/contracts';
-import { and, count, desc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import { caseRef } from './cases';
 import type { ModerationContext } from './context';
 import { cases, decisions, notices } from './schema';
@@ -17,6 +17,8 @@ const DECISIONS_PER_ADDRESS = 10;
 const RETRY_DAYS = 7;
 
 const address = sql<string>`lower(${notices.email})`;
+
+const PENDING = isNull(notices.answeredAt);
 
 const templateOf = (action: DecisionAction) =>
   action === 'sin-infraccion' ? 'notice_dismissed' : 'notice_upheld';
@@ -59,12 +61,12 @@ export class ReplyService {
           eq(cases.status, 'resuelto'),
           gt(cases.closedAt, since),
           isNotNull(notices.email),
-          isNull(notices.answeredAt),
+          PENDING,
         ),
       )
       .orderBy(cases.id, desc(decisions.decidedAt));
     for (const { id, action } of waiting)
-      await this.answer([id], action ? templateOf(action) : 'notice_gone');
+      await this.answer([id], action ? templateOf(action) : 'notice_gone', PENDING);
   }
 
   /** La cuenta avisada ha borrado lo suyo antes de que se decidiera. */
@@ -72,41 +74,46 @@ export class ReplyService {
     if (caseIds.length > 0) await this.answer(caseIds, 'notice_gone');
   }
 
-  /** Un correo por dirección y número de aviso, aunque haya avisado varias veces de lo mismo. */
-  private async answer(caseIds: string[], template: string): Promise<void> {
+  /**
+   * Un correo por dirección y número de aviso, aunque haya avisado varias veces de lo mismo. Lo que
+   * no sale, o pasa del tope de hoy, queda pendiente para `retry` (RES-09).
+   */
+  private async answer(caseIds: string[], template: string, which?: SQL): Promise<void> {
     const { db, clock } = this.ctx;
     const rows = await db
-      .selectDistinctOn([address, notices.ref], {
-        email: notices.email,
+      .select({
+        id: notices.id,
+        email: sql<string>`${notices.email}`,
         language: notices.language,
         ref: sql<number>`coalesce(${notices.ref}, ${cases.seq})`,
         lately: sql<number>`(select count(distinct other.ref) from ${notices} other where lower(other.email) = ${address} and other.answered_at > ${this.dayAgo().toISOString()}::timestamptz)::int`,
       })
       .from(notices)
       .innerJoin(cases, eq(cases.id, notices.caseId))
-      .where(and(inArray(notices.caseId, caseIds), isNotNull(notices.email)));
-    await db
-      .update(notices)
-      .set({ answeredAt: clock.now() })
-      .where(inArray(notices.caseId, caseIds));
-    const sent = new Map<string, number>();
-    const allowed = rows.filter(({ email, lately }) => {
-      const key = email!.toLowerCase();
-      const n = (sent.get(key) ?? lately) + 1;
-      sent.set(key, n);
-      return n <= DECISIONS_PER_ADDRESS;
-    });
-    const outcomes = await Promise.all(
-      allowed.map(async ({ email, language, ref }) =>
-        (await this.write(email!, language, template, ref)) ? [] : [email!.toLowerCase()],
-      ),
+      .where(and(inArray(notices.caseId, caseIds), isNotNull(notices.email), which));
+    const letters = new Map<string, typeof rows>();
+    for (const row of rows) {
+      const key = `${row.email.toLowerCase()} ${row.ref}`;
+      letters.set(key, [...(letters.get(key) ?? []), row]);
+    }
+    const answeredAt = (at: Date | null, ids: string[]) =>
+      db.update(notices).set({ answeredAt: at }).where(inArray(notices.id, ids));
+    await answeredAt(
+      clock.now(),
+      rows.map((row) => row.id),
     );
-    const failed = outcomes.flat();
-    if (!failed.length) return;
-    await db
-      .update(notices)
-      .set({ answeredAt: null })
-      .where(and(inArray(notices.caseId, caseIds), inArray(address, failed)));
+    const today = new Map<string, number>();
+    const pending = await Promise.all(
+      [...letters.values()].map(async (same) => {
+        const { email, language, ref, lately } = same[0]!;
+        const n = (today.get(email.toLowerCase()) ?? lately) + 1;
+        today.set(email.toLowerCase(), n);
+        const sent =
+          n <= DECISIONS_PER_ADDRESS && (await this.write(email, language, template, ref));
+        return sent ? [] : same.map((row) => row.id);
+      }),
+    );
+    await answeredAt(null, pending.flat());
   }
 
   private dayAgo() {

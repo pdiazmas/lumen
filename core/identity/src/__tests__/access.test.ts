@@ -216,6 +216,15 @@ describe('verificación en dos pasos (NUC-04)', () => {
       env.identity.access.completeSecondFactor(step.pendingId, 'otra-cosa-12'),
       'INVALID_CREDENTIALS',
     );
+    // Sin sitio para comprobarla no se gasta intento (RES-06).
+    const busy = jest
+      .spyOn(env.identity.secondFactor, 'check')
+      .mockRejectedValue(Object.assign(new Error('llena'), { code: 'PASSWORDS_BUSY' }));
+    for (let i = 0; i < 6; i += 1)
+      await expect(
+        env.identity.access.completeSecondFactor(step.pendingId, 'castillo-gardeny-1'),
+      ).rejects.toMatchObject({ code: 'PASSWORDS_BUSY' });
+    busy.mockRestore();
     const done = await env.identity.access.completeSecondFactor(
       step.pendingId,
       'castillo-gardeny-1',

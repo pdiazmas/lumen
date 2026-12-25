@@ -163,6 +163,19 @@ describe('Pedidos', () => {
     });
   });
 
+  test('con una medida de moderación en la vendedora, el cobro espera a que se levante', async () => {
+    const { order } = await bought();
+    await env.tienda.seller.ship(ANA, order.id, 'ES123');
+    await env.tienda.orders.receive(CARLA, order.id);
+    env.later(15 * DAY);
+    env.inactive.add(ANA);
+    await env.tienda.settle();
+    expect(env.wallet.balance(ANA)).toBe(START);
+    env.inactive.delete(ANA);
+    await env.tienda.settle();
+    expect(env.wallet.balance(ANA)).toBe(START + 2_200);
+  });
+
   test('una venta de un anuncio lleva comisión aparte, solo en su producto', async () => {
     const cup = await env.sell(ANA);
     const plate = await env.sell(ANA, { name: 'Plato', priceCents: 1_000 });

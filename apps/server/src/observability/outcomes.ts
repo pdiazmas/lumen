@@ -17,6 +17,11 @@ export class Outcomes {
     this.expect(name).failedAt = new Date();
   }
 
+  /** Deja de hacerse, de momento: su último fallo ya no dice nada. */
+  idle(name: string): void {
+    this.expect(name).failedAt = null;
+  }
+
   list() {
     return [...this.known].map(([name, { okAt, failedAt }]) => ({
       name,

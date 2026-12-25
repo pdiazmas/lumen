@@ -75,8 +75,8 @@ describe('de qué red llega cada petición (SEG-97)', () => {
 
 test('una cuenta no llena el disco con muchas subidas a la vez (REP-02)', () => {
   const guard = new UploadSlotsGuard();
-  const upload = (accountId: string) => {
-    const res = new EventEmitter();
+  const upload = (accountId: string, closed = false) => {
+    const res = Object.assign(new EventEmitter(), { closed });
     const ctx = {
       switchToHttp: () => ({
         getRequest: () => ({ principal: { accountId } }),
@@ -90,5 +90,7 @@ test('una cuenta no llena el disco con muchas subidas a la vez (REP-02)', () => 
   expect(() => upload('marta')).toThrow(new LumenError('RATE_LIMITED'));
   upload('laia');
   finish!();
+  // Quien ya ha cortado no ocupa el hueco que queda.
+  for (let i = 0; i < 3; i += 1) upload('marta', true);
   upload('marta');
 });

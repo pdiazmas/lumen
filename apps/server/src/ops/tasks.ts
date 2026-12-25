@@ -14,13 +14,22 @@ export type Task = readonly [name: string, work: () => Promise<unknown>, ...need
 
 const logger = new Logger('Tareas');
 
+const enabled = (needs: Pillar[], flags: FlagService) =>
+  needs.every((pillar) => flags.isPillarEnabled(pillar));
+
 /**
  * Pasa las tareas de una en una, para no competir con las peticiones. La que falla se anota y no
  * frena a las demás: la siguiente pasada la repite. La de un pilar en pausa espera a que vuelva.
  */
 export async function runTasks(tasks: readonly Task[], flags: FlagService): Promise<void> {
   for (const [name, work, ...needs] of tasks) {
-    if (!needs.every((pillar) => flags.isPillarEnabled(pillar))) continue;
+    if (!enabled(needs, flags)) {
+      // Sin series: si no, la que no se hace a propósito saltaría como parada o averiada (RES-03).
+      lastTaskSuccess.remove({ task: name });
+      taskFailing.remove({ task: name });
+      taskOutcomes.idle(name);
+      continue;
+    }
     try {
       await work();
       lastTaskSuccess.setToCurrentTime({ task: name });
@@ -36,20 +45,20 @@ export async function runTasks(tasks: readonly Task[], flags: FlagService): Prom
 }
 
 /**
- * Comprueba la cadena entera del registro del personal y deja su última firma en los registros del
+ * Comprueba la cadena del registro del personal, entera una vez al día, y deja su última firma en los registros del
  * servidor, fuera de esa base: si alguien borra el final, la firma apuntada ya no está (SEC-21).
  */
 export async function checkStaffAudit(staff: Staff): Promise<void> {
-  const last = await staff.audit.verifyAll();
+  const last = await staff.audit.check();
   logger.log(last, 'Registro del personal intacto');
 }
 
 /** Repite las tareas cada `everyMs`; si la pasada anterior no ha acabado, no empieza otra. */
 export function scheduleTasks(tasks: readonly Task[], everyMs: number, flags: FlagService): void {
-  for (const [name] of tasks) {
+  for (const [name, , ...needs] of tasks) {
     taskOutcomes.expect(name);
     // Una que se atasque en la primera pasada también tiene que saltar en las alertas.
-    lastTaskSuccess.setToCurrentTime({ task: name });
+    if (enabled(needs, flags)) lastTaskSuccess.setToCurrentTime({ task: name });
   }
   let running = false;
   const pass = async () => {

@@ -1,5 +1,5 @@
 import type { ModerationCase, QueueStats, StaffRole } from '@lumen/contracts';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import AccessLog from '@/app/(panel)/accesos/page';
 import ServiceStatus from '@/app/(panel)/estado/page';
@@ -65,6 +65,7 @@ const detail = {
   appeals: [],
   mine: true,
   secondPerson: { needed: false, proposal: null as unknown },
+  deciders: [],
 };
 const proposed = (id: string, decision: unknown = null) => ({
   needed: true,
@@ -462,6 +463,7 @@ describe('ficha de usuario con acceso temporal (SEC-21)', () => {
                 origin: 'social',
                 caseRef: 'M-1',
                 detail: 'suplantacion',
+                by: [],
               },
               {
                 at: NOW,
@@ -469,6 +471,7 @@ describe('ficha de usuario con acceso temporal (SEC-21)', () => {
                 origin: 'nucleo',
                 caseRef: null,
                 detail: 'rejected',
+                by: [],
               },
             ],
             openCases: [item],
@@ -926,6 +929,20 @@ describe('sesión y estado (INT-06, INT-12)', () => {
     expect(activity.at).toBe(start);
     now.mockRestore();
   });
+});
+
+test('caducada por no usarla, no deja los datos a la vista: lleva a la entrada (RES-08)', async () => {
+  jest.useFakeTimers();
+  const session = {
+    body: { member: { id: ME, name: 'Rosa F.', role: 'seguridad' }, expiresAt: LATER },
+  };
+  const calls = mockApi({ 'GET admin/session': session });
+  render(<Shell>contenido</Shell>);
+  await act(() => jest.advanceTimersByTimeAsync(30 * 60_000));
+  expect(calls).toHaveLength(1);
+  await act(() => jest.advanceTimersByTimeAsync(2 * 60_000));
+  expect(calls).toHaveLength(2);
+  jest.useRealTimers();
 });
 
 describe('uso anónimo en el resumen (TRV-12)', () => {

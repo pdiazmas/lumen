@@ -44921,6 +44921,12 @@
                           },
                           "detail": {
                             "type": "string"
+                          },
+                          "by": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -44928,7 +44934,8 @@
                           "kind",
                           "origin",
                           "caseRef",
-                          "detail"
+                          "detail",
+                          "by"
                         ],
                         "additionalProperties": false
                       }
@@ -47681,6 +47688,38 @@
                         "proposal"
                       ],
                       "additionalProperties": false
+                    },
+                    "deciders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "operaciones",
+                              "moderacion",
+                              "verificacion",
+                              "soporte",
+                              "fraude",
+                              "seguridad"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "role"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -47691,7 +47730,8 @@
                     "decisions",
                     "appeals",
                     "mine",
-                    "secondPerson"
+                    "secondPerson",
+                    "deciders"
                   ],
                   "additionalProperties": false
                 }

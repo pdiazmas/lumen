@@ -684,19 +684,20 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
   };
   const open = () => comida().owners.create(LAIA, HOUSE);
   /** Marta pide fricandó para recoger en el restaurante de Laia. */
+  const stews = (restaurantId: string, dishId: string, quantity: number): OrderCreate => ({
+    restaurantId,
+    mode: 'recoger',
+    items: [{ dishId, quantity, note: 'Poco hecho' }],
+    address: '',
+    instructions: '',
+    contactless: false,
+    expectedTotalCents: quantity * STEW.priceCents,
+    idempotencyKey: uuidv7(),
+  });
   const orderStew = async (quantity: number) => {
     const house = await open();
     const stew = await comida().owners.addDish(LAIA, house.id, STEW);
-    const order = await comida().orders.create(MARTA, {
-      restaurantId: house.id,
-      mode: 'recoger',
-      items: [{ dishId: stew.id, quantity, note: 'Poco hecho' }],
-      address: '',
-      instructions: '',
-      contactless: false,
-      expectedTotalCents: quantity * STEW.priceCents,
-      idempotencyKey: uuidv7(),
-    });
+    const order = await comida().orders.create(MARTA, stews(house.id, stew.id, quantity));
     return { house, stew, order };
   };
 
@@ -773,6 +774,32 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
     await expect(comida().restaurants.get(house.id, MARTA)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
+  });
+
+  test('si su dueño tiene una medida, deja de atender; lo ya reservado se sigue viendo (MED-01)', async () => {
+    const { house, stew } = await orderStew(1);
+    const when = { date: '2026-12-22', time: '21:00', partySize: 2 };
+    const booking = { restaurantId: house.id, ...when, occasion: 'ninguna' as const, notes: '' };
+    const booked = await comida().reservations.create(MARTA, booking);
+    const spent = env.wallet.balance(MARTA);
+    env.inactive.add(LAIA);
+    for (const attempt of [
+      () => comida().restaurants.get(house.id, MARTA),
+      () => comida().orders.create(MARTA, stews(house.id, stew.id, 1)),
+      () => comida().reservations.create(MARTA, { ...booking, time: '20:00' }),
+      () => comida().reservations.update(MARTA, booked.id, booking),
+      () => comida().groups.create(MARTA, { restaurantId: house.id, mode: 'recoger', address: '' }),
+    ])
+      await expect(attempt()).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(env.wallet.balance(MARTA)).toBe(spent);
+    const shown = async () => (await comida().restaurants.list({}, MARTA)).map((card) => card.id);
+    expect(await shown()).not.toContain(house.id);
+    expect(await comida().restaurants.productsOf(house.id)).toEqual([]);
+    // Quien lo gestiona lo ve, y quien había reservado puede anular.
+    expect((await comida().restaurants.get(house.id, LAIA)).id).toBe(house.id);
+    expect(await comida().reservations.list(MARTA)).toHaveLength(1);
+    env.inactive.delete(LAIA);
+    expect(await shown()).toContain(house.id);
   });
 
   test('el dueño cobra lo vendido sin la comisión, una vez, cuando ya no se puede reclamar (COM-29)', async () => {

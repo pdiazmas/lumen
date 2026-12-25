@@ -7,6 +7,7 @@ import {
   type VideoDetails,
   type VideoUploadQuery,
   eachOrFail,
+  FILES_AT_ONCE,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { clampRange, cleanPhoto, thumbnail, transcodeVideo, type OpenedMedia } from '@lumen/media';
@@ -203,7 +204,7 @@ export class MediaService {
   /** Todo lo que subió una cuenta que se borra. */
   async removeOwnedBy(ownerId: string): Promise<void> {
     const rows = await this.ctx.db.select().from(media).where(eq(media.ownerId, ownerId));
-    await eachOrFail(rows, (row) => this.erase(row));
+    await eachOrFail(rows, (row) => this.erase(row), FILES_AT_ONCE);
   }
 
   /**
@@ -211,7 +212,7 @@ export class MediaService {
    * un error suyo, y la limpieza de cada hora las recoge.
    */
   async discard(rows: MediaRow[]): Promise<void> {
-    await eachOrFail(rows, (row) => this.erase(row)).catch(() => undefined);
+    await eachOrFail(rows, (row) => this.erase(row), FILES_AT_ONCE).catch(() => undefined);
   }
 
   /** El archivo antes que su fila: si el almacén falla, aún se sabe cuál es. */

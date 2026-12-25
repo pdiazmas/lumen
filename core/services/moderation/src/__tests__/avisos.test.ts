@@ -153,6 +153,36 @@ describe('avisos de contenido ilegal (USO-06, DSA art. 16)', () => {
     expect(await dismiss()).toBe(11);
   });
 
+  it('lo que pasa del tope de hoy se contesta al día siguiente (RES-09)', async () => {
+    const { moderation, sender, clock } = await withPost();
+    for (let i = 0; i < 11; i += 1) {
+      const caseId = await moderation.intake.notice({ ...notice, url: 'https://lumen.app/' }, null);
+      await moderation.decisions.decide(caseId, MOD, decision('sin-infraccion'));
+    }
+    const answered = () => sender.sent.filter((m) => m.template === 'notice_dismissed').length;
+    expect(answered()).toBe(10);
+    clock.offsetMs = 86_400_001;
+    await moderation.retention.purgeExpired();
+    await moderation.retention.purgeExpired();
+    expect(answered()).toBe(11);
+  });
+
+  it('un correo que falla siempre no repite el de los demás (RES-02)', async () => {
+    const { moderation, sender } = await withPost();
+    await moderation.intake.notice(notice, null);
+    const caseId = await moderation.intake.notice({ ...notice, email: 'mala@example.com' }, null);
+    sender.sent.length = 0;
+    const send = sender.send.bind(sender);
+    sender.send = async (to, ...rest) => {
+      if (to.address === 'mala@example.com') throw new Error('rechazado');
+      return send(to, ...rest);
+    };
+    await moderation.decisions.decide(caseId, MOD, decision('retirar'));
+    await moderation.retention.purgeExpired();
+    await moderation.retention.purgeExpired();
+    expect(sender.sent).toHaveLength(1);
+  });
+
   it('un aviso vinculado a otro caso conserva su número y lo que ya se decidió', async () => {
     const { moderation, sender } = await withPost();
     const open = await moderation.intake.notice(notice, null);

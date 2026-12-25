@@ -27,7 +27,7 @@ import { IdParam } from '../http/routes';
 import { IDENTITY } from '../identity/tokens';
 import { MODERATION, STAFF, SUPPORT } from '../moderation/tokens';
 import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
-import { AdminAccess } from './access';
+import { AdminAccess, decidersOf } from './access';
 import { AdminRoutes, CurrentStaff, RequiresStaff } from './staff.guard';
 
 /** Cómo se llama cada resultado en el registro de accesos, que lo lee una persona. */
@@ -77,6 +77,8 @@ export class AdminAccountsController {
       this.identity.staff.verificationHistory(id),
       this.moderation.cases.reportCounts([id]),
     ]);
+    const team = await this.staff.team.named(history.decisions.flatMap(decidersOf));
+    const names = new Map(team.map((member) => [member.id, member.name]));
     const cases = new Map(history.cases.map((c) => [c.id, c]));
     const events: AccountEvent[] = [
       ...history.cases.map((c) => ({
@@ -85,6 +87,7 @@ export class AdminAccountsController {
         origin: c.origin,
         caseRef: c.ref,
         detail: c.reason,
+        by: [],
       })),
       ...history.decisions.map((d) => ({
         at: d.decidedAt.toISOString(),
@@ -92,6 +95,7 @@ export class AdminAccountsController {
         origin: cases.get(d.caseId)?.origin ?? 'nucleo',
         caseRef: cases.get(d.caseId)?.ref ?? null,
         detail: d.action,
+        by: decidersOf(d).flatMap((who) => names.get(who) ?? []),
       })),
       ...verifications.map((v) => ({
         at: v.at.toISOString(),
@@ -99,6 +103,7 @@ export class AdminAccountsController {
         origin: 'nucleo' as const,
         caseRef: null,
         detail: v.status,
+        by: [],
       })),
     ].sort((a, b) => b.at.localeCompare(a.at));
     await this.access.record(me, 'Ficha de usuario', grant);

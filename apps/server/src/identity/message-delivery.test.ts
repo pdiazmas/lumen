@@ -1,5 +1,6 @@
 import type { MessageSender } from '@lumen/contracts';
 import { Logger } from '@nestjs/common';
+import { messageOutcomes } from '../observability/outcomes';
 import { createMessageSender } from './message-delivery';
 
 const email = { apiKey: 'clave-de-prueba', from: 'hola@lumen.example' };
@@ -48,6 +49,19 @@ describe('envío de códigos (NUC-01)', () => {
       sender.send({ channel: 'sms', address: '+882612345678' }, 'otp', otp),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  test('un destinatario que no existe no es una avería; una clave que no vale, sí (RES-04)', async () => {
+    const sender = createMessageSender({ sms }, outbox);
+    const answers = async (status: number) => {
+      fetchMock.mockResolvedValueOnce(new Response('{"code":21211}', { status }));
+      await expect(
+        sender.send({ channel: 'sms', address: '+34612345678' }, 'otp', otp),
+      ).rejects.toMatchObject({ code: 'DELIVERY_FAILED' });
+      return messageOutcomes.list().find(({ name }) => name === 'sms')!.failing;
+    };
+    expect(await answers(400)).toBe(false);
+    expect(await answers(401)).toBe(true);
   });
 
   test('solo anuncia los canales con proveedor; sin ninguno, el buzón simulado', () => {

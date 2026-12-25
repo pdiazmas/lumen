@@ -161,7 +161,7 @@ export class OrderService {
   async create(ownerId: string, input: OrderCreate): Promise<Order> {
     const repeated = await this.byKey(ownerId, input.idempotencyKey);
     if (repeated) return this.get(ownerId, repeated.id);
-    const restaurant = await this.restaurants.row(input.restaurantId);
+    const restaurant = await this.restaurants.venue(input.restaurantId);
     // En un pedido de grupo la forma de entrega y la dirección son las del grupo (COM-14).
     const group = input.groupId ? await this.groups.joinable(input.groupId, restaurant.id) : null;
     const mode = group?.mode ?? input.mode;

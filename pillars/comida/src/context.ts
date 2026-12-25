@@ -29,5 +29,7 @@ export interface Clock {
 export interface ComidaContext {
   db: ComidaDb;
   wallet: WalletPort;
+  /** De estas cuentas, las que pueden atender un restaurante: ni congeladas ni con una medida. */
+  activeAmong(accountIds: string[]): Promise<Set<string>>;
   clock: Clock;
 }

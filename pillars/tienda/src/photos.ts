@@ -1,4 +1,4 @@
-import { LumenError, type ProductPhoto } from '@lumen/contracts';
+import { eachOrFail, FILES_AT_ONCE, LumenError, type ProductPhoto } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { cleanPhoto, type OpenedMedia } from '@lumen/media';
 import { and, arrayContains, eq, inArray, lt, sql } from 'drizzle-orm';
@@ -83,11 +83,15 @@ export class PhotoService {
     await this.drop(await this.ctx.db.select().from(photos).where(eq(photos.ownerId, ownerId)));
   }
 
-  private async drop(rows: (typeof photos.$inferSelect)[]): Promise<number> {
-    for (const row of rows) {
-      await this.ctx.blobs.delete(row.objectKey);
-      await this.ctx.db.delete(photos).where(eq(photos.id, row.id));
-    }
-    return rows.length;
+  private drop(rows: (typeof photos.$inferSelect)[]): Promise<number> {
+    return eachOrFail(
+      rows,
+      async (row) => {
+        // El archivo antes que su fila: si el almacén falla, aún se sabe cuál es.
+        await this.ctx.blobs.delete(row.objectKey);
+        await this.ctx.db.delete(photos).where(eq(photos.id, row.id));
+      },
+      FILES_AT_ONCE,
+    );
   }
 }

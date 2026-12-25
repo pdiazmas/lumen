@@ -1,6 +1,7 @@
 import type { AccessScope, DecisionRequest, Pillar, StaffRole } from '@lumen/contracts';
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   bigserial,
   boolean,
   customType,
@@ -164,3 +165,15 @@ export const audit = staff.table(
   },
   (t) => [index('audit_subject').on(t.subject), index('audit_at').on(t.at)],
 );
+
+/**
+ * La última comprobación entera del registro: así un reinicio sigue desde ahí en vez de volver a
+ * leerlo todo (GRA-03). Una sola fila, firmada como el registro: cambiarla a mano no sirve de nada.
+ */
+export const auditCheck = staff.table('audit_check', {
+  id: integer('id').primaryKey().default(1),
+  seq: bigint('seq', { mode: 'number' }).notNull(),
+  mac: text('mac').notNull(),
+  at: ts('at').notNull(),
+  signature: text('signature').notNull(),
+});

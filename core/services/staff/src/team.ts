@@ -1,6 +1,6 @@
-import { LumenError, type StaffTeamMember } from '@lumen/contracts';
-import { and, eq, gt, isNull, sql } from 'drizzle-orm';
-import type { AuditService } from './audit';
+import { LumenError, type StaffMember, type StaffTeamMember } from '@lumen/contracts';
+import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
+import { toMember, type AuditService } from './audit';
 import { assertSeasoned, type StaffContext } from './context';
 import { invites, members, sessions } from './schema';
 
@@ -10,6 +10,13 @@ export class TeamService {
     private readonly ctx: StaffContext,
     private readonly audit: AuditService,
   ) {}
+
+  /** Los miembros con estos identificadores, también los que ya no entran. */
+  async named(ids: string[]): Promise<StaffMember[]> {
+    if (!ids.length) return [];
+    const rows = await this.ctx.db.select().from(members).where(inArray(members.id, ids));
+    return rows.map(toMember);
+  }
 
   async list(): Promise<StaffTeamMember[]> {
     const rows = await this.ctx.db.select().from(members).orderBy(members.createdAt);

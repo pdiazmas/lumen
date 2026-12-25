@@ -139,7 +139,9 @@ export function citasAppHarness() {
       const analyticsEnv = analytics ? await createTestAnalytics() : undefined;
       const comidaEnv = walletEnv
         ? comida
-          ? await createTestComida(merchantPort(walletEnv.wallet))
+          ? await createTestComida(merchantPort(walletEnv.wallet), (ids) =>
+              identity.directory.activeAmong(ids),
+            )
           : undefined
         : undefined;
       const config = loadConfig({

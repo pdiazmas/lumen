@@ -188,7 +188,7 @@ export default function CasePage() {
       <TemporaryAccess />
       <CaseLoaded resource={detail} path={`moderation/cases/${id}`}>
         {(data) => {
-          const { case: c, decisions, appeals, reasons, secondPerson, mine } = data;
+          const { case: c, decisions, deciders, appeals, reasons, secondPerson, mine } = data;
           const claimed = (a: StaffAppeal) => decisions.find((d) => d.id === a.decisionId);
           return (
             <>
@@ -215,12 +215,18 @@ export default function CasePage() {
               {decisions.length > 0 ? (
                 <Table
                   label="Decisiones"
-                  head={['Fecha', 'Decisión', 'Motivos', 'Reclamable hasta']}
+                  head={['Fecha', 'Decisión', 'Quién', 'Motivos', 'Reclamable hasta']}
                 >
                   {decisions.map((d) => (
                     <tr key={d.id}>
                       <td className="fix">{formatDateTime(d.decidedAt)}</td>
                       <td>{ACTION[d.action]}</td>
+                      <td>
+                        {deciders
+                          .filter(({ id: who }) => [d.staffId, d.approvedBy].includes(who))
+                          .map(({ name }) => name)
+                          .join(' y ')}
+                      </td>
                       <td className="free">{d.statement}</td>
                       <td className="fix">{formatDateTime(d.appealUntil)}</td>
                     </tr>

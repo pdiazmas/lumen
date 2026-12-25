@@ -22,7 +22,7 @@ groups:
           summary: 'Más del 1 % de errores 5xx en {{ $labels.area }}'
       - alert: TareaFallida
         # Más de una pasada (son cada hora): una sola puede ser un corte pasajero, y la siguiente la
-        # repite. No se cuentan fallos: con reinicios, un contador vuelve a empezar y no se ve subir.
+        # repite. Cuenta con una lectura por minuto (`scrape_interval: 1m`). No se cuentan fallos: con reinicios, un contador vuelve a empezar y no se ve subir.
         expr: >
           min_over_time(lumen_task_failing[70m]) == 1
             and count_over_time(lumen_task_failing[70m]) > 50
@@ -35,6 +35,12 @@ groups:
         labels: { severity: aviso }
         annotations:
           summary: 'La tarea de fondo «{{ $labels.task }}» lleva más de tres horas sin acabar bien'
+      - alert: EnviosFallidos
+        # Sin correo ni SMS no entra nadie. Un destinatario mal escrito cuenta como «rechazado».
+        expr: sum by (channel) (increase(lumen_messages_total{result="fallido"}[30m])) >= 3
+        labels: { severity: urgente }
+        annotations:
+          summary: 'No salen los mensajes por {{ $labels.channel }}'
       - alert: ServidorCaido
         # NFR-02: 99,5 % mensual son unas 3,6 horas; se avisa al minuto.
         expr: up{job="lumen-server"} == 0

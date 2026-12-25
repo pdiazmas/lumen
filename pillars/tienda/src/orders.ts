@@ -398,16 +398,18 @@ export class ShopOrderService {
       .select()
       .from(orders)
       .where(and(isNull(orders.refundId), isNull(orders.payoutId)));
+    // Lo de una cuenta con una medida espera en la Cartera: se ingresa solo al levantarla (MED-06).
+    const active = await this.ctx.activeAmong([...new Set(open.map((row) => row.sellerId))]);
     await eachOrFail(
       [
         ...stale.map((purchase) => () => this.void(purchase)),
-        ...open.map((row) => () => this.settleOrder(row, now)),
+        ...open.map((row) => () => this.settleOrder(row, now, active.has(row.sellerId))),
       ],
       (work) => work(),
     );
   }
 
-  private async settleOrder(row: OrderRow, now: Date): Promise<void> {
+  private async settleOrder(row: OrderRow, now: Date, sellerActive: boolean): Promise<void> {
     if (row.cancelledAt || row.returnedAt) return this.refund(row);
     if (overdue(row, now)) {
       await this.change(row.id, (latest) => {
@@ -418,7 +420,7 @@ export class ShopOrderService {
       });
       return;
     }
-    if (!payable(row, now)) return;
+    if (!sellerActive || !payable(row, now)) return;
     const paid = await this.ctx.wallet.payout(row.sellerId, {
       amountCents: netOf(row),
       merchant: 'LUMEN Tienda',

@@ -57,8 +57,7 @@ export async function bootstrapModeration(
     clock,
     classifier: new RuleClassifier(),
     accounts: identity.staff,
-    accountByUsername: async (username) =>
-      (await identity.directory.byUsername(username))?.accountId ?? null,
+    accountByUsername: (username) => identity.staff.idByUsername(username),
     webHosts: config.corsOrigins.flatMap((origin) => URL.parse(origin)?.host ?? []),
     sender,
     enforcers: {

@@ -896,6 +896,19 @@ describe('Pagos programados (BAN-40)', () => {
     expect(await balance(LAIA)).toBe(0);
   });
 
+  test('una cuenta cerrada por moderación no recibe dinero, tampoco de un pago ya programado', async () => {
+    await topup(MARTA, 5000);
+    const monthly = await schedule('mensual');
+    env.identity.closed.add(LAIA);
+    await expect(schedule('una-vez')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    later(DAY);
+    expect(await wallet().scheduled.runDue()).toBe(0);
+    expect(await wallet().scheduled.list(MARTA)).toMatchObject([
+      { id: monthly.id, lastFailed: true },
+    ]);
+    expect(await balance(MARTA)).toBe(5000);
+  });
+
   test('ni fechas pasadas, ni a uno mismo, ni a quien no tiene cuenta; cancelar solo lo propio', async () => {
     await expect(schedule('una-vez', day(0))).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
     await expect(schedule('una-vez', day(400))).rejects.toMatchObject({

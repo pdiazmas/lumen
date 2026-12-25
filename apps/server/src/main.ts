@@ -73,7 +73,7 @@ async function main() {
     ]);
   const [{ tienda }, { comida }] = await Promise.all([
     bootstrapTienda(config, identity, wallet),
-    bootstrapComida(config, wallet),
+    bootstrapComida(config, identity, wallet),
   ]);
   const { trabajo } = await bootstrapTrabajo(config, identity, wallet, comida);
   const { moderation, staff } = await bootstrapModeration(
