@@ -72,7 +72,9 @@ export function SummaryCard({
           </Text>
           <Icon name="siguiente" size={16} tone="inkSubtle" />
         </Pressable>
-        {action ? <View style={{ paddingRight: space[3] }}>{action}</View> : null}
+        {action ? (
+          <View style={{ paddingRight: space[3], paddingTop: space[2] }}>{action}</View>
+        ) : null}
       </View>
       <Pressable
         accessible={false}

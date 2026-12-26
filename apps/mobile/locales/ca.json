@@ -1,7 +1,10 @@
 {
   "ios": {
-    "NSCameraUsageDescription": "LUMEN fa servir la càmera per a les videotrucades, per escanejar codis de seguretat i per fer fotos que envies en un xat.",
+    "NSCameraUsageDescription": "LUMEN fa servir la càmera per a les videotrucades, per escanejar codis de seguretat i per fer fotos i vídeos que publiques o envies en un xat.",
     "NSMicrophoneUsageDescription": "LUMEN fa servir el micròfon per a les trucades i per gravar notes de veu i vídeos que envies.",
-    "NSPhotoLibraryUsageDescription": "LUMEN obre les teves fotos només per fer servir les que triïs: publicar-les o enviar-les en un xat."
+    "NSPhotoLibraryUsageDescription": "LUMEN obre les teves fotos només per fer servir les que triïs: publicar-les o enviar-les en un xat.",
+    "NSLocationWhenInUseUsageDescription": "LUMEN fa servir la teva ubicació aproximada per mostrar a quina distància hi ha la gent a Cites, i l’exacta només si envies la teva posició al teu contacte de confiança.",
+    "NSContactsUsageDescription": "LUMEN fa servir els telèfons de la teva agenda només per amagar-te d’aquestes persones a Cites. No es desen.",
+    "NSSpeechRecognitionUsageDescription": "LUMEN transcriu les teves notes de veu al mateix mòbil. L’àudio no s’envia a ningú."
   }
 }

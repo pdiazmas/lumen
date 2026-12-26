@@ -190,7 +190,7 @@ type EndHandler = (() => void) | null;
 const EndContext = createContext<RefObject<EndHandler> | null>(null);
 
 /**
- * Lo que pasa al bajar hasta el final de la pantalla (Inicio abre el feed a pantalla completa).
+ * Lo que pasa al bajar hasta el final de la pantalla (una lista carga más).
  * Solo salta una vez por bajada: para repetirlo hay que subir y volver a bajar.
  */
 export function useOnScreenEnd(handler: EndHandler) {

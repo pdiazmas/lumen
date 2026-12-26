@@ -9,7 +9,7 @@ import {
   type NoticesSeen,
   type Pillar,
 } from '@lumen/contracts';
-import { createCenter } from '@lumen/center';
+import { createCenter, markSeen } from '@lumen/center';
 import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
 import { Controller, Get, Headers, HttpCode, Inject, Logger, Post } from '@nestjs/common';
@@ -60,8 +60,6 @@ export class CenterController {
         .map((s) => s.source),
       seen: notificationPrefs,
       topics: async (accountId) => (await notificationPrefs.get(accountId)).topics,
-      // Los avisos llevan la hora de cada pilar: se comparan con el reloj del servidor.
-      clock: { now: () => new Date() },
       onFailure: (topic, error) =>
         this.logger.warn({ topic, error: error instanceof Error ? error.name : 'unknown' }),
     });
@@ -97,6 +95,7 @@ export class CenterController {
     @ZodBody(NoticesSeenSchema.optional()) body?: NoticesSeen,
   ): Promise<void> {
     const until = body?.until ? new Date(body.until) : undefined;
-    await (await this.center(undefined, me.accountId)).markSeen(me.accountId, until);
+    // Los avisos llevan la hora de cada pilar: se comparan con el reloj del servidor.
+    await markSeen(this.identity.notificationPrefs, me.accountId, new Date(), until);
   }
 }

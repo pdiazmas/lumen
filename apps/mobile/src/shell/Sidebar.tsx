@@ -1,20 +1,40 @@
-import { Icon, Logo, Text, fontFamily, radius, space, useTheme, type IconName } from '@lumen/ui';
-import { Pressable, View } from 'react-native';
-import { useState } from 'react';
+import {
+  Icon,
+  Logo,
+  Text,
+  fontFamily,
+  radius,
+  space,
+  useTheme,
+  type AnyIconName,
+  type IconName,
+} from '@lumen/ui';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Fragment, useState } from 'react';
 
-export interface NavItem {
+export interface NavItem<I extends AnyIconName = IconName> {
   key: string;
   label: string;
-  icon: IconName;
+  icon: I;
+}
+
+/** Las secciones del pilar abierto, colgadas de él: en ordenador no hay pestañas arriba. */
+export interface NavSections {
+  items: NavItem<AnyIconName>[];
+  active: string | undefined;
+  onSelect: (href: string) => void;
 }
 
 function NavLink({
   item,
   active,
+  nested,
   onPress,
 }: {
-  item: NavItem;
+  item: NavItem<AnyIconName>;
   active: boolean;
+  /** Cuelga del enlace de encima. */
+  nested?: boolean;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
@@ -35,7 +55,8 @@ function NavLink({
           alignItems: 'center',
           gap: space[3],
           minHeight: 44,
-          paddingHorizontal: space[3],
+          paddingLeft: nested ? space[8] : space[3],
+          paddingRight: space[3],
           borderRadius: radius.md,
           backgroundColor: active ? colors.surface1 : 'transparent',
         },
@@ -66,6 +87,7 @@ function NavLink({
 /** Barra lateral de ordenador (diseños d-*): pilares activos y, debajo, la cuenta. */
 export function Sidebar({
   pillars,
+  sections,
   account,
   accountTitle,
   active,
@@ -73,6 +95,7 @@ export function Sidebar({
   label,
 }: {
   pillars: NavItem[];
+  sections: NavSections;
   account: NavItem[];
   accountTitle: string;
   active: string;
@@ -81,24 +104,40 @@ export function Sidebar({
 }) {
   const { colors } = useTheme();
   return (
-    <View
+    <ScrollView
       accessibilityRole="navigation"
       accessibilityLabel={label}
       style={{
         width: 248,
+        flexGrow: 0,
         borderRightWidth: 1,
         borderRightColor: colors.border,
+        backgroundColor: colors.surface0,
+      }}
+      contentContainerStyle={{
         paddingHorizontal: space[4],
         paddingVertical: space[6],
         gap: space[1],
-        backgroundColor: colors.surface0,
       }}
     >
       <View style={{ paddingHorizontal: space[3], paddingBottom: space[6] }}>
         <Logo height={26} />
       </View>
       {pillars.map((i) => (
-        <NavLink key={i.key} item={i} active={i.key === active} onPress={() => onSelect(i.key)} />
+        <Fragment key={i.key}>
+          <NavLink item={i} active={i.key === active} onPress={() => onSelect(i.key)} />
+          {i.key === active
+            ? sections.items.map((s) => (
+                <NavLink
+                  key={s.key}
+                  item={s}
+                  nested
+                  active={s.key === sections.active}
+                  onPress={() => sections.onSelect(s.key)}
+                />
+              ))
+            : null}
+        </Fragment>
       ))}
       <Text
         variant="bodySm"
@@ -115,6 +154,6 @@ export function Sidebar({
       {account.map((i) => (
         <NavLink key={i.key} item={i} active={i.key === active} onPress={() => onSelect(i.key)} />
       ))}
-    </View>
+    </ScrollView>
   );
 }

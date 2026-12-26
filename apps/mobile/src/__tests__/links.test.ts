@@ -6,6 +6,7 @@ describe('enlaces profundos (TRV-17)', () => {
     expect(resolveLink('https://lumen.app/p/0190?utm=x')).toBe('/social/publicacion/0190');
     expect(resolveLink('lumen://i/martasoler')).toBe('/i/martasoler');
     expect(resolveLink('/legal/aviso')).toBe('/legal/aviso');
+    expect(resolveLink('/U/@martasoler')).toBe('/social/perfil/martasoler');
     expect(resolveLink('lumen://social/lugar?nombre=Lleida#x')).toBe('/social/lugar?nombre=Lleida');
   });
 

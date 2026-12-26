@@ -8,7 +8,9 @@ import { usePillarTracking } from '@/analytics/usePillarTracking';
 import { CallBar } from '@/features/calls/CallBar';
 import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
 import { useLoadNotificationPrefs } from '@/state/notificationPrefs';
+import { useOpenPendingLink } from '@/links/pendingLink';
 import { collapsing, showChrome } from './chrome';
+import { ScreenBoundary } from './CrashScreen';
 import { DarkTheme } from './DarkTheme';
 import { haptic } from './haptics';
 import { splitBar } from './mainBar';
@@ -16,10 +18,11 @@ import { NoticeBanner } from './NoticeBanner';
 import { OrbitMenu } from './OrbitMenu';
 import { useRefreshOnReturn } from './useRefreshOnReturn';
 import { useComeBackReminders } from './useComeBackReminders';
+import { activeLink, PILLAR_BARS } from './pillarBars';
 import { Sidebar, type NavItem } from './Sidebar';
 import { useIsDesktop } from './useLayout';
 
-/** Rutas de la cuenta que solo aparecen en la barra lateral de ordenador. */
+/** Lo de la cuenta: en la barra lateral de ordenador y, en el móvil, en el menú en órbita. */
 const ACCOUNT: { key: string; icon: NavItem['icon']; href: string }[] = [
   { key: 'mensajes', icon: 'chat', href: '/mensajes' },
   { key: 'notificaciones', icon: 'notificacion', href: '/notificaciones' },
@@ -41,10 +44,10 @@ const IMMERSIVE = [
 const ON_MEDIA = /^\/social\/(reels|para-ti)/;
 
 /**
- * Armazón de la app (TRV-01): barra inferior en móvil y barra lateral en ordenador. La barra
- * lleva siempre los pilares compilados y activos (TRV-18), para saltar de uno a otro desde
- * cualquier pantalla; las secciones de cada pilar van en pestañas bajo su cabecera. Las pantallas van en una pila: se entra y se sale con transición y con el
- * gesto de volver, y la pantalla anterior conserva dónde estaba.
+ * Armazón de la app (TRV-01): barra inferior en móvil, con cuatro pilares y «Más» (`splitBar`), y
+ * barra lateral en ordenador, con todos los compilados y activos (TRV-18). Las secciones de cada
+ * pilar van en pestañas arriba (`SectionPager`). Las pantallas van en una pila con Inicio al fondo:
+ * se entra y se sale con transición y con el gesto de volver, y la anterior conserva dónde estaba.
  */
 export function AppShell() {
   const { t } = useTranslation();
@@ -58,6 +61,7 @@ export function AppShell() {
   useLoadNotificationPrefs();
   useComeBackReminders();
   useRefreshOnReturn();
+  useOpenPendingLink();
   // Al cambiar de pantalla los menús vuelven a estar a la vista.
   useEffect(showChrome, [pathname]);
 
@@ -65,11 +69,13 @@ export function AppShell() {
     { key: 'inicio', label: t('nav.inicio'), icon: 'inicio' },
     ...compiledPillars().map((p) => ({ key: p, label: t(`nav.${p}`), icon: PILLAR_ICONS[p] })),
   ];
-  // Cambiar de sección vuelve a ella si ya está abierta debajo; si no, ocupa el sitio de la actual.
+  // Cambiar de sección vuelve a ella si ya está abierta debajo; si no, ocupa el sitio de la actual,
+  // salvo el de Inicio, que se queda debajo con lo que se estaba leyendo.
   const open = (href: string) => {
     tappedBar();
     haptic.select();
-    router.dismissTo(href as never);
+    if (active === 'inicio') router.navigate(href as never);
+    else router.dismissTo(href as never);
   };
   const go = (key: string) => open(ACCOUNT.find((a) => a.key === key)?.href ?? `/${key}`);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -77,7 +83,7 @@ export function AppShell() {
   const account = ACCOUNT.map((a) => ({ key: a.key, icon: a.icon, label: t(`nav.${a.key}`) }));
   const orbiting = [...more, ...account];
   // Una sola barra en toda la app: cuatro pilares y, en el centro, «Más» con el resto y lo de la
-  // cuenta. Las secciones de cada pilar van arriba, en sus portadas (`SectionTabs`).
+  // cuenta.
   const bar = {
     items: shown,
     active,
@@ -91,6 +97,7 @@ export function AppShell() {
   };
   const screens = (
     <Stack
+      screenLayout={ScreenBoundary}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.surface0 },
@@ -99,9 +106,9 @@ export function AppShell() {
         statusBarStyle: name === 'dark' ? 'light' : 'dark',
       }}
     >
-      {/* «Para ti» sube desde abajo: se siente como seguir bajando en Inicio, no como otra pantalla. */}
       {/* Vídeo a pantalla completa sobre negro: la hora y la batería van en claro. */}
       <Stack.Screen name="social/reels" options={{ statusBarStyle: 'light' }} />
+      {/* «Para ti» sube desde abajo, como una hoja que se abre sobre lo que se estaba viendo. */}
       <Stack.Screen
         name="social/para-ti"
         options={{
@@ -113,11 +120,22 @@ export function AppShell() {
   );
 
   if (desktop) {
+    const pillar = compiledPillars().find((p) => p === active);
+    const links = (pillar && PILLAR_BARS[pillar]) ?? [];
     return (
       <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.surface0 }}>
         <Sidebar
           label={t('nav.main')}
           pillars={pillars}
+          sections={{
+            items: links.map(({ key, icon, href }) => ({
+              key: href,
+              icon,
+              label: t(`nav.bar.${pillar}.${key}`),
+            })),
+            active: activeLink(links, pathname)?.href,
+            onSelect: open,
+          }}
           account={account}
           accountTitle={t('nav.account')}
           active={active}

@@ -17,10 +17,10 @@ export interface BalanceCardProps {
   ibanLabel?: string;
   /** Tocar el IBAN (verlo entero, copiarlo). */
   onIbanPress?: () => void;
-  hideLabel?: string;
-  showLabel?: string;
+  hideLabel: string;
+  showLabel: string;
   /** Lo que se oye en lugar del importe mientras está tapado. */
-  hiddenLabel?: string;
+  hiddenLabel: string;
 }
 
 /** Saldo a 44 px con cifras tabulares y botón para ocultarlo. */
@@ -34,9 +34,9 @@ export function BalanceCard({
   iban,
   ibanLabel,
   onIbanPress,
-  hideLabel = 'Ocultar',
-  showLabel = 'Mostrar',
-  hiddenLabel = 'Saldo oculto',
+  hideLabel,
+  showLabel,
+  hiddenLabel,
 }: BalanceCardProps) {
   return (
     <View style={{ gap: space[2], paddingVertical: space[2] }}>

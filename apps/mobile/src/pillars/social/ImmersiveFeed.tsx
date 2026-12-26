@@ -32,6 +32,7 @@ import { useIsSectionRoot } from '@/shell/useIsSectionRoot';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { AdCard } from './AdCard';
 import { MediaImage } from './MediaImage';
+import { useIntlLocale } from '@/shell/useIntlLocale';
 import { MediaView } from './MediaView';
 import { PostAuthor, usePostCard, type PostCardState } from './PostCard';
 import { nameOf } from './profileName';
@@ -45,8 +46,6 @@ const HEART_SIZE = 96;
 const HEART_MS = 520;
 /** Ancho de la columna de acciones, a la derecha. */
 const RAIL_WIDTH = size.touch + space[2];
-
-const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
 
 /** Acción de la columna derecha: icono y, debajo, cuántos. */
 function RailButton({
@@ -65,6 +64,10 @@ function RailButton({
   activeColor?: string;
   onPress: () => void;
 }) {
+  const compact = new Intl.NumberFormat(useIntlLocale(), {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
   return (
     <Pressable
       accessibilityRole="button"

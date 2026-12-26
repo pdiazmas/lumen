@@ -1,4 +1,5 @@
 import {
+  CUISINES,
   DIETS,
   LumenError,
   type AdProduct,
@@ -113,9 +114,13 @@ export class RestaurantService {
           .where(and(eq(dishes.restaurantId, restaurants.id), dishes.available, condition)),
       );
     const pattern = query.q ? `%${escapeLike(query.q)}%` : null;
-    // «vegan» también encuentra los locales con platos de la dieta «vegano».
-    const wanted = query.q?.trim().toLowerCase() ?? '';
-    const diets = wanted.length >= 3 ? DIETS.filter((diet) => diet.startsWith(wanted)) : [];
+    // «vegan» también encuentra los locales con platos de la dieta «vegano», y «japonés», los de
+    // cocina «japonesa».
+    const wanted = (query.q ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+    const starting = <T extends string>(options: readonly T[]) =>
+      wanted.length >= 3 ? options.filter((option) => option.startsWith(wanted)) : [];
+    const diets = starting(DIETS);
+    const cuisines = starting(CUISINES);
     const rows = await this.ctx.db
       .select()
       .from(restaurants)
@@ -132,6 +137,7 @@ export class RestaurantService {
                 ilike(restaurants.description, pattern),
                 dishOf(or(ilike(dishes.name, pattern), ilike(dishes.section, pattern))!),
                 diets.length ? dishOf(arrayOverlaps(dishes.diets, diets)) : undefined,
+                cuisines.length ? inArray(restaurants.cuisine, cuisines) : undefined,
               )
             : undefined,
         ),

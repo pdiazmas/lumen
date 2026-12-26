@@ -9,8 +9,8 @@ export interface BarLink {
 }
 
 /**
- * La barra inferior de cada pilar (TRV-01): dentro de un pilar se ven sus secciones, no los otros
- * pilares, para que cada uno se sienta como su propia app. Un pilar sin secciones usa la general.
+ * Las secciones de cada pilar (TRV-01): pestañas arriba en el móvil (`SectionPager`) y enlaces bajo
+ * su pilar en la barra lateral de ordenador.
  */
 export const PILLAR_BARS: Partial<Record<AppPillar, BarLink[]>> = {
   social: [
@@ -52,9 +52,9 @@ export const PILLAR_BARS: Partial<Record<AppPillar, BarLink[]>> = {
 };
 
 /**
- * La sección de la barra en la que está una ruta: la de dirección más larga que la contiene. La
- * portada del pilar (la primera) solo se marca en su propia pantalla: en Ajustes o en un detalle no
- * hay ninguna marcada, en vez de marcar una que no es.
+ * La sección en la que está una ruta, para marcarla en la barra lateral: la de dirección más larga
+ * que la contiene. La portada del pilar (la primera) solo se marca en su propia pantalla: en un
+ * detalle no hay ninguna marcada, en vez de marcar una que no es.
  */
 export function activeLink(links: BarLink[], pathname: string): BarLink | undefined {
   const [home] = links;

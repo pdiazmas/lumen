@@ -27,7 +27,6 @@ export interface CenterOptions {
   sources: CenterSource[];
   seen: SeenStore;
   topics: TopicPrefs;
-  clock: { now(): Date };
   /** Una fuente ha fallado o no ha contestado a tiempo: para dejar rastro, sin datos de nadie. */
   onFailure?: (topic: NoticeTopic, error: unknown) => void;
   timeoutMs?: number;
@@ -69,7 +68,7 @@ type Read<T> = (source: CenterSource) => Promise<T[]> | undefined;
  * resto se sigue enseñando y se dice cuál falta: un pilar caído no deja a nadie sin avisos de
  * seguridad ni hace pasar por vistos los suyos.
  */
-export function createCenter({ sources, seen, topics, clock, ...options }: CenterOptions) {
+export function createCenter({ sources, seen, topics, ...options }: CenterOptions) {
   const timeoutMs = options.timeoutMs ?? SOURCE_TIMEOUT_MS;
 
   const active = async (accountId: string) => {
@@ -125,16 +124,12 @@ export function createCenter({ sources, seen, topics, clock, ...options }: Cente
       ]);
       return { items: newestFirst<HomeItem>(items), unread };
     },
-
-    /**
-     * Al abrir el centro queda visto lo enseñado: `until` es la fecha del aviso más reciente que
-     * recibió la app, así lo que llega entre leer y marcar sigue sin ver. Sin él, hasta ahora.
-     */
-    markSeen(accountId: string, until?: Date): Promise<void> {
-      const now = clock.now();
-      return seen.markSeen(accountId, until && until < now ? until : now);
-    },
   };
 }
 
-export type Center = ReturnType<typeof createCenter>;
+/**
+ * Al abrir el centro queda visto lo enseñado: `until` es la fecha del aviso más reciente que
+ * recibió la app, así lo que llega entre leer y marcar sigue sin ver. Sin él, hasta ahora.
+ */
+export const markSeen = (seen: SeenStore, accountId: string, now: Date, until?: Date) =>
+  seen.markSeen(accountId, until && until < now ? until : now);

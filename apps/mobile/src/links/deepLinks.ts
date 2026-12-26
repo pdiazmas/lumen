@@ -12,7 +12,7 @@ const PAYMENT_PREFIXES = ['/citas/planes', '/ajustes/plus', '/banco'];
  */
 const INTERNAL = ['/congelada', '/cerrada', '/reactivar', '/_sitemap'];
 
-const HOME = '/inicio';
+export const HOME = '/inicio';
 
 /**
  * Pasos del acceso y del alta: solo tienen sentido seguidos desde la app. Un enlace a uno de ellos
@@ -34,7 +34,7 @@ const ACCESS_STEPS = [
 
 /** Prefijos cortos de los enlaces públicos (lumen.app/u/marta, lumen.app/p/<id>). */
 const SHORT_LINKS: Record<string, { pillar: 'social'; to: (id: string) => string }> = {
-  u: { pillar: 'social', to: (user) => `/social/perfil/${user}` },
+  u: { pillar: 'social', to: (user) => `/social/perfil/${user.replace(/^@/, '')}` },
   p: { pillar: 'social', to: (id) => `/social/publicacion/${id}` },
 };
 
@@ -75,7 +75,7 @@ export function resolveLink(path: string): string {
   const under = (p: string) => lower === p || lower.startsWith(`${p}/`);
   if ([...PAYMENT_PREFIXES, ...ACCESS_STEPS, ...INTERNAL].some(under)) return HOME;
   const [, prefix = '', id] = clean.split('/');
-  const short = SHORT_LINKS[prefix];
+  const short = SHORT_LINKS[prefix.toLowerCase()];
   if (short && id) return compiledPillars().includes(short.pillar) ? short.to(id) : HOME;
   return clean + query;
 }

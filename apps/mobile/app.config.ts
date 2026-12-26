@@ -4,7 +4,7 @@ import type { ExpoConfig } from 'expo/config';
 const pillars = process.env.LUMEN_PILLARS ?? '';
 
 const CAMERA_TEXT =
-  'LUMEN usa la cámara para tus videollamadas, para escanear códigos de seguridad y para hacer fotos que envías en un chat.';
+  'LUMEN usa la cámara para tus videollamadas, para escanear códigos de seguridad y para hacer fotos y vídeos que publicas o envías en un chat.';
 const MICROPHONE_TEXT =
   'LUMEN usa el micrófono para tus llamadas y para grabar notas de voz y vídeos que envías.';
 
@@ -70,7 +70,7 @@ const config: ExpoConfig = {
       'expo-location',
       {
         locationWhenInUsePermission:
-          'LUMEN usa tu ubicación aproximada para mostrar a qué distancia está la gente en Citas.',
+          'LUMEN usa tu ubicación aproximada para mostrar a qué distancia está la gente en Citas, y la exacta solo si envías tu posición a tu contacto de confianza.',
       },
     ],
     [

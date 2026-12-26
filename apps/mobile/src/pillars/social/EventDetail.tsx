@@ -29,7 +29,7 @@ export default function EventDetail() {
   const id = IdSchema.safeParse(useLocalSearchParams<{ id?: string }>().id);
   const eventId = id.success ? id.data : '';
   const load = useCallback(() => eventsApi.get(eventId), [eventId]);
-  const { data, failed, reload } = useResource(load);
+  const { data, failed, missing, reload } = useResource(load);
   const [event, setEvent] = useState<SocialEvent | null>(null);
   useEffect(() => setEvent(data), [data]);
   // Las respuestas y el bote cambian mientras se mira: se vuelve a pedir cada pocos segundos.
@@ -49,6 +49,7 @@ export default function EventDetail() {
     <Screen
       onRefresh={reload}
       failed={failed && !event}
+      missing={missing}
       header={
         <ScreenHeader title={event?.title ?? t('social.events.one')} leading={<BackButton />} />
       }

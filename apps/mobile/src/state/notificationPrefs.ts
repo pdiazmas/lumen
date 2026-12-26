@@ -9,12 +9,27 @@ import { onSignOut } from './session';
 export const useNotificationPrefs = create<{ prefs: NotificationPrefs | null }>(() => ({
   prefs: null,
 }));
-onSignOut(() => useNotificationPrefs.setState({ prefs: null }));
 
-export async function loadNotificationPrefs(): Promise<NotificationPrefs> {
+/** Lo último que el servidor ha confirmado: a lo que se vuelve si un cambio no se guarda. */
+let confirmed: NotificationPrefs | null = null;
+/** Sube con cada cambio: solo el último decide qué se ve cuando acaba de guardarse. */
+let version = 0;
+/** Sube al cerrar sesión: lo que siga en marcha es de otra persona y no toca nada. */
+let owner = 0;
+onSignOut(() => {
+  owner += 1;
+  version += 1;
+  confirmed = null;
+  useNotificationPrefs.setState({ prefs: null });
+});
+
+/** Pide las preferencias. Si mientras tanto se toca un interruptor, la respuesta ya es vieja y se tira. */
+export async function loadNotificationPrefs(): Promise<void> {
+  const asked = version;
   const prefs = await safetyApi.notificationPrefs();
+  if (asked !== version) return;
+  confirmed = prefs;
   useNotificationPrefs.setState({ prefs });
-  return prefs;
 }
 
 /** Las trae al abrir la app y, si no se pudo (sin conexión), al volver a ella. */
@@ -35,27 +50,30 @@ let saving: Promise<unknown> = Promise.resolve();
 /**
  * Cambia una preferencia: se ve al momento y se guarda detrás de los cambios anteriores. El
  * servidor recibe siempre el objeto entero tal como está en ese momento, así que dos interruptores
- * tocados seguidos no se pisan. Si falla, vuelve lo que tenga el servidor y se avisa a quien llama.
+ * tocados seguidos no se pisan. Si falla, vuelve lo último confirmado y se avisa a quien llama.
  */
 export async function changeNotificationPrefs(
   change: (prefs: NotificationPrefs) => NotificationPrefs,
 ): Promise<void> {
   const { prefs } = useNotificationPrefs.getState();
   if (!prefs) return;
+  const mine = owner;
+  const turn = ++version;
+  confirmed ??= prefs;
   useNotificationPrefs.setState({ prefs: change(prefs) });
   const save = saving
     .catch(() => undefined)
     .then(async () => {
       const latest = useNotificationPrefs.getState().prefs;
-      if (latest) await safetyApi.setNotificationPrefs(latest);
+      if (mine !== owner || !latest) return;
+      await safetyApi.setNotificationPrefs(latest);
+      if (mine === owner) confirmed = latest;
     });
   saving = save;
   try {
     await save;
-  } catch (error) {
-    // Sin conexión tampoco se puede releer: al menos se deshace este cambio.
-    await loadNotificationPrefs().catch(() => useNotificationPrefs.setState({ prefs }));
-    throw error;
+  } finally {
+    if (turn === version) useNotificationPrefs.setState({ prefs: confirmed });
   }
 }
 

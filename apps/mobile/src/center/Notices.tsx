@@ -10,10 +10,9 @@ import {
   Text,
 } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
@@ -21,11 +20,12 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { joinList } from '@/shell/joinList';
 import { centerApi } from './api';
-import { useFreshNotices } from './fresh';
+import { useFreshResource } from './fresh';
 import { noticeTarget, noticeText, TOPIC_ICONS } from './text';
 import { newestOf } from './useNewNotices';
 import { dayOf, groupByDay } from '@/shell/days';
 import { HorizontalRow } from '@/shell/HorizontalRow';
+import { useToday } from '@/shell/useToday';
 
 function NoticeRow({ notice, last }: { notice: Notice; last: boolean }) {
   const { t } = useTranslation();
@@ -34,7 +34,7 @@ function NoticeRow({ notice, last }: { notice: Notice; last: boolean }) {
   const day = useFormatDate({ day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
   const { title, subtitle } = noticeText(notice, t, { euros: useEuros(), date: day });
   const [actor] = notice.actors;
-  const when = dayOf(notice.at, new Date()) === 'earlier' ? date(notice.at) : time(notice.at);
+  const when = dayOf(notice.at, useToday()) === 'earlier' ? date(notice.at) : time(notice.at);
   return (
     <ListItem
       title={title}
@@ -73,17 +73,14 @@ export function Notices() {
     }
     return found;
   }, []);
-  const { data, failed, reload } = useFocusedResource(load);
-  const arrivals = useFreshNotices((s) => s.arrivals);
-  useEffect(() => {
-    if (arrivals) void reload();
-  }, [arrivals, reload]);
+  const { data, failed, reload } = useFreshResource(load);
+  const today = useToday();
   const topics = [...new Set(data?.notices.map((n) => n.topic))];
   // Si ya no queda ningún aviso del pilar filtrado, vuelven todos: el filtro vacío no se podría quitar.
   const filter = topic && topics.includes(topic) ? topic : null;
   const shown = data?.notices.filter((n) => !filter || n.topic === filter) ?? [];
   const missing = data?.failed ?? [];
-  const days = groupByDay(shown, (n) => n.at);
+  const days = groupByDay(shown, (n) => n.at, today);
   return (
     <Screen
       onRefresh={reload}

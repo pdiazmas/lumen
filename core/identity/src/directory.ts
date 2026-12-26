@@ -15,9 +15,9 @@ import { contactDigest } from './otp';
 import { accounts, blocks, contacts } from './schema';
 
 const SEARCH_LIMIT = 20;
-/** «giro» encuentra a «Giró»: casi nadie pone tildes al buscar (R4B-06). */
-const ACCENTED = 'áàâäãåéèêëíìîïóòôöõúùûüñç';
-const PLAIN = 'aaaaaaeeeeiiiiooooouuuunc';
+/** «giro» encuentra a «Giró»: casi nadie pone tildes al buscar (R4B-06). El iPhone curva los apóstrofos. */
+const ACCENTED = 'áàâäãåéèêëíìîïóòôöõúùûüñç’';
+const PLAIN = "aaaaaaeeeeiiiiooooouuuunc'";
 const plain = (text: SQLWrapper | string) => sql`translate(lower(${text}), ${ACCENTED}, ${PLAIN})`;
 
 /** Cuentas que los demás pueden ver: activas y sin medida de moderación. */
@@ -30,6 +30,13 @@ export class DirectoryService {
   async search(viewerId: string, query: string): Promise<PublicProfile[]> {
     const byHandle = query.startsWith('@');
     const term = query.replace(/^@/, '').replace(/[\\%_]/g, (c) => `\\${c}`);
+    // Cada palabra por su lado: entre nombre y apellido puede haber otro que no se ha escrito.
+    const named = and(
+      ...term
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((word) => sql`${plain(accounts.displayName)} like ${plain(`%${word}%`)}`),
+    );
     const handle = like(accounts.username, `${term.toLowerCase()}%`);
     const rows = await this.ctx.db
       .select()
@@ -37,9 +44,7 @@ export class DirectoryService {
       .where(
         and(
           isNotNull(accounts.username),
-          byHandle
-            ? handle
-            : or(handle, sql`${plain(accounts.displayName)} like ${plain(`%${term}%`)}`),
+          byHandle ? handle : or(handle, named),
           visible,
           sql`${accounts.id} <> ${viewerId}`,
           notExists(

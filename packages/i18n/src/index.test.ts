@@ -23,6 +23,9 @@ describe('Idiomas (NFR-14)', () => {
       expect(vars(v)).toEqual(vars(es[k]!));
     }
   });
+  test.each(languages)('%s escribe siempre el apóstrofo curvo', (lng) => {
+    expect(JSON.stringify(resources[lng].translation)).not.toContain("'");
+  });
   test('traduce e interpola', () => {
     expect(createI18n('ca').t('home.greeting', { name: 'Marta' })).toBe('Hola, Marta');
     expect(createI18n('en').t('nav.banco')).toBe('Bank');

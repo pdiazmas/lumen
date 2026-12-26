@@ -3,6 +3,7 @@ import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authApi } from '@/api/identity';
+import { usePendingLink } from '@/links/pendingLink';
 import { pillarList } from '@/pillars/names';
 import { HeroScreen } from '@/shell/HeroScreen';
 import { resumeAt } from '@/state/onboarding';
@@ -22,6 +23,7 @@ export default function Welcome() {
   const { t } = useTranslation();
   const status = useSession((s) => s.status);
   const expelled = useSession((s) => s.expelled);
+  const linked = usePendingLink((s) => s.path !== null);
   const { baja } = useLocalSearchParams<{ baja?: string }>();
   useEffect(() => {
     if (status === 'signedOut') void authApi.wake();
@@ -51,7 +53,15 @@ export default function Welcome() {
       <StatusText
         variant="bodySm"
         tone="inkMuted"
-        message={baja ? t('privacy.deleted') : expelled ? t('auth.sessionClosed') : null}
+        message={
+          baja
+            ? t('privacy.deleted')
+            : expelled
+              ? t('auth.sessionClosed')
+              : linked
+                ? t('welcome.linkWaiting')
+                : null
+        }
       />
       <Logo height={44} />
       <Text variant="displayXl" accessibilityRole="header">

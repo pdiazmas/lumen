@@ -1,7 +1,6 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useTheme } from '../theme';
-import { colors as palette, radius, size, space } from '../tokens';
+import { radius, size, space } from '../tokens';
 import { useFocusRing } from './focus';
 import { Icon, type AnyIconName } from './Icon';
 import { Text } from './Text';
@@ -18,15 +17,12 @@ interface TabProps {
   onPress: () => void;
 }
 
-/** Lo que comparten las dos barras: el área pulsable de una pestaña y cómo se anuncia. */
-function TabButton({
-  item,
-  active,
-  onPress,
-  style,
-  children,
-}: TabProps & { style?: ViewStyle; children: ReactNode }) {
+function Tab({ item, active, onPress }: TabProps) {
+  const { colors } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
+  const tone = active ? 'ink' : 'inkSubtle';
+  // Con «Alto contraste» las dos tintas son la misma: la abierta se marca además con una raya.
+  const underline = active && colors.inkSubtle === colors.ink;
   return (
     <Pressable
       accessibilityRole="tab"
@@ -39,22 +35,10 @@ function TabButton({
       onPress={onPress}
       testID={`tab-${item.key}`}
       {...focusProps}
-      style={[{ flex: 1, alignItems: 'center', justifyContent: 'center' }, style, focusStyle]}
-    >
-      {children}
-    </Pressable>
-  );
-}
-
-function Tab({ item, active, onPress }: TabProps) {
-  const { colors } = useTheme();
-  const tone = active ? 'ink' : 'inkSubtle';
-  return (
-    <TabButton
-      item={item}
-      active={active}
-      onPress={onPress}
-      style={{ gap: 3, minWidth: size.touch }}
+      style={[
+        { flex: 1, gap: 3, minWidth: size.touch, alignItems: 'center', justifyContent: 'center' },
+        focusStyle,
+      ]}
     >
       <Icon name={item.icon} tone={tone} strokeWidth={active ? 2.4 : 2} />
       <Text
@@ -69,37 +53,20 @@ function Tab({ item, active, onPress }: TabProps) {
       >
         {item.label}
       </Text>
-    </TabButton>
-  );
-}
-
-const FLAT_HEIGHT = 56;
-const OUTLINE_ONLY = new Set<AnyIconName>(['buscar', 'reproducir', 'video', 'plusSquare']);
-
-/** Pestaña de la barra plana (piel de Órbita): solo el icono, relleno en la sección abierta. */
-function FlatTab({
-  item,
-  active,
-  color,
-  onPress,
-}: {
-  item: TabItem;
-  active: boolean;
-  color: string;
-  onPress: () => void;
-}) {
-  // Los iconos con un dibujo dentro (lupa, reproducir, crear) no se rellenan: engordan el trazo.
-  const outline = OUTLINE_ONLY.has(item.icon);
-  return (
-    <TabButton item={item} active={active} onPress={onPress}>
-      <Icon
-        name={item.icon}
-        size={27}
-        color={color}
-        solid={active && !outline}
-        strokeWidth={active && outline ? 2.8 : undefined}
-      />
-    </TabButton>
+      {underline ? (
+        <View
+          testID="tab-underline"
+          style={{
+            position: 'absolute',
+            bottom: 4,
+            width: size.icon,
+            height: 2,
+            borderRadius: 1,
+            backgroundColor: colors.ink,
+          }}
+        />
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -186,7 +153,6 @@ export function TabBar({
   onSelect,
   label,
   bottomInset = 0,
-  onMedia,
   backdrop,
   center,
 }: {
@@ -196,46 +162,13 @@ export function TabBar({
   /** Nombre de la barra para el lector de pantalla, en el idioma de la app. */
   label: string;
   bottomInset?: number;
-  /** Sobre vídeo a pantalla completa (Reels): la barra plana va en negro con iconos blancos. */
-  onMedia?: boolean;
   /** Fondo de la franja tras la cápsula, si la pantalla de encima no usa el de LUMEN. */
   backdrop?: string;
   /** Botón del centro («Más»). */
   center?: TabBarCenter;
 }) {
-  const { colors, skin } = useTheme();
+  const { colors } = useTheme();
   const [left, right] = sides(items, center);
-  if (skin) {
-    const tone = onMedia ? palette.dark : colors;
-    const flat = (tabs: TabItem[]) =>
-      tabs.map((item) => (
-        <FlatTab
-          key={item.key}
-          item={item}
-          active={item.key === active}
-          color={tone.ink}
-          onPress={() => onSelect(item.key)}
-        />
-      ));
-    return (
-      <View
-        accessibilityRole="tablist"
-        accessibilityLabel={label}
-        style={{
-          flexDirection: 'row',
-          height: FLAT_HEIGHT + bottomInset,
-          paddingBottom: bottomInset,
-          backgroundColor: tone.surface0,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          borderTopColor: tone.border,
-        }}
-      >
-        {flat(left)}
-        {center ? <CenterButton {...center} fill={tone.ink} ink={tone.surface0} /> : null}
-        {flat(right)}
-      </View>
-    );
-  }
   const capsule = (tabs: TabItem[]) =>
     tabs.map((item) => (
       <Tab

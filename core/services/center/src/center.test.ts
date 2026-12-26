@@ -5,7 +5,7 @@ import {
   type Notice,
   type NotificationTopic,
 } from '@lumen/contracts';
-import { createCenter, type CenterOptions, type SeenStore } from './index';
+import { createCenter, markSeen, type CenterOptions, type SeenStore } from './index';
 
 const viewer = { accountId: '01900000-0000-7000-8000-000000000001', sessionId: 's1' };
 
@@ -45,10 +45,10 @@ function setup(
     sources,
     seen,
     topics: async () => topics,
-    clock: { now: () => now.value },
     ...extra,
   });
-  return { center, now };
+  const see = (until?: Date) => markSeen(seen, viewer.accountId, now.value, until);
+  return { center, now, see };
 }
 
 const social: CenterSource = {
@@ -75,11 +75,11 @@ describe('centro de avisos (TRV-04)', () => {
   });
 
   test('al abrirlo quedan vistos, y solo cuenta lo que llega después', async () => {
-    const { center, now } = setup([social, citas]);
-    await center.markSeen(viewer.accountId);
+    const { center, now, see } = setup([social, citas]);
+    await see();
     expect((await center.notices(viewer)).unread).toBe(0);
     now.value = new Date('2026-12-21T08:00:00Z');
-    await center.markSeen(viewer.accountId);
+    await see();
     expect((await center.notices(viewer)).unread).toBe(2);
   });
 
@@ -139,15 +139,15 @@ describe('inicio unificado (TRV-02)', () => {
   });
 
   test('lo que llega entre leer y marcar sigue sin ver', async () => {
-    const { center } = setup([social, citas]);
-    await center.markSeen(viewer.accountId, new Date('2026-12-21T10:00:00.000Z'));
+    const { center, see } = setup([social, citas]);
+    await see(new Date('2026-12-21T10:00:00.000Z'));
     expect((await center.notices(viewer)).unread).toBe(1);
   });
 
   test('una fecha futura del móvil no da por visto lo que todavía no ha llegado', async () => {
-    const { center, now } = setup([citas]);
+    const { center, now, see } = setup([citas]);
     now.value = new Date('2026-12-21T10:30:00Z');
-    await center.markSeen(viewer.accountId, new Date('2030-01-01T00:00:00Z'));
+    await see(new Date('2030-01-01T00:00:00Z'));
     expect((await center.notices(viewer)).unread).toBe(1);
   });
 

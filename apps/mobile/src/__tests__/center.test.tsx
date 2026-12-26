@@ -258,7 +258,7 @@ describe('Búsqueda global (TRV-05)', () => {
       '/v1/tienda/products': [{ products: [], nextPage: null }],
     });
     await renderRouter(routes(), { initialUrl: '/buscar' });
-    await fireEvent.changeText(screen.getByLabelText('Busca personas, ofertas y locales'), 'zzz');
+    await fireEvent.changeText(screen.getByLabelText('Buscar en LUMEN'), 'zzz');
     expect(await screen.findByText('Sin resultados')).toBeTruthy();
     expect(screen.queryByText('Nadie con ese nombre de usuario')).toBeNull();
   });
@@ -275,7 +275,7 @@ describe('Búsqueda global (TRV-05)', () => {
       ],
     });
     await renderRouter(routes(), { initialUrl: '/buscar' });
-    await fireEvent.changeText(screen.getByLabelText('Busca personas, ofertas y locales'), 'zzz');
+    await fireEvent.changeText(screen.getByLabelText('Buscar en LUMEN'), 'zzz');
     const retry = await screen.findByRole('button', { name: 'Reintentar' });
     expect(screen.queryByText('Sin resultados')).toBeNull();
     await fireEvent.press(retry);
@@ -289,7 +289,7 @@ describe('Búsqueda global (TRV-05)', () => {
       '/v1/comida/restaurants': [{ restaurants: [] }],
     });
     await renderRouter(routes(), { initialUrl: '/buscar' });
-    await fireEvent.changeText(screen.getByLabelText('Busca personas, ofertas y locales'), 'laia');
+    await fireEvent.changeText(screen.getByLabelText('Buscar en LUMEN'), 'laia');
     await fireEvent.press(await screen.findByText('Laia Giró'));
     expect(calls.find((c) => c.path === '/v1/directory')).toMatchObject({ query: '?q=laia' });
     // El mismo texto se busca también en Trabajo y en Comida.
@@ -297,5 +297,38 @@ describe('Búsqueda global (TRV-05)', () => {
       expect.arrayContaining(['/v1/trabajo/jobs', '/v1/comida/restaurants']),
     );
     expect(screen).toHavePathname('/social/perfil/laiagiro');
+  });
+
+  test('un nombre con apellido y tilde se busca entero, y lo imposible cuenta como «nadie»', async () => {
+    const calls = mockServer({
+      '/v1/directory': [{ profiles: [LAIA] }],
+      '/v1/trabajo/jobs': [{ jobs: [] }, { jobs: [] }],
+      '/v1/comida/restaurants': [{ restaurants: [] }, { restaurants: [] }],
+      '/v1/tienda/products': [
+        { products: [], nextPage: null },
+        { products: [], nextPage: null },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/buscar' });
+    expect(screen.getByText('Encuentra personas, empleos, locales y productos')).toBeTruthy();
+    const field = screen.getByLabelText('Buscar en LUMEN');
+    await fireEvent.changeText(field, 'Laia Giró');
+    expect(await screen.findByText('@laiagiro')).toBeTruthy();
+    await fireEvent.changeText(field, '#lab');
+    expect(await screen.findByText('Sin resultados')).toBeTruthy();
+    expect(calls.filter((c) => c.path === '/v1/directory')).toHaveLength(1);
+  });
+
+  test('sin la edad verificada, Trabajo no aporta nada: no es un fallo de conexión', async () => {
+    mockServer({
+      '/v1/directory': [{ profiles: [] }],
+      '/v1/trabajo/jobs': [serverFailure(403, 'FORBIDDEN')],
+      '/v1/comida/restaurants': [{ restaurants: [] }],
+      '/v1/tienda/products': [{ products: [], nextPage: null }],
+    });
+    await renderRouter(routes(), { initialUrl: '/buscar' });
+    await fireEvent.changeText(screen.getByLabelText('Buscar en LUMEN'), 'zzz');
+    expect(await screen.findByText('Sin resultados')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
   });
 });

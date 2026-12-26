@@ -2,7 +2,7 @@ import { Button, IconButton, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useFocusedResource } from '@/api/useFocusedResource';
+import { useFreshResource } from '@/center/fresh';
 import { SummaryCard } from '@/center/SummaryCard';
 import { useEuros } from '@/purchases/useEuros';
 import { usePreferences } from '@/state/preferences';
@@ -17,7 +17,7 @@ import { pillarPhotos } from '@/shell/photos';
 export default function BancoHomeSummary() {
   const { t } = useTranslation();
   const euros = useEuros();
-  const { data: status } = useFocusedResource(bancoApi.status);
+  const { data: status } = useFreshResource(bancoApi.status);
   const hidden = usePreferences((s) => s.hideBalance);
   const setHidden = usePreferences((s) => s.setHideBalance);
   if (!status) return null;

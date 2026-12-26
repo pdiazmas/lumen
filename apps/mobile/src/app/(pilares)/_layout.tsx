@@ -1,13 +1,17 @@
 import { useTheme } from '@lumen/ui';
 import { Redirect, Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { useIncomingCalls } from '@/calls/useCall';
+import { useRememberLink } from '@/links/pendingLink';
 import { useMessagingLifecycle } from '@/messaging/state';
 import { AppShell } from '@/shell/AppShell';
 import { CrashScreen } from '@/shell/CrashScreen';
 import { limitedHome, openWhenLimited } from '@/state/limits';
 import { useSession } from '@/state/session';
 
-/** Si una pantalla falla al pintarse, se dice y se puede repetir. */
+/** Inicio queda siempre debajo: también al abrir un enlace, «atrás» lleva a él y no fuera de la app. */
+export const unstable_settings = { anchor: 'inicio' };
+
+/** Si falla el armazón, se dice y se puede repetir; cada pantalla tiene además su propio límite. */
 export const ErrorBoundary = (props: ErrorBoundaryProps) => <CrashScreen {...props} />;
 
 /** Las pocas pantallas que siguen abiertas en una cuenta limitada, sin las barras de la app. */
@@ -29,6 +33,7 @@ export default function PillarsLayout() {
   const account = useSession((s) => s.account);
   const path = usePathname();
   const home = limitedHome(account);
+  useRememberLink(path);
   useMessagingLifecycle();
   useIncomingCalls();
   if (status !== 'signedIn') return <Redirect href="/" />;

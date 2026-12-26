@@ -102,7 +102,7 @@ export function StoryBubble({
       style={{ alignItems: 'center', gap: space[2], width: BUBBLE_WIDTH }}
     >
       <View>
-        <Avatar name={name} story={ring} photo={content} large />
+        <Avatar name={name} ring={ring ? (state ?? 'unseen') : null} photo={content} large />
         {add ? (
           // Igual que en Social: la cara de la persona con el «+» en la esquina.
           <View

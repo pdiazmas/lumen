@@ -1,13 +1,19 @@
-import { NOTIFICATION_TOPICS, type NotificationPrefs } from '@lumen/contracts';
+import {
+  NOTIFICATION_TOPICS,
+  type NotificationPrefs,
+  type NotificationTopic,
+} from '@lumen/contracts';
 import { StatusText, Switch } from '@lumen/ui';
 import * as Notifications from 'expo-notifications';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AppState } from 'react-native';
 import { useResource } from '@/api/useResource';
-import { compiledPillars } from '@/pillars/registry';
+import { isCompiled } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { LoadError } from '@/shell/LoadError';
+import { askPermission } from '@/shell/permission';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import {
   changeNotificationPrefs,
@@ -16,6 +22,27 @@ import {
 } from '@/state/notificationPrefs';
 import { usePreferences } from '@/state/preferences';
 
+/** Los mensajes no tienen avisos en el centro: su interruptor no haría nada. */
+const isShown = (topic: NotificationTopic): topic is Exclude<NotificationTopic, 'messages'> =>
+  topic !== 'messages' && isCompiled(topic);
+
+/** El permiso de notificaciones del teléfono, también si se cambia en sus ajustes y se vuelve. */
+function useNotificationPermission() {
+  const [permission, setPermission] = useState<Notifications.NotificationPermissionsStatus | null>(
+    null,
+  );
+  const read = useCallback(
+    () => Notifications.getPermissionsAsync().then(setPermission, () => undefined),
+    [],
+  );
+  useEffect(() => {
+    void read();
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && void read());
+    return () => sub.remove();
+  }, [read]);
+  return { permission, read };
+}
+
 /**
  * Notificaciones (m-nuc-notif-ajustes, NUC-16): por pilar y generales. Cada cambio se guarda al
  * momento. Lo que se enseña con el móvil bloqueado no se pregunta todavía: los avisos programados
@@ -23,21 +50,20 @@ import { usePreferences } from '@/state/preferences';
  */
 export default function Notificaciones() {
   const { t } = useTranslation();
-  // Solo los pilares de este binario y Mensajes, que no es un pilar (TRV-18).
-  const pillars: readonly string[] = compiledPillars();
-  const topics = NOTIFICATION_TOPICS.filter(
-    (topic) => topic === 'messages' || pillars.includes(topic),
-  );
+  const topics = NOTIFICATION_TOPICS.filter(isShown);
   const { failed, reload } = useResource(loadNotificationPrefs);
   const prefs = useNotificationPrefs((state) => state.prefs);
   const [saveFailed, setSaveFailed] = useState(false);
   const comeBack = usePreferences((state) => state.comeBack);
   const sounds = usePreferences((state) => state.sounds);
   const setSounds = usePreferences((state) => state.setSounds);
-  // Encender los recordatorios pide el permiso de notificaciones si aún no se ha dado.
+  const { permission, read } = useNotificationPermission();
+  // Sin permiso no suena ninguno: encenderlos lo pide o, si ya se negó, abre los ajustes del móvil.
   const setComeBack = async (on: boolean) => {
-    if (on) await Notifications.requestPermissionsAsync().catch(() => undefined);
     usePreferences.getState().setComeBack(on);
+    if (!on || permission?.granted) return;
+    await askPermission(Notifications.requestPermissionsAsync, permission).catch(() => false);
+    await read();
   };
   const change = (next: (current: NotificationPrefs) => NotificationPrefs) => {
     setSaveFailed(false);
@@ -84,7 +110,7 @@ export default function Notificaciones() {
         <Switch
           label={t('safety.comeBack')}
           description={t('safety.comeBackSub')}
-          value={comeBack}
+          value={comeBack && permission?.granted !== false}
           onChange={(on) => void setComeBack(on)}
         />
         <Switch

@@ -1,13 +1,13 @@
 {
   "app": {
-    "name": "lumen",
     "tagline": "Your whole day, in one place",
     "pitch": "{{pillars}} with one verified account.",
     "adultsOnly": "Adults 18+ only."
   },
   "welcome": {
     "createAccount": "Create account",
-    "haveAccount": "I already have an account"
+    "haveAccount": "I already have an account",
+    "linkWaiting": "Sign in or create an account to see what you were sent."
   },
   "nav": {
     "pillars": "Pillars",
@@ -72,15 +72,8 @@
     "searchPlaceholder": "Search LUMEN",
     "forYou": "For you",
     "start": "Get started",
-    "emptyText": "Once you use LUMEN's pillars, you'll see what matters most from each one here.",
-    "today": "Today",
-    "todayEmpty": "Nothing for today yet.",
-    "social": "On Social",
+    "emptyText": "Once you use LUMEN’s pillars, you’ll see what matters most from each one here.",
     "moreInSocial": "See more in Social"
-  },
-  "pillar": {
-    "soonTitle": "{{pillar}} is being built",
-    "soonText": "This part of LUMEN arrives in an upcoming phase."
   },
   "language": {
     "title": "Language",
@@ -92,12 +85,12 @@
     "generic": "Something went wrong. Please try again.",
     "reference": "Something went wrong. Please try again. If it keeps happening, give support the code {{id}}.",
     "offline": "Offline",
-    "notFound": "We couldn't find this page.",
-    "loadFailed": "Couldn't load this",
+    "notFound": "We couldn’t find this page.",
+    "loadFailed": "Couldn’t load this",
     "loadFailedText": "It may be your connection or a pause on our side. Try again in a moment.",
-    "invalidData": "Some of the details aren't valid. Check them and try again.",
+    "invalidData": "Some of the details aren’t valid. Check them and try again.",
     "crashTitle": "Something went wrong",
-    "crashText": "We couldn't show this screen. Your data is safe.",
+    "crashText": "We couldn’t show this screen. Your data is safe.",
     "paused": "This part of LUMEN is paused. Try again later.",
     "outdated": "This version of LUMEN may be out of date. Update it and check whether it went through before trying again.",
     "outdatedTitle": "Update LUMEN",
@@ -108,7 +101,7 @@
     "title": "Settings",
     "data": "Data",
     "dataSaver": "Data saver",
-    "dataSaverHelp": "Videos don't play on their own: they load when you tap them.",
+    "dataSaverHelp": "Videos don’t play on their own: they load when you tap them.",
     "languageTheme": "Language and appearance",
     "language": "Language",
     "appearance": "Appearance",
@@ -120,7 +113,7 @@
     "systemTextSizeHelp": "Up to 200%",
     "account": "Account",
     "username": "Username",
-    "usernameChangeText": "We'll let your sign-in contacts know. We keep the previous one for 30 days: nobody else can take it and the invites you've sent still work. You can change it up to 5 times in that period.",
+    "usernameChangeText": "We’ll let your sign-in contacts know. We keep the previous one for 30 days: nobody else can take it and the invites you’ve sent still work. You can change it up to 5 times in that period.",
     "usernameChanged": "Your username is now @{{username}}.",
     "preferences": "Preferences",
     "securitySub": "Passkeys, sessions, two-step",
@@ -132,10 +125,9 @@
   },
   "common": {
     "back": "Back",
-    "selected": "selected",
     "continue": "Continue",
     "save": "Save",
-    "saveFailed": "Couldn't save",
+    "saveFailed": "Couldn’t save",
     "cancel": "Cancel",
     "retry": "Try again",
     "details": "Details",
@@ -162,10 +154,11 @@
       "one": "Photo {{n}}",
       "remove": "Remove photo {{n}}",
       "add": "Add photo",
-      "failed": "Couldn't upload. Try again."
+      "failed": "Couldn’t upload. Try again."
     },
     "loading": "Loading…",
-    "copied": "Copied"
+    "copied": "Copied",
+    "andBeforeI": "and"
   },
   "auth": {
     "createTitle": "Create account",
@@ -173,17 +166,17 @@
     "email": "Email",
     "phoneLabel": "Phone number",
     "emailLabel": "Email",
-    "codeHelp": "We'll send you a one-time code.",
+    "codeHelp": "We’ll send you a one-time code.",
     "acceptTerms": "I accept the Terms and Privacy Policy (December 2026 version).",
-    "confirmAdult": "I confirm I'm 18 or older.",
+    "confirmAdult": "I confirm I’m 18 or older.",
     "codeTitle": "Enter the code",
     "codeSent": "We sent it to {{destination}}. It expires in 10 minutes.",
     "codeLabel": "Verification code",
-    "resendIn": "Didn't get it? Resend in {{time}}",
+    "resendIn": "Didn’t get it? Resend in {{time}}",
     "resend": "Resend code",
     "verify": "Verify",
     "neverShareTitle": "LUMEN will never ask for this code",
-    "neverShareText": "Not by phone, not by chat. If someone asks, it's a scam.",
+    "neverShareText": "Not by phone, not by chat. If someone asks, it’s a scam.",
     "usernameTitle": "Choose your username",
     "usernameIntro": "People will find you without you sharing your phone or email.",
     "usernameLabel": "Username",
@@ -200,26 +193,25 @@
     "passkeyManySub": "One per phone, tablet or computer",
     "passkeyButton": "Create passkey",
     "notNow": "Not now",
-    "passkeyUnavailable": "Passkeys aren't available in this version of the app yet. You can create them from the browser.",
+    "passkeyUnavailable": "Passkeys aren’t available in this version of the app yet. You can create them from the browser.",
     "secondFactorTitle": "Two-step verification",
-    "secondFactorIntro": "A password only you know. You'll be asked for it every time you sign in with a code.",
+    "secondFactorIntro": "A password only you know. You’ll be asked for it every time you sign in with a code.",
     "password": "Password",
     "passwordHelp": "At least 12 characters, with letters and numbers.",
     "passwordRepeat": "Repeat password",
-    "passwordMismatch": "Passwords don't match.",
+    "passwordMismatch": "Passwords don’t match.",
     "hint": "Hint (optional)",
     "activate": "Turn on",
     "secondFactorLoginIntro": "Your account has two-step verification. Enter your password.",
     "hintIs": "Hint: {{hint}}",
     "welcomeBack": "Welcome back",
-    "welcomeBackName": "Welcome back, {{name}}",
     "signInPasskey": "Sign in with your passkey on this device.",
     "enterPasskey": "Sign in with passkey",
     "useCode": "Use a code",
-    "cantSignIn": "I can't sign in",
+    "cantSignIn": "I can’t sign in",
     "signInTitle": "Sign in",
-    "invalidCode": "That code isn't right. If you got more than one, use the latest.",
-    "noAccount": "There's no account for this number or email yet. Create one to get started.",
+    "invalidCode": "That code isn’t right. If you got more than one, use the latest.",
+    "noAccount": "There’s no account for this number or email yet. Create one to get started.",
     "expired": "That code is no longer valid. Request a new one.",
     "tooMany": "Too many attempts. Wait a moment.",
     "tooManyMinutes_one": "Too many attempts. Try again in {{count}} minute.",
@@ -228,13 +220,13 @@
     "tooManyDays_other": "Too many changes or attempts. Try again in {{count}} days.",
     "readTerms": "Read the terms and privacy policy",
     "checkBoxes": "Tick both boxes to continue.",
-    "notDelivered": "We couldn't send you the code. Try again in a moment.",
-    "phoneInvalid": "Check the number: it has to be a mobile. If it isn't Spanish, include the prefix, like +33.",
+    "notDelivered": "We couldn’t send you the code. Try again in a moment.",
+    "phoneInvalid": "Check the number: it has to be a mobile. If it isn’t Spanish, include the prefix, like +33.",
     "emailInvalid": "Check the email: it looks incomplete.",
-    "codeSentEmail": "We sent it to {{destination}}. It expires in 10 minutes. If you can't see it, check your spam folder.",
+    "codeSentEmail": "We sent it to {{destination}}. It expires in 10 minutes. If you can’t see it, check your spam folder.",
     "changePhone": "Change phone number",
     "changeEmail": "Change email",
-    "codeResent": "We've sent you a new code. You don't need the previous one.",
+    "codeResent": "We’ve sent you a new code. You don’t need the previous one.",
     "browser": "Browser",
     "invalidPassword": "That password isn’t right.",
     "signInExpired": "You need to start again: sign in once more.",
@@ -250,9 +242,9 @@
     "secondFactorRemove": "Turn off two steps",
     "secondFactorRemoveText": "The code we send you will be enough to sign in. You won’t be able to freeze your account without a passkey.",
     "secondFactorUnverified": "Keep it safe: if you forget it, you can only recover your account if you have verified your identity.",
-    "hintHelp": "Anyone trying to sign in to your account will see it. Don't write anything that helps guess it.",
+    "hintHelp": "Anyone trying to sign in to your account will see it. Don’t write anything that helps guess it.",
     "displayNameMissing": "Write the name others will see.",
-    "passkeyCancelled": "The passkey wasn't completed. You can try again.",
+    "passkeyCancelled": "The passkey wasn’t completed. You can try again.",
     "passkeyAlready": "This device already has a passkey for your account.",
     "sessionClosed": "You have been signed out on this device. Sign in again to continue.",
     "serverStarting": "The server is starting up. It can take a minute; no need to try again."
@@ -294,9 +286,9 @@
     "confirmSending": "We’re sending you a code to check it’s you.",
     "improvePasskey": "Turn on a passkey too.",
     "removePasskeyText": "It will no longer sign in to your account.",
-    "removeLastPasskeyText": "It's the only one you have. After this you'll sign in with a code.",
-    "confirmNoContact": "We can't text you a code right now, and your account has no email. Write to us and we'll help.",
-    "confirmNoAccess": "I can't read that code",
+    "removeLastPasskeyText": "It’s the only one you have. After this you’ll sign in with a code.",
+    "confirmNoContact": "We can’t text you a code right now, and your account has no email. Write to us and we’ll help.",
+    "confirmNoAccess": "I can’t read that code",
     "confirmUseLast": "We’ve already sent you several codes. Enter the last one: it still works.",
     "confirmNoMore": "We’ve already sent you several codes and can’t send another right now."
   },
@@ -306,11 +298,11 @@
     "doc": "Your Spanish ID (DNI or NIE)",
     "docSub": "Photo of both sides",
     "selfie": "A moving selfie",
-    "selfieSub": "To check it's you",
+    "selfieSub": "To check it’s you",
     "badge": "Verified badge",
     "badgeSub": "Visible in all your modes",
     "dataTitle": "What we do with your data",
-    "dataText": "The verification provider checks your document and selfie, and LUMEN keeps only the result. We check you're over 18.",
+    "dataText": "The verification provider checks your document and selfie, and LUMEN keeps only the result. We check you’re over 18.",
     "start": "Start",
     "docTitle": "Document photo",
     "docFront": "Place the front of your ID inside the frame",
@@ -325,7 +317,7 @@
     "approvedText": "You can now use {{pillars}}. Your badge appears next to your name.",
     "pending": "Under review",
     "pendingText": "Someone on our team is looking at it. It can take a few hours.",
-    "rejected": "We couldn't verify you",
+    "rejected": "We couldn’t verify you",
     "rejectedText": "Retake the photos with better light.",
     "underage": "Under 18",
     "underageText": "LUMEN is for adults only.",
@@ -342,7 +334,7 @@
     "work": "Work",
     "workSub": "Your professional profile and CV",
     "compartments": "Your life, in compartments",
-    "compartmentsText": "Each mode is a separate profile: what you show in one isn't seen in the others.",
+    "compartmentsText": "Each mode is a separate profile: what you show in one isn’t seen in the others.",
     "privacyTitle": "Modes and privacy",
     "viewing": "You’re viewing the settings for {{mode}} mode.",
     "enabled": "Mode on",
@@ -393,7 +385,7 @@
     "analyticsSub": "Helps us improve. Without your name.",
     "adsSub": "Off by default.",
     "consentsNote": "We keep the date and version of every answer.",
-    "consentsWhere": "You can change this in Settings › Privacy center.",
+    "consentsWhere": "You can change this in Settings › Privacy centre.",
     "saveContinue": "Save and continue",
     "rejectAll": "Reject all optional",
     "save": "Save",
@@ -406,7 +398,7 @@
       "cross_reviews_work": "Food reviews in Work",
       "cross_orders_food": "Orders to recommend restaurants"
     },
-    "centerTitle": "Privacy center",
+    "centerTitle": "Privacy centre",
     "yourData": "Your data",
     "download": "Download my data",
     "downloadSub": "Everything in one file, except photos and videos",
@@ -483,22 +475,22 @@
     "cardsFrozen": "Cards frozen",
     "cardsFrozenSub": "No payments or withdrawals",
     "paymentsStopped": "Payments and transfers stopped",
-    "paymentsStoppedSub": "Scheduled ones don't go out either",
+    "paymentsStoppedSub": "Scheduled ones don’t go out either",
     "sessionsClosed": "All sessions closed",
     "sessionsClosedSub": "Except this device",
     "emergencySubCore": "Signs out everywhere and freezes the account",
     "frozenTextCore": "Since {{date}}. Nobody can use your account. You can only sign in to reactivate it.",
     "freezeConfirm": "Freeze your account?",
-    "freezeNoteNoFactor": "To reactivate it you'll need a selfie and a two-step password, which you don't have yet.",
+    "freezeNoteNoFactor": "To reactivate it you’ll need a selfie and a two-step password, which you don’t have yet.",
     "noFactorTitle": "No way to reactivate it",
-    "noFactorText": "Turn on a two-step password first: without it you can't reactivate the account yourself.",
+    "noFactorText": "Turn on a two-step password first: without it you can’t reactivate the account yourself.",
     "noFactorAction": "Turn on two-step",
     "freezeNow": "Freeze now",
     "freezeNote": "To reactivate it you’ll need a selfie and your passkey.",
     "freezeNoteBoth": "To reactivate it you’ll need a selfie and your passkey or your two-step password.",
     "frozenTitle": "Account frozen",
     "frozenAlert": "Your account is frozen",
-    "frozenText": "Since {{date}}. Nobody can pay or send money, and scheduled payments don't go out. You can only sign in to reactivate it.",
+    "frozenText": "Since {{date}}. Nobody can pay or send money, and scheduled payments don’t go out. You can only sign in to reactivate it.",
     "state": "Status",
     "cards": "Cards",
     "cardsValue": "Frozen",
@@ -525,7 +517,6 @@
     "general": "General",
     "topic": {
       "social": "Social",
-      "messages": "Messages",
       "banco": "Bank",
       "trabajo": "Work",
       "citas": "Dating",
@@ -533,11 +524,10 @@
     },
     "topicSub": {
       "social": "Likes, comments, followers",
-      "messages": "Mentions and contacts only",
       "banco": "Every charge and deposit. Recommended.",
       "trabajo": "Changes to your applications",
       "citas": "Matches and likes",
-      "comida": "When a table frees up on a waitlist"
+      "comida": "Your orders and tables that free up"
     },
     "quietHours": "Do not disturb from 23:00 to 8:00",
     "quietHoursSub": "No in-app alerts during those hours. Security alerts always come through.",
@@ -562,7 +552,7 @@
     "recoveryCancel": "Cancel recovery",
     "inApp": "In the app",
     "comeBack": "Reminders to come back",
-    "comeBackSub": "One reminder in the evening if you have not opened the app for a day, four days in a row at most.",
+    "comeBackSub": "One reminder in the evening if you haven’t opened the app for a day, four days in a row at most.",
     "sounds": "Notification sound",
     "soundsSub": "A short sound when something new arrives while the app is open.",
     "freezeNotePassword": "You can reactivate it with your two-step password and a selfie.",
@@ -584,11 +574,11 @@
     "selfieAgainTitle": "We need another selfie",
     "selfieAgainText": "The last one no longer works: it couldn’t be approved or there were too many wrong passwords.",
     "selfieAgain": "Take another selfie",
-    "recoveryTooLate": "There is nothing left to cancel: it has finished or been cancelled. If someone got in and it wasn't you, write to support.",
+    "recoveryTooLate": "There is nothing left to cancel: it has finished or been cancelled. If someone got in and it wasn’t you, write to support.",
     "recoverSame": "Checked just now: nothing has changed.",
     "leaveDating": "Leave my Dating plan",
-    "leaveDatingText": "If you pay for a Dating plan, it won't renew and you'll lose its benefits now.",
-    "recoverNotTold": "We couldn't let the account's contacts know, and recovery can't start without that. Try again in a few minutes.",
+    "leaveDatingText": "If you pay for a Dating plan, it won’t renew and you’ll lose its benefits now.",
+    "recoverNotTold": "We couldn’t let the account’s contacts know, and recovery can’t start without that. Try again in a few minutes.",
     "proofPasskey": "Use your passkey.",
     "proofPassword": "Enter your two-step verification password."
   },
@@ -670,7 +660,7 @@
     "replyingToYou": "Replying to your message",
     "message": "Message",
     "deleteAllConfirm": "Delete for everyone?",
-    "deleteAllConfirmText": "The message disappears from this chat for everyone. This can't be undone.",
+    "deleteAllConfirmText": "The message disappears from this chat for everyone. This can’t be undone.",
     "moreActions": "More actions",
     "replyingTo": "Replying to {{name}}",
     "editing": "Editing message",
@@ -682,7 +672,7 @@
     "video": "Video",
     "voice": "Voice note",
     "open": "Open {{name}}",
-    "openFailed": "Couldn't open it. It may have expired.",
+    "openFailed": "Couldn’t open it. It may have expired.",
     "record": "Record voice note",
     "recording": "Recording",
     "sendVoice": "Send voice note",
@@ -690,8 +680,8 @@
     "pause": "Pause",
     "transcribe": "Transcribe",
     "transcriptNote": "Automatic transcript made on your phone. It may contain errors and never leaves it.",
-    "transcriptUnavailable": "This phone can't transcribe without sending the audio elsewhere, so it isn't transcribed.",
-    "micUnavailable": "The microphone isn't available",
+    "transcriptUnavailable": "This phone can’t transcribe without sending the audio elsewhere, so it isn’t transcribed.",
+    "micUnavailable": "The microphone isn’t available",
     "micPermission": "Allow the microphone to record voice notes.",
     "forwardTo": "Forward to",
     "shareContact": "Send a contact",
@@ -714,15 +704,15 @@
     "onlyAdminsSend": "Only admins send messages",
     "onlyAdminsAdd": "Only admins add people",
     "onlyAdminsEdit": "Only admins change the name and disappearing messages",
-    "leaveGroupConfirmText": "You'll stop getting its messages. To come back, someone in the group will have to add you.",
+    "leaveGroupConfirmText": "You’ll stop getting its messages. To come back, someone in the group will have to add you.",
     "leaveGroup": "Leave group",
     "makeAdmin": "Make admin",
     "removeAdmin": "Remove as admin",
     "removeMember": "Remove from group",
-    "youLeft": "You're no longer a member of this group.",
+    "youLeft": "You’re no longer a member of this group.",
     "onlyAdminsCanSend": "Only admins can send messages.",
     "rename": "Rename",
-    "groupFailed": "Couldn't change the group.",
+    "groupFailed": "Couldn’t change the group.",
     "poll": "Poll",
     "question": "Question",
     "option": "Option {{n}}",
@@ -744,9 +734,9 @@
     "rsvp_yes": "Going",
     "rsvp_maybe": "Maybe",
     "rsvp_no": "Not going",
-    "going": "I'm going",
+    "going": "I’m going",
     "maybe": "Maybe",
-    "notGoing": "Can't go",
+    "notGoing": "Can’t go",
     "reminder": "Reminder",
     "reminderSub": "One day and one hour before",
     "invalidDate": "Enter a future date like {{example}}.",
@@ -825,14 +815,14 @@
     "hideAgain": "Hide",
     "requests": "Message requests",
     "requestsEmpty": "No requests",
-    "requestsIntro": "People you haven't written to. They don't know you've read their message until you accept.",
+    "requestsIntro": "People you haven’t written to. They don’t know you’ve read their message until you accept.",
     "requestsCount_one": "{{count}} request",
     "requestsCount_other": "{{count}} requests",
     "wantsToWrite": "{{name}} wants to message you",
     "unverified": "Not verified",
     "decline": "Delete",
     "block": "Block",
-    "blockConfirmText": "They won't be able to see your profile, message you or pay you, and you'll stop following each other. If you unblock them, you'll need to follow each other again.",
+    "blockConfirmText": "They won’t be able to see your profile, message you or pay you, and you’ll stop following each other. If you unblock them, you’ll need to follow each other again.",
     "blockName": "Block {{name}}",
     "report": "Report",
     "contactInfo": "Contact info",
@@ -843,9 +833,9 @@
     "lastSeen": "Last seen",
     "online": "Online status",
     "nobody": "Nobody",
-    "presenceNote": "LUMEN doesn't share when you're online.",
+    "presenceNote": "LUMEN doesn’t share when you’re online.",
     "readReceipts": "Read receipts",
-    "readReceiptsSub": "If you turn them off, you won't see other people's either",
+    "readReceiptsSub": "If you turn them off, you won’t see other people’s either",
     "blocked": "Blocked",
     "readStatus": "Read",
     "reportTitle": "Report {{name}}",
@@ -949,7 +939,7 @@
     "removeBackup": "Delete backup",
     "removeBackupText": "It’s deleted from the server and stops running automatically. Chats on this phone stay, but you won’t be able to restore them on another one.",
     "repeatCode": "Repeat the code",
-    "codesDiffer": "The two codes don't match.",
+    "codesDiffer": "The two codes don’t match.",
     "codeForgotten": "Write it down: if you forget it, no one can recover it.",
     "timerAdminsOnly": "Only admins can change it",
     "openSettings": "Open settings",
@@ -973,7 +963,7 @@
     "restoreSkipped_other": "{{count}} items are missing because this version can’t read them. Update the app and restore the backup again.",
     "notSent": "Not sent",
     "goneHere": "This is no longer on your phone",
-    "reminderAsk": "Answer “I'm going” or “Maybe” and we’ll remind you",
+    "reminderAsk": "Answer “I’m going” or “Maybe” and we’ll remind you",
     "reminderOff": "Your notifications are off. Tap to turn them on.",
     "eventSummary_one": "{{count}} going · {{maybe}} maybe",
     "eventSummary_other": "{{count}} going · {{maybe}} maybe",
@@ -1021,11 +1011,11 @@
     "you": "You",
     "connecting": "Connecting…",
     "cameraOff": "Turn off video",
-    "turnAway": "Don't admit",
+    "turnAway": "Don’t admit",
     "back": "Return to call",
     "inProgress": "Call in progress",
-    "controlFailed": "That didn't work. Check the microphone and camera permissions.",
-    "alreadyInCall": "You're already in a call",
+    "controlFailed": "That didn’t work. Check the microphone and camera permissions.",
+    "alreadyInCall": "You’re already in a call",
     "joinText": "You join with your camera off and your microphone on. The person who created the link has to admit you.",
     "joinFrom": "{{name}} is inviting you",
     "joinOwn": "This link is yours. You join with your camera off and decide who to admit.",
@@ -1035,7 +1025,7 @@
       "busy": "On another call",
       "unanswered": "No answer",
       "lost": "Connection lost",
-      "failed": "Couldn't connect. Check your connection and the microphone permission.",
+      "failed": "Couldn’t connect. Check your connection and the microphone permission.",
       "linkEnded": "Couldn’t join. The link may no longer work: ask for a new one.",
       "turnedAway": "You weren’t let in",
       "removed": "You’re no longer in this group"
@@ -1067,7 +1057,6 @@
     "following": "Following",
     "requests": "Requests",
     "editProfile": "Edit profile",
-    "shareProfile": "Share profile",
     "settings": "Settings",
     "postsTab": "Posts",
     "reelsTab": "Reels",
@@ -1095,13 +1084,13 @@
     "privateAccountText": "Only your followers see what you post",
     "showVerified": "Show the verified badge",
     "save": "Save",
-    "saveFailed": "Couldn't save",
+    "saveFailed": "Couldn’t save",
     "search": "Search",
     "remove": "Remove",
     "accept": "Accept",
     "decline": "Decline",
     "loadMore": "Show more",
-    "caughtUp": "You're all caught up",
+    "caughtUp": "You’re all caught up",
     "noFollowers": "No followers yet",
     "noFollowing": "Not following anyone yet",
     "noRequests": "No requests",
@@ -1111,9 +1100,9 @@
     "suggested": "Suggested",
     "addFriend": "Add {{name}}",
     "removeFriend": "Remove {{name}}",
-    "postGone": "This post doesn't exist or was deleted",
-    "loadFailed": "Couldn't load",
-    "notFound": "This profile isn't available",
+    "postGone": "This post doesn’t exist or was deleted",
+    "loadFailed": "Couldn’t load",
+    "notFound": "This profile isn’t available",
     "more": "More",
     "forYou": "For you",
     "followingFeed": "Following",
@@ -1121,7 +1110,6 @@
     "newPost": "New post",
     "activity": "Activity",
     "messages": "Messages",
-    "myProfile": "Your profile",
     "like": "Like",
     "comment": "Comment",
     "share": "Share",
@@ -1137,7 +1125,7 @@
     "addComment": "Add a comment",
     "send": "Send",
     "deleteComment": "Delete comment",
-    "commentFailed": "Couldn't post the comment",
+    "commentFailed": "Couldn’t post the comment",
     "pickPhotos": "Choose photos",
     "carouselTitle": "Create a post",
     "pickPhotosText": "Choose up to 10 photos for your carousel.",
@@ -1154,10 +1142,10 @@
     "aiLabel": "AI-generated content",
     "aiLabelText": "Shows a visible label",
     "hideLikes": "Hide like count",
-    "publishFailed": "Couldn't publish. Please try again.",
+    "publishFailed": "Couldn’t publish. Please try again.",
     "editPost": "Edit post",
     "deletePost": "Delete post",
-    "deletePostText": "It's deleted with its photos and can't be recovered.",
+    "deletePostText": "It’s deleted with its photos and can’t be recovered.",
     "hashtagPosts_one": "{{count}} post",
     "hashtagPosts_other": "{{count}} posts",
     "featured": "Top",
@@ -1167,8 +1155,6 @@
     "collectionCount": "{{name}} · {{count}}",
     "newCollection": "New collection",
     "collectionName": "Collection name",
-    "create": "Create",
-    "deleteCollection": "Delete collection",
     "searchSaved": "Search saved",
     "noSaved": "Nothing saved yet",
     "saveTo": "Save to a collection",
@@ -1217,7 +1203,7 @@
     "stickerInvalid": "Check the fields: something is missing or the link does not start with https://.",
     "shareBestFriends": "Close friends",
     "pickStoryPhoto": "Pick a photo for your story",
-    "storyOf": "{{name}}'s story",
+    "storyOf": "{{name}}’s story",
     "storyStep": "Step {{index}} of {{total}}",
     "previousStory": "Previous story",
     "nextStory": "Next story",
@@ -1284,7 +1270,7 @@
     "removeSubtitle": "Remove subtitle",
     "processingVideo": "Uploading and preparing the video…",
     "originalSound": "Original sound · {{name}}",
-    "reelOf": "{{name}}'s reel",
+    "reelOf": "{{name}}’s reel",
     "noReels": "No reels yet",
     "noReelsText": "Record one with the camera or follow more people.",
     "aiAccount": "AI-managed account",
@@ -1306,7 +1292,7 @@
     "explore": "Explore",
     "exploreSearch": "Search people, tags and places",
     "emptyExplore": "Nothing to explore yet",
-    "emptyExploreText": "Posts from accounts you don't follow yet will appear here.",
+    "emptyExploreText": "Posts from accounts you don’t follow yet will appear here.",
     "noResults": "No results",
     "hiddenComment": "Hidden",
     "hiddenWords": "Hidden words",
@@ -1324,19 +1310,19 @@
     "sensitiveText": "Changes how much reported content appears in Explore and Reels. What you report never shows up again.",
     "restricted": "Restricted",
     "restrictedText": "Only they can see their comments",
-    "restrictedHelp": "Their comments on your posts are only seen by them and you, and you get no notifications. They won't know you restricted them.",
-    "noRestricted": "You haven't restricted anyone",
+    "restrictedHelp": "Their comments on your posts are only seen by them and you, and you get no notifications. They won’t know you restricted them.",
+    "noRestricted": "You haven’t restricted anyone",
     "restrictName": "Restrict {{name}}",
     "unrestrict": "Remove",
     "safetyTitle": "Safety controls",
-    "reportText": "Our moderation team will review it. The other person won't know who reported it.",
+    "reportText": "Our moderation team will review it. The other person won’t know who reported it.",
     "repost": "Repost",
     "unrepost": "Remove repost",
     "repostWithNote": "Repost with a note",
     "repostHelp": "Appears on your profile, credited to the author",
     "repostTitle": "Repost",
     "repostNote": "Note (optional)",
-    "repostFailed": "Couldn't repost",
+    "repostFailed": "Couldn’t repost",
     "repostsTab": "Reposts",
     "noReposts": "No reposts",
     "noRepostsText": "Reposts will appear here.",
@@ -1431,9 +1417,7 @@
     "pauseStory": "Pause",
     "resumeStory": "Resume",
     "verified": "Verified account",
-    "backToLumen": "Back to LUMEN",
     "stories": "Stories",
-    "toTop": "Social. Go to top and refresh",
     "viewComments_one": "View {{count}} comment",
     "viewComments_other": "View all {{count}} comments",
     "commentLikes_one": "{{count}} like",
@@ -1455,18 +1439,18 @@
       "why": "Why am I seeing this ad?",
       "paidBy": "{{name}} is promoting this reel.",
       "whyTaste": "We chose it from what you watch, like, comment on and save in Social, because you accepted personalised ads.",
-      "whyGeneral": "We don't use your tastes to choose it. If you accept personalised ads, you'll see ads closer to what interests you.",
-      "hide": "Don't show it again",
+      "whyGeneral": "We don’t use your tastes to choose it. If you accept personalised ads, you’ll see ads closer to what interests you.",
+      "hide": "Don’t show it again",
       "settings": "Ad settings",
       "title": "Ads in reels",
       "new": "New ad",
-      "newText": "It will appear between other people's reels while it can be bought, marked as an ad.",
+      "newText": "It will appear between other people’s reels while it can be bought, marked as an ad.",
       "pickReel": "Choose the reel",
       "reelNumber": "Reel {{number}}",
       "pickProduct": "Choose what people buy",
       "publish": "Publish ad",
       "repeated": "You already have an ad with this reel and this product.",
-      "empty": "You don't have any ads yet",
+      "empty": "You don’t have any ads yet",
       "emptyText": "Choose one of your reels and what people buy: they can order without leaving the video.",
       "noReels": "First publish a reel that tags your restaurant.",
       "noProducts": "First add something to sell.",
@@ -1486,8 +1470,8 @@
     "story": {
       "openOwn": "Your story, view",
       "add": "Your story, add",
-      "seen": "{{name}}'s story, seen",
-      "unseen": "{{name}}'s story, not seen"
+      "seen": "{{name}}’s story, seen",
+      "unseen": "{{name}}’s story, not seen"
     }
   },
   "citas": {
@@ -1550,11 +1534,11 @@
     "prompts": {
       "domingo": "A perfect Sunday is…",
       "peor-cita": "My worst date",
-      "me-conquistas": "You'll win me over if…",
+      "me-conquistas": "You’ll win me over if…",
       "no-negociable": "A non-negotiable…",
       "plan-ideal": "My ideal first date",
       "dato-curioso": "A fun fact about me",
-      "cancion": "The song I can't stop playing",
+      "cancion": "The song I can’t stop playing",
       "viaje": "The next trip I want to take"
     },
     "seeYou": "How others see you",
@@ -1572,7 +1556,7 @@
     "expandRange": "Show people slightly outside my range if I run out of profiles",
     "less": "Less: {{label}}",
     "more": "More: {{label}}",
-    "loadFailed": "Couldn't load Dating",
+    "loadFailed": "Couldn’t load Dating",
     "away": "Less than {{km}} km away",
     "likeAnswer": "Like this answer",
     "pass": "Pass on {{name}}",
@@ -1584,7 +1568,7 @@
     "sendSuperlike": "Send as super like",
     "superlikesLeft_one": "You have {{count}} free super like left this week.",
     "superlikesLeft_other": "You have {{count}} free super likes left this week.",
-    "superlikesNone": "You've used this week's free super like.",
+    "superlikesNone": "You’ve used this week’s free super like.",
     "emptyTitle": "No more profiles for now",
     "emptyText": "Come back later or widen who you want to see.",
     "changePreferences": "Change preferences",
@@ -1600,7 +1584,7 @@
     "likesReceived_other": "{{count}} people are waiting for your answer. They show up first in Discover.",
     "noMatches": "No matches yet",
     "noMatchesText": "When you both like each other, you can talk here.",
-    "matchTitle": "It's a match",
+    "matchTitle": "It’s a match",
     "matchGone": "This match no longer exists",
     "likedAnswer": "{{name}} liked your answer “{{prompt}}”.",
     "likedPhoto": "{{name}} liked one of your photos.",
@@ -1619,11 +1603,11 @@
     "unmatchTitle": "Unmatch",
     "unmatchText": "You and {{name}} will no longer see each other in Dating, and the chat is deleted on both phones.",
     "block": "Block across LUMEN",
-    "blockHint": "They won't be able to see you or message you in any pillar",
+    "blockHint": "They won’t be able to see you or message you in any pillar",
     "blockTitle": "Block {{name}}",
-    "blockText": "{{name}} won't be able to see you or message you on LUMEN. The match and the Dating chat are deleted.",
+    "blockText": "{{name}} won’t be able to see you or message you on LUMEN. The match and the Dating chat are deleted.",
     "dateSafety": "Date safety",
-    "dateSafetyHint": "Let someone you trust know who you're meeting and where",
+    "dateSafetyHint": "Let someone you trust know who you’re meeting and where",
     "report": "Report {{name}}",
     "reportTitle": "Report {{name}}",
     "reportDetails": "Tell us what happened (optional)",
@@ -1660,11 +1644,11 @@
       },
       "drink": {
         "title": "Watch your drink",
-        "text": "Don't leave it alone and order your own."
+        "text": "Don’t leave it alone and order your own."
       },
       "leave": {
         "title": "If something feels off, leave",
-        "text": "You don't owe an explanation. In an emergency, call 112."
+        "text": "You don’t owe an explanation. In an emergency, call 112."
       }
     },
     "yourDate": "Your date",
@@ -1675,39 +1659,39 @@
     "trustedContact": "Trusted contact · tap to change",
     "dateCheck": "Ask me if everything is OK",
     "dateCheckAt": "Check-in at {{time}}",
-    "dateCheckHint": "We'll ask you with a notification on your phone.",
-    "dateSecret": "{{name}} won't know you turned this on.",
+    "dateCheckHint": "We’ll ask you with a notification on your phone.",
+    "dateSecret": "{{name}} won’t know you turned this on.",
     "activate": "Turn on",
-    "dateShareMessage": "I have a date with {{name}} (verified profile on LUMEN) at {{place}}, {{when}}. If I need help, I'll message you here.",
+    "dateShareMessage": "I have a date with {{name}} (verified profile on LUMEN) at {{place}}, {{when}}. If I need help, I’ll message you here.",
     "dateCheckNotice": "Everything OK? Open LUMEN to answer.",
     "dateInProgress": "Date in progress",
-    "dateShared": "{{contact}} knows who you're with and where",
+    "dateShared": "{{contact}} knows who you’re with and where",
     "dateSummary": "{{name}} · {{place}} · {{when}}",
     "helpMessage": "I need help on my date with {{name}} at {{place}}.",
-    "helpMessageMap": "I need help on my date with {{name}}. I'm here: {{map}}",
+    "helpMessageMap": "I need help on my date with {{name}}. I’m here: {{map}}",
     "helpSent": "We let {{contact}} know",
-    "helpCall": "If you're in danger, call emergency services.",
+    "helpCall": "If you’re in danger, call emergency services.",
     "call112": "Call 112",
     "needHelp": "I need help",
-    "dateEnd": "End and let them know I'm OK",
-    "dateEndMessage": "My date with {{name}} is over. I'm OK.",
-    "noDate": "You don't have a date in progress",
+    "dateEnd": "End and let them know I’m OK",
+    "dateEndMessage": "My date with {{name}} is over. I’m OK.",
+    "noDate": "You don’t have a date in progress",
     "open": "View",
     "settings": "Dating settings",
     "visibility": "Visibility",
     "pause": "Pause my profile",
-    "pauseText": "You won't appear, but you keep your matches",
+    "pauseText": "You won’t appear, but you keep your matches",
     "incognito": "Incognito mode",
     "incognitoText": "Only people you like can see you",
     "hideContacts": "Hide me from my contacts",
-    "hideContactsText": "People in your contacts won't see you in Dating, and you won't see them. Only phone numbers are used to find them, and they aren't stored.",
+    "hideContactsText": "People in your contacts won’t see you in Dating, and you won’t see them. Only phone numbers are used to find them, and they aren’t stored.",
     "contactsDenied": "No permission to read your contacts. You can allow it in your phone settings.",
     "hideContactsUpdate": "Update from my contacts",
     "showContacts": "Stop hiding from my contacts",
     "hiddenCount_one": "{{count}} person hidden",
     "hiddenCount_other": "{{count}} people hidden",
     "hidePeople": "Hide me from specific people",
-    "hidePeopleText": "You won't see each other in Discover. We don't tell them.",
+    "hidePeopleText": "You won’t see each other in Discover. We don’t tell them.",
     "hiddenFrom": "Hidden from",
     "showPerson": "Show me to {{name}}",
     "planSection": "Your plan",
@@ -1725,9 +1709,9 @@
     "likeBack": "Like {{name}}",
     "seeWhoLiked": "See who liked me",
     "seeWithPlus": "See who it is with Plus",
-    "seeWithPlusText": "On the free plan they're blurred and show up in your Discover.",
+    "seeWithPlusText": "On the free plan they’re blurred and show up in your Discover.",
     "noLikes": "No likes yet",
-    "noLikesText": "When someone likes you, they'll show up here.",
+    "noLikesText": "When someone likes you, they’ll show up here.",
     "perkSuperlikes_one": "{{count}} standout like a week",
     "perkSuperlikes_other": "{{count}} standout likes a week",
     "perkSeeLikes": "See who liked you",
@@ -1743,7 +1727,7 @@
     "pausedText": "Nobody sees you in Discover. Your matches and chats are still here.",
     "unpause": "Show me again",
     "intentionFilter": "Looking for",
-    "intentionFilterPlus": "Filter by what they're looking for · Plus",
+    "intentionFilterPlus": "Filter by what they’re looking for · Plus",
     "planFromPlusTitle": "Included in LUMEN Plus",
     "planFromPlus": "You have {{plan}} in Dating with your LUMEN Plus subscription.",
     "photosStepMissing": "To continue, add at least {{photos}} photos and answer at least one question."
@@ -1788,23 +1772,23 @@
       "income": "You received {{amount}}",
       "scheduledPaid": "Your scheduled payment of {{amount}} has been sent",
       "requestPaid": "{{name}} paid the {{amount}} you asked for",
-      "requestDeclined": "{{name}} won't pay the {{amount}} you asked for",
-      "budget": "You have spent {{percent}}% of this month's budget",
+      "requestDeclined": "{{name}} won’t pay the {{amount}} you asked for",
+      "budget": "You have spent {{percent}}% of this month’s budget",
       "cardDeclined": "{{amount}} purchase declined",
       "cardDeclinedSub": "Open the card to see why",
-      "hold": "We have paused your payments for your safety",
+      "hold": "We’ve paused your payments for your safety",
       "holdSub": "Open Bank and tell us if it was you",
       "newPayee": "You sent {{amount}} to someone new",
       "scheduled": "You scheduled a payment of {{amount}}",
       "notYou": "Not you? Freeze your account in Security",
-      "scheduledFailed": "Your scheduled payment of {{amount}} couldn't be made",
+      "scheduledFailed": "Your scheduled payment of {{amount}} couldn’t be made",
       "scheduledFailedSub": "Check your balance and the payee in Scheduled payments",
       "event": "{{name}} invited you to an event",
       "jobStatus": "Your application has changed: {{status}}",
       "orderDenied": "Your order was not refunded",
       "orderDeniedSub": "Support reviewed it. See why.",
       "tableFree": "A table is free on {{when}}",
-      "tableFreeSub": "You were on the waitlist. Book before it is taken.",
+      "tableFreeSub": "You were on the waitlist. Book before it’s taken.",
       "shopShipped": "Your order is on its way",
       "shopOrder": "You made a sale",
       "shopOrderSub": "Get it ready and mark it as shipped",
@@ -1833,7 +1817,7 @@
       "postsMore_other": "And {{count}} more people"
     },
     "empty": "No notifications",
-    "emptyText": "You'll see what happens in your pillars and security alerts here.",
+    "emptyText": "You’ll see what happens in your pillars and security alerts here.",
     "today": "Today",
     "yesterday": "Yesterday",
     "earlier": "Earlier",
@@ -1841,26 +1825,26 @@
     "settings": "Notification settings",
     "unread_one": "Notifications, 1 unseen",
     "unread_other": "Notifications, {{count}} unseen",
-    "searchLabel": "Search people, jobs and places",
     "people": "People",
     "newNotices_one": "You have {{count}} new notification",
     "newNotices_other": "You have {{count}} new notifications",
     "newNoticesOpen": "Tap to see them",
     "comeBack": {
       "banco": "Take a look at your account: check your latest activity.",
-      "trabajo": "New jobs are waiting. Check your applications.",
+      "trabajo": "See if there are new jobs and check your applications.",
       "social": "See what was posted today on Social."
     },
     "noResults": "No results",
     "missing": "Missing notifications from {{topics}}",
-    "missingText": "It isn't responding right now. What you see here is incomplete.",
+    "missingText": "We can’t load them right now. What you see here is incomplete.",
     "results_one": "{{count}} result",
-    "results_other": "{{count}} results"
+    "results_other": "{{count}} results",
+    "searchHint": "Find people, jobs, places and products"
   },
   "moderation": {
     "reportTitle": "Report",
-    "reportIntro": "We won't tell that person who reported them. Someone on our team reviews it.",
-    "what": "What's happening?",
+    "reportIntro": "We won’t tell that person who reported them. Someone on our team reviews it.",
+    "what": "What’s happening?",
     "reason": {
       "acoso": "Harassment or threats",
       "suplantacion": "Impersonation",
@@ -1874,7 +1858,7 @@
     },
     "reportReview": "Report review",
     "alsoBlock": "Also block this person across LUMEN",
-    "sent": "Thanks. We'll review your report and tell you what we did.",
+    "sent": "Thanks. We’ll review your report and tell you what we did.",
     "done": "Done",
     "mine": "Your reports",
     "target": {
@@ -1916,7 +1900,7 @@
     },
     "measure": {
       "retirar": "We removed the content.",
-      "restringir": "We restricted your account: other people can't see it, you can't write or call, and what you sell or offer is no longer available. Anything you're owed in the Shop waits until it is lifted.",
+      "restringir": "We restricted your account: other people can’t see it, you can’t write or call, and what you sell or offer is no longer available. Anything you’re owed in the Shop waits until it is lifted.",
       "cerrar": "We closed your account.",
       "avisar": "This is a warning: your account stays the same.",
       "sin-infraccion": "We reviewed it and it does not break our rules."
@@ -1936,7 +1920,7 @@
     "appealShort": "Explain it in at least 10 letters.",
     "appealChanged": "We made a new decision while you were writing. Close this, read it and appeal if you need to.",
     "appealSend": "Send appeal",
-    "appealSent": "We've received your appeal. Someone else on our team will review it.",
+    "appealSent": "We’ve received your appeal. Someone else on our team will review it.",
     "appealAnswer": "Our answer to your appeal",
     "empty": "No reports",
     "emptyText": "Your reports and what we did about them will show up here.",
@@ -1946,7 +1930,7 @@
     "title": "Help and support",
     "search": "How can we help?",
     "results": "Answers",
-    "noResults": "No answers for “{{query}}”. Write to us and we'll help.",
+    "noResults": "No answers for “{{query}}”. Write to us and we’ll help.",
     "cases": "Your cases",
     "guides": "Guides by pillar",
     "contact": "Talk to support",
@@ -1961,16 +1945,16 @@
     "resolvedOn": "Resolved on {{date}}",
     "caseTitle": "Case {{ref}}",
     "safeTitle": "Support will never ask for codes or passwords",
-    "safeText": "It can't see or change them either.",
+    "safeText": "It can’t see or change them either.",
     "staff": "{{name}}, from support",
     "openedAt": "Case opened on {{date}}",
     "compose": "Write to support",
     "send": "Send",
-    "reopenHint": "If you write, we'll reopen the case.",
+    "reopenHint": "If you write, we’ll reopen the case.",
     "newTopic": "What do you need help with?",
     "newSubject": "Subject",
-    "newText": "Tell us what's happening",
-    "newHint": "A person on the team reads it. Don't include codes, passwords or card details.",
+    "newText": "Tell us what’s happening",
+    "newHint": "A person on the team reads it. Don’t include codes, passwords or card details.",
     "newSend": "Open case",
     "tooManyTitle": "You have 5 cases waiting for a reply",
     "tooMany": "Write in one of them or wait for our reply.",
@@ -1986,24 +1970,24 @@
     "faq": {
       "nucleo": {
         "code": {
-          "q": "My code doesn't arrive",
-          "a": "Wait a minute and ask for another one. Check that the number or email is right and look in your spam folder. If you sign in with a passkey, you don't need a code."
+          "q": "My code doesn’t arrive",
+          "a": "Wait a minute and ask for another one. Check that the number or email is right and look in your spam folder. If you sign in with a passkey, you don’t need a code."
         },
         "lost": {
           "q": "My phone was stolen or lost",
-          "a": "Sign in from another device and use the Emergency lock in Security: it freezes the account and closes the other sessions. To reactivate it we'll ask for a selfie and your two-step password or your passkey. If you only had a passkey and it was on that phone, recover the account with your ID document from “I can't sign in”: it takes 24 hours."
+          "a": "Sign in from another device and use the Emergency lock in Security: it freezes the account and closes the other sessions. To reactivate it we’ll ask for a selfie and your two-step password or your passkey. If you only had a passkey and it was on that phone, recover the account with your ID document from “I can’t sign in”: it takes 24 hours."
         },
         "blocked": {
           "q": "How to block someone across LUMEN",
-          "a": "Open their profile, tap More (the three dots) and then Block. They won't be able to see your profile, message you or pay you. What you sell, your restaurant and your job offers stay public."
+          "a": "Open their profile, tap More (the three dots) and then Block. They won’t be able to see your profile, message you or pay you. What you sell, your restaurant and your job offers stay public."
         },
         "delete": {
           "q": "How to download or delete my data",
-          "a": "In Settings › Privacy center you can download your data or delete your account."
+          "a": "In Settings › Privacy centre you can download your data or delete your account."
         },
         "plus": {
           "q": "How to cancel Plus or withdraw from the subscription",
-          "a": "In Settings › LUMEN Plus, choose your plan and tap Cancel subscription: it won't renew. To withdraw within 14 days of buying, tap Talk to support here in Help and tell us you want to withdraw from Plus. We'll refund the part you haven't used."
+          "a": "In Settings › LUMEN Plus, choose your plan and tap Cancel subscription: it won’t renew. To withdraw within 14 days of buying, tap Talk to support here in Help and tell us you want to withdraw from Plus. We’ll refund the part you haven’t used."
         }
       },
       "social": {
@@ -2013,11 +1997,11 @@
         },
         "report": {
           "q": "How to report a post",
-          "a": "Open the post menu and choose Report. We won't tell that person who reported them, and someone on the team reviews it."
+          "a": "Open the post menu and choose Report. We won’t tell that person who reported them, and someone on the team reviews it."
         },
         "encryption": {
           "q": "Can anyone read my messages?",
-          "a": "No. Chats are end-to-end encrypted: neither LUMEN nor support can read them. That's why there's no chat on the web yet."
+          "a": "No. Chats are end-to-end encrypted: neither LUMEN nor support can read them. That’s why there’s no chat on the web yet."
         }
       },
       "citas": {
@@ -2027,7 +2011,7 @@
         },
         "date": {
           "q": "How to meet up safely",
-          "a": "Before meeting, open Date safety from the chat to tell someone you trust where and with whom you're meeting. Meet in public places."
+          "a": "Before meeting, open Date safety from the chat to tell someone you trust where and with whom you’re meeting. Meet in public places."
         },
         "hide": {
           "q": "How to hide from someone",
@@ -2048,16 +2032,16 @@
           "a": "In Cards open the card: from there you change its controls or cancel it."
         },
         "dispute": {
-          "q": "I don't recognise a charge",
+          "q": "I don’t recognise a charge",
           "a": "Open the charge in Transactions in Bank and tap Dispute this charge. You have 120 days. Meanwhile, freeze the card in Cards. In this test version the dispute is recorded, but nobody resolves it."
         },
         "debit": {
           "q": "How to return a bill",
-          "a": "In Bank open Direct debits and tap Return. You can do it for 8 weeks after the charge, and the money goes back to your account. There you can also remove the company's permission."
+          "a": "In Bank open Direct debits and tap Return. You can do it for 8 weeks after the charge, and the money goes back to your account. There you can also remove the company’s permission."
         },
         "freeze": {
           "q": "Freezing the card and why we ask for a code",
-          "a": "In Cards open the card and tap Freeze: it's instant. To unfreeze it, activate it, see its number or loosen its controls we may ask you for a code, which we send to your phone or email."
+          "a": "In Cards open the card and tap Freeze: it’s instant. To unfreeze it, activate it, see its number or loosen its controls we may ask you for a code, which we send to your phone or email."
         },
         "limits": {
           "q": "How much money can I send",
@@ -2065,15 +2049,15 @@
         },
         "held": {
           "q": "Why you stopped my payments",
-          "a": "If you send money to several new people within minutes, we stop payments for half an hour in case it's a scam. If it was you, tap It was me in Bank and carry on. If not, freeze your account in Security."
+          "a": "If you send money to several new people within minutes, we stop payments for half an hour in case it’s a scam. If it was you, tap It was me in Bank and carry on. If not, freeze your account in Security."
         },
         "scheduled": {
           "q": "How to cancel a scheduled payment",
-          "a": "In Bank open Scheduled payments and tap Cancel on the one you want. No more payments will go out; what was already paid doesn't come back."
+          "a": "In Bank open Scheduled payments and tap Cancel on the one you want. No more payments will go out; what was already paid doesn’t come back."
         },
         "scam": {
           "q": "I paid and it was a scam",
-          "a": "Open the payment in Bank Transactions and tap I was scammed: from there you write to us with the reference and block that person. A payment can't be cancelled from the app once it's made. LUMEN never asks you to send money."
+          "a": "Open the payment in Bank Transactions and tap I was scammed: from there you write to us with the reference and block that person. A payment can’t be cancelled from the app once it’s made. LUMEN never asks you to send money."
         }
       },
       "comida": {
@@ -2110,32 +2094,32 @@
       },
       "tienda": {
         "late": {
-          "q": "My order hasn't arrived",
-          "a": "Open the order in Orders and check if it has shipped. If the seller doesn't ship in time, it cancels automatically and we refund you."
+          "q": "My order hasn’t arrived",
+          "a": "Open the order in Orders and check if it has shipped. If the seller doesn’t ship in time, it cancels automatically and we refund you."
         },
         "refund": {
           "q": "How to return something",
-          "a": "You have 14 days from delivery. Open the order and tap Return: you don't need to give a reason."
+          "a": "You have 14 days from delivery. Open the order and tap Return: you don’t need to give a reason."
         },
         "selling": {
           "q": "When do I get paid for sales",
-          "a": "When the return period ends, in your LUMEN balance and with the fee already taken. Sell shows what you're due."
+          "a": "When the return period ends, in your LUMEN balance and with the fee already taken. Sell shows what you’re due."
         }
       }
     },
     "missing": {
       "subject": "Write a subject of at least 3 letters",
-      "text": "Tell us what's going on so we can help"
+      "text": "Tell us what’s going on so we can help"
     },
-    "contactSub": "If none of this works for you. We'll reply by email.",
-    "contactIntro": "Tell us what's stopping you from signing in. Someone on our team will read it and reply by email.",
+    "contactSub": "If none of this works for you. We’ll reply by email.",
+    "contactIntro": "Tell us what’s stopping you from signing in. Someone on our team will read it and reply by email.",
     "contactEmail": "Your email",
-    "contactEmailHelp": "One you can open now. We'll reply there.",
+    "contactEmailHelp": "One you can open now. We’ll reply there.",
     "contactTextHelp": "If you remember it, tell us your username.",
     "contactSentTitle": "We have received it: {{ref}}",
-    "contactSent": "We'll reply to {{email}}. Keep that number in case you write to us again.",
+    "contactSent": "We’ll reply to {{email}}. Keep that number in case you write to us again.",
     "contactFull": "There are too many unanswered messages with this email. Try another one.",
-    "contactPrivacy": "We only use your email and what you write to reply to you. It's erased 90 days after the case is closed, or sooner if you ask us here."
+    "contactPrivacy": "We only use your email and what you write to reply to you. It’s erased 90 days after the case is closed, or sooner if you ask us here."
   },
   "accessibility": {
     "title": "Accessibility",
@@ -2159,25 +2143,25 @@
     "report": "Illegal content",
     "about": "About LUMEN",
     "appVersion": "App version",
-    "licenses": "Open source licenses",
+    "licenses": "Open source licences",
     "licensesIntro": "LUMEN uses these open source components. Their licences allow them in an app whose code is not public.",
     "licensesCount": "{{count}} components, with the full text of each licence.",
     "licenseOf": "Licence for {{name}}",
     "notice": {
       "title": "Report illegal content",
       "sub": "No account needed",
-      "intro": "If you think something posted on LUMEN is illegal, tell us where it is and why. A person on the team reviews it and we'll reply.",
+      "intro": "If you think something posted on LUMEN is illegal, tell us where it is and why. A person on the team reviews it and we’ll reply.",
       "url": "Link to the content",
-      "explanation": "Why it's illegal",
+      "explanation": "Why it’s illegal",
       "explanationHelp": "At least 20 characters",
       "name": "Your name",
       "email": "Your email",
-      "contactHelp": "Required unless you're reporting child sexual abuse.",
+      "contactHelp": "Required unless you’re reporting child sexual abuse.",
       "childAbuse": "This is about child sexual abuse",
       "goodFaith": "I believe in good faith that this information is accurate and complete",
       "send": "Send report",
       "sentTitle": "Report received",
-      "sent": "Thank you. We'll review it and, if you left your email, tell you what we decided.",
+      "sent": "Thank you. We’ll review it and, if you left your email, tell you what we decided.",
       "missing": {
         "url": "Paste the full link, for example https://…",
         "explanation": "Explain it in at least 20 characters",
@@ -2196,15 +2180,15 @@
           },
           {
             "heading": "Your account",
-            "text": "You must be 18 or older. The account is personal and can't be transferred. You're responsible for what you post and for keeping your passkeys safe."
+            "text": "You must be 18 or older. The account is personal and can’t be transferred. You’re responsible for what you post and for keeping your passkeys safe."
           },
           {
             "heading": "Rules and moderation",
-            "text": "If you break the Community guidelines we may warn you, remove content, restrict the account or close it. Other people can't see a restricted account, and it can't write, call or sell. We will always tell you why and you can appeal: a different person on the team reviews it."
+            "text": "If you break the Community guidelines we may warn you, remove content, restrict the account or close it. Other people can’t see a restricted account, and it can’t write, call or sell. We will always tell you why and you can appeal: a different person on the team reviews it."
           },
           {
             "heading": "Changes",
-            "text": "If we change these terms we'll tell you in advance and ask you to accept them again."
+            "text": "If we change these terms we’ll tell you in advance and ask you to accept them again."
           }
         ]
       },
@@ -2259,7 +2243,7 @@
           },
           {
             "heading": "Your rights",
-            "text": "You can download your data or delete your account from Settings › Privacy center, and correct it in each profile. You can also complain to the Spanish Data Protection Agency."
+            "text": "You can download your data or delete your account from Settings › Privacy centre, and correct it in each profile. You can also complain to the Spanish Data Protection Agency."
           }
         ]
       },
@@ -2267,12 +2251,12 @@
         "title": "Cookies and tracking",
         "sections": [
           {
-            "heading": "Only what's needed",
-            "text": "We only use what's needed to keep your session open and secure."
+            "heading": "Only what’s needed",
+            "text": "We only use what’s needed to keep your session open and secure."
           },
           {
             "heading": "No tracking",
-            "text": "We do not use advertising or third-party cookies. We count how many times each feature is used only if you allow it in the Privacy center, and without knowing who used it."
+            "text": "We do not use advertising or third-party cookies. We count how many times each feature is used only if you allow it in the Privacy centre, and without knowing who used it."
           }
         ]
       },
@@ -2289,7 +2273,7 @@
           },
           {
             "heading": "Tell us",
-            "text": "If something isn't accessible to you, write to us from Help and support. We reply within 24 hours."
+            "text": "If something isn’t accessible to you, write to us from Help and support. We reply within 24 hours."
           }
         ]
       },
@@ -2302,11 +2286,11 @@
           },
           {
             "heading": "Authenticity",
-            "text": "Don't impersonate anyone or use LUMEN to scam."
+            "text": "Don’t impersonate anyone or use LUMEN to scam."
           },
           {
             "heading": "Legality",
-            "text": "Don't post illegal content. Anyone can report it to us, even without an account."
+            "text": "Don’t post illegal content. Anyone can report it to us, even without an account."
           },
           {
             "pillar": "tienda",
@@ -2326,7 +2310,7 @@
         "sections": [
           {
             "heading": "Fees",
-            "text": "Before any payment with a cost we'll show you the exact amount."
+            "text": "Before any payment with a cost we’ll show you the exact amount."
           },
           {
             "pillar": "banco",
@@ -2361,14 +2345,14 @@
     "method": "Payment",
     "simulated": "Simulated purchase, no charge",
     "confirm": "Confirm purchase",
-    "consumerNote": "Final price including VAT. You can withdraw within 14 days from Help and we refund the part you haven't used.",
-    "noFunds": "You don't have enough balance. Top up your account in Bank and try again.",
+    "consumerNote": "Final price including VAT. You can withdraw within 14 days from Help and we refund the part you haven’t used.",
+    "noFunds": "You don’t have enough balance. Top up your account in Bank and try again.",
     "needsAccount": "To pay you need your Bank account. Open it in the Bank section.",
-    "notAllowed": "You can't pay with your account right now. See why in Bank.",
+    "notAllowed": "You can’t pay with your account right now. See why in Bank.",
     "paused": "Payments are paused. Nothing was charged: try again later.",
     "openAccount": "Open my Bank account",
     "alreadyPlaced": "Your earlier purchase did go through",
-    "alreadyPlacedText": "The connection dropped and we didn't see the reply. We haven't charged you again and we've emptied your cart.",
+    "alreadyPlacedText": "The connection dropped and we didn’t see the reply. We haven’t charged you again and we’ve emptied your cart.",
     "seeOrder": "See the order"
   },
   "plus": {
@@ -2380,7 +2364,7 @@
     },
     "perMonth": "{{price}} a month",
     "free": "€0 a month",
-    "freeText": "All of LUMEN's essentials, for free.",
+    "freeText": "All of LUMEN’s essentials, for free.",
     "trialBadge": "First month free",
     "current": "Your plan",
     "includes": "Includes",
@@ -2396,7 +2380,7 @@
     "subscribe": "Subscribe",
     "cancel": "Cancel subscription",
     "cancelledTitle": "Subscription cancelled",
-    "cancelled": "You keep the perks until {{date}}. It won't renew.",
+    "cancelled": "You keep the perks until {{date}}. It won’t renew.",
     "trialUntil": "Free trial until {{date}}.",
     "renewsOn": "Renews on {{date}}.",
     "cancelText": "You keep the benefits until your current period ends. After that it won’t renew.",
@@ -2404,7 +2388,7 @@
     "needsVerificationText": "Plus benefits belong to Dating, which is only for verified adults. Verify before you subscribe.",
     "adultsOnlyText": "Plus benefits belong to Dating, which is only for adults.",
     "manage": "Your LUMEN Plus subscription",
-    "datingPlan": "If you already pay for a Dating plan, cancel it in Dating, Plans: it doesn't cancel itself."
+    "datingPlan": "If you already pay for a Dating plan, cancel it in Dating, Plans: it doesn’t cancel itself."
   },
   "invite": {
     "title": "Invite your friends",
@@ -2436,7 +2420,6 @@
   },
   "banco": {
     "title": "Bank",
-    "loadFailed": "Your account could not be loaded",
     "noFunds": "You don’t have enough balance.",
     "sandboxTitle": "Test bank",
     "sandboxText": "All money in this version is made up. Nothing is really charged or paid.",
@@ -2456,12 +2439,9 @@
       "otro": "Other"
     },
     "custodyTitle": "Who holds your money",
-    "custodyText": "In this test version the money is made up: there are no real funds and no deposit guarantee.",
     "acceptTerms": "I have seen the fees and I know this is a test bank today, with no real money.",
     "openAccount": "Open account",
     "balance": "Available balance",
-    "hide": "Hide",
-    "show": "Show",
     "thisWeek": "{{amount}} this week",
     "send": "Send",
     "request": "Request",
@@ -2757,7 +2737,7 @@
       "startsWrong": "Choose a day from tomorrow, within a year.",
       "retrying": "It didn’t go out on {{date}}. We are trying again",
       "tooMany": "You have reached the maximum number of scheduled payments. Cancel one first.",
-      "ended": "Failed on {{date}} and won't be tried again",
+      "ended": "Failed on {{date}} and won’t be tried again",
       "payNow": "Pay now",
       "remove": "Remove",
       "removeTo": "Remove the payment to {{name}} from the list",
@@ -2812,10 +2792,10 @@
       "help": "We give you back 1% of what you pay on LUMEN with your account. It shows up here once the payment can no longer be refunded: after 3 days in Food and 60 in the Shop."
     },
     "security": {
-      "heldTitle": "We have paused your payments",
+      "heldTitle": "We’ve paused your payments",
       "heldText": "You sent money to several new people within a few minutes. For your safety no more money leaves until {{time}}. If it was you, you can carry on now.",
       "itWasMe": "It was me",
-      "heldError": "We have paused your payments for your safety. Check Bank.",
+      "heldError": "We’ve paused your payments for your safety. Check Bank.",
       "callCheck": "Is LUMEN calling you?",
       "callTitle": "Yes, we are calling you",
       "callText": "This call is from the LUMEN team. Even so, we will never ask for passwords, codes or for you to move money.",
@@ -2882,10 +2862,10 @@
     "balanceHidden": "Balance hidden",
     "hideBalance": "Hide balance",
     "showBalance": "Show balance",
-    "uncertain": "We got no answer. Check your activity or try again: it won't be done twice.",
-    "moreFailed": "Couldn't load more activity.",
-    "transferFrom": "You can't transfer to this bank yet. You can from {{date}}; LUMEN accounts already work.",
-    "nameMismatch": "The name doesn't match this account's holder. Check it before sending: it can't be undone.",
+    "uncertain": "We got no answer. Check your activity or try again: it won’t be done twice.",
+    "moreFailed": "Couldn’t load more activity.",
+    "transferFrom": "You can’t transfer to this bank yet. You can from {{date}}; LUMEN accounts already work.",
+    "nameMismatch": "The name doesn’t match this account’s holder. Check it before sending: it can’t be undone.",
     "ordinary": "Standard",
     "transferSpeed": "Type",
     "arrivesOn": "Arrival",
@@ -2896,7 +2876,7 @@
     "keepCard": "Keep the card",
     "declined": "Declined purchases",
     "declineReason": {
-      "inactiva": "The card isn't activated.",
+      "inactiva": "The card isn’t activated.",
       "congelada": "The card is frozen.",
       "caducada": "The card has expired.",
       "canal": "You have turned off this way of paying.",
@@ -2904,7 +2884,7 @@
       "categoria": "You have blocked this kind of shop.",
       "limite": "It goes over your monthly limit.",
       "comercio": "You have blocked this shop.",
-      "saldo": "You didn't have enough balance.",
+      "saldo": "You didn’t have enough balance.",
       "seguridad": "Your payments were paused for your safety.",
       "cancelada": "This card is no longer valid."
     },
@@ -2917,15 +2897,15 @@
       "noneText": "Your account and your pots are at zero.",
       "onlyOut": "Right now you can only transfer to other banks, not to LUMEN accounts.",
       "restricted": "Your account is limited",
-      "restrictedText": "Until it ends you can't pay or top up. Money you earn still comes in and you can withdraw it to another bank.",
+      "restrictedText": "Until it ends you can’t pay or top up. Money you earn still comes in and you can withdraw it to another bank.",
       "unverified": "Verify your identity",
-      "unverifiedText": "Until then you can't pay or top up, but you can withdraw your money to another bank.",
-      "noOpening": "Until it ends you can't open a Bank account. In “Your reports” you can see why and appeal.",
+      "unverifiedText": "Until then you can’t pay or top up, but you can withdraw your money to another bank.",
+      "noOpening": "Until it ends you can’t open a Bank account. In “Your reports” you can see why and appeal.",
       "emptyPotsText_one": "Your pot closes and its money goes back to the account.",
       "emptyPotsText_other": "Your {{count}} pots close and their money goes back to the account.",
       "limits": "You can send up to {{day}} a day and {{month}} in 30 days. If you have more, do it in several goes.",
       "left": "You can take out {{amount}} now. You can take out more from {{when}}.",
-      "spent": "You've reached the sending limit. You can take out more from {{when}}.",
+      "spent": "You’ve reached the sending limit. You can take out more from {{when}}.",
       "cashback": "Cashback to collect"
     },
     "repeated": {
@@ -2982,18 +2962,18 @@
       "ventas": "See my sales",
       "charge": "See the original charge"
     },
-    "orderUncertain": "We didn't get a reply. Try again: it won't be ordered twice.",
+    "orderUncertain": "We didn’t get a reply. Try again: it won’t be ordered twice.",
     "orderExists": "You already have your physical card",
     "orderExistsText": "There can only be one per person. If the connection dropped while ordering it, the order went through.",
     "orderSee": "See the card",
     "scam": {
       "open": "I was scammed",
       "title": "If you were scammed",
-      "text": "A payment can't be cancelled from the app once it's made. Tell us as soon as you can: what they said and how they contacted you. Don't send anything else, even if they ask.",
+      "text": "A payment can’t be cancelled from the app once it’s made. Tell us as soon as you can: what they said and how they contacted you. Don’t send anything else, even if they ask.",
       "support": "Write to support",
       "subject": "I was scammed with payment {{reference}}",
       "block": "Block {{name}}",
-      "blocked": "Blocked: they can't message you or ask you for money",
+      "blocked": "Blocked: they can’t message you or ask you for money",
       "freezeText": "Did you share a code or your password? Freeze your account so nobody else gets in.",
       "freeze": "Freeze my account"
     }
@@ -3005,11 +2985,11 @@
     "toPickUp": "For pickup",
     "noResults": "No restaurants like that",
     "noResultsText": "Try another cuisine or clear the search.",
-    "loadFailed": "Couldn't load. Check your connection.",
+    "loadFailed": "Couldn’t load. Check your connection.",
     "minutes": "{{from}}–{{to}} min",
     "closed": "Closed",
     "openUntil": "Open until {{time}}",
-    "closedNow": "It's closed right now. You can read the menu, but not order.",
+    "closedNow": "It’s closed right now. You can read the menu, but not order.",
     "deliveryFee": "Delivery {{amount}}",
     "pickupOffered": "Pickup available",
     "yourOrder": "Your order at {{name}}",
@@ -3034,7 +3014,7 @@
     "instructions": "Delivery instructions",
     "instructionsHelp": "Entrance, floor, buzzer or where to leave it.",
     "contactless": "Contactless delivery",
-    "contactlessText": "It's left at your door and you get a heads-up.",
+    "contactlessText": "It’s left at your door and you get a heads-up.",
     "manageAddresses": "My addresses",
     "pickupAt": "Pick up at",
     "subtotal": "Subtotal",
@@ -3057,17 +3037,17 @@
     "cancelOrder": "Cancel order",
     "keepOrder": "Keep order",
     "cancelTitle": "Cancel the order?",
-    "cancelFreeText": "The restaurant hasn't accepted it yet: you get everything back.",
-    "cancelLateText": "The kitchen has started: the food can't be refunded, delivery can.",
+    "cancelFreeText": "The restaurant hasn’t accepted it yet: you get everything back.",
+    "cancelLateText": "The kitchen has started: the food can’t be refunded, delivery can.",
     "refunded": "You get back",
     "notRefunded": "Non-refundable",
-    "cancelFailed": "This order can't be cancelled any more.",
-    "cannotCancel": "The order can't be cancelled any more.",
+    "cancelFailed": "This order can’t be cancelled any more.",
+    "cannotCancel": "The order can’t be cancelled any more.",
     "refundedText": "We’re refunding {{amount}} to your Bank account.",
     "repeat": "Order again",
     "ongoing": "In progress",
     "past": "Past",
-    "noOrders": "You haven't ordered anything yet",
+    "noOrders": "You haven’t ordered anything yet",
     "noOrdersText": "Your orders will show up here to track and repeat.",
     "addresses": "My addresses",
     "newAddress": "Add address",
@@ -3133,8 +3113,6 @@
     "pickedUp": "Picked up",
     "rating_one": "{{average}} · {{count}} review",
     "rating_other": "{{average}} · {{count}} reviews",
-    "today": "Today",
-    "tomorrow": "Tomorrow",
     "stars_one": "{{count}} star",
     "stars_other": "{{count}} stars",
     "yourReview": "Your review",
@@ -3268,11 +3246,11 @@
       "noDiscount": "No discount",
       "hours": "Opening hours",
       "saveHours": "Save hours",
-      "missingTitle": "Complete your venue's page",
+      "missingTitle": "Complete your venue’s page",
       "missing": {
         "descripcion": "The description is missing.",
         "carta": "Add at least one dish to the menu.",
-        "aforo": "Without dining seats, tables can't be booked."
+        "aforo": "Without dining seats, tables can’t be booked."
       },
       "details": "Venue page",
       "description": "Description",
@@ -3383,7 +3361,7 @@
       "title": "Waitlist",
       "offer": "Full times. Tap one to wait for a spot:",
       "joinAt": "Wait for a spot at {{time}}",
-      "joined": "You're on the list. If a spot opens you'll see it in your bookings; joining doesn't hold the table.",
+      "joined": "You’re on the list. If a spot opens you’ll see it in your bookings; joining doesn’t hold the table.",
       "free": "Spot open",
       "waiting": "Waiting",
       "leave": "Stop waiting",
@@ -3401,14 +3379,14 @@
       "emptyText": "Create a list, such as “For dinner”, and save the places you like in it.",
       "saveTo": "Save to a list",
       "share": "Share with a link",
-      "shareText": "Anyone with the link and a LUMEN account can see it. It doesn't say whose it is.",
+      "shareText": "Anyone with the link and a LUMEN account can see it. It doesn’t say whose it is.",
       "send": "Send link",
       "message": "Check out my list “{{name}}” on LUMEN: {{link}}",
       "noPlaces": "This list is empty",
       "noPlacesText": "Open a restaurant and tap “Save to a list”.",
       "remove": "Delete list",
       "removeText": "“{{name}}” is deleted and its link stops working.",
-      "gone": "This list isn't available",
+      "gone": "This list isn’t available",
       "goneText": "It may have been deleted or is no longer shared.",
       "yours": "Your lists",
       "new": "New list"
@@ -3431,7 +3409,7 @@
     },
     "soldOut": "This dish is no longer on sale.",
     "loadingDish": "Loading the dish…",
-    "cancelGroupText": "The restaurant hasn't accepted it yet: we refund your dishes. Not the delivery fee, because the rest of the group uses it; if nobody is left in the end, we refund that too."
+    "cancelGroupText": "The restaurant hasn’t accepted it yet: we refund your dishes. Not the delivery fee, because the rest of the group uses it; if nobody is left in the end, we refund that too."
   },
   "trabajo": {
     "search": "Search jobs",
@@ -3606,7 +3584,7 @@
       "decline": "Decline",
       "acceptName": "Accept the invitation from {{name}}",
       "declineName": "Decline the invitation from {{name}}",
-      "failed": "Couldn't send your answer. Try again."
+      "failed": "Couldn’t send your answer. Try again."
     },
     "panel": "Company panel",
     "publish": "Post a job",
@@ -3761,12 +3739,12 @@
       "usernameHelp": "Their username, without the @. They need a professional profile. They join once they accept the invitation.",
       "pending": "Invitation pending",
       "add": "Invite to team",
-      "notFound": "Couldn't add them",
-      "notFoundText": "That user doesn't exist or hasn't created a professional profile yet.",
+      "notFound": "Couldn’t add them",
+      "notFoundText": "That user doesn’t exist or hasn’t created a professional profile yet.",
       "already": "Already on the team or invited",
       "alreadyText": "That person is already on the team, or the team is full.",
-      "removeText": "They will no longer see the company's panel, jobs or applications.",
-      "removeEmployeeText": "They will no longer appear as part of the company's team."
+      "removeText": "They will no longer see the company’s panel, jobs or applications.",
+      "removeEmployeeText": "They will no longer appear as part of the company’s team."
     },
     "recentSearches": "Recent searches",
     "clearSearches": "Clear",
@@ -3846,7 +3824,7 @@
     "reportDetails": "Tell us more",
     "cart": "Cart",
     "emptyCart": "Your cart is empty",
-    "emptyCartText": "Add products and you'll see them here.",
+    "emptyCartText": "Add products and you’ll see them here.",
     "cartChanged": "Something changed: some products are sold out or have fewer units.",
     "cartOutdated": "Prices or stock have changed. Check your cart and try again.",
     "shipTo": "Ship to",
@@ -3880,17 +3858,17 @@
       "devuelto": "Returned"
     },
     "statusText": {
-      "preparando": "{{shop}} has until {{date}} to ship it. If they don't, we refund you {{amount}}.",
+      "preparando": "{{shop}} has until {{date}} to ship it. If they don’t, we refund you {{amount}}.",
       "enviado": "It has shipped. Let us know when you have it.",
       "entregado": "We hope you like it.",
       "cancelado": "We refunded {{amount}} to your balance.",
-      "devolucion": "Send it back to {{shop}}. We refund {{amount}} when they receive it or, if they don't reply, after 14 days.",
+      "devolucion": "Send it back to {{shop}}. We refund {{amount}} when they receive it or, if they don’t reply, after 14 days.",
       "devuelto": "We refunded {{amount}} to your balance."
     },
     "received": "I have it",
     "tracking": "Tracking number",
     "cancel": "Cancel order",
-    "cancelText": "It hasn't shipped yet: we refund {{amount}} right away.",
+    "cancelText": "It hasn’t shipped yet: we refund {{amount}} right away.",
     "return": "Return",
     "returnUntil": "You can return it until {{date}}.",
     "returnTitle": "Return order",
@@ -3921,7 +3899,7 @@
       "adsText": "You only pay if they sell: {{percent}}% extra",
       "preview": "See it as others do",
       "howPaid": "How you get paid",
-      "howPaidText": "The money reaches your balance when the return period ends, minus LUMEN's {{percent}}%. If the sale comes from an ad in reels, it's {{ads}}% extra.",
+      "howPaidText": "The money reaches your balance when the return period ends, minus LUMEN’s {{percent}}%. If the sale comes from an ad in reels, it’s {{ads}}% extra.",
       "status": {
         "preparando": "To ship",
         "enviado": "On its way",
@@ -3936,8 +3914,8 @@
       "net": "You get",
       "shipBy": "Ship it by {{date}} or it cancels automatically.",
       "ship": "Mark as shipped",
-      "reject": "I can't ship it",
-      "returnText": "Once it arrives, accept it and we refund the buyer. If you don't reply in 14 days, it's refunded automatically.",
+      "reject": "I can’t ship it",
+      "returnText": "Once it arrives, accept it and we refund the buyer. If you don’t reply in 14 days, it’s refunded automatically.",
       "acceptReturn": "It arrived, refund the buyer",
       "noProducts": "No products yet. Add your first one.",
       "removed": "Removed by LUMEN",
@@ -3978,7 +3956,7 @@
     "removePhone": "Remove phone",
     "removeText": "You won’t be able to sign in with {{contact}} any more. We’ll let it know it was removed.",
     "recoveredTitle": "You recovered your account",
-    "recoveredText": "We’ve gone back to the contacts you had before last month’s changes, and removed your passkeys and two-step password. Check your contacts and turn two-step on again in Security. If you no longer use that email or phone, change it now: after ten minutes we'll ask for a code sent to it.",
+    "recoveredText": "We’ve gone back to the contacts you had before last month’s changes, and removed your passkeys and two-step password. Check your contacts and turn two-step on again in Security. If you no longer use that email or phone, change it now: after ten minutes we’ll ask for a code sent to it.",
     "recoveredNone": "The contacts you had before now belong to another account, and we’ve removed last month’s. Add an email or phone now: without one you can’t sign in again. We’ve also removed your passkeys and two-step password."
   },
   "closed": {
