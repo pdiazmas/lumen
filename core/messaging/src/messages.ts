@@ -19,8 +19,8 @@ const MAX_WAITING_BYTES = 10_000_000;
 const OWN_WAITING_BYTES_FACTOR = 5;
 /** Lo que una cuenta tiene esperando a todas las demás juntas. */
 const MAX_SENDER_BYTES = 200_000_000;
-/** Por debajo de esto no se suma: ni al ritmo máximo se llena la base con textos. */
-const BIG_ENVELOPES_BYTES = 8_000;
+/** Cada cuánto escrito se mira ese total: un texto normal no cuesta una suma. */
+const QUOTA_CHECK_BYTES = 8_000;
 /** Una página de la bandeja tiene que bajar entera con una red lenta (R5B-03). */
 const PAGE_BYTES = 1_000_000;
 const bytes = sql<number>`octet_length(${envelopes.body})`.mapWith(Number);
@@ -177,14 +177,21 @@ export class MessageService {
     }
   }
 
+  /** Lo que ha escrito cada cuenta desde la última vez que se miró su total. */
+  private readonly unchecked = new Map<string, number>();
+
   /** Repartido entre muchas personas, una sola cuenta tampoco llena la base de todos (R5B-02). */
   private async assertQuota(senderId: string, req: SendMessageRequest) {
-    if (req.envelopes.reduce((sum, e) => sum + e.body.length, 0) < BIG_ENVELOPES_BYTES) return;
+    const size = req.envelopes.reduce((sum, e) => sum + e.body.length, 0);
+    const unchecked = (this.unchecked.get(senderId) ?? 0) + size;
+    this.unchecked.set(senderId, unchecked);
+    if (unchecked < QUOTA_CHECK_BYTES) return;
     const [row] = await this.ctx.db
       .select({ total: sql<number>`coalesce(sum(${bytes}), 0)`.mapWith(Number) })
       .from(envelopes)
       .where(eq(envelopes.senderId, senderId));
     if (row!.total > this.limits.senderBytes) throw new LumenError('RATE_LIMITED');
+    this.unchecked.delete(senderId);
   }
 
   /** Tras un bloqueo, lo que uno tenía esperando al otro ya no se entrega (SRV2-06). */

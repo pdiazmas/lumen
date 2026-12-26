@@ -1,11 +1,10 @@
 import type { AnalyticsArea, ModeKey } from '@lumen/contracts';
 import { Button, IconButton, Text, space } from '@lumen/ui';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { track } from '@/analytics/track';
-import { safetyApi } from '@/api/safety';
 import { useAction } from '@/api/useAction';
 import { CallButtons } from '@/features/calls/CallButtons';
 import { AttachSheet } from '@/features/messaging/AttachSheet';
@@ -18,6 +17,7 @@ import { MessagingFallback } from '@/features/messaging/MessagingGate';
 import { ReportSheet } from '@/features/messaging/ReportSheet';
 import { RequestCard } from '@/features/messaging/RequestCard';
 import { Thread } from '@/features/messaging/Thread';
+import { useBlocked } from '@/features/messaging/useBlocked';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import { useChatShortcuts } from '@/features/messaging/useChatShortcuts';
 import { usePeerName } from '@/features/messaging/usePeerName';
@@ -47,21 +47,6 @@ function ClosedFooter({ text }: { text: string }) {
   );
 }
 
-/** Si se acaba de bloquear a la persona; al volver de desbloquearla, el chat vuelve a dejar escribir. */
-function useJustBlocked(peerId: string) {
-  const [blocked, setBlocked] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (!blocked) return;
-      safetyApi
-        .blocked()
-        .then((list) => setBlocked(list.some((p) => p.accountId === peerId)))
-        .catch(() => undefined);
-    }, [blocked, peerId]),
-  );
-  return [blocked, setBlocked] as const;
-}
-
 function ChatScreen({ runtime, peerId, mode }: ChatScope) {
   const { t } = useTranslation();
   const formatBytes = useFormatBytes();
@@ -72,7 +57,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
   const [sendError, setSendError] = useState<string | null>(null);
   const [reporting, setReporting] = useState<StoredMessage | null>(null);
   const [reported, setReported] = useState(false);
-  const [blocked, setBlocked] = useJustBlocked(peerId);
+  const [blocked, setBlocked] = useBlocked(peerId);
   // Lo que se acaba de enviar se ve siempre, aunque se estuviera leyendo más arriba.
   const [sent, setSent] = useState(0);
   const onSent = () => setSent((n) => n + 1);
@@ -117,6 +102,11 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
       failed(error);
     }
   };
+  /** La hoja nace sin el error de lo anterior. */
+  const compose = (kind: 'poll' | 'event') => {
+    setSendError(null);
+    setComposing(kind);
+  };
   const openInfo = () =>
     group
       ? router.push({ pathname: '/mensajes/grupo/[id]', params: { id: peerId } })
@@ -133,10 +123,11 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
       header={
         <ScreenHeader
           title={peerName}
+          onTitlePress={openInfo}
           leading={<BackButton />}
           actions={
             <>
-              <CallButtons peerId={peerId} mode={mode} />
+              {blocked ? null : <CallButtons peerId={peerId} mode={mode} />}
               <IconButton
                 icon="ajustes"
                 label={t(group ? 'messages.groupInfo' : 'messages.contactInfo')}
@@ -178,6 +169,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
               onAttach={() => setAttaching(true)}
               sendFile={sendFile}
               error={composing ? null : sendError}
+              onError={setSendError}
             />
           )}
         </View>
@@ -192,6 +184,8 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
         onActions={setActionsFor}
       />
       <MessageActions
+        // Cada mensaje empieza por sus acciones, aunque en otro se llegara a confirmar el borrado.
+        key={actionsFor?.id}
         runtime={runtime}
         message={actionsFor}
         canReply={canReply}
@@ -225,8 +219,8 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
         onContact={() =>
           router.push({ pathname: '/mensajes/nuevo', params: { modo: mode, compartirCon: peerId } })
         }
-        onPoll={() => setComposing('poll')}
-        onEvent={() => setComposing('event')}
+        onPoll={() => compose('poll')}
+        onEvent={() => compose('event')}
         shortcuts={shortcuts}
       />
       {composing === 'poll' ? (

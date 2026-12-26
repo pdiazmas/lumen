@@ -8,6 +8,7 @@ import { ChatSettingsScreen, type ChatScope } from '@/features/messaging/ChatSet
 import { HiddenChatSwitch } from '@/features/messaging/HiddenChatSwitch';
 import { ReportSheet } from '@/features/messaging/ReportSheet';
 import { UNKNOWN_NAME } from '@/features/messaging/RichContent';
+import { useBlocked } from '@/features/messaging/useBlocked';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import { blockAccount } from '@/messaging/blockAccount';
 import type { MessagingRuntime } from '@/messaging/runtime';
@@ -19,6 +20,7 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
   const { t } = useTranslation();
   const [reporting, setReporting] = useState(false);
   const [reported, setReported] = useState(false);
+  const [blocked, setBlocked] = useBlocked(peerId);
   const [confirming, setConfirming] = useState<'block' | 'delete' | null>(null);
   const read = useCallback(
     async (r: MessagingRuntime) => ({
@@ -48,7 +50,7 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
           <>
             <Text tone="inkMuted">{`@${profile.username}`}</Text>
             <View style={{ flexDirection: 'row', gap: space[2] }}>
-              <CallButtons peerId={peerId} mode={mode} />
+              {blocked ? null : <CallButtons peerId={peerId} mode={mode} />}
             </View>
           </>
         ) : null}
@@ -80,11 +82,21 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
       </ListSection>
       <View>
         <ListItem icon="alerta" title={t('messages.report')} onPress={() => setReporting(true)} />
-        <ListItem
-          icon="cerrar"
-          title={t('messages.blockName', { name })}
-          onPress={() => setConfirming('block')}
-        />
+        {blocked ? (
+          <ListItem
+            icon="cerrar"
+            title={t('messages.youBlocked', { name })}
+            subtitle={t('messages.unblock')}
+            chevron
+            onPress={() => router.push('/privacidad/bloqueados')}
+          />
+        ) : (
+          <ListItem
+            icon="cerrar"
+            title={t('messages.blockName', { name })}
+            onPress={() => setConfirming('block')}
+          />
+        )}
         <ListItem
           icon="papelera"
           title={t('messages.deleteChat')}
@@ -123,10 +135,11 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
           runtime={runtime}
           message={{ peerId, mode, senderId: peerId }}
           onClose={() => setReporting(false)}
-          onDone={() => {
+          onDone={(alsoBlocked) => {
             setReporting(false);
             if (runtime.rules(mode).onPart) return router.dismissTo('/mensajes');
             setReported(true);
+            if (alsoBlocked) setBlocked(true);
           }}
         />
       ) : null}

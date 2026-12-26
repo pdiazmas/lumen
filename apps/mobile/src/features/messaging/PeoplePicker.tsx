@@ -16,6 +16,8 @@ interface PeoplePickerProps {
   exclude?: string[];
   max?: number;
   autoFocus?: boolean;
+  /** Sin buscador, solo se quitan las elegidas: donde no se puede escribir a cualquiera. */
+  search?: boolean;
 }
 
 /** Elegir varias personas: las elegidas se quitan tocándolas (grupos nuevos, reenvíos). */
@@ -25,6 +27,7 @@ export function PeoplePicker({
   exclude = [],
   max = Infinity,
   autoFocus,
+  search = true,
 }: PeoplePickerProps) {
   const { t } = useTranslation();
   return (
@@ -45,7 +48,7 @@ export function PeoplePicker({
           ))}
         </View>
       ) : null}
-      {people.length < max ? (
+      {search && people.length < max ? (
         <PeopleSearch
           exclude={[...exclude, ...people.map((p) => p.id)]}
           onChoose={(p) =>

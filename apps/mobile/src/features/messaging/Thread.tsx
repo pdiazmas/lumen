@@ -53,6 +53,21 @@ function useAnnounceIncoming(
   }, [last, spoken, onTop]);
 }
 
+/** Lo que separa los mensajes: el día, y dónde empieza lo que no se había leído. */
+function Divider({ text, strong }: { text: string; strong?: boolean }) {
+  return (
+    <Text
+      variant="caption"
+      tone={strong ? 'ink' : 'inkMuted'}
+      align="center"
+      accessibilityRole="header"
+      style={{ paddingVertical: space[2] }}
+    >
+      {text}
+    </Text>
+  );
+}
+
 /** Lo escrito que el servidor rechazó: se repite o se descarta. */
 function FailedSheet({
   runtime,
@@ -114,6 +129,9 @@ export function Thread({ runtime, peerId, mode, group, canReply, onActions }: Th
   // Debajo de otra pantalla (la ficha, una foto, una llamada) nadie lo está leyendo (R6B-02).
   const onTop = useIsFocused();
   useAnnounceIncoming(messages, authorOf, onTop);
+  // Dónde empieza lo que no se había leído al abrir el chat: enseguida consta como leído.
+  const [firstNew, setFirstNew] = useState<string | null>();
+  if (messages && firstNew === undefined) setFirstNew(messages.find((m) => !m.read)?.id ?? null);
   const unread = messages?.some((m) => !m.read);
   useEffect(() => {
     if (unread && onTop) void runtime.markRead(mode, peerId).catch(() => undefined);
@@ -140,17 +158,8 @@ export function Thread({ runtime, peerId, mode, group, canReply, onActions }: Th
         const follows = !newDay && before.senderId === m.senderId && before.body.kind !== 'system';
         return (
           <View key={m.id} style={{ paddingTop: follows ? 2 : space[2] }}>
-            {newDay ? (
-              <Text
-                variant="caption"
-                tone="inkMuted"
-                align="center"
-                accessibilityRole="header"
-                style={{ paddingVertical: space[2] }}
-              >
-                {dayName(m.sentAt)}
-              </Text>
-            ) : null}
+            {newDay ? <Divider text={dayName(m.sentAt)} /> : null}
+            {m.id === firstNew ? <Divider text={t('messages.newMessages')} strong /> : null}
             <MessageContent
               runtime={runtime}
               message={m}

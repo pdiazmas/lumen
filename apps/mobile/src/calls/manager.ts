@@ -4,7 +4,7 @@ import { toBase64 } from '@lumen/messaging/client';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { CallSignal, MessagingRuntime } from '@/messaging/runtime';
 import type { CallRecord } from '@/messaging/store';
-import { uuidTime } from '@/messaging/times';
+import { CROSSED_MS, uuidTime } from '@/messaging/times';
 import type { CallsApi } from './api';
 import type { CallEngine, CallSession } from './engine';
 
@@ -80,8 +80,6 @@ type NewCall = Omit<
   Partial<Pick<ActiveCall, Settled>>;
 
 const isLink = (call: ActiveCall) => call.peerId === call.id;
-/** Dos llamadas cruzadas nacen casi a la vez; pasado esto, es que ha vuelto a llamar. */
-const CROSSED_MS = 5_000;
 /** Cada cuánto se insiste a quien no ha recibido la clave nueva: el doble cada vez, hasta este tope. */
 const KEY_RETRY_MS = 1_000;
 const KEY_RETRY_MAX_MS = 16_000;
@@ -461,15 +459,16 @@ export class CallManager {
     const crossed = sameTalk && call?.phase === 'calling';
     // En un grupo, a los demás les suenan las dos: se quedan con la misma.
     const other = sameTalk && !samePerson && call?.phase === 'ringing';
-    if ((crossed || other) && call.id && call.id < callId) {
-      // En los otros móviles de la cuenta, la sala que se deja no tiene que seguir sonando.
-      if (crossed && samePerson) {
-        void this.deps.runtime.tellAnswered({ callId, video, mode }).catch(() => undefined);
-      }
+    // Entre dos, si la suya es de hace rato ya no la espera el otro: gana la más nueva (R9A-04).
+    const gap = samePerson && call.id ? uuidTime(callId) - uuidTime(call.id) : 0;
+    const keepsMine = Math.abs(gap) > CROSSED_MS ? gap < 0 : !!call?.id && call.id < callId;
+    if ((crossed || other) && keepsMine) {
+      if (crossed && samePerson) this.quietOwn(content);
       return;
     }
-    // Llama a un grupo que ya está hablando (se le cortó, o no lo oyó): se le abre esa llamada.
-    if (sameTalk && !samePerson && call?.phase === 'active' && this.present.length) {
+    // Llama a un grupo que ya está hablando (se le cortó, o no lo oyó): se le abre esa llamada,
+    // también si aquí se había quedado uno solo.
+    if (sameTalk && !samePerson && call?.phase === 'active') {
       if (this.speaksForAll(senderId)) void this.tell(peerId, call, 'invite');
       return;
     }
@@ -482,7 +481,7 @@ export class CallManager {
     if (crossed || other || redial) await this.finish();
     else if (call || stale || !known) {
       // La otra mitad de una llamada cruzada que ya se está hablando no es una perdida.
-      if (samePerson) return;
+      if (samePerson) return this.quietOwn(content);
       await this.deps.runtime.saveCall({ ...base, outcome: 'missed', startedAt: this.now() });
       if (call && known && peerId === senderId) void this.tell(senderId, base, 'busy');
       return;
@@ -498,6 +497,11 @@ export class CallManager {
       return;
     }
     this.stopRingingAfterWindow(attempt, () => this.finish({ outcome: 'missed' }));
+  }
+
+  /** En los otros móviles de la cuenta, la sala que se deja no tiene que seguir sonando. */
+  private quietOwn({ callId, video, mode }: CallSignal['content']) {
+    void this.deps.runtime.tellAnswered({ callId, video, mode }).catch(() => undefined);
   }
 
   /** Si la llamada sigue sin contestar al acabar la ventana, deja de sonar aunque no llegue el aviso. */

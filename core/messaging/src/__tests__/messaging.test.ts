@@ -244,6 +244,24 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect((await env.messaging.messages.inbox(marta.caller)).envelopes).toEqual([]);
   });
 
+  test('si cambian dos móviles de un contacto, se acepta solo el que se ha enseñado (R10A-01)', async () => {
+    const [marta, one] = [await phone(env), await phone(env)];
+    const two = await phone(env, one.accountId);
+    await send(marta, one, 'hola');
+    const [again, other] = [await reinstall(one, marta), await reinstall(two, marta)];
+    const refused = { code: 'UNTRUSTED_IDENTITY' };
+    await expect(send(marta, again, 'mi PIN')).rejects.toMatchObject(refused);
+    await marta.client.safetyNumber(one.accountId, true);
+    await marta.client.acceptIdentity(one.accountId);
+    // La otra también hay que verla: hasta entonces no sale nada.
+    await expect(send(marta, again, 'mi PIN')).rejects.toMatchObject(refused);
+    expect(await receive(other)).toEqual([]);
+    await marta.client.safetyNumber(one.accountId, true);
+    await marta.client.acceptIdentity(one.accountId);
+    await send(marta, again, 'mi PIN');
+    expect([await receive(again), await receive(other)]).toEqual([['mi PIN'], ['mi PIN']]);
+  });
+
   test('sin red el chat arranca con lo guardado y comprueba el alta al volver (ROB-23)', async () => {
     const jordi = await phone(env);
     const other = await phone(env);
@@ -668,14 +686,21 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     const limits = { waiting: 100, waitingBytes: 1e6, senderBytes: 12_000, pageBytes: 1e6 };
     const messages = new MessageService(env.ctx, devices, limits);
     const [device] = (await devices.list(marta.caller, laia.accountId)).devices;
-    const post = () =>
+    const post = (size = 8_000) =>
       messages.send(marta.caller, {
         recipientId: laia.accountId,
-        envelopes: [{ ...device!, type: 'message', body: Buffer.alloc(8_000).toString('base64') }],
+        envelopes: [{ ...device!, type: 'message', body: Buffer.alloc(size).toString('base64') }],
       });
     await post();
     await post();
     await expect(post()).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+    // Escribir poco cada vez tampoco lo salta (R10A-02).
+    env.clock.offsetMs += 60_000;
+    await expect(
+      (async () => {
+        for (let i = 0; i < 10; i++) await post(3_000);
+      })(),
+    ).rejects.toMatchObject({ code: 'RATE_LIMITED' });
   });
 
   test('las claves de una persona no se vacían, y se puede escribir a muchas (R5B-05)', async () => {

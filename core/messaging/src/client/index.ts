@@ -375,6 +375,9 @@ export class MessagingClient {
       throw new E2eError('UNTRUSTED_IDENTITY', 'La identidad del contacto ha vuelto a cambiar.');
     for (const bundle of bundles.devices) {
       const address = { name: accountId, deviceId: bundle.deviceId };
+      // Si ha cambiado también la de otro móvil suyo, se enseña aparte antes de aceptarla (R10A-01).
+      const shown = !seen || bundle.identityKey === seen;
+      if (!shown && !(await this.engine.trusts(address, bundle.identityKey))) continue;
       await this.persist(this.engine.trustIdentity(address, bundle.identityKey));
       await this.persist(this.engine.processBundle(address, bundle));
     }

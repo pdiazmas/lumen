@@ -72,7 +72,7 @@ import {
   type Preferences,
   type StoredMessage,
 } from './store';
-import { CLOCK_TOLERANCE_MS, timeOf } from './times';
+import { CLOCK_TOLERANCE_MS, CROSSED_MS, timeOf, uuidTime } from './times';
 
 export type { OutgoingFile };
 
@@ -727,7 +727,10 @@ export class MessagingRuntime {
   /** Lo que ha decidido otro móvil de la cuenta. */
   private async applyOwn({ action, peerId, mode, targetIds = [] }: Content<'own'>): Promise<void> {
     if (action === 'accepted') return this.updateChat(peerId, mode, { accepted: true });
-    if (action === 'declined') return this.dropRequest(peerId, mode);
+    if (action === 'declined') {
+      // Un rechazo que llega tarde no borra un chat que aquí ya se aceptó (R9A-02).
+      return (await this.chat(peerId, mode)).accepted ? undefined : this.dropRequest(peerId, mode);
+    }
     for (const id of targetIds) {
       if (action === 'read') {
         await this.updateMessage(id, (m) => (m.read ? null : { ...m, read: true }));
@@ -1143,7 +1146,15 @@ export class MessagingRuntime {
   /** Llamadas y enlaces de un modo. Las de Citas y las de chats ocultos no se asoman a los demás. */
   async callHistory(mode: ModeKey): Promise<CallRecord[]> {
     const calls = await this.withoutHidden(await this.calls());
-    return calls.filter((c) => (c.mode === 'dating') === (mode === 'dating'));
+    const incoming = calls.filter((c) => c.direction === 'incoming');
+    // De dos llamadas cruzadas solo se habla en una: la propia que se dejó no es que no contestaran.
+    const crossed = (c: CallRecord) =>
+      c.direction === 'outgoing' &&
+      c.outcome === 'unanswered' &&
+      incoming.some(
+        (i) => i.peerId === c.peerId && Math.abs(uuidTime(i.id) - uuidTime(c.id)) <= CROSSED_MS,
+      );
+    return calls.filter((c) => (c.mode === 'dating') === (mode === 'dating') && !crossed(c));
   }
 
   private async withoutHidden<T extends { peerId: string; mode: ModeKey }>(

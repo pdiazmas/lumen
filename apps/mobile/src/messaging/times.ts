@@ -12,6 +12,9 @@ const trustedTime = (sentAt: string, serverTimestamp: string) =>
 /** Cuándo se creó un id (UUIDv7), en milisegundos. */
 export const uuidTime = (id: string) => parseInt(id.replace('-', '').slice(0, 12), 16);
 
+/** Dos llamadas con menos tiempo que este entre ellas se han cruzado; con más, se vuelve a llamar. */
+export const CROSSED_MS = 5_000;
+
 /** La hora que dice quien lo hizo, sin adelantarse a la del servidor. */
 const madeAt = (sentAt: string, serverTimestamp: string) =>
   Date.parse(sentAt) > Date.parse(serverTimestamp) + CLOCK_TOLERANCE_MS

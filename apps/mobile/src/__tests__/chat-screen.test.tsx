@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { AccessibilityInfo, Linking } from 'react-native';
+import { safetyApi } from '@/api/safety';
 import { backupNow, loadBackupSettings, recoveryCode } from '@/messaging/backup';
 import { THREAD_PAGE, type MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging } from '@/messaging/state';
@@ -477,4 +478,87 @@ describe('Cuando algo falla o ya no está', () => {
       expect(await screen.findByText('Esto ya no está en tu móvil')).toBeTruthy();
     },
   );
+});
+
+describe('Lo que se queda de una acción anterior', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  test('cancelar un borrado no lo deja preguntado en los demás mensajes (R9B-01)', async () => {
+    await receive('de Aina');
+    await mine.sendText(AINA, 'social', 'mío');
+    await open();
+    await fireEvent(await screen.findByText('mío'), 'longPress');
+    await fireEvent.press(await screen.findByText('Borrar para todos'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar' }));
+    await fireEvent(screen.getByText('de Aina'), 'longPress');
+    expect(await screen.findByText('Responder')).toBeTruthy();
+    expect(screen.queryByText('¿Borrar para todos?')).toBeNull();
+  });
+
+  test('a quien se tiene bloqueado no se le escribe, y la ficha dice cómo desbloquear (R9B-02)', async () => {
+    const [accountId, blockedAt] = [AINA, new Date().toISOString()];
+    const aina = { accountId, username: 'aina', displayName: 'Aina', blockedAt };
+    jest.spyOn(safetyApi, 'blocked').mockResolvedValue([aina]);
+    await receive('Hola');
+    await open();
+    expect(await screen.findByText('Has bloqueado a Aina.')).toBeTruthy();
+    expect(screen.queryByLabelText('Mensaje')).toBeNull();
+    // Tampoco se le llama: fallaría culpando a la conexión (R10B-03).
+    expect(screen.queryByRole('button', { name: 'Llamada de voz' })).toBeNull();
+    // Tocar el nombre también abre la ficha.
+    await fireEvent.press(screen.getByRole('header', { name: 'Aina' }));
+    expect(await screen.findByText('Personas bloqueadas')).toBeTruthy();
+    expect(screen.queryByText('Bloquear a Aina')).toBeNull();
+  });
+
+  test('un texto que sale quita el error de lo anterior (R9B-03)', async () => {
+    await receive('Hola');
+    await open();
+    jest.spyOn(mine, 'send').mockRejectedValueOnce(new Error('sin sitio'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Adjuntar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Encuesta' }));
+    await fireEvent.changeText(
+      await screen.findByLabelText('Pregunta', {}, { timeout: 3000 }),
+      '¿Pizza?',
+    );
+    await fireEvent.changeText(screen.getByLabelText('Opción 1'), 'Sí');
+    await fireEvent.changeText(screen.getByLabelText('Opción 2'), 'No');
+    await fireEvent.press(screen.getByRole('button', { name: /^Enviar/ }));
+    expect(await screen.findByText(/^No se ha enviado/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(await screen.findByText(/^No se ha enviado/)).toBeTruthy();
+    await fireEvent.changeText(writing(), 'esto sale');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
+    expect(await screen.findByText('esto sale')).toBeTruthy();
+    expect(screen.queryByText(/^No se ha enviado/)).toBeNull();
+  });
+
+  test('en Citas no se invita a escribir a quien no es un match (R9B-04)', async () => {
+    const rules = { dating: { allows: async () => false } };
+    const runtime = await server.runtime(ME, PROFILES, { rules });
+    useMessaging.setState({ status: 'ready', runtime });
+    await open('nuevo?modo=dating');
+    // Puede haber matches a los que aún no se ha escrito: se dice dónde están (R10B-01).
+    expect(await screen.findByRole('button', { name: 'Ver matches' })).toBeTruthy();
+    expect(screen.queryByLabelText('Buscar por nombre o @usuario')).toBeNull();
+    expect(screen.queryByText('Nuevo grupo')).toBeNull();
+  });
+
+  test('al abrir un chat se ve dónde empieza lo nuevo', async () => {
+    await receive('ya leído');
+    await mine.markRead('social', AINA);
+    await receive('nuevo');
+    await open();
+    expect(await screen.findByText('Mensajes nuevos')).toBeTruthy();
+    // Sigue ahí aunque ya conste como leído, y va delante del primero.
+    await waitFor(async () =>
+      expect((await mine.thread('social', AINA)).every((m) => m.read)).toBe(true),
+    );
+    const shown = screen.getAllByText(/^(ya leído|Mensajes nuevos|nuevo)$/);
+    expect(shown.flatMap((node) => node.props.children)).toEqual([
+      'ya leído',
+      'Mensajes nuevos',
+      'nuevo',
+    ]);
+  });
 });

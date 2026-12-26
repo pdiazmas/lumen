@@ -326,6 +326,8 @@ test('llamadas cruzadas: una de las dos conecta', async () => {
   await syncAll();
   await syncAll();
   expect([M.call?.phase, L.call?.phase]).toEqual(['active', 'active']);
+  // Se ha hablado una vez: en Llamadas sale una.
+  for (const r of [marta, laia]) expect(await r.callHistory('social')).toHaveLength(1);
 });
 test('entrante mientras se crea la sala propia: queda como perdida y a quien llama se le dice', async () => {
   let go!: () => void;
@@ -1162,4 +1164,34 @@ test('en plena llamada no se graba una nota de voz (R6A-01)', async () => {
   expect(alert).toHaveBeenCalled();
   expect(screen.queryByRole('button', { name: 'Enviar nota de voz' })).toBeNull();
   alert.mockRestore();
+});
+
+test('a quien se ha quedado solo en la llamada del grupo le llega la siguiente (R9A-03)', async () => {
+  const group = await groupTalk();
+  await J.hangUp();
+  await M.hangUp();
+  await syncAll();
+  expect(L.call?.phase).toBe('active');
+  await M.start(group, 'social', false);
+  await syncAll();
+  await syncAll();
+  expect([M.call?.phase, L.call?.phase]).toEqual(['active', 'active']);
+  expect(M.call!.id).toBe(L.call!.id);
+});
+
+test('devolver la llamada mientras el otro aún llama conecta (R9A-04)', async () => {
+  await jordi.accept(ME, 'social');
+  await J.start(ME, 'social', false);
+  await marta.sync();
+  await tick();
+  expect(M.call).toBeNull();
+  await marta.accept(JORDI, 'social');
+  const real = Date.now;
+  const later = jest.spyOn(Date, 'now').mockImplementation(() => real() + 8_000);
+  await M.start(JORDI, 'social', false);
+  await syncAll();
+  await syncAll();
+  later.mockRestore();
+  expect([M.call?.phase, J.call?.phase]).toEqual(['active', 'active']);
+  expect(M.call!.id).toBe(J.call!.id);
 });
