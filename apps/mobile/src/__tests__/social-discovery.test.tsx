@@ -191,9 +191,7 @@ describe('Colaboraciones (SOC-16)', () => {
       ],
     });
     await renderRouter(routes(), { initialUrl: '/social/actividad' });
-    expect(
-      await screen.findByText('Jordi Mas te invita a ser coautora de su publicación'),
-    ).toBeTruthy();
+    expect(await screen.findByText('Jordi Mas te invita a firmar una publicación')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: /^Aceptar, / }));
     await waitFor(() =>
       expect(calls.find((c) => c.path === `${POST_PATH}/collaboration`)?.body).toEqual({

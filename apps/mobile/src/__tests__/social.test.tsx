@@ -87,7 +87,9 @@ describe('Perfil social (SOC-01)', () => {
       [`/v1/social/follows/${JORDI}`]: [{ following: 'following' }],
     });
     await renderRouter(routes(), { initialUrl: '/social/perfil/jordimas' });
-    expect(await screen.findByText('Lo siguen Laia Giró y 12 personas más')).toBeTruthy();
+    expect(
+      await screen.findByText('Entre sus seguidores: Laia Giró y 12 personas más'),
+    ).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Seguir' }));
     expect(await screen.findByRole('button', { name: 'Siguiendo' })).toBeTruthy();
     expect(calls.some((c) => c.path === `/v1/social/follows/${JORDI}`)).toBe(true);

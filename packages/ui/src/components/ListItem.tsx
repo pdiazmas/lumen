@@ -6,7 +6,7 @@ import { size, space, type ColorToken } from '../tokens';
 import { Avatar, type AvatarProps } from './Avatar';
 import { useFocusRing } from './focus';
 import { Icon, type AnyIconName } from './Icon';
-import { useIconFill } from './surface';
+import { useControlFill } from './surface';
 import { Text } from './Text';
 
 export interface ListItemProps {
@@ -84,7 +84,7 @@ export function ListItem({
   const sideRow = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>{side}</View>
   );
-  const iconFill = useIconFill();
+  const iconFill = useControlFill();
   const main = (
     <>
       {leading ??

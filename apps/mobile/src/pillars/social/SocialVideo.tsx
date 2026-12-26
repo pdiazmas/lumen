@@ -129,14 +129,21 @@ function VideoPlayer({
   const between = { left: space[4], right: space[4], position: 'absolute' } as const;
   return (
     <View style={style}>
-      <VideoView
-        player={player}
+      {/* En iPhone un vídeo sin controles no existe para VoiceOver: lo anuncia lo que lo envuelve. */}
+      <View
+        accessible={!reduceMotion}
+        accessibilityRole="image"
         accessibilityLabel={label}
-        contentFit={fit}
-        nativeControls={reduceMotion}
-        onFirstFrameRender={() => setStarted(true)}
-        style={{ width: '100%', height: '100%' }}
-      />
+        style={FULL}
+      >
+        <VideoView
+          player={player}
+          contentFit={fit}
+          nativeControls={reduceMotion}
+          onFirstFrameRender={() => setStarted(true)}
+          style={FULL}
+        />
+      </View>
       {started ? null : (
         <View pointerEvents="none" style={FULL}>
           <MediaImage id={media.id} poster="completa" fit={fit} style={FULL} />

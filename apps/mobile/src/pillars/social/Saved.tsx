@@ -2,6 +2,7 @@ import { COLLECTION_NAME_MAX, type Collection } from '@lumen/contracts';
 import {
   Button,
   EmptyState,
+  Icon,
   IconButton,
   Sheet,
   Text,
@@ -111,7 +112,18 @@ function Collections() {
         <TextField label={t('social.searchSaved')} search value={query} onChangeText={setQuery} />
       ) : null}
       {data && !data.all.count && !collections.length ? (
-        <EmptyState icon="guardar" title={t('social.noSaved')} />
+        <EmptyState
+          icon="guardar"
+          title={t('social.noSaved')}
+          text={t('social.noSavedText')}
+          action={
+            <Button
+              label={t('social.explore')}
+              variant="secondary"
+              onPress={() => router.push('/social/explorar')}
+            />
+          }
+        />
       ) : null}
       {data && (data.all.count || collections.length) ? (
         <View
@@ -203,9 +215,16 @@ function CollectionTile({
           borderRadius: 12,
           overflow: 'hidden',
           backgroundColor: colors.surface1,
+          justifyContent: 'center',
         }}
       >
-        {collection.cover ? <MediaImage id={collection.cover} poster style={{ flex: 1 }} /> : null}
+        {collection.cover ? (
+          <MediaImage id={collection.cover} poster style={{ flex: 1 }} />
+        ) : (
+          <View style={{ alignSelf: 'center' }}>
+            <Icon name="guardar" size={28} color={colors.inkSubtle} />
+          </View>
+        )}
       </View>
       <Text variant="label" numberOfLines={1}>
         {collection.name}

@@ -189,14 +189,14 @@ describe('Etiquetas y actividad (SOC-30)', () => {
       '/v1/social/activity': [activity, { requests: [], items: activity.items }],
     });
     await renderRouter(routes(), { initialUrl: '/social/actividad' });
-    expect(await screen.findByText('A Laia Giró y 12 más les gusta tu foto')).toBeTruthy();
+    expect(await screen.findByText('A Laia Giró y 12 más les gusta tu publicación')).toBeTruthy();
     expect(screen.getByText('Jordi Mas te ha mencionado')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: /^Aceptar, / }));
     await waitFor(() => expect(screen.queryByText('Solicitudes de seguimiento')).toBeNull());
     expect(calls.some((c) => c.path === `/v1/social/follow-requests/${LAIA.accountId}`)).toBe(true);
     // El filtro por tipo deja solo lo de ese tipo.
     await fireEvent.press(screen.getByRole('button', { name: 'Menciones' }));
-    expect(screen.queryByText('A Laia Giró y 12 más les gusta tu foto')).toBeNull();
+    expect(screen.queryByText('A Laia Giró y 12 más les gusta tu publicación')).toBeNull();
     expect(screen.getByText('Jordi Mas te ha mencionado')).toBeTruthy();
   });
 });
@@ -395,6 +395,21 @@ describe('Reels y editor de vídeo (SOC-05, SOC-06, SOC-31)', () => {
     await fireEvent.press(play);
     expect(await screen.findByText('Hola a todos')).toBeTruthy();
     expect(useVideoPlayer).toHaveBeenCalled();
+  });
+
+  test('un vídeo se para y se sigue con un botón, no solo tocándolo (NFR-13)', async () => {
+    const { useVideoPlayer } = require('expo-video');
+    const player = { play: jest.fn(), pause: jest.fn(), addListener: () => ({ remove() {} }) };
+    useVideoPlayer.mockReturnValue(player);
+    mockServer({ '/v1/social/reels': [page([reel])] });
+    await renderRouter(routes(), { initialUrl: '/social/reels' });
+    await waitFor(() => expect(player.play).toHaveBeenCalled());
+    player.pause.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pausar' }));
+    expect(player.pause).toHaveBeenCalled();
+    player.play.mockClear();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Reproducir' })[0]!);
+    expect(player.play).toHaveBeenCalled();
   });
 
   test('al volver a la app, el vídeo que el sistema paró sigue solo', async () => {

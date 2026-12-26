@@ -80,14 +80,14 @@ function ActivityRow({
       openProfile(actor.username);
     }
   };
-  return (
+  const row = (
     <ListItem
       leading={<PersonAvatar person={actor} />}
       title={describe(item, t)}
       subtitle={subtitle}
-      last={last}
+      last={last || item.kind === 'collab'}
       onPress={open}
-      trailingControl={item.kind === 'follow' || item.kind === 'collab'}
+      trailingControl={item.kind === 'follow'}
       trailing={
         item.kind === 'follow' ? (
           <FollowButton
@@ -96,17 +96,23 @@ function ActivityRow({
             name={nameOf(item.actor)}
             isPrivate={item.actor.private}
           />
-        ) : item.kind === 'collab' ? (
-          <RequestActions
-            name={nameOf(item.actor)}
-            onAnswer={async (accept) => {
-              await discoveryApi.answerCollab(item.postId, accept);
-              await onChange();
-            }}
-          />
         ) : undefined
       }
     />
+  );
+  if (item.kind !== 'collab') return row;
+  // Los botones van debajo: al lado, en un móvil estrecho no cabía ni el nombre.
+  return (
+    <View style={{ gap: space[1], paddingBottom: space[3] }}>
+      {row}
+      <RequestActions
+        name={nameOf(item.actor)}
+        onAnswer={async (accept) => {
+          await discoveryApi.answerCollab(item.postId, accept);
+          await onChange();
+        }}
+      />
+    </View>
   );
 }
 
@@ -181,7 +187,18 @@ export default function Activity() {
         </View>
       ) : null}
       {data && !data.items.length && !data.requests.length ? (
-        <EmptyState icon="notificacion" title={t('social.noActivity')} />
+        <EmptyState
+          icon="notificacion"
+          title={t('social.noActivity')}
+          text={t('social.noActivityText')}
+          action={
+            <Button
+              label={t('social.explore')}
+              variant="secondary"
+              onPress={() => router.push('/social/explorar')}
+            />
+          }
+        />
       ) : null}
       {periods.map((period) => {
         const items = shown.filter((item) => periodOf(item.at, now) === period);

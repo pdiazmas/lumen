@@ -62,6 +62,16 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(d.props.accessibilityState.disabled).toBe(true);
   });
 
+  test('un control relleno dentro de una tarjeta se distingue de ella', async () => {
+    await wrap(
+      <Card>
+        <IconButton icon="cerrar" label="Quitar" filled onPress={() => {}} />
+      </Card>,
+    );
+    const { backgroundColor } = flat(screen.getByRole('button', { name: 'Quitar' }));
+    expect(backgroundColor).toBe(colors.dark.surface2);
+  });
+
   test('Button pequeño mantiene 44 px de zona táctil', async () => {
     await wrap(<Button label="Avísame" small variant="solid" />);
     const b = screen.getByRole('button', { name: 'Avísame' });

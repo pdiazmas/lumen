@@ -3,6 +3,7 @@ import { useTheme } from '../theme';
 import { radius, size, space, type ColorToken } from '../tokens';
 import { useFocusRing } from './focus';
 import { Icon, type AnyIconName } from './Icon';
+import { useControlFill } from './surface';
 import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'solid' | 'secondary' | 'ghost' | 'danger';
@@ -39,13 +40,14 @@ export function Button({
 }: ButtonProps) {
   const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
+  const fill = useControlFill();
   // Sin acción (p. ej. formulario incompleto) también se ve apagado, no solo con `disabled`.
   const off = disabled || loading || !rest.onPress;
   const palette = {
     primary: { bg: colors.brand, fg: colors.brandInk, border: 'transparent' },
     solid: { bg: colors.ink, fg: colors.inkInverse, border: 'transparent' },
     secondary: skin
-      ? { bg: colors.surface1, fg: colors.ink, border: 'transparent' }
+      ? { bg: fill, fg: colors.ink, border: 'transparent' }
       : { bg: 'transparent', fg: colors.ink, border: colors.borderStrong },
     ghost: { bg: 'transparent', fg: skin?.link ?? colors.ink, border: 'transparent' },
     danger: { bg: colors.danger, fg: colors.inkInverse, border: 'transparent' },
@@ -69,7 +71,9 @@ export function Button({
       style={({ pressed }) => [
         {
           minHeight: height,
-          paddingHorizontal: variant === 'ghost' ? space[2] : small ? space[4] : space[6],
+          // Un botón pequeño que llena su hueco (tres en fila) no necesita margen: cortaba palabras.
+          paddingHorizontal:
+            variant === 'ghost' || (small && block) ? space[2] : small ? space[4] : space[6],
           borderRadius: corner,
           borderWidth: 1,
           borderColor: off ? 'transparent' : palette.border,

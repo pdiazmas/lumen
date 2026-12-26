@@ -88,6 +88,7 @@ export function PillComposer({
             maxFontSizeMultiplier={1.4}
             style={{
               flex: 1,
+              minWidth: 0,
               color: palette.text,
               fontFamily: font,
               fontSize: 14,

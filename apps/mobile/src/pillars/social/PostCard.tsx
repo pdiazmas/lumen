@@ -70,6 +70,7 @@ function Carousel({
     if (place !== 'far') setLoaded(true);
   }, [place]);
   const sound = useVideoSound('feed');
+  const [paused, setPaused] = useState(false);
   // Las fotos verticales se enseñan en 4:5 para no cortarlas en cuadrado; el resto, cuadradas.
   const first = post.media[0];
   const ratio = first && first.height > first.width ? PORTRAIT_RATIO : 1;
@@ -91,19 +92,21 @@ function Carousel({
         scrollEnabled={total > 1}
         bounces={false}
         showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) =>
-          width && onIndex(Math.round(e.nativeEvent.contentOffset.x / width))
-        }
+        // Mientras se desliza, no al parar: la siguiente ya está cuando llega.
+        scrollEventThrottle={50}
+        onScroll={(e) => width && onIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
       >
         {post.media.map((media, i) => {
           const style = { width, height: width * ratio };
           // De un carrusel, la que se ve y sus vecinas.
-          if (!loaded || Math.abs(i - index) > 1) return <View key={media.id} style={style} />;
+          if (!loaded || Math.abs(i - index) > 1) {
+            return <View key={media.id} style={[style, { backgroundColor: colors.surface1 }]} />;
+          }
           return (
             <MediaView
               key={media.id}
               media={media}
-              active={place === 'visible' && i === index}
+              active={place === 'visible' && i === index && !paused}
               waiting={place === 'far' || i !== index}
               muted={!sound.on}
               label={mediaLabel(t, post, i)}
@@ -113,7 +116,15 @@ function Carousel({
         })}
       </ScrollView>
       {video ? (
-        <View style={{ position: 'absolute', right: space[2], bottom: space[2] }}>
+        <View
+          style={{
+            position: 'absolute',
+            right: space[2],
+            bottom: space[2],
+            flexDirection: 'row',
+          }}
+        >
+          <PauseButton paused={paused} onChange={setPaused} />
           <SoundButton sound={sound} />
         </View>
       ) : null}
@@ -164,6 +175,26 @@ export const mediaLabel = (t: TFunction, post: Post, index: number) => {
     : t('social.photoBy', { name });
 };
 
+/** Parar un vídeo o seguirlo: el gesto de tocarlo no lo encuentra un lector de pantalla. */
+export function PauseButton({
+  paused,
+  onChange,
+}: {
+  paused: boolean;
+  onChange: (paused: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <IconButton
+      icon={paused ? 'reproducir' : 'pausa'}
+      size={20}
+      color={onMedia.color}
+      label={t(paused ? 'social.play' : 'social.pauseStory')}
+      onPress={() => onChange(!paused)}
+    />
+  );
+}
+
 /** Silenciar o activar el sonido de los vídeos. */
 export function SoundButton({ sound }: { sound: ReturnType<typeof useVideoSound> }) {
   const { t } = useTranslation();
@@ -178,19 +209,24 @@ export function SoundButton({ sound }: { sound: ReturnType<typeof useVideoSound>
   );
 }
 
+/** Con muchas fotos, los puntos alrededor de la que se ve: todos pisaban los botones. */
+const DOTS_MAX = 5;
+
 /** Puntos del carrusel: el de la foto que se ve, resaltado. */
 export function Dots({ count, index }: { count: number; index: number }) {
   const { colors, skin } = useTheme();
   const on = skin?.primary ?? colors.ink;
   const off = skin ? colors.borderStrong : colors.border;
-  return Array.from({ length: count }, (_, i) => (
+  const shown = Math.min(count, DOTS_MAX);
+  const first = Math.min(Math.max(0, index - Math.floor(DOTS_MAX / 2)), count - shown);
+  return Array.from({ length: shown }, (_, i) => (
     <View
       key={i}
       style={{
         width: DOT,
         height: DOT,
         borderRadius: DOT / 2,
-        backgroundColor: i === index ? on : off,
+        backgroundColor: first + i === index ? on : off,
       }}
     />
   ));
@@ -275,7 +311,7 @@ export function usePostCard(initial: Post, onRemoved?: () => void) {
 
 export type PostCardState = ReturnType<typeof usePostCard>;
 
-const AUTHOR_AVATAR = 34;
+export const AUTHOR_AVATAR = 34;
 const FILL = { width: '100%', height: '100%' } as const;
 const REGULAR = { fontFamily: fontFamily('sans', '400') } as const;
 
@@ -516,6 +552,7 @@ function PostCardView({
   const { post } = card;
   const collaborators = post.collaborators.map((c) => `@${c.username}`).join(', ');
   const posted = timeAgo(post.createdAt);
+  const comments = t(skin ? 'social.viewComments' : 'social.comments', { count: post.comments });
   // En Órbita la hora va al pie, bajo el texto; en el resto de LUMEN, junto al nombre.
   const meta = [
     collaborators && t('social.withCollaborators', { names: collaborators }),
@@ -540,13 +577,9 @@ function PostCardView({
         />
       ) : null}
       {post.comments && !inDetail ? (
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel={t('social.comments', { count: post.comments })}
-          onPress={card.open}
-        >
+        <Pressable accessibilityRole="link" accessibilityLabel={comments} onPress={card.open}>
           <Text variant="bodySm" tone="inkMuted">
-            {t(skin ? 'social.viewComments' : 'social.comments', { count: post.comments })}
+            {comments}
           </Text>
         </Pressable>
       ) : null}

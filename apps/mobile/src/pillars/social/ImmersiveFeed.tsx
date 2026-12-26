@@ -40,6 +40,7 @@ import {
   mediaLabel,
   PostAuthor,
   SoundButton,
+  PauseButton,
   usePostCard,
   type PostCardState,
 } from './PostCard';
@@ -101,7 +102,17 @@ function RailButton({
   );
 }
 
-function Rail({ card, video }: { card: PostCardState; video: boolean }) {
+function Rail({
+  card,
+  video,
+  paused,
+  onPause,
+}: {
+  card: PostCardState;
+  video: boolean;
+  paused: boolean;
+  onPause: (paused: boolean) => void;
+}) {
   const { t } = useTranslation();
   const { skin } = useTheme();
   const sound = useVideoSound('reels');
@@ -133,7 +144,12 @@ function Rail({ card, video }: { card: PostCardState; video: boolean }) {
         active={post.saved}
         onPress={() => void card.toggleSave()}
       />
-      {video ? <SoundButton sound={sound} /> : null}
+      {video ? (
+        <>
+          <PauseButton paused={paused} onChange={onPause} />
+          <SoundButton sound={sound} />
+        </>
+      ) : null}
     </View>
   );
 }
@@ -370,7 +386,7 @@ const FeedItem = memo(function FeedItem({
           />
           {ad ? <AdCard ad={ad} active={active} onHide={onAdHidden} /> : null}
         </View>
-        <Rail card={card} video={video} />
+        <Rail card={card} video={video} paused={paused} onPause={setPaused} />
       </View>
       {card.sheets}
     </View>

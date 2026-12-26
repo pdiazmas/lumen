@@ -110,7 +110,7 @@ export function ProfileHeader({
       </View>
       <View style={{ gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
-          <Text variant="label" style={{ fontSize: 14 }}>
+          <Text variant="label" numberOfLines={1} style={{ fontSize: 14, flexShrink: 1 }}>
             {name}
           </Text>
           {profile.verified ? <VerifiedBadge size={14} label={t('social.verified')} /> : null}
@@ -127,6 +127,7 @@ export function ProfileHeader({
               alignItems: 'center',
               gap: space[1],
               alignSelf: 'flex-start',
+              maxWidth: '100%',
               minHeight: 32,
             }}
           >

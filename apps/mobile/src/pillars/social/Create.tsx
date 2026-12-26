@@ -100,7 +100,6 @@ export default function Create() {
           action={
             <Button
               label={t('social.pickPhotos')}
-              variant="secondary"
               loading={add.busy}
               onPress={() => void add.run()}
             />

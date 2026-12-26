@@ -80,19 +80,17 @@ test('en el perfil de Citas retrocede un paso sin perder lo escrito', async () =
 
 test('en una colección guardada vuelve a la lista de colecciones', async () => {
   const id = '01900000-0000-7000-8000-0000000000c1';
-  mockServer({
-    '/v1/social/saved': [
-      {
-        all: { count: 1, cover: null },
-        collections: [{ id, name: 'Viajes', count: 1, cover: null }],
-      },
-    ],
-  });
+  const saved = {
+    all: { count: 1, cover: null },
+    collections: [{ id, name: 'Viajes', count: 1, cover: null }],
+  };
+  // La lista se vuelve a pedir al entrar en la colección y al volver.
+  mockServer({ '/v1/social/saved': [saved, saved, saved, saved] });
   await renderRouter(routes(), { initialUrl: '/ajustes' });
   await act(async () => router.push('/social/guardados'));
   await fireEvent.press(await screen.findByRole('button', { name: /^Viajes/ }));
   expect(screen.queryByRole('button', { name: /^Todo/ })).toBeNull();
   await back();
   expect(screen).toHavePathname('/social/guardados');
-  expect(screen.getByRole('button', { name: /^Todo/ })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: /^Todo/ })).toBeTruthy();
 });
