@@ -21,6 +21,7 @@ import {
   type TransferCheckResult,
 } from '@lumen/contracts';
 import { Get, HttpCode, Post, Put } from '@nestjs/common';
+import { LaterFields } from '../http/later-fields';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, ZodBody, ZodQuery, type Principal } from '../http/pillar';
 import { AllowClosed, AllowUnverified } from '../security/decorators';
@@ -92,6 +93,7 @@ export class BancoExtrasController extends BancoEndpoints {
 
   @AllowUnverified()
   @Get('splits')
+  @LaterFields('unnamed')
   async splits(@CurrentPrincipal() me: Principal): Promise<SplitList> {
     return { splits: await this.wallet.splits.list(me.accountId) };
   }

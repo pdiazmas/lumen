@@ -557,7 +557,7 @@ describe('Enviar y pedir dinero (BAN-09)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
     expect(await screen.findByText('Esta petición ya no está pendiente.')).toBeTruthy();
     // La hoja sigue abierta con el motivo; detrás, la lista ya dice cómo ha quedado.
-    expect(await screen.findByText('Retirada', { includeHiddenElements: true })).toBeTruthy();
+    expect(await screen.findByText('Cancelada', { includeHiddenElements: true })).toBeTruthy();
   });
 });
 
@@ -1588,6 +1588,29 @@ describe('Enviar a quien no tiene Banco (AUD-04)', () => {
     await renderRouter(routes(), { initialUrl: `/banco/importe?para=${LAIA.accountId}` });
     expect(await screen.findByText('Todavía no usa Banco')).toBeTruthy();
     expect(screen.queryByText('No encontrado.')).toBeNull();
+  });
+
+  test.each([
+    ['importe', { restricted: true as const }, 'Sacar tu dinero'],
+    ['programar', { restricted: true as const }, 'Sacar tu dinero'],
+    ['importe', { verified: false }, 'Verificar mi identidad'],
+  ])(
+    'si quien no puede pagar es una misma, %s lo dice y da una salida (R10B-01)',
+    async (page, limit, exit) => {
+      mockServer({ '/v1/banco/account': [{ ...ACCOUNT, ...limit }] });
+      await renderRouter(routes(), { initialUrl: `/banco/${page}?para=${LAIA.accountId}` });
+      expect(await screen.findByRole('button', { name: exit })).toBeTruthy();
+      expect(screen.queryByText('Todavía no usa Banco')).toBeNull();
+    },
+  );
+
+  test('a quien no tiene cuenta tampoco se le programa, y se dice (R10B-01)', async () => {
+    mockServer({
+      '/v1/banco/account': [ACCOUNT],
+      [`/v1/banco/payees/${LAIA.accountId}`]: [serverFailure(404, 'NOT_FOUND')],
+    });
+    await renderRouter(routes(), { initialUrl: `/banco/programar?para=${LAIA.accountId}` });
+    expect(await screen.findByText('Todavía no usa Banco')).toBeTruthy();
   });
 
   test.each(['importe', 'programar'])(

@@ -1,6 +1,6 @@
 import type { Movement, MoneyRequest } from '@lumen/contracts';
 import { CONCEPT_MAX } from '@lumen/contracts';
-import { Avatar, Button, EmptyState, ListItem, TextField, StatusText } from '@lumen/ui';
+import { Avatar, Button, ListItem, TextField, StatusText } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +14,7 @@ import { bancoApi } from './api';
 import { Details } from './Details';
 import { Done } from './Done';
 import { parseAmount } from './money';
-import { OpenAccount } from './OpenAccount';
+import { PayeeGate } from './PayeeGate';
 import { useBalance } from './useBalance';
 import { usePayee } from './usePayee';
 import { useMoneyAction } from '@/purchases/useMoneyAction';
@@ -40,7 +40,8 @@ export default function Amount() {
     programado?: string;
   }>();
   const asking = modo === 'pedir';
-  const { data, failed, missing, reload } = usePayee(para);
+  const payee = usePayee(para);
+  const { data, failed } = payee;
   const [amount, setAmount] = useState(importe ?? '');
   const [concept, setConcept] = useState(concepto ?? '');
   const [confirming, setConfirming] = useState(false);
@@ -67,30 +68,19 @@ export default function Amount() {
     { NOT_FOUND: 'banco.payeeGone', RATE_LIMITED: 'banco.tooManyRequests' },
   );
 
-  if (failed || !data) {
+  if (failed || !data?.payee) {
     return (
-      <Screen
-        onRefresh={reload}
-        failed={failed && !missing}
+      <PayeeGate
+        payee={payee}
         header={
           <ScreenHeader
             title={t(asking ? 'banco.requestTitle' : 'banco.sendTitle')}
             leading={<BackButton />}
           />
         }
-      >
-        {missing ? (
-          // La otra persona no tiene cuenta de Banco (AUD-04): se dice, en vez de «no encontrado».
-          <EmptyState
-            icon="banco"
-            title={t('banco.payeeNoBank')}
-            text={t('banco.payeeNoBankText')}
-          />
-        ) : null}
-      </Screen>
+      />
     );
   }
-  if (!data.payee) return <OpenAccount status={data.status} onOpened={() => void reload()} />;
   const { person, firstTime } = data.payee;
   const name = personName(person);
   const first = name.split(' ')[0]!;

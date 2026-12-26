@@ -2462,7 +2462,7 @@
       "pendiente": "Pendent",
       "pagada": "Pagada",
       "rechazada": "Rebutjada",
-      "cancelada": "Retirada"
+      "cancelada": "Cancel·lada"
     },
     "asksYou": "{{name}} et demana {{amount}}",
     "pendingRequests_one": "1 petició espera la teva resposta",
@@ -2579,6 +2579,7 @@
     "transferNote": "Comprova l’IBAN: una transferència enviada no es pot anul·lar.",
     "splitTitle": "Divideix una despesa",
     "splits": "Despeses dividides",
+    "splitsShort": "Dividides",
     "splitDone": "Despesa dividida",
     "splitHeadline_one": "Has demanat {{amount}} a {{count}} persona",
     "splitHeadline_other": "Has demanat {{amount}} a cadascuna de les {{count}} persones",

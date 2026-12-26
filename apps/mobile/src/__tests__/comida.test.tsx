@@ -389,6 +389,43 @@ describe('Carrito y pago (COM-10, COM-11, COM-24, COM-33)', () => {
     expect(useCart.getState().lines).toEqual([]);
   });
 
+  test('si aquella compra aún se está cobrando, no se paga otra (R10A-04)', async () => {
+    const { idempotencyKey } = await payWithoutAnswer();
+    const again = await openCart({
+      [`/v1/comida/purchases/${idempotencyKey}`]: [serverFailure(409, 'CONFLICT')],
+    });
+    await fireEvent.press(screen.getByLabelText('Quitar uno de Fricandó amb moixernons'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pagar 14,50 €' }));
+    await fireEvent.press(confirm());
+    expect(await screen.findByText(/no se hará dos veces/)).toBeTruthy();
+    expect(sentIn(again)).toEqual([]);
+  });
+
+  test.each([
+    ['falta la cuenta de Banco, se ofrece abrirla', null, /Para pagar necesitas tu cuenta/],
+    [
+      'es el restaurante el que ya no está, se dice que ha cambiado',
+      {
+        iban: 'ES1299990001001234564417',
+        balanceCents: 5000,
+        weekDeltaCents: 0,
+        openedAt: '2026-12-01T10:00:00.000Z',
+      },
+      /La carta o el horario han cambiado/,
+    ],
+  ])('si al pagar %s (R10B-02)', async (_what, account, message) => {
+    withCart();
+    setMode('recoger');
+    await openCart({
+      [RESTAURANT_PATH]: twice(RESTAURANT),
+      '/v1/comida/orders': [serverFailure(404, 'NOT_FOUND')],
+      '/v1/banco/account': [{ verified: true, sandbox: true, account }],
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Pagar 29,00 €' }));
+    await fireEvent.press(confirm());
+    expect(await screen.findByText(message)).toBeTruthy();
+  });
+
   test('la cantidad se cambia desde el carrito', async () => {
     withCart();
     await openCart();

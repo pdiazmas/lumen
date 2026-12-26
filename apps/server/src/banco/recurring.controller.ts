@@ -15,6 +15,7 @@ import {
   type Allowance,
 } from '@lumen/contracts';
 import { Delete, Get, HttpCode, Post } from '@nestjs/common';
+import { LaterFields } from '../http/later-fields';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, IdParam, ZodBody, type Principal } from '../http/pillar';
 import { AllowClosed, AllowUnverified } from '../security/decorators';
@@ -26,6 +27,7 @@ import { BancoEndpoints, BancoRoutes } from './routes';
 export class BancoRecurringController extends BancoEndpoints {
   @AllowUnverified()
   @Get('scheduled')
+  @LaterFields('ended')
   async scheduled(@CurrentPrincipal() me: Principal): Promise<ScheduledPaymentList> {
     return { scheduled: await this.wallet.scheduled.list(me.accountId) };
   }
@@ -48,6 +50,7 @@ export class BancoRecurringController extends BancoEndpoints {
 
   @AllowUnverified()
   @Get('subscriptions')
+  @LaterFields('previousCents')
   subscriptions(@CurrentPrincipal() me: Principal): Promise<SubscriptionList> {
     return this.wallet.subscriptions.list(me.accountId);
   }

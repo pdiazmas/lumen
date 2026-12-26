@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { ActionError } from '@/api/actionError';
 import { ApiError } from '@/api/client';
 import { useAction, type ErrorMessages } from '@/api/useAction';
+import { bancoApi } from '@/pillars/banco/api';
 import { secureValue } from '@/state/secureValue';
 import { onSignOut, useSession } from '@/state/session';
 
@@ -72,6 +73,15 @@ const printOf = (...what: unknown[]) =>
 const SCOPE_LENGTH = 16;
 const scopeOf = async (name: string) => (await printOf(name)).slice(0, SCOPE_LENGTH);
 
+const hasCode = (error: unknown, code: ApiError['code']): error is ApiError =>
+  error instanceof ApiError && error.code === code;
+
+const hasAccount = () =>
+  bancoApi.status().then(
+    ({ account }) => !!account,
+    () => false,
+  );
+
 /** El servidor la ha entendido y ha dicho que no: no hay nada hecho que repetir. */
 const isRefused = (error: unknown) =>
   error instanceof ActionError ||
@@ -116,7 +126,10 @@ export function useMoneyAction<B>(
         if (wasDone && !known) {
           for (const [other, lost] of [...unanswered]) {
             if (lost.scope !== scope || !isFresh(lost)) continue;
-            const done = await wasDone(lost.key);
+            // Aún se está cobrando: no se sabe si llegará, así que tampoco se paga otra (R10A-04).
+            const done = await wasDone(lost.key).catch((error: unknown) => {
+              throw hasCode(error, 'CONFLICT') ? new ActionError('banco.uncertain') : error;
+            });
             await forget(other);
             if (done) return;
           }
@@ -131,9 +144,12 @@ export function useMoneyAction<B>(
           const { at } = (await send(operation, key)) ?? {};
           await forget(print);
           setRepeated(!!fresh && !!at && Date.now() - Date.parse(at) > REPEATED_MS);
-        } catch (error) {
+        } catch (failure) {
+          // Falta el restaurante o la tienda, no la cuenta: es que algo ha cambiado (R10B-02).
+          const isGone = onConflict && hasCode(failure, 'NOT_FOUND') && (await hasAccount());
+          const error = isGone ? new ApiError('CONFLICT', failure.message, 409) : failure;
           // Que ahora diga que no (sin saldo, demasiados intentos) no dice nada del envío de antes.
-          const isOver = onConflict && error instanceof ApiError && error.code === 'CONFLICT';
+          const isOver = onConflict && hasCode(error, 'CONFLICT');
           if (isOver || (!fresh && isRefused(error))) await forget(print);
           if (isOver) await onConflict();
           throw error;

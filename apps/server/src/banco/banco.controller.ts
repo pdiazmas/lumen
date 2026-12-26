@@ -25,6 +25,7 @@ import {
   type TopupCreate,
 } from '@lumen/contracts';
 import { Delete, Get, HttpCode, Post } from '@nestjs/common';
+import { LaterFields } from '../http/later-fields';
 import { Throttle } from '@nestjs/throttler';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
@@ -43,6 +44,7 @@ export class BancoController extends BancoEndpoints {
   @AllowUnverified()
   @AllowClosed()
   @Get('account')
+  @LaterFields('restricted')
   status(@CurrentPrincipal() me: Principal): Promise<BankStatus> {
     return this.wallet.accounts.status(me.accountId);
   }

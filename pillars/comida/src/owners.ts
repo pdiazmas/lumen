@@ -283,7 +283,14 @@ export class OwnerService {
       ...(claims.length
         ? {
             claims: claims.map(
-              ({ customerId: _customer, restaurantName: _name, ...claim }) => claim,
+              // Lo demás es para soporte: quién lo pidió, la forma de entrega y las fechas.
+              ({ orderId, items, totalCents, text, createdAt }) => ({
+                orderId,
+                items,
+                totalCents,
+                text,
+                createdAt,
+              }),
             ),
           }
         : {}),

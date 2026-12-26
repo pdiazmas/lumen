@@ -2462,7 +2462,7 @@
       "pendiente": "Pending",
       "pagada": "Paid",
       "rechazada": "Declined",
-      "cancelada": "Withdrawn"
+      "cancelada": "Cancelled"
     },
     "asksYou": "{{name}} asks you for {{amount}}",
     "pendingRequests_one": "1 request is waiting for your answer",
@@ -2579,6 +2579,7 @@
     "transferNote": "Check the IBAN: a transfer cannot be cancelled once sent.",
     "splitTitle": "Split an expense",
     "splits": "Split expenses",
+    "splitsShort": "Split",
     "splitDone": "Expense split",
     "splitHeadline_one": "You asked {{count}} person for {{amount}}",
     "splitHeadline_other": "You asked each of the {{count}} people for {{amount}}",

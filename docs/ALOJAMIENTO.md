@@ -219,6 +219,18 @@ Si una versión nueva no responde en 5 minutos, vuelve la imagen anterior y espe
 lo que falla es construirla (la red, por ejemplo), se reintenta en la pasada siguiente.
 Las migraciones ya aplicadas no se deshacen.
 
+**Volver a una versión anterior al 26-12-2026 (`68fc46d6`)**: aquella no sabe que un envío de grupo ya
+se devolvió, y daría ese dinero por retenido. Con el servidor parado, en `lumen_comida`:
+
+```sql
+update comida.orders set refund_cents = refund_cents + delivery_fee_cents,
+  refund_id = coalesce(refund_id, fee_refund_id), fee_kept = false,
+  fee_refund_key = null, fee_refund_id = null
+where fee_refund_id is not null;
+```
+
+Antes no puede quedar ninguno con `fee_refund_key` y sin `fee_refund_id`: los cierra el repaso de cada hora.
+
 Primero el servidor y después la app: una app nueva puede mandar campos que el servidor de antes rechaza.
 Al instalar una app en un móvil, apunta su commit en `docs/api/repartidas.txt`: el CI avisa si un cambio
 del servidor dejaría de entenderse con ella.

@@ -31,6 +31,8 @@ type Line = PurchaseLine & { item: CartItem };
 
 /** Un pago a medias más viejo que esto ya no lo está terminando nadie. */
 const INTENT_MS = 10 * 60_000;
+/** Lo que puede tardar en acabar un cobro del que ya se fue quien pagaba (R10A-04). */
+const RUNNING_MS = 60_000;
 const LISTED = 100;
 const percent = (cents: number, rate: number) => Math.round((cents * rate) / 100);
 const amount = (lines: Line[]) =>
@@ -127,10 +129,18 @@ export class ShopOrderService {
     return this.ofPurchase(intent.id);
   }
 
-  /** Los pedidos de la compra hecha con una clave, para quien se quedó sin respuesta al pagar. */
+  /**
+   * Los pedidos de la compra hecha con una clave, para quien se quedó sin respuesta al pagar.
+   * Mientras se está cobrando aún no se sabe: decir que no hay nada haría pagar otra.
+   */
   async placedWith(buyerId: string, idempotencyKey: string): Promise<string[]> {
     const purchase = await this.purchaseBy(buyerId, idempotencyKey);
-    if (!purchase?.paymentId) return [];
+    if (!purchase || purchase.voidedAt) return [];
+    if (!purchase.paymentId) {
+      const age = this.ctx.clock.now().getTime() - purchase.createdAt.getTime();
+      if (age < RUNNING_MS) throw new LumenError('CONFLICT');
+      return [];
+    }
     return (await this.ofPurchase(purchase.id)).map((order) => order.id);
   }
 
