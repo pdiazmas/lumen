@@ -1,11 +1,10 @@
 import { COLLECTION_NAME_MAX } from '@lumen/contracts';
-import { Button, ListItem, Sheet, TextField, space } from '@lumen/ui';
+import { Button, ListItem, Sheet, TextField, space, StatusText } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
-import { ErrorText } from '@/shell/ErrorText';
 import { postsApi } from './api';
 
 /** Guardar en «Todo» o en una colección, o crear una nueva (m-soc-guardados, SOC-17). */
@@ -59,7 +58,7 @@ export function CollectionSheet({
           onChangeText={setName}
           maxLength={COLLECTION_NAME_MAX}
         />
-        {error ? <ErrorText>{error}</ErrorText> : null}
+        <StatusText message={error} />
         <Button
           label={t('social.newCollection')}
           variant="secondary"

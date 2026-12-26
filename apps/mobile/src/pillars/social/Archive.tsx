@@ -22,8 +22,7 @@ function StoryArchive() {
   const date = useFormatDate({ day: 'numeric', month: 'short' });
   const { data, failed, reload } = useFocusedResource(storiesApi.mine);
   const past = (data?.stories ?? []).filter((s: Story) => new Date(s.expiresAt) <= new Date());
-  if (failed && !data) return <LoadError onRetry={reload} />;
-  if (!data) return <Loading />;
+  if (!data) return failed ? <LoadError onRetry={reload} /> : <Loading />;
   if (!past.length) return <EmptyState icon="galeria" title={t('social.noArchive')} />;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>

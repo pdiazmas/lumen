@@ -1,3 +1,4 @@
+import { LumenError, type PublicProfile } from '@lumen/contracts';
 import { initCrypto } from '@lumen/crypto';
 import type { Identity } from '@lumen/identity';
 import {
@@ -6,7 +7,6 @@ import {
   socialSchema,
   type IdentityPort,
   type Social,
-  type SocialDb,
 } from '@lumen/social';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
@@ -18,14 +18,33 @@ export interface SocialRuntime {
 }
 
 /** La identidad vista desde Social: solo lo que necesita saber. */
-export const socialIdentityPort = (identity: Identity): IdentityPort => ({
-  profiles: (ids) => identity.directory.profiles(ids),
-  byUsername: (username) => identity.directory.byUsername(username),
-  search: (viewerId, query) => identity.directory.search(viewerId, query),
-  isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
-  blockedIds: (id) => identity.blocks.blockedIds(id),
-  setDisplayName: (id, name) => identity.usernames.setDisplayName(id, name),
-});
+export const socialIdentityPort = (identity: Identity): IdentityPort => {
+  const isOff = async (ids: string[]) => {
+    const chosen = await identity.modes.chosen(ids, 'social');
+    return (id: string) => chosen.get(id)?.enabled === false;
+  };
+  /** Con el modo Social apagado, para los demás es como si no estuviera (NUC-09). */
+  const shown = async (profiles: PublicProfile[], viewerId?: string) => {
+    const off = await isOff(profiles.map(({ accountId }) => accountId));
+    return profiles.filter(({ accountId }) => accountId === viewerId || !off(accountId));
+  };
+  return {
+    profiles: async (ids, viewerId) =>
+      shown(await identity.directory.profiles(ids, viewerId), viewerId),
+    byUsername: async (username, viewerId) => {
+      const found = await identity.directory.byUsername(username);
+      return found && ((await shown([found], viewerId))[0] ?? null);
+    },
+    assertModeOn: async (id) => {
+      if ((await isOff([id]))(id)) throw new LumenError('MODE_DISABLED');
+    },
+    search: async (viewerId, query) =>
+      shown(await identity.directory.search(viewerId, query), viewerId),
+    isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
+    blockedIds: (id) => identity.blocks.blockedIds(id),
+    setDisplayName: (id, name) => identity.usernames.setDisplayName(id, name),
+  };
+};
 
 export async function bootstrapSocial(
   config: AppConfig,
@@ -39,10 +58,11 @@ export async function bootstrapSocial(
     SOCIAL_MIGRATIONS,
   );
   const social = createSocial({
-    db: db as unknown as SocialDb,
+    db,
     identity: socialIdentityPort(identity),
     blobs: blobStore(config),
     clock: { now: () => new Date() },
+    videoMaxWidth: config.videoMaxWidth,
   });
   return { social, close };
 }

@@ -10,6 +10,7 @@ import {
   space,
   useTheme,
   fontFamily,
+  StatusText,
 } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { TFunction } from 'i18next';
@@ -510,11 +511,7 @@ function PostCardView({
       <PostAuthor card={card} meta={meta} location={post.location} />
       <Carousel post={post} index={photo} onIndex={setPhoto} />
       <PostActions card={card} photo={photo} />
-      {card.failed ? (
-        <Text variant="bodySm" tone="danger" accessibilityLiveRegion="polite">
-          {t('errors.generic')}
-        </Text>
-      ) : null}
+      <StatusText variant="bodySm" message={card.failed ? t('errors.generic') : null} />
       {post.aiGenerated ? <Badge label={t('social.aiBadge')} /> : null}
       {post.lumenTag ? <LumenTagLink tag={post.lumenTag} /> : null}
       {/* Sin «me gusta» todavía no se cuenta nada: un cero en negrita solo resalta el vacío. */}

@@ -2,7 +2,6 @@ import type { SocialPerson } from '@lumen/contracts';
 import { Button, EmptyState, ModeSwitcher, Text, TextField, space } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { MorePages } from './MorePages';
 import { PersonRow } from './PersonRow';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -10,6 +9,7 @@ import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { useNotedAction } from '@/shell/FailureNote';
 import { LoadError } from '@/shell/LoadError';
+import { LoadMore } from '@/shell/LoadMore';
 import { Loading } from '@/shell/Loading';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useSession } from '@/state/session';
@@ -106,16 +106,8 @@ function PeopleTab({
 }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
-  const {
-    items: people,
-    setItems,
-    next,
-    loaded,
-    failed,
-    moreFailed,
-    reload,
-    more,
-  } = usePeople(accountId, list, query);
+  const paged = usePeople(accountId, list, query);
+  const { items: people, setItems, loaded, failed, reload } = paged;
   const removed = (id: string) => setItems((current) => current.filter((p) => p.accountId !== id));
   return (
     <>
@@ -152,7 +144,7 @@ function PeopleTab({
           />
         ))}
       </View>
-      <MorePages next={next} moreFailed={moreFailed} more={more} />
+      <LoadMore {...paged} />
     </>
   );
 }

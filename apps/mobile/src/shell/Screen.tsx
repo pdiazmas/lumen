@@ -1,4 +1,14 @@
-import { Button, EmptyState, Text, displayFont, size, useTheme, space } from '@lumen/ui';
+import {
+  Button,
+  EmptyState,
+  StatusText,
+  Text,
+  columnWidth,
+  displayFont,
+  size,
+  useTheme,
+  space,
+} from '@lumen/ui';
 import { StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
@@ -6,6 +16,7 @@ import {
   isValidElement,
   useContext,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
   type ComponentRef,
@@ -19,6 +30,7 @@ import {
   Platform,
   RefreshControl,
   ScrollView,
+  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,6 +41,7 @@ import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
 import { BackButton } from './BackButton';
 import { chromeScrollTracker, sliding } from './chrome';
+import { useReselect } from './reselect';
 import { useSectionPage } from './SectionContext';
 import { Wordmark } from './Wordmark';
 import { useIsSectionRoot, useOpenedFromElsewhere } from './useIsSectionRoot';
@@ -68,6 +81,7 @@ function hang(node: ReactNode): number {
  */
 export function ScreenHeader({
   title,
+  onTitlePress,
   brand,
   big,
   leading,
@@ -76,6 +90,8 @@ export function ScreenHeader({
   plain,
 }: {
   title: string;
+  /** Atajo a lo que también abre uno de los botones de `actions`. */
+  onTitlePress?: () => void;
   /** Inicio: la marca ocupa el sitio del título. */
   brand?: ReactNode;
   big?: boolean;
@@ -92,6 +108,7 @@ export function ScreenHeader({
   const large = big || root;
   const lead = root ? visiting ? <BackButton /> : (rootLeading ?? null) : leading;
   const { colors, skin } = useTheme();
+  const desktop = useIsDesktop();
   if (skin) {
     // Cabecera de Órbita: 52 px, línea fina debajo, iconos pegados al borde y título de 18 px.
     const inset = { flex: 1, paddingLeft: lead ? 2 : space[3] };
@@ -115,6 +132,7 @@ export function ScreenHeader({
         ) : (
           <Text
             variant="titleSm"
+            onPress={onTitlePress}
             accessibilityRole={title ? 'header' : undefined}
             accessible={!!title}
             numberOfLines={1}
@@ -139,6 +157,8 @@ export function ScreenHeader({
         minHeight: HEADER_MIN_HEIGHT,
         paddingHorizontal: margin,
         paddingVertical: space[2],
+        // En ordenador, los botones de la cabecera acaban donde acaba la columna sobre la que actúan.
+        maxWidth: desktop ? columnWidth + 2 * margin : undefined,
       }}
     >
       {lead ? <View style={{ marginLeft: hang(lead) }}>{lead}</View> : null}
@@ -149,11 +169,12 @@ export function ScreenHeader({
       ) : (
         <Text
           variant={large ? 'titleLg' : 'titleMd'}
+          onPress={onTitlePress}
           // Sin título no hay encabezado que leer: el hueco solo empuja las acciones a la derecha.
           accessibilityRole={title ? 'header' : undefined}
           accessible={!!title}
           // Todos los títulos de página van en la letra de titulares.
-          style={{ flex: 1, fontFamily: displayFont }}
+          style={{ flex: 1, minWidth: 0, fontFamily: displayFont }}
           numberOfLines={large ? 1 : 2}
           // Con el texto al máximo el título crece menos y, si aun así no cabe, encoge antes que
           // partir una palabra por la mitad.
@@ -184,7 +205,7 @@ type EndHandler = (() => void) | null;
 const EndContext = createContext<RefObject<EndHandler> | null>(null);
 
 /**
- * Lo que pasa al bajar hasta el final de la pantalla (Inicio abre el feed a pantalla completa).
+ * Lo que pasa al bajar hasta el final de la pantalla (una lista carga más).
  * Solo salta una vez por bajada: para repetirlo hay que subir y volver a bajar.
  */
 export function useOnScreenEnd(handler: EndHandler) {
@@ -205,8 +226,10 @@ export function Screen({
   aside,
   footer,
   followEnd,
+  followKey,
   onRefresh,
   failed,
+  stale,
   loading,
   missing,
   resetKey,
@@ -221,11 +244,15 @@ export function Screen({
   footer?: ReactNode;
   /** Chats: empieza abajo y baja con lo nuevo mientras se esté al final. */
   followEnd?: boolean;
+  /** Al cambiar (se ha enviado algo), baja al final aunque se estuviera leyendo más arriba. */
+  followKey?: number;
   /** Tirar hacia abajo para recargar. */
   onRefresh?: () => Promise<unknown>;
   /** La carga ha fallado y no hay nada que enseñar: se dice y se ofrece reintentar con `onRefresh`. */
   failed?: boolean;
-  /** Aún no hay nada que enseñar: si tarda, lo dice. */
+  /** Lo que se ve es de antes: ponerlo al día ha fallado. Se dice, sin quitarlo. */
+  stale?: boolean;
+  /** Primera carga en marcha: si tarda, se dice en vez de dejar la pantalla vacía. */
   loading?: boolean;
   /** Lo que se abre no existe para esta cuenta: se dice en vez del contenido y sin pie. */
   missing?: boolean;
@@ -238,11 +265,12 @@ export function Screen({
   testID?: string;
 }) {
   const { t } = useTranslation();
-  const { colors, skin } = useTheme();
+  const { colors, skin, reduceMotion } = useTheme();
   const desktop = useIsDesktop();
   // Dentro del paginador de secciones, el margen de arriba ya lo ha puesto él.
   const section = useSectionPage();
-  const paged = section !== null;
+  const tabs = section?.inset ?? null;
+  const paged = tabs !== null;
   const margin = useScreenMargin();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -252,14 +280,31 @@ export function Screen({
   const [track] = useState(chromeScrollTracker);
   const [headerHeight, setHeaderHeight] = useState(HEADER_MIN_HEIGHT);
   // En una sección, las pestañas y el título van sobre el cuerpo, que empieza debajo de ellos.
-  const overlay = section ? section.inset + (header ? headerHeight : 0) : 0;
+  const overlay = paged ? tabs + (header ? headerHeight : 0) : 0;
   const atEnd = useRef(true);
+  const lastY = useRef(0);
   const onEnd = useRef<EndHandler>(null);
   const endFired = useRef(false);
+  const frame = useRef(0);
   const [refreshing, setRefreshing] = useState(false);
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [resetKey]);
+  useReselect(() => {
+    if (followEnd || section?.active === false) return;
+    scroll.current?.scrollTo({ y: 0, animated: !reduceMotion });
+  });
+  // Lejos del final de un chat, un botón lleva de vuelta a lo último.
+  const [away, setAway] = useState(false);
+  const toEnd = (animated: boolean) => {
+    atEnd.current = true;
+    setAway(false);
+    scroll.current?.scrollToEnd({ animated });
+  };
+  const followSent = useEffectEvent(() => {
+    if (followKey) toEnd(!reduceMotion);
+  });
+  useEffect(() => followSent(), [followKey]);
   const refresh = () => {
     setRefreshing(true);
     void onRefresh?.()
@@ -277,7 +322,7 @@ export function Screen({
       style={{
         flex: 1,
         backgroundColor: colors.surface0,
-        paddingTop: desktop || paged ? 0 : insets.top,
+        paddingTop: paged ? 0 : insets.top,
         overflow: paged ? 'hidden' : undefined,
       }}
     >
@@ -285,7 +330,7 @@ export function Screen({
       <Animated.View
         onStartShouldSetResponder={() => true}
         onResponderRelease={Keyboard.dismiss}
-        onLayout={section ? (e) => setHeaderHeight(e.nativeEvent.layout.height) : undefined}
+        onLayout={paged ? (e) => setHeaderHeight(e.nativeEvent.layout.height) : undefined}
         style={[
           {
             // La cabecera de Órbita ya trae su línea.
@@ -293,10 +338,10 @@ export function Screen({
             borderBottomColor: scrolled && header ? colors.border : 'transparent',
           },
           // En una sección, el título se esconde con las pestañas al bajar, sin mover el cuerpo.
-          section && header
+          paged && header
             ? {
                 position: 'absolute',
-                top: section.inset,
+                top: tabs,
                 left: 0,
                 right: 0,
                 zIndex: 1,
@@ -310,10 +355,7 @@ export function Screen({
       </Animated.View>
       {/* El teclado empuja el cuerpo y el pie hacia arriba (no tapa campos ni botones), y el primer
           toque en un botón con el teclado abierto ya pulsa el botón. */}
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={{ flex: 1, flexDirection: 'row' }}>
           <ScrollView
             ref={scroll}
@@ -323,6 +365,9 @@ export function Screen({
             // En iOS, arrastrar desplaza el formulario y el teclado baja solo si se arrastra hasta él.
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             scrollEventThrottle={32}
+            // Al cargar mensajes anteriores se sigue viendo el mismo sitio: los dos primeros bloques
+            // de un chat (el aviso de cifrado y el botón de cargar) no cuentan.
+            maintainVisibleContentPosition={followEnd ? { minIndexForVisible: 2 } : undefined}
             scrollIndicatorInsets={{ top: overlay }}
             refreshControl={
               onRefresh ? (
@@ -334,9 +379,20 @@ export function Screen({
                 />
               ) : undefined
             }
-            // Si el pie crece (campo de texto de varias líneas), la lista se acorta: sigue al final.
-            onLayout={() => {
-              if (followEnd && atEnd.current) scroll.current?.scrollToEnd({ animated: false });
+            // Si el pie crece (campo de texto de varias líneas) o la barra de abajo reaparece, la lista
+            // se acorta: quien estaba al final sigue viendo la última fila. Escribiendo en un campo no:
+            // manda el campo.
+            onLayout={(e) => {
+              const { height } = e.nativeEvent.layout;
+              // Tapada por otra pantalla, la web la mide a cero: no se ha acortado.
+              if (!height) return;
+              const shrank = height < frame.current && lastY.current > 0;
+              frame.current = height;
+              // En la web no hay teclado que acorte la lista, ni forma de preguntarlo.
+              const typing = Platform.OS !== 'web' && TextInput.State.currentlyFocusedInput();
+              const barBack = shrank && !typing;
+              if (atEnd.current && (followEnd || barBack))
+                scroll.current?.scrollToEnd({ animated: false });
             }}
             onContentSizeChange={(_w, h) => {
               reveal.onContentHeight(h);
@@ -353,8 +409,13 @@ export function Screen({
               const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
               reveal.onScrollY(contentOffset.y);
               if (!followEnd) track(contentOffset.y, layoutMeasurement.height, contentSize.height);
-              atEnd.current =
+              // Se deja de seguir el final solo al subir: si es el contenido el que ha crecido (llegan
+              // los nombres, se carga una foto), el chat baja con él (UI2-01).
+              const near =
                 contentOffset.y + layoutMeasurement.height >= contentSize.height - END_SLACK;
+              if (near || !followEnd || contentOffset.y < lastY.current - 1) atEnd.current = near;
+              lastY.current = contentOffset.y;
+              if (followEnd && away === atEnd.current) setAway(!atEnd.current);
               if (!atEnd.current) endFired.current = false;
               else if (contentOffset.y > 0 && onEnd.current && !endFired.current) {
                 endFired.current = true;
@@ -366,9 +427,9 @@ export function Screen({
             contentContainerStyle={{
               paddingHorizontal: margin,
               paddingTop: overlay + (tight ? 0 : space[4]),
-              paddingBottom: tight ? 0 : space[4],
+              paddingBottom: tight && !followEnd ? 0 : space[4],
               gap: tight ? 0 : skin ? space[4] : space[6],
-              maxWidth: desktop ? 640 + 2 * space[8] : undefined,
+              maxWidth: desktop ? columnWidth + 2 * space[8] : undefined,
               width: '100%',
             }}
           >
@@ -377,11 +438,29 @@ export function Screen({
             ) : (
               <>
                 {failed && onRefresh ? <LoadError onRetry={onRefresh} /> : null}
-                {loading && !failed ? <Loading /> : null}
+                {stale ? (
+                  <StatusText variant="bodySm" tone="inkMuted" message={t('common.stale')} />
+                ) : null}
                 <EndContext.Provider value={onEnd}>{children}</EndContext.Provider>
+                {/* Al final: así lo que ya se ve (buscador, filtros) no baja y vuelve a subir. */}
+                {loading ? <Loading /> : null}
               </>
             )}
           </ScrollView>
+          {away ? (
+            <View
+              pointerEvents="box-none"
+              style={{ position: 'absolute', bottom: space[3], left: 0, right: 0 }}
+            >
+              <Button
+                label={t('messages.toEnd')}
+                variant="solid"
+                small
+                centered
+                onPress={() => toEnd(!reduceMotion)}
+              />
+            </View>
+          ) : null}
           {desktop && aside ? (
             <View
               accessibilityLabel={t('common.details')}
@@ -420,7 +499,7 @@ export function ScreenFooter({ children }: { children: ReactNode }) {
         borderTopWidth: 1,
         borderTopColor: colors.border,
         backgroundColor: colors.surface0,
-        maxWidth: desktop ? 640 + 2 * space[8] : undefined,
+        maxWidth: desktop ? columnWidth + 2 * space[8] : undefined,
         width: '100%',
       }}
     >

@@ -27,6 +27,7 @@ export default function Alerts() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('trabajo.alerts')} leading={<BackButton />} />}
     >
       {data && !alerts.length ? (

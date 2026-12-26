@@ -1,21 +1,24 @@
-import { Button, EmptyState, ListItem, Text } from '@lumen/ui';
-import { Redirect, router } from 'expo-router';
+import { Button, EmptyState, ListItem, StatusText } from '@lumen/ui';
+import { Redirect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { passkeysSupported } from '@/api/passkeys';
-import { useAction } from '@/api/useAction';
+import { refreshAccount } from '@/api/refreshAccount';
 import { addPasskeyHere } from '@/features/access/addPasskey';
-import { ONBOARDING_STEPS } from '@/features/access/onboarding';
+import { goToStep, ONBOARDING_STEPS } from '@/features/access/onboarding';
 import { AuthScreen } from '@/shell/AuthScreen';
+import { useConfirmedAction } from '@/shell/useConfirmedAction';
 
 const NEXT = '/pilares';
 
 /** Entra sin contraseña (m-nuc-passkey): ofrece crear la passkey tras el alta, solo si se puede. */
 export default function PasskeyOffer() {
   const { t } = useTranslation();
-  const { run, busy, error } = useAction(async () => {
+  const { run, busy, error, sheet } = useConfirmedAction(async () => {
     await addPasskeyHere();
-    router.replace(NEXT);
+    // Sin red después de crearla, se sigue igual: la cuenta se vuelve a pedir al abrir la app.
+    await refreshAccount().catch(() => undefined);
+    await goToStep(NEXT);
   });
   if (!passkeysSupported()) return <Redirect href={NEXT} />;
 
@@ -37,7 +40,7 @@ export default function PasskeyOffer() {
             label={t('auth.notNow')}
             variant="ghost"
             block
-            onPress={() => router.replace(NEXT)}
+            onPress={() => void goToStep(NEXT)}
           />
         </>
       }
@@ -56,11 +59,8 @@ export default function PasskeyOffer() {
           last
         />
       </View>
-      {error ? (
-        <Text variant="bodySm" tone="danger">
-          {error}
-        </Text>
-      ) : null}
+      <StatusText variant="bodySm" message={error} />
+      {sheet}
     </AuthScreen>
   );
 }

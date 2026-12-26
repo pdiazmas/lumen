@@ -34,7 +34,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      # La app nativa y el servidor no usan el núcleo criptográfico en WebAssembly.
       - run: pnpm build
+        env: { LUMEN_CRYPTO_WASM: skip }
 
       - name: Servidor de desarrollo con PostgreSQL
         run: |
@@ -85,7 +87,7 @@ jobs:
 
       - name: Recorridos con Maestro
         run: |
-          curl -fsSL https://get.maestro.mobile.dev | bash
+          curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.13.0 bash
           export PATH="$HOME/.maestro/bin:$PATH"
           status=0
           for flow in alta recorrido; do

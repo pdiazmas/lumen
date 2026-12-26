@@ -1,8 +1,7 @@
-import { EVENT_ANSWERS, IdSchema, type SocialEvent } from '@lumen/contracts';
-import { Badge, Button, ListItem, Text } from '@lumen/ui';
+import { EVENT_ANSWERS, type SocialEvent } from '@lumen/contracts';
+import { Badge, Button, ListItem, Text, StatusText } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -28,8 +27,8 @@ const REFRESH_MS = 10_000;
 export default function EventDetail() {
   const { t } = useTranslation();
   const texts = useEventTexts();
-  const id = IdSchema.safeParse(useLocalSearchParams<{ id?: string }>().id);
-  const eventId = id.success ? id.data : '';
+  // Un enlace cortado se manda igual: sin nada detrás, la dirección sería la de la lista de eventos.
+  const eventId = useLocalSearchParams<{ id?: string }>().id || 'x';
   const load = useCallback(() => eventsApi.get(eventId), [eventId]);
   const { data, failed, missing, reload } = useResource(load);
   const [event, setEvent] = useState<SocialEvent | null>(null);
@@ -50,10 +49,12 @@ export default function EventDetail() {
   return (
     <Screen
       onRefresh={reload}
-      loading={!event}
+      loading={!event && !failed}
       failed={failed && !missing && !event}
       missing={missing && !event}
-      header={<ScreenHeader title={t('social.events.one')} leading={<BackButton />} />}
+      header={
+        <ScreenHeader title={event?.title ?? t('social.events.one')} leading={<BackButton />} />
+      }
     >
       {event ? (
         <>
@@ -72,7 +73,7 @@ export default function EventDetail() {
             />
           </View>
           {event.description ? <Text>{event.description}</Text> : null}
-          {event.cancelled ? <ErrorText>{t('social.events.cancelledText')}</ErrorText> : null}
+          <StatusText message={event.cancelled ? t('social.events.cancelledText') : null} />
           {!event.hosting && !event.cancelled ? (
             <Choice
               title={t('social.events.reply')}
@@ -82,7 +83,7 @@ export default function EventDetail() {
               onChange={(answer) => void reply.run(answer)}
             />
           ) : null}
-          {reply.error ? <ErrorText>{reply.error}</ErrorText> : null}
+          <StatusText message={reply.error} />
           <EventPot event={event} onChanged={setEvent} />
           <ListSection title={t('social.events.guestCount', { count: event.guests.length })}>
             {event.guests.map(({ profile, answer }, i) => (
@@ -112,8 +113,9 @@ export default function EventDetail() {
       {cancelling ? (
         <ConfirmSheet
           title={t('social.events.cancel')}
-          danger
           text={t('social.events.cancelText')}
+          danger
+          cancelLabel={t('social.events.keep')}
           onConfirm={cancel}
           onClose={() => setCancelling(false)}
         />

@@ -133,6 +133,8 @@ describe('Alta en Citas (CIT-02, CIT-03)', () => {
       opener: null,
       sensitiveConsent: true,
     });
+    // Guardado, se sale del todo: ya no hay paso al que volver.
+    expect(screen).toHavePathname('/citas');
   });
 });
 
@@ -379,7 +381,7 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
     await fireEvent.changeText(screen.getByLabelText('Dónde'), 'Cafè del Teatre');
     await fireEvent.changeText(screen.getByLabelText('Día'), '2027-01-08');
     await fireEvent.changeText(screen.getByLabelText('Hora'), '21:00');
-    await fireEvent.changeText(screen.getByLabelText('Buscar por @usuario'), 'pere');
+    await fireEvent.changeText(screen.getByLabelText('Buscar por nombre o @usuario'), 'pere');
     await fireEvent.press(await screen.findByText('@perefont'));
     expect(screen.getByText('Comprobación de las 23:00')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Activar' }));
@@ -527,7 +529,10 @@ describe('Ajustes, ocultarse, planes y likes recibidos (CIT-09, CIT-28, CIT-30, 
       '/v1/citas/hidden': [hidden(), hidden(), hidden(0, [PERE])],
     });
     await renderRouter(routes(), { initialUrl: '/citas/ocultos' });
-    await fireEvent.changeText(await screen.findByLabelText('Buscar por @usuario'), 'pere');
+    await fireEvent.changeText(
+      await screen.findByLabelText('Buscar por nombre o @usuario'),
+      'pere',
+    );
     await fireEvent.press(await screen.findByText('@perefont'));
     expect(await screen.findByRole('button', { name: 'Mostrarme a Pere Font' })).toBeTruthy();
     expect(bodiesOf(calls, '/v1/citas/hidden')).toContainEqual({ accountId: PERE.accountId });

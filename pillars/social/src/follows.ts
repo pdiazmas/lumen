@@ -32,7 +32,7 @@ export class FollowService {
 
   /** La cuenta existe, está activa y no hay bloqueo entre las dos: si no, «no encontrado». */
   async visible(viewerId: string, accountId: string): Promise<PublicProfile> {
-    const [profile] = await this.ctx.identity.profiles([accountId]);
+    const [profile] = await this.ctx.identity.profiles([accountId], viewerId);
     if (!profile || (await this.ctx.identity.isBlockedBetween(viewerId, accountId))) {
       throw new LumenError('NOT_FOUND');
     }
@@ -100,6 +100,16 @@ export class FollowService {
       .update(follows)
       .set({ status: 'following', createdAt: this.ctx.clock.now() })
       .where(and(eq(follows.followeeId, me), eq(follows.status, 'requested')));
+  }
+
+  /** Quién ha pedido seguir a la persona y cuándo, lo último primero, para el centro de avisos. */
+  pendingRequests(me: string, max: number): Promise<{ actorId: string; at: Date }[]> {
+    return this.ctx.db
+      .select({ actorId: follows.followerId, at: follows.createdAt })
+      .from(follows)
+      .where(and(eq(follows.followeeId, me), eq(follows.status, 'requested')))
+      .orderBy(desc(follows.createdAt))
+      .limit(max);
   }
 
   requests(me: string, cursor?: string): Promise<PeoplePage> {

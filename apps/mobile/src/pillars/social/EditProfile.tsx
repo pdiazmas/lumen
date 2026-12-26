@@ -1,7 +1,6 @@
 import { BIO_MAX, SocialProfileUpdateSchema, type SocialProfile } from '@lumen/contracts';
-import { Button, Switch, TextField, space } from '@lumen/ui';
+import { Button, StatusText, Switch, TextField, space } from '@lumen/ui';
 import { useState } from 'react';
-import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -47,7 +46,7 @@ function ProfilePhotoPicker({ profile }: { profile: SocialProfile }) {
           onPress={() => void remove.run()}
         />
       ) : null}
-      {(change.error ?? remove.error) ? <ErrorText>{t('social.saveFailed')}</ErrorText> : null}
+      <StatusText message={(change.error ?? remove.error) ? t('social.saveFailed') : null} />
     </View>
   );
 }

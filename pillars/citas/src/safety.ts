@@ -20,6 +20,17 @@ export class SafetyService {
     private readonly likes: LikeService,
   ) {}
 
+  /** Las denuncias que ha hecho una persona, para la copia de sus datos. */
+  async mine(reporterId: string) {
+    const rows = await this.ctx.db.select().from(reports).where(eq(reports.reporterId, reporterId));
+    return rows.map((row) => ({
+      targetId: row.targetId,
+      reason: row.reason,
+      createdAt: row.createdAt,
+      ...unsealJson<ReportEvidence>(this.ctx.keys.field, purpose(row.id), row.evidence),
+    }));
+  }
+
   /** `filed` dice si ha quedado guardada: la respuesta a quien denuncia es la misma en los dos casos. */
   async report(reporterId: string, report: DatingReport): Promise<{ id: string; filed: boolean }> {
     const { targetId, reason, details, messages } = report;

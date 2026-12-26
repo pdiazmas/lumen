@@ -129,7 +129,7 @@ describe('Moderación (TRV-07)', () => {
       messages: [],
     });
     expect(await env.citas.moderation.evidence('perfil', laia, [id])).toMatchObject({
-      text: 'Usa fotos de otra persona',
+      told: ['Usa fotos de otra persona'],
     });
     await env.citas.moderation.remove('perfil', laia);
     expect(await discoverIds(jordi)).not.toContain(laia);
@@ -157,6 +157,8 @@ describe('Centro de avisos e Inicio (TRV-02, TRV-04)', () => {
     await env.citas.plans.change(marta, buyPlan('plus'));
     const [likeNotice] = await env.citas.center.notices!(viewer(marta));
     expect(likeNotice!.actors.map((a) => a.username)).toEqual(['jordimas']);
+    // Sin nadie más: con nombre, no se cuenta a esa persona otra vez.
+    expect(likeNotice!.others).toBe(0);
   });
 
   test('en Inicio, los matches de la última semana y los likes por contestar', async () => {

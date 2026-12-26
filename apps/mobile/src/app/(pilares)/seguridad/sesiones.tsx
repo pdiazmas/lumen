@@ -1,8 +1,10 @@
 import type { Session } from '@lumen/contracts';
-import { Button, ListItem, Text } from '@lumen/ui';
+import { Button, ListItem, StatusText, Text } from '@lumen/ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
+import { unlessGone } from '@/api/unlessGone';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
@@ -21,19 +23,22 @@ export default function Sesiones() {
   const { t } = useTranslation();
   const { data, failed, reload } = useResource(accountApi.sessions);
   const close = useAction(async (id: string) => {
-    await accountApi.closeSession(id);
+    await unlessGone(accountApi.closeSession(id));
     await reload();
   });
   const closeOthers = useAction(async () => {
     await accountApi.closeOtherSessions();
     await reload();
   });
+  /** Solo se enseña el fallo de lo último que se ha hecho. */
+  const [last, setLast] = useState<'one' | 'others'>('one');
   const when = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const others = (data ?? []).filter((s) => !s.current).length;
 
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('security.sessions')} leading={<BackButton />} />}
       footer={
@@ -43,7 +48,10 @@ export default function Sesiones() {
             variant="danger"
             block
             loading={closeOthers.busy}
-            onPress={() => void closeOthers.run()}
+            onPress={() => {
+              setLast('others');
+              void closeOthers.run();
+            }}
           />
         ) : undefined
       }
@@ -67,20 +75,20 @@ export default function Sesiones() {
               s.current ? undefined : (
                 <Button
                   label={t('security.close')}
+                  accessibilityLabel={t('security.closeOne', { name: s.deviceName })}
                   variant="secondary"
                   small
-                  onPress={() => void close.run(s.id)}
+                  onPress={() => {
+                    setLast('one');
+                    void close.run(s.id);
+                  }}
                 />
               )
             }
           />
         ))}
       </View>
-      {(close.error ?? closeOthers.error) ? (
-        <Text variant="bodySm" tone="danger">
-          {close.error ?? closeOthers.error}
-        </Text>
-      ) : null}
+      <StatusText variant="bodySm" message={(last === 'one' ? close : closeOthers).error} />
     </Screen>
   );
 }

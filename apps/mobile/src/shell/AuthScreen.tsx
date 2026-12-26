@@ -1,6 +1,7 @@
 import { Logo, Text, space, useTheme } from '@lumen/ui';
 import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton } from './BackButton';
 import { Screen, ScreenHeader } from './Screen';
 import { StepDots } from './StepDots';
@@ -49,8 +50,18 @@ export function AuthScreen({ title, children, footer, root, step, testID }: Auth
 
 function DesktopAuth({ title, children, footer, testID }: Omit<AuthScreenProps, 'root' | 'step'>) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   return (
-    <View testID={testID} style={{ flex: 1, backgroundColor: colors.surface0, padding: space[8] }}>
+    <View
+      testID={testID}
+      style={{
+        flex: 1,
+        backgroundColor: colors.surface0,
+        padding: space[8],
+        paddingTop: insets.top + space[8],
+        paddingBottom: insets.bottom + space[8],
+      }}
+    >
       <Logo height={28} />
       <ScrollView
         keyboardShouldPersistTaps="handled"

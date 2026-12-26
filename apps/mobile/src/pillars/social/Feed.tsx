@@ -1,5 +1,5 @@
 import type { FeedMode } from '@lumen/contracts';
-import { IconButton } from '@lumen/ui';
+import { Button, EmptyState, IconButton } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,12 +26,8 @@ export default function Feed() {
   const [mode, setMode] = useState<FeedMode>('para-ti');
   // Tirar hacia abajo vuelve a pedir el feed y las historias desde el principio.
   const [round, setRound] = useState(0);
-  // Cambiar de función es lo que vuelve a pedir: lo que ya se ve sigue ahí hasta que llega lo nuevo.
-  const load = useMemo(
-    () => (cursor: string | null) => postsApi.feed(mode, cursor),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mode, round],
-  );
+  const load = useCallback((cursor: string | null) => postsApi.feed(mode, cursor), [mode]);
+  // Cambiar de función es lo que vuelve a pedir las historias, sin quitar las que se ven.
   const loadTray = useMemo(
     () => () => storiesApi.tray(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -96,9 +92,26 @@ export default function Feed() {
       <StoryTray load={loadTray} />
       <PostList
         key={mode}
+        round={round}
         load={load}
         refreshOnFocus
-        empty={{ title: t('social.emptyFeed'), text: t('social.emptyFeedText') }}
+        empty={
+          mode === 'amigos' ? (
+            <EmptyState
+              icon="social"
+              title={t('social.emptyFriends')}
+              text={t('social.emptyFriendsText')}
+              action={
+                <Button
+                  label={t('social.bestFriends')}
+                  onPress={() => router.push('/social/mejores-amigos')}
+                />
+              }
+            />
+          ) : (
+            { title: t('social.emptyFeed'), text: t('social.emptyFeedText') }
+          )
+        }
       />
     </Screen>
   );

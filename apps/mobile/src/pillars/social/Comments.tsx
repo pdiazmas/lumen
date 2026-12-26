@@ -5,13 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { usePaged } from '@/api/usePaged';
+import { LoadMore } from '@/shell/LoadMore';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { useNotedAction } from '@/shell/FailureNote';
 import { LoadError } from '@/shell/LoadError';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { useSession } from '@/state/session';
 import { postsApi } from './api';
-import { MorePages } from './MorePages';
 import { openProfile } from './navigation';
 import { PersonAvatar } from './PersonAvatar';
 import { PillComposer } from './PillComposer';
@@ -195,7 +195,7 @@ export function CommentList({
           <CommentRow key={c.id} comment={c} onDeleted={() => comments.removed(c.id)} />
         ))}
       </View>
-      <MorePages next={comments.next} moreFailed={comments.moreFailed} more={comments.more} />
+      <LoadMore {...comments} />
     </>
   );
 }

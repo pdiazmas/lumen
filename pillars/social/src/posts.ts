@@ -7,17 +7,17 @@ import {
   type PostUpdate,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, eq, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, not, type SQL } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext, SocialTx } from './context';
 import { countComments, countPerPost } from './counts';
 import { toMedia, type MediaService } from './media';
 import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
-import { readableComments, shown } from './queries';
+import { readableComments } from './queries';
 import type { SafetyService } from './safety';
 import { likes, media, mentions, postCollaborators, posts, reposts, saves } from './schema';
 import type { Tagging } from './tagging';
-import type { PostRow, Visibility } from './visibility';
+import { isShelved, PUBLISHED, type PostRow, type Visibility } from './visibility';
 
 const sameSet = (a: string[], b: string[]) =>
   a.length === b.length && a.every((id) => b.includes(id));
@@ -40,6 +40,7 @@ export class PostService {
   ): Promise<Post> {
     const published = await this.media.publishedIn(authorId, input.mediaIds);
     if (published) return this.get(authorId, published);
+    await this.ctx.identity.assertModeOn(authorId);
     const items = await this.media.unused(authorId, input.mediaIds);
     const post = {
       id: uuidv7(),
@@ -87,8 +88,9 @@ export class PostService {
 
   async remove(authorId: string, postId: string): Promise<void> {
     await this.visibility.ownPost(authorId, postId);
-    await this.media.remove(eq(media.postId, postId));
+    const rows = await this.ctx.db.select().from(media).where(eq(media.postId, postId));
     await this.ctx.db.delete(posts).where(eq(posts.id, postId));
+    await this.media.discard(rows);
   }
 
   async get(viewerId: string, postId: string): Promise<Post> {
@@ -107,8 +109,7 @@ export class PostService {
 
   /** Archivo propio: lo archivado y lo retirado, de lo más reciente a lo más antiguo. */
   async archive(authorId: string, cursor?: string): Promise<PostPage> {
-    const put = or(eq(posts.archived, true), isNotNull(posts.removedAt));
-    return this.page(authorId, and(eq(posts.authorId, authorId), put), cursor);
+    return this.page(authorId, and(eq(posts.authorId, authorId), not(PUBLISHED)), cursor);
   }
 
   /** Cuadrícula del perfil: no se ve si la cuenta es privada y no la sigues. */
@@ -158,7 +159,7 @@ export class PostService {
     ];
     const [profiles, photos, likeCounts, commentCounts, liked, saved, reposted, safety] =
       await Promise.all([
-        socialCards(this.ctx, [...new Set(people)]),
+        socialCards(this.ctx, [...new Set(people)], viewerId),
         this.ctx.db
           .select()
           .from(media)
@@ -198,7 +199,7 @@ export class PostService {
           liked: liked.has(row.id),
           saved: saved.has(row.id),
           reposted: reposted.has(row.id),
-          archived: row.archived || row.removedAt !== null,
+          archived: isShelved(row),
           own,
         },
       ];
@@ -206,8 +207,8 @@ export class PostService {
   }
 
   async purge(accountId: string): Promise<void> {
-    await this.media.remove(eq(media.ownerId, accountId));
     await this.ctx.db.delete(posts).where(eq(posts.authorId, accountId));
+    await this.media.removeOwnedBy(accountId);
   }
 
   /** Lo que sale en un perfil: lo propio y donde es coautora, sin lo archivado. */
@@ -223,7 +224,7 @@ export class PostService {
       .from(posts)
       .where(eq(posts.authorId, accountId));
     // Una unión, y no un «o», para que Postgres use el índice de cada tabla.
-    return and(shown(), inArray(posts.id, own.unionAll(collaborating)))!;
+    return and(PUBLISHED, inArray(posts.id, own.unionAll(collaborating)))!;
   }
 
   private async page(viewerId: string, scope: SQL | undefined, cursor?: string) {

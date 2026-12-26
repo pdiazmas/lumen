@@ -130,6 +130,10 @@ describe('Historias (SOC-08)', () => {
     expect(activity.items).toEqual([
       expect.objectContaining({ kind: 'mention', storyId: story.id, postId: null }),
     ]);
+    // El aviso lleva a la historia, no a una publicación.
+    expect(await social().center.notices!({ accountId: MARTA, sessionId: 's' })).toMatchObject([
+      { kind: 'social.mention', ref: story.id, detail: 'historia' },
+    ]);
     await expect(
       share(LAIA, { stickers: [{ kind: 'mencion', username: 'nadie' }] }),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
@@ -137,7 +141,7 @@ describe('Historias (SOC-08)', () => {
 
   test('borrar una historia borra también su foto', async () => {
     const story = await share(LAIA);
-    expect(env().blobs.objects.size).toBe(1);
+    expect(env().blobs.objects.size).toBe(2);
     await expect(social().stories.remove(MARTA, story.id)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });

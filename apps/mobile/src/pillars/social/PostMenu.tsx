@@ -1,5 +1,5 @@
 import type { Post } from '@lumen/contracts';
-import { ListItem, Sheet } from '@lumen/ui';
+import { ListItem, Sheet, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,6 @@ import { useSession } from '@/state/session';
 import { discoveryApi, postsApi } from './api';
 import { useAction } from '@/api/useAction';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
-import { ErrorText } from '@/shell/ErrorText';
 import { ReportSheet } from './ReportSheet';
 
 /**
@@ -99,7 +98,7 @@ export function PostMenu({
           </>
         )}
       </View>
-      {change.error ? <ErrorText>{change.error}</ErrorText> : null}
+      <StatusText message={change.error} />
     </Sheet>
   );
 }

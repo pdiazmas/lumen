@@ -1,5 +1,5 @@
 import { REPOST_NOTE_MAX, type Post } from '@lumen/contracts';
-import { Button, Sheet, Text, TextField, space } from '@lumen/ui';
+import { Button, Sheet, Text, TextField, space, StatusText } from '@lumen/ui';
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { useCallback, useState } from 'react';
@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useMessaging } from '@/messaging/state';
-import { ErrorText } from '@/shell/ErrorText';
 import { discoveryApi } from './api';
 import { PeoplePicker } from './PeoplePicker';
 
@@ -43,7 +42,7 @@ function RepostSheet({
             maxLength={REPOST_NOTE_MAX}
           />
         )}
-        {change.error ? <ErrorText>{t('social.repostFailed')}</ErrorText> : null}
+        <StatusText message={change.error ? t('social.repostFailed') : null} />
         <Button
           label={t(post.reposted ? 'social.unrepost' : 'social.repost')}
           variant={post.reposted ? 'secondary' : 'solid'}
@@ -116,12 +115,8 @@ export function ShareSheet({
             />
           )}
         </View>
-        {notice ? (
-          <Text tone="inkMuted" accessibilityLiveRegion="polite">
-            {notice}
-          </Text>
-        ) : null}
-        {(send.error ?? copy.error) ? <ErrorText>{send.error ?? copy.error}</ErrorText> : null}
+        <StatusText tone="inkMuted" message={notice} />
+        <StatusText message={send.error ?? copy.error} />
         {runtime ? null : <Text tone="inkMuted">{t('social.chatUnavailable')}</Text>}
         <Button
           label={t('social.send')}

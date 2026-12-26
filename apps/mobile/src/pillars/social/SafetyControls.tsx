@@ -7,10 +7,9 @@ import {
   type SafetyOverview,
   type SafetySettings,
 } from '@lumen/contracts';
-import { Button, ListItem, Sheet, Switch, Text, TextField, space } from '@lumen/ui';
+import { Button, ListItem, Sheet, Switch, Text, TextField, space, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -108,7 +107,7 @@ function HiddenWordsSheet({
           autoCapitalize="none"
           multiline
         />
-        {save.error ? <ErrorText>{t('social.saveFailed')}</ErrorText> : null}
+        <StatusText message={save.error ? t('social.saveFailed') : null} />
         <Button
           label={t('social.save')}
           block
@@ -194,7 +193,7 @@ function Controls({ initial }: { initial: SafetyOverview }) {
           last
         />
       </View>
-      {update.error || limit.error ? <ErrorText>{t('social.saveFailed')}</ErrorText> : null}
+      <StatusText message={update.error || limit.error ? t('social.saveFailed') : null} />
       {choice ? (
         <ChoiceSheet
           choice={choice}
@@ -255,7 +254,7 @@ export default function SafetyControls() {
   const { data, failed, reload } = useFocusedResource(controlsApi.overview);
   return (
     <Screen
-      loading={!data}
+      loading={!data && !failed}
       failed={failed && !data}
       onRefresh={reload}
       header={<ScreenHeader title={t('social.safetyTitle')} leading={<BackButton />} />}

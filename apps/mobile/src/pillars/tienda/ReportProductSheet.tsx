@@ -1,5 +1,5 @@
 import { PRODUCT_REPORT_REASONS, type ProductReport } from '@lumen/contracts';
-import { Button, Sheet, Text, TextField } from '@lumen/ui';
+import { Button, Sheet, StatusText, Text, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
@@ -47,7 +47,7 @@ export function ReportProductSheet({
             maxLength={300}
             multiline
           />
-          {send.error ? <Text tone="danger">{send.error}</Text> : null}
+          <StatusText message={send.error} />
           <Button
             label={t('moderation.reportTitle')}
             block

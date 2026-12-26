@@ -12,19 +12,20 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { Choice } from '@/shell/Choice';
+import { BackButton } from '@/shell/BackButton';
 import { EditScreen } from '@/shell/EditScreen';
 import { euroCents } from '@/shell/euroCents';
 import { SectionTitle } from '@/shell/ListSection';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { VerifyFirst } from '@/shell/VerifyFirst';
+import { useSession } from '@/state/session';
 import { comidaApi } from './api';
 import { HourFields } from './HourFields';
 
 const PRICE_LEVELS: readonly PriceLevel[] = [1, 2, 3];
 
-/**
- * Dar de alta un restaurante propio (COM-28). Hace falta la identidad verificada; el horario va en
- * 24 horas y abrir y cerrar a la misma hora significa no cerrar.
- */
-export default function OpenRestaurant() {
+/** El horario va en 24 horas; abrir y cerrar a la misma hora significa no cerrar. */
+function Form() {
   const { t } = useTranslation();
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
@@ -137,5 +138,17 @@ export default function OpenRestaurant() {
         maxLength={3}
       />
     </EditScreen>
+  );
+}
+
+/** Dar de alta un restaurante propio (COM-28). Hace falta la identidad verificada: se dice antes. */
+export default function OpenRestaurant() {
+  const { t } = useTranslation();
+  const verified = useSession((s) => s.account?.verified);
+  if (verified) return <Form />;
+  return (
+    <Screen header={<ScreenHeader title={t('comida.owner.open')} leading={<BackButton />} />}>
+      <VerifyFirst text={t('comida.owner.needVerified')} back="/comida/mis-restaurantes" />
+    </Screen>
   );
 }

@@ -15,10 +15,9 @@ import type { SocialContext } from './context';
 import type { PostService } from './posts';
 import { affinityOf, exploration, jitter, NO_TASTE, spread } from './recommendations';
 import type { RecommendationService } from './recommendations';
-import { shown } from './queries';
 import type { SafetyService } from './safety';
 import { ads, adViews, posts, profiles } from './schema';
-import type { PostRow, Visibility } from './visibility';
+import { PUBLISHED, type PostRow, type Visibility } from './visibility';
 
 const DAY_MS = 24 * 3600_000;
 /** Un anuncio no se repite a la misma persona hasta pasado este tiempo. */
@@ -254,7 +253,7 @@ export class AdService {
     return and(
       eq(posts.authorId, ownerId),
       eq(posts.reel, true),
-      shown(),
+      PUBLISHED,
       kind === 'plato' ? sql`${posts.lumenTag} @> ${tag}::jsonb` : undefined,
     );
   }

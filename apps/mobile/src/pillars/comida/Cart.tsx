@@ -11,15 +11,18 @@ import {
   TextField,
   space,
 } from '@lumen/ui';
-import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useResource } from '@/api/useResource';
+import { AlreadyPlaced } from '@/purchases/AlreadyPlaced';
+import { PAYMENT_ERRORS } from '@/purchases/errors';
 import { useEuros } from '@/purchases/useEuros';
+import { usePayButton } from '@/purchases/usePayButton';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
 import { QuantityStepper } from '@/shell/QuantityStepper';
 import { haptic } from '@/shell/haptics';
 import { BackButton } from '@/shell/BackButton';
@@ -39,12 +42,7 @@ import { GroupNotice } from './GroupNotice';
 import { ModeChips } from './ModeChips';
 
 const ADDRESS_MIN = 5;
-/** Fallos del pedido que tienen una salida concreta; el resto usa el texto general. */
-const ORDER_ERRORS: Record<string, string> = {
-  CONFLICT: 'comida.cartOutdated',
-  INSUFFICIENT_FUNDS: 'comida.noFunds',
-  NOT_FOUND: 'comida.needsAccount',
-};
+const ORDER_ERRORS = { ...PAYMENT_ERRORS, CONFLICT: 'comida.cartOutdated' };
 
 /**
  * Carrito y pago (m-com-carrito, m-com-pago; COM-10, 11, 24, 33). Los precios salen de la carta de
@@ -55,7 +53,12 @@ export default function Cart() {
   const euros = useEuros();
   const cart = useCart();
   const { restaurantId } = cart;
-  const { data: restaurant, failed } = useResource(
+  const {
+    data: restaurant,
+    failed,
+    missing,
+    reload: reloadRestaurant,
+  } = useResource(
     useCallback(
       async () => (restaurantId ? comidaApi.restaurant(restaurantId) : null),
       [restaurantId],
@@ -64,10 +67,9 @@ export default function Cart() {
   const { data: saved } = useFocusedResource(comidaApi.addresses);
   const { address, instructions, contactless } = cart.delivery;
   const [confirming, setConfirming] = useState(false);
-  // Una clave por pedido: si la red falla y se reintenta lo mismo, no se cobra dos veces.
-  const key = useRef({ signature: '', value: '' });
+  const [placedId, setPlacedId] = useState<string | null>(null);
   const { groupId } = cart;
-  const { data: group } = useResource(
+  const { data: group, reload: reloadGroup } = useResource(
     useCallback(async () => (groupId ? comidaApi.group(groupId) : null), [groupId]),
   );
   const priced = restaurant ? priceCart(cart, restaurant, group) : null;
@@ -91,24 +93,53 @@ export default function Cart() {
     joinGroup(opened);
     router.push({ pathname: '/comida/grupo/[id]', params: { id: opened.id } });
   });
-  const pay = useAction(async () => {
-    const placed = await comidaApi.createOrder({ ...order, idempotencyKey: key.current.value });
-    setConfirming(false);
-    clearCart();
-    haptic.success();
-    router.replace({ pathname: '/comida/pedido/[id]', params: { id: placed.id } });
+  const seeOrder = (id: string) =>
+    router.replace({ pathname: '/comida/pedido/[id]', params: { id } });
+  const pay = useMoneyAction(
+    `comida:${order.restaurantId}`,
+    async (body: typeof order, idempotencyKey) => {
+      const placed = await comidaApi.createOrder({ ...body, idempotencyKey });
+      setConfirming(false);
+      clearCart();
+      haptic.success();
+      seeOrder(placed.id);
+    },
+    ORDER_ERRORS,
+    {
+      // La carta, el horario o quién paga el envío del grupo han cambiado: se enseña lo de ahora.
+      onConflict: () => Promise.all([reloadRestaurant(), reloadGroup()]),
+      wasDone: async (idempotencyKey) => {
+        const [id] = (await comidaApi.placed(idempotencyKey)).orderIds;
+        if (!id) return false;
+        clearCart();
+        setPlacedId(id);
+        return true;
+      },
+    },
+  );
+  const payButton = usePayButton(pay, {
+    label: t('comida.confirmPay'),
+    onPay: () => void pay.run(order),
+    onClose: () => setConfirming(false),
   });
   const header = <ScreenHeader title={t('comida.cart')} leading={<BackButton />} />;
 
+  if (placedId) return <AlreadyPlaced header={header} onSee={() => seeOrder(placedId)} />;
   if (!restaurant || !priced?.lines.length) {
-    const waiting = restaurantId && !restaurant && !failed;
+    // De un local que ha cerrado no hay nada que esperar: es un carrito vacío.
+    const pending = !!restaurantId && !restaurant && !missing;
     return (
-      <Screen header={header}>
-        {waiting ? null : (
+      <Screen
+        header={header}
+        onRefresh={reloadRestaurant}
+        failed={pending && failed}
+        loading={pending && !failed}
+      >
+        {pending ? null : (
           <EmptyState
-            icon={failed ? 'sin-conexion' : 'carrito'}
-            title={t(failed ? 'comida.loadFailed' : 'comida.emptyCart')}
-            text={failed ? undefined : t('comida.emptyCartText')}
+            icon="carrito"
+            title={t('comida.emptyCart')}
+            text={t('comida.emptyCartText')}
             action={
               <Button
                 label={t('comida.seeRestaurants')}
@@ -129,11 +160,9 @@ export default function Cart() {
     });
   const ready = restaurant.open && (!delivery || order.address.length >= ADDRESS_MIN);
   const confirm = () => {
-    const signature = JSON.stringify(order);
-    if (key.current.signature !== signature) key.current = { signature, value: randomUUID() };
+    pay.reset();
     setConfirming(true);
   };
-  const failure = pay.errorCode ? ORDER_ERRORS[pay.errorCode] : undefined;
   return (
     <Screen
       header={header}
@@ -266,12 +295,8 @@ export default function Cart() {
           },
           { label: t('comida.cancellation'), value: t('comida.cancellationFree') },
         ]}
-        confirmLabel={t('comida.confirmPay')}
+        {...payButton}
         cancelLabel={t('common.cancel')}
-        onConfirm={() => void pay.run()}
-        onClose={() => setConfirming(false)}
-        loading={pay.busy}
-        error={failure ? t(failure) : pay.error}
         note={t('comida.consumerNote')}
       />
     </Screen>

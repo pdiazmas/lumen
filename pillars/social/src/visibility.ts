@@ -1,8 +1,8 @@
 import { LumenError } from '@lumen/contracts';
-import { and, eq, inArray, notInArray, or, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNull, notInArray, or, type SQL } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
-import { readableComments, shown } from './queries';
+import { readableComments } from './queries';
 import {
   bestFriends,
   comments,
@@ -16,6 +16,13 @@ import {
 export type PostRow = typeof posts.$inferSelect;
 export type StoryRow = typeof stories.$inferSelect;
 export type CommentRow = typeof comments.$inferSelect;
+
+/** Publicación a la vista: ni archivada por su autora ni retirada por moderación. */
+export const PUBLISHED = and(eq(posts.archived, false), isNull(posts.removedAt))!;
+/** Comentario a la vista: ni oculto por los filtros de quien publica ni retirado. */
+export const SHOWN = and(eq(comments.hidden, false), isNull(comments.removedAt))!;
+/** Si una publicación solo la ve su autora. */
+export const isShelved = (row: PostRow) => row.archived || row.removedAt !== null;
 
 /**
  * Quién ve qué (SOC-02, NUC-19): lo propio siempre; lo ajeno si la cuenta está activa, no hay
@@ -36,9 +43,8 @@ export class Visibility {
 
   async post(viewerId: string, postId: string): Promise<PostRow> {
     const [row] = await this.ctx.db.select().from(posts).where(eq(posts.id, postId));
-    if (!row) throw new LumenError('NOT_FOUND');
-    if (row.authorId === viewerId) return row;
-    if (row.archived || row.removedAt || !(await this.canSee(viewerId, row.authorId))) {
+    const own = row?.authorId === viewerId;
+    if (!row || (isShelved(row) && !own) || !(await this.canSee(viewerId, row.authorId))) {
       throw new LumenError('NOT_FOUND');
     }
     return row;
@@ -122,7 +128,7 @@ export class Visibility {
       .from(profiles)
       .where(eq(profiles.private, true));
     return and(
-      shown(),
+      PUBLISHED,
       notInArray(posts.authorId, blocked),
       or(
         eq(posts.authorId, viewerId),

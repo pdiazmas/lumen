@@ -1,10 +1,9 @@
-import { IconButton, ListItem, Sheet, Text, Button, EmptyState } from '@lumen/ui';
+import { IconButton, ListItem, Sheet, Text, Button, EmptyState, StatusText } from '@lumen/ui';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { safetyApi } from '@/api/safety';
+import { blockAccount } from '@/messaging/blockAccount';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
@@ -29,7 +28,7 @@ function MoreSheet({
 }) {
   const { t } = useTranslation();
   const block = useAction(async () => {
-    await safetyApi.block(accountId);
+    await blockAccount(accountId);
     onClose();
     leave();
   });
@@ -47,7 +46,7 @@ function MoreSheet({
     return (
       <Sheet visible title={t('messages.blockName', { name })} onClose={onClose}>
         <Text tone="inkMuted">{t('messages.blockConfirmText')}</Text>
-        {error ? <ErrorText>{error}</ErrorText> : null}
+        <StatusText message={error} />
         <Button
           label={t('messages.block')}
           variant="danger"
@@ -86,7 +85,7 @@ function MoreSheet({
           onPress={() => setConfirmingBlock(true)}
         />
       </View>
-      {error ? <ErrorText>{error}</ErrorText> : null}
+      <StatusText message={error} />
     </Sheet>
   );
 }
@@ -116,7 +115,7 @@ function Profile({ username }: { username: string }) {
       : t('social.mutualsOne', { name: mutuals.names[0] }));
   return (
     <Screen
-      loading={!profile}
+      loading={!profile && !failed}
       failed={failed && !missing && !profile}
       onRefresh={reload}
       header={

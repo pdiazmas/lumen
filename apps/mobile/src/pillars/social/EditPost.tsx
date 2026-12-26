@@ -65,7 +65,7 @@ export default function EditPost() {
   if (data?.own) return <Form post={data} />;
   return (
     <Screen
-      loading={!data}
+      loading={!data && !failed}
       failed={failed && !missing}
       missing={missing || data !== null}
       onRefresh={reload}

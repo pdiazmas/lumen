@@ -246,6 +246,12 @@ describe('Planes y quién te ha dado like (CIT-09, CIT-30)', () => {
       plan: 'premium',
       planFromPlus: true,
     });
+    // Lo que Plus ya da no se cobra otra vez.
+    for (const plan of ['plus', 'premium'] as const)
+      await expect(env.citas.plans.change(marta, buyPlan(plan))).rejects.toMatchObject({
+        code: 'CONFLICT',
+      });
+    env.identity.plus.set(marta, 'gratis');
     await env.citas.plans.change(marta, buyPlan('premium'));
     expect((await env.citas.profiles.status(marta)).planFromPlus).toBe(false);
   });

@@ -3,6 +3,8 @@ import { View } from 'react-native';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { SectionTitle } from '@/shell/ListSection';
 
+const WRAPPED = { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] } as const;
+
 interface Options<T> {
   title: string;
   options: readonly T[];
@@ -15,21 +17,26 @@ export function Choice<T extends string | number>({
   options,
   value,
   label,
+  wrap = false,
   onChange,
-}: Options<T> & { value: T | null; onChange: (option: T) => void }) {
+}: Options<T> & {
+  value: T | null;
+  /** Todas a la vista, en varias líneas si hace falta, en vez de una fila que se desliza. */
+  wrap?: boolean;
+  onChange: (option: T) => void;
+}) {
+  const chips = options.map((option) => (
+    <Chip
+      key={option}
+      label={label(option)}
+      selected={value === option}
+      onPress={() => onChange(option)}
+    />
+  ));
   return (
     <View style={{ gap: space[2] }} accessibilityRole="radiogroup" accessibilityLabel={title}>
       <SectionTitle>{title}</SectionTitle>
-      <HorizontalRow>
-        {options.map((option) => (
-          <Chip
-            key={option}
-            label={label(option)}
-            selected={value === option}
-            onPress={() => onChange(option)}
-          />
-        ))}
-      </HorizontalRow>
+      {wrap ? <View style={WRAPPED}>{chips}</View> : <HorizontalRow>{chips}</HorizontalRow>}
     </View>
   );
 }
@@ -45,7 +52,7 @@ export function MultiChoice<T extends string>({
   return (
     <View style={{ gap: space[2] }} accessibilityLabel={title}>
       <SectionTitle>{title}</SectionTitle>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+      <View style={WRAPPED}>
         {options.map((option) => (
           <Chip
             key={option}

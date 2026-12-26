@@ -6,8 +6,8 @@ import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
 import { LoadError } from '@/shell/LoadError';
 import { Loading } from '@/shell/Loading';
+import { LoadMore } from '@/shell/LoadMore';
 import { discoveryApi } from './api';
-import { MorePages } from './MorePages';
 import { PostCard } from './PostCard';
 
 /** Pestaña de reposts del perfil (SOC-14): la nota y la publicación con su autor. */
@@ -20,7 +20,8 @@ export function RepostList({ accountId }: { accountId: string }) {
     },
     [accountId],
   );
-  const { items, next, loaded, failed, moreFailed, reload, more } = usePaged<Repost>(fetchPage);
+  const paged = usePaged<Repost>(fetchPage);
+  const { items, loaded, failed, reload } = paged;
   return (
     <>
       {failed ? <LoadError onRetry={reload} /> : null}
@@ -36,7 +37,7 @@ export function RepostList({ accountId }: { accountId: string }) {
           </View>
         ))}
       </View>
-      <MorePages next={next} moreFailed={moreFailed} more={more} />
+      <LoadMore {...paged} />
     </>
   );
 }

@@ -1,0 +1,5 @@
+# Commit de cada app instalada en un móvil, uno por línea y entero (scripts/check-api.mjs). Se apunta al
+# repartirla y se quita cuando ya no la usa nadie.
+#
+# 2cb7d19 (24-12-2026) no está: es de antes de esta comprobación y no lee Ayuda, los avisos de moderación
+# ni «Tus denuncias». La siguiente que se instale es la primera de la lista.

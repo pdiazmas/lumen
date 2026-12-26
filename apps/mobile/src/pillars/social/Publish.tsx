@@ -1,8 +1,7 @@
 import { COLLABORATORS_MAX, type Music } from '@lumen/contracts';
-import { Button, ListItem, Sheet, Text, space } from '@lumen/ui';
+import { Button, ListItem, Sheet, Text, space, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { Image, ScrollView, View } from 'react-native';
 import { ApiError } from '@/api/client';
@@ -99,12 +98,8 @@ export default function Publish() {
       header={<ScreenHeader title={t('social.publish')} leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>
-          {publish.error ? <ErrorText>{t('social.publishFailed')}</ErrorText> : null}
-          {publish.busy && progress ? (
-            <Text tone="inkMuted" accessibilityLiveRegion="polite">
-              {progress}
-            </Text>
-          ) : null}
+          <StatusText message={publish.error ? t('social.publishFailed') : null} />
+          <StatusText tone="inkMuted" message={publish.busy ? progress : null} />
           <Button
             label={t('social.share')}
             block

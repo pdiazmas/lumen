@@ -8,6 +8,7 @@ import {
   AddressSchema,
   AvailabilitySchema,
   OrderListSchema,
+  PlacedPurchaseSchema,
   OrderSchema,
   ReservationListSchema,
   FoodListDetailSchema,
@@ -33,6 +34,7 @@ import {
   type WaitlistJoin,
   type RestaurantQuery,
   type ReviewInput,
+  type ReviewReport,
 } from '@lumen/contracts';
 import { toQuery } from '@/api/query';
 import { authedRequest } from '@/state/session';
@@ -54,6 +56,8 @@ export const comidaApi = {
   orders: () => authedRequest(`${BASE}/orders`, { schema: OrderListSchema }),
   order: (orderId: string) =>
     authedRequest(`${BASE}/orders/${id(orderId)}`, { schema: OrderSchema }),
+  placed: (key: string) =>
+    authedRequest(`${BASE}/purchases/${id(key)}`, { schema: PlacedPurchaseSchema }),
   createOrder: (body: OrderCreate) =>
     authedRequest(`${BASE}/orders`, { method: 'POST', body, schema: OrderSchema }),
   cancelOrder: (orderId: string) =>
@@ -185,6 +189,8 @@ export const comidaApi = {
       method: 'POST',
       body: { refund },
     }),
+  reportReview: (reviewId: string, body: ReviewReport) =>
+    authedRequest(`${BASE}/reviews/${id(reviewId)}/report`, { method: 'POST', body }),
   replyReview: (reviewId: string, text: string) =>
     authedRequest(`${BASE}/owner/reviews/${id(reviewId)}/reply`, { method: 'PUT', body: { text } }),
 };

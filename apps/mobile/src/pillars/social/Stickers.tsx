@@ -10,17 +10,16 @@ import {
   Card,
   ListItem,
   Sheet,
-  Text,
   TextField,
   radius,
   space,
   useTheme,
   type IconName,
+  StatusText,
 } from '@lumen/ui';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -91,7 +90,7 @@ function PollSticker({
             onPress={() => void vote.run(i)}
           />
         ))}
-        {vote.error ? <ErrorText>{vote.error}</ErrorText> : null}
+        <StatusText message={vote.error} />
       </View>
     </Card>
   );
@@ -139,11 +138,7 @@ function QuestionSticker({
             loading={send.busy}
             onPress={() => void send.run()}
           />
-          {sent ? (
-            <Text tone="inkMuted" accessibilityLiveRegion="polite">
-              {t('social.answerSent')}
-            </Text>
-          ) : null}
+          <StatusText tone="inkMuted" message={sent ? t('social.answerSent') : null} />
         </View>
       )}
     </Card>
@@ -315,7 +310,7 @@ export function StickerForm({
             onPress={() => setOptions((list) => [...list, ''])}
           />
         ) : null}
-        {invalid ? <ErrorText>{t('social.stickerInvalid')}</ErrorText> : null}
+        <StatusText message={invalid ? t('social.stickerInvalid') : null} />
         <Button label={t('social.addSticker')} block onPress={add} />
       </View>
     </Sheet>

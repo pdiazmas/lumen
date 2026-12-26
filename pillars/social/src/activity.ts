@@ -6,7 +6,7 @@ import type { CollaborationService } from './collaborations';
 import type { FollowService } from './follows';
 import type { SafetyService } from './safety';
 import { comments, follows, likes, media, mentions, posts, stories } from './schema';
-import type { StoryRow, Visibility } from './visibility';
+import { SHOWN, type StoryRow, type Visibility } from './visibility';
 
 const WINDOW_MS = 30 * 24 * 3600_000;
 const ITEMS_MAX = 100;
@@ -64,8 +64,7 @@ export class ActivityService {
             and(
               eq(posts.authorId, me),
               ne(comments.authorId, me),
-              eq(comments.hidden, false),
-              isNull(comments.removedAt),
+              SHOWN,
               notInArray(comments.authorId, muted),
               gt(comments.createdAt, since),
             ),
@@ -92,10 +91,7 @@ export class ActivityService {
               eq(mentions.accountId, me),
               notInArray(mentions.actorId, muted),
               or(isNull(mentions.postId), visiblePost),
-              or(
-                isNull(mentions.commentId),
-                and(eq(comments.hidden, false), isNull(comments.removedAt)),
-              ),
+              or(isNull(mentions.commentId), SHOWN),
               gt(mentions.createdAt, since),
             ),
           )

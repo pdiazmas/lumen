@@ -1,5 +1,5 @@
 {
-  "id": "1f73a785-0766-4512-a4b5-f8d319ea2722",
+  "id": "dfd0f4f3-af44-406f-9620-4bb91f61031c",
   "prevId": "cbb99b99-beb2-4f79-98d5-e9bed480c158",
   "version": "7",
   "dialect": "postgresql",
@@ -1113,12 +1113,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "thumb_key": {
-          "name": "thumb_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "subtitles": {
           "name": "subtitles",
           "type": "jsonb",
@@ -1843,28 +1837,6 @@
           "concurrently": false,
           "method": "gin",
           "with": {}
-        },
-        "posts_location": {
-          "name": "posts_location",
-          "columns": [
-            {
-              "expression": "location",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"social\".\"posts\".\"location\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {},
@@ -1924,12 +1896,6 @@
           "notNull": true,
           "default": false
         },
-        "taste_reset_at": {
-          "name": "taste_reset_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -1937,24 +1903,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "profiles_photo": {
-          "name": "profiles_photo",
-          "columns": [
-            {
-              "expression": "photo_media_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"social\".\"profiles\".\"photo_media_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -2001,12 +1950,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "dismissed_at": {
-          "name": "dismissed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -2354,6 +2297,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "saves_collection": {
+          "name": "saves_collection",
+          "columns": [
+            {
+              "expression": "collection_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"social\".\"saves\".\"collection_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}

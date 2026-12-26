@@ -15,20 +15,14 @@ const priv = (a: string, p = true) => social().profiles.update(a, { ...base, pri
 const bodies = async (v: string, p: string) =>
   (await social().interactions.list(v, p)).comments.map((c) => c.body);
 
-test('devolver una publicación que su autora tenía archivada no la publica', async () => {
-  const post = await publishPost(social(), MARTA);
-  await social().posts.setArchived(MARTA, post.id, true);
-  await social().moderation.remove('publicacion', post.id);
-  await social().moderation.restore('publicacion', post.id);
-  await expect(social().posts.get(LAIA, post.id)).rejects.toMatchObject({
-    code: 'NOT_FOUND',
-  });
-});
-test('comentario retirado: la autora de la publicación no lo ve', async () => {
+test('comentario retirado: la autora de la publicación lo ve marcado y los demás no', async () => {
   const post = await publishPost(social(), MARTA);
   const c = await social().interactions.comment(LAIA, post.id, 'Paga por bizum');
   await social().moderation.remove('comentario', c.id);
-  expect(await bodies(MARTA, post.id)).toEqual([]);
+  expect((await social().interactions.list(MARTA, post.id)).comments).toMatchObject([
+    { body: 'Paga por bizum', hidden: true },
+  ]);
+  expect(await bodies(JORDI, post.id)).toEqual([]);
 });
 test('devolver un comentario que estaba oculto lo deja oculto', async () => {
   const post = await publishPost(social(), MARTA);

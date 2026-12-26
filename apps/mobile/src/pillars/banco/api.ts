@@ -1,10 +1,12 @@
 import {
+  AllowanceSchema,
   BankAccountSchema,
   BankSecuritySchema,
   BankStatusSchema,
   DirectDebitListSchema,
   BeneficiaryListSchema,
   BlockedMerchantListSchema,
+  CardDeclineListSchema,
   CardDetailsSchema,
   CardListSchema,
   CardSchema,
@@ -14,6 +16,8 @@ import {
   MoneyRequestListSchema,
   MoneyRequestSchema,
   MonthSummarySchema,
+  MovementDetailsSchema,
+  MovementOriginSchema,
   MovementPageSchema,
   MovementSchema,
   PayeeSchema,
@@ -26,6 +30,7 @@ import {
   SplitSchema,
   StatementSchema,
   SubscriptionListSchema,
+  TransferCheckResultSchema,
   type BankAccountOpen,
   type CardCreate,
   type CardPurchase,
@@ -42,6 +47,7 @@ import {
   type SepaTransferCreate,
   type SplitCreate,
   type TopupCreate,
+  type TransferCheck,
 } from '@lumen/contracts';
 import { authedRequest } from '@/state/session';
 
@@ -56,12 +62,17 @@ export const bancoApi = {
   status: () => authedRequest(`${BASE}/account`, { schema: BankStatusSchema }),
   open: (body: BankAccountOpen) =>
     authedRequest(`${BASE}/account`, { method: 'POST', body, schema: BankAccountSchema }),
-  movements: (filter: MovementFilter, cursor: string | null) =>
-    authedRequest(`${BASE}/movements?filter=${filter}${cursor ? `&cursor=${id(cursor)}` : ''}`, {
-      schema: MovementPageSchema,
-    }),
+  movements: (filter: MovementFilter, cursor: string | null, search = '') =>
+    authedRequest(
+      `${BASE}/movements?filter=${filter}${search ? `&q=${id(search)}` : ''}${cursor ? `&cursor=${id(cursor)}` : ''}`,
+      { schema: MovementPageSchema },
+    ),
   movement: (movementId: string) =>
     authedRequest(`${BASE}/movements/${id(movementId)}`, { schema: MovementSchema }),
+  movementDetails: (movementId: string) =>
+    authedRequest(`${BASE}/movements/${id(movementId)}/details`, { schema: MovementDetailsSchema }),
+  movementOrigin: (movementId: string) =>
+    authedRequest(`${BASE}/movements/${id(movementId)}/origin`, { schema: MovementOriginSchema }),
   topup: (body: TopupCreate) =>
     authedRequest(`${BASE}/topups`, { method: 'POST', body, schema: MovementSchema }),
   payees: (query: string) =>
@@ -95,6 +106,8 @@ export const bancoApi = {
   closePot: (potId: string) => authedRequest(`${BASE}/pots/${id(potId)}`, { method: 'DELETE' }),
   cards: () => authedRequest(`${BASE}/cards`, { schema: CardListSchema }),
   card: (cardId: string) => authedRequest(`${BASE}/cards/${id(cardId)}`, { schema: CardSchema }),
+  cardDeclines: (cardId: string) =>
+    authedRequest(`${BASE}/cards/${id(cardId)}/declines`, { schema: CardDeclineListSchema }),
   createCard: (body: CardCreate) =>
     authedRequest(`${BASE}/cards`, { method: 'POST', body, schema: CardSchema }),
   orderCard: (body: PhysicalCardOrder) =>
@@ -117,6 +130,12 @@ export const bancoApi = {
       schema: MovementSchema,
     }),
   beneficiaries: () => authedRequest(`${BASE}/beneficiaries`, { schema: BeneficiaryListSchema }),
+  checkTransfer: (body: TransferCheck) =>
+    authedRequest(`${BASE}/transfers/check`, {
+      method: 'POST',
+      body,
+      schema: TransferCheckResultSchema,
+    }),
   transfer: (body: SepaTransferCreate) =>
     authedRequest(`${BASE}/transfers`, { method: 'POST', body, schema: MovementSchema }),
   splits: () => authedRequest(`${BASE}/splits`, { schema: SplitListSchema }),
@@ -145,6 +164,7 @@ export const bancoApi = {
       body,
       schema: DisputeSchema,
     }),
+  allowance: () => authedRequest(`${BASE}/allowance`, { schema: AllowanceSchema }),
   cashback: () => authedRequest(`${BASE}/cashback`, { schema: CashbackSchema }),
   debits: () => authedRequest(`${BASE}/debits`, { schema: DirectDebitListSchema }),
   setMandate: (mandateId: string, allowed: boolean) =>

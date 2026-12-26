@@ -2,10 +2,10 @@ import { LumenError } from '@lumen/contracts';
 import { and, desc, eq, gt, ne, notInArray, or } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
-import { postsOf, shown } from './queries';
+import { postsOf } from './queries';
 import type { SafetyService } from './safety';
 import { postCollaborators, posts } from './schema';
-import type { Visibility } from './visibility';
+import { PUBLISHED, type Visibility } from './visibility';
 
 /** Coautores de una publicación (SOC-16): el autor invita y cada cuenta acepta o rechaza. */
 export class CollaborationService {
@@ -22,19 +22,17 @@ export class CollaborationService {
    */
   async set(authorId: string, postId: string, accountIds: string[]): Promise<void> {
     await this.visibility.ownPost(authorId, postId);
-    for (const id of accountIds) {
-      if (id === authorId) throw new LumenError('VALIDATION_FAILED');
-      await this.follows.visible(authorId, id);
-    }
-    const current = await this.ctx.db
+    if (accountIds.includes(authorId)) throw new LumenError('VALIDATION_FAILED');
+    const already = await this.ctx.db
       .select({ id: postCollaborators.accountId })
       .from(postCollaborators)
       .where(eq(postCollaborators.postId, postId));
-    const known = new Set(current.map((row) => row.id));
+    // Quien ya estaba no se comprueba: si ha apagado Social, no se podría cambiar nada más.
+    const known = new Set(already.map(({ id }) => id));
     for (const id of accountIds) {
-      if (!known.has(id) && !(await this.safety.allows(id, authorId, 'tags'))) {
-        throw new LumenError('FORBIDDEN');
-      }
+      if (known.has(id)) continue;
+      await this.follows.visible(authorId, id);
+      if (!(await this.safety.allows(id, authorId, 'tags'))) throw new LumenError('FORBIDDEN');
     }
     const createdAt = this.ctx.clock.now();
     await this.ctx.db.transaction(async (tx) => {
@@ -93,7 +91,7 @@ export class CollaborationService {
         and(
           eq(postCollaborators.accountId, accountId),
           eq(postCollaborators.status, 'invitada'),
-          shown(),
+          PUBLISHED,
           gt(postCollaborators.createdAt, since),
         ),
       )

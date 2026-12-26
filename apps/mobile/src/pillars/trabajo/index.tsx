@@ -15,6 +15,7 @@ import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { dayFromToday, useDayLabel } from '@/shell/calendarDay';
+import { VerifyFirst } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
 import { JobRows } from './JobRow';
 import { restoreRecentSearches, useRecentSearches } from './recentSearches';
@@ -72,24 +73,11 @@ export default function TrabajoPillar() {
   // Sin recomendadas es que ya está inscrito en todo lo abierto (lo propio no se recomienda): se
   // dice, en vez de dejar el bloque vacío.
   const allApplied = Boolean(recommended.data) && !picks.length && Boolean(data?.jobs.length);
-  // Las ofertas solo se sirven con la edad verificada (NUC-06): sin ella, se dice y se lleva allí.
   if (missing && !data) {
     return (
       <View testID="lumen-pillar-module:trabajo" style={{ flex: 1 }}>
         <Screen header={<ScreenHeader title={t('nav.trabajo')} big />}>
-          <EmptyState
-            icon="verificado"
-            title={t('trabajo.verifyFirst')}
-            text={t('trabajo.verifyFirstText')}
-            action={
-              <Button
-                label={t('trabajo.verify')}
-                onPress={() =>
-                  router.push({ pathname: '/verificacion', params: { volver: '/trabajo' } })
-                }
-              />
-            }
-          />
+          <VerifyFirst text={t('trabajo.verifyFirstText')} back="/trabajo" />
         </Screen>
       </View>
     );
@@ -101,6 +89,7 @@ export default function TrabajoPillar() {
           await Promise.all([reload(), recommended.reload()]);
         }}
         failed={failed && !data}
+        loading={!data && !failed}
         header={
           <ScreenHeader
             title={t('nav.trabajo')}
@@ -112,6 +101,7 @@ export default function TrabajoPillar() {
                   label={t('trabajo.hiring')}
                   variant="ghost"
                   small
+                  centered
                   onPress={() => router.push('/trabajo/empresas')}
                 />
                 <IconButton

@@ -5,10 +5,9 @@ import {
   EVENT_TITLE_MAX,
   EventCreateSchema,
 } from '@lumen/contracts';
-import { Switch, Text, TextField } from '@lumen/ui';
+import { Switch, Text, TextField, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 import { EditScreen } from '@/shell/EditScreen';
@@ -113,9 +112,9 @@ export default function NewEvent() {
         onChange={setPot}
         last
       />
-      {save.errorCode === 'FORBIDDEN' ? (
-        <ErrorText>{t('social.events.onlyFollowers')}</ErrorText>
-      ) : null}
+      <StatusText
+        message={save.errorCode === 'FORBIDDEN' ? t('social.events.onlyFollowers') : null}
+      />
     </EditScreen>
   );
 }

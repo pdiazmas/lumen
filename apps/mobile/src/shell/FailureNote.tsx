@@ -1,4 +1,4 @@
-import { Text, radius, space, useTheme } from '@lumen/ui';
+import { StatusText, radius, space, useTheme } from '@lumen/ui';
 import { useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
 import { View } from 'react-native';
@@ -48,9 +48,12 @@ export function FailureNote() {
         backgroundColor: colors.ink,
       }}
     >
-      <Text tone="inkInverse" align="center" accessibilityLiveRegion="assertive">
-        {text}
-      </Text>
+      <StatusText
+        message={text}
+        tone="inkInverse"
+        align="center"
+        accessibilityLiveRegion="assertive"
+      />
     </View>
   );
 }

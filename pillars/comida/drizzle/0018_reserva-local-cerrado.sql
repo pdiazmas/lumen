@@ -1,0 +1,1 @@
+ALTER TABLE "comida"."reservations" ADD COLUMN "venue_closed" boolean DEFAULT false NOT NULL;

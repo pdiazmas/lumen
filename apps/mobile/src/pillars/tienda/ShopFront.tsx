@@ -23,6 +23,7 @@ export default function ShopFront() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       missing={missing}
       header={<ScreenHeader title={data?.name ?? t('nav.tienda')} leading={<BackButton />} />}
     >

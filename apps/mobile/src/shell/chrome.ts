@@ -1,5 +1,5 @@
 import { Animated, Easing, Platform } from 'react-native';
-import { usePreferences } from '@/state/preferences';
+import { accessibilityNow, useSystemAccessibility } from '@/state/systemAccessibility';
 
 /**
  * Los menús de la app (pestañas y título arriba, barra de pilares abajo) se esconden al bajar por
@@ -22,9 +22,12 @@ const SETTLE_MS = DURATION_MS + 170;
 
 function move(to: boolean) {
   if (shown === to) return;
+  // El lector de pantalla desplaza la lista al recorrerla y lo escondido desaparece para él: al
+  // llegar abajo no habría barra con la que salir.
+  if (!to && useSystemAccessibility.getState().screenReader) return;
   shown = to;
   settledAt = Date.now() + SETTLE_MS;
-  const { reduceMotion } = usePreferences.getState().accessibility;
+  const { reduceMotion } = accessibilityNow();
   const timing = {
     toValue: to ? 1 : 0,
     // Con «reducir movimiento» los menús aparecen y desaparecen sin deslizarse.
@@ -39,6 +42,7 @@ function move(to: boolean) {
 }
 
 export const showChrome = () => move(true);
+useSystemAccessibility.subscribe(({ screenReader }) => screenReader && showChrome());
 
 /** Recorrido seguido hacia abajo para esconder los menús, y hacia arriba para enseñarlos. */
 const HIDE_AFTER = 40;
@@ -65,6 +69,8 @@ export function chromeScrollTracker() {
   let beyond = false;
   return (y: number, viewport: number, content: number) => {
     if (Date.now() < settledAt) {
+      // Arriba del todo se escucha siempre: la lista ya está quieta y no llegará otro evento.
+      if (y <= 0) move(true);
       settling = true;
       return;
     }

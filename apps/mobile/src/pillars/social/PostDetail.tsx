@@ -1,9 +1,8 @@
-import { EmptyState } from '@lumen/ui';
+import { EmptyState, StatusText } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackButton } from '@/shell/BackButton';
-import { ErrorText } from '@/shell/ErrorText';
 import { LoadError } from '@/shell/LoadError';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { postsApi } from './api';
@@ -27,8 +26,8 @@ export default function PostDetail() {
   const comments = useComments(id, { toEnd: comentarios === '1', onChange: reloadPost });
   return (
     <Screen
-      loading={!post}
       followEnd={comentarios === '1'}
+      loading={!post && !failed}
       header={<ScreenHeader title={t('social.postTitle')} leading={<BackButton />} />}
       footer={post ? <CommentBox postId={id} onSent={comments.added} /> : null}
     >
@@ -41,7 +40,7 @@ export default function PostDetail() {
       ) : null}
       {post ? (
         <>
-          {sinInvitar ? <ErrorText>{t('social.inviteFailed')}</ErrorText> : null}
+          <StatusText message={sinInvitar ? t('social.inviteFailed') : null} />
           <PostCard post={post} inDetail onRemoved={leave} />
           <CommentList count={post.comments} comments={comments} />
         </>

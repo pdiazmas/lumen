@@ -27,7 +27,7 @@ Citas trata a gran escala datos que revelan la orientación sexual: el género p
 | Teléfonos de la agenda                                     | Ocultarse de los contactos (CIT-36)            | No se guardan. Solo a qué cuentas te ocultas                            | Consentimiento (permiso de contactos)                        |
 | Plan                                                       | Ventajas de pago (CIT-30)                      | Base `lumen_citas`                                                      | Contrato                                                     |
 
-Quién trata los datos: LUMEN, como responsable. El almacenamiento de objetos y la base de datos son contenedores portables (S3 compatible y PostgreSQL) y no hay encargados de terceros en la fase de pruebas. La verificación de identidad usa un proveedor simulado (D-15), y el real será un encargado con contrato del artículo 28.
+Quién trata los datos: LUMEN, como responsable. El almacenamiento de objetos y la base de datos son contenedores portables (S3 compatible y PostgreSQL) y en la versión de prueba alojada los llevan Render (servidor) y Neon (base de datos y archivos), los dos en Fráncfort; los códigos salen por Brevo (correo) y Twilio (SMS). Solo hay datos de prueba (SEC-38), y antes de tratar datos reales hace falta un contrato del artículo 28 con cada uno. La verificación de identidad usa un proveedor simulado (D-15), y el real será un encargado con contrato del artículo 28.
 
 ## 3. Necesidad y proporcionalidad
 
@@ -63,7 +63,7 @@ Quién trata los datos: LUMEN, como responsable. El almacenamiento de objetos y 
 ## 5. Pendiente antes de abrir al público
 
 1. Firma del delegado de protección de datos y registro del tratamiento.
-2. Datos de Citas en «Descargar mis datos».
+2. Revisar que «Descargar mis datos» lleva todos los datos de Citas.
 3. Proveedor real de verificación de identidad, con contrato de encargado, y evaluación de transferencias si está fuera del EEE.
 4. Rotación de la clave maestra de Citas con un HSM o un KMS (SEC-16). Ahora llega por variable de entorno desde el gestor de secretos.
 5. Revisión humana de la cola de denuncias (TRV-22).

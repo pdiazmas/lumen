@@ -1,4 +1,8 @@
 import { DestinationSchema, type Destination } from '@lumen/contracts';
+import { z } from 'zod';
+
+/** Un formulario que pide un contacto: el que sale de `parseContact`. */
+export const ContactEntrySchema = z.object({ contact: DestinationSchema });
 
 /** Móvil español escrito sin prefijo: nueve cifras que empiezan por 6 o 7. */
 const SPANISH_MOBILE = /^[67]\d{8}$/;

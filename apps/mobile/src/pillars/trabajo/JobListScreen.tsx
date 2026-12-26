@@ -21,6 +21,7 @@ export function JobListScreen({
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={title} leading={<BackButton />} />}
     >
       {data && !data.jobs.length ? <EmptyState {...empty} /> : null}

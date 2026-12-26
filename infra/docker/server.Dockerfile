@@ -19,7 +19,11 @@ RUN apk upgrade --no-cache \
       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 COPY --from=build --chown=node:node /out /app
+# El código ya compilado va en la imagen: al despertar, el servidor tarda unos segundos menos.
+ENV NODE_COMPILE_CACHE=/app/.cache
+RUN install -d -o node -g node .cache
 USER node
+RUN node -e "require('./dist/app.module.js'); require('node:module').flushCompileCache()" && ls .cache/*
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --retries=5 CMD ["node", "-e", "fetch('http://127.0.0.1:3000/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 CMD ["node", "dist/main.js"]

@@ -171,7 +171,7 @@ export const comments = social.table(
     body: text('body').notNull(),
     /** De una cuenta restringida o con una palabra oculta (SOC-24). */
     hidden: boolean('hidden').notNull().default(false),
-    /** Retirado por moderación (TRV-07): solo lo ve quien lo escribió. */
+    /** Retirado por moderación (TRV-07): lo ven quien lo escribió y quien publicó, como lo oculto. */
     removedAt: ts('removed_at'),
     createdAt: ts('created_at').notNull(),
   },
@@ -302,6 +302,7 @@ export const saves = social.table(
     primaryKey({ columns: [t.accountId, t.postId] }),
     index('saves_account').on(t.accountId, t.createdAt),
     index('saves_post').on(t.postId),
+    index('saves_collection').on(t.collectionId).where(isNotNull(t.collectionId)),
   ],
 );
 

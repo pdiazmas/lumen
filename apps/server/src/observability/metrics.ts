@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import type { NextFunction, Request, Response } from 'express';
-import { collectDefaultMetrics, Counter, Histogram, Registry } from '@prometheus-io/client';
+import { collectDefaultMetrics, Counter, Gauge, Histogram, Registry } from '@prometheus-io/client';
 
 /**
  * Métricas por pilar (NFR-12) en formato Prometheus: duración y resultado de cada petición, con el
@@ -27,6 +27,45 @@ const errors = new Counter({
   registers: [metricsRegistry],
 });
 
+/** Tareas de fondo que han fallado: devoluciones, pagos programados, borrados por plazo… */
+export const failedTasks = new Counter({
+  name: 'lumen_tasks_failed_total',
+  help: 'Tareas de fondo fallidas',
+  labelNames: ['task'] as const,
+  registers: [metricsRegistry],
+});
+
+/** Una tarea atascada no falla: se nota en que lleva horas sin acabar bien. */
+export const lastTaskSuccess = new Gauge({
+  name: 'lumen_task_last_success_seconds',
+  help: 'Última vez que cada tarea de fondo acabó bien',
+  labelNames: ['task'] as const,
+  registers: [metricsRegistry],
+});
+
+/** Uno si la última pasada falló: al contrario que el contador, sobrevive a los reinicios. */
+export const taskFailing = new Gauge({
+  name: 'lumen_task_failing',
+  help: 'Tareas de fondo cuya última pasada ha fallado',
+  labelNames: ['task'] as const,
+  registers: [metricsRegistry],
+});
+
+/** Códigos y avisos por correo y SMS: si no salen, no entra nadie nuevo. */
+export const sentMessages = new Counter({
+  name: 'lumen_messages_total',
+  help: 'Correos y SMS entregados al proveedor o rechazados por él',
+  labelNames: ['channel', 'result'] as const,
+  registers: [metricsRegistry],
+});
+
+/** Canales en directo abiertos por dispositivos identificados. */
+export const openStreams = new Gauge({
+  name: 'lumen_stream_connections',
+  help: 'Canales de avisos en directo abiertos',
+  registers: [metricsRegistry],
+});
+
 /** `/v1/social/feed` → social; todo lo que no es de un pilar es del núcleo. */
 export function areaOf(path: string): string {
   const segment = path.split('/')[2] ?? '';
@@ -35,9 +74,10 @@ export function areaOf(path: string): string {
 
 export function metricsMiddleware(req: Request, res: Response, next: NextFunction) {
   const end = duration.startTimer();
-  res.on('finish', () => {
+  // `close` salta siempre; `finish`, no si quien pide se cansa de esperar.
+  res.on('close', () => {
     const area = areaOf(req.path);
-    const status = `${Math.floor(res.statusCode / 100)}xx`;
+    const status = res.writableFinished ? `${Math.floor(res.statusCode / 100)}xx` : 'cortada';
     end({ area, method: req.method, status });
     if (res.statusCode >= 500) errors.inc({ area });
   });

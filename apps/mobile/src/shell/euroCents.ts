@@ -1,5 +1,9 @@
+import { i18n } from './i18n';
+
 /** Miles con punto y, si acaso, decimales con coma: «19.500», «1.250,50». */
 const WITH_THOUSANDS = /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/;
+/** Como se escribe en inglés: «1,500», «1,250.50». */
+const ENGLISH = /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/;
 /** Sin miles, con coma o punto para los decimales (el teclado en inglés pone punto): «11,50», «11.50». */
 const PLAIN = /^\d+([.,]\d{1,2})?$/;
 
@@ -11,6 +15,10 @@ export function euroCents(text: string): number | null {
   const typed = text.trim();
   if (WITH_THOUSANDS.test(typed)) {
     return Math.round(Number(typed.replace(/\./g, '').replace(',', '.')) * 100);
+  }
+  // Solo con la app en inglés: en español «1,500» no son mil quinientos.
+  if (i18n.language?.startsWith('en') && ENGLISH.test(typed)) {
+    return Math.round(Number(typed.replace(/,/g, '')) * 100);
   }
   if (PLAIN.test(typed)) return Math.round(Number(typed.replace(',', '.')) * 100);
   return null;

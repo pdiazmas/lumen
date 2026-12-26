@@ -1,6 +1,12 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalEnv": ["LUMEN_PILLARS", "NODE_ENV", "NEXT_PUBLIC_API_URL", "NEXT_TELEMETRY_DISABLED"],
+  "globalEnv": [
+    "LUMEN_PILLARS",
+    "LUMEN_CRYPTO_WASM",
+    "NODE_ENV",
+    "NEXT_PUBLIC_API_URL",
+    "NEXT_TELEMETRY_DISABLED"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

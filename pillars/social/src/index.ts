@@ -25,6 +25,7 @@ import { Visibility } from './visibility';
 
 export type { AdVenue, ProductLookup } from './ads';
 export * from './context';
+export { SOCIAL_COPY } from './export';
 export * as socialSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `social`. */
@@ -82,7 +83,7 @@ export function createSocial(ctx: SocialContext) {
     /** Retirar, devolver y enseñar contenido denunciado (TRV-07). */
     moderation: new SocialModeration(ctx),
     /** Actividad y publicaciones nuevas para el centro de avisos y el Inicio (TRV-02, TRV-04). */
-    center: socialCenterSource(ctx, activity, events, safety),
+    center: socialCenterSource(ctx, activity, events, safety, follows),
     /**
      * Al bloquear, se deja de seguir en los dos sentidos, se sale de las listas y se quitan
      * coautorías, reposts, comentarios, me gusta, menciones y restricciones entre las dos (NUC-19).

@@ -12,6 +12,7 @@ import {
   useTheme,
   colors as palette,
   fontFamily,
+  StatusText,
 } from '@lumen/ui';
 import type { IconName } from '@lumen/ui';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -354,11 +355,11 @@ const FeedItem = memo(function FeedItem({
               onPress={() => setExpanded((open) => !open)}
             />
           ) : null}
-          {card.failed ? (
-            <Text variant="bodySm" accessibilityLiveRegion="polite" style={onMedia}>
-              {t('errors.generic')}
-            </Text>
-          ) : null}
+          <StatusText
+            variant="bodySm"
+            style={onMedia}
+            message={card.failed ? t('errors.generic') : null}
+          />
           {ad ? <AdCard ad={ad} active={active} onHide={onAdHidden} /> : null}
         </View>
         <Rail card={card} video={video} />

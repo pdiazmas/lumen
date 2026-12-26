@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 
-const DELAY_MS = 300;
+/** Pausa entre teclas antes de buscar, para no lanzar una petición por letra ni a quien teclea despacio. */
+export const DEBOUNCE_MS = 450;
 
-/** Lo escrito en un buscador, cuando se deja de teclear: una petición por palabra, no por letra. */
-export function useDebounced(value: string): string {
+/** El último valor que lleva quieto lo que dura la pausa. */
+export function useDebounced<T>(value: T): T {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), DELAY_MS);
+    if (value === settled) return undefined;
+    const timer = setTimeout(() => setSettled(value), DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [value]);
+  }, [value, settled]);
   return settled;
 }

@@ -1,9 +1,9 @@
-import { useTranslation } from 'react-i18next';
+import { useIntlLocale } from './useIntlLocale';
 
 /** «12,3 mil»: recuentos grandes en poco sitio, en el idioma de la app. */
 export function useCompactNumber() {
-  const { i18n } = useTranslation();
-  const format = new Intl.NumberFormat(i18n.language, {
+  const locale = useIntlLocale();
+  const format = new Intl.NumberFormat(locale, {
     notation: 'compact',
     maximumFractionDigits: 1,
   });

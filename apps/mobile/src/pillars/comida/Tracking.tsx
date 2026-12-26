@@ -1,7 +1,6 @@
 import type { IssueStatus, Order } from '@lumen/contracts';
 import {
   Button,
-  EmptyState,
   Icon,
   IconButton,
   KeyValue,
@@ -101,8 +100,12 @@ function Steps({ order }: { order: Order }) {
   );
 }
 
-function cancelText({ cancellation, totalCents }: Order) {
+function cancelText({ cancellation, totalCents, subtotalCents, groupId, status }: Order) {
   if (cancellation.refundCents === totalCents) return 'comida.cancelFreeText';
+  // Quien pagó el envío de un grupo lo deja pagado para los demás.
+  if (groupId && status === 'recibido' && cancellation.refundCents === subtotalCents) {
+    return 'comida.cancelGroupText';
+  }
   return cancellation.refundCents ? 'comida.cancelLateText' : 'comida.cancelNoRefundText';
 }
 
@@ -159,6 +162,7 @@ export default function Tracking() {
   const {
     data: order,
     failed,
+    missing,
     reload,
   } = useFocusedResource(useCallback(() => comidaApi.order(id), [id]));
   const [cancelling, setCancelling] = useState(false);
@@ -172,8 +176,14 @@ export default function Tracking() {
 
   if (!order) {
     return (
-      <Screen header={<ScreenHeader title={t('comida.order')} leading={<BackButton />} />}>
-        {failed ? <EmptyState icon="sin-conexion" title={t('comida.loadFailed')} /> : null}
+      <Screen
+        onRefresh={reload}
+        failed={failed}
+        loading={!failed}
+        missing={missing}
+        header={<ScreenHeader title={t('comida.order')} leading={<BackButton />} />}
+      >
+        {null}
       </Screen>
     );
   }
@@ -184,6 +194,7 @@ export default function Tracking() {
   };
   return (
     <Screen
+      stale={failed}
       header={
         <ScreenHeader
           title={order.restaurantName}
@@ -225,6 +236,7 @@ export default function Tracking() {
             })}
           </Text>
         ) : null}
+        {order.issue?.answer ? <Text>{order.issue.answer}</Text> : null}
       </View>
       {order.groupId ? (
         <Button

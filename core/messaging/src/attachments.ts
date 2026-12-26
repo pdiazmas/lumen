@@ -1,15 +1,21 @@
 import {
   ATTACHMENT_QUOTA_BYTES,
   ATTACHMENT_RETENTION_DAYS,
+  eachOrFail,
+  FILES_AT_ONCE,
   LumenError,
   MAX_ATTACHMENT_BYTES,
+  putFiles,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, eq, gt, inArray, lte, sum, type SQL } from 'drizzle-orm';
+import { and, eq, gt, lte, sum, type SQL } from 'drizzle-orm';
 import type { Readable } from 'node:stream';
 import type { MessagingContext } from './context';
 import { attachments } from './schema';
+import { Slots } from './slots';
 
+const UPLOADS_AT_ONCE = 3;
+const DOWNLOADS_AT_ONCE = 20;
 const RETENTION_MS = ATTACHMENT_RETENTION_DAYS * 24 * 3600_000;
 
 /**
@@ -17,24 +23,53 @@ const RETENTION_MS = ATTACHMENT_RETENTION_DAYS * 24 * 3600_000;
  * los borra a los 30 días, como hace con los sobres entregados (SEC-18).
  */
 export class AttachmentService {
+  /** El hueco se mira al empezar: con muchas a la vez, todas verían el mismo (SRV-07). */
+  private readonly uploads = new Slots(UPLOADS_AT_ONCE);
+  private readonly downloads = new Slots(DOWNLOADS_AT_ONCE);
+
   constructor(
     private readonly ctx: MessagingContext,
     private readonly quotaBytes = ATTACHMENT_QUOTA_BYTES,
   ) {}
 
   async upload(accountId: string, body: Readable): Promise<string> {
+    const release = this.uploads.take(accountId);
+    try {
+      return await this.store(accountId, body);
+    } finally {
+      release();
+    }
+  }
+
+  private async store(accountId: string, body: Readable): Promise<string> {
     const id = uuidv7();
     const objectKey = `attachments/${id}`;
     const room = this.quotaBytes - (await this.stored(accountId));
     if (room <= 0) throw new LumenError('PAYLOAD_TOO_LARGE');
-    const size = await this.ctx.blobs.put(objectKey, body, Math.min(MAX_ATTACHMENT_BYTES, room));
-    await this.ctx.db
-      .insert(attachments)
-      .values({ id, uploaderId: accountId, objectKey, size, createdAt: this.ctx.clock.now() });
+    await this.ctx.db.insert(attachments).values({
+      ...{ id, uploaderId: accountId, objectKey, size: 0 },
+      createdAt: this.ctx.clock.now(),
+    });
+    const maxBytes = Math.min(MAX_ATTACHMENT_BYTES, room);
+    await putFiles(this.ctx.blobs, [{ key: objectKey, body, maxBytes }], ([size]) =>
+      this.ctx.db.update(attachments).set({ size }).where(eq(attachments.id, id)).returning(),
+    );
     return id;
   }
 
-  async download(id: string): Promise<Readable> {
+  /** Cada descarga ocupa el almacén hasta que se lee entera: nadie se queda con todas (SRV2-01). */
+  async download(id: string, accountId: string): Promise<Readable> {
+    const release = this.downloads.take(accountId);
+    try {
+      const body = await this.open(id);
+      return body.once('close', release);
+    } catch (error) {
+      release();
+      throw error;
+    }
+  }
+
+  private async open(id: string): Promise<Readable> {
     const [row] = await this.ctx.db
       .select({ objectKey: attachments.objectKey })
       .from(attachments)
@@ -58,7 +93,9 @@ export class AttachmentService {
     const [row] = await this.ctx.db
       .select({ bytes: sum(attachments.size) })
       .from(attachments)
-      .where(eq(attachments.uploaderId, accountId));
+      .where(
+        and(eq(attachments.uploaderId, accountId), gt(attachments.createdAt, this.expiredBefore())),
+      );
     return Number(row?.bytes ?? 0);
   }
 
@@ -67,15 +104,15 @@ export class AttachmentService {
       .select({ id: attachments.id, objectKey: attachments.objectKey })
       .from(attachments)
       .where(condition);
-    if (!rows.length) return 0;
-    await this.ctx.db.delete(attachments).where(
-      inArray(
-        attachments.id,
-        rows.map((r) => r.id),
-      ),
+    // El archivo antes que su fila: si el almacén falla, la siguiente pasada aún sabe cuál es.
+    return eachOrFail(
+      rows,
+      async (row) => {
+        await this.ctx.blobs.delete(row.objectKey);
+        await this.ctx.db.delete(attachments).where(eq(attachments.id, row.id));
+      },
+      FILES_AT_ONCE,
     );
-    for (const row of rows) await this.ctx.blobs.delete(row.objectKey);
-    return rows.length;
   }
 
   private expiredBefore(): Date {

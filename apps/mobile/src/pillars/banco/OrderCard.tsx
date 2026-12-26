@@ -1,11 +1,13 @@
 import { CARD_NAME_MAX, type Card } from '@lumen/contracts';
-import { Button, Text, TextField } from '@lumen/ui';
+import { Button, EmptyState, Text, TextField, StatusText } from '@lumen/ui';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAction } from '@/api/useAction';
+import { ApiError } from '@/api/client';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { bancoApi } from './api';
 import { Details } from './Details';
 import { Done } from './Done';
@@ -20,8 +22,22 @@ export default function OrderCard() {
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [ordered, setOrdered] = useState<Card | null>(null);
-  const order = useAction(async () =>
-    setOrdered(await bancoApi.orderCard({ nameOnCard: name, address })),
+  const [existing, setExisting] = useState<Card | null>(null);
+  const order = useConfirmedAction(
+    async () => {
+      try {
+        setOrdered(await bancoApi.orderCard({ nameOnCard: name, address }));
+      } catch (error) {
+        // Solo hay una por persona: si ya está pedida, quizá tras un corte, se enseña (R9B-05).
+        if (!(error instanceof ApiError) || error.code !== 'CONFLICT') throw error;
+        const { cards } = await bancoApi.cards();
+        const physical = cards.find((card) => card.kind === 'fisica');
+        if (!physical) throw error;
+        setExisting(physical);
+      }
+    },
+    { NETWORK: 'banco.orderUncertain', INTERNAL: 'banco.orderUncertain' },
+    { reason: 'banco.confirmFor.order' },
   );
   const ready = name.trim().length >= NAME_MIN && address.trim().length >= ADDRESS_MIN;
   if (ordered) {
@@ -33,9 +49,29 @@ export default function OrderCard() {
       />
     );
   }
+  const header = <ScreenHeader title={t('banco.orderPhysical')} leading={<BackButton />} />;
+  if (existing) {
+    return (
+      <Screen header={header}>
+        <EmptyState
+          icon="tarjeta"
+          title={t('banco.orderExists')}
+          text={t('banco.orderExistsText')}
+          action={
+            <Button
+              label={t('banco.orderSee')}
+              onPress={() =>
+                router.replace({ pathname: '/banco/tarjeta/[id]', params: { id: existing.id } })
+              }
+            />
+          }
+        />
+      </Screen>
+    );
+  }
   return (
     <Screen
-      header={<ScreenHeader title={t('banco.orderPhysical')} leading={<BackButton />} />}
+      header={header}
       footer={
         <Button
           label={t('banco.orderCard')}
@@ -67,7 +103,9 @@ export default function OrderCard() {
       <Text variant="bodySm" tone="inkMuted">
         {t('banco.orderNote')}
       </Text>
-      {order.error ? <Text tone="danger">{order.error}</Text> : null}
+      {ready ? null : <StatusText message={t('banco.orderNeeds')} tone="inkMuted" />}
+      <StatusText message={order.error} />
+      {order.sheet}
     </Screen>
   );
 }

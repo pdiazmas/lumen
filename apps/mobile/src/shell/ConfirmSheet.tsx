@@ -1,33 +1,39 @@
-import { Button, Sheet, Text, space } from '@lumen/ui';
+import { Button, Sheet, StatusText, Text, space } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
+import { useAction, type ErrorMessages } from '@/api/useAction';
 
 /** Confirmación antes de borrar: explica qué pasa y pide pulsar otra vez. */
 export function ConfirmSheet({
   title,
   text,
   confirmLabel = title,
+  cancelLabel,
   danger,
+  messages,
   onConfirm,
   onClose,
 }: {
   title: string;
   text: string;
-  /** Si el título es una pregunta, lo que hace el botón. */
+  /** Lo que dice el botón, si el título es largo. */
   confirmLabel?: string;
-  /** Borra algo que no se puede recuperar. */
+  /** Si lo que se confirma ya es cancelar algo, «Cancelar» a secas se confunde. */
+  cancelLabel?: string;
+  /** Borra o corta algo que no se puede recuperar: el botón va en rojo. */
   danger?: boolean;
+  /** Qué decir si falla por algo concreto de esta pantalla. */
+  messages?: ErrorMessages;
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const action = useAction(onConfirm);
+  const action = useAction(onConfirm, messages);
   return (
-    <Sheet visible title={title} onClose={onClose}>
+    <Sheet visible title={title} onClose={onClose} busy={action.busy}>
       <View style={{ gap: space[3] }}>
         <Text tone="inkMuted">{text}</Text>
-        {action.error ? <Text tone="danger">{action.error}</Text> : null}
+        <StatusText message={action.error} />
         <Button
           label={confirmLabel}
           variant={danger ? 'danger' : 'solid'}
@@ -35,7 +41,13 @@ export function ConfirmSheet({
           loading={action.busy}
           onPress={() => void action.run()}
         />
-        <Button label={t('common.cancel')} variant="ghost" block onPress={onClose} />
+        <Button
+          label={cancelLabel ?? t('common.cancel')}
+          variant="ghost"
+          block
+          disabled={action.busy}
+          onPress={onClose}
+        />
       </View>
     </Sheet>
   );

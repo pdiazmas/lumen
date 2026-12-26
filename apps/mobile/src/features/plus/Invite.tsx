@@ -1,15 +1,13 @@
 import { Avatar, Button, ListItem, Text, space } from '@lumen/ui';
-import * as Clipboard from 'expo-clipboard';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, View } from 'react-native';
 import { track } from '@/analytics/track';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
+import { CopyButton } from '@/shell/CopyButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { isCompiled } from '@/pillars/registry';
 import { plusApi } from './api';
 import { inviteLink } from './pendingInvite';
 
@@ -17,13 +15,17 @@ import { inviteLink } from './pendingInvite';
 export default function Invite() {
   const { t } = useTranslation();
   const euros = useEuros();
-  const { data } = useFocusedResource(plusApi.invitations);
-  const [copied, setCopied] = useState(false);
+  const { data, failed, reload } = useFocusedResource(plusApi.invitations);
   const link = data?.code ? inviteLink(data.code) : null;
   const reward = euros(data?.rewardCents ?? 0);
 
   return (
-    <Screen header={<ScreenHeader title={t('invite.title')} leading={<BackButton />} />}>
+    <Screen
+      failed={failed && !data}
+      loading={!data && !failed}
+      onRefresh={reload}
+      header={<ScreenHeader title={t('invite.title')} leading={<BackButton />} />}
+    >
       {data ? (
         <View style={{ alignItems: 'center', gap: space[2] }}>
           <Text variant="amountXl">{reward}</Text>
@@ -31,7 +33,7 @@ export default function Invite() {
             {t('invite.reward')}
           </Text>
           {link ? (
-            <Text variant="mono" selectable>
+            <Text variant="mono" align="center" selectable style={{ alignSelf: 'stretch' }}>
               {link.replace('https://', '')}
             </Text>
           ) : (
@@ -40,17 +42,11 @@ export default function Invite() {
         </View>
       ) : null}
       {link ? (
-        <View style={{ flexDirection: 'row', gap: space[2] }}>
-          <View style={{ flex: 1 }}>
-            <Button
-              label={copied ? t('invite.copied') : t('invite.copy')}
-              icon="copiar"
-              variant="secondary"
-              block
-              onPress={() => void Clipboard.setStringAsync(link).then(() => setCopied(true))}
-            />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+          <View style={{ flexGrow: 1 }}>
+            <CopyButton label={t('invite.copy')} text={link} />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flexGrow: 1 }}>
             <Button
               label={t('invite.share')}
               icon="compartir"
@@ -78,7 +74,9 @@ export default function Invite() {
               subtitle={t(`invite.status.${inv.status}`)}
               trailing={
                 <Text variant="bodySm" tone={inv.rewardCents ? 'success' : 'inkMuted'}>
-                  {inv.rewardCents ? `+${euros(inv.rewardCents)}` : t('invite.pending')}
+                  {inv.rewardCents
+                    ? `+${euros(inv.rewardCents)}`
+                    : t(inv.status === 'pendiente' ? 'invite.pending' : 'invite.overLimit')}
                 </Text>
               }
               last={i === data.invitations.length - 1}
@@ -86,11 +84,9 @@ export default function Invite() {
           ))}
         </ListSection>
       ) : null}
-      {isCompiled('banco') ? null : (
-        <Text variant="bodySm" tone="inkMuted">
-          {t('invite.walletNote')}
-        </Text>
-      )}
+      <Text variant="bodySm" tone="inkMuted">
+        {t('invite.walletNote')}
+      </Text>
     </Screen>
   );
 }

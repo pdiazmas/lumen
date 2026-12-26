@@ -1,40 +1,70 @@
 import { Avatar, Badge, ListItem, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
+import type { TFunction } from 'i18next';
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import type { Conversation } from '@/messaging/store';
+import { hiddenKind } from '@/messaging/hiddenKind';
+import { useMessaging } from '@/messaging/state';
+import type { ChatRow } from '@/messaging/store';
 import { dayOf } from '@/shell/days';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { useToday } from '@/shell/useToday';
 import { useBodyText } from './bodyText';
-import { usePeerName } from './usePeerName';
+import { UNKNOWN_NAME } from './RichContent';
 
-/** Fila de la bandeja y de las solicitudes: nombre, vista previa y hora o mensajes sin leer. */
-export function ConversationRow({
+/** Cómo se llama el chat en la bandeja. */
+export function chatTitle({ title, isGroup, gone }: ChatRow, t: TFunction): string {
+  if (gone) return t('messages.accountGone');
+  // Solo un grupo puede no tener nombre: una persona siempre tiene al menos su @usuario.
+  return title || (isGroup ? t('messages.unnamedGroup') : UNKNOWN_NAME);
+}
+
+/**
+ * Fila de la bandeja y de las solicitudes: nombre, vista previa y hora o mensajes sin leer. Con cientos
+ * de chats solo se pinta la que cambia.
+ */
+export const ConversationRow = memo(function ConversationRow({
   conversation,
   last,
-  query = '',
+  draft,
 }: {
-  conversation: Conversation;
+  conversation: ChatRow;
   last: boolean;
-  /** Buscador de la bandeja: la fila solo sale si el nombre o el último mensaje lo contienen. */
-  query?: string;
+  /** Lo que se dejó a medio escribir: se enseña en lugar del último mensaje. */
+  draft?: string;
 }) {
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
   const date = useFormatDate({ day: 'numeric', month: 'short' });
-  const name = usePeerName(conversation.peerId);
-  const { last: message, unread } = conversation;
-  const preview = useBodyText()(message.body);
+  const today = useToday();
+  const { last: message, unread, pending, author } = conversation;
+  const name = chatTitle(conversation, t);
+  const rules = useMessaging((s) => s.runtime)?.rules(message.mode);
+  const bodyText = useBodyText();
+  const text =
+    rules && hiddenKind(rules, message) === 'offensive'
+      ? t('messages.hiddenOffensive')
+      : bodyText(message.body);
+  const said =
+    message.mine && message.body.kind !== 'system'
+      ? t('messages.you', { text })
+      : author
+        ? `${author}: ${text}`
+        : text;
+  const preview = draft
+    ? t('messages.draftPreview', { text: draft })
+    : pending
+      ? `${t(pending === 'failed' ? 'messages.notSent' : 'messages.pending')} · ${said}`
+      : said;
   // Hoy, la hora; de ayer hacia atrás, el día: una hora suelta de otro día confunde.
-  const day = dayOf(message.sentAt, new Date());
+  const day = dayOf(message.sentAt, today);
   const when =
     day === 'today'
       ? time(message.sentAt)
       : day === 'yesterday'
         ? t('center.yesterday')
         : date(message.sentAt);
-  const wanted = query.trim().toLowerCase();
-  if (wanted && !`${name} ${preview}`.toLowerCase().includes(wanted)) return null;
   return (
     <ListItem
       leading={
@@ -44,13 +74,21 @@ export function ConversationRow({
         </View>
       }
       title={name}
-      subtitle={message.mine ? t('messages.you', { text: preview }) : preview}
+      subtitle={preview}
+      accessibilityLabel={[
+        name,
+        unread > 0 ? t('messages.unreadCount', { count: unread }) : null,
+        preview,
+        when,
+      ]
+        .filter(Boolean)
+        .join('. ')}
       trailing={
         <View style={{ alignItems: 'flex-end', gap: space[1] }}>
           <Text variant="bodySm" tone="inkMuted">
             {when}
           </Text>
-          {unread > 0 ? <Badge label={String(unread)} /> : null}
+          {unread > 0 ? <Badge label={String(unread)} align="flex-end" /> : null}
         </View>
       }
       last={last}
@@ -62,4 +100,4 @@ export function ConversationRow({
       }
     />
   );
-}
+});

@@ -127,6 +127,20 @@ describe('Eventos con invitados y bote común (SOC-22)', () => {
     expect(await social().events.upcoming(MARTA)).toEqual([]);
   });
 
+  test('si se cancela, se avisa durante una semana a quien iba', async () => {
+    await followers();
+    const { id } = await social().events.create(MARTA, event());
+    await social().events.reply(LAIA, id, 'voy');
+    const kinds = async (accountId: string) =>
+      (await social().center.notices!({ accountId, sessionId: '' })).map((n) => n.kind);
+    expect(await kinds(JORDI)).toContain('social.event');
+    await social().events.cancel(MARTA, id);
+    expect(await kinds(LAIA)).toContain('social.eventCancelled');
+    expect(await kinds(JORDI)).not.toContain('social.eventCancelled');
+    later(8 * 24 * HOUR);
+    expect(await kinds(LAIA)).not.toContain('social.eventCancelled');
+  });
+
   test('un bloqueo quita la invitación y la baja borra eventos e invitaciones', async () => {
     await followers();
     const { id } = await social().events.create(MARTA, event());

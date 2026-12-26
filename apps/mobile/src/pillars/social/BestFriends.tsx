@@ -1,7 +1,6 @@
 import type { PublicProfile } from '@lumen/contracts';
-import { Button, ListItem, Text, TextField, space } from '@lumen/ui';
+import { Button, ListItem, Text, TextField, space, StatusText } from '@lumen/ui';
 import { useEffect, useState } from 'react';
-import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -80,13 +79,13 @@ export default function BestFriends() {
   const suggestions = known.filter((p) => !selected.has(p.accountId) && matches(p));
   return (
     <Screen
-      loading={!data}
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('social.bestFriends')} leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>
-          {save.error ? <ErrorText>{t('social.saveFailed')}</ErrorText> : null}
+          <StatusText message={save.error ? t('social.saveFailed') : null} />
           <Button
             label={t('social.save')}
             block

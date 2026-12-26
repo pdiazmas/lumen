@@ -2,7 +2,7 @@ import type { SupportContext } from './context';
 import { SupportService } from './support';
 
 export * from './context';
-export { supportRef } from './support';
+export { supportRef, type QueuedCase } from './support';
 export * as supportSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `support`. */

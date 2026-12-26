@@ -36,8 +36,9 @@ export function useDiscover() {
     setAnswered((ids) => new Set(ids).add(target.accountId));
 
   return {
-    loaded: data !== null && !refilling && !(exhausted && !asked.current),
+    loaded: data !== null && !refilling && !(exhausted && (failed || !asked.current)),
     failed,
+    reload,
     card,
     superlikesLeft: superlikesLeft ?? data?.superlikesLeft ?? 0,
     /** Devuelve si hay match. */

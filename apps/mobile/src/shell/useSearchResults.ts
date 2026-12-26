@@ -1,43 +1,69 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { isPassing } from '@/api/client';
+import { useRetryWhile } from '@/api/useRetryWhile';
+import { useVisibleRefresh } from '@/api/visible';
+import { DEBOUNCE_MS } from './useDebounced';
 
-const DEBOUNCE_MS = 300;
 const MIN_LENGTH = 2;
+
+/** Cuántos resultados hay: `null` mientras se busca y `'failed'` si no se ha podido buscar. */
+export type SearchCount = number | null | 'failed';
 
 /**
  * Resultados de una búsqueda con una pausa entre teclas, para no lanzar una petición por letra.
- * `null` mientras no hay nada que buscar; si falla, lista vacía (la búsqueda global sigue con lo demás).
+ * `null` mientras no hay nada que enseñar. Un fallo no es «sin resultados»: se dice por `onFound`,
+ * y `refreshVisible` lo vuelve a intentar.
  */
 export function useSearchResults<T>(
   query: string,
   search: (q: string) => Promise<T[]>,
-  /** Cuántos hay (`null` mientras se busca), para que quien junta varias búsquedas sepa si todas salen vacías. */
-  onFound?: (count: number | null) => void,
+  /** Para que quien junta varias búsquedas sepa si todas salen vacías o si alguna ha fallado. */
+  onFound?: (count: SearchCount) => void,
 ) {
-  const [results, setResults] = useState<T[] | null>(null);
+  const [found, setFound] = useState<{ q: string; results: T[] | null; error?: unknown }>({
+    q: '',
+    results: null,
+  });
   const q = query.trim();
+  // Solo vale la última búsqueda pedida: la de un texto anterior que llega tarde se descarta.
+  const latest = useRef(0);
+  const run = useCallback(async () => {
+    const request = ++latest.current;
+    const show = (results: T[] | null, error?: unknown) =>
+      request === latest.current && setFound({ q, results, error });
+    if (q.length < MIN_LENGTH) return void show(null);
+    await search(q).then(
+      show,
+      // Con ese mismo texto ya había algo: ponerlo al día ha fallado, pero sigue valiendo.
+      (error: unknown) =>
+        request === latest.current &&
+        setFound((before) =>
+          before.q === q && before.results ? before : { q, results: null, error },
+        ),
+    );
+  }, [q, search]);
   useEffect(() => {
     if (q.length < MIN_LENGTH) {
-      setResults(null);
+      void run();
       return undefined;
     }
-    let current = true;
-    const timer = setTimeout(() => {
-      search(q)
-        .then((found) => current && setResults(found))
-        .catch(() => current && setResults([]));
-    }, DEBOUNCE_MS);
+    const timer = setTimeout(() => void run(), DEBOUNCE_MS);
     return () => {
-      current = false;
+      latest.current += 1;
       clearTimeout(timer);
     };
-  }, [q, search]);
-  const count = results?.length ?? null;
+  }, [q, run]);
+  useVisibleRefresh(run);
+  // Lo encontrado antes sigue a la vista hasta que llega lo nuevo, pero no cuenta como suyo.
+  const failed = found.q === q && found.error !== undefined;
+  useRetryWhile(failed && isPassing(found.error), run);
+  const count = found.q !== q ? null : failed ? 'failed' : (found.results?.length ?? null);
   useEffect(() => onFound?.(count), [count, onFound]);
-  return results;
+  return found.results;
 }
 
 /** Lo que recibe el bloque de resultados de un pilar en la búsqueda global. */
 export interface SearchBlockProps {
   query: string;
-  onFound?: (count: number | null) => void;
+  onFound?: (count: SearchCount) => void;
 }

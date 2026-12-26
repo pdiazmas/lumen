@@ -18,27 +18,19 @@ import {
   type Gender,
   type Intention,
 } from '@lumen/contracts';
-import {
-  Button,
-  Checkbox,
-  Chip,
-  EmptyState,
-  IconButton,
-  ListItem,
-  Text,
-  TextField,
-  space,
-} from '@lumen/ui';
+import { Button, Checkbox, Chip, IconButton, ListItem, Text, TextField, space } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
+import { BackButton } from '@/shell/BackButton';
 import { clock } from '@/shell/clock';
 import { ListSection } from '@/shell/ListSection';
 import { goBack } from '@/shell/navigation';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useStepBack } from '@/shell/useStepBack';
 import { AnswerSheet } from './AnswerSheet';
 import { BirthDateField } from './BirthDateField';
 import { citasApi, citasMediaUrl } from './api';
@@ -213,10 +205,13 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
     parsed.success,
     parsed.success && draft.preferences.interestedIn.length > 0 && (consent || !creating),
   ][step - 1];
+  const previous = () => setStep(step - 1);
+  const leave = useStepBack(step > 1, previous);
   const save = useAction(async () => {
     if (!parsed.success) return;
     await citasApi.save(creating ? { ...parsed.data, sensitiveConsent: true } : parsed.data);
     await citasApi.setPreferences(draft.preferences);
+    leave();
     goBack('/citas');
   });
   const last = step === STEPS;
@@ -229,7 +224,7 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
             <IconButton
               icon="atras"
               label={t('common.back')}
-              onPress={() => (step > 1 ? setStep(step - 1) : goBack('/citas'))}
+              onPress={() => (step > 1 ? previous() : goBack('/citas'))}
             />
           }
           actions={
@@ -278,11 +273,16 @@ export default function ProfileForm() {
   const { t } = useTranslation();
   const { intencion } = useLocalSearchParams<{ intencion?: string }>();
   const intention = IntentionSchema.catch('pareja').parse(intencion);
-  const { data, failed } = useResource(citasApi.status);
+  const { data, failed, reload } = useResource(citasApi.status);
   if (data) return <Form status={data} intention={intention} />;
   return (
-    <Screen>
-      {failed ? <EmptyState icon="sin-conexion" title={t('citas.loadFailed')} /> : null}
+    <Screen
+      onRefresh={reload}
+      failed={failed}
+      loading={!failed}
+      header={<ScreenHeader title={t('citas.profileTitle')} leading={<BackButton />} />}
+    >
+      {null}
     </Screen>
   );
 }

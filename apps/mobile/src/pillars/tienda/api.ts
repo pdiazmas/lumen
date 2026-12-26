@@ -1,5 +1,6 @@
 import {
   CartItemsSchema,
+  PlacedPurchaseSchema,
   ProductListSchema,
   ProductPhotoSchema,
   ProductReviewsSchema,
@@ -12,6 +13,7 @@ import {
   type ProductQuery,
   type ProductReport,
   type ProductReviewInput,
+  type ReviewReport,
   type PurchaseCreate,
   type ShopInput,
 } from '@lumen/contracts';
@@ -41,6 +43,8 @@ export const tiendaApi = {
       body,
       schema: ProductReviewsSchema,
     }),
+  reportReview: (id: string, body: ReviewReport) =>
+    authedRequest(at('reviews', id, '/report'), { method: 'POST', body }),
   report: (id: string, body: ProductReport) =>
     authedRequest(at('products', id, '/report'), { method: 'POST', body }),
   shop: (id: string) => authedRequest(at('shops', id), { schema: ShopSchema }),
@@ -52,6 +56,7 @@ export const tiendaApi = {
     }),
   buy: (body: PurchaseCreate) =>
     authedRequest(`${BASE}/purchases`, { method: 'POST', body, schema: ShopOrdersSchema }),
+  placed: (key: string) => authedRequest(at('purchases', key), { schema: PlacedPurchaseSchema }),
   orders: () => authedRequest(`${BASE}/orders`, { schema: ShopOrdersSchema }),
   order: (id: string) => authedRequest(at('orders', id), { schema: ShopOrderSchema }),
   cancel: (id: string) => authedRequest(at('orders', id, '/cancellation'), { method: 'POST' }),

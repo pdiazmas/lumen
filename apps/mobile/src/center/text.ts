@@ -1,4 +1,4 @@
-import type { HomeItem, Notice, PublicProfile } from '@lumen/contracts';
+import { STORY_MENTION, type HomeItem, type Notice, type PublicProfile } from '@lumen/contracts';
 import type { IconName } from '@lumen/ui';
 import type { Href } from 'expo-router';
 import type { TFunction } from 'i18next';
@@ -19,10 +19,17 @@ export const TOPIC_ICONS: Record<Notice['topic'], IconName> = {
   tienda: 'tienda',
 };
 
-type SocialKind = 'comment' | 'mention' | 'follow' | 'collab' | 'event';
+type SocialKind =
+  'comment' | 'mention' | 'follow' | 'collab' | 'event' | 'eventCancelled' | 'request';
+
+/** Cómo se escriben los importes y las fechas en el idioma de la persona. */
+interface Formats {
+  euros: (cents: number) => string;
+  date: (iso: string) => string;
+}
 
 /** Título y subtítulo de un aviso en el idioma del móvil. El servidor no manda textos (D-93). */
-export function noticeText(notice: Notice, t: TFunction, euros: (cents: number) => string) {
+export function noticeText(notice: Notice, t: TFunction, { euros, date }: Formats) {
   const [first] = notice.actors;
   const name = first ? nameOf(first) : '';
   const more = notice.actors.length - 1 + notice.others;
@@ -35,8 +42,18 @@ export function noticeText(notice: Notice, t: TFunction, euros: (cents: number) 
       };
     case 'seguridad.decision':
       return { title: t('center.notice.decision'), subtitle: t('center.notice.decisionSub') };
+    case 'seguridad.measure':
+      return { title: t('center.notice.measure'), subtitle: t('center.notice.measureSub') };
+    case 'seguridad.appeal':
+      return { title: t('center.notice.appeal'), subtitle: t('center.notice.appealSub') };
     case 'seguridad.soporte':
-      return { title: t('center.notice.support'), subtitle: t('center.notice.supportSub') };
+      return notice.detail === 'resuelto'
+        ? { title: t('center.notice.supportDone'), subtitle: t('center.notice.supportDoneSub') }
+        : { title: t('center.notice.support'), subtitle: t('center.notice.supportSub') };
+    case 'seguridad.verificacion':
+      return notice.detail === 'approved'
+        ? { title: t('kyc.approved'), subtitle: t('center.notice.verifiedSub') }
+        : { title: t('kyc.rejected'), subtitle: t('kyc.rejectedText') };
     case 'citas.match':
       return { title: t('center.notice.match', { name }), subtitle: t('center.notice.matchSub') };
     case 'citas.like':
@@ -56,17 +73,81 @@ export function noticeText(notice: Notice, t: TFunction, euros: (cents: number) 
       const key = notice.kind === 'banco.charge' ? 'charge' : 'income';
       return { title: t(`center.notice.${key}`, { amount }), subtitle: topic };
     }
+    case 'banco.scheduledPaid':
+    case 'banco.requestPaid':
+    case 'banco.requestDeclined': {
+      const amount = euros(Number(notice.detail ?? 0));
+      const key = notice.kind.slice('banco.'.length) as
+        'scheduledPaid' | 'requestPaid' | 'requestDeclined';
+      return { title: t(`center.notice.${key}`, { name, amount }), subtitle: topic };
+    }
+    case 'banco.budget':
+      return {
+        title: t('center.notice.budget', { percent: notice.detail ?? '100' }),
+        subtitle: topic,
+      };
+    case 'banco.cardDeclined':
+      return {
+        title: t('center.notice.cardDeclined', { amount: euros(Number(notice.detail ?? 0)) }),
+        subtitle: t('center.notice.cardDeclinedSub'),
+      };
     case 'banco.hold':
       return { title: t('center.notice.hold'), subtitle: t('center.notice.holdSub') };
+    case 'banco.newPayee':
+    case 'banco.scheduled': {
+      const amount = euros(Number(notice.detail ?? 0));
+      const key = notice.kind === 'banco.newPayee' ? 'newPayee' : 'scheduled';
+      return { title: t(`center.notice.${key}`, { amount }), subtitle: t('center.notice.notYou') };
+    }
+    case 'banco.scheduledFailed':
+      return {
+        title: t('center.notice.scheduledFailed', { amount: euros(Number(notice.detail ?? 0)) }),
+        subtitle: t('center.notice.scheduledFailedSub'),
+      };
     case 'trabajo.status':
       return {
         title: t('center.notice.jobStatus', { status: t(`trabajo.status.${notice.detail}`) }),
         subtitle: topic,
       };
+    case 'trabajo.contract':
+      return { title: t('center.notice.contract'), subtitle: t('center.notice.contractSub') };
     case 'comida.table':
       return {
-        title: t('center.notice.tableFree', { time: notice.detail ?? '' }),
+        title: t('center.notice.tableFree', { when: date(notice.detail ?? notice.at) }),
         subtitle: t('center.notice.tableFreeSub'),
+      };
+    case 'trabajo.invite':
+      return { title: t('center.notice.jobInvite'), subtitle: t('center.notice.jobInviteSub') };
+    case 'trabajo.applicants':
+      return {
+        title: t('center.notice.applicants', { count: notice.others + 1 }),
+        subtitle: t('center.notice.applicantsSub'),
+      };
+    case 'trabajo.signed':
+      return { title: t('center.notice.signed'), subtitle: topic };
+    case 'comida.rejected':
+      return { title: t('center.notice.rejected'), subtitle: t('center.notice.rejectedSub') };
+    case 'comida.tableCancelled':
+      return {
+        title: t('center.notice.tableCancelled'),
+        subtitle: t('center.notice.tableCancelledSub'),
+      };
+    case 'comida.order':
+      return {
+        title: t('center.notice.foodOrder', { count: notice.others + 1 }),
+        subtitle: t('center.notice.foodOrderSub'),
+      };
+    case 'comida.booking':
+      return {
+        title: t('center.notice.booking', { count: notice.others + 1 }),
+        subtitle: t('center.notice.bookingSub'),
+      };
+    case 'comida.claim':
+      return { title: t('center.notice.claim'), subtitle: t('center.notice.claimSub') };
+    case 'comida.denied':
+      return {
+        title: t('center.notice.orderDenied'),
+        subtitle: t('center.notice.orderDeniedSub'),
       };
     case 'tienda.shipped':
       return { title: t('center.notice.shopShipped'), subtitle: topic };
@@ -84,61 +165,125 @@ export function noticeText(notice: Notice, t: TFunction, euros: (cents: number) 
   }
 }
 
+/** La portada de un pilar no lleva flecha: abierta desde un aviso, sí, para volver a la lista. */
+const section = (
+  pathname: '/banco' | '/citas/likes' | '/tienda/vender' | '/trabajo/candidaturas',
+): Href => ({
+  pathname,
+  params: { volver: '1' },
+});
+
+const postTarget = ({ ref }: Notice): Href =>
+  ref ? { pathname: '/social/publicacion/[id]', params: { id: ref } } : '/social/actividad';
+
 /** A dónde lleva tocar un aviso. */
 export function noticeTarget(notice: Notice): Href {
   const [first] = notice.actors;
   switch (notice.kind) {
     case 'seguridad.session':
-      return '/seguridad/sesiones';
+      // Sin referencia ya está cerrada: lo que toca mirar es la contraseña y las passkeys.
+      return notice.ref ? '/seguridad/sesiones' : '/seguridad';
     case 'seguridad.decision':
+    case 'seguridad.measure':
+    case 'seguridad.appeal':
       return '/seguridad/denuncias';
     case 'seguridad.soporte':
       return notice.ref ? { pathname: '/ayuda/caso/[id]', params: { id: notice.ref } } : '/ayuda';
+    case 'seguridad.verificacion':
+      return '/verificacion/estado';
     case 'citas.match':
       return notice.ref
         ? { pathname: '/citas/match/[id]', params: { id: notice.ref } }
         : '/citas/matches';
     case 'citas.like':
-      return '/citas/likes';
+      return section('/citas/likes');
     case 'banco.payment':
     case 'banco.charge':
     case 'banco.income':
+    case 'banco.scheduledPaid':
+    case 'banco.requestPaid':
       return notice.ref
         ? { pathname: '/banco/movimiento/[id]', params: { id: notice.ref } }
         : '/banco/movimientos';
+    case 'banco.newPayee':
+      return notice.ref
+        ? { pathname: '/banco/movimiento/[id]', params: { id: notice.ref, aviso: 'seguridad' } }
+        : '/seguridad/emergencia';
+    case 'banco.scheduled':
+      return { pathname: '/banco/programados', params: { aviso: 'seguridad' } };
     case 'banco.request':
+    case 'banco.requestDeclined':
       return '/banco/peticiones';
+    case 'banco.budget':
+      return '/banco/resumen';
+    case 'banco.cardDeclined':
+      return notice.ref
+        ? { pathname: '/banco/tarjeta/[id]', params: { id: notice.ref } }
+        : '/banco/tarjetas';
     case 'banco.hold':
-      return '/banco';
+      return section('/banco');
+    case 'banco.scheduledFailed':
+      return '/banco/programados';
     case 'trabajo.status':
       return notice.ref
         ? { pathname: '/trabajo/oferta/[id]', params: { id: notice.ref } }
-        : '/trabajo/candidaturas';
+        : section('/trabajo/candidaturas');
+    case 'trabajo.contract':
+      return section('/trabajo/candidaturas');
+    case 'trabajo.invite':
+      return '/trabajo/empresas';
+    case 'trabajo.applicants':
+      return notice.ref
+        ? { pathname: '/trabajo/candidatos/[id]', params: { id: notice.ref } }
+        : '/trabajo/empresas';
+    case 'trabajo.signed':
+      return notice.ref
+        ? { pathname: '/trabajo/empresas/[id]', params: { id: notice.ref } }
+        : '/trabajo/empresas';
     case 'comida.table':
+    case 'comida.tableCancelled':
       return '/comida/reservas';
+    case 'comida.order':
+    case 'comida.booking':
+    case 'comida.claim':
+      return notice.ref
+        ? { pathname: '/comida/panel/[id]', params: { id: notice.ref } }
+        : '/comida/mis-restaurantes';
+    case 'comida.denied':
+    case 'comida.rejected':
+      return notice.ref
+        ? { pathname: '/comida/pedido/[id]', params: { id: notice.ref } }
+        : '/comida/pedidos';
     case 'tienda.shipped':
       return notice.ref
         ? { pathname: '/tienda/pedido/[id]', params: { id: notice.ref } }
         : '/tienda/pedidos';
     case 'tienda.order':
     case 'tienda.return':
-      return '/tienda/vender';
+      return section('/tienda/vender');
     case 'social.follow':
       return first
         ? { pathname: '/social/perfil/[usuario]', params: { usuario: first.username } }
         : '/social/actividad';
+    // Aceptar o rechazar se hace en Actividad: la publicación no tiene esos botones.
+    case 'social.collab':
+    case 'social.request':
+      return '/social/actividad';
     case 'social.event':
+    case 'social.eventCancelled':
       return notice.ref
         ? { pathname: '/social/eventos/[id]', params: { id: notice.ref } }
         : '/social/eventos';
+    case 'social.mention':
+      if (notice.ref && notice.detail === STORY_MENTION)
+        return { pathname: '/social/historias', params: { historia: notice.ref } };
+      return postTarget(notice);
     case 'social.comment':
       return notice.ref
         ? { pathname: '/social/publicacion/[id]', params: { id: notice.ref, comentarios: '1' } }
         : '/social/actividad';
     default:
-      return notice.ref
-        ? { pathname: '/social/publicacion/[id]', params: { id: notice.ref } }
-        : '/social/actividad';
+      return postTarget(notice);
   }
 }
 

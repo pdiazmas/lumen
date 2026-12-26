@@ -52,6 +52,7 @@ Los precios son aproximados, de diciembre de 2026, sin IVA. Compruébalos antes 
 | Qué                                                                   | Requisito   | Coste aproximado                      |
 | --------------------------------------------------------------------- | ----------- | ------------------------------------- |
 | Términos, privacidad y normas definitivos (hoy son borradores, D-108) | CUM, TRV-16 | 1.500 a 5.000 € con una asesoría      |
+| Titular, dirección y correo de contacto en `/legal` y al entrar       | CUM, TRV-16 | Lo dice Pau; sin coste                |
 | Evaluación de impacto de Citas (datos sensibles)                      | CUM, SEC-15 | Incluido en la asesoría o DPO externo |
 | Delegado de protección de datos (DPO) externo                         | CUM         | 100 a 300 € al mes                    |
 

@@ -12,7 +12,7 @@ export function BackButton({ onPress }: { onPress?: () => void }) {
     <IconButton
       icon="atras"
       label={t('common.back')}
-      onPress={onPress ?? (() => (router.canGoBack() ? router.back() : router.navigate('/inicio')))}
+      onPress={onPress ?? (() => (router.canGoBack() ? router.back() : router.replace('/inicio')))}
     />
   );
 }

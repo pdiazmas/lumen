@@ -155,6 +155,7 @@ function Options({
         <ConfirmSheet
           title={t('citas.removeProfile')}
           text={t('citas.removeProfileText')}
+          danger
           onConfirm={async () => {
             await citasApi.removeProfile();
             router.replace('/citas');
@@ -178,6 +179,7 @@ export default function Settings() {
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('citas.settings')} leading={<BackButton />} />}
     >

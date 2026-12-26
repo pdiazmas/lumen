@@ -11,6 +11,7 @@ import {
   type DatingStatus,
   type DatingVisibility,
   type LocationUpdate,
+  type ModeSource,
   type PublicProfile,
 } from '@lumen/contracts';
 import { and, eq, inArray, or } from 'drizzle-orm';
@@ -68,6 +69,24 @@ export class ProfileService {
     };
   }
 
+  /**
+   * El modo Citas de Modos y privacidad (NUC-09, NUC-10): apagarlo es pausar el perfil, y no dar la
+   * ubicación borra la guardada. Compartirla se hace desde Citas, que es quien la pide al móvil.
+   */
+  readonly mode: ModeSource = {
+    read: async (accountId) => {
+      const row = await this.row(accountId);
+      const location = row?.lat == null ? 'nobody' : 'approximate';
+      return row ? { enabled: !row.paused, location } : { location };
+    },
+    write: async (accountId, { enabled, location }) => {
+      if (location === 'approximate') throw new LumenError('VALIDATION_FAILED');
+      if (!(await this.row(accountId))) return;
+      if (enabled !== undefined) await this.update(accountId, { paused: !enabled });
+      if (location) await this.update(accountId, { lat: null, lon: null });
+    },
+  };
+
   /** Pausar el perfil o pasar a incógnito (CIT-28). */
   setVisibility(accountId: string, visibility: DatingVisibility): Promise<void> {
     return this.update(accountId, visibility);
@@ -111,7 +130,7 @@ export class ProfileService {
       })
       .onConflictDoUpdate({ target: profiles.accountId, set: values })
       .returning();
-    await this.media.removeUnused(accountId, mediaInUse(row!));
+    await this.media.removeUnused(accountId);
     return this.present(account, this.open(row!), true);
   }
 
@@ -201,11 +220,6 @@ export class ProfileService {
     if ((await this.row(accountId))?.removedAt) throw new LumenError('FORBIDDEN');
   }
 
-  async inUse(accountId: string): Promise<string[]> {
-    const row = await this.row(accountId);
-    return row ? mediaInUse(row) : [];
-  }
-
   /**
    * Borrar el perfil propio. Uno retirado por moderación no se borra a mano: volvería a crearse
    * limpio y se perderían las fotos del caso. Sí se borra con la baja de la cuenta (`purge`).
@@ -218,7 +232,7 @@ export class ProfileService {
   /** Borra el perfil de Citas con sus fotos, notas de voz y preferencias. */
   async purge(accountId: string): Promise<void> {
     await this.ctx.db.delete(profiles).where(eq(profiles.accountId, accountId));
-    await this.media.removeUnused(accountId, []);
+    await this.media.removeUnused(accountId);
     await this.preferences.purge(accountId);
   }
 

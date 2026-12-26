@@ -1,4 +1,11 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ThrottlerException } from '@nestjs/throttler';
 import {
   ERROR_MESSAGES,
@@ -8,7 +15,7 @@ import {
   type ErrorResponse,
 } from '@lumen/contracts';
 import type { NextFunction, Request, Response } from 'express';
-import { safeError } from './logging';
+import { databaseFailure, routeOf, safeError } from './logging';
 import { randomUUID } from 'node:crypto';
 
 /** Espera que se pide a quien supera un límite, si el contador no dice otra. */
@@ -37,28 +44,41 @@ const UNAVAILABLE_CODES = new Set([
   'ECONNRESET',
   'ETIMEDOUT',
   'EPIPE',
+  'EHOSTUNREACH',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  // Sin sitio o memoria para recodificar un archivo subido.
+  'MEDIA_UNAVAILABLE',
+  'PASSWORDS_BUSY',
+  // Base en solo lectura (en mantenimiento o llena) o sin memoria.
+  '25006',
+  '53200',
   // Consulta cortada por tardar, espera de un bloqueo y servidor apagándose o arrancando.
   '57014',
   '55P03',
   '57P01',
   '57P02',
   '57P03',
-  // Sin conexiones libres en el servidor y conexión perdida.
+  // Sin disco, sin conexiones libres en el servidor y conexión perdida.
+  '53100',
   '53300',
   '08000',
   '08003',
   '08006',
 ]);
-/** `pg` no pone código a estos dos: solo el mensaje. */
-const UNAVAILABLE_MESSAGES = /^(timeout exceeded when trying to connect|Connection terminated)/;
+/** El almacén no contesta o contesta con un fallo suyo. */
+const isStorageDown = (error: Error & { $metadata?: { httpStatusCode?: number } }) =>
+  error.name === 'TimeoutError' || (error.$metadata?.httpStatusCode ?? 0) >= 500;
 
 /** ¿Falla porque la base o el almacén no contestan? Mira también la causa que envuelve Drizzle. */
 export function isUnavailable(error: unknown): boolean {
+  if (error instanceof ServiceUnavailableException) return true;
   if (!(error instanceof Error)) return false;
   const { code } = error as { code?: unknown };
   return (
     (typeof code === 'string' && UNAVAILABLE_CODES.has(code)) ||
-    UNAVAILABLE_MESSAGES.test(error.message) ||
+    databaseFailure(error) !== undefined ||
+    isStorageDown(error) ||
     isUnavailable(error.cause)
   );
 }
@@ -104,6 +124,14 @@ function requestIdOf(req: Request & { id?: string }, res: Response): string {
   return requestId;
 }
 
+/** Cuándo repetir. Cada contador pone su cabecera con su nombre; los clientes solo entienden la estándar. */
+function askToWait(res: Response, status: number, error: unknown) {
+  if (status === 503) res.setHeader('Retry-After', UNAVAILABLE_RETRY_SECONDS);
+  if (status !== 429 || res.getHeader('Retry-After')) return;
+  const known = error instanceof LumenError ? error.retryAfter : undefined;
+  res.setHeader('Retry-After', known ?? res.getHeader('Retry-After-ip') ?? RETRY_AFTER_SECONDS);
+}
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('Errores');
@@ -115,16 +143,17 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const { status, body } = toErrorResponse(exception, requestIdOf(req, res));
     if (status >= 500)
       this.logger.error({ error: safeError(exception), requestId: req.id }, 'Error interno');
-    // Cada contador pone su cabecera con su nombre; los clientes solo entienden la estándar.
-    if (status === 503) res.setHeader('Retry-After', UNAVAILABLE_RETRY_SECONDS);
-    if (status === 429 && !res.getHeader('Retry-After')) {
-      res.setHeader('Retry-After', res.getHeader('Retry-After-ip') ?? RETRY_AFTER_SECONDS);
-    }
+    askToWait(res, status, exception);
     res.status(status).json(body);
   }
 }
 
-/** Manejador final de Express para errores anteriores a Nest (cuerpo demasiado grande, JSON roto). */
+const rejected = new Logger('Peticiones');
+
+/**
+ * Manejador final de Express para errores anteriores a Nest (cuerpo demasiado grande, JSON roto). El
+ * registro de peticiones aún no ha empezado: sin esta línea, su número no llevaría a ninguna parte.
+ */
 export function expressErrorHandler(
   err: unknown,
   req: Request & { id?: string },
@@ -132,6 +161,18 @@ export function expressErrorHandler(
   next: NextFunction,
 ) {
   if (res.headersSent) return next(err);
-  const { status, body } = toErrorResponse(err, requestIdOf(req, res));
+  const requestId = requestIdOf(req, res);
+  const { status, body } = toErrorResponse(err, requestId);
+  rejected.log(
+    {
+      requestId,
+      method: req.method,
+      path: routeOf(req.originalUrl),
+      status,
+      code: body.error.code,
+    },
+    'Rechazada al entrar',
+  );
+  askToWait(res, status, err);
   res.status(status).json(body);
 }

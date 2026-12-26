@@ -1,7 +1,17 @@
-import { LumenError, type Filter } from '@lumen/contracts';
+import { LumenError, MAX_PHOTO_BYTES, type Filter } from '@lumen/contracts';
+import { join } from 'node:path';
+import type { Readable } from 'node:stream';
 import sharp from 'sharp';
+import { inTempDir } from './ffmpeg';
+import { saveLimited } from './limits';
+import { lightQueue } from './queue';
+
+// Cada foto es distinta: recordar las anteriores solo gasta memoria.
+sharp.cache(false);
 
 const MAX_SIDE = 2048;
+/** Un tercio de la pantalla de un móvil grande: lo que mide una foto en una cuadrícula. */
+const THUMBNAIL_SIDE = 480;
 /** 24 MP: de sobra para una foto de móvil y lejos de una imagen hecha para agotar memoria (SEG-53). */
 const MAX_INPUT_PIXELS = 24_000_000;
 const ACCEPTED = new Set(['jpeg', 'png', 'webp']);
@@ -22,30 +32,43 @@ export function photoFilter(image: sharp.Sharp, filter: Filter): sharp.Sharp {
   }
 }
 
-const THUMB_SIDE = 480;
-
-/** Miniatura de una foto ya limpia, para cuadrículas y caras. */
-export const thumbnail = (photo: Buffer): Promise<Buffer> =>
-  sharp(photo, { limitInputPixels: MAX_INPUT_PIXELS })
-    .resize({ width: THUMB_SIDE, height: THUMB_SIDE, fit: 'inside', withoutEnlargement: true })
-    .jpeg({ quality: 78, mozjpeg: true })
-    .toBuffer();
+async function encode(input: string, filter: Filter) {
+  const image = sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' });
+  const { format } = await image.metadata();
+  if (!format || !ACCEPTED.has(format)) throw new LumenError('VALIDATION_FAILED');
+  return photoFilter(image.rotate(), filter)
+    .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 85, mozjpeg: true })
+    .toBuffer({ resolveWithObject: true });
+}
 
 /**
  * Vuelve a codificar la foto: aplica la orientación y el filtro, la limita a 2048 px y la guarda
  * como JPEG sin ningún metadato (ni ubicación ni cámara, SEC-31). Lo que no es una imagen válida
- * se rechaza.
+ * se rechaza. Espera su turno en el disco: doce fotos grandes a la vez en memoria tumban un servidor
+ * de 512 MB (PEQ-01).
  */
-export async function cleanPhoto(input: Buffer, filter: Filter = 'normal') {
-  try {
-    const image = sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' });
-    const { format } = await image.metadata();
-    if (!format || !ACCEPTED.has(format)) throw new LumenError('VALIDATION_FAILED');
-    return await photoFilter(image.rotate(), filter)
-      .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 85, mozjpeg: true })
-      .toBuffer({ resolveWithObject: true });
-  } catch (error) {
-    throw error instanceof LumenError ? error : new LumenError('VALIDATION_FAILED');
-  }
-}
+export const cleanPhoto = (body: Readable, filter: Filter = 'normal') =>
+  inTempDir(
+    'lumen-foto-',
+    async (dir) => {
+      const input = join(dir, 'entrada');
+      await saveLimited(body, input, MAX_PHOTO_BYTES);
+      return lightQueue(() => encode(input, filter));
+    },
+    async (photo) => photo,
+  );
+
+/** Miniatura de una foto ya limpia: su lado corto mide 480 px, para llenar un cuadrado. */
+export const thumbnail = (photo: Buffer): Promise<Buffer> =>
+  lightQueue(() =>
+    sharp(photo)
+      .resize({
+        width: THUMBNAIL_SIDE,
+        height: THUMBNAIL_SIDE,
+        fit: 'outside',
+        withoutEnlargement: true,
+      })
+      .jpeg({ quality: 80, mozjpeg: true })
+      .toBuffer(),
+  );

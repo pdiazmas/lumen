@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { MODES } from '@lumen/contracts';
 import { setCryptoBackend } from '@lumen/crypto';
@@ -7,12 +7,14 @@ import type { CallManager } from '@/calls/manager';
 import { retryWait } from '@/api/useRetryWhile';
 import { useSession } from '@/state/session';
 import type { MessagingRuntime, PeerNotice } from './runtime';
+import { NewerSchemaError } from './schemaVersion';
 
 /**
  * unavailable: sin módulo nativo (navegador, Expo Go): no hay chat cifrado (D-29).
+ * outdated: los chats los guardó una versión posterior de la app; esta no los puede abrir.
  * starting: abriendo la base de datos local y dando de alta el dispositivo.
  */
-type Status = 'idle' | 'unavailable' | 'starting' | 'ready' | 'failed';
+type Status = 'idle' | 'unavailable' | 'outdated' | 'starting' | 'ready' | 'failed';
 
 interface MessagingState {
   status: Status;
@@ -26,7 +28,7 @@ export const useMessaging = create<MessagingState>(() => ({
   calls: null,
 }));
 
-async function start(accountId: string): Promise<() => void> {
+async function start(accountId: string, wanted: () => boolean): Promise<() => void> {
   const core = nativeCryptoCore();
   if (!core) {
     useMessaging.setState({ status: 'unavailable' });
@@ -34,10 +36,15 @@ async function start(accountId: string): Promise<() => void> {
   }
   // Hermes no tiene WebAssembly: todo el cifrado del móvil va por el núcleo nativo.
   setCryptoBackend(core.backend);
-  useMessaging.setState({ status: 'starting' });
+  useMessaging.setState({ status: 'starting', runtime: null, calls: null });
   // Cifrado, base local y llamadas se cargan solo donde hay chat: en el navegador no se descargan.
   const { startEncryptedMessaging } = await import('./session');
   const { runtime, calls, stop } = await startEncryptedMessaging(accountId, core.engine);
+  // Se ha cerrado la sesión mientras arrancaba: no se deja puesta para quien entre después (EST2-08).
+  if (!wanted()) {
+    stop();
+    return () => undefined;
+  }
   useMessaging.setState({ status: 'ready', runtime, calls });
   return stop;
 }
@@ -52,10 +59,14 @@ async function startUntilReady(
 ): Promise<(() => void) | null> {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      return await start(accountId);
+      return await start(accountId, wanted);
     } catch (error: unknown) {
       // Solo el tipo y el mensaje del error: nunca llevan contenido de chats ni claves.
       console.warn('No se ha podido arrancar la mensajería', String(error));
+      if (error instanceof NewerSchemaError) {
+        useMessaging.setState({ status: 'outdated' });
+        return null;
+      }
       useMessaging.setState({ status: 'failed' });
       await new Promise((resolve) => setTimeout(resolve, retryWait(attempt)));
       if (!wanted()) return null;
@@ -92,12 +103,16 @@ function acquire(accountId: string): () => void {
 }
 
 /**
- * Arranca la mensajería al entrar y la para al salir. Al cerrar sesión el servidor borra el
- * dispositivo, así que se borra también todo lo guardado en el móvil.
+ * Arranca la mensajería al entrar y la para al salir. Quien cierra la sesión borra también los chats
+ * de este móvil. Si la cierra el servidor (ha caducado, la han cerrado desde otro sitio) se quedan,
+ * cifrados: al volver a entrar siguen ahí, y otra cuenta los borra al abrir la suya (OFF2-01).
  */
 export function useMessagingLifecycle() {
   const accountId = useSession((s) => s.account?.id);
   const signedOut = useSession((s) => s.status === 'signedOut');
+  const expelled = useSession((s) => s.expelled);
+  /** Se han dejado los chats de una sesión que cerró el servidor. */
+  const kept = useRef(false);
 
   useEffect(() => {
     if (!accountId) return;
@@ -105,49 +120,69 @@ export function useMessagingLifecycle() {
   }, [accountId]);
 
   useEffect(() => {
-    if (!signedOut || useMessaging.getState().status === 'idle') return;
+    // Sin módulo nativo no ha llegado a haber nada que borrar.
+    const { status } = useMessaging.getState();
+    const running = status !== 'idle' && status !== 'unavailable';
+    if (!signedOut || !(running || kept.current)) return void (kept.current = false);
     useMessaging.setState({ status: 'idle', runtime: null, calls: null });
+    // Si después de cerrarla el servidor la persona sale a propósito, se borran igual (R3A-12).
+    kept.current = expelled;
+    if (expelled) return;
     void import('./sqliteStore').then(({ wipeMessagingStore }) => wipeMessagingStore());
     void import('./attachments').then(({ wipeAttachmentFiles }) => wipeAttachmentFiles());
-  }, [signedOut]);
+  }, [signedOut, expelled]);
 }
 
-/** Datos de la mensajería que se vuelven a leer cada vez que llega o sale un mensaje. */
-export function useMessagingData<T>(read: (runtime: MessagingRuntime) => Promise<T>) {
+/**
+ * Datos de la mensajería que se vuelven a leer cada vez que llega o sale un mensaje. Si cambia lo que
+ * se pide, lo anterior no vale mientras llega lo nuevo: los nombres de unos salían en los mensajes de
+ * otros (EST2-07). `keep` lo conserva, para ampliar una lista sin que parpadee. `paused`: tapada por otra
+ * pantalla, no se relee hasta que vuelve a verse (R5A-03).
+ */
+export function useMessagingData<T>(
+  read: (runtime: MessagingRuntime) => Promise<T>,
+  { keep = false, paused = false }: { keep?: boolean; paused?: boolean } = {},
+) {
   const runtime = useMessaging((s) => s.runtime);
+  const seen = useRef(0);
   const version = useSyncExternalStore(
     useCallback((onChange) => runtime?.subscribe(onChange) ?? (() => undefined), [runtime]),
-    useCallback(() => runtime?.version ?? 0, [runtime]),
+    useCallback(() => {
+      if (!paused) seen.current = runtime?.version ?? 0;
+      return seen.current;
+    }, [runtime, paused]),
   );
-  const [data, setData] = useState<T | null>(null);
+  const [data, setData] = useState<{ read: unknown; value: T } | null>(null);
   useEffect(() => {
     if (!runtime) return;
     let current = true;
     read(runtime)
-      .then((value) => current && setData(value))
+      .then((value) => current && setData({ read, value }))
       .catch(() => undefined);
     return () => {
       current = false;
     };
   }, [runtime, read, version]);
-  return data;
+  return data && (keep || data.read === read) ? data.value : null;
 }
 
 /**
- * Si la identidad de un contacto ha cambiado y falta aceptarla. Es un dato leído con cada cambio de
+ * El primero de estos contactos cuya identidad ha cambiado y falta aceptar, o null. Es un dato leído con cada cambio de
  * la mensajería, no una consulta directa al runtime: así la pantalla se entera con el chat abierto.
  */
-export function useIdentityChanged(peerId: string): boolean {
+export function useChangedIdentity(accountIds: string[]): string | null {
+  const key = accountIds.join(',');
   const read = useCallback(
-    async (runtime: MessagingRuntime) => runtime.identityChanges.has(peerId),
-    [peerId],
+    async (runtime: MessagingRuntime) =>
+      key.split(',').find((id) => runtime.identityChanges.has(id)) ?? null,
+    [key],
   );
-  return useMessagingData(read) ?? false;
+  return useMessagingData(read);
 }
 
 /**
  * Si hay un aviso pendiente sobre ese contacto: un mensaje suyo que no se pudo descifrar
- * (`unreadableFrom`) o un dispositivo nuevo (`newDeviceOf`).
+ * (`unreadableFrom`), un dispositivo nuevo (`newDeviceOf`) o una edición deshecha (`editUndoneIn`).
  */
 export function usePeerNotice(kind: PeerNotice, peerId: string): boolean {
   const read = useCallback(

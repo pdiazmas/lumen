@@ -91,6 +91,15 @@ describe('eventos con invitados y bote común (SOC-22)', () => {
     await http().delete(url).set(laia.auth).expect(403);
     await http().delete(url).set(marta.auth).expect(204);
     await http().put(`${url}/reply`).set(laia.auth).send({ answer: 'no-voy' }).expect(409);
+    // Cancelado ya no se aporta, pero lo que se pagó antes de un corte se reconoce (R8A-02).
+    const again = await http().post(`${url}/contributions`).set(laia.auth).send(payment);
+    expect(again.body).toMatchObject({ cancelled: true, pot: { mineCents: 1500 } });
+    await http()
+      .post(`${url}/contributions`)
+      .set(laia.auth)
+      .send({ ...payment, idempotencyKey: KEY(6) })
+      .expect(409);
+    expect(await balance(laia.auth)).toBe(3500);
   });
 
   test('si el pago salió pero no se anotó, repetirlo lo anota aunque el evento se cancele', async () => {

@@ -8,6 +8,7 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { SectionTitle } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useNeedsVerification, VerifyScreen } from '@/shell/VerifyFirst';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
 import { ContractList } from './Contracts';
@@ -18,7 +19,7 @@ export default function Applications() {
   const { t } = useTranslation();
   const date = useFormatDate();
   const summary = useJobSummary();
-  const { data, failed, reload: reloadList } = useFocusedResource(trabajoApi.applications);
+  const { data, failed, missing, reload: reloadList } = useFocusedResource(trabajoApi.applications);
   const contracts = useFocusedResource(trabajoApi.contracts);
   const reload = async () => {
     await Promise.all([reloadList(), contracts.reload()]);
@@ -30,17 +31,28 @@ export default function Applications() {
     await reload();
   };
   const applications = data?.applications ?? [];
+  const unverified = useNeedsVerification(missing || contracts.missing);
+  if (unverified) {
+    return (
+      <VerifyScreen
+        title={t('trabajo.applications')}
+        text={t('trabajo.verifyFirstText')}
+        back="/trabajo/candidaturas"
+      />
+    );
+  }
   return (
     <Screen
       onRefresh={reload}
-      failed={failed && !data}
+      failed={(failed && !data) || (contracts.failed && !contracts.data)}
+      loading={(!data && !failed) || (!contracts.data && !contracts.failed)}
       header={<ScreenHeader title={t('trabajo.applications')} />}
     >
       <ContractList
         contracts={contracts.data?.contracts ?? []}
         onChanged={() => void contracts.reload()}
       />
-      {data && !applications.length ? (
+      {data && contracts.data && !applications.length && !contracts.data.contracts.length ? (
         <EmptyState
           icon="documento"
           title={t('trabajo.noApplications')}
@@ -55,6 +67,17 @@ export default function Applications() {
           onPress={() =>
             router.push({ pathname: '/trabajo/oferta/[id]', params: { id: application.job.id } })
           }
+          footer={
+            application.hired ? null : (
+              <Button
+                label={t('trabajo.withdraw')}
+                variant="ghost"
+                small
+                accessibilityLabel={t('trabajo.withdrawFrom', { title: application.job.title })}
+                onPress={() => setWithdrawing(application)}
+              />
+            )
+          }
         >
           <View style={{ gap: space[1] }}>
             <Text variant="titleMd">{application.job.title}</Text>
@@ -64,36 +87,26 @@ export default function Applications() {
             <View
               style={{
                 flexDirection: 'row',
+                flexWrap: 'wrap',
                 alignItems: 'center',
-                justifyContent: 'space-between',
+                gap: space[2],
                 marginTop: space[1],
               }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-                {application.hired ? (
-                  <Badge label={t('trabajo.hired')} tone="success" />
-                ) : (
-                  <Badge
-                    label={t(`trabajo.status.${application.status}`)}
-                    tone={STATUS_TONE[application.status]}
-                  />
-                )}
-                {application.job.open || application.hired ? null : (
-                  <Badge label={t('trabajo.jobClosed')} />
-                )}
-                <Text variant="bodySm" tone="inkMuted">
-                  {date(application.updatedAt)}
-                </Text>
-              </View>
-              {application.hired ? null : (
-                <Button
-                  label={t('trabajo.withdraw')}
-                  variant="ghost"
-                  small
-                  accessibilityLabel={t('trabajo.withdrawFrom', { title: application.job.title })}
-                  onPress={() => setWithdrawing(application)}
+              {application.hired ? (
+                <Badge label={t('trabajo.hired')} tone="success" />
+              ) : (
+                <Badge
+                  label={t(`trabajo.status.${application.status}`)}
+                  tone={STATUS_TONE[application.status]}
                 />
               )}
+              {application.job.open || application.hired ? null : (
+                <Badge label={t('trabajo.jobClosed')} />
+              )}
+              <Text variant="bodySm" tone="inkMuted">
+                {date(application.updatedAt)}
+              </Text>
             </View>
           </View>
         </Card>

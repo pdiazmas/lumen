@@ -1,13 +1,13 @@
 {
   "app": {
-    "name": "lumen",
     "tagline": "Todo tu día, en un solo sitio",
     "pitch": "{{pillars}} con una sola cuenta verificada.",
     "adultsOnly": "Solo para mayores de 18 años."
   },
   "welcome": {
     "createAccount": "Crear cuenta",
-    "haveAccount": "Ya tengo cuenta"
+    "haveAccount": "Ya tengo cuenta",
+    "linkWaiting": "Entra o crea tu cuenta para ver lo que te han enviado."
   },
   "nav": {
     "pillars": "Pilares",
@@ -64,7 +64,8 @@
       }
     },
     "tienda": "Tienda",
-    "more": "Más de LUMEN"
+    "more": "Más de LUMEN",
+    "moreNew": "Más de LUMEN, con cosas sin ver"
   },
   "home": {
     "greeting": "Hola, {{name}}",
@@ -73,14 +74,7 @@
     "forYou": "Para ti",
     "start": "Para empezar",
     "emptyText": "Cuando uses los pilares de LUMEN, aquí verás lo más importante de cada uno.",
-    "today": "Hoy",
-    "todayEmpty": "Nada para hoy todavía.",
-    "social": "En Social",
     "moreInSocial": "Ver más en Social"
-  },
-  "pillar": {
-    "soonTitle": "{{pillar}} se está construyendo",
-    "soonText": "Esta parte de LUMEN llegará en una próxima fase."
   },
   "language": {
     "title": "Idioma",
@@ -90,11 +84,19 @@
   },
   "errors": {
     "generic": "Algo ha ido mal. Inténtalo de nuevo.",
-    "offline": "Sin conexión",
+    "reference": "Algo ha ido mal. Inténtalo de nuevo. Si se repite, dile a soporte el código {{id}}.",
+    "offline": "Sin conexión. Compruébala y vuelve a intentarlo.",
     "notFound": "No hemos encontrado esta página.",
     "loadFailed": "No se ha podido cargar",
-    "loadFailedText": "Comprueba la conexión y vuelve a intentarlo.",
-    "invalidData": "Hay algún dato que no vale. Revísalo y vuelve a intentarlo."
+    "loadFailedText": "Puede ser la conexión o una pausa nuestra. Vuelve a intentarlo en un momento.",
+    "invalidData": "Hay algún dato que no vale. Revísalo y vuelve a intentarlo.",
+    "crashTitle": "Algo ha ido mal",
+    "crashText": "No hemos podido enseñar esta pantalla. Tus datos están bien.",
+    "paused": "Esta parte de LUMEN está en pausa. Vuelve a probar más tarde.",
+    "outdated": "Puede que esta versión de LUMEN esté anticuada. Actualízala y comprueba si ya está hecho antes de repetir.",
+    "outdatedTitle": "Actualiza LUMEN",
+    "outdatedText": "Esta versión ya no funciona. Instala la última: tu cuenta y tus chats siguen en este móvil.",
+    "noAnswer": "El servidor está tardando en contestar. Inténtalo de nuevo en un momento."
   },
   "settings": {
     "title": "Ajustes",
@@ -111,17 +113,30 @@
     "systemTextSize": "Usar el tamaño de texto del sistema",
     "systemTextSizeHelp": "Hasta un 200 %",
     "account": "Cuenta",
+    "username": "Nombre de usuario",
+    "usernameChangeText": "Avisaremos a tus contactos de acceso. Durante 30 días guardamos el anterior: nadie más puede cogerlo y tus invitaciones enviadas siguen valiendo. Puedes cambiarlo hasta 5 veces en ese tiempo.",
+    "usernameChanged": "Tu nombre de usuario ya es @{{username}}.",
     "preferences": "Preferencias",
     "securitySub": "Passkeys, sesiones, dos pasos",
     "help": "Ayuda",
     "modesSub": "Qué ve de ti cada modo: Social, Citas y Trabajo",
     "privacySub": "Tus datos: permisos, copia y baja de la cuenta",
     "signOut": "Cerrar sesión",
-    "signOutText": "Tus chats se borran de este móvil. Tu cuenta y todo lo demás siguen ahí cuando vuelvas a entrar."
+    "signOutText": "Tus chats se borran de este móvil. Tu cuenta y todo lo demás siguen ahí cuando vuelvas a entrar.",
+    "keywords": {
+      "modes": "ubicación visibilidad perfil privado",
+      "contact": "correo email teléfono móvil número",
+      "security": "contraseña clave passkey sesiones dos pasos bloqueados denuncias verificar verificación identidad",
+      "privacy": "borrar eliminar cuenta baja datos permisos descargar copia",
+      "notifications": "avisos sonido recordatorios silenciar",
+      "appearance": "tema modo oscuro claro cambiar letra tamaño texto",
+      "accessibility": "contraste negrita movimiento subtítulos",
+      "support": "soporte contacto problema preguntas",
+      "settings": "cerrar sesión salir desconectar"
+    }
   },
   "common": {
     "back": "Atrás",
-    "selected": "seleccionado",
     "continue": "Continuar",
     "save": "Guardar",
     "saveFailed": "No se ha podido guardar",
@@ -134,7 +149,9 @@
     "rating": {
       "stars": "Estrellas",
       "comment": "Comentario",
-      "send": "Enviar valoración"
+      "send": "Enviar valoración",
+      "value_one": "{{count}} estrella",
+      "value_other": "{{count}} estrellas"
     },
     "optional": "Opcional",
     "shareToSocial": "Compartir en Social",
@@ -153,14 +170,19 @@
       "add": "Añadir foto",
       "failed": "No se ha podido subir. Inténtalo otra vez."
     },
-    "loading": "Cargando"
+    "loading": "Cargando…",
+    "copied": "Copiado",
+    "andBeforeI": "e",
+    "stale": "No se ha podido actualizar. Ves lo último que cargó.",
+    "loadMore": "Ver más",
+    "moreFailed": "No se ha podido cargar más. Inténtalo de nuevo."
   },
   "auth": {
     "createTitle": "Crear cuenta",
     "phone": "Teléfono",
-    "email": "Email",
+    "email": "Correo",
     "phoneLabel": "Número de teléfono",
-    "emailLabel": "Email",
+    "emailLabel": "Correo electrónico",
     "codeHelp": "Te enviaremos un código de un solo uso.",
     "acceptTerms": "Acepto los Términos y la Política de privacidad (versión de diciembre de 2026).",
     "confirmAdult": "Confirmo que tengo 18 años o más.",
@@ -173,11 +195,11 @@
     "neverShareTitle": "LUMEN nunca te pedirá este código",
     "neverShareText": "Ni por teléfono ni por chat. Si alguien te lo pide, es un intento de fraude.",
     "usernameTitle": "Elige tu nombre de usuario",
-    "usernameIntro": "Así te encontrarán sin compartir tu teléfono ni tu email.",
+    "usernameIntro": "Así te encontrarán sin compartir tu teléfono ni tu correo.",
     "usernameLabel": "Nombre de usuario",
     "usernameAvailable": "Disponible. De 3 a 35 caracteres.",
     "usernameTaken": "No disponible. Prueba con otro.",
-    "usernameRules": "De 3 a 35 caracteres: letras, números, punto o guion bajo.",
+    "usernameRules": "De 3 a 35 caracteres: letras sin tilde ni ñ, números, punto o guion bajo. No puede empezar ni acabar en punto o guion bajo.",
     "displayName": "Nombre visible",
     "passkeyTitle": "Entra sin contraseña",
     "passkeyCreate": "Crea tu passkey",
@@ -190,35 +212,59 @@
     "notNow": "Ahora no",
     "passkeyUnavailable": "Las passkeys aún no están disponibles en esta versión de la app. Puedes crearlas desde el navegador.",
     "secondFactorTitle": "Verificación en dos pasos",
-    "secondFactorIntro": "Una contraseña que solo sabes tú. Se pedirá al entrar desde un dispositivo nuevo.",
+    "secondFactorIntro": "Una contraseña que solo sabes tú. Se pedirá cada vez que entres con un código.",
     "password": "Contraseña",
     "passwordHelp": "Mínimo 12 caracteres, con letras y números.",
     "passwordRepeat": "Repite la contraseña",
     "passwordMismatch": "Las contraseñas no coinciden.",
     "hint": "Pista (opcional)",
-    "hintPlaceholder": "Solo la verás tú",
     "activate": "Activar",
     "secondFactorLoginIntro": "Tu cuenta tiene verificación en dos pasos. Escribe tu contraseña.",
     "hintIs": "Pista: {{hint}}",
     "welcomeBack": "Hola de nuevo",
-    "welcomeBackName": "Hola de nuevo, {{name}}",
     "signInPasskey": "Entra con tu passkey en este dispositivo.",
     "enterPasskey": "Entrar con passkey",
     "useCode": "Usar un código",
     "cantSignIn": "No puedo entrar",
     "signInTitle": "Entrar",
-    "invalidCode": "El código no es correcto.",
-    "noAccount": "Este número o email aún no tiene cuenta. Crea una para empezar.",
-    "expired": "Ha caducado. Pide uno nuevo.",
+    "invalidCode": "El código no es correcto. Si te han llegado varios, usa el último.",
+    "noAccount": "Este número o correo aún no tiene cuenta. Crea una para empezar.",
+    "expired": "Este código ya no vale. Pide uno nuevo.",
     "tooMany": "Demasiados intentos. Espera un momento.",
+    "tooManyMinutes_one": "Demasiados intentos. Vuelve a probar dentro de {{count}} minuto.",
+    "tooManyMinutes_other": "Demasiados intentos. Vuelve a probar dentro de {{count}} minutos.",
+    "tooManyDays_one": "Demasiados cambios o intentos. Vuelve a probar dentro de {{count}} día.",
+    "tooManyDays_other": "Demasiados cambios o intentos. Vuelve a probar dentro de {{count}} días.",
     "readTerms": "Leer los términos y la privacidad",
+    "checkBoxes": "Marca las dos casillas para seguir.",
     "notDelivered": "No hemos podido enviarte el código. Inténtalo de nuevo en un momento.",
-    "phoneInvalid": "Revisa el número. Si no es de España, escríbelo con su prefijo, como +33.",
-    "emailInvalid": "Revisa el email: parece incompleto.",
+    "phoneInvalid": "Revisa el número: tiene que ser un móvil. Si no es de España, escríbelo con su prefijo, como +33.",
+    "emailInvalid": "Revisa el correo: parece incompleto.",
     "codeSentEmail": "Lo hemos enviado a {{destination}}. Caduca en 10 minutos. Si no lo ves, mira en el correo no deseado.",
     "changePhone": "Cambiar el teléfono",
-    "changeEmail": "Cambiar el email",
-    "codeResent": "Te hemos enviado un código nuevo. El anterior ya no hace falta."
+    "changeEmail": "Cambiar el correo",
+    "codeResent": "Te hemos enviado un código nuevo. El anterior ya no hace falta.",
+    "browser": "Navegador",
+    "invalidPassword": "La contraseña no es correcta.",
+    "signInExpired": "Hay que empezar de nuevo: vuelve a entrar.",
+    "startAgain": "Empezar de nuevo",
+    "forgotPassword": "He olvidado la contraseña",
+    "usernameUnchecked": "No hemos podido comprobarlo ahora. Lo miraremos al continuar.",
+    "displayNameRejected": "Ese nombre está reservado. Prueba con otro.",
+    "changePassword": "Cambiar la contraseña",
+    "newPassword": "Contraseña nueva",
+    "hintReveals": "La pista no puede llevar la contraseña.",
+    "secondFactorActive": "Está activada",
+    "secondFactorActiveText": "Se pide cada vez que entras con un código. Aquí puedes cambiarla.",
+    "secondFactorRemove": "Quitar los dos pasos",
+    "secondFactorRemoveText": "Para entrar bastará con el código que te enviamos. No podrás congelar la cuenta si no tienes una passkey.",
+    "secondFactorUnverified": "Apúntala bien: si la olvidas, solo puedes recuperar la cuenta si has verificado tu identidad.",
+    "hintHelp": "La verá quien intente entrar en tu cuenta. No pongas nada que ayude a adivinarla.",
+    "displayNameMissing": "Escribe el nombre que verán los demás.",
+    "passkeyCancelled": "No se ha completado con la passkey. Puedes intentarlo otra vez.",
+    "passkeyAlready": "Este dispositivo ya tiene una passkey de tu cuenta.",
+    "sessionClosed": "Se ha cerrado tu sesión en este dispositivo. Entra otra vez para seguir.",
+    "serverStarting": "Estamos arrancando el servidor. Puede tardar un minuto; no hace falta que lo repitas."
   },
   "security": {
     "title": "Seguridad",
@@ -249,7 +295,19 @@
     "confirmTitle": "Confirma que eres tú",
     "confirmSentPhone": "Te hemos enviado un código por SMS al teléfono de tu cuenta. Escríbelo para seguir.",
     "confirmSentEmail": "Te hemos enviado un código al correo de tu cuenta. Escríbelo para seguir.",
-    "confirmButton": "Confirmar"
+    "confirmButton": "Confirmar",
+    "protectedTextNoPasskey_one": "Verificación en dos pasos activa y {{count}} sesión abierta.",
+    "protectedTextNoPasskey_other": "Verificación en dos pasos activa y {{count}} sesiones abiertas.",
+    "noPasskeys": "Aún no tienes ninguna passkey",
+    "closeOne": "Cerrar la sesión de {{name}}",
+    "confirmSending": "Te enviamos un código para comprobar que eres tú.",
+    "improvePasskey": "Activa también una passkey.",
+    "removePasskeyText": "Ya no servirá para entrar en tu cuenta.",
+    "removeLastPasskeyText": "Es la única que tienes. Después entrarás con un código.",
+    "confirmNoContact": "Ahora mismo no podemos enviarte un código al teléfono, y tu cuenta no tiene correo. Escríbenos y te ayudamos.",
+    "confirmNoAccess": "No puedo leer ese código",
+    "confirmUseLast": "Ya te hemos enviado varios códigos. Escribe el último: todavía vale.",
+    "confirmNoMore": "Ya te hemos enviado varios códigos y ahora no podemos mandar otro."
   },
   "kyc": {
     "title": "Verifica tu identidad",
@@ -261,7 +319,7 @@
     "badge": "Insignia de verificado",
     "badgeSub": "Visible en todos tus modos",
     "dataTitle": "Qué hacemos con tus datos",
-    "dataText": "El documento se cifra y solo lo ve el equipo de verificación. Comprobamos que eres mayor de 18 años.",
+    "dataText": "El proveedor de verificación comprueba tu documento y tu selfie, y LUMEN guarda solo el resultado. Comprobamos que tienes 18 años o más.",
     "start": "Empezar",
     "docTitle": "Foto del documento",
     "docFront": "Coloca el anverso del DNI dentro del marco",
@@ -275,13 +333,14 @@
     "approved": "Identidad verificada",
     "approvedText": "Ya puedes usar {{pillars}}. Tu insignia aparece junto a tu nombre.",
     "pending": "En revisión",
-    "pendingText": "Suele tardar menos de 10 minutos.",
+    "pendingText": "La está mirando una persona del equipo. Puede tardar unas horas.",
     "rejected": "No hemos podido verificarte",
     "rejectedText": "Repite las fotos con mejor luz.",
     "underage": "Menor de 18 años",
     "underageText": "LUMEN es solo para adultos.",
     "retry": "Repetir",
-    "verified": "Verificado"
+    "verified": "Verificado",
+    "verify": "Verificar"
   },
   "modes": {
     "title": "Activa tus modos",
@@ -294,10 +353,8 @@
     "workSub": "Tu perfil profesional y tu CV",
     "compartments": "Tu vida, en compartimentos",
     "compartmentsText": "Cada modo es un perfil aparte: lo que muestras en uno no se ve en los demás.",
-    "enter": "Entrar en LUMEN",
     "privacyTitle": "Modos y privacidad",
     "viewing": "Estás viendo los ajustes del modo {{mode}}.",
-    "disabled": "Este modo está desactivado.",
     "enabled": "Modo activo",
     "whoSees": "Quién te ve",
     "visibility": "Perfil",
@@ -322,31 +379,21 @@
     "allow": "Permitir",
     "deny": "No permitir",
     "crossing": {
-      "cross_contacts_dating": {
-        "title": "Sugerir en Citas a amigos de amigos",
-        "sub": "Usa tus contactos de Social",
-        "ask": "¿Usar tus contactos de Social en Citas?",
-        "text": "Citas podrá saber quiénes son tus amigos para sugerirte personas cercanas y ocultarte de quien elijas. No verá tus publicaciones ni tus mensajes.",
-        "data": "Lista de contactos",
-        "user": "Citas"
-      },
-      "cross_reviews_work": {
-        "title": "Mostrar en Trabajo tus reseñas de Comida",
-        "sub": "Aparecen en tu perfil profesional",
-        "ask": "¿Mostrar tus reseñas de Comida en Trabajo?",
-        "text": "Trabajo mostrará en tu perfil profesional las reseñas que publicas en Comida. No verá tus pedidos.",
-        "data": "Reseñas de Comida",
-        "user": "Trabajo"
-      },
       "cross_orders_food": {
         "title": "Usar tus pedidos para recomendar restaurantes",
         "sub": "Solo dentro de Comida",
         "ask": "¿Usar tus pedidos para recomendarte restaurantes?",
-        "text": "Comida usará lo que pides para sugerirte sitios. Nadie más lo verá.",
+        "text": "Comida usará lo que pides para sugerirte sitios parecidos. Nadie más lo verá. Lo que ya has pedido sale siempre en «Repetir pedido».",
         "data": "Historial de pedidos",
         "user": "Comida"
       }
-    }
+    },
+    "off": {
+      "social": "Apagado: nadie ve tu perfil ni lo que publicaste. Enciéndelo para publicar.",
+      "dating": "Apagado: tu perfil de Citas no sale a nadie nuevo",
+      "work": "Apagado en tu perfil. Tus candidaturas siguen en marcha."
+    },
+    "modeDisabled": "Tienes Social apagado. Enciéndelo en Ajustes › Modos y privacidad para publicar."
   },
   "privacy": {
     "consentsTitle": "Tus datos, tus reglas",
@@ -355,12 +402,10 @@
     "essentialSub": "Necesario. No se puede desactivar.",
     "analyticsSub": "Nos ayuda a mejorar. Sin tu nombre.",
     "adsSub": "Desactivada por defecto.",
-    "newsSub": "Por notificación o correo.",
     "consentsNote": "Guardamos la fecha y la versión de cada respuesta.",
     "consentsWhere": "Puedes cambiarlo en Ajustes › Centro de privacidad.",
     "saveContinue": "Guardar y continuar",
     "rejectAll": "Rechazar todo lo opcional",
-    "save": "Guardar",
     "purpose": {
       "terms": "Términos y privacidad",
       "analytics": "Analítica de uso",
@@ -373,15 +418,14 @@
     "centerTitle": "Centro de privacidad",
     "yourData": "Tus datos",
     "download": "Descargar mis datos",
-    "downloadSub": "Copia completa en un archivo",
+    "downloadSub": "Todo en un archivo, menos las fotos y los vídeos",
     "permissions": "Permisos concedidos",
-    "permissionsSub": "Cámara, contactos, ubicación",
+    "permissionsSub": "Del móvil, y el historial de tus respuestas",
     "consents": "Consentimientos",
-    "consentsSub": "Historial con fecha y versión",
+    "consentsSub": "Analítica y publicidad",
     "danger": "Zona delicada",
     "delete": "Borrar mi cuenta",
-    "deleteSub": "Elimina todos tus datos",
-    "permissionsTitle": "Permisos y consentimientos",
+    "deleteSub": "Elimina tus datos, salvo lo que obliga la ley",
     "device": "Permisos del dispositivo",
     "deviceSub": "Se cambian en los ajustes del teléfono",
     "camera": "Cámara",
@@ -397,7 +441,7 @@
     "downloadButton": "Pedir mi archivo",
     "downloadReady": "Tu archivo está listo.",
     "messagesSection": "Mensajes guardados en este móvil",
-    "messagesSectionHelp": "Están cifrados de extremo a extremo: solo este móvil los tiene, así que salen de aquí y no del servidor.",
+    "messagesSectionHelp": "Están cifrados de extremo a extremo: solo este móvil los tiene, así que salen de aquí y no del servidor. No incluye fotos ni archivos, mensajes temporales, llamadas ni chats ocultos.",
     "section": {
       "account": "Cuenta y ajustes",
       "posts": "Publicaciones e historias",
@@ -410,17 +454,26 @@
     "deleteWarn": "Esto no se puede deshacer",
     "deleteWarnText": "Se eliminarán tu perfil, tus publicaciones, tus chats y tus datos de cada pilar.",
     "balanceRemaining": "Deja a cero tu cuenta de Banco y tus huchas antes de borrar la cuenta.",
-    "beforeDelete": "Antes de borrar",
-    "legalKeep": "Datos que la ley obliga a conservar",
-    "legalKeepSub": "Movimientos bancarios, 10 años",
+    "beforeDelete": "Se conserva, sin tus datos de contacto",
+    "kept": {
+      "banco": "Movimientos de dinero",
+      "comida": "Pedidos",
+      "tienda": "Compras y ventas",
+      "trabajo": "Contratos firmados"
+    },
     "confirmWord": "BORRAR",
     "confirmLabel": "Escribe {{word}} para confirmar",
     "cancel": "Cancelar",
-    "ordersOpen": "Tienes compras o ventas de la Tienda con dinero pendiente. Cancélalas o espera a que se cierren antes de borrar la cuenta."
+    "ordersOpen": "Tienes pedidos de la Tienda o de Comida con dinero pendiente. Cancélalos o espera a que se resuelvan antes de borrar la cuenta.",
+    "deleted": "Tu cuenta está borrada.",
+    "beforeDeleteNote": "Los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí.",
+    "consentsEditIntro": "Lo imprescindible está siempre activo. Lo demás lo decides tú, y se guarda al momento.",
+    "recoveryOpen": "Alguien está recuperando esta cuenta. No se puede borrar hasta que termine: mira en Seguridad.",
+    "deleteSubscriptions": "Si pagas LUMEN Plus o un plan de Citas, deja de renovarse. Si quieres que te devolvamos la parte sin usar, pídelo antes en Ayuda y soporte."
   },
   "onboarding": {
     "title": "Tus pilares, una sola cuenta",
-    "intro": "Activa solo lo que quieras usar. Podrás cambiarlo cuando quieras.",
+    "intro": "Todo esto entra en tu cuenta. Ahora eliges qué perfiles activar.",
     "social": "Publica, comparte historias y chatea",
     "banco": "Cuenta, tarjeta y pagos entre amigos",
     "trabajo": "Ofertas, turnos y candidaturas",
@@ -438,20 +491,22 @@
     "cardsFrozen": "Tarjetas congeladas",
     "cardsFrozenSub": "No se podrá pagar ni retirar",
     "paymentsStopped": "Pagos y transferencias parados",
+    "paymentsStoppedSub": "Tampoco salen los programados",
     "sessionsClosed": "Todas las sesiones cerradas",
     "sessionsClosedSub": "Menos este dispositivo",
     "emergencySubCore": "Cierra todas las sesiones y congela la cuenta",
-    "frozenTextCore": "Desde el {{date}}. Nadie puede iniciar sesión ni usar tu cuenta.",
+    "frozenTextCore": "Desde el {{date}}. Nadie puede usar tu cuenta. Solo se puede entrar para reactivarla.",
     "freezeConfirm": "¿Congelar tu cuenta?",
     "freezeNoteNoFactor": "Para reactivarla necesitarás un selfie y la contraseña de dos pasos, que aún no tienes.",
     "noFactorTitle": "Sin forma de reactivarla",
-    "noFactorText": "Activa la contraseña de dos pasos antes: sin ella no podrás reactivar la cuenta tú mismo.",
+    "noFactorText": "Activa la contraseña de dos pasos antes: sin ella necesitarás ayuda para reactivar la cuenta.",
     "noFactorAction": "Activar dos pasos",
     "freezeNow": "Congelar ahora",
-    "freezeNote": "Podrás reactivarla con tu passkey y un selfie.",
+    "freezeNote": "Para reactivarla necesitarás un selfie y tu passkey.",
+    "freezeNoteBoth": "Para reactivarla necesitarás un selfie y tu passkey o tu contraseña de dos pasos.",
     "frozenTitle": "Cuenta congelada",
     "frozenAlert": "Tu cuenta está congelada",
-    "frozenText": "Desde el {{date}}. Nadie puede pagar, enviar dinero ni iniciar sesión.",
+    "frozenText": "Desde el {{date}}. Nadie puede pagar ni enviar dinero, y los pagos programados no salen. Solo se puede entrar para reactivarla.",
     "state": "Estado",
     "cards": "Tarjetas",
     "cardsValue": "Congeladas",
@@ -460,16 +515,15 @@
     "sessions": "Sesiones",
     "sessionsValue_one": "{{count}} activa",
     "sessionsValue_other": "{{count}} activas",
-    "reactivate": "Reactivar con passkey y selfie",
     "reactivateTitle": "Reactivar la cuenta",
     "proofTitle": "Confirma que eres tú",
     "proofText": "Usa tu passkey o la contraseña de la verificación en dos pasos.",
     "usePasskey": "Usar passkey",
-    "noProof": "No tienes passkey ni contraseña de dos pasos en esta cuenta. Escribe a soporte para reactivarla.",
-    "frozenError": "Tu cuenta está congelada. Reactívala desde el dispositivo con el que la congelaste.",
+    "noProof": "En este dispositivo no puedes usar tu passkey, y la cuenta no tiene contraseña de dos pasos. Puedes recuperarla con tu documento.",
+    "frozenError": "Tu cuenta está congelada. Reactívala para seguir.",
     "blocked": "Bloqueados",
     "people": "Personas",
-    "blockedIntro": "Un bloqueo vale en todos los pilares: no te ven, no te escriben y no pueden pagarte.",
+    "blockedIntro": "No ven tu perfil, no te escriben y no pueden pagarte. Lo que vendes, tu restaurante y tus ofertas de trabajo siguen siendo públicos.",
     "blockedOn": "Bloqueado el {{date}}",
     "unblock": "Desbloquear",
     "noBlocked": "No has bloqueado a nadie",
@@ -479,7 +533,6 @@
     "general": "General",
     "topic": {
       "social": "Social",
-      "messages": "Mensajes",
       "banco": "Banco",
       "trabajo": "Trabajo",
       "citas": "Citas",
@@ -487,15 +540,13 @@
     },
     "topicSub": {
       "social": "Me gusta, comentarios, seguidores",
-      "messages": "Solo menciones y contactos",
       "banco": "Cada cargo e ingreso. Recomendado.",
-      "trabajo": "Candidaturas y alertas de empleo",
-      "citas": "Matches y mensajes",
-      "comida": "Estado de pedidos y reservas"
+      "trabajo": "Candidaturas y contratos",
+      "citas": "Matches y me gusta",
+      "comida": "Mesas que quedan libres y reclamaciones"
     },
     "quietHours": "No molestar de 23:00 a 8:00",
-    "quietHoursSub": "Los avisos de seguridad llegan siempre",
-    "lockScreen": "Mostrar el contenido en la pantalla bloqueada",
+    "quietHoursSub": "Sin avisos dentro de la app en esas horas. Los de seguridad llegan siempre.",
     "recoverTitle": "Recuperar la cuenta",
     "recoverIntro": "Elige cómo quieres demostrar que eres tú.",
     "recoverIdentity": "Verificar mi identidad",
@@ -503,7 +554,7 @@
     "recoverPasskey": "Otra passkey",
     "recoverPasskeySub": "Desde otro dispositivo tuyo",
     "recoverWaitTitle": "Por seguridad, esperamos 24 horas",
-    "recoverWaitText": "Avisaremos a todos tus dispositivos. Si no has sido tú, podrás cancelarlo.",
+    "recoverWaitText": "Avisaremos al correo y al teléfono de la cuenta. Si no has sido tú, podrás cancelarlo desde Seguridad.",
     "recoverUsername": "Tu nombre de usuario",
     "recoverUsernameHelp": "Solo se pueden recuperar cuentas verificadas.",
     "recoverWaiting": "Podrás entrar a partir del {{date}}.",
@@ -519,7 +570,33 @@
     "comeBack": "Recordatorios para volver",
     "comeBackSub": "Un aviso por la tarde si llevas un día sin entrar, como mucho cuatro días seguidos.",
     "sounds": "Sonido de los avisos",
-    "soundsSub": "Un sonido corto cuando llega algo nuevo con la app abierta."
+    "soundsSub": "Un sonido corto cuando llega algo nuevo con la app abierta.",
+    "freezeNotePassword": "Podrás reactivarla con tu contraseña de dos pasos y un selfie.",
+    "frozenSignOut": "Tu cuenta seguirá congelada. Podrás volver a entrar con tu código para reactivarla.",
+    "recoverOngoing": "Continuar la recuperación",
+    "recoverOngoingSub": "Ya has empezado una en este dispositivo",
+    "recoverClosed": "Esta recuperación ya no vale. Se ha cancelado o ha caducado.",
+    "passkeyOnlyTitle": "¿Tu passkey está en el móvil perdido?",
+    "passkeyOnlyText": "Entonces no podrás reactivar la cuenta con ella. Activa antes la contraseña de dos pasos, que sirve en cualquier dispositivo.",
+    "noProofAction": "Recuperar con mi documento",
+    "noProofConfirm": "Cerraremos esta sesión y te pediremos tu @usuario, el documento y un selfie. Tu @usuario es @{{username}}. Podrás entrar 24 horas después.",
+    "recoveryLockedText": "Podrá entrar el {{date}}. Como tu correo o tu teléfono han cambiado hace poco, no se puede cancelar desde aquí. Si no has sido tú, escribe ya al equipo.",
+    "recoverReviewTitle": "Lo está mirando una persona",
+    "recoverReviewText": "La foto no se ve lo bastante clara para decidir sola. Vuelve aquí más tarde: si está bien, empezarán las 24 horas de espera.",
+    "recoverRejectedText": "Prueba con buena luz, sin reflejos y con el documento entero en la foto. Comprueba también tu @usuario: solo se recuperan cuentas verificadas.",
+    "recoveryOldContact": "El código tiene que llegar a un correo o teléfono que ya tuvieras hace más de un mes. Si no puedes, escribe al equipo desde Ayuda.",
+    "selfieReviewTitle": "Lo está mirando una persona",
+    "selfieReviewText": "El selfie no ha quedado claro. Cuando lo aprobemos, vuelve aquí para terminar de reactivar la cuenta: no hace falta repetirlo.",
+    "selfieAgainTitle": "Hace falta otro selfie",
+    "selfieAgainText": "El anterior ya no sirve: no se ha podido aprobar o se han fallado demasiadas contraseñas con él.",
+    "selfieAgain": "Hacer otro selfie",
+    "recoveryTooLate": "Ya no hay nada que cancelar: ha terminado o se ha cancelado. Si alguien ha entrado sin ser tú, escribe a soporte.",
+    "recoverSame": "Comprobado ahora mismo: sigue igual.",
+    "leaveDating": "Dejar mi plan de Citas",
+    "leaveDatingText": "Si pagas un plan de Citas, no se renovará y perderás sus ventajas ahora.",
+    "recoverNotTold": "No hemos podido avisar a los contactos de la cuenta, y sin eso la recuperación no empieza. Inténtalo otra vez en unos minutos.",
+    "proofPasskey": "Usa tu passkey.",
+    "proofPassword": "Escribe la contraseña de la verificación en dos pasos."
   },
   "messages": {
     "title": "Mensajes",
@@ -543,12 +620,12 @@
     "identityChangedText": "Puede que haya cambiado de móvil. Compruébalo antes de seguir escribiendo.",
     "accept": "Aceptar y seguir",
     "verify": "Verificar cifrado",
-    "search": "Buscar por @usuario",
+    "search": "Buscar por nombre o @usuario",
     "contacts": "Personas en LUMEN",
-    "noResults": "Nadie con ese nombre de usuario",
+    "noResults": "No hemos encontrado a nadie",
     "verifyIntro": "Compara este código con el de {{name}}, en persona o por otra vía. Si coincide, nadie más puede leer vuestros mensajes.",
     "qr": "Código QR",
-    "scan": "Escanear el código de {{name}}",
+    "scan": "Escanear su código",
     "verified": "Código verificado",
     "verifiedText": "Coincide con el de {{name}}. Te avisaremos si cambia.",
     "mismatch": "El código no coincide",
@@ -557,20 +634,20 @@
     "cameraPermission": "Para escanear, permite el acceso a la cámara.",
     "allowCamera": "Permitir cámara",
     "backupActive": "Copia cifrada activa",
-    "backupLast": "Última copia: {{date}}. Solo tú tienes la clave.",
+    "backupLast": "Última copia: {{date}}. Solo tú tienes el código.",
     "backupNone": "Aún no hay copia",
     "backupNoneText": "Haz la primera para no perder tus chats.",
     "autoDaily": "Copia automática diaria",
-    "backupKey": "Clave de la copia",
-    "backupKeySub": "Guardada en el llavero de este móvil",
-    "codeHelp": "Tu código de recuperación. Apúntalo en un lugar seguro: lo necesitarás para recuperar tus chats en otro móvil.",
+    "backupKey": "Código de la copia",
+    "backupKeySub": "Tócalo para verlo y apuntarlo",
+    "codeHelp": "Es el código de tu copia. Apúntalo en un lugar seguro: lo necesitarás para recuperar tus chats en otro móvil.",
     "size": "Tamaño",
-    "backupWarning": "Si pierdes el móvil y la clave, nadie puede recuperar tus chats. Tampoco LUMEN.",
+    "backupWarning": "Si pierdes el móvil y el código de la copia, nadie puede recuperar tus chats. Tampoco LUMEN.",
     "backupNow": "Hacer copia ahora",
     "backupDone": "Copia hecha",
     "backupFailed": "No se ha podido hacer la copia.",
     "restore": "Recuperar una copia",
-    "restoreCode": "Código de recuperación",
+    "restoreCode": "Código de la copia",
     "restoreDone_one": "Recuperado {{count}} mensaje",
     "restoreDone_other": "Recuperados {{count}} mensajes",
     "restoreFailed": "El código no abre la copia.",
@@ -637,15 +714,12 @@
     "membersCount_other": "Grupo · {{count}} miembros",
     "admin": "Admin",
     "yourLabel": "Tu etiqueta en este grupo",
-    "label": "Etiqueta",
     "save": "Guardar",
     "groupSettings": "Ajustes del grupo",
     "permissions": "Permisos",
-    "permissionsSub": "Quién puede enviar, añadir y editar",
     "onlyAdminsSend": "Solo los administradores envían mensajes",
     "onlyAdminsAdd": "Solo los administradores añaden personas",
-    "onlyAdminsEdit": "Solo los administradores cambian el nombre",
-    "leaveGroupConfirm": "¿Salir del grupo?",
+    "onlyAdminsEdit": "Solo los administradores cambian el nombre y los temporales",
     "leaveGroupConfirmText": "Dejarás de recibir sus mensajes. Para volver, alguien del grupo tendrá que añadirte.",
     "leaveGroup": "Salir del grupo",
     "makeAdmin": "Hacer administrador",
@@ -668,7 +742,7 @@
     "voteFor": "{{option}}, {{percent}} %",
     "event": "Evento",
     "eventTitle": "Título",
-    "eventDate": "Fecha y hora (26/12/2026 21:00)",
+    "eventDate": "Fecha y hora ({{example}})",
     "eventPlace": "Lugar (opcional)",
     "sendEvent": "Enviar evento",
     "groupEvent": "Evento",
@@ -681,8 +755,7 @@
     "notGoing": "No puedo",
     "reminder": "Recordatorio",
     "reminderSub": "Un día antes y una hora antes",
-    "eventSummary": "{{yes}} van · {{maybe}} quizá",
-    "invalidDate": "Escribe una fecha futura como 26/12/2026 21:00.",
+    "invalidDate": "Escribe una fecha futura como {{example}}.",
     "reminderDay": "Tienes un evento mañana en LUMEN.",
     "reminderHour": "Tu evento empieza en una hora.",
     "group": {
@@ -703,7 +776,11 @@
       "timer": "{{actor}} activó los mensajes temporales: {{duration}}",
       "timer_me": "Activaste los mensajes temporales: {{duration}}",
       "timerOff": "{{actor}} desactivó los mensajes temporales",
-      "timerOff_me": "Desactivaste los mensajes temporales"
+      "timerOff_me": "Desactivaste los mensajes temporales",
+      "added_toMe": "{{actor}} te añadió",
+      "removed_toMe": "{{actor}} te eliminó del grupo",
+      "promoted_toMe": "{{actor}} te hizo administrador",
+      "demoted_toMe": "{{actor}} te quitó de administrador"
     },
     "groupShort": {
       "created": "Grupo creado",
@@ -729,18 +806,17 @@
     "viewOnceTitle_video": "Vídeo de una sola vez",
     "viewOnceGone": "Se borra al cerrarla",
     "noCapture": "No se puede capturar",
-    "sentBy": "Enviada por {{name}} a las {{time}}",
-    "close": "Cerrar",
+    "sentBy": "Enviada por {{name}} · {{time}}",
     "disappearing": "Mensajes temporales",
     "disappearingIntro": "Los mensajes nuevos de este chat se borran solos para los dos.",
     "disappearingIntroGroup": "Los mensajes nuevos del grupo se borran solos para todos.",
     "disappearing7d": "Se borran a los 7 días",
     "duration": "Duración",
     "timers": {
-      "off": "Desactivados",
       "86400": "24 horas",
       "604800": "7 días",
-      "7776000": "90 días"
+      "7776000": "90 días",
+      "off": "Desactivados"
     },
     "secretCode": "Código secreto",
     "hideChat": "Ocultar este chat tras un código",
@@ -748,7 +824,7 @@
     "captureWarning": "No evita capturas",
     "captureWarningText": "La otra persona puede copiar o fotografiar un mensaje antes de que se borre.",
     "setCode": "Crea tu código secreto",
-    "setCodeText": "Escríbelo en el buscador de chats para ver los chats ocultos.",
+    "setCodeText": "Escríbelo en el buscador de chats y pulsa Buscar en el teclado para ver los chats ocultos.",
     "codeTooShort": "Mínimo 4 caracteres",
     "searchChats": "Buscar chats",
     "hiddenShown": "Estás viendo los chats ocultos",
@@ -762,13 +838,12 @@
     "unverified": "Sin verificar",
     "decline": "Borrar",
     "block": "Bloquear",
-    "blockConfirmText": "No podrá escribirte, verte ni encontrarte en ningún pilar, y dejaréis de seguiros. Si le desbloqueas, tendréis que volver a seguiros.",
+    "blockConfirmText": "No podrá ver tu perfil, escribirte ni pagarte, y dejaréis de seguiros. Si le desbloqueas, tendréis que volver a seguiros.",
     "blockName": "Bloquear a {{name}}",
     "report": "Denunciar",
     "contactInfo": "Info del contacto",
     "chatPrivacy": "Privacidad de este chat",
     "e2eTap": "Toca para verificar",
-    "lockChat": "Bloquear este chat con código",
     "privacy": "Privacidad de mensajes",
     "whoCanSee": "Quién puede ver",
     "lastSeen": "Última conexión",
@@ -820,20 +895,104 @@
     "newDevice": "{{name}} ha añadido un dispositivo nuevo",
     "newDeviceText": "A partir de ahora también lee esta conversación desde ahí. Si no te lo esperabas, comprobad vuestro código de seguridad.",
     "pending": "Pendiente",
-    "pendingFailed": "No enviado · mantén pulsado",
+    "pendingFailed": "No enviado · toca para decidir",
     "pendingFailedTitle": "Este mensaje no se ha enviado",
     "pendingFailedText": "Puedes volver a intentarlo o descartarlo.",
     "pendingRetry": "Reintentar",
-    "pendingDiscard": "Descartar"
+    "pendingDiscard": "Descartar",
+    "older": "Mensajes anteriores",
+    "toEnd": "Ir al final",
+    "unreadCount_one": "{{count}} mensaje sin leer",
+    "unreadCount_other": "{{count}} mensajes sin leer",
+    "editExpired": "Ya han pasado 15 minutos: el mensaje no se puede cambiar.",
+    "recentChats": "Chats recientes",
+    "noneFound": "Ningún chat con ese texto",
+    "noUnread": "Nada sin leer",
+    "draftPreview": "Borrador: {{text}}",
+    "contactPreview": "Contacto: {{name}}",
+    "addedToGroup": "Te han añadido a «{{name}}»",
+    "addedToGroupBy": "{{who}} te ha añadido a «{{name}}»",
+    "removeConfirm": "¿Eliminar a {{name}} del grupo?",
+    "removeConfirmText": "Dejará de recibir los mensajes del grupo.",
+    "deleteChat": "Eliminar el chat",
+    "deleteChatText": "Se borran de este móvil sus mensajes y archivos. La otra persona conserva los suyos.",
+    "youBlocked": "Has bloqueado a {{name}}.",
+    "unblock": "Personas bloqueadas",
+    "hiddenChat": "Este chat está oculto",
+    "hiddenChatText": "Escribe tu código secreto para verlo.",
+    "wrongCode": "El código no es ese.",
+    "show": "Ver",
+    "changeCode": "Cambiar el código de los chats ocultos",
+    "currentCode": "Código actual",
+    "newCode": "Código nuevo",
+    "myNewDevice": "Tu cuenta tiene un dispositivo nuevo",
+    "myNewDeviceText": "Recibe tus mensajes desde ahora. Si no has sido tú, ciérralo en Ajustes, Sesiones.",
+    "opened_video": "Abierto",
+    "viewOnceGone_video": "Se borra al cerrarlo",
+    "sentBy_video": "Enviado por {{name}} · {{time}}",
+    "removePerson": "Quitar a {{name}}",
+    "otherBackup": "Hay una copia de otro móvil",
+    "otherBackupText": "Se hizo con otro código. Recupérala con él antes de hacer una copia nueva.",
+    "replaceBackup": "Sustituir la copia anterior",
+    "replaceBackupText": "La copia del otro móvil se pierde y su código deja de servir.",
+    "restoreNone": "No hay ninguna copia en esta cuenta.",
+    "actionFailed": "No se ha podido hacer. Inténtalo de nuevo.",
+    "deleteGroupText": "Se borran de este móvil sus mensajes y archivos. Los demás miembros conservan los suyos.",
+    "shareWith": "Se lo envías a {{name}}.",
+    "opening": "Abriendo…",
+    "leaving": "Enviando…",
+    "fileRefused": "El servidor no admite un archivo tan grande.",
+    "fileEmpty": "Ese archivo está vacío o ya no existe.",
+    "forwardExpired": "El archivo ha caducado y ya no está en este móvil: no se puede reenviar.",
+    "editUndone": "Un cambio tuyo no llegó a tiempo",
+    "editUndoneText": "Editaste un mensaje sin conexión y pasaron más de 15 minutos antes de poder enviarlo. Se ha quedado como estaba.",
+    "reportEvidenceNear": "Se enviará este mensaje y los más cercanos de esa persona, {{count}} como máximo, para revisarlos. El resto del chat sigue cifrado.",
+    "accountGone": "Cuenta no disponible",
+    "openLink": "Abrir enlace",
+    "openLinkText": "Lleva a {{site}}, fuera de LUMEN. No escribas ahí tu contraseña ni ningún código.",
+    "outdated": "Actualiza la app",
+    "outdatedText": "Tus chats los guardó una versión más nueva de LUMEN. Siguen en este móvil: se abrirán al actualizar.",
+    "removeBackup": "Borrar la copia",
+    "removeBackupText": "Se borra del servidor y deja de hacerse sola. Los chats de este móvil no cambian, pero no podrás recuperarlos en otro.",
+    "repeatCode": "Repite el código",
+    "codesDiffer": "Los dos códigos no coinciden.",
+    "codeForgotten": "Apúntalo: si lo olvidas, nadie puede recuperarlo.",
+    "timerAdminsOnly": "Solo los administradores pueden cambiarla",
+    "openSettings": "Abrir ajustes",
+    "noteCode": "Apunta el código de tu copia",
+    "noteCodeText": "Tus chats se guardan cifrados cada día. Si pierdes el móvil, solo se recuperan con ese código.",
+    "seeCode": "Ver mi código",
+    "notNow": "Ahora no",
+    "codeReason": "Con este código se abren todos tus chats.",
+    "recordingCut": "Grabación parada por la llamada",
+    "timerRequest": "Acepta la solicitud para poder cambiarlo",
+    "identityChangedAgain": "Ha vuelto a cambiar. Verifícala otra vez antes de seguir.",
+    "backupScope": "La copia guarda los mensajes, no las fotos ni los archivos: esos solo se pueden recuperar durante 30 días desde que se enviaron. Los mensajes temporales y las llamadas no se guardan.",
+    "backupStale": "La copia no está al día",
+    "backupStaleText": "La última es del {{date}}. Comprueba la conexión y pulsa «Hacer copia ahora».",
+    "pendingBackup": "Tienes una copia de tus chats",
+    "pendingBackupText": "Aún no la has recuperado en este móvil. Hasta que la recuperes o la sustituyas no se hará ninguna nueva.",
+    "seeBackup": "Ver la copia",
+    "restoreHere": "Este móvil guarda su código: no hace falta escribirlo.",
+    "restoreNewer": "La copia se hizo con una versión más nueva de LUMEN. Actualiza la app y vuelve a intentarlo.",
+    "restoreSkipped_one": "Falta {{count}} elemento que esta versión no entiende. Actualiza la app y recupera la copia otra vez.",
+    "restoreSkipped_other": "Faltan {{count}} elementos que esta versión no entiende. Actualiza la app y recupera la copia otra vez.",
+    "notSent": "No enviado",
+    "goneHere": "Esto ya no está en tu móvil",
+    "reminderAsk": "Contesta «Voy» o «Quizá» y te avisaremos",
+    "reminderOff": "Tienes los avisos apagados. Toca para encenderlos.",
+    "eventSummary_one": "{{count}} va · {{maybe}} quizá",
+    "eventSummary_other": "{{count}} van · {{maybe}} quizá",
+    "matchesOnly": "Aquí hablas con tus matches.",
+    "seeMatches": "Ver matches",
+    "newMessages": "Mensajes nuevos"
   },
   "calls": {
     "calls": "Llamadas",
     "newCall": "Nueva llamada",
     "createLink": "Crear enlace",
-    "recent": "Recientes",
     "noCalls": "Sin llamadas",
     "noCallsText": "Las llamadas van cifradas de extremo a extremo.",
-    "call": "Llamar",
     "videoCall": "Videollamada",
     "callBack": "Volver a llamar a {{name}}",
     "outcome": {
@@ -844,13 +1003,8 @@
       "unanswered": "Sin respuesta",
       "link": "Enlace"
     },
-    "duration": "{{min}} min",
     "voiceCall": "Llamada de voz",
-    "groupVideo": "Videollamada de grupo",
-    "groupCall": "Llamada de grupo",
     "calling": "Llamando…",
-    "ringing": "Sonando",
-    "callEncrypted": "Cifrada de extremo a extremo",
     "waitingAdmit": "Esperando a que te admitan",
     "wantsToJoin": "{{name}} quiere unirse",
     "admit": "Admitir",
@@ -871,7 +1025,6 @@
     "join": "Unirse",
     "copyLink": "Copiar enlace",
     "you": "Tú",
-    "callsUnavailable": "Las llamadas necesitan la app instalada en el móvil.",
     "connecting": "Conectando…",
     "cameraOff": "Apagar vídeo",
     "turnAway": "No admitir",
@@ -883,20 +1036,36 @@
     "joinFrom": "Te invita {{name}}",
     "joinOwn": "Este enlace es tuyo. Entras con la cámara apagada y decides a quién admites.",
     "badLink": "Este enlace no está completo. Pide que te lo envíen otra vez.",
-    "linkEnded": "No se ha podido entrar. Puede que el enlace ya no sirva: pide uno nuevo.",
     "ending": {
       "declined": "Ha rechazado la llamada",
       "busy": "Está en otra llamada",
       "unanswered": "No contesta",
       "lost": "Se ha perdido la conexión",
-      "failed": "No se ha podido conectar. Revisa la conexión y el permiso del micrófono."
+      "failed": "No se ha podido conectar. Revisa la conexión y el permiso del micrófono.",
+      "linkEnded": "No se ha podido entrar. Puede que el enlace ya no sirva: pide uno nuevo.",
+      "turnedAway": "No te han dejado entrar",
+      "removed": "Ya no formas parte del grupo"
     },
     "short": {
       "mute": "Silenciar",
       "unmute": "Activar",
       "video": "Vídeo",
-      "flip": "Girar"
-    }
+      "speaker": "Altavoz",
+      "voice": "Solo voz"
+    },
+    "reply": "Responder",
+    "speakerOn": "Activar altavoz",
+    "speakerOff": "Quitar altavoz",
+    "answerVoice": "Contestar solo con voz",
+    "hiddenCaller": "Chat oculto",
+    "reconnecting": "Reconectando…",
+    "connected": "Conectada",
+    "retry": "Volver a llamar",
+    "linkExpired": "Caducado",
+    "finishFirst": "Termina la llamada para escuchar o grabar una nota de voz.",
+    "peerLost": "{{name}} se ha quedado sin conexión. Esperando…",
+    "joined": "{{name}} ha entrado",
+    "left": "{{name}} ha salido"
   },
   "social": {
     "posts": "Publicaciones",
@@ -904,7 +1073,6 @@
     "following": "Seguidos",
     "requests": "Solicitudes",
     "editProfile": "Editar perfil",
-    "shareProfile": "Compartir perfil",
     "settings": "Ajustes",
     "postsTab": "Publicaciones",
     "reelsTab": "Reels",
@@ -937,7 +1105,6 @@
     "remove": "Eliminar",
     "accept": "Aceptar",
     "decline": "Rechazar",
-    "loadMore": "Ver más",
     "caughtUp": "Ya lo has visto todo",
     "noFollowers": "Sin seguidores todavía",
     "noFollowing": "Aún no sigue a nadie",
@@ -958,7 +1125,6 @@
     "newPost": "Nueva publicación",
     "activity": "Actividad",
     "messages": "Mensajes",
-    "myProfile": "Tu perfil",
     "like": "Me gusta",
     "comment": "Comentar",
     "share": "Compartir",
@@ -1004,8 +1170,6 @@
     "collectionCount": "{{name}} · {{count}}",
     "newCollection": "Nueva colección",
     "collectionName": "Nombre de la colección",
-    "create": "Crear",
-    "deleteCollection": "Borrar colección",
     "searchSaved": "Buscar en guardados",
     "noSaved": "Nada guardado todavía",
     "saveTo": "Guardar en una colección",
@@ -1245,33 +1409,33 @@
       "guestsText": "Solo puedes invitar a personas que te siguen.",
       "onlyFollowers": "Alguna de las personas elegidas ya no te sigue.",
       "pot": "Bote común",
-      "potText": "Cada invitado puede poner dinero para los gastos. Lo recibes tú en tu Cartera.",
+      "potText": "Cada invitado puede poner dinero para los gastos. Lo recibes tú en tu cuenta de Banco.",
       "potTotal": "Reunido",
       "potMine": "Has puesto",
-      "potHost": "El dinero llega a tu Cartera según lo ponen.",
+      "potHost": "El dinero llega a tu cuenta de Banco según lo ponen.",
       "potAdd": "Poner dinero",
       "potAmount": "Importe (€)",
       "potPayTitle": "Poner en el bote",
       "potTo": "Para",
       "potFor": "Evento",
       "potFrom": "Desde",
-      "wallet": "Tu Cartera",
+      "wallet": "Tu cuenta de Banco",
       "potConfirm": "Confirmar pago",
       "host": "Organiza",
       "reply": "¿Vas a ir?",
       "guestCount_one": "{{count}} invitado",
       "guestCount_other": "{{count}} invitados",
       "cancel": "Cancelar evento",
-      "cancelText": "Los invitados verán que está cancelado. Lo que ya hayan puesto en el bote está en tu Cartera: devuélveselo tú.",
+      "cancelText": "Los invitados verán que está cancelado. Lo que ya hayan puesto en el bote está en tu cuenta de Banco: devuélveselo tú.",
+      "potClosed": "Este bote ya no admite dinero: el evento ha empezado o se ha cancelado.",
+      "keep": "Mantener evento",
       "badDate": "Ese día o esa hora no existen.",
       "pastDate": "Tiene que ser más adelante: esa hora ya ha pasado."
     },
     "pauseStory": "Pausar",
     "resumeStory": "Reanudar",
     "verified": "Cuenta verificada",
-    "backToLumen": "Volver a LUMEN",
     "stories": "Historias",
-    "toTop": "Social. Ir arriba y actualizar",
     "viewComments_one": "Ver {{count}} comentario",
     "viewComments_other": "Ver los {{count}} comentarios",
     "commentLikes_one": "{{count}} me gusta",
@@ -1321,6 +1485,14 @@
       "privateText": "Solo tus seguidores verán estos anuncios. Hazla pública para llegar a más gente.",
       "noShopReels": "Primero publica un reel en el que se vea lo que vendes."
     },
+    "story": {
+      "openOwn": "Tu historia, ver",
+      "add": "Tu historia, añadir",
+      "seen": "Historia de {{name}}, vista",
+      "unseen": "Historia de {{name}}, sin ver"
+    },
+    "emptyFriends": "Aquí salen tus mejores amigos",
+    "emptyFriendsText": "Elige quiénes son y verás aquí lo que publican.",
     "publishing": "Publicando…",
     "inviteFailed": "La publicación ya está hecha, pero no se ha podido invitar a los colaboradores.",
     "cameraFailed": "No se ha podido usar la cámara o la galería. Inténtalo de nuevo.",
@@ -1336,6 +1508,7 @@
     "likeComment": "Me gusta el comentario de {{name}}",
     "hiddenWordsTooMany": "Como mucho, {{count}} palabras.",
     "unrestrictName": "Dejar de restringir a {{name}}",
+    "deleteCollection": "Borrar colección",
     "deleteCollectionText": "Lo que hay dentro sigue guardado en «Todo».",
     "allRequests": "Ver todas las solicitudes",
     "storyOfDay": "Historia del {{date}}",
@@ -1430,7 +1603,6 @@
     "expandRange": "Mostrar gente algo fuera de mi rango si se acaban los perfiles",
     "less": "Menos: {{label}}",
     "more": "Más: {{label}}",
-    "loadFailed": "No se ha podido cargar Citas",
     "away": "A menos de {{km}} km",
     "likeAnswer": "Me gusta esta respuesta",
     "pass": "Pasar a {{name}}",
@@ -1639,19 +1811,61 @@
       "decisionSub": "Mira qué hicimos",
       "support": "Soporte ha contestado a tu caso",
       "supportSub": "Mira la respuesta",
+      "supportDone": "Soporte ha cerrado tu caso",
+      "supportDoneSub": "Si sigue sin resolverse, escribe y lo reabrimos",
+      "verifiedSub": "Ya puedes usar todo LUMEN",
       "charge": "Cargo de {{amount}} en tu cuenta",
       "income": "Has recibido {{amount}}",
-      "hold": "Hemos parado tus envíos por seguridad",
+      "scheduledPaid": "Se ha enviado tu pago programado de {{amount}}",
+      "requestPaid": "{{name}} ha pagado los {{amount}} que pediste",
+      "requestDeclined": "{{name}} no va a pagar los {{amount}} que pediste",
+      "budget": "Has gastado el {{percent}} % de tu presupuesto del mes",
+      "cardDeclined": "Compra de {{amount}} rechazada",
+      "cardDeclinedSub": "Entra en la tarjeta para ver el motivo",
+      "hold": "Hemos parado tus pagos por seguridad",
       "holdSub": "Entra en Banco y dinos si has sido tú",
+      "newPayee": "Has enviado {{amount}} a alguien nuevo",
+      "scheduled": "Has programado un pago de {{amount}}",
+      "notYou": "¿No has sido tú? Congela tu cuenta en Seguridad",
+      "scheduledFailed": "El pago programado de {{amount}} no se ha podido hacer",
+      "scheduledFailedSub": "Revisa el saldo y la persona en Pagos programados",
       "event": "{{name}} te invita a un evento",
       "jobStatus": "Tu candidatura ha cambiado: {{status}}",
-      "tableFree": "Hay sitio a las {{time}}",
+      "orderDenied": "No se ha devuelto tu pedido",
+      "orderDeniedSub": "Soporte lo ha revisado. Mira por qué.",
+      "tableFree": "Hay sitio el {{when}}",
       "tableFreeSub": "Estabas en lista de espera. Reserva antes de que se ocupe.",
       "shopShipped": "Tu pedido va en camino",
       "shopOrder": "Has vendido algo",
       "shopOrderSub": "Prepáralo y márcalo como enviado",
       "shopReturn": "Quieren devolverte un pedido",
-      "shopReturnSub": "Mira qué ha pasado"
+      "shopReturnSub": "Mira qué ha pasado",
+      "measure": "Hemos tomado una medida sobre algo tuyo",
+      "measureSub": "Mira por qué. Puedes reclamar.",
+      "appeal": "Hemos contestado a tu reclamación",
+      "appealSub": "Lee la respuesta.",
+      "contract": "Tienes un contrato por firmar",
+      "contractSub": "Léelo y fírmalo en tus candidaturas",
+      "eventCancelled": "{{name}} ha cancelado su evento",
+      "request": "{{name}} quiere seguirte",
+      "jobInvite": "Te invitan al equipo de una empresa",
+      "jobInviteSub": "Acepta o rechaza en Mis empresas",
+      "applicants_one": "Una candidatura nueva",
+      "applicants_other": "{{count}} candidaturas nuevas",
+      "applicantsSub": "En una de tus ofertas",
+      "signed": "Han firmado tu contrato",
+      "rejected": "El restaurante ha cancelado tu pedido",
+      "rejectedSub": "Te devolvemos todo el dinero",
+      "tableCancelled": "Tu reserva se ha cancelado",
+      "tableCancelledSub": "El restaurante ha cerrado en LUMEN",
+      "foodOrder_one": "Un pedido en cocina",
+      "foodOrder_other": "{{count}} pedidos en cocina",
+      "foodOrderSub": "En tu restaurante",
+      "booking_one": "Una reserva nueva",
+      "booking_other": "{{count}} reservas nuevas",
+      "bookingSub": "En tu restaurante",
+      "claim": "Un cliente dice que su pedido no llegó",
+      "claimSub": "Contesta antes de que pase a soporte"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -1660,8 +1874,8 @@
       "moneyRequestsSub_other": "{{names}} esperan tu respuesta",
       "matches_one": "1 match nuevo",
       "matches_other": "{{count}} matches nuevos",
-      "matchesSub_one": "{{names}} y tú os habéis gustado",
-      "matchesSub_other": "{{names}} y tú os habéis gustado",
+      "matchesSub_one": "También le gustas a {{names}}",
+      "matchesSub_other": "También les gustas a {{names}}",
       "likes_one": "1 persona te ha dado like",
       "likes_other": "{{count}} personas te han dado like",
       "likesSub": "Descubre quién en Citas",
@@ -1679,23 +1893,30 @@
     "settings": "Ajustes de notificaciones",
     "unread_one": "Notificaciones, 1 sin ver",
     "unread_other": "Notificaciones, {{count}} sin ver",
-    "searchLabel": "Busca personas, ofertas y locales",
     "people": "Personas",
-    "loadFailed": "No se han podido cargar los avisos.",
     "newNotices_one": "Tienes {{count}} aviso nuevo",
     "newNotices_other": "Tienes {{count}} avisos nuevos",
     "newNoticesOpen": "Toca para verlos",
     "comeBack": {
       "banco": "Echa un vistazo a tu cuenta: mira tus últimos movimientos.",
-      "trabajo": "Hay ofertas nuevas esperándote. Revisa tus candidaturas.",
-      "citas": "Alguien podría estar esperándote en Citas.",
+      "trabajo": "Mira si hay ofertas nuevas y revisa tus candidaturas.",
       "social": "Mira lo que se ha publicado hoy en Social."
     },
-    "noResults": "Sin resultados"
+    "noResults": "Sin resultados",
+    "missing": "Faltan avisos de {{topics}}",
+    "missingText": "Ahora mismo no podemos traerlos. Lo que ves aquí no está completo.",
+    "results_one": "{{count}} resultado",
+    "results_other": "{{count}} resultados",
+    "searchHint": "Encuentra personas, empleos, locales y productos",
+    "places": "En LUMEN",
+    "channels": {
+      "volver": "Para volver a LUMEN",
+      "pedidos": "Recordatorios que has pedido"
+    }
   },
   "moderation": {
     "reportTitle": "Denunciar",
-    "reportIntro": "Tu denuncia es anónima. La revisa una persona del equipo.",
+    "reportIntro": "No le diremos a esa persona quién la ha denunciado. Lo revisa alguien del equipo.",
     "what": "¿Qué ocurre?",
     "reason": {
       "acoso": "Acoso o amenazas",
@@ -1708,6 +1929,7 @@
       "spam": "Spam",
       "otro": "Otro motivo"
     },
+    "reportReview": "Denunciar reseña",
     "alsoBlock": "Bloquear también a esta persona en todo LUMEN",
     "sent": "Gracias. Revisaremos tu denuncia y te contaremos qué hicimos.",
     "done": "Hecho",
@@ -1720,7 +1942,9 @@
       "historia": "Historia",
       "mensajes": "Mensajes",
       "enlace": "Enlace",
-      "producto": "Producto"
+      "producto": "Producto",
+      "oferta": "Oferta de trabajo",
+      "resena": "Reseña"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -1747,18 +1971,33 @@
       "avisar": "Avisamos a la persona de que incumplía nuestras normas.",
       "sin-infraccion": "Lo revisamos y no encontramos una infracción de nuestras normas."
     },
+    "measure": {
+      "retirar": "Hemos retirado el contenido.",
+      "restringir": "Hemos restringido tu cuenta: las demás personas no la ven, no puedes escribir ni llamar, y lo que vendes u ofreces deja de estar disponible. Lo que tengas por cobrar en la Tienda espera hasta que se levante.",
+      "cerrar": "Hemos cerrado tu cuenta.",
+      "avisar": "Es un aviso: tu cuenta sigue igual.",
+      "sin-infraccion": "Lo hemos revisado y no incumple nuestras normas."
+    },
+    "ground": {
+      "condiciones": "Se basa en los Términos y condiciones de LUMEN.",
+      "ilegal": "Se basa en que la ley no permite este contenido."
+    },
     "thanks": "Gracias por avisar.",
     "onYou": "Decisiones sobre tu cuenta",
     "sentByYou": "Denuncias que has enviado",
-    "onYouTitle": "Decisión sobre tu {{target}}",
+    "onYouTitle": "Decisión: {{target}}",
     "automated": "Se detectó de forma automática y lo decidió una persona del equipo.",
-    "appealHint": "Si no estás de acuerdo con una decisión, puedes reclamarla durante 6 meses.",
+    "appealHint": "Si no estás de acuerdo con una decisión, puedes reclamarla durante 6 meses. También puedes acudir a un órgano de resolución de litigios certificado o a los tribunales.",
     "appeal": "Reclamar una decisión",
     "appealLabel": "Cuéntanos por qué no estás de acuerdo",
+    "appealShort": "Explícalo con al menos 10 letras.",
+    "appealChanged": "Hemos tomado otra decisión mientras escribías. Cierra, léela y reclama si hace falta.",
     "appealSend": "Enviar reclamación",
     "appealSent": "Hemos recibido tu reclamación. La revisará otra persona del equipo.",
+    "appealAnswer": "Respuesta a tu reclamación",
     "empty": "Sin denuncias",
-    "emptyText": "Aquí verás tus denuncias y lo que hicimos con ellas."
+    "emptyText": "Aquí verás tus denuncias y lo que hicimos con ellas.",
+    "accountGone": "La cuenta que denunciaste ya no existe, así que hemos cerrado el caso. Gracias por avisar."
   },
   "support": {
     "title": "Ayuda y soporte",
@@ -1774,6 +2013,7 @@
       "resuelto": "Resuelto"
     },
     "waitingTeam": "{{status}} · Respuesta antes de 24 h",
+    "waitingLate": "{{status}} · Vamos con retraso, te contestaremos",
     "waitingYou": "{{status}} · Tienes respuesta",
     "resolvedOn": "Resuelto el {{date}}",
     "caseTitle": "Caso {{ref}}",
@@ -1789,8 +2029,8 @@
     "newText": "Cuéntanos qué pasa",
     "newHint": "Lo lee una persona del equipo. No incluyas códigos, contraseñas ni datos de tarjeta.",
     "newSend": "Abrir caso",
-    "tooManyTitle": "Tienes 5 casos abiertos",
-    "tooMany": "Escribe en uno de ellos o espera a que lo resolvamos.",
+    "tooManyTitle": "Tienes 5 casos esperando respuesta",
+    "tooMany": "Escribe en uno de ellos o espera a que te contestemos.",
     "guide": {
       "nucleo": "Cuenta y seguridad",
       "social": "Social y mensajes",
@@ -1808,25 +2048,29 @@
         },
         "lost": {
           "q": "Me han robado o he perdido el móvil",
-          "a": "Entra desde otro dispositivo y usa el Bloqueo de emergencia en Seguridad: congela la cuenta y cierra todas las sesiones. Para reactivarla necesitarás tu passkey."
+          "a": "Entra desde otro dispositivo y usa el Bloqueo de emergencia en Seguridad: congela la cuenta y cierra las demás sesiones. Para reactivarla te pediremos un selfie y tu contraseña de dos pasos o tu passkey. Si solo tenías una passkey y estaba en ese móvil, recupera la cuenta con tu documento desde «No puedo entrar»: tarda 24 horas."
         },
         "blocked": {
           "q": "Cómo bloquear a alguien en todo LUMEN",
-          "a": "Abre su perfil, toca «Más» (los tres puntos) y luego Bloquear. El bloqueo vale para todos los pilares: no podrá escribirte, verte ni encontrarte."
+          "a": "Abre su perfil, toca «Más» (los tres puntos) y luego Bloquear. No podrá ver tu perfil, escribirte ni pagarte. Lo que vendes, tu restaurante y tus ofertas de trabajo siguen siendo públicos."
         },
         "delete": {
           "q": "Cómo descargar o borrar mis datos",
-          "a": "En Ajustes › Centro de privacidad puedes descargar una copia completa de tus datos o borrar tu cuenta."
+          "a": "En Ajustes › Centro de privacidad puedes descargar tus datos o borrar tu cuenta."
+        },
+        "plus": {
+          "q": "Cómo cancelar Plus o desistir de la suscripción",
+          "a": "En Ajustes › LUMEN Plus, elige tu plan y toca Cancelar suscripción: no se renovará. Para desistir en los 14 días siguientes a la compra, toca Hablar con soporte aquí en Ayuda y dinos que quieres desistir de Plus. Te devolveremos la parte que no hayas usado."
         }
       },
       "social": {
         "private": {
           "q": "Cómo hacer mi perfil privado",
-          "a": "En Ajustes › Modos y privacidad elige quién te ve en Social: perfil público o privado."
+          "a": "En Social, abre tu perfil, toca Editar perfil y activa Cuenta privada: solo verán lo que publicas quienes te siguen."
         },
         "report": {
           "q": "Cómo denunciar una publicación",
-          "a": "Abre el menú de la publicación y elige Denunciar. Tu denuncia es anónima y la revisa una persona del equipo."
+          "a": "Abre el menú de la publicación y elige Denunciar. No le diremos a esa persona quién la ha denunciado, y lo revisa alguien del equipo."
         },
         "encryption": {
           "q": "¿Alguien puede leer mis mensajes?",
@@ -1859,9 +2103,41 @@
         "card": {
           "q": "Cómo gestionar una tarjeta",
           "a": "En Tarjetas abre la tarjeta: desde ahí cambias sus controles o la cancelas."
+        },
+        "dispute": {
+          "q": "No reconozco un cargo",
+          "a": "Abre el cargo en Movimientos de Banco y toca Reclamar este cargo. Tienes 120 días. Mientras tanto, congela la tarjeta en Tarjetas. En esta versión de prueba la reclamación queda apuntada, pero nadie la resuelve."
+        },
+        "debit": {
+          "q": "Cómo devolver un recibo",
+          "a": "En Banco abre Recibos domiciliados y toca Devolver. Puedes hacerlo durante las 8 semanas siguientes al cargo, y el dinero vuelve a tu cuenta. Ahí también quitas el permiso a la empresa."
+        },
+        "freeze": {
+          "q": "Congelar la tarjeta y por qué pedimos un código",
+          "a": "En Tarjetas abre la tarjeta y toca Congelar: es al momento. Para descongelarla, activarla, ver su número o darle más margen podemos pedirte un código, que enviamos a tu teléfono o a tu correo."
+        },
+        "limits": {
+          "q": "Cuánto dinero puedo enviar",
+          "a": "Hasta 3.000 € en 24 horas y 10.000 € en 30 días, sumando pagos, transferencias y compras. La primera transferencia a otro banco puede tener que esperar 7 días. Están en Comisiones y garantías."
+        },
+        "held": {
+          "q": "Por qué habéis parado mis pagos",
+          "a": "Si envías dinero a varias personas nuevas en pocos minutos, paramos los envíos media hora por si es un engaño. Si has sido tú, toca He sido yo en Banco y sigue. Si no, congela tu cuenta en Seguridad."
+        },
+        "scheduled": {
+          "q": "Cómo cancelar un pago programado",
+          "a": "En Banco abre Pagos programados y toca Cancelar en el que sea. No saldrá ningún pago más; lo que ya se pagó no vuelve."
+        },
+        "scam": {
+          "q": "He pagado y era una estafa",
+          "a": "Abre el pago en Movimientos de Banco y toca Me han engañado: desde ahí nos escribes con la referencia y bloqueas a esa persona. Un pago hecho no se puede cancelar desde la app. LUMEN nunca te pide que envíes dinero."
         }
       },
       "comida": {
+        "late": {
+          "q": "Mi pedido no ha llegado",
+          "a": "Abre el pedido en Pedidos y toca Tengo un problema con el pedido. Lo revisa el restaurante y, si en 24 horas no contesta, el equipo de LUMEN. Si no llegó, te devolvemos el importe a tu cuenta."
+        },
         "cancel": {
           "q": "Cómo cancelar un pedido",
           "a": "Abre el pedido en Pedidos y toca Cancelar pedido. Antes de confirmar verás cuánto se te devuelve."
@@ -1903,7 +2179,20 @@
           "a": "Cuando acaba el plazo de devolución, en tu saldo de LUMEN y ya sin la comisión. En Vender ves lo que tienes por cobrar."
         }
       }
-    }
+    },
+    "missing": {
+      "subject": "Escribe un asunto de al menos 3 letras",
+      "text": "Cuéntanos qué pasa para poder ayudarte"
+    },
+    "contactSub": "Si nada de esto te sirve. Te contestamos por correo.",
+    "contactIntro": "Cuéntanos qué te impide entrar. Lo lee una persona del equipo y te contesta por correo.",
+    "contactEmail": "Tu correo",
+    "contactEmailHelp": "Uno que puedas abrir ahora. Ahí te contestaremos.",
+    "contactTextHelp": "Si lo recuerdas, dinos tu nombre de usuario.",
+    "contactSentTitle": "Lo hemos recibido: {{ref}}",
+    "contactSent": "Te contestaremos a {{email}}. Guarda ese número por si vuelves a escribirnos.",
+    "contactFull": "Hay demasiados mensajes sin contestar con este correo. Prueba con otro.",
+    "contactPrivacy": "Usamos tu correo y lo que escribes solo para contestarte. Se borra 90 días después de cerrar el caso, o antes si nos lo pides por aquí."
   },
   "accessibility": {
     "title": "Accesibilidad",
@@ -1915,7 +2204,7 @@
     "textSize": "Tamaño del texto",
     "textSizeFixed": "Tamaño de LUMEN",
     "hear": "Oír y leer",
-    "captions": "Subtítulos automáticos en vídeos",
+    "captions": "Subtítulos en los vídeos que los llevan",
     "autoTranscribe": "Transcribir mensajes de voz"
   },
   "legal": {
@@ -1945,7 +2234,14 @@
       "goodFaith": "Creo de buena fe que la información es correcta y completa",
       "send": "Enviar aviso",
       "sentTitle": "Aviso recibido",
-      "sent": "Gracias. Lo revisaremos y, si nos has dejado tu correo, te contaremos qué decidimos."
+      "sent": "Gracias. Lo revisaremos y, si nos has dejado tu correo, te contaremos qué decidimos.",
+      "missing": {
+        "url": "Pega el enlace completo, por ejemplo https://…",
+        "explanation": "Explícalo con al menos 20 caracteres",
+        "name": "Escribe tu nombre",
+        "email": "Escribe un correo válido",
+        "goodFaith": "Marca esta casilla para enviar el aviso"
+      }
     },
     "doc": {
       "terminos": {
@@ -1961,7 +2257,7 @@
           },
           {
             "heading": "Normas y moderación",
-            "text": "Si incumples las Normas de la comunidad podemos retirar contenido o restringir la cuenta. Siempre te diremos el motivo y podrás reclamar."
+            "text": "Si incumples las Normas de la comunidad podemos avisarte, retirar contenido, restringir la cuenta o cerrarla. Una cuenta restringida no la ven las demás personas, y no puede escribir, llamar ni vender. Siempre te diremos el motivo y podrás reclamar: lo revisa otra persona del equipo."
           },
           {
             "heading": "Cambios",
@@ -1974,15 +2270,53 @@
         "sections": [
           {
             "heading": "Qué datos tratamos",
-            "text": "Tu contacto, tu perfil y lo que publicas. Los mensajes van cifrados de extremo a extremo y no podemos leerlos. Los datos de Citas se cifran aparte y no salen de Citas."
+            "text": "Tu contacto, tu perfil, lo que publicas, los avisos de seguridad de tu cuenta y lo que escribes a soporte. Si verificas tu identidad, el proveedor comprueba tu documento y tu selfie, y nosotros guardamos solo el resultado. Los mensajes van cifrados de extremo a extremo y no podemos leerlos, salvo los que alguien adjunte a una denuncia."
+          },
+          {
+            "pillar": "social",
+            "heading": "En Social",
+            "text": "Tus publicaciones, a quién sigues y, durante 90 días, qué publicaciones y anuncios has mirado, para ordenar lo que te enseñamos. Puedes reiniciar tus recomendaciones cuando quieras."
+          },
+          {
+            "pillar": "citas",
+            "heading": "En Citas",
+            "text": "Tu género, a quién quieres ver, lo que buscas, tus fotos y tu voz se guardan cifrados. También guardamos tu fecha de nacimiento, tu zona aproximada, los filtros que eliges y a quién das like. Nada de esto sale de Citas."
+          },
+          {
+            "pillar": "banco",
+            "heading": "En Banco",
+            "text": "Tus movimientos, tarjetas, huchas y transferencias."
+          },
+          {
+            "pillar": "comida",
+            "heading": "En Comida",
+            "text": "Tus direcciones, pedidos, reservas y reseñas. El restaurante ve solo lo que necesita para servirte."
+          },
+          {
+            "pillar": "trabajo",
+            "heading": "En Trabajo",
+            "text": "Tu perfil profesional, tus candidaturas y tus contratos. Cada empresa ve solo las candidaturas que le envías."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "En la Tienda",
+            "text": "Tus compras, tus ventas y la dirección de envío, que ve quien te vende."
           },
           {
             "heading": "Para qué",
-            "text": "Para darte el servicio, mantener la seguridad y cumplir la ley. Nunca vendemos tus datos ni los usamos para publicidad sin tu permiso."
+            "text": "Para darte el servicio, mantener la seguridad y cumplir la ley. No vendemos tus datos. Solo contamos cómo se usa la app si nos das permiso, y sin guardar quién eres."
+          },
+          {
+            "heading": "Con quién los compartimos",
+            "text": "Con las empresas que nos prestan el servicio por encargo: el alojamiento del servidor, de las bases de datos y de las fotos y archivos, dentro de la Unión Europea; el envío de códigos por correo (Brevo) y SMS (Twilio), que reciben tu correo o tu teléfono y el texto de lo que te mandamos, también las respuestas de soporte a quien escribe sin entrar en su cuenta, y quien comprueba tu documento y tu selfie si verificas tu identidad."
+          },
+          {
+            "heading": "Cuánto los guardamos",
+            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas, los contratos y las decisiones de moderación quedan sin tus datos de contacto, aunque los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir. Lo que escribes a soporte sin entrar en tu cuenta se borra 90 días después de resolverlo, o a los seis meses si queda sin respuesta; puedes pedirnos que lo borremos antes. De una cuenta cerrada por incumplir las normas guardamos un año una huella de su contacto, que no permite leerlo, para que no se abra otra con él."
           },
           {
             "heading": "Tus derechos",
-            "text": "Puedes descargar tus datos, corregirlos o borrar la cuenta desde Privacidad. También puedes reclamar ante la Agencia Española de Protección de Datos."
+            "text": "Puedes descargar tus datos o borrar la cuenta desde Ajustes › Centro de privacidad, y corregirlos en cada perfil. También puedes reclamar ante la Agencia Española de Protección de Datos."
           }
         ]
       },
@@ -1995,7 +2329,7 @@
           },
           {
             "heading": "Sin seguimiento",
-            "text": "No usamos cookies de publicidad ni de terceros. Si algún día medimos el uso de la app, te lo preguntaremos antes."
+            "text": "No usamos cookies de publicidad ni de terceros. Contamos cuántas veces se usa cada función solo si lo aceptas en el Centro de privacidad, y sin saber quién la ha usado."
           }
         ]
       },
@@ -2012,7 +2346,7 @@
           },
           {
             "heading": "Cuéntanos",
-            "text": "Si algo no te resulta accesible, escríbenos desde Ayuda y soporte. Respondemos en menos de 24 horas."
+            "text": "Si algo no te resulta accesible, escríbenos desde Ayuda y soporte. Intentamos responder en menos de 24 horas."
           }
         ]
       },
@@ -2030,6 +2364,16 @@
           {
             "heading": "Legalidad",
             "text": "No publiques contenido ilegal. Cualquier persona puede avisarnos, también sin cuenta."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "Lo que se vende",
+            "text": "Solo productos legales, tuyos y tal como los describes. Nada de falsificaciones, armas, drogas, medicamentos ni animales."
+          },
+          {
+            "pillar": "trabajo",
+            "heading": "Ofertas de trabajo",
+            "text": "Empleos reales, con su salario. Nunca se pide dinero ni datos bancarios a quien se inscribe."
           }
         ]
       },
@@ -2049,7 +2393,17 @@
           {
             "pillar": "banco",
             "heading": "Tus fondos",
-            "text": "El dinero del pilar Banco lo custodia una entidad autorizada y está protegido por el sistema de garantía que corresponda. El pilar Banco aún no está disponible."
+            "text": "En esta versión de prueba el dinero de Banco es inventado: no hay fondos reales que guardar ni garantía que los cubra. Cuando sea real lo custodiará una entidad autorizada, y aquí diremos cuál."
+          },
+          {
+            "pillar": "comida",
+            "heading": "Restaurantes",
+            "text": "El restaurante paga a LUMEN el {{foodCommission}} % de cada pedido. Quien pide ve el total antes de pagar."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "Vender en la Tienda",
+            "text": "Quien vende paga el {{shopCommission}} % de cada venta y, si la compra llega desde un anuncio, un {{adCommission}} % más. Quien compra no paga comisión."
           }
         ]
       }
@@ -2064,7 +2418,15 @@
     "method": "Pago",
     "simulated": "Compra simulada, sin cobro",
     "confirm": "Confirmar compra",
-    "consumerNote": "Precio final con IVA incluido. Puedes desistir en los 14 días siguientes desde Ayuda y te devolvemos la parte que no hayas usado."
+    "consumerNote": "Precio final con IVA incluido. Puedes desistir en los 14 días siguientes desde Ayuda y te devolvemos la parte que no hayas usado.",
+    "noFunds": "No tienes saldo suficiente. Recarga tu cuenta en Banco y vuelve a intentarlo.",
+    "needsAccount": "Para pagar necesitas tu cuenta de Banco. Ábrela en el apartado Banco.",
+    "notAllowed": "Ahora no puedes pagar con tu cuenta. Mira el motivo en Banco.",
+    "paused": "Los pagos están en pausa. No se ha cobrado nada: vuelve a probar más tarde.",
+    "openAccount": "Abrir mi cuenta de Banco",
+    "alreadyPlaced": "Tu compra anterior sí se hizo",
+    "alreadyPlacedText": "Se cortó la conexión y no vimos la respuesta. No te hemos cobrado otra vez y hemos vaciado el carrito.",
+    "seeOrder": "Ver el pedido"
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -2093,14 +2455,20 @@
     "cancelledTitle": "Suscripción cancelada",
     "cancelled": "Sigues con las ventajas hasta el {{date}}. No se renovará.",
     "trialUntil": "Prueba gratis hasta el {{date}}.",
-    "renewsOn": "Se renueva el {{date}}."
+    "renewsOn": "Se renueva el {{date}}.",
+    "cancelText": "Conservas las ventajas hasta que acabe lo que ya tienes. Después no se renueva.",
+    "needsVerification": "Necesitas verificarte",
+    "needsVerificationText": "Las ventajas de Plus son de Citas, donde solo entran personas verificadas mayores de edad. Verifícate antes de suscribirte.",
+    "adultsOnlyText": "Las ventajas de Plus son de Citas, que es solo para mayores de edad.",
+    "manage": "Tu suscripción a LUMEN Plus",
+    "datingPlan": "Si ya pagas un plan de Citas, cancélalo en Citas, Planes: no se cancela solo.",
+    "keep": "Seguir con Plus"
   },
   "invite": {
     "title": "Invita a tus amigos",
     "reward": "para ti y para cada amigo que se verifique",
     "needUsername": "Elige tu @usuario para tener enlace de invitación.",
     "copy": "Copiar enlace",
-    "copied": "Copiado",
     "share": "Compartir",
     "message": "Únete a LUMEN conmigo: {{link}}",
     "yours": "Tus invitaciones",
@@ -2109,7 +2477,9 @@
       "verificada": "Verificado"
     },
     "pending": "Pendiente",
-    "walletNote": "La recompensa llega a tu cartera cuando Banco esté disponible en tu ciudad."
+    "overLimit": "Máximo alcanzado",
+    "walletNote": "En esta versión de prueba la recompensa todavía no se paga.",
+    "invitedBy": "Te invita @{{user}}."
   },
   "time": {
     "justNow": "ahora",
@@ -2124,7 +2494,6 @@
   },
   "banco": {
     "title": "Banco",
-    "loadFailed": "No se ha podido cargar tu cuenta",
     "noFunds": "No tienes saldo suficiente.",
     "sandboxTitle": "Banco de pruebas",
     "sandboxText": "Todo el dinero de esta versión es inventado. No se cobra ni se paga nada de verdad.",
@@ -2144,12 +2513,9 @@
       "otro": "Otra"
     },
     "custodyTitle": "Quién guarda tu dinero",
-    "custodyText": "Los fondos los custodia la entidad socia con licencia. Garantía de depósitos hasta 100.000 €.",
-    "acceptTerms": "Acepto el contrato de la cuenta y la tabla de comisiones.",
+    "acceptTerms": "He visto las comisiones y sé que hoy es un banco de prueba, sin dinero real.",
     "openAccount": "Abrir cuenta",
     "balance": "Saldo disponible",
-    "hide": "Ocultar",
-    "show": "Mostrar",
     "thisWeek": "{{amount}} esta semana",
     "send": "Enviar",
     "request": "Pedir",
@@ -2158,7 +2524,6 @@
     "seeAll": "Ver todos",
     "noMovements": "Aún no hay movimientos",
     "noMovementsText": "Recarga tu cuenta para empezar.",
-    "topupTitle": "Recarga",
     "topupFrom": {
       "tarjeta": "Recarga con tarjeta",
       "monedero": "Recarga con el monedero del móvil"
@@ -2172,7 +2537,6 @@
       "ingresos": "Ingresos",
       "personas": "Personas"
     },
-    "loadMore": "Ver más",
     "detail": "Detalle",
     "completed": "Completado",
     "date": "Fecha",
@@ -2188,7 +2552,8 @@
       "transferencia": "Transferencia",
       "liquidacion": "Liquidación",
       "nomina": "Nómina",
-      "cashback": "Cashback"
+      "cashback": "Cashback",
+      "recibo": "Recibo"
     },
     "sendTitle": "Enviar dinero",
     "requestTitle": "Pedir dinero",
@@ -2201,7 +2566,6 @@
     "unverifiedPerson": "Sin verificar",
     "sendTo": "Enviar a {{name}}",
     "requestFrom": "Pedir a {{name}}",
-    "amount": "Importe",
     "amountHelp": "En euros, por ejemplo 12,50",
     "available": "Disponible: {{amount}}",
     "continue": "Continuar",
@@ -2243,10 +2607,9 @@
       "pendiente": "Pendiente",
       "pagada": "Pagada",
       "rechazada": "Rechazada",
-      "cancelada": "Retirada"
+      "cancelada": "Cancelada"
     },
     "asksYou": "{{name}} te pide {{amount}}",
-    "youAsked": "Has pedido {{amount}} a {{name}}",
     "pendingRequests_one": "1 petición espera tu respuesta",
     "pendingRequests_other": "{{count}} peticiones esperan tu respuesta",
     "cards": "Tarjetas",
@@ -2337,7 +2700,6 @@
     "inPot": "En la hucha: {{amount}}",
     "add": "Añadir {{amount}}",
     "take": "Retirar {{amount}}",
-    "askedYou": "{{name}} te pidió {{amount}}",
     "refundFrom": "Reembolso de {{name}}",
     "potMissing": "{{percent}} % · te faltan {{amount}}",
     "potReached": "Objetivo conseguido",
@@ -2362,6 +2724,7 @@
     "transferNote": "Comprueba el IBAN: una transferencia enviada no se puede anular.",
     "splitTitle": "Dividir un gasto",
     "splits": "Gastos divididos",
+    "splitsShort": "Divididos",
     "splitDone": "Gasto dividido",
     "splitHeadline_one": "Has pedido {{amount}} a {{count}} persona",
     "splitHeadline_other": "Has pedido {{amount}} a cada una de las {{count}} personas",
@@ -2376,10 +2739,10 @@
     "noSplitsText": "Reparte una cena o un regalo y mira aquí quién ha pagado.",
     "splitThis": "Dividir este gasto",
     "insights": "Resumen y presupuesto",
-    "spent": "Gastado este mes",
+    "spent": "Gastado",
     "received": "Recibido: {{amount}}",
     "spentOn": "En qué se ha ido",
-    "nothingSpent": "Sin gastos este mes.",
+    "nothingSpent": "Sin gastos en este mes.",
     "statement": "Extracto",
     "shareStatement": "Compartir extracto",
     "opening": "Saldo inicial",
@@ -2408,7 +2771,10 @@
       "atm": "Retirar en cajeros",
       "custodyTitle": "Quién guarda tu dinero",
       "custodyText": "Hoy LUMEN funciona con un banco de prueba: no hay dinero real ni entidad que lo custodie.",
-      "guaranteeText": "Cuando haya una entidad socia, aquí verás su nombre, su supervisor y la garantía que protege tus depósitos, antes de que ingreses un euro."
+      "guaranteeText": "Cuando haya una entidad socia, aquí verás su nombre, su supervisor y la garantía que protege tus depósitos, antes de que ingreses un euro.",
+      "limits": "Cuánto puedes enviar y comprar",
+      "perDay": "En 24 horas",
+      "perMonth": "En 30 días"
     },
     "blockedMerchants": "Comercios bloqueados",
     "noBlockedMerchants": "No has bloqueado ningún comercio",
@@ -2440,17 +2806,29 @@
       "startsOn": "Primer pago",
       "startsHelp": "Día, mes y año, de mañana en adelante: 09/01/2027",
       "confirm": "Programar pago a {{name}}",
-      "note": "El dinero sale de tu cuenta el día que toca. Si ese día no hay saldo, no se cobra y te lo decimos aquí."
+      "note": "El dinero sale de tu cuenta el día que toca. Si no hay saldo, lo intentamos hasta el día siguiente y te avisamos.",
+      "startsWrong": "Elige un día de mañana en adelante, dentro de un año.",
+      "retrying": "No salió el {{date}}. Lo volvemos a intentar",
+      "tooMany": "Has llegado al máximo de pagos programados. Cancela alguno antes.",
+      "ended": "No salió el {{date}} y ya no se intentará",
+      "payNow": "Pagar ahora",
+      "remove": "Quitar",
+      "removeTo": "Quitar de la lista el pago a {{name}}",
+      "cancelConfirm": "Cancelar los pagos",
+      "keep": "Mantener el pago"
     },
     "subs": {
       "title": "Suscripciones",
       "none": "No vemos suscripciones",
       "noneText": "Aquí salen los cargos con tarjeta que se repiten cada semana o cada mes.",
+      "before": "antes {{amount}}",
       "perYear": "Al año",
       "count": "Suscripciones",
       "blocked": "Bloqueada",
       "block": "Bloquear",
-      "help": "Bloquear un comercio rechaza sus próximos cargos con tu tarjeta. No cancela el contrato con ese comercio: date de baja también allí."
+      "help": "Bloquear un comercio rechaza sus próximos cargos con tu tarjeta. No cancela el contrato con ese comercio: date de baja también allí.",
+      "blockTo": "Bloquear {{merchant}}",
+      "blocksAll": "Se bloquean todas tus suscripciones con este comercio."
     },
     "dispute": {
       "title": "Reclamaciones",
@@ -2460,7 +2838,6 @@
       "text": "Cuéntanos qué pasa con el cargo de {{merchant}}. Lo revisamos con la entidad de la tarjeta.",
       "details": "Qué ha pasado",
       "send": "Enviar reclamación",
-      "sent": "Reclamación enviada. La verás en Banco, en Reclamaciones.",
       "reason": {
         "no-reconozco": "No reconozco este cargo",
         "no-recibido": "No he recibido lo que pagué",
@@ -2471,7 +2848,12 @@
         "abierta": "En revisión",
         "aceptada": "Aceptada",
         "rechazada": "Rechazada"
-      }
+      },
+      "already": "Ya has reclamado este cargo. Míralo en Reclamaciones.",
+      "see": "Reclamación: {{status}}",
+      "tooLate": "Ha pasado el plazo para reclamar este cargo.",
+      "term": "Tienes {{days}} días desde el cargo.",
+      "sandbox": "Esto es un banco de pruebas: la reclamación queda apuntada, pero nadie la resuelve."
     },
     "cashback": {
       "title": "Cashback",
@@ -2480,13 +2862,13 @@
       "claim": "Pasar {{amount}} a mi cuenta",
       "none": "Aún no tienes cashback",
       "noneText": "Paga un pedido de Comida con tu cuenta y te devolvemos el 1 %.",
-      "help": "Te devolvemos el 1 % de lo que pagas en LUMEN con tu cuenta. Aparece aquí a los tres días del pago, cuando ya no admite devolución."
+      "help": "Te devolvemos el 1 % de lo que pagas en LUMEN con tu cuenta. Aparece aquí cuando el pago ya no admite devolución: a los 3 días en Comida y a los 60 en la Tienda."
     },
     "security": {
-      "heldTitle": "Hemos parado tus envíos",
+      "heldTitle": "Hemos parado tus pagos",
       "heldText": "Has enviado dinero a varias personas nuevas en pocos minutos. Por seguridad no sale más dinero hasta las {{time}}. Si has sido tú, puedes seguir ya.",
       "itWasMe": "He sido yo",
-      "heldError": "Hemos parado tus envíos por seguridad. Míralo en Banco.",
+      "heldError": "Hemos parado tus pagos por seguridad. Míralo en Banco.",
       "callCheck": "¿Te llama LUMEN?",
       "callTitle": "Sí, te estamos llamando",
       "callText": "Esta llamada es del equipo de LUMEN. Aun así, nunca te pediremos claves, códigos ni que muevas dinero.",
@@ -2495,8 +2877,12 @@
       "tip": {
         "never": "LUMEN nunca te pedirá por teléfono tu código de acceso, tus claves ni que envíes dinero a una «cuenta segura».",
         "hangUp": "Si dudas, cuelga y abre esta pantalla: cuando el equipo te llama de verdad, aquí lo verás.",
-        "report": "Si ya has dado algún dato, bloquea tus tarjetas en Banco y escríbenos desde Ayuda."
-      }
+        "report": "Si ya has dado algún dato, congela tus tarjetas en Banco y escríbenos desde Ayuda."
+      },
+      "unknownTitle": "Ahora no podemos comprobarlo",
+      "unknownText": "No hay conexión. Si te llaman en nombre de LUMEN, cuelga y vuelve a mirarlo aquí.",
+      "checking": "Comprobando…",
+      "checkingText": "Miramos si alguien del equipo te está llamando ahora mismo."
     },
     "debits": {
       "title": "Recibos domiciliados",
@@ -2517,15 +2903,154 @@
       "billFrom": "Recibo de {{name}}",
       "sampleTitle": "Banco de pruebas",
       "sampleText": "Pasa un recibo de ejemplo para ver cómo funciona. No es dinero real.",
-      "sample": "Recibo de prueba"
+      "sample": "Recibo de prueba",
+      "tooLate": "Este recibo ya no se puede devolver.",
+      "notAllowed": "Has quitado el permiso a esta empresa. Permítele recibos para probar otro.",
+      "returnTerm": "Un recibo se puede devolver durante las {{weeks}} semanas siguientes al cargo."
     },
     "payeeNoBank": "Todavía no usa Banco",
     "payeeNoBankText": "No puedes enviarle ni pedirle dinero hasta que abra su cuenta de Banco en LUMEN.",
     "more": "Más servicios",
     "ibanEnding": "IBAN terminado en {{last}}",
     "cardEnding": "Tarjeta terminada en {{last}}",
-    "limitReached": "Has llegado al tope de envíos de hoy o de este mes. Prueba con menos importe o más adelante.",
-    "transferWait": "Podrás transferir a otros bancos unos días después de abrir la cuenta. A cuentas de LUMEN ya puedes."
+    "refundedPart": "Devueltos {{refunded}} de {{paid}}",
+    "unnamedPerson": "Alguien",
+    "limitReached": "Has llegado al tope de lo que puedes enviar y comprar hoy o este mes. Prueba con menos importe o más adelante. Los topes están en Comisiones y garantías.",
+    "transferWait": "Podrás transferir a otros bancos unos días después de abrir la cuenta. A cuentas de LUMEN ya puedes.",
+    "hidden": "oculto",
+    "amountInEuros": "Importe en euros",
+    "amountRange": "Escribe un importe entre {{min}} y {{max}}",
+    "ibanWrong": "Este IBAN no es correcto. Revisa las cifras.",
+    "payeeGone": "Esta persona ya no puede recibir dinero en LUMEN.",
+    "transferSelf": "No se puede enviar. Comprueba que el IBAN no es el de tu propia cuenta.",
+    "tooManyRequests": "Le has pedido dinero muchas veces. Espera a que responda o prueba mañana.",
+    "tooManyPots": "Has llegado al máximo de huchas. Cierra una para abrir otra.",
+    "tooManyBlocks": "Has llegado al máximo de comercios bloqueados. Desbloquea alguno antes.",
+    "requestGone": "Esta petición ya no está pendiente.",
+    "requestsText": "Míralas y decide si pagas.",
+    "payTo": "Pagar {{amount}} a {{name}}",
+    "declineTo": "Rechazar la petición de {{name}}",
+    "withdrawTo": "Retirar la petición a {{name}}",
+    "splitText": "Cada persona recibe un aviso y decide si paga su parte.",
+    "balanceHidden": "Saldo oculto",
+    "hideBalance": "Ocultar el saldo",
+    "showBalance": "Mostrar el saldo",
+    "uncertain": "No hemos recibido respuesta. Mira tus movimientos o vuelve a intentarlo: no se hará dos veces.",
+    "transferFrom": "Aún no puedes transferir a este banco. Podrás a partir del {{date}}; a cuentas de LUMEN ya puedes.",
+    "nameMismatch": "El nombre no coincide con el del titular de esta cuenta. Compruébalo antes de enviar: no se puede anular.",
+    "ordinary": "Ordinaria",
+    "transferSpeed": "Tipo",
+    "arrivesOn": "Llegada",
+    "onTheWay": "En camino",
+    "shareReceipt": "Compartir justificante",
+    "payAgain": "Repetir este pago",
+    "potGoalOnly": "Objetivo: {{goal}}",
+    "keepCard": "Conservar la tarjeta",
+    "declined": "Compras rechazadas",
+    "declineReason": {
+      "inactiva": "La tarjeta no está activada.",
+      "congelada": "La tarjeta está congelada.",
+      "caducada": "La tarjeta ha caducado.",
+      "canal": "Tienes apagada esa forma de pagar.",
+      "extranjero": "Tienes apagados los pagos en el extranjero.",
+      "categoria": "Has bloqueado ese tipo de comercio.",
+      "limite": "Pasa de tu límite mensual.",
+      "comercio": "Has bloqueado ese comercio.",
+      "saldo": "No tenías saldo suficiente.",
+      "seguridad": "Tus envíos estaban parados por seguridad.",
+      "cancelada": "Esta tarjeta ya no vale."
+    },
+    "cashOut": {
+      "title": "Sacar tu dinero",
+      "text": "Transfiérelo a una cuenta tuya en otro banco. Lo que tengas en huchas pasa antes a tu cuenta.",
+      "transfer": "Transferir a otro banco",
+      "emptyPots": "Pasar las huchas a la cuenta",
+      "none": "No queda dinero",
+      "noneText": "Tu cuenta y tus huchas están a cero.",
+      "onlyOut": "Ahora solo puedes transferir a otros bancos, no a cuentas de LUMEN.",
+      "restricted": "Tu cuenta está limitada",
+      "restrictedText": "Mientras dure no puedes pagar ni recargar. Lo que cobres entra igual y puedes sacar tu dinero a otro banco.",
+      "unverified": "Verifica tu identidad",
+      "unverifiedText": "Hasta entonces no puedes pagar ni recargar, pero sí sacar tu dinero a otro banco.",
+      "noOpening": "Mientras dure no puedes abrir una cuenta de Banco. En «Tus denuncias» puedes ver el motivo y reclamar.",
+      "emptyPotsText_one": "Se cierra tu hucha y su dinero vuelve a la cuenta.",
+      "emptyPotsText_other": "Se cierran tus {{count}} huchas y su dinero vuelve a la cuenta.",
+      "limits": "Puedes enviar hasta {{day}} al día y {{month}} en 30 días. Si tienes más, hazlo en varias veces.",
+      "left": "Ahora puedes sacar {{amount}}. Podrás sacar más a partir del {{when}}.",
+      "spent": "Has llegado al tope de envíos. Podrás sacar más a partir del {{when}}.",
+      "cashback": "Cashback por cobrar"
+    },
+    "repeated": {
+      "title": "Esto ya estaba hecho",
+      "text": "Se hizo el {{at}} y no se ha enviado otra vez.",
+      "again": "Hacer otro igual"
+    },
+    "searchMovements": "Buscar por concepto, comercio o persona",
+    "noMovementsFound": "Ningún movimiento coincide",
+    "copyCardNumber": "Copiar el número",
+    "yourIban": "Tu IBAN",
+    "yourIbanText": "Dáselo a quien tenga que ingresarte dinero.",
+    "copyIban": "Copiar el IBAN",
+    "shareIban": "Compartir el IBAN",
+    "said": {
+      "added": "Has metido {{amount}} en la hucha",
+      "taken": "Has sacado {{amount}} de la hucha",
+      "potClosed": "Hucha cerrada",
+      "debitReturned": "Recibo devuelto",
+      "cashback": "{{amount}} de cashback en tu cuenta",
+      "scheduled": "Pago programado",
+      "cancelled": "Pagos cancelados",
+      "disputed": "Reclamación enviada",
+      "frozen": "Tarjeta congelada",
+      "unfrozen": "Tarjeta descongelada",
+      "controlSaved": "Cambio guardado",
+      "activated": "Tarjeta activada",
+      "merchantUnblocked": "{{merchant}} ya puede volver a cobrarte",
+      "mandateOn": "{{name}} ya puede pasarte recibos",
+      "mandateOff": "{{name}} ya no puede pasarte recibos"
+    },
+    "seeFees": "Ver comisiones y garantías",
+    "addressHelp": "Calle, número y ciudad",
+    "splitFull": "Puedes dividir con {{count}} personas como mucho.",
+    "confirmFor": {
+      "unfreeze": "Es para descongelar la tarjeta. No te lo pediremos otra vez en 10 minutos.",
+      "details": "Es para ver el número completo de la tarjeta. No te lo pediremos otra vez en 10 minutos.",
+      "activate": "Es para activar la tarjeta. No te lo pediremos otra vez en 10 minutos.",
+      "controls": "Es para dar más margen a la tarjeta. No te lo pediremos otra vez en 10 minutos.",
+      "order": "Es para pedir la tarjeta física. No te lo pediremos otra vez en 10 minutos.",
+      "release": "Es para volver a dejar salir dinero de tu cuenta."
+    },
+    "controlsUnchanged": "Sin el código no se ha cambiado: {{controls}}.",
+    "orderNeeds": "Escribe tu nombre y la dirección completa para pedirla.",
+    "splitNeedsConcept": "Escribe el concepto para que sepan qué pagan.",
+    "notMe": {
+      "title": "¿No has sido tú?",
+      "text": "Congela tu cuenta ahora: nadie podrá mover dinero hasta que la recuperes.",
+      "action": "No he sido yo"
+    },
+    "place": {
+      "pedido": "Ver el pedido",
+      "pedidos": "Ver mis pedidos",
+      "ventas": "Ver mis ventas",
+      "charge": "Ver el cargo original"
+    },
+    "orderUncertain": "No hemos recibido respuesta. Vuelve a intentarlo: no se pedirá dos veces.",
+    "orderExists": "Ya tienes tu tarjeta física",
+    "orderExistsText": "Solo puede haber una por persona. Si se cortó la conexión al pedirla, el pedido llegó bien.",
+    "orderSee": "Ver la tarjeta",
+    "scam": {
+      "open": "Me han engañado",
+      "title": "Si te han engañado",
+      "text": "Un pago hecho no se puede cancelar desde la app. Cuéntanoslo cuanto antes: qué te dijeron y cómo contactaron contigo. No envíes nada más, aunque te lo pidan.",
+      "support": "Escribir a soporte",
+      "subject": "Me han engañado con el pago {{reference}}",
+      "block": "Bloquear a {{name}}",
+      "blocked": "Ya está bloqueada: no puede escribirte ni pedirte dinero",
+      "freezeText": "¿Has dado un código o tu contraseña? Congela tu cuenta para que nadie más entre.",
+      "freeze": "Congelar mi cuenta"
+    },
+    "hide": "Ocultar",
+    "show": "Mostrar"
   },
   "comida": {
     "all": "Todo",
@@ -2554,7 +3079,7 @@
     "remove": "Quitar del carrito",
     "otherRestaurant": "Tu carrito es de otro restaurante. Si añades este plato, se vacía.",
     "viewCart": "Ver carrito · {{amount}}",
-    "cart": "Tu pedido",
+    "cart": "Carrito",
     "emptyCart": "Tu carrito está vacío",
     "emptyCartText": "Elige un restaurante y añade lo que te apetezca.",
     "seeRestaurants": "Ver restaurantes",
@@ -2572,12 +3097,11 @@
     "pay": "Pagar {{amount}}",
     "confirmOrder": "Confirmar pedido",
     "payment": "Pago",
-    "wallet": "Cartera de LUMEN",
+    "wallet": "Cuenta de Banco",
     "cancellation": "Cancelación",
     "cancellationFree": "Gratis hasta que lo acepte el restaurante",
     "consumerNote": "Precio final con IVA incluido. La comida preparada no tiene derecho de desistimiento.",
     "cartOutdated": "La carta o el horario han cambiado. Revisa tu pedido y vuelve a intentarlo.",
-    "needsAccount": "Para pagar necesitas tu cuenta de Banco. Ábrela en la pestaña Banco.",
     "arrivesAt": "llega sobre las {{time}}",
     "readyAtTime": "listo sobre las {{time}}",
     "arrivesLabel": "Llega sobre las",
@@ -2593,7 +3117,7 @@
     "notRefunded": "No reembolsable",
     "cancelFailed": "Ya no se puede cancelar este pedido.",
     "cannotCancel": "El pedido ya no se puede cancelar.",
-    "refundedText": "Te hemos devuelto {{amount}} a tu Cartera.",
+    "refundedText": "Te devolvemos {{amount}} a tu cuenta de Banco.",
     "repeat": "Repetir",
     "ongoing": "En curso",
     "past": "Anteriores",
@@ -2652,7 +3176,6 @@
       "moluscos": "Moluscos"
     },
     "confirmPay": "Pagar ahora",
-    "noFunds": "No tienes saldo suficiente. Recarga tu Cartera en Banco y vuelve a intentarlo.",
     "restaurant": "Restaurante",
     "cancelNoRefundText": "La cocina ya ha empezado: si cancelas ahora, no se devuelve nada.",
     "freeDelivery": "Envío gratis",
@@ -2664,8 +3187,6 @@
     "pickedUp": "Recogido",
     "rating_one": "{{average}} · {{count}} reseña",
     "rating_other": "{{average}} · {{count}} reseñas",
-    "today": "Hoy",
-    "tomorrow": "Mañana",
     "stars_one": "{{count}} estrella",
     "stars_other": "{{count}} estrellas",
     "yourReview": "Tu reseña",
@@ -2726,7 +3247,7 @@
       "text": "Cuéntanos más",
       "refund": "Te devolvemos {{amount}} a tu cuenta.",
       "send": "Enviar incidencia",
-      "done": "Incidencia: {{reason}}. Te hemos devuelto {{amount}}.",
+      "done": "Incidencia: {{reason}}. Te devolvemos {{amount}}.",
       "review": "Lo revisa el restaurante. Si no llegó, te devolvemos {{amount}} a tu cuenta.",
       "pending": "Incidencia: {{reason}}. La está revisando el restaurante.",
       "support": "Incidencia: {{reason}}. La está revisando el equipo de LUMEN.",
@@ -2834,7 +3355,7 @@
       "invoiceNote": "Documento de prueba sin validez fiscal.",
       "entry": "Cobros y facturas"
     },
-    "rejectedText": "El restaurante no ha podido preparar tu pedido. Te hemos devuelto {{amount}}.",
+    "rejectedText": "El restaurante no ha podido preparar tu pedido. Te devolvemos {{amount}}.",
     "bookingDiscount": "−{{percent}} % al reservar",
     "bookingDiscountText": "El descuento se aplica en la carta al llegar, al reservar por LUMEN.",
     "discountAtTable": "−{{percent}} % en la carta con esta reserva",
@@ -2961,7 +3482,9 @@
       "deliveredText": "El equipo de LUMEN revisará el caso y decidirá."
     },
     "soldOut": "Este plato ya no está a la venta.",
-    "loadingDish": "Cargando el plato…"
+    "loadingDish": "Cargando el plato…",
+    "cancelGroupText": "El restaurante aún no lo ha aceptado: te devolvemos tus platos. El envío no, porque es el del resto del grupo; si al final no queda nadie, también te lo devolvemos.",
+    "keepReservation": "Mantener la reserva"
   },
   "trabajo": {
     "search": "Buscar empleo",
@@ -3044,7 +3567,7 @@
     "report": "Denunciar oferta",
     "sendReport": "Enviar denuncia",
     "reported": "Denuncia enviada",
-    "reportedText": "Gracias. Si varias personas la denuncian, la oferta se retira hasta que la revisemos.",
+    "reportedText": "Gracias. Una persona del equipo revisará la oferta y te contaremos qué hicimos en «Tus denuncias».",
     "reason": {
       "pide-dinero": "Pide dinero para empezar",
       "pide-datos": "Pide datos bancarios o documentos",
@@ -3074,9 +3597,7 @@
     "noOpenJobs": "Sin ofertas abiertas",
     "profile": "Perfil profesional",
     "profileSaved": "Perfil guardado",
-    "verifyFirst": "Verifica tu identidad",
     "verifyFirstText": "Trabajo es solo para personas adultas verificadas. Es un momento y sirve para toda la app.",
-    "verify": "Verificar",
     "openToWork": "Disponible para trabajar",
     "openToWorkText": "Las empresas a las que te inscribas verán que buscas empleo.",
     "name": "Nombre y apellidos",
@@ -3307,7 +3828,8 @@
     "jobClosed": "Oferta cerrada",
     "openOffers": "Ofertas abiertas ({{count}})",
     "closedOffers": "Ofertas cerradas ({{count}})",
-    "openJob": "Abierta"
+    "openJob": "Abierta",
+    "confirmForPay": "Es para pagar el turno. No te lo pediremos otra vez en 10 minutos."
   },
   "tienda": {
     "loading": "Cargando el producto…",
@@ -3316,7 +3838,6 @@
     "results": "Resultados",
     "saved": "Guardados",
     "all": "Todo",
-    "more": "Ver más",
     "sortBy": "Orden: {{by}}",
     "sort": {
       "recomendado": "recomendado",
@@ -3378,7 +3899,6 @@
     "emptyCartText": "Añade productos y los verás aquí.",
     "cartChanged": "Algo ha cambiado: hay productos agotados o con menos unidades.",
     "cartOutdated": "El precio o las existencias han cambiado. Revisa el carrito y vuelve a intentarlo.",
-    "needsAccount": "Para pagar necesitas tu cuenta de Banco. Ábrela en el apartado Banco.",
     "shipTo": "Enviar a",
     "recipient": "Nombre y apellidos",
     "address": "Dirección",
@@ -3490,6 +4010,40 @@
       "addOption": "Añadir una opción",
       "removeOption": "Quitar la opción {{n}}",
       "optionsHelp": "Usa opciones si hay tallas, colores o modelos distintos."
-    }
+    },
+    "keepOrder": "Mantener pedido"
+  },
+  "contacts": {
+    "title": "Correo y teléfono",
+    "sub": "Con lo que entras en tu cuenta",
+    "intro": "Los códigos para entrar y los avisos de seguridad llegan aquí. Con los dos, perder uno no te deja fuera.",
+    "yours": "En tu cuenta",
+    "none": "Sin añadir",
+    "add": "Añadir",
+    "change": "Cambiar",
+    "newEmail": "Correo nuevo",
+    "newPhone": "Teléfono nuevo",
+    "changeIntro": "Te enviaremos un código para comprobar que es tuyo. Hasta entonces no cambia nada.",
+    "taken": "Ese contacto ya es de otra cuenta de LUMEN.",
+    "removeEmail": "Quitar el correo",
+    "removePhone": "Quitar el teléfono",
+    "removeText": "Ya no podrás entrar con {{contact}}. Le avisaremos de que se ha quitado.",
+    "recoveredTitle": "Has recuperado tu cuenta",
+    "recoveredText": "Hemos vuelto a los contactos que tenías antes de los cambios del último mes, y hemos quitado las passkeys y la contraseña de dos pasos. Revisa los contactos y vuelve a activar los dos pasos en Seguridad. Si ya no usas ese correo o ese teléfono, cámbialo ahora: pasados diez minutos te pediremos un código que llegará a él.",
+    "recoveredNone": "Los contactos que tenías antes ya son de otra cuenta, y hemos quitado los del último mes. Añade ahora un correo o un teléfono: sin ninguno no podrás volver a entrar. También hemos quitado las passkeys y la contraseña de dos pasos."
+  },
+  "closed": {
+    "title": "Cuenta cerrada",
+    "alert": "Hemos cerrado tu cuenta",
+    "text": "Es una decisión de nuestro equipo de moderación. Nadie ve tu perfil y no puedes usar LUMEN, pero puedes leer el motivo, reclamar y llevarte tus datos.",
+    "disagree": "Si no estás de acuerdo",
+    "reason": "Ver el motivo y reclamar",
+    "reasonSub": "Lo revisa otra persona del equipo",
+    "data": "Tus datos",
+    "frozen": "Tu cuenta también está congelada. Reactívala para descargar o borrar tus datos.",
+    "signOut": "Podrás volver a entrar para ver el motivo, reclamar o llevarte tus datos.",
+    "error": "Esta cuenta está cerrada.",
+    "deleteTitle": "Perderás la reclamación",
+    "deleteText": "Si la borras, dejamos de revisar lo que hayas reclamado. Durante un año no podrás abrir otra cuenta con este correo o teléfono."
   }
 }

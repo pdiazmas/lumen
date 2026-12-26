@@ -1,12 +1,8 @@
-import { DEVICE, setupIdentity, signUp } from '../testing';
+import { DEVICE, signUp } from '../testing';
+import { freshIdentity } from './env';
 import { assertDisplayName } from '../usernames';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 async function user(username: string, phone: string, displayName = username) {
   const { account, tokens } = await signUp(env, DEVICE, phone);
@@ -43,16 +39,32 @@ describe('directorio de personas (NUC-02)', () => {
     expect(await env.identity.directory.isActive(marta.id)).toBe(true);
   });
 
-  test('busca también por el nombre visible, sin distinguir mayúsculas; con @ solo por usuario', async () => {
+  test('con muchos homónimos, quien se llama justo así sale el primero (R7-01)', async () => {
+    const marta = await user('marta', '+34600000001');
+    await user('quirze', '+34600000002');
+    await user('quirze_b', '+34600000003');
+    await user('ada', '+34600000004', 'Quirze Vila');
+    const found = await env.identity.directory.search(marta.id, 'Quirze');
+    expect(found.map((p) => p.username)).toEqual(['quirze', 'quirze_b', 'ada']);
+  });
+
+  test('busca también por el nombre visible, sin distinguir mayúsculas ni tildes; con @ solo por usuario', async () => {
     const marta = await user('marta', '+34600000001');
     await user('agente_pol', '+34600000002', 'Pol Vidal');
+    await user('laia_g', '+34600000003', 'Laia Giró');
     const names = async (q: string) =>
       (await env.identity.directory.search(marta.id, q)).map((p) => p.username);
 
     expect(await names('pol')).toEqual(['agente_pol']);
     expect(await names('VIDAL')).toEqual(['agente_pol']);
+    for (const q of ['giro', 'GIRÓ']) expect(await names(q)).toEqual(['laia_g']);
     expect(await names('Agente')).toEqual(['agente_pol']);
     expect(await names('@pol')).toEqual([]);
+    // Nombre y apellido, aunque en medio haya otro sin escribir.
+    await user('pol_c', '+34600000004', 'Pol Casanovas i Fontanals d’Alòs');
+    expect(await names('pol fontanals')).toEqual(['pol_c']);
+    expect(await names("pol d'alos")).toEqual(['pol_c']);
+    expect(await names('pol segarra')).toEqual([]);
   });
 
   test('encuentra cuentas activas por teléfono, para ocultarse de contactos (CIT-36)', async () => {

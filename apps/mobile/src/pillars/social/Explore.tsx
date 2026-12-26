@@ -1,8 +1,17 @@
 import { INTERESTS, LOCATION_MAX, type ExploreSearch, type Interest } from '@lumen/contracts';
-import { Button, Chip, EmptyState, ListItem, Text, TextField, space, useTheme } from '@lumen/ui';
+import {
+  Button,
+  Chip,
+  EmptyState,
+  ListItem,
+  Text,
+  TextField,
+  space,
+  useTheme,
+  StatusText,
+} from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -129,7 +138,7 @@ export default function Explore() {
         />
         {q ? null : chips}
       </View>
-      {q && searchFailed ? <ErrorText>{t('social.loadFailed')}</ErrorText> : null}
+      <StatusText message={q && searchFailed ? t('social.loadFailed') : null} />
       {q ? (
         results ? (
           <SearchResults results={results} />

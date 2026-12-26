@@ -10,14 +10,6 @@ const ATTACHMENT_KEYS = {
   file: 'messages.document',
 } as const;
 
-/** Tamaño legible: 2 GB, 3.4 MB, 120 KB. */
-export const formatBytes = (bytes: number) => {
-  const [unit, size] =
-    bytes >= 1024 ** 3 ? ['GB', 1024 ** 3] : bytes >= 1024 ** 2 ? ['MB', 1024 ** 2] : ['KB', 1024];
-  const value = bytes / size;
-  return `${unit === 'KB' ? Math.max(1, Math.round(value)) : Number(value.toFixed(1))} ${unit}`;
-};
-
 export const REACTION_KEYS: Record<ReactionEmoji, string> = {
   '👍': 'messages.reactionLike',
   '❤️': 'messages.reactionLove',
@@ -30,6 +22,10 @@ export const REACTION_KEYS: Record<ReactionEmoji, string> = {
 export const systemKey = (body: Extract<MessageBody, { kind: 'system' }>) =>
   body.event === 'timer' && !body.timer ? 'timerOff' : body.event;
 
+/** Sin los caracteres que dan la vuelta al texto: con ellos «…fdp.exe» se leía «…exe.pdf» (ADJ2-16). */
+const plainName = (name?: string) =>
+  name?.replace(/[\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, '');
+
 /** Texto corto de un mensaje: vista previa de la bandeja, citas y lectores de pantalla. */
 export function useBodyText() {
   const { t } = useTranslation();
@@ -41,11 +37,15 @@ export function useBodyText() {
         case 'attachment':
           return body.viewOnce
             ? t('messages.viewOnceLabel', { type: t(ATTACHMENT_KEYS[body.attachment.type]) })
-            : (body.caption ?? body.attachment.name ?? t(ATTACHMENT_KEYS[body.attachment.type]));
+            : (body.caption ??
+                plainName(body.attachment.name) ??
+                t(ATTACHMENT_KEYS[body.attachment.type]));
         case 'opened':
-          return `${t(ATTACHMENT_KEYS[body.type])} · ${t('messages.opened')}`;
+          return `${t(ATTACHMENT_KEYS[body.type])} · ${t('messages.opened', { context: body.type })}`;
         case 'contact':
-          return body.contact.displayName ?? `@${body.contact.username}`;
+          return t('messages.contactPreview', {
+            name: body.contact.displayName ?? `@${body.contact.username}`,
+          });
         case 'poll':
           return `📊 ${body.poll.question}`;
         case 'event':

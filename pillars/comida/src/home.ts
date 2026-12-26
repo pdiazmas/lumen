@@ -43,9 +43,10 @@ export class HomeService {
 
   async modules(viewerId: string) {
     const ordered = await this.habits(viewerId);
-    const favourite = ordered[0]?.cuisine;
+    // «Repetir» es su propio historial; recomendar a partir de él pide permiso (NUC-10).
+    const favourite = (await this.ctx.mayUseOrders(viewerId)) ? ordered[0]?.cuisine : undefined;
     const [forYou, deals] = await Promise.all([
-      // Quien aún no ha pedido ve los sitios destacados, para que la portada no salga vacía.
+      // Quien aún no ha pedido, o no ha dado permiso, ve los sitios destacados, para que la portada no salga vacía.
       favourite
         ? this.active(
             eq(restaurants.cuisine, favourite),
@@ -96,6 +97,10 @@ export class HomeService {
       top.map((pick) => pick.row),
       viewerId,
     );
-    return top.map((pick, i) => ({ restaurant: cards[i]!, by: pick.by }));
+    const cardOf = new Map(cards.map((card) => [card.id, card]));
+    return top.flatMap(({ row, by }) => {
+      const restaurant = cardOf.get(row.id);
+      return restaurant ? [{ restaurant, by }] : [];
+    });
   }
 }

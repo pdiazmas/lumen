@@ -14,12 +14,10 @@
   "dependencies": {
     "@lumen/contracts": "workspace:*",
     "@lumen/crypto": "workspace:*",
-    "drizzle-orm": "0.45.4",
-    "pg": "8.23.1"
+    "drizzle-orm": "0.45.4"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",
-    "@types/pg": "8.23.1",
     "drizzle-kit": "0.31.11"
   },
   "files": [

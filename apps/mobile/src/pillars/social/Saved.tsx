@@ -1,14 +1,23 @@
 import { COLLECTION_NAME_MAX, type Collection } from '@lumen/contracts';
-import { Button, EmptyState, IconButton, Sheet, Text, TextField, space, useTheme } from '@lumen/ui';
+import {
+  Button,
+  EmptyState,
+  IconButton,
+  Sheet,
+  Text,
+  TextField,
+  space,
+  useTheme,
+  StatusText,
+} from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
-import { ErrorText } from '@/shell/ErrorText';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { postsApi } from './api';
 import { MediaImage } from './MediaImage';
@@ -53,7 +62,7 @@ function NewCollectionSheet({
           onChangeText={setName}
           maxLength={COLLECTION_NAME_MAX}
         />
-        {create.error ? <ErrorText>{create.error}</ErrorText> : null}
+        <StatusText message={create.error} />
         <Button
           label={t('social.newCollection')}
           block
@@ -80,7 +89,7 @@ function Collections() {
   ].filter((c) => c.name.toLowerCase().includes(q));
   return (
     <Screen
-      loading={!data}
+      loading={!data && !failed}
       failed={failed && !data}
       onRefresh={reload}
       header={

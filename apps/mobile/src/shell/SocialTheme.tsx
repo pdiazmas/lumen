@@ -4,6 +4,7 @@ import { usePreferences } from '@/state/preferences';
 import { DarkTheme } from './DarkTheme';
 import { FailureNote } from './FailureNote';
 import { LightStatusBar } from './LightStatusBar';
+import { useAccessibility } from '@/state/systemAccessibility';
 
 /**
  * Social lleva el diseño de Órbita: su paleta (clara u oscura según el tema elegido), Inter y Space
@@ -12,7 +13,7 @@ import { LightStatusBar } from './LightStatusBar';
 export function SocialTheme({ children }: { children: ReactNode }) {
   const theme = usePreferences((s) => s.theme);
   const allowFontScaling = usePreferences((s) => s.systemTextSize);
-  const accessibility = usePreferences((s) => s.accessibility);
+  const accessibility = useAccessibility();
   return (
     <ThemeProvider
       preference={theme}

@@ -26,6 +26,7 @@ export class InteractionService {
   ) {}
 
   async like(viewerId: string, postId: string): Promise<LikeResponse> {
+    await this.ctx.identity.assertModeOn(viewerId);
     const post = await this.visibility.post(viewerId, postId);
     await this.ctx.db
       .insert(likes)
@@ -48,6 +49,7 @@ export class InteractionService {
    * restringida o lleva una palabra oculta, se guarda oculto y sin avisar a nadie.
    */
   async comment(viewerId: string, postId: string, body: string): Promise<Comment> {
+    await this.ctx.identity.assertModeOn(viewerId);
     const post = await this.visibility.post(viewerId, postId);
     await this.safety.assertCanComment(post.authorId, viewerId);
     const hidden = await this.safety.hidesComment(post.authorId, viewerId, body);
@@ -121,6 +123,7 @@ export class InteractionService {
         .where(and(eq(commentLikes.commentId, commentId), eq(commentLikes.accountId, viewerId)));
       return;
     }
+    await this.ctx.identity.assertModeOn(viewerId);
     await this.visibility.comment(viewerId, commentId);
     await this.ctx.db
       .insert(commentLikes)
@@ -185,7 +188,7 @@ export class InteractionService {
     const ownPost = post.authorId === viewerId;
     const ids = rows.map((r) => r.id);
     const [authors, totals, mine] = await Promise.all([
-      socialCards(this.ctx, [...new Set(rows.map((r) => r.authorId))]),
+      socialCards(this.ctx, [...new Set(rows.map((r) => r.authorId))], viewerId),
       this.ctx.db
         .select({ id: commentLikes.commentId, n: count() })
         .from(commentLikes)
@@ -211,8 +214,8 @@ export class InteractionService {
           likes: likeTotals.get(row.id) ?? 0,
           liked: liked.has(row.id),
           canDelete: ownPost || row.authorId === viewerId,
-          // A quien lo escribió no se le dice que está oculto: es lo que promete «Restringir».
-          hidden: ownPost && row.hidden,
+          // A quien lo escribió no se le dice que se lo han ocultado: es lo que promete «Restringir».
+          hidden: (ownPost && row.hidden) || row.removedAt !== null,
         },
       ];
     });

@@ -1,4 +1,4 @@
-import { Text, fontFamily, onMedia, space, useTheme } from '@lumen/ui';
+import { Text, fontFamily, onMedia, space, useTheme, StatusText } from '@lumen/ui';
 import type { ReactNode } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
@@ -108,15 +108,11 @@ export function PillComposer({
           </Pressable>
         </View>
       </View>
-      {note ? (
-        <Text
-          variant="caption"
-          accessibilityLiveRegion="polite"
-          style={{ color: failed ? colors.danger : palette.placeholder }}
-        >
-          {note}
-        </Text>
-      ) : null}
+      <StatusText
+        variant="caption"
+        style={{ color: failed ? colors.danger : palette.placeholder }}
+        message={note}
+      />
     </View>
   );
 }

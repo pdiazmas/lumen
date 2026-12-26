@@ -132,6 +132,7 @@ export default function Profile() {
       <Screen
         onRefresh={reload}
         failed={failed}
+        loading={!failed}
         header={<ScreenHeader title={t('trabajo.profile')} leading={<BackButton />} />}
       >
         {null}
@@ -160,14 +161,10 @@ export default function Profile() {
       ) : null}
       {notVerified ? (
         <SecurityAlert
-          title={t('trabajo.verifyFirst')}
+          title={t('kyc.title')}
           text={t('trabajo.verifyFirstText')}
           actions={
-            <Button
-              label={t('trabajo.verify')}
-              small
-              onPress={() => router.push('/verificacion')}
-            />
+            <Button label={t('kyc.verify')} small onPress={() => router.push('/verificacion')} />
           }
         />
       ) : null}

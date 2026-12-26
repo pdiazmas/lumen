@@ -1,4 +1,4 @@
-import { Text, space, useTheme } from '@lumen/ui';
+import { space, useTheme, StatusText } from '@lumen/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -59,9 +59,13 @@ export function PhotoOrder<T>({
           </Pressable>
         ))}
       </View>
-      <Text variant="bodySm" tone="inkMuted" accessibilityLiveRegion="polite">
-        {moving === null ? t('social.reorderHint') : t('social.moving', { index: moving + 1 })}
-      </Text>
+      <StatusText
+        variant="bodySm"
+        tone="inkMuted"
+        message={
+          moving === null ? t('social.reorderHint') : t('social.moving', { index: moving + 1 })
+        }
+      />
     </View>
   );
 }

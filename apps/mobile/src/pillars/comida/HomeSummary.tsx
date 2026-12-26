@@ -2,7 +2,7 @@ import { Button } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useFocusedResource } from '@/api/useFocusedResource';
+import { useFreshResource } from '@/center/fresh';
 import { SummaryCard, SummaryLines } from '@/center/SummaryCard';
 import { comidaApi } from './api';
 import { repeatOrder } from './cartStore';
@@ -16,7 +16,7 @@ import { pillarPhotos } from '@/shell/photos';
 export default function ComidaHomeSummary() {
   const { t } = useTranslation();
   const status = useOrderStatus();
-  const { data } = useFocusedResource(comidaApi.orders);
+  const { data } = useFreshResource(comidaApi.orders);
   if (!data) return null;
   const active = data.orders.find(isActive);
   const [last] = data.orders;
@@ -45,7 +45,7 @@ export default function ComidaHomeSummary() {
             small
             onPress={() => {
               repeatOrder(last);
-              router.push('/comida/carrito');
+              router.navigate('/comida/carrito');
             }}
           />
         </View>

@@ -1,17 +1,22 @@
-import { IdSchema, type PublicProfile } from '@lumen/contracts';
-import { Button, ListItem, Text, space } from '@lumen/ui';
+import { IdSchema } from '@lumen/contracts';
+import { Button, StatusText, ListItem, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { MatchesEmpty } from '@/features/messaging/MatchesEmpty';
+import { MessageRoute } from '@/features/messaging/MessageRoute';
 import { useStartCall } from '@/features/calls/useStartCall';
 import { useChatParams } from '@/features/messaging/useChatParams';
-import { PeoplePicker } from '@/features/messaging/PeoplePicker';
+import { PeoplePicker, type Picked } from '@/features/messaging/PeoplePicker';
 import { PeopleSearch } from '@/features/messaging/PeopleSearch';
+import { RecentChats } from '@/features/messaging/RecentChats';
+import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
+import { NotSentError, sendErrorKey } from '@/messaging/sendFailure';
 import { forwardLimit, isViewOnce } from '@/messaging/store';
-import { useMessaging, useMessagingData } from '@/messaging/state';
+import { useMessaging } from '@/messaging/state';
 import type { StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -27,28 +32,54 @@ const validId = (value: string | undefined) => {
  */
 function Forward({ runtime, message }: { runtime: MessagingRuntime; message: StoredMessage }) {
   const { t } = useTranslation();
-  const [people, setPeople] = useState<PublicProfile[]>([]);
+  const [people, setPeople] = useState<Picked[]>([]);
+  // A quien ya le ha llegado, o lo tiene en su chat como «No enviado», no se le repite.
+  const done = useRef(new Set<string>());
+  const [failure, setFailure] = useState<string | null>(null);
   const limit = forwardLimit(message);
   const send = useAction(async () => {
-    for (const p of people) await runtime.forward(message, p.accountId);
-    router.back();
+    setFailure(null);
+    const failures: string[] = [];
+    for (const { id, name } of people) {
+      if (done.current.has(id)) continue;
+      try {
+        await runtime.forward(message, id);
+        done.current.add(id);
+      } catch (error) {
+        if (error instanceof NotSentError) done.current.add(id);
+        failures.push(`${name}: ${t(sendErrorKey(error), { name })}`);
+      }
+    }
+    if (failures.length) setFailure(failures.join('\n'));
+    else router.back();
   });
+  // Lo de un modo se reenvía en ese modo: donde hace falta un match, a nadie más.
+  const matchOnly = !!runtime.rules(message.mode).allows;
   return (
     <Screen
       header={<ScreenHeader title={t('messages.forwardTo')} leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>
-          {send.error ? <Text tone="danger">{t('messages.sendFailed')}</Text> : null}
+          <StatusText message={failure} />
           <Button
             label={t('messages.forwardSend')}
             block
-            onPress={people.length && !send.busy ? () => void send.run() : undefined}
+            loading={send.busy}
+            disabled={!people.length}
+            onPress={() => void send.run()}
           />
         </View>
       }
     >
       <Text tone="inkMuted">{t('messages.forwardLimit', { count: limit })}</Text>
-      <PeoplePicker people={people} onChange={setPeople} max={limit} autoFocus />
+      <PeoplePicker people={people} onChange={setPeople} max={limit} search={!matchOnly} />
+      {people.length < limit ? (
+        <RecentChats
+          mode={message.mode}
+          exclude={people.map((p) => p.id)}
+          onChoose={(chat) => setPeople([...people, chat])}
+        />
+      ) : null}
     </Screen>
   );
 }
@@ -66,8 +97,10 @@ function usePurpose() {
   if (runtime && shareWith) {
     return {
       mode,
+      shareWith,
       title: 'messages.shareContact',
-      choose: async ({ accountId, username, displayName }: PublicProfile) => {
+      choose: async (id: string) => {
+        const { accountId, username, displayName } = await runtime.profile(id);
         await runtime.send(shareWith, mode, {
           kind: 'contact',
           contact: { accountId, username, displayName },
@@ -80,26 +113,36 @@ function usePurpose() {
     return {
       mode,
       title: 'calls.newCall',
-      choose: async (p: PublicProfile) => {
-        start(p.accountId, mode, params.llamar === 'video', { replace: true });
+      choose: async (id: string) => {
+        start(id, mode, params.llamar === 'video', { replace: true });
       },
     };
   }
   return {
     mode,
     title: 'messages.newChat',
-    choose: async (p: PublicProfile) => openChat(p.accountId),
+    choose: async (id: string) => openChat(id),
   };
+}
+
+/** Antes de mandar un contacto se dice a quién va (SEG-09). */
+function ShareTarget({ peerId }: { peerId: string }) {
+  const { t } = useTranslation();
+  const name = usePeerName(peerId);
+  return name ? <Text tone="inkMuted">{t('messages.shareWith', { name })}</Text> : null;
 }
 
 function Search() {
   const { t } = useTranslation();
   const purpose = usePurpose();
   const choose = useAction(purpose.choose);
+  const pick = (id: string) => !choose.busy && void choose.run(id);
+  // Donde se habla solo con un match no hay grupos ni se escribe a quien no lo es.
+  const anyone = useMessaging((s) => !s.runtime?.rules(purpose.mode).allows);
 
   return (
     <Screen header={<ScreenHeader title={t(purpose.title)} leading={<BackButton />} />}>
-      {purpose.title === 'messages.newChat' ? (
+      {purpose.title === 'messages.newChat' && anyone ? (
         <ListItem
           icon="anadir"
           title={t('messages.newGroup')}
@@ -110,22 +153,31 @@ function Search() {
           }
         />
       ) : null}
-      <PeopleSearch onChoose={(p) => !choose.busy && void choose.run(p)} autoFocus />
-      {choose.error ? <Text tone="danger">{t('messages.sendFailed')}</Text> : null}
+      {purpose.shareWith ? <ShareTarget peerId={purpose.shareWith} /> : null}
+      {anyone || purpose.shareWith ? (
+        <PeopleSearch onChoose={(p) => pick(p.accountId)} autoFocus />
+      ) : null}
+      <RecentChats
+        mode={purpose.mode}
+        peopleOnly={!!purpose.shareWith}
+        empty={anyone || purpose.shareWith ? null : <MatchesEmpty />}
+        onChoose={(chat) => pick(chat.id)}
+      />
+      <StatusText message={choose.error ? t('messages.sendFailed') : null} />
     </Screen>
   );
 }
 
-/** Nuevo mensaje (m-msg-nuevo-chat, MSG-01): buscar a alguien en LUMEN y abrir el chat. */
+const forwardable = (m: StoredMessage): m is StoredMessage => !isViewOnce(m);
+
+/** Nuevo mensaje (m-msg-nuevo-chat, MSG-01): buscar a alguien en LUMEN y abrir el chat, o reenviar. */
 export default function NuevoChat() {
-  const forwardId = validId(useLocalSearchParams<{ reenviar?: string }>().reenviar);
-  const runtime = useMessaging((s) => s.runtime);
-  const read = useCallback(
-    (r: MessagingRuntime) => (forwardId ? r.message(forwardId) : Promise.resolve(null)),
-    [forwardId],
+  const { t } = useTranslation();
+  const { reenviar } = useLocalSearchParams<{ reenviar?: string }>();
+  if (!reenviar) return <Search />;
+  return (
+    <MessageRoute title={t('messages.forwardTo')} param="reenviar" accepts={forwardable}>
+      {(runtime, message) => <Forward runtime={runtime} message={message} />}
+    </MessageRoute>
   );
-  const message = useMessagingData(read);
-  if (runtime && message && !isViewOnce(message))
-    return <Forward runtime={runtime} message={message} />;
-  return forwardId ? null : <Search />;
 }

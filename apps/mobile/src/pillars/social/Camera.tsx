@@ -1,5 +1,5 @@
 import { POST_MEDIA_MAX, VIDEO_MAX_SECONDS, type Filter } from '@lumen/contracts';
-import { Button, EmptyState, IconButton, ModeSwitcher, Text, space } from '@lumen/ui';
+import { Button, EmptyState, IconButton, ModeSwitcher, Text, space, StatusText } from '@lumen/ui';
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -135,11 +135,11 @@ export default function Camera() {
           {t('social.cameraFailed')}
         </Text>
       ) : null}
-      {recording ? (
-        <Text tone="inkMuted" accessibilityLiveRegion="polite" align="center">
-          {t('social.recording')}
-        </Text>
-      ) : null}
+      <StatusText
+        tone="inkMuted"
+        align="center"
+        message={recording ? t('social.recording') : null}
+      />
       <ModeSwitcher
         modes={[
           { key: 'foto', label: t('social.modePhoto') },

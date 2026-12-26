@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { Animated, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
-import { sendErrorKey } from '@/messaging/sendError';
+import { sendErrorKey } from '@/messaging/sendFailure';
 import { useMessaging } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
@@ -367,6 +367,7 @@ function Viewer({
         <ConfirmSheet
           title={t('social.deleteStory')}
           text={t('social.deleteStoryText')}
+          danger
           onClose={close}
           onConfirm={async () => {
             await storiesApi.remove(story.id);

@@ -1,11 +1,9 @@
 import type { Movement, MoneyRequest } from '@lumen/contracts';
 import { CONCEPT_MAX } from '@lumen/contracts';
-import { Avatar, Button, EmptyState, ListItem, Text, TextField } from '@lumen/ui';
+import { Avatar, Button, ListItem, TextField, StatusText } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAction } from '@/api/useAction';
-import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -15,7 +13,11 @@ import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { Details } from './Details';
 import { Done } from './Done';
-import { newOperationKey, parseAmount } from './money';
+import { parseAmount } from './money';
+import { PayeeGate } from './PayeeGate';
+import { useBalance } from './useBalance';
+import { usePayee } from './usePayee';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
 import { personName } from './useMovementText';
 
 /**
@@ -26,43 +28,57 @@ import { personName } from './useMovementText';
 export default function Amount() {
   const { t } = useTranslation();
   const euros = useEuros();
+  const { spoken } = useBalance();
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
-  const { para, modo } = useLocalSearchParams<{ para: string; modo?: string }>();
+  const { para, modo, importe, concepto, programado } = useLocalSearchParams<{
+    para: string;
+    modo?: string;
+    /** Ya puestos al repetir un pago. */
+    importe?: string;
+    concepto?: string;
+    /** El pago programado que no salió y se hace ahora a mano: al enviarlo se quita de la lista. */
+    programado?: string;
+  }>();
   const asking = modo === 'pedir';
-  const load = useCallback(
-    async () => ({ payee: await bancoApi.payee(para), status: await bancoApi.status() }),
-    [para],
-  );
-  const { data, failed, missing } = useResource(load);
-  const [amount, setAmount] = useState('');
-  const [concept, setConcept] = useState('');
+  const payee = usePayee(para);
+  const { data, failed } = payee;
+  const [amount, setAmount] = useState(importe ?? '');
+  const [concept, setConcept] = useState(concepto ?? '');
   const [confirming, setConfirming] = useState(false);
   const [sent, setSent] = useState<Movement | null>(null);
   const [asked, setAsked] = useState<MoneyRequest | null>(null);
-  // Una clave por pago: si la red falla y se reintenta, no se paga dos veces.
-  const key = useRef(newOperationKey());
   const cents = parseAmount(amount);
   const body = { amountCents: cents ?? 0, concept: concept.trim() };
-  const pay = useAction(async () => {
-    setSent(await bancoApi.pay({ ...body, to: para, idempotencyKey: key.current }));
-    setConfirming(false);
-  });
-  const ask = useAction(async () => setAsked(await bancoApi.ask({ ...body, from: para })));
+  const pay = useMoneyAction(
+    'pago',
+    async (payment: typeof body & { to: string }, idempotencyKey) => {
+      const movement = await bancoApi.pay({ ...payment, idempotencyKey });
+      // Si no se puede quitar, sigue en Programados con su botón «Quitar»; el pago ya está hecho.
+      if (programado) await bancoApi.cancelScheduled(programado).catch(() => undefined);
+      setSent(movement);
+      setConfirming(false);
+      return movement;
+    },
+    { NOT_FOUND: 'banco.payeeGone' },
+  );
+  const ask = useMoneyAction(
+    'peticion',
+    async (request: typeof body & { from: string }, idempotencyKey) =>
+      setAsked(await bancoApi.ask({ ...request, idempotencyKey })),
+    { NOT_FOUND: 'banco.payeeGone', RATE_LIMITED: 'banco.tooManyRequests' },
+  );
 
-  if (failed || !data) {
+  if (failed || !data?.payee) {
     return (
-      <Screen header={<ScreenHeader title={t('banco.sendTitle')} leading={<BackButton />} />}>
-        {missing ? (
-          // La otra persona no tiene cuenta de Banco (AUD-04): se dice, en vez de «no encontrado».
-          <EmptyState
-            icon="banco"
-            title={t('banco.payeeNoBank')}
-            text={t('banco.payeeNoBankText')}
+      <PayeeGate
+        payee={payee}
+        header={
+          <ScreenHeader
+            title={t(asking ? 'banco.requestTitle' : 'banco.sendTitle')}
+            leading={<BackButton />}
           />
-        ) : failed ? (
-          <EmptyState icon="sin-conexion" title={t('banco.loadFailed')} />
-        ) : null}
-      </Screen>
+        }
+      />
     );
   }
   const { person, firstTime } = data.payee;
@@ -74,6 +90,7 @@ export default function Amount() {
         title={t('banco.sentTitle')}
         headline={t('banco.sentHeadline', { amount: euros(-sent.amountCents), name: first })}
         text={t('banco.sentText')}
+        repeated={pay.repeated && { at: sent.at, onAgain: () => setSent(null) }}
       >
         <Details
           rows={[
@@ -97,7 +114,9 @@ export default function Amount() {
   const balance = data.status.account?.balanceCents ?? 0;
   // El saldo se comprueba al escribir: no hace falta llegar a confirmar para saberlo.
   const short = !asking && cents !== null && cents > balance;
-  const onContinue = asking ? () => void ask.run() : () => setConfirming(true);
+  const onContinue = asking
+    ? () => void ask.run({ ...body, from: para })
+    : () => setConfirming(true);
   return (
     <Screen
       header={
@@ -122,13 +141,10 @@ export default function Amount() {
         last
       />
       <AmountField
-        help={asking ? t('banco.amountHelp') : t('banco.available', { amount: euros(balance) })}
+        help={asking ? t('banco.amountHelp') : t('banco.available', { amount: spoken(balance) })}
         error={short ? t('banco.noFunds') : undefined}
         value={amount}
-        onChangeText={(text) => {
-          setAmount(text);
-          key.current = newOperationKey();
-        }}
+        onChangeText={setAmount}
         autoFocus
       />
       <TextField
@@ -137,7 +153,7 @@ export default function Amount() {
         onChangeText={setConcept}
         maxLength={CONCEPT_MAX}
       />
-      {ask.error ? <Text tone="danger">{ask.error}</Text> : null}
+      <StatusText message={ask.error} />
       <AccountPaymentSheet
         visible={confirming}
         title={t('banco.confirmPayment')}
@@ -151,7 +167,7 @@ export default function Amount() {
           ...(body.concept ? [{ label: t('banco.concept'), value: body.concept }] : []),
         ]}
         note={t(firstTime ? 'banco.firstTime' : 'banco.cannotCancel')}
-        pay={pay}
+        pay={{ ...pay, run: () => pay.run({ ...body, to: para }) }}
         onClose={() => setConfirming(false)}
       />
     </Screen>

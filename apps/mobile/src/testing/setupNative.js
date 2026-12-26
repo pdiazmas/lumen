@@ -55,11 +55,14 @@ jest.mock('expo-image-manipulator', () => ({ ImageManipulator: {}, SaveFormat: {
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => undefined) }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
 jest.mock('expo-notifications', () => ({
-  SchedulableTriggerInputTypes: { DATE: 'date' },
+  SchedulableTriggerInputTypes: { DATE: 'date', CALENDAR: 'calendar' },
   requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
   getPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  AndroidImportance: { DEFAULT: 5, HIGH: 6 },
+  setNotificationChannelAsync: jest.fn(async () => null),
   scheduleNotificationAsync: jest.fn(async () => 'id'),
   cancelScheduledNotificationAsync: jest.fn(async () => undefined),
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
 }));
 jest.mock('expo-screen-capture', () => ({
   usePreventScreenCapture: jest.fn(),
@@ -77,8 +80,10 @@ jest.mock('expo-video', () => ({
 jest.mock('@/calls/livekit', () => ({
   liveKitEngine: { connect: jest.fn(), ParticipantVideo: () => null },
 }));
-// Sin módulo nativo, las claves de operación de los pagos salen del generador de Node.
+// Sin módulo nativo, las claves de operación de los pagos y sus huellas salen de Node.
 jest.mock('expo-crypto', () => ({
   ...jest.requireActual('expo-crypto'),
   randomUUID: () => jest.requireActual('node:crypto').randomUUID(),
+  digestStringAsync: async (_algorithm, text) =>
+    jest.requireActual('node:crypto').createHash('sha256').update(text).digest('hex'),
 }));

@@ -236,6 +236,7 @@ export default function Applicants() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       missing={missing}
       header={<ScreenHeader title={t('trabajo.applicantsTitle')} leading={<BackButton />} />}
     >

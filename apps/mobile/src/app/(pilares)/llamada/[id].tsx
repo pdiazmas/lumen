@@ -1,10 +1,9 @@
 import { IdSchema } from '@lumen/contracts';
-import { Button, EmptyState, Text, space } from '@lumen/ui';
+import { Button, EmptyState } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
+import { Alert } from 'react-native';
 import type { CallManager } from '@/calls/manager';
 import { useCall } from '@/calls/useCall';
 import { MessagingFallback } from '@/features/messaging/MessagingGate';
@@ -35,23 +34,14 @@ function Lobby({ calls, callId, hostId }: { calls: CallManager; callId: string; 
   const own = useMessagingData(
     useCallback(async (r: MessagingRuntime) => r.accountId === hostId, [hostId]),
   );
-  const join = useAction(async () => {
-    await calls.joinLink(callId, mode, hostId);
+  // Se pasa a la llamada al momento, con su botón de colgar; si no se puede entrar, lo cuenta ella.
+  const join = () => {
+    if (calls.call && calls.call.id !== callId) return Alert.alert(t('calls.alreadyInCall'));
+    void calls.joinLink(callId, mode, hostId).catch(() => undefined);
     router.replace('/llamada/actual');
-  });
+  };
   return (
-    <LinkScreen
-      footer={
-        <View style={{ gap: space[2] }}>
-          {join.error ? <Text tone="danger">{t('calls.linkEnded')}</Text> : null}
-          <Button
-            label={t('calls.join')}
-            block
-            onPress={join.busy ? undefined : () => void join.run()}
-          />
-        </View>
-      }
-    >
+    <LinkScreen footer={<Button label={t('calls.join')} block onPress={join} />}>
       <EmptyState
         icon="video"
         title={own ? t('calls.linkTitle') : t('calls.joinFrom', { name: host })}

@@ -1,12 +1,14 @@
 import type { ApplicationStatus, JobCard, JobQuery, Salary } from '@lumen/contracts';
 import type { BadgeTone } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
+import { useIntlLocale } from '@/shell/useIntlLocale';
 
 /** «19.500 € – 21.500 € brutos al año», o una sola cifra si la banda no tiene recorrido (TRA-33). */
 export function useSalary() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const locale = useIntlLocale();
   return (salary: Salary) => {
-    const format = new Intl.NumberFormat(i18n.language, {
+    const format = new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: 'EUR',
       maximumFractionDigits: salary.period === 'anual' ? 0 : 2,

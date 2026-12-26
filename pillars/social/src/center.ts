@@ -1,15 +1,33 @@
-import type { ActivityItem, CenterSource, HomeItem, Notice } from '@lumen/contracts';
+import {
+  STORY_MENTION,
+  type ActivityItem,
+  type CenterSource,
+  type HomeItem,
+  type Notice,
+} from '@lumen/contracts';
 import { and, desc, eq, gt, inArray, max, notInArray } from 'drizzle-orm';
+import { PUBLISHED } from './visibility';
 import type { ActivityService } from './activity';
 import { socialCards, toPublic } from './cards';
 import type { SocialContext } from './context';
 import type { EventService } from './events';
-import { shown } from './queries';
+import type { FollowService } from './follows';
 import type { SafetyService } from './safety';
 import { follows, posts } from './schema';
 
 const RECENT_MS = 24 * 3600_000;
 const ACTORS_MAX = 3;
+/** Lo que se recuerda un evento cancelado al que se iba. */
+const CANCELLED_MS = 7 * 24 * 3600_000;
+const REQUESTS_MAX = 20;
+
+/** Un aviso de una sola persona que no sale de la actividad. */
+interface Pending {
+  kind: 'social.event' | 'social.eventCancelled' | 'social.request';
+  ref: string;
+  actorId: string;
+  at: Date;
+}
 
 /** Un elemento de la actividad de Social como aviso del centro, sin el texto de comentarios. */
 function toNotice(item: ActivityItem): Notice {
@@ -40,11 +58,12 @@ function toNotice(item: ActivityItem): Notice {
     case 'mention':
       return {
         ...base,
-        id: `social.mention:${item.postId ?? item.storyId}:${item.actor.accountId}`,
+        id: `social.mention:${item.postId ?? item.storyId}:${item.actor.accountId}:${item.at}`,
         kind: 'social.mention',
         actors: [toPublic(item.actor)],
         others: 0,
-        ref: item.postId,
+        ref: item.postId ?? item.storyId,
+        detail: item.storyId ? STORY_MENTION : null,
       };
     case 'follow':
       return {
@@ -67,44 +86,48 @@ export function socialCenterSource(
   activity: ActivityService,
   events: EventService,
   safety: SafetyService,
+  followers: Pick<FollowService, 'pendingRequests'>,
 ): CenterSource {
   return {
     topic: 'social',
 
     async notices({ accountId }): Promise<Notice[]> {
-      const [items, pending, restricted] = await Promise.all([
+      const week = new Date(ctx.clock.now().getTime() - CANCELLED_MS);
+      const [items, invitations, cancelled, requests, restricted] = await Promise.all([
         activity.get(accountId),
         events.pendingInvitations(accountId),
+        events.cancelledFor(accountId, week),
+        followers.pendingRequests(accountId, REQUESTS_MAX),
         safety.restrictedIds(accountId),
       ]);
-      const invitations = pending.filter((i) => !restricted.includes(i.hostId));
-      const hosts = new Map(
-        (
-          await socialCards(
-            ctx,
-            invitations.map((i) => i.hostId),
-          )
-        ).map((p) => [p.accountId, p]),
-      );
-      // Invitaciones a eventos sin contestar (SOC-22): el aviso se va al responder.
-      const invites = invitations.flatMap(({ eventId, hostId, at }): Notice[] => {
-        const host = hosts.get(hostId);
-        return host
-          ? [
-              {
-                id: `social.event:${eventId}`,
-                topic: 'social',
-                kind: 'social.event',
-                actors: [toPublic(host)],
-                others: 0,
-                ref: eventId,
-                detail: null,
-                at: at.toISOString(),
-              },
-            ]
-          : [];
+      const pending: Pending[] = [
+        // Invitaciones a eventos sin contestar (SOC-22): el aviso se va al responder.
+        ...invitations
+          .filter((i) => !restricted.includes(i.actorId))
+          .map((i) => ({ kind: 'social.event' as const, ref: i.eventId, ...i })),
+        ...cancelled.map((c) => ({ kind: 'social.eventCancelled' as const, ref: c.eventId, ...c })),
+        // Solicitudes para seguir una cuenta privada: el aviso se va al aceptar o rechazar.
+        ...requests.map((r) => ({ kind: 'social.request' as const, ref: r.actorId, ...r })),
+      ];
+      const people = await socialCards(ctx, [...new Set(pending.map((p) => p.actorId))], accountId);
+      const personOf = new Map(people.map((p) => [p.accountId, p]));
+      const waiting = pending.flatMap(({ kind, ref, actorId, at }): Notice[] => {
+        const actor = personOf.get(actorId);
+        if (!actor) return [];
+        return [
+          {
+            id: `${kind}:${ref}`,
+            topic: 'social',
+            kind,
+            actors: [toPublic(actor)],
+            others: 0,
+            ref,
+            detail: null,
+            at: at.toISOString(),
+          },
+        ];
       });
-      return [...items.items.map(toNotice), ...invites];
+      return [...items.items.map(toNotice), ...waiting];
     },
 
     async homeItems({ accountId }): Promise<HomeItem[]> {
@@ -121,7 +144,7 @@ export function socialCenterSource(
           and(
             inArray(posts.authorId, followed),
             notInArray(posts.authorId, blocked),
-            shown(),
+            PUBLISHED,
             gt(posts.createdAt, since),
           ),
         )

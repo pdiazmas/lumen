@@ -2,7 +2,7 @@ import type { Media } from '@lumen/contracts';
 import { space, useTheme } from '@lumen/ui';
 import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, PanResponder, Platform, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, PanResponder, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HEADER_MIN_HEIGHT } from '@/shell/Screen';
 import { Fade } from './ImmersiveFeed';
@@ -108,7 +108,7 @@ export function StoryStage({
       <Fade edge="bottom" height={FOOT_FADE} />
       <KeyboardAvoidingView
         pointerEvents="box-none"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
         style={{ flex: 1, justifyContent: 'space-between' }}
       >
         <View style={{ paddingTop: insets.top + space[2], paddingHorizontal: space[4] }}>

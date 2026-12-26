@@ -7,6 +7,7 @@ import {
   type SubtitleCue,
 } from '@lumen/contracts';
 import { create } from 'zustand';
+import { onSignOut } from '@/state/session';
 import type { LocalPhoto, LocalVideo } from './photos';
 
 /** Lo que se edita de un vídeo antes de subirlo (m-soc-editor-video, SOC-06). */
@@ -29,7 +30,7 @@ interface Draft {
 
 const EMPTY: Draft = { photos: [], video: null, edit: null, tag: null };
 
-/** Lo elegido entre crear, editar y publicar. Solo en memoria. Se publican fotos o un vídeo, nunca las dos cosas. */
+/** Lo elegido entre crear, editar y publicar. Solo en memoria, y de quien lo eligió. Se publican fotos o un vídeo, nunca las dos cosas. */
 export const usePostDraft = create<Draft>(() => EMPTY);
 
 /** Lo que ya está en el servidor, por lo que se subió: reintentar o volver atrás no lo sube dos veces. */
@@ -51,6 +52,7 @@ export const clearDraft = () => {
   forgetUploads();
   usePostDraft.setState(EMPTY);
 };
+onSignOut(clearDraft);
 
 export const setDraftTag = (tag: LumenTag | null) => usePostDraft.setState({ tag });
 

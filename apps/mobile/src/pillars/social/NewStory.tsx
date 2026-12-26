@@ -1,7 +1,6 @@
 import { STORY_STICKERS_MAX, type Sticker, type StoryAudience } from '@lumen/contracts';
-import { Button, Chip, EmptyState, IconButton, ListItem, space } from '@lumen/ui';
+import { Button, Chip, EmptyState, IconButton, ListItem, space, StatusText } from '@lumen/ui';
 import { useRef, useState } from 'react';
-import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { Image, ScrollView, View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -51,7 +50,7 @@ export default function NewStory() {
       footer={
         photo ? (
           <View style={{ gap: space[2] }}>
-            {publish.error ? <ErrorText>{t('social.publishFailed')}</ErrorText> : null}
+            <StatusText message={publish.error ? t('social.publishFailed') : null} />
             <Button
               label={t('social.shareBestFriends')}
               variant="secondary"

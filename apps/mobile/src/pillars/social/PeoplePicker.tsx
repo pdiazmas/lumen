@@ -1,10 +1,10 @@
 import { Avatar, Icon, Text, TextField, space, useTheme } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MorePages } from './MorePages';
 import { Pressable, View } from 'react-native';
 import { LoadError } from '@/shell/LoadError';
 import { Loading } from '@/shell/Loading';
+import { LoadMore } from '@/shell/LoadMore';
 import { useSession } from '@/state/session';
 import type { PeopleList } from './api';
 import { MediaImage } from './MediaImage';
@@ -27,15 +27,8 @@ export function PeoplePicker({
   const { t } = useTranslation();
   const me = useSession((s) => s.account?.id ?? '');
   const [query, setQuery] = useState('');
-  const {
-    items: people,
-    next,
-    loaded,
-    failed,
-    moreFailed,
-    reload,
-    more,
-  } = usePeople(me, list, query);
+  const paged = usePeople(me, list, query);
+  const { items: people, loaded, failed, reload } = paged;
   const { colors } = useTheme();
   const toggle = (id: string) => {
     if (selected.includes(id)) return onChange(selected.filter((x) => x !== id));
@@ -110,7 +103,7 @@ export function PeoplePicker({
           );
         })}
       </View>
-      <MorePages next={next} moreFailed={moreFailed} more={more} />
+      <LoadMore {...paged} />
     </>
   );
 }

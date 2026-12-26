@@ -1,27 +1,28 @@
-import { space, useTheme } from '@lumen/ui';
+import { useAnnouncement, useTheme } from '@lumen/ui';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
-/** Una carga corta no llega a enseñar nada: así la pantalla no parpadea. */
-const DELAY_MS = 250;
+/** Una carga normal acaba antes: enseñar algo solo sería un parpadeo. */
+const DELAY_MS = 600;
 
-/** Se está cargando la pantalla. */
+/** La pantalla tarda en llegar: lo dice en vez de quedarse vacía. */
 export function Loading({ color }: { color?: string }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const [visible, setVisible] = useState(false);
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setVisible(true), DELAY_MS);
+    const timer = setTimeout(() => setSlow(true), DELAY_MS);
     return () => clearTimeout(timer);
   }, []);
-  if (!visible) return null;
-  return (
-    <View style={{ paddingVertical: space[8], alignItems: 'center' }}>
-      <ActivityIndicator
-        color={color ?? colors.inkMuted}
-        accessibilityLabel={t('common.loading')}
-      />
-    </View>
-  );
+  // Android y la web lo leen por la región; iOS no.
+  useAnnouncement(slow ? t('common.loading') : null);
+  return slow ? (
+    <ActivityIndicator
+      color={color ?? colors.inkMuted}
+      accessibilityRole="progressbar"
+      accessibilityLabel={t('common.loading')}
+      accessibilityLiveRegion="polite"
+    />
+  ) : null;
 }

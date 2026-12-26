@@ -77,7 +77,9 @@ describe('Eventos con invitados y bote común (SOC-22)', () => {
   test('quien organiza ve lo reunido, no puede aportar y cancelar pide confirmación', async () => {
     const calls = mockServer({ [EVENT_PATH]: [event({ hosting: true }), null] });
     await renderRouter(routes(), { initialUrl: `/social/eventos/${event().id}` });
-    expect(await screen.findByText('El dinero llega a tu Cartera según lo ponen.')).toBeTruthy();
+    expect(
+      await screen.findByText('El dinero llega a tu cuenta de Banco según lo ponen.'),
+    ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Poner dinero' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Voy' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Cancelar evento' }));

@@ -12,11 +12,14 @@ import { useFormatDate } from '@/shell/useFormatDate';
 import { supportApi } from './api';
 import { GUIDES, availableGuides, type GuideTopic } from './guides';
 
+/** Pasadas las 24 horas prometidas, no se siguen prometiendo. */
+const late = (since: string) => Date.now() - Date.parse(since) > 24 * 3_600_000;
+
 function caseSubtitle(c: SupportCase, t: TFunction, date: (iso: string) => string) {
   if (c.status === 'resuelto') return t('support.resolvedOn', { date: date(c.updatedAt) });
   const status = t(`support.status.${c.status}`);
-  return c.awaiting === 'equipo'
-    ? t('support.waitingTeam', { status })
+  return c.waitingSince
+    ? t(late(c.waitingSince) ? 'support.waitingLate' : 'support.waitingTeam', { status })
     : t('support.waitingYou', { status });
 }
 
@@ -46,7 +49,7 @@ export default function Help() {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const results = useSearch(query);
-  const { data: cases } = useFocusedResource(supportApi.mine);
+  const { data: cases, failed, reload } = useFocusedResource(supportApi.mine);
   const date = useFormatDate({ day: 'numeric', month: 'short' });
   const openGuide = (topic: GuideTopic, q?: string) =>
     router.push({
@@ -56,6 +59,9 @@ export default function Help() {
 
   return (
     <Screen
+      failed={failed && !cases}
+      loading={!cases && !failed}
+      onRefresh={reload}
       header={<ScreenHeader title={t('support.title')} leading={<BackButton />} />}
       footer={
         <Button label={t('support.contact')} block onPress={() => router.push('/ayuda/nuevo')} />

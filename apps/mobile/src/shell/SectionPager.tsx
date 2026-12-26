@@ -1,9 +1,17 @@
 import { Icon, Text, fontFamily, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useRef, useState, type ComponentRef, type ComponentType } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ComponentType,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Animated,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +25,7 @@ import type { AppPillar } from '@/pillars/registry';
 import { showChrome, sliding } from './chrome';
 import { haptic } from './haptics';
 import { PILLAR_BARS, type BarLink } from './pillarBars';
+import { useReselect } from './reselect';
 import { SectionContext } from './SectionContext';
 import { useIsDesktop } from './useLayout';
 
@@ -40,6 +49,9 @@ export function sectionRoute(pages: SectionPages, href: string, options: Options
   return SectionRoute;
 }
 
+/** En ordenador, la sección pedida es la única página. */
+const ONLY_SECTION = { active: true, entry: true, inset: null };
+
 /**
  * Las secciones de un pilar como páginas que se deslizan de lado, con sus pestañas fijas arriba
  * (TRV-01): se pasa de una a otra arrastrando o tocando la pestaña, y la raya sigue al dedo. Las
@@ -55,7 +67,7 @@ export function SectionPager({
   swipe?: boolean;
 }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, reduceMotion } = useTheme();
   const insets = useSafeAreaInsets();
   const desktop = useIsDesktop();
   const { width } = useWindowDimensions();
@@ -70,19 +82,38 @@ export function SectionPager({
   const [mounted, setMounted] = useState(() => new Set([start]));
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const x = useRef(new Animated.Value(start * width)).current;
-  const Initial = pages[initial];
 
-  // En ordenador las secciones están en la barra lateral: solo la pantalla pedida.
-  if (desktop || paged.length < 2 || !Initial) return Initial ? <Initial /> : null;
+  const enter = (to: number) => {
+    setMounted((seen) => (seen.has(to) ? seen : new Set(seen).add(to)));
+    setIndex(to);
+  };
+  const show = (to: number) => {
+    enter(to);
+    showChrome();
+    scroll.current?.scrollTo({ x: to * width, animated: !reduceMotion });
+  };
+  // Tocar el pilar en la barra estando en otra de sus pestañas lleva a su portada, la primera. En
+  // ordenador se toca la sección en la barra lateral: es la de la ruta.
+  useReselect(() => show(desktop ? start : 0));
+  // Al girar o cambiar el ancho, las páginas ya miden lo nuevo: se vuelve a colocar la que se veía.
+  const place = () => scroll.current?.scrollTo({ x: index * width, animated: false });
+  const resized = useEffectEvent(place);
+  useEffect(() => resized(), [width]);
+
+  const Current = pages[paged[index]?.href ?? initial];
+  if (!Current) return null;
+  // En ordenador las secciones están en la barra lateral: solo la pedida o, si se ha ensanchado la
+  // ventana, la que se estaba viendo.
+  if (desktop)
+    return (
+      <SectionContext.Provider value={ONLY_SECTION}>
+        <Current />
+      </SectionContext.Provider>
+    );
+  if (paged.length < 2) return <Current />;
 
   const mountAll = () =>
     setMounted((seen) => (seen.size === paged.length ? seen : new Set(paged.map((_, i) => i))));
-  const show = (to: number) => {
-    setMounted((seen) => (seen.has(to) ? seen : new Set(seen).add(to)));
-    setIndex(to);
-    showChrome();
-    scroll.current?.scrollTo({ x: to * width, animated: true });
-  };
   const open = (link: BarLink) => {
     const to = paged.indexOf(link);
     if (to === index) return;
@@ -92,7 +123,8 @@ export function SectionPager({
   };
   const settled = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     showChrome();
-    setIndex(Math.round(event.nativeEvent.contentOffset.x / width));
+    // Con el gesto de tres dedos de VoiceOver se llega sin arrastrar: la página aún no está montada.
+    enter(Math.round(event.nativeEvent.contentOffset.x / width));
   };
 
   const tab = width / links.length;
@@ -135,7 +167,12 @@ export function SectionPager({
                 accessibilityRole="tab"
                 accessibilityLabel={label}
                 accessibilityState={{ selected: on }}
+                aria-selected={on}
                 testID={`section-${link.key}`}
+                accessibilityShowsLargeContentViewer
+                accessibilityLargeContentTitle={label}
+                // Al llegar con el teclado, las pestañas escondidas vuelven a verse.
+                onFocus={showChrome}
                 onPress={() => open(link)}
                 style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
               >
@@ -178,7 +215,7 @@ export function SectionPager({
           keyboardShouldPersistTaps="handled"
           contentOffset={{ x: start * width, y: 0 }}
           // Donde `contentOffset` no se aplica al montar (web, Android), se coloca al medirse.
-          onLayout={() => scroll.current?.scrollTo({ x: index * width, animated: false })}
+          onLayout={place}
           scrollEventThrottle={16}
           onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], {
             useNativeDriver: true,
@@ -196,9 +233,13 @@ export function SectionPager({
                 // La página que no se ve no existe para el lector de pantalla.
                 accessibilityElementsHidden={i !== index}
                 importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}
+                // Con teclado, en la web, tampoco se entra en ella.
+                {...(Platform.OS === 'web' ? { inert: i !== index } : null)}
               >
                 {mounted.has(i) ? (
-                  <SectionContext.Provider value={{ active: i === index, inset: TABS_HEIGHT }}>
+                  <SectionContext.Provider
+                    value={{ active: i === index, entry: i === start, inset: TABS_HEIGHT }}
+                  >
                     <Page />
                   </SectionContext.Provider>
                 ) : null}

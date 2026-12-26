@@ -1,4 +1,4 @@
-import { Icon, Logo, Text, fontFamily, space, useTheme } from '@lumen/ui';
+import { Dot, Icon, ListItem, Logo, Sheet, Text, fontFamily, space, useTheme } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef } from 'react';
 import {
@@ -10,6 +10,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { useSystemAccessibility } from '@/state/systemAccessibility';
 import type { NavItem } from './Sidebar';
 
 const BUBBLE = 60;
@@ -18,6 +19,46 @@ const CENTER = 84;
 const RADIUS_MAX = 150;
 /** Paso entre una burbuja y la siguiente al salir del centro. */
 const STAGGER = 0.06;
+/** A partir de esta letra del sistema, los nombres no caben en el círculo. */
+const LIST_FONT_SCALE = 1.3;
+
+interface OrbitMenuProps {
+  title: string;
+  items: NavItem[];
+  onSelect: (key: string) => void;
+  onClose: () => void;
+}
+
+/**
+ * El menú del botón central. En círculo, salvo con lector de pantalla (que lo leería por filas y no
+ * en su orden) o con letra muy grande: entonces son las mismas opciones en una lista.
+ */
+export function OrbitMenu(props: OrbitMenuProps) {
+  const { allowFontScaling } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const screenReader = useSystemAccessibility((s) => s.screenReader);
+  const large = allowFontScaling && fontScale > LIST_FONT_SCALE;
+  return screenReader || large ? <MenuList {...props} /> : <Orbit {...props} />;
+}
+
+function MenuList({ title, items, onSelect, onClose }: OrbitMenuProps) {
+  return (
+    <Sheet visible title={title} onClose={onClose}>
+      <View>
+        {items.map((item, i) => (
+          <ListItem
+            key={item.key}
+            icon={item.icon}
+            title={item.spoken ?? item.label}
+            chevron
+            last={i === items.length - 1}
+            onPress={() => onSelect(item.key)}
+          />
+        ))}
+      </View>
+    </Sheet>
+  );
+}
 
 /** Dónde cae cada opción: repartidas en círculo, la primera arriba. */
 export function orbit(count: number, radius: number) {
@@ -28,21 +69,11 @@ export function orbit(count: number, radius: number) {
 }
 
 /**
- * El menú del botón central (Pau, 24-12): el resto de LUMEN en círculo alrededor del logo, como
+ * El menú en órbita (Pau, 24-12): el resto de LUMEN en círculo alrededor del logo, como
  * si todo orbitase en torno a él. Las burbujas salen del centro a su sitio; con «reducir
  * movimiento» aparecen ya colocadas.
  */
-export function OrbitMenu({
-  title,
-  items,
-  onSelect,
-  onClose,
-}: {
-  title: string;
-  items: NavItem[];
-  onSelect: (key: string) => void;
-  onClose: () => void;
-}) {
+function Orbit({ title, items, onSelect, onClose }: OrbitMenuProps) {
   const { t } = useTranslation();
   const { colors, reduceMotion } = useTheme();
   const { width, height } = useWindowDimensions();
@@ -128,7 +159,7 @@ export function OrbitMenu({
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={item.label}
+                accessibilityLabel={item.spoken ?? item.label}
                 testID={`orbit-${item.key}`}
                 onPress={() => onSelect(item.key)}
                 style={({ pressed }) => ({
@@ -150,6 +181,9 @@ export function OrbitMenu({
                   }}
                 >
                   <Icon name={item.icon} size={26} color={colors.ink} />
+                  {item.spoken ? (
+                    <Dot style={{ top: 12, right: 12, width: 10, height: 10 }} />
+                  ) : null}
                 </View>
                 <Text
                   numberOfLines={1}

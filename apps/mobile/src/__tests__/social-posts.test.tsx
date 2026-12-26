@@ -244,8 +244,10 @@ describe('Historias (SOC-08)', () => {
       ],
     });
     await renderRouter(routes(), { initialUrl: '/social' });
-    expect(await screen.findByRole('button', { name: 'Tu historia' })).toBeTruthy();
-    await fireEvent.press(await screen.findByRole('button', { name: 'Laia' }));
+    expect(await screen.findByRole('button', { name: 'Tu historia, añadir' })).toBeTruthy();
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Historia de Laia Giró, sin ver' }),
+    );
 
     expect(await screen.findByRole('header', { name: 'Historia de Laia Giró' })).toBeTruthy();
     expect(screen.getByLabelText('Paso 1 de 2')).toBeTruthy();

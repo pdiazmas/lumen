@@ -3,7 +3,7 @@ import { PEOPLE, publishPost } from '../testing';
 import { socialHarness } from './harness';
 
 const { marta: MARTA, laia: LAIA, jordi: JORDI } = PEOPLE;
-const { social, later } = socialHarness();
+const { env, social, later } = socialHarness();
 const DAY = 24 * 3600_000;
 
 const publish = (author: string, change: Partial<PostCreate> = {}) =>
@@ -82,6 +82,13 @@ describe('Controles de seguridad (SOC-24)', () => {
     await publish(MARTA, { caption: 'Con @laiagiro' });
     expect((await social().activity.get(LAIA)).items).toEqual([]);
 
+    // Lo archivado no se puede abrir: su mención deja de avisar mientras lo esté.
+    await configure(LAIA, { tags: 'todos' });
+    const tagged = await publish(MARTA, { caption: 'Otra con @laiagiro' });
+    expect((await social().activity.get(LAIA)).items).toHaveLength(1);
+    await social().posts.setArchived(MARTA, tagged.id, true);
+    expect((await social().activity.get(LAIA)).items).toEqual([]);
+
     const post = await publish(MARTA);
     await social().interactions.like(JORDI, post.id);
     await configure(LAIA, { hideLikeCounts: true });
@@ -140,6 +147,32 @@ describe('Moderación (TRV-07)', () => {
     });
     await social().moderation.restore('publicacion', post.id);
     expect((await social().posts.get(LAIA, post.id)).id).toBe(post.id);
+  });
+
+  test('lo que su autora tenía archivado, o un filtro oculto, vuelve como estaba (MED-04)', async () => {
+    const post = await publish(MARTA, { caption: 'Solo para mí' });
+    await social().posts.setArchived(MARTA, post.id, true);
+    await social().moderation.remove('publicacion', post.id);
+    await social().moderation.restore('publicacion', post.id);
+    await expect(social().posts.get(LAIA, post.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect((await social().posts.archive(MARTA)).posts.map((p) => p.id)).toEqual([post.id]);
+
+    const open = await publish(MARTA);
+    await configure(MARTA, { hiddenWords: ['zoquete'] });
+    const rude = await social().interactions.comment(LAIA, open.id, 'Menudo zoquete');
+    await social().moderation.remove('comentario', rude.id);
+    await social().moderation.restore('comentario', rude.id);
+    expect(await bodies(JORDI, open.id)).toEqual([]);
+  });
+
+  test('una cuenta con una medida se ve a sí misma y no repite lo que publica (MED-05)', async () => {
+    const post = await publish(MARTA);
+    env().identity.frozen.add(LAIA);
+    expect((await social().profiles.own(LAIA)).accountId).toBe(LAIA);
+    expect((await social().interactions.comment(LAIA, post.id, 'Hola')).body).toBe('Hola');
+    expect(await bodies(JORDI, post.id)).toEqual([]);
+    env().identity.frozen.delete(LAIA);
+    expect(await bodies(JORDI, post.id)).toEqual(['Hola']);
   });
 
   test('un comentario retirado solo lo ve quien lo escribió', async () => {

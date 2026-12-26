@@ -80,9 +80,9 @@ export default function OwnProfile() {
   const [settings, setSettings] = useState(false);
   return (
     <Screen
-      loading={!profile}
-      failed={failed && !profile}
       onRefresh={reload}
+      failed={failed && !profile}
+      loading={!profile && !failed}
       header={
         <ScreenHeader
           title={profile?.username ?? t('nav.social')}

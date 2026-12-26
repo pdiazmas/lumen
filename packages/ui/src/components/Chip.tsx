@@ -1,6 +1,6 @@
 import { Pressable } from 'react-native';
 import { useTheme } from '../theme';
-import { radius, space } from '../tokens';
+import { radius, size, space } from '../tokens';
 import { useFocusRing } from './focus';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -22,8 +22,9 @@ export function Chip({
   icon?: IconName;
   onPress?: () => void;
 }) {
-  const { colors, skin } = useTheme();
+  const { colors, highContrast, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
+  const height = skin ? 34 : 36;
   const fg = selected ? colors.inkInverse : colors.ink;
   return (
     <Pressable
@@ -32,20 +33,25 @@ export function Chip({
       accessibilityState={{ selected }}
       aria-pressed={selected}
       onPress={onPress}
-      hitSlop={4}
+      hitSlop={(size.touch - height) / 2}
       {...focusProps}
       style={[
         {
           flexDirection: 'row',
           alignItems: 'center',
           gap: space[1],
-          minHeight: skin ? 34 : 36,
+          minHeight: height,
           paddingHorizontal: space[4],
           borderRadius: radius.full,
           borderWidth: 1,
-          borderColor: selected ? colors.ink : skin ? colors.surface1 : colors.borderStrong,
+          borderColor: selected
+            ? colors.ink
+            : skin && !highContrast
+              ? colors.surface1
+              : colors.borderStrong,
           backgroundColor: selected ? colors.ink : skin ? colors.surface1 : 'transparent',
           alignSelf: 'flex-start',
+          maxWidth: '100%',
         },
         focusStyle,
       ]}
@@ -56,12 +62,14 @@ export function Chip({
       ) : null}
       <Text
         variant="body"
+        numberOfLines={1}
         maxFontSizeMultiplier={MAX_SCALE}
         style={{
           fontFamily: skin ? 'Geist_600SemiBold' : 'Geist_500Medium',
           fontSize: 14,
           lineHeight: 18,
           color: fg,
+          flexShrink: 1,
         }}
       >
         {label}

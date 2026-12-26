@@ -30,6 +30,7 @@ export class EventService {
 
   /** Crear un evento. Solo se invita a quien te sigue: nadie recibe invitaciones de desconocidos. */
   async create(hostId: string, input: EventCreate): Promise<SocialEvent> {
+    await this.ctx.identity.assertModeOn(hostId);
     const now = this.ctx.clock.now();
     const startsAt = new Date(input.startsAt);
     if (startsAt <= now) throw new LumenError('VALIDATION_FAILED');
@@ -117,9 +118,11 @@ export class EventService {
     ]);
     const profiles = new Map(
       (
-        await socialCards(this.ctx, [
-          ...new Set([...rows.map((row) => row.hostId), ...guests.map((g) => g.accountId)]),
-        ])
+        await socialCards(
+          this.ctx,
+          [...new Set([...rows.map((row) => row.hostId), ...guests.map((g) => g.accountId)])],
+          viewerId,
+        )
       ).map((card) => [card.accountId, toPublic(card)]),
     );
     const potOf = new Map(totals.map(({ eventId, ...pot }) => [eventId, pot]));
@@ -150,9 +153,9 @@ export class EventService {
   }
 
   /** Invitaciones a eventos por venir que la persona aún no ha contestado, para el centro de avisos. */
-  pendingInvitations(guestId: string): Promise<{ eventId: string; hostId: string; at: Date }[]> {
+  pendingInvitations(guestId: string): Promise<{ eventId: string; actorId: string; at: Date }[]> {
     return this.ctx.db
-      .select({ eventId: events.id, hostId: events.hostId, at: events.createdAt })
+      .select({ eventId: events.id, actorId: events.hostId, at: events.createdAt })
       .from(eventGuests)
       .innerJoin(events, eq(events.id, eventGuests.eventId))
       .where(
@@ -165,9 +168,31 @@ export class EventService {
       );
   }
 
+  /** Eventos cancelados hace poco a los que la persona había dicho que iba, para el centro de avisos. */
+  async cancelledFor(
+    guestId: string,
+    since: Date,
+  ): Promise<{ eventId: string; actorId: string; at: Date }[]> {
+    const rows = await this.ctx.db
+      .select({ eventId: events.id, actorId: events.hostId, at: events.cancelledAt })
+      .from(eventGuests)
+      .innerJoin(events, eq(events.id, eventGuests.eventId))
+      .where(
+        and(
+          eq(eventGuests.accountId, guestId),
+          eq(eventGuests.answer, 'voy'),
+          gt(events.cancelledAt, since),
+        ),
+      );
+    return rows.flatMap(({ at, ...row }) => (at ? [{ ...row, at }] : []));
+  }
+
   /** Un evento al que aún se puede responder o aportar: ni cancelado ni pasado. */
   private async open(viewerId: string, eventId: string): Promise<EventRow> {
     const row = await this.visible(viewerId, eventId);
+    // Quien organiza ya no tiene la cuenta activa: ni se le responde ni se le manda dinero (MED-02).
+    if (!(await this.ctx.identity.profiles([row.hostId], viewerId)).length)
+      throw new LumenError('NOT_FOUND');
     if (row.cancelledAt || row.startsAt <= this.ctx.clock.now()) throw new LumenError('CONFLICT');
     return row;
   }
@@ -198,12 +223,8 @@ export class EventService {
    * evento abierto y con bote. El pago lo hace la Cartera, fuera de Social. Si el pago ya está
    * hecho (`paid`) y solo falta anotarlo, da igual que el evento se haya cerrado entretanto.
    */
-  async potTarget(
-    guestId: string,
-    eventId: string,
-    paid = false,
-  ): Promise<{ hostId: string; title: string }> {
-    const row = await (paid ? this.visible(guestId, eventId) : this.open(guestId, eventId));
+  async potTarget(guestId: string, eventId: string): Promise<{ hostId: string; title: string }> {
+    const row = await this.open(guestId, eventId);
     if (!row.pot || row.hostId === guestId) throw new LumenError('CONFLICT');
     await this.follows.visible(guestId, row.hostId);
     return { hostId: row.hostId, title: row.title };

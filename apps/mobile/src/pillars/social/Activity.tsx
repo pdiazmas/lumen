@@ -133,8 +133,8 @@ export default function Activity() {
   });
   return (
     <Screen
-      loading={!data}
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('social.activity')} leading={<BackButton />} />}
     >

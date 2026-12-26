@@ -7,7 +7,7 @@ import { comments, media, posts, profiles, reports, stories } from './schema';
 const CONTENT = { publicacion: posts, comentario: comments, historia: stories } as const;
 const isContent = (target: ModerationTarget): target is keyof typeof CONTENT => target in CONTENT;
 
-const none: CaseEvidence = { text: null, mediaIds: [], messages: [] };
+const none: CaseEvidence = { text: null, mediaIds: [], messages: [], told: [] };
 
 /**
  * Lo que Social hace con las decisiones de moderación (TRV-07): retirar y devolver publicaciones,
@@ -28,6 +28,15 @@ export class SocialModeration implements ModerationEnforcer {
       .update(reports)
       .set({ dismissedAt: this.ctx.clock.now() })
       .where(and(eq(reports.kind, target), eq(reports.targetId, targetId)));
+  }
+
+  async ownerOf(target: ModerationTarget, targetId: string) {
+    if (target !== 'publicacion') return null;
+    const [post] = await this.ctx.db
+      .select({ accountId: posts.authorId })
+      .from(posts)
+      .where(eq(posts.id, targetId));
+    return post ?? null;
   }
 
   async evidence(target: ModerationTarget, targetId: string): Promise<CaseEvidence> {
@@ -62,8 +71,8 @@ export class SocialModeration implements ModerationEnforcer {
   }
 
   /**
-   * Retirar oculta a los demás sin borrar. Lo que su dueña había archivado u ocultado no se toca:
-   * si prospera una reclamación, vuelve tal como estaba.
+   * Retirar oculta a los demás sin borrar, para poder devolverlo si prospera una reclamación. Lo que
+   * su autora tenía archivado, o estaba oculto, vuelve como estaba (MED-04).
    */
   private async mark(target: ModerationTarget, targetId: string, removedAt: Date | null) {
     if (!isContent(target)) return;

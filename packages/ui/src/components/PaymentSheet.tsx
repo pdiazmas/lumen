@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { space } from '../tokens';
 import { Button } from './Button';
 import { KeyValue, Sheet } from './Sheet';
+import { StatusText } from './StatusText';
 import { Text } from './Text';
 
 export interface PaymentSheetProps {
@@ -19,6 +21,8 @@ export interface PaymentSheetProps {
   error?: string | null;
   /** Aviso bajo los botones: precio final, desistimiento, próximo cobro… */
   note?: string;
+  /** Una hoja que se abre encima, como la de confirmar la identidad. */
+  children?: ReactNode;
 }
 
 /** Hoja de pago: única vía para mover dinero desde cualquier pilar (regla 3 de AGENTS.md). */
@@ -34,9 +38,10 @@ export function PaymentSheet({
   loading,
   error,
   note,
+  children,
 }: PaymentSheetProps) {
   return (
-    <Sheet visible={visible} title={title} onClose={onClose}>
+    <Sheet visible={visible} title={title} onClose={onClose} busy={loading}>
       <Text variant="amountXl" align="center">
         {amount}
       </Text>
@@ -45,20 +50,23 @@ export function PaymentSheet({
           <KeyValue key={d.label} label={d.label} value={d.value} last={i === details.length - 1} />
         ))}
       </View>
-      {error ? (
-        <Text tone="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+      <StatusText message={error} />
       <View style={{ gap: space[2] }}>
         <Button label={confirmLabel} block onPress={onConfirm} loading={loading} />
-        <Button label={cancelLabel} variant="secondary" block onPress={onClose} />
+        <Button
+          label={cancelLabel}
+          variant="secondary"
+          block
+          disabled={loading}
+          onPress={onClose}
+        />
       </View>
       {note ? (
         <Text variant="bodySm" tone="inkMuted" align="center">
           {note}
         </Text>
       ) : null}
+      {children}
     </Sheet>
   );
 }

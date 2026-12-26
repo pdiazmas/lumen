@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -15,23 +16,30 @@ import {
   Modal,
   PanResponder,
   Platform,
+  Pressable,
   ScrollView,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { useUiLabels } from '../labels';
 import { useTheme } from '../theme';
-import { radius, space } from '../tokens';
+import { columnWidth, radius, space } from '../tokens';
+import { RaisedContext } from './surface';
 import { Text } from './Text';
 
 export interface SheetProps {
   visible: boolean;
   title: string;
   onClose: () => void;
+  /** Hay una operación en marcha: la hoja no se cierra hasta saber cómo ha acabado. */
+  busy?: boolean;
   children: ReactNode;
 }
 
 /** Arrastrar la cabecera más de esto hacia abajo, o soltarla con impulso, cierra la hoja. */
 const CLOSE_DRAG = 96;
+/** Desde aquí un toque ya es un arrastre. */
+const DRAG_START = 4;
 const CLOSE_VELOCITY = 0.9;
 
 /**
@@ -39,6 +47,12 @@ const CLOSE_VELOCITY = 0.9;
  * conoce; las hojas lo suman a su relleno para que los botones no queden bajo la barra.
  */
 export const SheetInsetContext = createContext(0);
+
+/**
+ * Hay algo delante que manda más (una llamada que suena): las hojas se apartan y vuelven después, con
+ * lo que tuvieran a medias (R4B-02).
+ */
+export const SheetCoverContext = createContext(false);
 
 /**
  * Fondo que siempre queda a la vista sobre la hoja, para tocar fuera y cerrarla: tiene que asomar
@@ -79,9 +93,14 @@ function useKeyboardHeight(): number {
  * para que los campos y los botones de dentro sigan a la vista, y si no cabe, se desplaza. Se cierra
  * tocando fuera o arrastrando la cabecera hacia abajo.
  */
-export function Sheet({ visible, title, onClose, children }: SheetProps) {
+export function Sheet({ visible, title, onClose: close, busy, children }: SheetProps) {
+  const onClose = useCallback(() => {
+    if (!busy) close();
+  }, [busy, close]);
   const { colors, shadowSheet, reduceMotion, skin } = useTheme();
+  const { close: closeLabel } = useUiLabels();
   const safeBottom = useContext(SheetInsetContext);
+  const covered = useContext(SheetCoverContext);
   const keyboard = useKeyboardHeight();
   const window = useWindowDimensions();
   // Con el teclado abierto no hay barra de inicio que respetar: ese hueco es sitio para la hoja.
@@ -95,10 +114,11 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
     if (!keyboard) return undefined;
     const timer = setTimeout(() => {
       const hidden = overflow.current.content - overflow.current.frame;
-      if (hidden > 0 && hidden <= SMALL_OVERFLOW) body.current?.scrollToEnd();
+      if (hidden > 0 && hidden <= SMALL_OVERFLOW)
+        body.current?.scrollToEnd({ animated: !reduceMotion });
     }, KEYBOARD_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [keyboard]);
+  }, [keyboard, reduceMotion]);
   const drag = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (visible) drag.setValue(0);
@@ -107,28 +127,29 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
+        // Un arrastre que empieza en el botón de cerrar también es de la hoja.
+        onMoveShouldSetPanResponderCapture: (_event, gesture) => gesture.dy > DRAG_START,
         onPanResponderMove: (_event, gesture) => drag.setValue(Math.max(0, gesture.dy)),
         onPanResponderRelease: (_event, gesture) => {
-          if (gesture.dy > CLOSE_DRAG || gesture.vy > CLOSE_VELOCITY) return onClose();
+          if (!busy && (gesture.dy > CLOSE_DRAG || gesture.vy > CLOSE_VELOCITY)) return onClose();
           // Un toque sin arrastre baja el teclado; un arrastre corto devuelve la hoja a su sitio.
           Keyboard.dismiss();
-          Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
+          if (reduceMotion) drag.setValue(0);
+          else Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
         },
       }),
-    [drag, onClose],
+    [busy, drag, onClose, reduceMotion],
   );
   return (
     <Modal
-      visible={visible}
+      visible={visible && !covered}
       transparent
       animationType={reduceMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
       accessibilityViewIsModal
+      accessibilityLabel={title}
     >
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {/* Este hueco es lo que deja libre el teclado: la hoja nunca ocupa más. */}
         <View style={{ flex: 1 }}>
           {/* Tocar fuera cierra; con lector de pantalla se cierra con el gesto de escape. */}
@@ -151,6 +172,10 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               paddingHorizontal: space[5],
               paddingBottom: space[6] + bottomInset,
               gap: space[4],
+              // En ordenador, centrada y con el ancho de la columna de contenido.
+              width: '100%',
+              maxWidth: columnWidth,
+              alignSelf: 'center',
               // Lo que deja libre el teclado, en puntos: si el contenido no cabe, se desplaza dentro.
               maxHeight: window.height - keyboard - (keyboard ? SCRIM_MIN_KEYBOARD : SCRIM_MIN),
               boxShadow: shadowSheet,
@@ -159,7 +184,14 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
             {/* Con el teclado abierto casi no queda fondo que tocar: tocar la cabecera lo baja y
               arrastrarla cierra la hoja. Arrastrar el contenido también baja el teclado. */}
             <View {...pan.panHandlers} style={{ gap: space[4] }}>
-              <View
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={closeLabel}
+                accessibilityActions={[{ name: 'activate' }]}
+                onAccessibilityAction={onClose}
+                // Con el teclado abierto un toque lo baja, como en el resto de la cabecera.
+                onPress={() => (Keyboard.isVisible() ? Keyboard.dismiss() : onClose())}
+                hitSlop={space[4]}
                 style={{
                   alignSelf: 'center',
                   width: skin ? 40 : 36,
@@ -188,7 +220,7 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               // Un respiro al final: el botón de abajo no queda a ras del teclado.
               contentContainerStyle={{ gap: space[4], paddingBottom: space[1] }}
             >
-              {children}
+              <RaisedContext.Provider value={!skin}>{children}</RaisedContext.Provider>
             </ScrollView>
           </Animated.View>
         </View>
@@ -213,6 +245,9 @@ export function KeyValue({
   const { colors } = useTheme();
   return (
     <View
+      // Un solo elemento: «Total: 12 €», y no «Total» por un lado y el importe por otro.
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
       style={{
         flexDirection: 'row',
         justifyContent: 'space-between',

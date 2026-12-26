@@ -70,22 +70,15 @@ export function Discover({
   return (
     <Screen
       resetKey={target?.accountId}
+      onRefresh={discover.reload}
+      failed={!paused && !discover.loaded && discover.failed}
+      loading={!paused && !discover.loaded && !discover.failed}
       header={
         <ScreenHeader
           big
           title={t('nav.citas')}
           actions={
             <>
-              <IconButton
-                icon="chat"
-                label={t('citas.matchesTitle')}
-                onPress={() => router.push('/citas/matches')}
-              />
-              <IconButton
-                icon="perfil"
-                label={t('citas.seeYou')}
-                onPress={() => router.push('/citas/mi-perfil')}
-              />
               <IconButton
                 icon="ajustes"
                 label={t('citas.settings')}
@@ -185,9 +178,6 @@ export function Discover({
             onPress={() => router.push('/citas/preferencias')}
           />
         </>
-      ) : null}
-      {!discover.loaded && discover.failed ? (
-        <EmptyState icon="sin-conexion" title={t('citas.loadFailed')} />
       ) : null}
     </Screen>
   );
