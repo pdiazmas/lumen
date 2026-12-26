@@ -349,6 +349,19 @@ export class OwnerService {
       .set({ active: false, ownerId: null, address: '', description: '' })
       .where(eq(restaurants.ownerId, ownerId))
       .returning({ id: restaurants.id });
-    await this.orderService.rejectUnsettled(closed.map(({ id }) => id));
+    const ids = closed.map(({ id }) => id);
+    const now = this.ctx.clock.now();
+    // Las mesas por venir tampoco se quedan confirmadas en un sitio que ya no abre.
+    await this.ctx.db
+      .update(reservations)
+      .set({ cancelledAt: now, venueClosed: true })
+      .where(
+        and(
+          inArray(reservations.restaurantId, ids),
+          isNull(reservations.cancelledAt),
+          gte(reservations.day, localNow(now).day),
+        ),
+      );
+    await this.orderService.rejectUnsettled(ids);
   }
 }

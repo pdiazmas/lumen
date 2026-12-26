@@ -71,8 +71,8 @@ export function Discover({
     <Screen
       resetKey={target?.accountId}
       onRefresh={discover.reload}
-      failed={!discover.loaded && discover.failed}
-      loading={!discover.loaded && !discover.failed}
+      failed={!paused && !discover.loaded && discover.failed}
+      loading={!paused && !discover.loaded && !discover.failed}
       header={
         <ScreenHeader
           big

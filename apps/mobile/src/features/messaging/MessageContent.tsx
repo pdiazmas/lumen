@@ -10,7 +10,7 @@ import {
   useTheme,
   type ColorToken,
 } from '@lumen/ui';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { memo, useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +26,7 @@ import { REACTION_KEYS, useBodyText } from './bodyText';
 import { useBubbleWidth } from './useBubbleWidth';
 import { usePeerName } from './usePeerName';
 import { EventCard, PollCard, SystemNotice } from './RichContent';
+import { isOwnLink, resolveLink } from '@/links/deepLinks';
 import { LinkSheet } from './LinkSheet';
 import { VoiceNote } from './VoiceNote';
 
@@ -406,6 +407,8 @@ export const MessageContent = memo(function MessageContent({
   const { body } = message;
   const hidden = useHidden(runtime, message);
   const [link, setLink] = useState<string | null>(null);
+  const openLink = (url: string) =>
+    isOwnLink(url) ? router.push(resolveLink(url) as Href) : setLink(url);
   if (body.kind === 'system') return <SystemNotice body={body} />;
   const act = body.kind === 'deleted' || !onActions ? undefined : () => onActions(message);
   const forwarded = message.forwarded
@@ -443,7 +446,7 @@ export const MessageContent = memo(function MessageContent({
         onPress={status === 'failed' ? act : undefined}
         onLongPress={act}
         // De quien no se ha aceptado, la dirección se lee pero no se abre: es como llega el engaño.
-        onLink={canReply ? setLink : undefined}
+        onLink={canReply ? openLink : undefined}
         linkLabel={t('messages.openLink')}
       >
         {body.kind === 'deleted' || !message.replyTo ? null : quoted ? (

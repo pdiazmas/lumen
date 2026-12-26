@@ -214,6 +214,8 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(splitLinks(`(${wiki})`)).toEqual(['(', wiki, ')']);
     expect(splitLinks('(https://lumen.app)')).toEqual(['(', 'https://lumen.app', ')']);
     expect(splitLinks('https://lumen.app، نعم')).toEqual(['', 'https://lumen.app', '، نعم']);
+    const own = 'lumen://comida/grupo/0190-a';
+    expect(splitLinks(`Pide aquí: ${own}.`)).toEqual(['Pide aquí: ', own, '.']);
   });
 
   test('BalanceCard oculta el saldo', async () => {

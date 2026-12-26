@@ -25,7 +25,7 @@ const notice = (kind: NoticeKind, minute: number): Notice => ({
   at: `2026-12-23T10:${String(minute).padStart(2, '0')}:00.000Z`,
 });
 const reply = (...list: Notice[]) =>
-  notices.mockResolvedValueOnce({ notices: list, unread: list.length });
+  notices.mockResolvedValueOnce({ notices: list, unread: list.length, newest: null });
 const pass = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
 /** Volver a primer plano mira los avisos sin esperar al sondeo. */
 const look = (state: AppStateStatus = 'active') =>
@@ -53,7 +53,7 @@ async function open(initialUrl = '/inicio') {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  notices.mockReset().mockResolvedValue({ notices: [], unread: 0 });
+  notices.mockReset().mockResolvedValue({ notices: [], unread: 0, newest: null });
   AppState.currentState = 'active';
   jest.spyOn(AppState, 'addEventListener');
   usePreferences.setState({ sounds: true });

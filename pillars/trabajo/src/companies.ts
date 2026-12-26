@@ -23,7 +23,7 @@ type Action = CompanyActivity['action'];
 const COMPANIES_PER_ACCOUNT = 3;
 const ACTIVITY_SHOWN = 100;
 /** Roles que publican ofertas y mueven candidaturas; «empleado» solo consulta (EMP-01). */
-const MANAGERS: CompanyRole[] = ['propietario', 'gestor'];
+export const MANAGERS: CompanyRole[] = ['propietario', 'gestor'];
 
 export const companyCard = (row: CompanyRow): CompanyCard => ({
   id: row.id,

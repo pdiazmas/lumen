@@ -54,6 +54,31 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
     },
   );
 
+  test('perder dos respuestas seguidas no es un robo si nadie ha usado lo entregado (SEC-10)', async () => {
+    const { tokens } = await signUp(env);
+    await env.identity.sessions.refresh(tokens.refreshToken);
+    env.clock.advance(3600);
+    await env.identity.sessions.refresh(tokens.refreshToken);
+    env.clock.advance(3600);
+    const third = await env.identity.sessions.refresh(tokens.refreshToken);
+    expect(await env.identity.sessions.authenticate(third.accessToken)).not.toBeNull();
+  });
+
+  test('repetir un refresco robado cierra la sesión aunque el acceso usado ya se haya borrado (SEC-10)', async () => {
+    const { tokens } = await signUp(env);
+    const next = await env.identity.sessions.refresh(tokens.refreshToken);
+    env.clock.advance(60);
+    await env.identity.sessions.authenticate(next.accessToken);
+    env.clock.advance(2 * 24 * 3600);
+    await env.identity.retention.purgeExpired();
+    await expect(env.identity.sessions.refresh(tokens.refreshToken)).rejects.toMatchObject({
+      code: 'UNAUTHENTICATED',
+    });
+    await expect(env.identity.sessions.refresh(next.refreshToken)).rejects.toMatchObject({
+      code: 'UNAUTHENTICATED',
+    });
+  });
+
   test('dos refrescos a la vez con el mismo token: solo vale lo que recibe el último (SEC-10)', async () => {
     const { tokens } = await signUp(env);
     const results = await Promise.all([

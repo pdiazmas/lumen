@@ -127,6 +127,13 @@
       "when": 1798251889483,
       "tag": "0017_envio-devuelto",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798288136339,
+      "tag": "0018_reserva-local-cerrado",
+      "breakpoints": true
     }
   ]
 }

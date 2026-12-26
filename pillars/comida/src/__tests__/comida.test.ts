@@ -982,6 +982,45 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
     );
   });
 
+  test('quien lleva el restaurante ve lo que espera; quien pide, lo que le han cancelado (TRV-04)', async () => {
+    const notices = async (accountId: string) =>
+      (await comida().center.notices!({ accountId, sessionId: 's' })).map(
+        ({ kind, ref, others }) => ({ kind, ref, others }),
+      );
+    const { house, stew, order } = await orderStew(1);
+    const second = await comida().orders.create(MARTA, stews(house.id, stew.id, 1));
+    const { id: tableId } = await comida().reservations.create(MARTA, {
+      restaurantId: house.id,
+      date: '2026-12-23',
+      time: '20:00',
+      partySize: 2,
+      occasion: 'ninguna',
+      notes: '',
+    });
+    expect(await notices(LAIA)).toEqual([
+      { kind: 'comida.order', ref: house.id, others: 1 },
+      { kind: 'comida.booking', ref: house.id, others: 0 },
+    ]);
+    expect(await notices(MARTA)).toEqual([]);
+    await comida().owners.rejectOrder(LAIA, second.id);
+    expect(await notices(MARTA)).toEqual([{ kind: 'comida.rejected', ref: second.id, others: 0 }]);
+    later(2 * HOUR);
+    await comida().orders.report(MARTA, order.id, { reason: 'no-llego', items: [], text: '' });
+    // Lo que ya salió de la cocina deja de avisar; el «no llegó», hasta que se conteste.
+    expect(await notices(LAIA)).toEqual([
+      { kind: 'comida.booking', ref: house.id, others: 0 },
+      { kind: 'comida.claim', ref: house.id, others: 0 },
+    ]);
+    // Al cerrar el restaurante, la mesa se cancela y se le dice a quien la tenía.
+    await comida().purgeAccount(LAIA);
+    expect(await notices(MARTA)).toContainEqual({
+      kind: 'comida.tableCancelled',
+      ref: tableId,
+      others: 0,
+    });
+    expect(await comida().reservations.list(MARTA)).toMatchObject([{ id: tableId }]);
+  });
+
   test('lo que entra mientras se da de baja quien vende se cancela y se devuelve (R4A-04)', async () => {
     const { order } = await orderStew(2);
     env.wallet.failNextRefund = true;

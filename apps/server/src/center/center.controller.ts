@@ -81,10 +81,10 @@ export class CenterController {
     @ZodQuery(NoticesQuerySchema) { tolerant }: NoticesQuery,
     @Headers('x-lumen-city') city?: string,
   ): Promise<Notices> {
-    return (await this.center(city, me.accountId)).notices(
-      me,
-      tolerant ? undefined : noticeForOldApp,
-    );
+    const center = await this.center(city, me.accountId);
+    if (tolerant) return center.notices(me);
+    const { notices, unread } = await center.notices(me, noticeForOldApp);
+    return { notices, unread };
   }
 
   @Post('notices/seen')

@@ -53,7 +53,8 @@ export default function Notificaciones() {
   const { t } = useTranslation();
   const topics = NOTIFICATION_TOPICS.filter(isShown);
   const { failed, reload } = useResource(loadNotificationPrefs);
-  const prefs = useNotificationPrefs((state) => state.prefs);
+  // Solo lo que ha dicho el servidor: cambiar una copia vieja del móvil pisaría lo puesto en otro.
+  const prefs = useNotificationPrefs((state) => (state.fresh ? state.prefs : null));
   const [saveFailed, setSaveFailed] = useState(false);
   const comeBack = usePreferences((state) => state.comeBack);
   const sounds = usePreferences((state) => state.sounds);

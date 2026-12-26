@@ -14,6 +14,9 @@ const INTERNAL = ['/congelada', '/cerrada', '/reactivar', '/_sitemap'];
 
 export const HOME = '/inicio';
 
+/** Un enlace de la propia app: se abre dentro, con los mismos vetos que si llegara de fuera. */
+export const isOwnLink = (url: string) => /^(lumen:\/\/|https:\/\/lumen\.app(\/|$))/i.test(url);
+
 /**
  * Pasos del acceso y del alta: solo tienen sentido seguidos desde la app. Un enlace a uno de ellos
  * abre Inicio (o la bienvenida, sin sesión) y no deja a medias un alta ya hecha.

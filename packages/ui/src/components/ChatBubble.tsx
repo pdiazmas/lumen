@@ -5,8 +5,8 @@ import { radius, space } from '../tokens';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
-/** Direcciones web completas. La puntuación del final es de la frase, no de la dirección. */
-const LINK = /(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]}'»…،؛؟。，])/i;
+/** Direcciones completas, de la web o de LUMEN (`lumen://…`). La puntuación del final es de la frase, no de la dirección. */
+const LINK = /((?:https?|lumen):\/\/[^\s<>"]*[^\s<>".,;:!?)\]}'»…،؛؟。，])/i;
 
 /** El texto partido en texto y direcciones, por turnos: las impares son direcciones. */
 export function splitLinks(text: string): string[] {
@@ -46,7 +46,7 @@ export interface ChatBubbleProps {
   /** Aún no ha salido (atenuada) o no ha podido salir (con aviso en rojo debajo). */
   status?: 'pending' | 'failed';
   onPress?: () => void;
-  /** Con él, las direcciones web del texto se subrayan y se pueden tocar. */
+  /** Con él, las direcciones del texto se subrayan y se pueden tocar. */
   onLink?: (url: string) => void;
   /** Nombre de la acción de abrir la dirección para el lector de pantalla. */
   linkLabel?: string;
