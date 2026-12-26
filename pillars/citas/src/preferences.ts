@@ -2,20 +2,18 @@ import {
   DATING_AGE_MAX,
   DATING_AGE_MIN,
   GenderSchema,
+  datingAgeRange,
   type DatingPreferences,
 } from '@lumen/contracts';
 import { eq, inArray } from 'drizzle-orm';
-import type { CitasContext } from './context';
+import type { CitasContext, CitasDb } from './context';
 import { preferences, type SensitivePreferences } from './schema';
 import { sealJson, unsealJson } from './sealing';
-
-const clampAge = (age: number) => Math.min(DATING_AGE_MAX, Math.max(DATING_AGE_MIN, age));
 
 /** Por defecto: todos los géneros, 30 km y unos años arriba y abajo de la propia edad. */
 export const defaultPreferences = (age: number | null): DatingPreferences => ({
   interestedIn: [...GenderSchema.options],
-  ageMin: age === null ? DATING_AGE_MIN : clampAge(age - 5),
-  ageMax: age === null ? DATING_AGE_MAX : clampAge(age + 8),
+  ...(age === null ? { ageMin: DATING_AGE_MIN, ageMax: DATING_AGE_MAX } : datingAgeRange(age)),
   maxDistanceKm: 30,
   expandRange: true,
   intentions: [],
@@ -48,6 +46,15 @@ export class PreferencesService {
     return found.get(accountId)!;
   }
 
+  /** Solo las que ha guardado la persona, sin las de por defecto. */
+  async stored(accountId: string): Promise<DatingPreferences | null> {
+    const [row] = await this.ctx.db
+      .select()
+      .from(preferences)
+      .where(eq(preferences.accountId, accountId));
+    return row ? this.open(row) : null;
+  }
+
   /** Preferencias de varias personas a la vez, por id, con las de por defecto según su edad. */
   async many(ages: Map<string, number | null>): Promise<Map<string, DatingPreferences>> {
     const ids = [...ages.keys()];
@@ -60,7 +67,11 @@ export class PreferencesService {
     );
   }
 
-  async set(accountId: string, change: DatingPreferences): Promise<DatingPreferences> {
+  async set(
+    accountId: string,
+    change: DatingPreferences,
+    db: CitasDb = this.ctx.db,
+  ): Promise<DatingPreferences> {
     const { interestedIn, intentions, ageMin, ageMax, maxDistanceKm, expandRange } = change;
     const sensitive: SensitivePreferences = { interestedIn, intentions };
     const values = {
@@ -71,7 +82,7 @@ export class PreferencesService {
       expandRange,
       updatedAt: this.ctx.clock.now(),
     };
-    await this.ctx.db
+    await db
       .insert(preferences)
       .values({ accountId, ...values })
       .onConflictDoUpdate({ target: preferences.accountId, set: values });

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, IsoDateTimeSchema, visibleText } from './common';
 import { PhoneSchema, PublicProfileSchema } from './identity';
 import { ReportRequestSchema } from './messaging';
 import { PurchaseSchema, type PlusTier } from './plus';
@@ -18,6 +18,12 @@ export const DATING_CITY_MAX = 60;
 /** Preferencias de búsqueda (CIT-34). */
 export const DATING_AGE_MIN = 18;
 export const DATING_AGE_MAX = 99;
+const clampAge = (age: number) => Math.min(DATING_AGE_MAX, Math.max(DATING_AGE_MIN, age));
+/** Edades que se proponen a quien aún no ha elegido: unos años arriba y abajo de la suya. */
+export const datingAgeRange = (age: number) => ({
+  ageMin: clampAge(age - 5),
+  ageMax: clampAge(age + 8),
+});
 export const DATING_DISTANCE_MAX_KM = 160;
 
 /** Qué se busca (CIT-02, m-cit-alta). */
@@ -47,7 +53,7 @@ export const AnswerInputSchema = z.discriminatedUnion('kind', [
     .object({
       prompt: PromptSchema,
       kind: z.literal('texto'),
-      text: z.string().trim().min(1).max(ANSWER_TEXT_MAX),
+      text: visibleText(ANSWER_TEXT_MAX),
     })
     .strict(),
   z.object({ prompt: PromptSchema, kind: z.literal('foto'), mediaId: IdSchema }).strict(),
@@ -55,7 +61,10 @@ export const AnswerInputSchema = z.discriminatedUnion('kind', [
 ]);
 export type AnswerInput = z.infer<typeof AnswerInputSchema>;
 
-/** Fecha de nacimiento (AAAA-MM-DD); la edad se calcula y debe ser de 18 o más. */
+/**
+ * Fecha de nacimiento (AAAA-MM-DD); la edad se calcula y debe ser de 18 o más. Se fija al crear el
+ * perfil: después no se cambia, porque decide quién ve a quién.
+ */
 export const BirthDateSchema = z.iso.date();
 
 /** Años cumplidos el día `today` por alguien nacido el `birthDate` (AAAA-MM-DD). */
@@ -71,7 +80,23 @@ const unique = <T>(items: T[]) => new Set(items).size === items.length;
 
 /** Primer mensaje predefinido (CIT-11): una pregunta de 140 caracteres como máximo. */
 export const OPENER_MAX = 140;
-const OpenerSchema = z.string().trim().min(1).max(OPENER_MAX);
+const OpenerSchema = visibleText(OPENER_MAX);
+
+/** A quién quieres ver (CIT-34, m-cit-preferencias). */
+export const DatingPreferencesSchema = z
+  .object({
+    interestedIn: z.array(GenderSchema).min(1).max(3).refine(unique, 'Géneros repetidos'),
+    ageMin: z.number().int().min(DATING_AGE_MIN).max(DATING_AGE_MAX),
+    ageMax: z.number().int().min(DATING_AGE_MIN).max(DATING_AGE_MAX),
+    maxDistanceKm: z.number().int().min(1).max(DATING_DISTANCE_MAX_KM),
+    /** Mostrar gente algo fuera del rango si se acaban los perfiles. */
+    expandRange: z.boolean(),
+    /** Filtro de Plus por intención (CIT-30); vacío, todas. */
+    intentions: z.array(IntentionSchema).max(4).refine(unique, 'Intenciones repetidas').default([]),
+  })
+  .strict()
+  .refine((p) => p.ageMin <= p.ageMax, { path: ['ageMax'] });
+export type DatingPreferences = z.infer<typeof DatingPreferencesSchema>;
 
 /** Versión del texto del consentimiento de datos sensibles de Citas (NUC-23). */
 export const DATING_CONSENT_VERSION = '2026-12-21';
@@ -81,8 +106,8 @@ export const DatingProfileInputSchema = z
     birthDate: BirthDateSchema,
     gender: GenderSchema,
     intention: IntentionSchema,
-    job: z.string().trim().max(DATING_JOB_MAX),
-    city: z.string().trim().max(DATING_CITY_MAX),
+    job: z.literal('').or(visibleText(DATING_JOB_MAX)),
+    city: z.literal('').or(visibleText(DATING_CITY_MAX)),
     photoIds: z
       .array(IdSchema)
       .min(DATING_PHOTOS_MIN)
@@ -100,6 +125,8 @@ export const DatingProfileInputSchema = z
      * fotos en Citas (RGPD art. 9.2.a, CUM-01). Obligatorio al crear el perfil; se retira borrándolo.
      */
     sensitiveConsent: z.literal(true).optional(),
+    /** A quién quieres ver, si se guarda a la vez: al crear el perfil, para no enseñarlo sin ellas. */
+    preferences: DatingPreferencesSchema.optional(),
   })
   .strict();
 export type DatingProfileInput = z.infer<typeof DatingProfileInputSchema>;
@@ -125,6 +152,11 @@ export const DatingAnswerSchema = z
   .strict();
 export type DatingAnswer = z.infer<typeof DatingAnswerSchema>;
 
+/**
+ * Un perfil de Citas. En el propio y en el de un match, `accountId`, `username` y `displayName` son
+ * los de la cuenta; en los demás, el id del perfil (vale en todas las rutas de Citas y en ninguna
+ * otra), sin usuario y con el nombre de pila: así no se llega a su Social sin match.
+ */
 export const DatingProfileSchema = PublicProfileSchema.extend({
   age: z.number().int(),
   /** Solo en el perfil propio. */
@@ -141,22 +173,6 @@ export const DatingProfileSchema = PublicProfileSchema.extend({
   own: z.boolean(),
 }).strict();
 export type DatingProfile = z.infer<typeof DatingProfileSchema>;
-
-/** A quién quieres ver (CIT-34, m-cit-preferencias). */
-export const DatingPreferencesSchema = z
-  .object({
-    interestedIn: z.array(GenderSchema).min(1).max(3).refine(unique, 'Géneros repetidos'),
-    ageMin: z.number().int().min(DATING_AGE_MIN).max(DATING_AGE_MAX),
-    ageMax: z.number().int().min(DATING_AGE_MIN).max(DATING_AGE_MAX),
-    maxDistanceKm: z.number().int().min(1).max(DATING_DISTANCE_MAX_KM),
-    /** Mostrar gente algo fuera del rango si se acaban los perfiles. */
-    expandRange: z.boolean(),
-    /** Filtro de Plus por intención (CIT-30); vacío, todas. */
-    intentions: z.array(IntentionSchema).max(4).refine(unique, 'Intenciones repetidas').default([]),
-  })
-  .strict()
-  .refine((p) => p.ageMin <= p.ageMax, { path: ['ageMax'] });
-export type DatingPreferences = z.infer<typeof DatingPreferencesSchema>;
 
 /** Planes de Citas (CIT-30). La compra es simulada: no se cobra nada. */
 export const DatingPlanSchema = z.enum(['gratis', 'plus', 'premium']);
@@ -214,7 +230,7 @@ export const DatingVisibilitySchema = z
   .object({
     /** No sales en Descubrir, pero conservas tus matches. */
     paused: z.boolean(),
-    /** Solo te ve en Descubrir quien te ha dado like. */
+    /** Solo te ven las personas a las que has dado like. */
     incognito: z.boolean(),
   })
   .strict();
@@ -224,9 +240,13 @@ export type DatingVisibility = z.infer<typeof DatingVisibilitySchema>;
 export const DatingStatusSchema = z
   .object({
     verified: z.boolean(),
+    /** Moderación ha retirado su perfil: no se puede usar Citas, tenga perfil o no. */
+    removed: z.boolean().optional(),
     profile: DatingProfileSchema.nullable(),
     preferences: DatingPreferencesSchema,
     visibility: DatingVisibilitySchema,
+    /** Hay una ubicación aproximada guardada, con la que se miden las distancias. */
+    located: z.boolean().default(false),
     /** Plan con el que cuentan las ventajas: el mejor entre el de Citas y el de LUMEN Plus. */
     plan: DatingPlanSchema,
     /** El plan viene de LUMEN Plus, no de una compra en Citas. */
@@ -235,7 +255,7 @@ export const DatingStatusSchema = z
   .strict();
 export type DatingStatus = z.infer<typeof DatingStatusSchema>;
 
-/** Ubicación aproximada para calcular distancias: se redondea a unos 1 km y nunca se muestra. */
+/** Ubicación para calcular distancias: se guarda en una cuadrícula de unos 5 km y nunca se muestra. */
 export const LocationUpdateSchema = z
   .object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) })
   .strict();
@@ -254,7 +274,7 @@ export const LikeRequestSchema = z
   .object({
     targetId: IdSchema,
     item: LikedItemSchema.nullable(),
-    comment: z.string().trim().min(1).max(LIKE_COMMENT_MAX).nullable(),
+    comment: visibleText(LIKE_COMMENT_MAX).nullable(),
     superlike: z.boolean(),
   })
   .strict();
@@ -275,7 +295,12 @@ export type PassRequest = z.infer<typeof PassRequestSchema>;
 /** Perfil sugerido (CIT-05), con la distancia en kilómetros enteros si las dos ubicaciones se conocen. */
 export const DiscoverCardSchema = z
   // `distanceKm` es el tope del tramo («a menos de…»), no la distancia exacta (SEG-64).
-  .object({ profile: DatingProfileSchema, distanceKm: z.number().int().min(1).nullable() })
+  .object({
+    profile: DatingProfileSchema,
+    distanceKm: z.number().int().min(1).nullable(),
+    /** Te ha dado un like destacado (CIT-07). */
+    superlike: z.boolean().default(false),
+  })
   .strict();
 export type DiscoverCard = z.infer<typeof DiscoverCardSchema>;
 
@@ -292,9 +317,36 @@ export const MatchSchema = z
     /** Lo que le gustó de tu perfil, o null si le gustó el perfil entero. */
     theirItem: LikedItemSchema.nullable(),
     theirComment: z.string().nullable(),
+    /** Lo que te gustó de su perfil y lo que le escribiste. */
+    myItem: LikedItemSchema.nullable(),
+    myComment: z.string().nullable(),
   })
   .strict();
 export type Match = z.infer<typeof MatchSchema>;
+
+/** Con quién hay match, sin tope: decide si el chat de Citas con cada persona sigue abierto. */
+export const MatchIdsSchema = z
+  .object({
+    accountIds: z.array(IdSchema),
+    /** De esas, con quién se conserva el chat pero no admite mensajes nuevos. */
+    suspended: z.array(IdSchema).default([]),
+  })
+  .strict();
+export type MatchIds = z.infer<typeof MatchIdsSchema>;
+
+/** Con quién hubo match hace menos de 30 días: se puede denunciar aunque ya no se vea. */
+export const EndedMatchesSchema = z
+  .object({
+    people: z.array(
+      PublicProfileSchema.extend({
+        endedAt: IsoDateTimeSchema,
+        /** Quien mira ya la ha denunciado. */
+        reported: z.boolean().default(false),
+      }).strict(),
+    ),
+  })
+  .strict();
+export type EndedMatches = z.infer<typeof EndedMatchesSchema>;
 
 export const MatchesSchema = z
   .object({
@@ -322,7 +374,7 @@ export const DatingReportSchema = z
   .object({
     targetId: IdSchema,
     reason: DatingReportReasonSchema,
-    details: z.string().trim().min(1).max(DATING_REPORT_DETAILS_MAX).nullable(),
+    details: visibleText(DATING_REPORT_DETAILS_MAX).nullable(),
     /** Últimos mensajes del chat de Citas, solo si quien denuncia decide adjuntarlos. */
     messages: ReportRequestSchema.shape.messages,
   })

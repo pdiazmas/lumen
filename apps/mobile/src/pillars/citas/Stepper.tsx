@@ -37,7 +37,8 @@ export function Stepper({ label, value, min, max, step = 1, format, onChange }: 
       <IconButton
         icon="menos"
         label={t('citas.less', { label })}
-        onPress={value > min ? () => onChange(Math.max(min, value - step)) : undefined}
+        disabled={value <= min}
+        onPress={() => onChange(Math.max(min, value - step))}
       />
       <Text variant="bodySm" style={{ minWidth: 56, textAlign: 'center' }}>
         {shown}
@@ -45,7 +46,8 @@ export function Stepper({ label, value, min, max, step = 1, format, onChange }: 
       <IconButton
         icon="anadir"
         label={t('citas.more', { label })}
-        onPress={value < max ? () => onChange(Math.min(max, value + step)) : undefined}
+        disabled={value >= max}
+        onPress={() => onChange(Math.min(max, value + step))}
       />
     </View>
   );

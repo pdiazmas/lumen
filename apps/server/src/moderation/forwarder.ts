@@ -51,3 +51,11 @@ export const reportFrom = (
   sourceId: string,
   text: string | null,
 ): ReportInput => ({ ...target, reporterId, reason, sourceId, text });
+
+/** El perfil de Citas de una cuenta, como contenido que se denuncia o se revisa. */
+export const datingProfile = (accountId: string): ReportedTarget => ({
+  origin: 'citas',
+  target: 'perfil',
+  targetId: accountId,
+  accountId,
+});

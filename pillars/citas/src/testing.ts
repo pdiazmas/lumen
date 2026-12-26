@@ -5,6 +5,9 @@ import {
   FakeStoreBilling,
   simulatedReceipt,
   type DatingPlan,
+  type DatingPreferences,
+  type DatingVisibility,
+  type LikeRequest,
   type PlanChange,
   type DatingProfileInput,
   type PlusTier,
@@ -35,6 +38,8 @@ export class FakeIdentity implements IdentityPort {
   readonly phones = new Map<string, string>();
   /** Cuenta → nivel de LUMEN Plus. */
   readonly plus = new Map<string, PlusTier>();
+  /** Con una medida de moderación: solo se ven a sí mismas. */
+  readonly restricted = new Set<string>();
 
   add(accountId: string, username: string, displayName: string | null = null, verified = true) {
     this.accounts.set(accountId, { accountId, username, displayName, verified });
@@ -43,8 +48,9 @@ export class FakeIdentity implements IdentityPort {
   block(a: string, b: string) {
     this.blocks.add(pair(a, b));
   }
-  async profiles(ids: string[]) {
-    return ids.flatMap((id) => this.accounts.get(id) ?? []);
+  async profiles(ids: string[], viewerId?: string) {
+    const visible = ids.filter((id) => id === viewerId || !this.restricted.has(id));
+    return visible.flatMap((id) => this.accounts.get(id) ?? []);
   }
   async isBlockedBetween(a: string, b: string) {
     return this.blocks.has(pair(a, b));
@@ -81,7 +87,7 @@ export async function createTestCitas(identity: IdentityPort) {
     keys,
     billing,
   });
-  return { citas, clock, blobs, db, close: () => client.close() };
+  return { citas, clock, blobs, db, keys, close: () => client.close() };
 }
 
 /** Cuentas sintéticas para las pruebas del pilar. */
@@ -103,6 +109,16 @@ export async function setupCitasWithPeople() {
 }
 
 type Citas = ReturnType<typeof createCitas>;
+
+/** El id con el que ve su perfil quien no tiene match, o el de la cuenta si no tiene perfil. */
+export const profileIdOf = async (citas: Citas, accountId: string) =>
+  (await citas.profiles.row(accountId))?.id ?? accountId;
+
+/** Las cuentas de quienes salen en Descubrir, en orden. */
+export async function discoveredBy(citas: Citas, viewer: string): Promise<(string | null)[]> {
+  const { cards } = await citas.discovery.discover(viewer);
+  return Promise.all(cards.map((c) => citas.profiles.accountOf(viewer, c.profile.accountId)));
+}
 
 /** Foto sintética con ubicación y autor en sus metadatos, para comprobar que se limpian. */
 const syntheticPhoto = () =>
@@ -141,3 +157,54 @@ export const buyPlan = (plan: DatingPlan): PlanChange =>
   plan === 'gratis'
     ? { plan }
     : { plan, purchase: { platform: 'ios', receipt: simulatedReceipt(DATING_PRODUCTS[plan]) } };
+
+const ANY: DatingPreferences = {
+  interestedIn: ['mujer', 'hombre', 'no-binario'],
+  ageMin: 18,
+  ageMax: 99,
+  maxDistanceKm: 160,
+  expandRange: false,
+  intentions: [],
+};
+
+/** Dos personas con perfil se gustan: hay match. */
+export async function matchDaters(citas: Citas, first: string, second: string) {
+  const like = { item: null, comment: null, superlike: false };
+  for (const [from, to] of [
+    [first, second],
+    [second, first],
+  ] as const)
+    await citas.likes.like(from, { targetId: await profileIdOf(citas, to), ...like });
+}
+
+/** Marta (27), Laia (28) y Jordi (29) con perfil el 20-12-2026, y lo que hacen en las pruebas. */
+export async function setupDaters() {
+  const env = await setupCitasWithPeople();
+  const { citas, clock } = env;
+  clock.offsetMs = Date.UTC(2026, 11, 20) - Date.now();
+  await createDatingProfile(citas, PEOPLE.marta);
+  await createDatingProfile(citas, PEOPLE.laia, { birthDate: '1998-02-01' });
+  await createDatingProfile(citas, PEOPLE.jordi, { gender: 'hombre', birthDate: '1997-07-07' });
+  const like = async (from: string, to: string, change: Partial<LikeRequest> = {}) =>
+    citas.likes.like(from, {
+      targetId: await profileIdOf(citas, to),
+      item: null,
+      comment: null,
+      superlike: false,
+      ...change,
+    });
+  return {
+    ...env,
+    like,
+    async match(a: string, b: string) {
+      await like(a, b);
+      await like(b, a);
+    },
+    idOf: (accountId: string) => profileIdOf(citas, accountId),
+    discovered: (viewer: string) => discoveredBy(citas, viewer),
+    prefs: (owner: string, change: Partial<DatingPreferences>) =>
+      citas.setPreferences(owner, { ...ANY, ...change }),
+    visibility: (owner: string, change: Partial<DatingVisibility> = {}) =>
+      citas.profiles.setVisibility(owner, { paused: false, incognito: false, ...change }),
+  };
+}

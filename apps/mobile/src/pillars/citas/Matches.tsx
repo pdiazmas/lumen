@@ -1,7 +1,6 @@
-import type { Match } from '@lumen/contracts';
+import type { DatingProfile, Match } from '@lumen/contracts';
 import { Button, EmptyState, SecurityAlert, Text, space } from '@lumen/ui';
-import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { Redirect, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
@@ -14,7 +13,6 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useNeedsVerification, VerifyScreen } from '@/shell/VerifyFirst';
 import { citasApi } from './api';
 import { CitasAvatar } from './CitasMedia';
-import { rememberMatches } from './chatRules';
 import { nameOf } from './ProfileView';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 
@@ -42,16 +40,42 @@ function MatchStrip({ matches }: { matches: Match[] }) {
   );
 }
 
-function ChatSection({ title, chats }: { title: string; chats: ChatRow[] }) {
+function ChatSection({
+  title,
+  chats,
+  profiles,
+}: {
+  title: string;
+  chats: ChatRow[];
+  profiles: ReadonlyMap<string, DatingProfile>;
+}) {
+  // Como en la fila de matches: su foto y su nombre de Citas, no los de su cuenta de LUMEN.
+  const person = (id: string) => {
+    const profile = profiles.get(id);
+    if (!profile) return undefined;
+    const name = nameOf(profile);
+    return { name, avatar: <CitasAvatar profile={profile} name={name} /> };
+  };
   if (!chats.length) return null;
   return (
     <ListSection title={title}>
       {chats.map((c, i) => (
-        <ConversationRow key={c.peerId} conversation={c} last={i === chats.length - 1} />
+        <ConversationRow
+          key={c.peerId}
+          conversation={c}
+          person={person(c.peerId)}
+          last={i === chats.length - 1}
+        />
       ))}
     </ListSection>
   );
 }
+
+const loadMatches = async () => {
+  // La lista enseña los más recientes; los ids, todos: un chat antiguo sigue saliendo.
+  const [list, { accountIds }] = await Promise.all([citasApi.matches(), citasApi.matchIds()]);
+  return { ...list, ids: new Set(accountIds) };
+};
 
 /**
  * Matches (m-cit-matches): todos tus matches y sus chats cifrados de Citas, separados en «Tu turno»
@@ -59,14 +83,8 @@ function ChatSection({ title, chats }: { title: string; chats: ChatRow[] }) {
  */
 export default function MatchesScreen() {
   const { t } = useTranslation();
-  const { data, failed, missing, reload } = useFocusedResource(citasApi.matches);
+  const { data, failed, missing, reload } = useFocusedResource(loadMatches);
   const chats = useMessagingData((runtime) => runtime.conversations('dating'));
-  useEffect(() => {
-    if (data) rememberMatches(data.matches.map((m) => m.profile.accountId));
-  }, [data]);
-
-  const matchIds = new Set(data?.matches.map((m) => m.profile.accountId));
-  const mine = (chats ?? []).filter((c) => matchIds.has(c.peerId));
   const unverified = useNeedsVerification(missing);
   if (unverified) {
     return (
@@ -78,16 +96,29 @@ export default function MatchesScreen() {
       />
     );
   }
+  // Sin perfil o retirado: la portada dice qué hacer.
+  if (missing) return <Redirect href="/citas" />;
+  const profiles = new Map(data?.matches.map(({ profile }) => [profile.accountId, profile]));
+  const mine = (chats ?? []).filter((c) => data?.ids.has(c.peerId));
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && !!data}
       loading={!data && !failed}
       header={<ScreenHeader title={t('citas.matchesTitle')} leading={<BackButton />} />}
     >
       {data && data.matches.length ? <MatchStrip matches={data.matches} /> : null}
-      <ChatSection title={t('citas.yourTurn')} chats={mine.filter((c) => !c.last.mine)} />
-      <ChatSection title={t('citas.theirTurn')} chats={mine.filter((c) => c.last.mine)} />
+      <ChatSection
+        title={t('citas.yourTurn')}
+        chats={mine.filter((c) => !c.last.mine)}
+        profiles={profiles}
+      />
+      <ChatSection
+        title={t('citas.theirTurn')}
+        chats={mine.filter((c) => c.last.mine)}
+        profiles={profiles}
+      />
       {data?.likesReceived ? (
         <SecurityAlert
           tone="info"

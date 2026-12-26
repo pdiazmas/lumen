@@ -5,7 +5,7 @@ import {
   type DatingAnswer,
   type Prompt,
 } from '@lumen/contracts';
-import { Button, Chip, ListItem, Sheet, Text, TextField, space } from '@lumen/ui';
+import { Button, Chip, ListItem, Sheet, TextField, space, StatusText } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -18,23 +18,37 @@ type Kind = DatingAnswer['kind'];
 const KINDS: Kind[] = ['texto', 'foto', 'voz'];
 
 /** Escribe la respuesta, elige una foto o graba una nota de voz de 30 s como máximo. */
-function AnswerInput({ prompt, onDone }: { prompt: Prompt; onDone: (a: DatingAnswer) => void }) {
+function AnswerInput({
+  prompt,
+  before,
+  text,
+  onText,
+  onDone,
+  onBack,
+}: {
+  prompt: Prompt;
+  /** La respuesta que se está cambiando. */
+  before?: DatingAnswer;
+  /** Lo escrito vive en la hoja: cambiar de pregunta no lo borra. */
+  text: string;
+  onText: (text: string) => void;
+  onDone: (a: DatingAnswer) => void;
+  onBack: () => void;
+}) {
   const { t } = useTranslation();
-  const [kind, setKind] = useState<Kind>('texto');
-  const [text, setText] = useState('');
+  const [kind, setKind] = useState<Kind>(before?.kind ?? 'texto');
   const [recording, setRecording] = useState(false);
   const photo = useAction(async () => {
-    const [media] = await uploadPickedPhotos(1, citasApi.uploadPhoto);
-    if (media) onDone({ prompt, kind: 'foto', text: null, media });
+    await uploadPickedPhotos(1, citasApi.uploadPhoto, (media) =>
+      onDone({ prompt, kind: 'foto', text: null, media }),
+    );
   });
   const voice = useAction(async (uri: string) => {
     const media = await citasApi.uploadVoice(await (await fetch(uri)).blob());
     onDone({ prompt, kind: 'voz', text: null, media });
   });
-  const error = photo.error ?? voice.error;
   return (
     <View style={{ gap: space[4] }}>
-      <Text variant="titleSm">{t(`citas.prompts.${prompt}`)}</Text>
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={t('citas.answerAs')}
@@ -54,12 +68,12 @@ function AnswerInput({ prompt, onDone }: { prompt: Prompt; onDone: (a: DatingAns
           <TextField
             label={t('citas.answerText')}
             value={text}
-            onChangeText={setText}
+            onChangeText={onText}
             maxLength={ANSWER_TEXT_MAX}
             multiline
           />
           <Button
-            label={t('citas.addAnswerButton')}
+            label={t(before ? 'common.save' : 'citas.addAnswerButton')}
             block
             onPress={
               text.trim()
@@ -96,7 +110,15 @@ function AnswerInput({ prompt, onDone }: { prompt: Prompt; onDone: (a: DatingAns
           }}
         />
       ) : null}
-      {error ? <Text tone="danger">{t('common.photos.failed')}</Text> : null}
+      <StatusText message={photo.error} />
+      <StatusText message={voice.error} />
+      <Button
+        label={t('citas.otherPrompt')}
+        variant="ghost"
+        centered
+        disabled={photo.busy || voice.busy}
+        onPress={onBack}
+      />
     </View>
   );
 }
@@ -104,20 +126,35 @@ function AnswerInput({ prompt, onDone }: { prompt: Prompt; onDone: (a: DatingAns
 /** Añadir una respuesta al perfil (CIT-01): primero la pregunta, luego texto, foto o voz. */
 export function AnswerSheet({
   used,
+  editing,
   onAdd,
   onClose,
 }: {
   used: Prompt[];
+  /** Una respuesta ya puesta, para corregirla. */
+  editing?: DatingAnswer;
   onAdd: (answer: DatingAnswer) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [prompt, setPrompt] = useState<Prompt | null>(null);
-  const available = PROMPTS.filter((p) => !used.includes(p));
+  const [prompt, setPrompt] = useState<Prompt | null>(editing?.prompt ?? null);
+  const [text, setText] = useState(editing?.text ?? '');
+  const available = PROMPTS.filter((p) => p === editing?.prompt || !used.includes(p));
   return (
-    <Sheet visible title={t('citas.choosePrompt')} onClose={onClose}>
+    <Sheet
+      visible
+      title={t(prompt ? `citas.prompts.${prompt}` : 'citas.choosePrompt')}
+      onClose={onClose}
+    >
       {prompt ? (
-        <AnswerInput prompt={prompt} onDone={onAdd} />
+        <AnswerInput
+          prompt={prompt}
+          before={editing?.prompt === prompt ? editing : undefined}
+          text={text}
+          onText={setText}
+          onDone={onAdd}
+          onBack={() => setPrompt(null)}
+        />
       ) : (
         <View>
           {available.map((p, i) => (

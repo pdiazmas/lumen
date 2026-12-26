@@ -29,10 +29,13 @@ import {
   ReceivedLikesSchema,
   DatingStatusSchema,
   DiscoverSchema,
+  EndedMatchesSchema,
   LikeRequestSchema,
   LikeResultSchema,
   LocationUpdateSchema,
   MatchesSchema,
+  MatchIdsSchema,
+  MatchSchema,
   PassRequestSchema,
   AccountBundlesResponseSchema,
   AccountDevicesResponseSchema,
@@ -1814,7 +1817,8 @@ const CITAS_ROUTES: Route[] = (
     {
       method: 'get',
       path: '/v1/citas/profiles/{accountId}',
-      summary: 'Perfil de Citas de otra persona, desde un perfil propio',
+      summary:
+        'Perfil de Citas de otra persona, por el id de su perfil o por su cuenta si hay match',
       response: DatingProfileSchema,
     },
     {
@@ -1845,7 +1849,8 @@ const CITAS_ROUTES: Route[] = (
     {
       method: 'put',
       path: '/v1/citas/location',
-      summary: 'Guardar la ubicación aproximada (redondeada a unos 1 km) para las distancias',
+      summary:
+        'Guardar la ubicación aproximada (en una cuadrícula de unos 5 km) para las distancias',
       body: LocationUpdateSchema,
     },
     {
@@ -1872,6 +1877,25 @@ const CITAS_ROUTES: Route[] = (
       path: '/v1/citas/matches',
       summary: 'Matches con lo que le gustó de tu perfil, y likes recibidos sin contestar',
       response: MatchesSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/citas/matches/ids',
+      summary: 'Con quién hay match, sin tope: decide si el chat de Citas sigue abierto',
+      response: MatchIdsSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/citas/matches/ended',
+      summary:
+        'Con quién hubo match hace menos de 30 días, para poder denunciar a quien ya no se ve',
+      response: EndedMatchesSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/citas/matches/{accountId}',
+      summary: 'Un match, con lo que gustó de cada perfil y lo que se escribieron',
+      response: MatchSchema,
     },
     {
       method: 'delete',

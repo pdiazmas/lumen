@@ -1,4 +1,4 @@
-import { Pressable } from 'react-native';
+import { ActivityIndicator, Pressable } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, size } from '../tokens';
 import { Dot } from './Dot';
@@ -23,6 +23,7 @@ export function IconButton({
   tone,
   large,
   disabled,
+  loading,
 }: {
   icon: AnyIconName;
   label: string;
@@ -44,6 +45,8 @@ export function IconButton({
   large?: boolean;
   /** No se puede usar ahora: se ve apagado y los lectores lo dicen. */
   disabled?: boolean;
+  /** Se está haciendo: un indicador en lugar del dibujo, sin admitir otro toque. */
+  loading?: boolean;
 }) {
   const { colors } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
@@ -56,8 +59,8 @@ export function IconButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected: active, disabled }}
-      disabled={disabled}
+      accessibilityState={{ selected: active, disabled: disabled || loading, busy: loading }}
+      disabled={disabled || loading}
       onPress={onPress}
       {...focusProps}
       style={({ pressed }) => [
@@ -73,7 +76,11 @@ export function IconButton({
         focusStyle,
       ]}
     >
-      <Icon name={icon} solid={active} size={glyph} color={fill.fg} />
+      {loading ? (
+        <ActivityIndicator color={fill.fg ?? colors.ink} />
+      ) : (
+        <Icon name={icon} solid={active} size={glyph} color={fill.fg} />
+      )}
       {dot ? <Dot testID="icon-button-dot" style={{ top: 10, right: 10 }} /> : null}
     </Pressable>
   );

@@ -161,6 +161,7 @@ async function main() {
       ['recomendaciones', async () => social?.recommendations.purgeExpired()],
       ['visitas de historias', async () => social?.stories.purgeExpired()],
       ['anuncios', async () => social?.ads.purgeExpired()],
+      ['matches terminados', async () => citas?.purgeExpired()],
       // Lo que se borró después de la copia a la que se ha vuelto (SIM-09).
       ['bajas repetidas', async () => identity && app.get(AccountDeletion).repeat()],
       ['identidad', async () => identity?.retention.purgeExpired()],

@@ -1,4 +1,4 @@
-import { createDatingProfile } from '@lumen/citas/testing';
+import { createDatingProfile, profileIdOf } from '@lumen/citas/testing';
 import { enrollMember } from '@lumen/staff/testing';
 import { citasAppHarness } from '../testing/citas-app';
 
@@ -47,7 +47,12 @@ describe('decisiones de dos personas (SEG-56) y cuentas propias (PER-14)', () =>
     await http()
       .post('/v1/citas/reports')
       .set(marta.auth)
-      .send({ targetId: laia.accountId, reason: 'perfil-falso', details: null, messages: [] })
+      .send({
+        targetId: await profileIdOf(citas(), laia.accountId),
+        reason: 'perfil-falso',
+        details: null,
+        messages: [],
+      })
       .expect(201);
     const [boss, nuria, marc, ana] = await team();
     const { cases } = (await http().get('/v1/admin/moderation/cases').set(nuria.auth)).body;

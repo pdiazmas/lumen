@@ -37381,6 +37381,9 @@
                     "verified": {
                       "type": "boolean"
                     },
+                    "removed": {
+                      "type": "boolean"
+                    },
                     "profile": {
                       "type": [
                         "object",
@@ -37624,6 +37627,10 @@
                       ],
                       "additionalProperties": false
                     },
+                    "located": {
+                      "type": "boolean",
+                      "default": false
+                    },
                     "plan": {
                       "type": "string",
                       "enum": [
@@ -37776,12 +37783,34 @@
                     ]
                   },
                   "job": {
-                    "type": "string",
-                    "maxLength": 60
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      }
+                    ]
                   },
                   "city": {
-                    "type": "string",
-                    "maxLength": 60
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      }
+                    ]
                   },
                   "photoIds": {
                     "type": "array",
@@ -37918,6 +37947,64 @@
                     "enum": [
                       true
                     ]
+                  },
+                  "preferences": {
+                    "type": "object",
+                    "properties": {
+                      "interestedIn": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "mujer",
+                            "hombre",
+                            "no-binario"
+                          ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 3
+                      },
+                      "ageMin": {
+                        "type": "integer",
+                        "minimum": 18,
+                        "maximum": 99
+                      },
+                      "ageMax": {
+                        "type": "integer",
+                        "minimum": 18,
+                        "maximum": 99
+                      },
+                      "maxDistanceKm": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 160
+                      },
+                      "expandRange": {
+                        "type": "boolean"
+                      },
+                      "intentions": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "pareja",
+                            "casual",
+                            "nolose",
+                            "amistad"
+                          ]
+                        },
+                        "maxItems": 4,
+                        "default": []
+                      }
+                    },
+                    "required": [
+                      "interestedIn",
+                      "ageMin",
+                      "ageMax",
+                      "maxDistanceKm",
+                      "expandRange"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -38302,7 +38389,7 @@
     },
     "/v1/citas/profiles/{accountId}": {
       "get": {
-        "summary": "Perfil de Citas de otra persona, desde un perfil propio",
+        "summary": "Perfil de Citas de otra persona, por el id de su perfil o por su cuenta si hay match",
         "security": [
           {
             "bearer": []
@@ -39213,7 +39300,7 @@
     },
     "/v1/citas/location": {
       "put": {
-        "summary": "Guardar la ubicación aproximada (redondeada a unos 1 km) para las distancias",
+        "summary": "Guardar la ubicación aproximada (en una cuadrícula de unos 5 km) para las distancias",
         "security": [
           {
             "bearer": []
@@ -39533,6 +39620,10 @@
                               "null"
                             ],
                             "minimum": 1
+                          },
+                          "superlike": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -40234,13 +40325,77 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "myItem": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "foto"
+                                    ]
+                                  },
+                                  "mediaId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "mediaId"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "respuesta"
+                                    ]
+                                  },
+                                  "prompt": {
+                                    "type": "string",
+                                    "enum": [
+                                      "domingo",
+                                      "peor-cita",
+                                      "me-conquistas",
+                                      "no-negociable",
+                                      "plan-ideal",
+                                      "dato-curioso",
+                                      "cancion",
+                                      "viaje"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "prompt"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "myComment": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "profile",
                           "matchedAt",
                           "theirItem",
-                          "theirComment"
+                          "theirComment",
+                          "myItem",
+                          "myComment"
                         ],
                         "additionalProperties": false
                       }
@@ -40350,7 +40505,717 @@
         }
       }
     },
+    "/v1/citas/matches/ids": {
+      "get": {
+        "summary": "Con quién hay match, sin tope: decide si el chat de Citas sigue abierto",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accountIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "suspended": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "default": []
+                    }
+                  },
+                  "required": [
+                    "accountIds"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/citas/matches/ended": {
+      "get": {
+        "summary": "Con quién hubo match hace menos de 30 días, para poder denunciar a quien ya no se ve",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "people": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "accountId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "username": {
+                            "type": "string"
+                          },
+                          "displayName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "verified": {
+                            "type": "boolean"
+                          },
+                          "endedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "reported": {
+                            "type": "boolean",
+                            "default": false
+                          }
+                        },
+                        "required": [
+                          "accountId",
+                          "username",
+                          "displayName",
+                          "verified",
+                          "endedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "people"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/citas/matches/{accountId}": {
+      "get": {
+        "summary": "Un match, con lo que gustó de cada perfil y lo que se escribieron",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "accountId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "profile": {
+                      "type": "object",
+                      "properties": {
+                        "accountId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "username": {
+                          "type": "string"
+                        },
+                        "displayName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "verified": {
+                          "type": "boolean"
+                        },
+                        "age": {
+                          "type": "integer"
+                        },
+                        "birthDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "gender": {
+                          "type": "string",
+                          "enum": [
+                            "mujer",
+                            "hombre",
+                            "no-binario"
+                          ]
+                        },
+                        "intention": {
+                          "type": "string",
+                          "enum": [
+                            "pareja",
+                            "casual",
+                            "nolose",
+                            "amistad"
+                          ]
+                        },
+                        "job": {
+                          "type": "string"
+                        },
+                        "city": {
+                          "type": "string"
+                        },
+                        "photos": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "answers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "prompt": {
+                                "type": "string",
+                                "enum": [
+                                  "domingo",
+                                  "peor-cita",
+                                  "me-conquistas",
+                                  "no-negociable",
+                                  "plan-ideal",
+                                  "dato-curioso",
+                                  "cancion",
+                                  "viaje"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "texto",
+                                  "foto",
+                                  "voz"
+                                ]
+                              },
+                              "text": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "media": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "foto",
+                                      "voz"
+                                    ]
+                                  },
+                                  "durationMs": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "durationMs"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "prompt",
+                              "kind",
+                              "text",
+                              "media"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "opener": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "completeness": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "own": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "accountId",
+                        "username",
+                        "displayName",
+                        "verified",
+                        "age",
+                        "birthDate",
+                        "gender",
+                        "intention",
+                        "job",
+                        "city",
+                        "photos",
+                        "answers",
+                        "opener",
+                        "completeness",
+                        "own"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "matchedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "theirItem": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "foto"
+                              ]
+                            },
+                            "mediaId": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "mediaId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "respuesta"
+                              ]
+                            },
+                            "prompt": {
+                              "type": "string",
+                              "enum": [
+                                "domingo",
+                                "peor-cita",
+                                "me-conquistas",
+                                "no-negociable",
+                                "plan-ideal",
+                                "dato-curioso",
+                                "cancion",
+                                "viaje"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "prompt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "theirComment": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "myItem": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "foto"
+                              ]
+                            },
+                            "mediaId": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "mediaId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "respuesta"
+                              ]
+                            },
+                            "prompt": {
+                              "type": "string",
+                              "enum": [
+                                "domingo",
+                                "peor-cita",
+                                "me-conquistas",
+                                "no-negociable",
+                                "plan-ideal",
+                                "dato-curioso",
+                                "cancion",
+                                "viaje"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "prompt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "myComment": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "profile",
+                    "matchedAt",
+                    "theirItem",
+                    "theirComment",
+                    "myItem",
+                    "myComment"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "summary": "Deshacer un match: ninguna de las dos personas vuelve a ver a la otra en Citas",
         "security": [

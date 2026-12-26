@@ -62,7 +62,8 @@ export function ListItem({
   const { fontScale } = useWindowDimensions();
   const stacked = allowFontScaling && fontScale > 1.5 && Boolean(amount || trailing);
   // Dos líneas de letra grande son cuatro palabras: ahí no se corta.
-  const lines = fullText || (allowFontScaling && fontScale > 1.3) ? undefined : 2;
+  // Una fila que no se abre enseña todo su texto: no hay otro sitio donde leerlo.
+  const lines = fullText || !onPress || (allowFontScaling && fontScale > 1.3) ? undefined : 2;
   const price = amount ? (
     <Text variant="amount" tone={incoming ? 'success' : 'ink'} align="right">
       {amount}

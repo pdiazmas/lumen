@@ -1,4 +1,4 @@
-import { createDatingProfile } from '@lumen/citas/testing';
+import { createDatingProfile, profileIdOf } from '@lumen/citas/testing';
 import { randomUUID } from 'node:crypto';
 import { enrollMember, VirtualSecurityKey } from '@lumen/staff/testing';
 import type { Comida } from '@lumen/comida';
@@ -34,7 +34,7 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       .post('/v1/citas/reports')
       .set(marta.auth)
       .send({
-        targetId: laia.accountId,
+        targetId: await profileIdOf(citas(), laia.accountId),
         reason: 'perfil-falso',
         details: 'Usa las fotos de una amiga mía',
         messages: [],
@@ -252,7 +252,8 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       .set(modAuth)
       .expect(200);
     await remove(reread.body.revision).expect(204);
-    await http().get(`/v1/citas/profiles/${laia.accountId}`).set(marta.auth).expect(404);
+    const laiaProfile = await profileIdOf(citas(), laia.accountId);
+    await http().get(`/v1/citas/profiles/${laiaProfile}`).set(marta.auth).expect(404);
 
     const mine = await http().get('/v1/moderation').set(laia.auth).expect(200);
     expect(mine.body.decisions[0]).toMatchObject({

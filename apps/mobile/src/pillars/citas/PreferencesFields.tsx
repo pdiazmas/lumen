@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { ListSection } from '@/shell/ListSection';
+import { LocationNotice } from './LocationNotice';
 import { Stepper } from './Stepper';
 
 const DISTANCE_STEP = 5;
@@ -63,10 +64,13 @@ function IntentionFilter({
 export function PreferencesFields({
   value,
   onChange,
+  located,
   filters,
 }: {
   value: DatingPreferences;
   onChange: (value: DatingPreferences) => void;
+  /** LUMEN guarda una ubicación aproximada con la que medir distancias. */
+  located: boolean;
   filters?: boolean;
 }) {
   const { t } = useTranslation();
@@ -110,6 +114,7 @@ export function PreferencesFields({
           format={(km) => t('citas.km', { value: km })}
           onChange={(maxDistanceKm) => set({ maxDistanceKm })}
         />
+        <LocationNotice located={located} />
       </ListSection>
       <Switch
         label={t('citas.expandRange')}

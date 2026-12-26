@@ -1,11 +1,12 @@
 import { DATING_PRODUCTS, DatingPlanSchema, PLAN_PERKS, type DatingPlan } from '@lumen/contracts';
 import { Badge, Button, Card, SecurityAlert, Text, space } from '@lumen/ui';
+import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { PurchaseSheet } from '@/purchases/PurchaseSheet';
 import { useEuros } from '@/purchases/useEuros';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -31,14 +32,12 @@ function PlanCard({
   current,
   covered,
   onChoose,
-  busy,
 }: {
   plan: DatingPlan;
   current: boolean;
   /** Ya lo da LUMEN Plus: comprarlo aparte sería pagar dos veces. */
   covered: boolean;
   onChoose: () => void;
-  busy: boolean;
 }) {
   const { t } = useTranslation();
   const perks = usePerks();
@@ -60,7 +59,6 @@ function PlanCard({
             label={t('citas.choosePlan', { plan: name })}
             variant={plan === 'gratis' ? 'secondary' : 'solid'}
             small
-            loading={busy}
             onPress={onChoose}
           />
         )}
@@ -80,11 +78,8 @@ export default function Plans() {
   const date = useFormatDate({ day: 'numeric', month: 'short', year: 'numeric' });
   const { data, failed, reload } = useFocusedResource(citasApi.status);
   const [buying, setBuying] = useState<Exclude<DatingPlan, 'gratis'> | null>(null);
-  const choose = useAction(async (plan: DatingPlan) => {
-    if (plan !== 'gratis') return setBuying(plan);
-    await citasApi.setPlan({ plan });
-    await reload();
-  });
+  const [leaving, setLeaving] = useState(false);
+  if (data && !data.profile) return <Redirect href="/citas" />;
   return (
     <Screen
       failed={failed && !data}
@@ -105,7 +100,6 @@ export default function Plans() {
             text={t('citas.planFromPlus', { plan: t(`citas.planNames.${data.plan}`) })}
           />
         ) : null}
-        {choose.error ? <Text tone="danger">{choose.error}</Text> : null}
         {data
           ? DatingPlanSchema.options.map((plan) => (
               <PlanCard
@@ -117,12 +111,23 @@ export default function Plans() {
                   DatingPlanSchema.options.indexOf(plan) <
                     DatingPlanSchema.options.indexOf(data.plan)
                 }
-                busy={choose.busy}
-                onChoose={() => void choose.run(plan)}
+                onChoose={() => (plan === 'gratis' ? setLeaving(true) : setBuying(plan))}
               />
             ))
           : null}
       </View>
+      {leaving ? (
+        <ConfirmSheet
+          title={t('citas.downgradeTitle')}
+          text={t(data?.plan === 'premium' ? 'citas.downgradePremiumText' : 'citas.downgradeText')}
+          onConfirm={async () => {
+            await citasApi.setPlan({ plan: 'gratis' });
+            await reload();
+            setLeaving(false);
+          }}
+          onClose={() => setLeaving(false)}
+        />
+      ) : null}
       {buying ? (
         <PurchaseSheet
           title={t('purchase.title')}

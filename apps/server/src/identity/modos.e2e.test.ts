@@ -96,7 +96,9 @@ describe('los modos se cumplen en el servidor (NUC-09, NUC-10)', () => {
       .set(auth)
       .send({ sections: ['dating'] })
       .expect(200);
-    expect(copy.body.sections.dating.privacy).toMatchObject({ paused: true, location: null });
+    expect(copy.body.sections.dating.settings).toMatchObject([
+      { paused: true, lat: null, lon: null },
+    ]);
     // La ubicación se comparte desde Citas, que la pide al móvil.
     await setMode(auth, 'dating', { location: 'approximate' }).expect(400);
   });

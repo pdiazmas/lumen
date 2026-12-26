@@ -1,4 +1,4 @@
-import { createDatingProfile } from '@lumen/citas/testing';
+import { createDatingProfile, matchDaters } from '@lumen/citas/testing';
 import { citasAppHarness } from '../testing/citas-app';
 
 describe('Inicio y centro de avisos (TRV-02, TRV-04)', () => {
@@ -12,9 +12,7 @@ describe('Inicio y centro de avisos (TRV-02, TRV-04)', () => {
       await verify(person.auth);
       await createDatingProfile(citas(), person.accountId);
     }
-    const like = { item: null, comment: null, superlike: false };
-    await citas().likes.like(laia.accountId, { targetId: marta.accountId, ...like });
-    await citas().likes.like(marta.accountId, { targetId: laia.accountId, ...like });
+    await matchDaters(citas(), laia.accountId, marta.accountId);
     return { marta, laia };
   }
 

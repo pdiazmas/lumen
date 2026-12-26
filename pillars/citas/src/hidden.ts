@@ -33,7 +33,9 @@ export class HiddenService {
           .insert(hidden)
           .values(
             ids.map((hiddenId) => ({ ownerId, hiddenId, source: 'contacto' as const, createdAt })),
-          );
+          )
+          // Dos envíos de la agenda a la vez guardan lo mismo.
+          .onConflictDoNothing();
       }
     });
     return this.list(ownerId);

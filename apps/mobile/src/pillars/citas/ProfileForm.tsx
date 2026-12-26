@@ -7,6 +7,7 @@ import {
   DATING_JOB_MAX,
   DATING_PHOTOS_MAX,
   DATING_PHOTOS_MIN,
+  datingAgeRange,
   DatingProfileInputSchema,
   GenderSchema,
   IntentionSchema,
@@ -18,8 +19,20 @@ import {
   type Gender,
   type Intention,
 } from '@lumen/contracts';
-import { Button, Checkbox, Chip, IconButton, ListItem, Text, TextField, space } from '@lumen/ui';
+import {
+  useAnnouncement,
+  Button,
+  Checkbox,
+  Chip,
+  IconButton,
+  ListItem,
+  Text,
+  TextField,
+  space,
+  StatusText,
+} from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
+import { useStillHere } from '@/shell/useStillHere';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -30,6 +43,7 @@ import { clock } from '@/shell/clock';
 import { ListSection } from '@/shell/ListSection';
 import { goBack } from '@/shell/navigation';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
 import { useStepBack } from '@/shell/useStepBack';
 import { AnswerSheet } from './AnswerSheet';
 import { BirthDateField } from './BirthDateField';
@@ -50,6 +64,8 @@ interface Draft {
   answers: DatingAnswer[];
   opener: string;
   preferences: DatingPreferences;
+  /** Las preferencias propuestas; si son las mismas, nadie las ha cambiado. */
+  suggested: DatingPreferences;
 }
 
 const toInput = (answer: DatingAnswer): AnswerInput =>
@@ -57,13 +73,30 @@ const toInput = (answer: DatingAnswer): AnswerInput =>
     ? { prompt: answer.prompt, kind: 'texto', text: answer.text ?? '' }
     : { prompt: answer.prompt, kind: answer.kind, mediaId: answer.media?.id ?? '' };
 
+/** Lo que falla en una fecha ya escrita entera, o undefined si vale. */
+const birthDateProblem = (birthDate: string) => {
+  if (birthDate.length < 10) return undefined;
+  if (!BirthDateSchema.safeParse(birthDate).success) return 'citas.birthDateWrong';
+  return isAdult(birthDate) ? undefined : 'citas.birthDateInvalid';
+};
+
 const isAdult = (birthDate: string) =>
   BirthDateSchema.safeParse(birthDate).success && ageOn(birthDate, new Date()) >= DATING_AGE_MIN;
 
 /** Paso 1: qué buscas, género, fecha de nacimiento, trabajo y ciudad. */
-function AboutStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>) => void }) {
+function AboutStep({
+  draft,
+  creating,
+  set,
+}: {
+  draft: Draft;
+  /** La fecha de nacimiento se escribe al crear el perfil y después ya no se cambia. */
+  creating: boolean;
+  set: (change: Partial<Draft>) => void;
+}) {
   const { t } = useTranslation();
-  const typed = draft.birthDate.length === 10;
+  const date = useFormatDate({ day: 'numeric', month: 'long', year: 'numeric' });
+  const problem = birthDateProblem(draft.birthDate);
   return (
     <View style={{ gap: space[6] }}>
       <IntentionList value={draft.intention} onChange={(intention) => set({ intention })} />
@@ -79,11 +112,19 @@ function AboutStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>)
           ))}
         </View>
       </ListSection>
-      <BirthDateField
-        value={draft.birthDate}
-        error={typed && !isAdult(draft.birthDate) ? t('citas.birthDateInvalid') : undefined}
-        onChange={(birthDate) => set({ birthDate })}
-      />
+      {creating ? (
+        <BirthDateField
+          value={draft.birthDate}
+          error={problem && t(problem)}
+          onChange={(birthDate) => set({ birthDate })}
+        />
+      ) : (
+        <ListItem
+          title={`${t('citas.birthDate')}: ${date(`${draft.birthDate}T12:00:00`)}`}
+          subtitle={t('citas.birthDateFixed')}
+          last
+        />
+      )}
       <TextField
         label={t('citas.job')}
         value={draft.job}
@@ -103,7 +144,9 @@ function AboutStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>)
 /** Paso 2 (m-cit-crear-perfil): fotos, respuestas en texto, foto o voz y la pregunta para empezar (CIT-11). */
 function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>) => void }) {
   const { t } = useTranslation();
-  const [adding, setAdding] = useState(false);
+  /** Lo que se escribe en la hoja: una respuesta nueva o el cambio de una puesta. */
+  const [answering, setAnswering] = useState<'nueva' | DatingAnswer | null>(null);
+  const editing = answering === 'nueva' ? undefined : (answering ?? undefined);
   const detail = (answer: DatingAnswer) => {
     if (answer.kind === 'texto') return answer.text ?? undefined;
     if (answer.kind === 'foto') return t('citas.photoAnswer');
@@ -130,10 +173,14 @@ function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>
             key={answer.prompt}
             title={t(`citas.prompts.${answer.prompt}`)}
             subtitle={detail(answer)}
+            onPress={() => setAnswering(answer)}
+            trailingControl
             trailing={
               <IconButton
                 icon="papelera"
-                label={t('citas.removeAnswer')}
+                label={t('citas.removeAnswer', {
+                  prompt: t(`citas.prompts.${answer.prompt}`),
+                })}
                 onPress={() =>
                   set({ answers: draft.answers.filter((a) => a.prompt !== answer.prompt) })
                 }
@@ -144,9 +191,9 @@ function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>
         {draft.answers.length < DATING_ANSWERS_MAX ? (
           <ListItem
             icon="anadir"
-            title={t('citas.addAnswer')}
+            title={t(draft.answers.length ? 'citas.addAnswer' : 'citas.addFirstAnswer')}
             last
-            onPress={() => setAdding(true)}
+            onPress={() => setAnswering('nueva')}
           />
         ) : null}
       </ListSection>
@@ -157,14 +204,20 @@ function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>
         value={draft.opener}
         onChangeText={(opener) => set({ opener })}
         maxLength={OPENER_MAX}
+        multiline
       />
-      {adding ? (
+      {answering ? (
         <AnswerSheet
           used={draft.answers.map((a) => a.prompt)}
-          onClose={() => setAdding(false)}
+          editing={editing}
+          onClose={() => setAnswering(null)}
           onAdd={(answer) => {
-            set({ answers: [...draft.answers, answer] });
-            setAdding(false);
+            set({
+              answers: editing
+                ? draft.answers.map((a) => (a.prompt === editing.prompt ? answer : a))
+                : [...draft.answers, answer],
+            });
+            setAnswering(null);
           }}
         />
       ) : null}
@@ -186,10 +239,23 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
     answers: profile?.answers ?? [],
     opener: profile?.opener ?? '',
     preferences: status.preferences,
+    suggested: status.preferences,
   });
   const creating = profile === null;
   const [consent, setConsent] = useState(false);
-  const set = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }));
+  const set = (change: Partial<Draft>) =>
+    setDraft((d) => {
+      const next = { ...d, ...change };
+      // Al escribir la fecha se proponen las edades cercanas a la propia, si no se han tocado.
+      const suggest =
+        creating && change.birthDate && isAdult(change.birthDate) && d.preferences === d.suggested;
+      if (!suggest) return next;
+      const suggested = {
+        ...d.preferences,
+        ...datingAgeRange(ageOn(next.birthDate, new Date())),
+      };
+      return { ...next, preferences: suggested, suggested };
+    });
   const parsed = DatingProfileInputSchema.safeParse({
     birthDate: draft.birthDate,
     gender: draft.gender,
@@ -200,23 +266,37 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
     answers: draft.answers.map(toInput),
     opener: draft.opener.trim() || null,
   });
+  const { preferences } = draft;
+  const savable = parsed.success && preferences.interestedIn.length > 0;
   const ready = [
     isAdult(draft.birthDate) && draft.gender !== null,
     parsed.success,
-    parsed.success && draft.preferences.interestedIn.length > 0 && (consent || !creating),
+    savable && (consent || !creating),
   ][step - 1];
   const previous = () => setStep(step - 1);
   const leave = useStepBack(step > 1, previous);
+  const stillHere = useStillHere();
   const save = useAction(async () => {
     if (!parsed.success) return;
-    await citasApi.save(creating ? { ...parsed.data, sensitiveConsent: true } : parsed.data);
-    await citasApi.setPreferences(draft.preferences);
+    // Todo en la misma petición: un corte entre dos dejaría el perfil a la vista de quien no se quiere.
+    const input = { ...parsed.data, preferences };
+    await citasApi.save(creating ? { ...input, sensitiveConsent: true } : input);
     leave();
-    goBack('/citas');
+    if (stillHere()) goBack('/citas');
   });
   const last = step === STEPS;
+  const progress = t('citas.step', { current: step, total: STEPS });
+  useAnnouncement(step > 1 ? progress : null, true);
+  const missing = ready
+    ? null
+    : step === 1
+      ? t('citas.aboutMissing')
+      : step === 2
+        ? t('citas.photosStepMissing', { photos: DATING_PHOTOS_MIN })
+        : t(preferences.interestedIn.length ? 'citas.consentMissing' : 'citas.preferencesMissing');
   return (
     <Screen
+      resetKey={String(step)}
       header={
         <ScreenHeader
           title={t('citas.profileTitle')}
@@ -229,17 +309,23 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
           }
           actions={
             <Text variant="bodySm" tone="inkMuted">
-              {t('citas.step', { current: step, total: STEPS })}
+              {progress}
             </Text>
           }
         />
       }
       footer={
         <View style={{ gap: space[2] }}>
-          {save.error ? <Text tone="danger">{t('common.saveFailed')}</Text> : null}
-          {step === 2 && !ready ? (
+          <StatusText
+            message={
+              save.error && save.errorCode !== 'VALIDATION_FAILED'
+                ? t('common.saveFailed')
+                : save.error
+            }
+          />
+          {missing ? (
             <Text variant="bodySm" tone="inkMuted">
-              {t('citas.photosStepMissing', { photos: DATING_PHOTOS_MIN })}
+              {missing}
             </Text>
           ) : null}
           <Button
@@ -250,14 +336,25 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
               ready && !save.busy ? () => (last ? void save.run() : setStep(step + 1)) : undefined
             }
           />
+          {/* Para cambiar una sola cosa no hace falta pasar por los tres pasos. */}
+          {creating || last ? null : (
+            <Button
+              label={t('common.save')}
+              variant="secondary"
+              block
+              disabled={save.busy}
+              onPress={savable ? () => void save.run() : undefined}
+            />
+          )}
         </View>
       }
     >
-      {step === 1 ? <AboutStep draft={draft} set={set} /> : null}
+      {step === 1 ? <AboutStep draft={draft} creating={creating} set={set} /> : null}
       {step === 2 ? <PhotosStep draft={draft} set={set} /> : null}
       {step === 3 ? (
         <PreferencesFields
-          value={draft.preferences}
+          value={preferences}
+          located={!!status.located}
           onChange={(preferences) => set({ preferences })}
         />
       ) : null}

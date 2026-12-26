@@ -1,7 +1,7 @@
 import { Avatar, Badge, ListItem, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { TFunction } from 'i18next';
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { hiddenKind } from '@/messaging/hiddenKind';
@@ -28,18 +28,21 @@ export const ConversationRow = memo(function ConversationRow({
   conversation,
   last,
   draft,
+  person,
 }: {
   conversation: ChatRow;
   last: boolean;
   /** Lo que se dejó a medio escribir: se enseña en lugar del último mensaje. */
   draft?: string;
+  /** Cómo se enseña a la persona donde no es con su nombre y avatar de LUMEN (Citas). */
+  person?: { name: string; avatar: ReactNode };
 }) {
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
   const date = useFormatDate({ day: 'numeric', month: 'short' });
   const today = useToday();
   const { last: message, unread, pending, author } = conversation;
-  const name = chatTitle(conversation, t);
+  const name = person?.name ?? chatTitle(conversation, t);
   const rules = useMessaging((s) => s.runtime)?.rules(message.mode);
   const bodyText = useBodyText();
   const text =
@@ -70,7 +73,7 @@ export const ConversationRow = memo(function ConversationRow({
       leading={
         // El nombre ya lo dice el título: el avatar no lo repite al lector de pantalla.
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Avatar name={name} story={unread > 0} />
+          {person?.avatar ?? <Avatar name={name} story={unread > 0} />}
         </View>
       }
       title={name}

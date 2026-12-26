@@ -1,7 +1,7 @@
 import { Icon, IconButton, StatusText, Text, radius, space, useTheme } from '@lumen/ui';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { encodePhoto, pickPhotos } from '@/media/photos';
 import { AuthedImage } from '@/media/AuthedImage';
@@ -17,15 +17,16 @@ const EMPTY = {
   borderWidth: 1,
 } as const;
 
-/** Elige fotos en la galería, las limpia en el móvil y las sube (el servidor las limpia otra vez). */
+/**
+ * Elige fotos en la galería, las limpia en el móvil y las sube (el servidor las limpia otra vez). Cada
+ * una se entrega en cuanto sube: si falla la siguiente, no hay que repetir las anteriores.
+ */
 export async function uploadPickedPhotos<T>(
   limit: number,
   upload: (photo: Blob) => Promise<T>,
-): Promise<T[]> {
-  const picked = await pickPhotos(limit);
-  const uploaded = [];
-  for (const photo of picked) uploaded.push(await upload(await encodePhoto(photo)));
-  return uploaded;
+  onUploaded: (uploaded: T) => void,
+): Promise<void> {
+  for (const photo of await pickPhotos(limit)) onUploaded(await upload(await encodePhoto(photo)));
 }
 
 /** Fotos que se suben para algo propio (un perfil, un producto), en orden y con su mínimo y máximo. */
@@ -57,9 +58,20 @@ export function PhotoSlots({
   );
   // Huecos vacíos hasta el mínimo: se ve cuántas fotos faltan. Solo el primero añade.
   const missing = Math.max(min - photos.length - 1, 0);
+  // Subir tarda: lo nuevo se añade a las fotos que haya al terminar, no a las que había al empezar.
+  const latest = useRef(photos);
+  useEffect(() => {
+    latest.current = photos;
+  }, [photos]);
+  /** De la última tanda ha subido alguna: si falla, faltan las demás y no todas. */
+  const [some, setSome] = useState(false);
   const add = useAction(async () => {
-    const uploaded = await uploadPickedPhotos(max - photos.length, upload);
-    if (uploaded.length) onChange([...photos, ...uploaded.map((m) => m.id)]);
+    setSome(false);
+    await uploadPickedPhotos(max - photos.length, upload, ({ id }) => {
+      latest.current = [...latest.current, id];
+      setSome(true);
+      onChange(latest.current);
+    });
   });
   return (
     <View style={{ gap: space[2] }}>
@@ -72,11 +84,16 @@ export function PhotoSlots({
             cell(
               id,
               <>
-                <AuthedImage
-                  url={url(id)}
-                  label={t('common.photos.one', { n: i + 1 })}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('common.photos.one', { n: i + 1 })}
+                  accessibilityHint={i ? t('common.photos.makeFirst') : undefined}
+                  disabled={!i}
+                  onPress={() => onChange([id, ...photos.filter((p) => p !== id)])}
                   style={FILL}
-                />
+                >
+                  <AuthedImage url={url(id)} style={FILL} />
+                </Pressable>
                 <View style={{ position: 'absolute', top: space[1], right: space[1] }}>
                   <IconButton
                     icon="cerrar"
@@ -94,10 +111,11 @@ export function PhotoSlots({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('common.photos.add')}
+                  accessibilityState={{ busy: add.busy, disabled: add.busy }}
                   onPress={add.busy ? undefined : () => void add.run()}
                   style={[EMPTY, { borderStyle: 'dashed', borderColor: colors.borderStrong }]}
                 >
-                  <Icon name="anadir" />
+                  {add.busy ? <ActivityIndicator color={colors.ink} /> : <Icon name="anadir" />}
                 </Pressable>,
               )
             : null,
@@ -117,7 +135,14 @@ export function PhotoSlots({
           ),
         ]}
       </View>
-      <StatusText message={add.error ? t('common.photos.failed') : null} />
+      {photos.length > 1 ? (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('common.photos.orderHint')}
+        </Text>
+      ) : null}
+      <StatusText
+        message={add.error ? t(some ? 'common.photos.someFailed' : 'common.photos.failed') : null}
+      />
     </View>
   );
 }

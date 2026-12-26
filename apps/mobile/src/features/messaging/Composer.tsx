@@ -15,6 +15,7 @@ import type { StoredMessage } from '@/messaging/store';
 import { takeChatDraft } from '@/shell/chatDraft';
 import { useBodyText } from './bodyText';
 import type { ChatScope } from './ChatSettingsScreen';
+import { OffensiveWarning } from './OffensiveWarning';
 import { usePeerName } from './usePeerName';
 import { VoiceRecorder } from './VoiceRecorder';
 
@@ -339,26 +340,7 @@ export function Composer({
         )}
       </View>
       {warned ? (
-        <SecurityAlert
-          title={t('messages.offensiveTitle')}
-          text={t('messages.offensiveText')}
-          actions={
-            <>
-              <Button
-                label={t('messages.offensiveEdit')}
-                variant="solid"
-                small
-                onPress={() => setWarned(false)}
-              />
-              <Button
-                label={t('messages.offensiveSend')}
-                variant="secondary"
-                small
-                onPress={() => void send(true)}
-              />
-            </>
-          }
-        />
+        <OffensiveWarning onEdit={() => setWarned(false)} onSend={() => void send(true)} />
       ) : null}
       <StatusText message={error} />
     </View>

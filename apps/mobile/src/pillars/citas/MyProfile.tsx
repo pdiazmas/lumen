@@ -59,7 +59,7 @@ function MyProfile({ profile }: { profile: DatingProfile }) {
 export default function MyProfileScreen() {
   const { t } = useTranslation();
   const { data, failed, reload } = useFocusedResource(citasApi.status);
-  if (!data)
+  if (!data) {
     return (
       <Screen
         onRefresh={reload}
@@ -70,6 +70,11 @@ export default function MyProfileScreen() {
         {null}
       </Screen>
     );
-  // Sin perfil no hay nada que enseñar: la portada de Citas invita a crearlo.
-  return data.profile ? <MyProfile profile={data.profile} /> : <Redirect href="/citas" />;
+  }
+  // Sin perfil (o sin verificar) no hay nada que enseñar: la portada de Citas invita a crearlo.
+  return data.profile && data.verified && !data.removed ? (
+    <MyProfile profile={data.profile} />
+  ) : (
+    <Redirect href="/citas" />
+  );
 }

@@ -6,8 +6,11 @@ import {
   DatingProfileSchema,
   DatingStatusSchema,
   DiscoverSchema,
+  EndedMatchesSchema,
   LikeResultSchema,
   MatchesSchema,
+  MatchIdsSchema,
+  MatchSchema,
   ReceivedLikesSchema,
   type PlanChange,
   type DatingPreferences,
@@ -58,6 +61,10 @@ export const citasApi = {
   pass: (body: PassRequest) => authedRequest(`${BASE}/passes`, { method: 'POST', body }),
   locate: (body: LocationUpdate) => authedRequest(`${BASE}/location`, { method: 'PUT', body }),
   matches: () => authedRequest(`${BASE}/matches`, { schema: MatchesSchema }),
+  matchIds: () => authedRequest(`${BASE}/matches/ids`, { schema: MatchIdsSchema }),
+  endedMatches: () => authedRequest(`${BASE}/matches/ended`, { schema: EndedMatchesSchema }),
+  match: (accountId: string) =>
+    authedRequest(`${BASE}/matches/${encodeURIComponent(accountId)}`, { schema: MatchSchema }),
   unmatch: (accountId: string) =>
     authedRequest(`${BASE}/matches/${encodeURIComponent(accountId)}`, { method: 'DELETE' }),
   report: (body: DatingReport) =>

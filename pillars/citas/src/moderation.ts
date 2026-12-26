@@ -1,9 +1,12 @@
-import type { CaseEvidence, ModerationEnforcer, ModerationTarget } from '@lumen/contracts';
-import { eq } from 'drizzle-orm';
-import type { CitasContext } from './context';
-import type { ProfileService } from './profiles';
-import type { SafetyService } from './safety';
-import { profiles } from './schema';
+import type {
+  CaseEvidence,
+  ModerationEnforcer,
+  ModerationTarget,
+  OpenedMedia,
+} from '@lumen/contracts';
+import type { EvidenceService } from './evidence';
+import type { CitasMediaService } from './media';
+import { reviewable, type ProfileService } from './profiles';
 
 /**
  * Lo que Citas hace con las decisiones de moderación (TRV-07): retirar el perfil de Descubrir y
@@ -11,35 +14,38 @@ import { profiles } from './schema';
  */
 export class CitasModeration implements ModerationEnforcer {
   constructor(
-    private readonly ctx: CitasContext,
-    private readonly profileService: ProfileService,
-    private readonly safety: SafetyService,
+    private readonly profiles: ProfileService,
+    private readonly stored: EvidenceService,
+    private readonly media: CitasMediaService,
   ) {}
 
   async remove(target: ModerationTarget, accountId: string): Promise<void> {
-    if (target === 'perfil') await this.mark(accountId, this.ctx.clock.now());
+    if (target === 'perfil') await this.profiles.setRemoved(accountId, true);
   }
 
   async restore(target: ModerationTarget, accountId: string): Promise<void> {
-    if (target === 'perfil') await this.mark(accountId, null);
+    if (target === 'perfil') await this.profiles.setRemoved(accountId, false);
   }
 
+  /** Lo denunciado, cómo era el perfil al denunciarlo y cómo es ahora, si ha cambiado. */
   async evidence(
     _target: ModerationTarget,
     accountId: string,
     sourceIds: string[],
   ): Promise<CaseEvidence> {
-    const reports = await Promise.all(sourceIds.map((id) => this.safety.evidence(id)));
-    const row = await this.profileService.row(accountId);
+    const reports = await this.stored.ofCase(accountId, sourceIds);
+    const row = await this.profiles.row(accountId);
+    const versions = [...reports.map((r) => r.profile), row ? reviewable(row) : undefined];
+    const texts = new Set(versions.flatMap((v) => v?.text || []));
     return {
-      text: null,
-      mediaIds: row?.photoIds ?? [],
-      messages: reports.flatMap((r) => r.messages),
+      text: [...texts].join('\n\n') || null,
+      mediaIds: [...new Set(versions.flatMap((v) => v?.mediaIds ?? []))],
+      messages: reports.flatMap((r) => [...(r.comment ? [r.comment] : []), ...r.messages]),
       told: reports.flatMap((r) => (r.details ? [r.details] : [])),
     };
   }
 
-  private async mark(accountId: string, removedAt: Date | null) {
-    await this.ctx.db.update(profiles).set({ removedAt }).where(eq(profiles.accountId, accountId));
+  openEvidence(mediaId: string): Promise<OpenedMedia> {
+    return this.media.open(mediaId, async () => true);
   }
 }
