@@ -3,6 +3,7 @@ import { Text, fontFamily, onMedia, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import type { StyleProp, TextStyle } from 'react-native';
+import { openProfile } from './navigation';
 
 const STRONG = { fontFamily: fontFamily('sans', '600') };
 
@@ -43,10 +44,7 @@ export function RichText({
                     pathname: '/social/etiqueta/[tag]',
                     params: { tag: segment.value },
                   })
-                : router.push({
-                    pathname: '/social/perfil/[usuario]',
-                    params: { usuario: segment.value },
-                  })
+                : openProfile(segment.value)
             }
           >
             {isTag ? `#${segment.value}` : `@${segment.value}`}

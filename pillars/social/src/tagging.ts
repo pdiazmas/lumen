@@ -4,7 +4,7 @@ import type { SocialContext, SocialDb, SocialTx } from './context';
 import type { SafetyService } from './safety';
 import { mentions, postTags } from './schema';
 
-export interface CaptionTags {
+interface CaptionTags {
   hashtags: string[];
   mentioned: string[];
 }

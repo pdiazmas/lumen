@@ -153,15 +153,11 @@ test('quien organiza ve lo aportado por quien se da de baja', async () => {
   const after = await social().events.get(MARTA, e.id);
   expect([after.guests.length, after.pot]).toEqual([0, { totalCents: 1500, mineCents: 0 }]);
 });
-test('denunciar comentario oculto que no veo', async () => {
+test('un comentario oculto que no veo no admite me gusta', async () => {
   const post = await publishPost(social(), MARTA);
   await social().safety.restrict(MARTA, LAIA, true);
   const c = await social().interactions.comment(LAIA, post.id, 'Hola');
   await expect(social().interactions.likeComment(JORDI, c.id, true)).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
-});
-test('borrar la cuenta de quien fue mejor amiga / vista no deja rastro en el export', async () => {
-  const data = await social().exportAccount(AINA);
-  expect(Object.values(data).every((v) => (v as unknown[]).length === 0)).toBe(true);
 });

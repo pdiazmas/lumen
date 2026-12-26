@@ -3,6 +3,9 @@ import { inArray } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import { profiles } from './schema';
 
+/** Caras que se enseñan en un aviso de varias personas; de las demás se dice cuántas son. */
+export const ACTORS_MAX = 3;
+
 /** Solo lo público de una tarjeta, para respuestas que no llevan la foto. */
 export const toPublic = ({
   accountId,

@@ -102,7 +102,8 @@ describe('eventos con invitados y bote común (SOC-22)', () => {
     expect(await balance(laia.auth)).toBe(3500);
   });
 
-  test('si el pago salió pero no se anotó, repetirlo lo anota aunque el evento se cancele', async () => {
+  /** Un bote cuyo primer pago (15 €, de Laia) se ha cobrado y no se ha anotado: falla la base de Social. */
+  const unrecordedPayment = async () => {
     await start('', { social: true, banco: true });
     const marta = await banked('martasoler', 1);
     const laia = await banked('laiagiro', 2, 5000);
@@ -111,29 +112,40 @@ describe('eventos con invitados y bote común (SOC-22)', () => {
       .post('/v1/social/events')
       .set(marta.auth)
       .send({
-        ...{
-          title: 'Cena',
-          place: 'Lleida',
-          description: '',
-          guests: [laia.accountId],
-          pot: true,
-        },
+        ...{ title: 'Cena', place: 'Lleida', description: '', pot: true },
+        guests: [laia.accountId],
         startsAt: IN_TWO_DAYS(),
       })
       .expect(201);
     const url = `/v1/social/events/${created.body.id}`;
-    const payment = { amountCents: 1500, idempotencyKey: KEY(3) };
-    // La base de Social falla justo después de cobrar.
+    const give = (amountCents: number) =>
+      http()
+        .post(`${url}/contributions`)
+        .set(laia.auth)
+        .send({ amountCents, idempotencyKey: KEY(3) });
     jest
       .spyOn(social().events, 'recordContribution')
       .mockRejectedValueOnce(new Error('conexión perdida'));
-    await http().post(`${url}/contributions`).set(laia.auth).send(payment).expect(500);
+    await give(1500).expect(500);
     expect(await balance(laia.auth)).toBe(3500);
-    await http().delete(url).set(marta.auth).expect(204);
+    const settled = async () => {
+      await give(1500).expect(200);
+      expect((await http().get(url).set(marta.auth).expect(200)).body.pot.totalCents).toBe(1500);
+      expect(await balance(laia.auth)).toBe(3500);
+    };
+    return { url, marta, give, settled };
+  };
 
-    await http().post(`${url}/contributions`).set(laia.auth).send(payment).expect(200);
-    expect((await http().get(url).set(marta.auth).expect(200)).body.pot.totalCents).toBe(1500);
-    expect(await balance(laia.auth)).toBe(3500);
+  test('si el pago salió pero no se anotó, repetirlo lo anota aunque el evento se cancele', async () => {
+    const { url, marta, settled } = await unrecordedPayment();
+    await http().delete(url).set(marta.auth).expect(204);
+    await settled();
+  });
+
+  test('reintentar un bote sin anotar con otro importe no anota una cifra que no se cobró', async () => {
+    const { give, settled } = await unrecordedPayment();
+    expect((await give(4000)).status).toBeGreaterThanOrEqual(400);
+    await settled();
   });
 
   test('sin Banco no se crea un evento con bote', async () => {

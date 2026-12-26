@@ -1,5 +1,4 @@
 import { Avatar, Icon, Text, size, space, useTheme, type AvatarRing, fontFamily } from '@lumen/ui';
-import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { MediaImage } from './MediaImage';
 
@@ -12,7 +11,7 @@ const SKIN = { width: 68, avatar: 66, badge: 24 } as const;
 /** Lado de la insignia «+» de «Tu historia» sin piel. */
 const ADD_BADGE = 22;
 
-/** Círculo con nombre debajo: fila de historias del feed y destacadas del perfil. */
+/** Círculo con nombre debajo: fila de historias de Social y de Inicio. */
 export function StoryBubble({
   name,
   label,
@@ -27,8 +26,8 @@ export function StoryBubble({
   label: string;
   /** Lo que se oye, si el nombre de debajo no basta: que es una historia y si ya se ha visto. */
   spoken?: string;
-  /** Foto (id de Social) o `'nueva'` para el botón de añadir. */
-  photo: string | null | 'nueva';
+  /** Foto (id de Social), si la hay. */
+  photo: string | null;
   ring?: boolean;
   /** Estado del anillo en Social: sin ver, vista o de mejores amigos. */
   state?: AvatarRing;
@@ -37,16 +36,9 @@ export function StoryBubble({
   onPress: () => void;
 }) {
   const { colors, skin } = useTheme();
-  let content: ReactNode = null;
-  if (photo === 'nueva') {
-    content = (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="anadir" />
-      </View>
-    );
-  } else if (photo) {
-    content = <MediaImage id={photo} poster style={{ width: '100%', height: '100%' }} />;
-  }
+  const content = photo ? (
+    <MediaImage id={photo} poster style={{ width: '100%', height: '100%' }} />
+  ) : null;
   if (skin) {
     return (
       <Pressable

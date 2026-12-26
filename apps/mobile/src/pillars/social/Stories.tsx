@@ -27,11 +27,10 @@ import { useAppOpen } from '@/shell/useAppOpen';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { useScreenReader } from '@/shell/useScreenReader';
 import { storiesApi } from './api';
-import { leave } from './navigation';
+import { leave, openProfile } from './navigation';
 import { PersonAvatar } from './PersonAvatar';
-import { PillComposer } from './PillComposer';
+import { PillComposer, rest } from './PillComposer';
 import { nameOf } from './profileName';
-import { rest } from './PillComposer';
 import { ReportSheet } from './ReportSheet';
 import { StickerView } from './Stickers';
 import { StoryInsightsSheet } from './StoryInsightsSheet';
@@ -296,12 +295,7 @@ function Viewer({
             <Pressable
               accessibilityRole="link"
               accessibilityLabel={t('social.openProfile', { name })}
-              onPress={() =>
-                router.push({
-                  pathname: '/social/perfil/[usuario]',
-                  params: { usuario: story.author.username },
-                })
-              }
+              onPress={() => openProfile(story.author.username)}
               hitSlop={(size.touch - size.avatarSm) / 2}
             >
               <PersonAvatar person={story.author} />
@@ -383,10 +377,10 @@ function Viewer({
           onConfirm={async () => {
             await unlessGone(storiesApi.remove(story.id));
             close();
-            const rest = stories.filter((s) => s.id !== story.id);
-            if (!rest.length) return leave();
-            setStories(rest);
-            setIndex(Math.min(index, rest.length - 1));
+            const left = stories.filter((s) => s.id !== story.id);
+            if (!left.length) return leave();
+            setStories(left);
+            setIndex(Math.min(index, left.length - 1));
           }}
         />
       ) : null}

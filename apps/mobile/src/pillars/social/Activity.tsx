@@ -1,5 +1,5 @@
 import type { ActivityItem } from '@lumen/contracts';
-import { Button, Chip, EmptyState, ListItem, space } from '@lumen/ui';
+import { Button, Chip, EmptyState, ListItem, radius, size, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useState } from 'react';
@@ -15,6 +15,7 @@ import { useSession } from '@/state/session';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { discoveryApi, postsApi, socialApi } from './api';
 import { FollowButton } from './FollowButton';
+import { MediaImage } from './MediaImage';
 import { openProfile } from './navigation';
 import { nameOf } from './profileName';
 import { useFocusedResource } from '@/api/useFocusedResource';
@@ -24,6 +25,8 @@ import { SectionTitle } from '@/shell/ListSection';
 const WEEK = 7 * 86_400_000;
 /** Las solicitudes que manda el servidor aquí; si hay más, se ven todas en su lista. */
 const REQUESTS_SHOWN = 50;
+/** Miniatura de la publicación de la que se habla. */
+const COVER = { width: size.touch, height: size.touch, borderRadius: radius.sm } as const;
 type Period = 'today' | 'thisWeek' | 'earlier';
 type Kind = ActivityItem['kind'];
 /** Orden de los filtros; solo salen los tipos de los que hay algo. */
@@ -38,9 +41,8 @@ function describe(item: ActivityItem, t: TFunction) {
   switch (item.kind) {
     case 'like': {
       const name = nameOf(item.actors[0]!);
-      return item.others
-        ? t('social.likedMany', { name, count: item.others })
-        : t('social.likedOne', { name });
+      const more = item.others + item.actors.length - 1;
+      return more ? t('social.likedMany', { name, count: more }) : t('social.likedOne', { name });
     }
     case 'comment':
       return t('social.commented', { name: nameOf(item.actor) });
@@ -68,6 +70,7 @@ function ActivityRow({
   const timeAgo = useTimeAgo();
   const actor = item.kind === 'like' ? item.actors[0]! : item.actor;
   const text = item.kind === 'comment' || item.kind === 'mention' ? item.text : '';
+  const cover = 'cover' in item ? item.cover : null;
   const subtitle = text || timeAgo(item.at);
   const open = () => {
     if (item.kind === 'mention' && item.storyId) {
@@ -96,6 +99,8 @@ function ActivityRow({
             name={nameOf(item.actor)}
             isPrivate={item.actor.private}
           />
+        ) : cover ? (
+          <MediaImage id={cover} poster style={COVER} />
         ) : undefined
       }
     />

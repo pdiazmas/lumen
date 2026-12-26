@@ -1,6 +1,6 @@
 import { containsWord, type Activity, type ActivityItem, type SocialCard } from '@lumen/contracts';
 import { and, desc, eq, gt, inArray, isNull, ne, or } from 'drizzle-orm';
-import { socialCards } from './cards';
+import { ACTORS_MAX, socialCards } from './cards';
 import type { SocialContext } from './context';
 import type { CollaborationService } from './collaborations';
 import type { FollowService } from './follows';
@@ -192,8 +192,8 @@ export class ActivityService {
       kind: 'like' as const,
       postId,
       cover: coverOf.get(postId) ?? null,
-      actors: group.actors.slice(0, 1),
-      others: group.actors.length - 1,
+      actors: group.actors.slice(0, ACTORS_MAX),
+      others: Math.max(0, group.actors.length - ACTORS_MAX),
       at: iso(group.at),
     }));
   }

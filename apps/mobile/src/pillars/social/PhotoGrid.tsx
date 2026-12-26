@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useScreenMargin } from '@/shell/Screen';
 import { MediaImage } from './MediaImage';
-import { mediaLabel } from './PostCard';
+import { mediaLabel } from './PostCarousel';
 
 const COLUMNS = 3;
 const GAP = 2;

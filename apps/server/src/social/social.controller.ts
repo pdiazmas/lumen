@@ -16,13 +16,13 @@ import {
   type SocialProfileUpdate,
 } from '@lumen/contracts';
 import type { Social } from '@lumen/social';
-import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
+import { Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { PillarRoute } from '../security/decorators';
 import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
 import { IdParam, perHour } from '../http/routes';
 import { LaterFields } from '../http/later-fields';
+import { SocialRoutes } from './routes';
 import { SOCIAL } from './tokens';
 import { ProfileReads } from '../security/throttling';
 
@@ -31,8 +31,7 @@ const FOLLOW_THROTTLE = perHour(200);
 const AccountParam = () => IdParam('accountId');
 
 /** Perfil social, seguir, solicitudes y mejores amigos (SOC-01, SOC-02, SOC-03). */
-@Controller('v1/social')
-@PillarRoute('social')
+@SocialRoutes()
 export class SocialController {
   constructor(@Inject(SOCIAL) private readonly social: Social) {}
 

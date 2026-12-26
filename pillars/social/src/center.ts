@@ -8,7 +8,7 @@ import {
 import { and, desc, eq, gt, inArray, max } from 'drizzle-orm';
 import { PUBLISHED } from './visibility';
 import type { ActivityService } from './activity';
-import { socialCards, toPublic } from './cards';
+import { ACTORS_MAX, socialCards, toPublic } from './cards';
 import type { SocialContext } from './context';
 import { noneOf } from './queries';
 import type { EventService } from './events';
@@ -17,7 +17,6 @@ import type { SafetyService } from './safety';
 import { follows, posts } from './schema';
 
 const RECENT_MS = 24 * 3600_000;
-const ACTORS_MAX = 3;
 /** Lo que se recuerda un evento cancelado al que se iba. */
 const CANCELLED_MS = 7 * 24 * 3600_000;
 const REQUESTS_MAX = 20;
@@ -35,14 +34,12 @@ function toNotice(item: ActivityItem): Notice {
   const base = { topic: 'social' as const, detail: null, at: item.at };
   switch (item.kind) {
     case 'like': {
-      const actors = item.actors.slice(0, ACTORS_MAX).map(toPublic);
-      const others = item.others + item.actors.length - actors.length;
       return {
         ...base,
         id: `social.like:${item.postId}`,
         kind: 'social.like',
-        actors,
-        others,
+        actors: item.actors.map(toPublic),
+        others: item.others,
         ref: item.postId,
       };
     }

@@ -11,7 +11,7 @@ import { Highlights } from './Highlights';
 import { ProfileHeader, ProfileTabs, useProfileRefresh } from './ProfileHeader';
 import { useFocusedResource } from '@/api/useFocusedResource';
 
-export const profileLink = (username: string) => Linking.createURL(`social/perfil/${username}`);
+const profileLink = (username: string) => Linking.createURL(`social/perfil/${username}`);
 
 /** Ajustes de Social: guardados, archivo, mejores amigos, seguridad y los de la cuenta. */
 function SettingsSheet({ onClose }: { onClose: () => void }) {

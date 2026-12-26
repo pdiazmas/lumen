@@ -40,7 +40,7 @@ const IMMERSIVE = [
 const UNDER_SETTINGS = ['seguridad', 'privacidad', 'ayuda', 'verificacion'];
 
 /** Vídeo a pantalla completa con la barra debajo: la barra va en oscuro. */
-const ON_MEDIA = /^\/social\/(reels|para-ti)/;
+const ON_MEDIA = /^\/social\/reels/;
 
 /**
  * Armazón de la app (TRV-01): barra inferior en móvil, con cuatro pilares y «Más» (`splitBar`), y
@@ -124,14 +124,6 @@ export function AppShell() {
     >
       {/* Vídeo a pantalla completa sobre negro: la hora y la batería van en claro. */}
       <Stack.Screen name="social/reels" options={{ statusBarStyle: 'light' }} />
-      {/* «Para ti» sube desde abajo, como una hoja que se abre sobre lo que se estaba viendo. */}
-      <Stack.Screen
-        name="social/para-ti"
-        options={{
-          animation: reduceMotion ? 'none' : 'slide_from_bottom',
-          statusBarStyle: 'light',
-        }}
-      />
     </Stack>
   );
 

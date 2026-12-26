@@ -1,15 +1,7 @@
 import type { Post, PostPage } from '@lumen/contracts';
-import { EmptyState, StatusText, Text, space, useTheme } from '@lumen/ui';
+import { EmptyState, StatusText, Text } from '@lumen/ui';
 import { useFocusEffect } from 'expo-router';
-import {
-  Fragment,
-  isValidElement,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  type ReactElement,
-} from 'react';
+import { isValidElement, useCallback, useEffect, useMemo, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
@@ -21,9 +13,6 @@ import { GridSkeleton, PhotoGrid } from './PhotoGrid';
 import { PostCard } from './PostCard';
 import { PostSkeleton } from './PostSkeleton';
 
-/** Cada cuántas publicaciones se intercala una tarjeta de `between`. */
-const BETWEEN_EVERY = 2;
-
 /** Las primeras se cargan sin esperar a medir dónde están. */
 const EAGER = 2;
 
@@ -34,7 +23,6 @@ export function PostList({
   empty,
   refreshOnFocus,
   round = 0,
-  between = [],
 }: {
   load: (cursor: string | null) => Promise<PostPage>;
   grid?: boolean;
@@ -44,11 +32,8 @@ export function PostList({
   round?: number;
   /** Qué enseñar sin publicaciones: un título con su texto o un contenido propio. */
   empty: { title: string; text?: string } | ReactElement;
-  /** Inicio: tarjetas de otros pilares, una cada dos publicaciones; las que sobran van al final. */
-  between?: ReactElement[];
 }) {
   const { t } = useTranslation();
-  const { skin } = useTheme();
   const fetchPage = useCallback(
     async (cursor: string | null) => {
       const page = await load(cursor);
@@ -98,14 +83,15 @@ export function PostList({
       {grid ? (
         <PhotoGrid posts={items} />
       ) : (
-        <View style={{ gap: skin ? 0 : space[6] }}>
+        <View>
           {items.map((post, i) => (
-            <Fragment key={post.id}>
-              <PostCard post={post} lazy={i >= EAGER} onRemoved={() => removed(post.id)} />
-              {i % BETWEEN_EVERY === 0 ? between[i / BETWEEN_EVERY] : null}
-            </Fragment>
+            <PostCard
+              key={post.id}
+              post={post}
+              lazy={i >= EAGER}
+              onRemoved={() => removed(post.id)}
+            />
           ))}
-          {items.length ? between.slice(Math.ceil(items.length / BETWEEN_EVERY)) : null}
         </View>
       )}
       <LoadMore {...paged} more={loadMore} />

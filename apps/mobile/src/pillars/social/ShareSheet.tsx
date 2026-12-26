@@ -10,7 +10,7 @@ import { useMessaging } from '@/messaging/state';
 import { discoveryApi } from './api';
 import { PeoplePicker } from './PeoplePicker';
 
-export const postLink = (postId: string) => Linking.createURL(`social/publicacion/${postId}`);
+const postLink = (postId: string) => Linking.createURL(`social/publicacion/${postId}`);
 
 /** Repostear con una nota (SOC-14): sale en tu perfil con crédito al autor. */
 function RepostSheet({

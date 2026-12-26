@@ -23,6 +23,14 @@ const DAY_MS = 24 * 3600_000;
 /** Con «Estándar», lo denunciado por tres cuentas distintas sale de Explorar y Reels (SOC-36). */
 const SENSITIVE_REPORTS = 3;
 
+type SafetyRow = typeof safety.$inferSelect;
+
+function settingsOf(row: SafetyRow | undefined): SafetySettings {
+  if (!row) return SAFETY_DEFAULTS;
+  const { hiddenWords, comments, tags, reposts, sensitive, hideLikeCounts } = row;
+  return { hiddenWords, comments, tags, reposts, sensitive, hideLikeCounts };
+}
+
 type AudienceField = 'comments' | 'tags' | 'reposts';
 
 /**
@@ -37,16 +45,15 @@ export class SafetyService {
   ) {}
 
   async overview(accountId: string): Promise<SafetyOverview> {
-    const [row] = await this.ctx.db.select().from(safety).where(eq(safety.accountId, accountId));
+    const row = await this.row(accountId);
     const [total] = await this.ctx.db
       .select({ n: count() })
       .from(restricted)
       .where(eq(restricted.ownerId, accountId));
-    const active = row?.limitUntil && row.limitUntil > this.ctx.clock.now();
     return {
-      settings: await this.settings(accountId),
+      settings: settingsOf(row),
       restricted: total?.n ?? 0,
-      limitUntil: active ? row.limitUntil!.toISOString() : null,
+      limitUntil: this.limitActive(row) ? row!.limitUntil!.toISOString() : null,
     };
   }
 
@@ -65,10 +72,7 @@ export class SafetyService {
   }
 
   async settings(accountId: string): Promise<SafetySettings> {
-    const [row] = await this.ctx.db.select().from(safety).where(eq(safety.accountId, accountId));
-    if (!row) return SAFETY_DEFAULTS;
-    const { hiddenWords, comments, tags, reposts, sensitive, hideLikeCounts } = row;
-    return { hiddenWords, comments, tags, reposts, sensitive, hideLikeCounts };
+    return settingsOf(await this.row(accountId));
   }
 
   /** Lo que la dueña permite a otra cuenta: todos, solo quien la sigue o nadie. */
@@ -80,9 +84,10 @@ export class SafetyService {
   /** Comentar respeta «Quién puede comentar» y «Limitar interacciones». */
   async assertCanComment(authorId: string, commenterId: string): Promise<void> {
     if (authorId === commenterId) return;
+    const row = await this.row(authorId);
     const allowed =
-      (await this.allows(authorId, commenterId, 'comments')) &&
-      (!(await this.limitActive(authorId)) || (await this.oldFollower(authorId, commenterId)));
+      (await this.audienceIncludes(settingsOf(row).comments, authorId, commenterId)) &&
+      (!this.limitActive(row) || (await this.oldFollower(authorId, commenterId)));
     if (!allowed) throw new LumenError('FORBIDDEN');
   }
 
@@ -209,12 +214,13 @@ export class SafetyService {
     return (await this.follows.state(actorId, ownerId)) === 'following';
   }
 
-  private async limitActive(accountId: string): Promise<boolean> {
-    const [row] = await this.ctx.db
-      .select({ until: safety.limitUntil })
-      .from(safety)
-      .where(eq(safety.accountId, accountId));
-    return !!row?.until && row.until > this.ctx.clock.now();
+  private async row(accountId: string): Promise<SafetyRow | undefined> {
+    const [row] = await this.ctx.db.select().from(safety).where(eq(safety.accountId, accountId));
+    return row;
+  }
+
+  private limitActive(row: SafetyRow | undefined): boolean {
+    return !!row?.limitUntil && row.limitUntil > this.ctx.clock.now();
   }
 
   private async oldFollower(accountId: string, followerId: string): Promise<boolean> {

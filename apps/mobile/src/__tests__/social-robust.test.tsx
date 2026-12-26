@@ -66,7 +66,8 @@ describe('Respuestas que se pierden', () => {
   });
 
   test('si no llega la página siguiente de Reels, se dice y se puede repetir', async () => {
-    const reel = post({ reel: true });
+    // Con otro id: la de siempre la borra una prueba anterior y ya no sale en ninguna lista.
+    const reel = post({ id: POST_ID.replace(/.$/, '9'), reel: true });
     const calls = mockServer({
       '/v1/social/reels': [{ ...page([reel]), next: 'mas' }, serverFailure(500, 'INTERNAL')],
     });

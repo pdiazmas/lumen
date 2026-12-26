@@ -2,7 +2,7 @@ import { radius, space, useTheme } from '@lumen/ui';
 import { View } from 'react-native';
 import { useScreenMargin } from '@/shell/Screen';
 import { useIsDesktop } from '@/shell/useLayout';
-import { AUTHOR_AVATAR } from './PostCard';
+import { AUTHOR_AVATAR } from './PostAuthor';
 
 /** Hueco con la forma de una publicación mientras carga el feed: la pantalla no salta al llegar. */
 export function PostSkeleton() {

@@ -15,13 +15,13 @@ import {
   type StoryTray,
 } from '@lumen/contracts';
 import { stickerText, type Social } from '@lumen/social';
-import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
+import { Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ReportForwarder } from '../moderation/forwarder';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { PillarRoute } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 import { IdParam, perHour } from '../http/routes';
+import { SocialRoutes } from './routes';
 import { SOCIAL } from './tokens';
 
 const STORY_THROTTLE = perHour(100);
@@ -30,8 +30,7 @@ const VIEW_THROTTLE = perHour(5000);
 const HIGHLIGHT_THROTTLE = perHour(100);
 
 /** Historias de 24 horas y destacadas del perfil (SOC-08, SOC-09). */
-@Controller('v1/social')
-@PillarRoute('social')
+@SocialRoutes()
 export class SocialStoriesController {
   constructor(
     @Inject(SOCIAL) private readonly social: Social,

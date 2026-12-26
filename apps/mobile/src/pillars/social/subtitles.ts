@@ -6,7 +6,7 @@ const WORDS_PER_CUE = 7;
 type Segment = Recognized['segments'][number];
 
 /** Junta las palabras reconocidas en frases cortas para la pantalla. */
-export function toCues(segments: Segment[]): SubtitleCue[] {
+function toCues(segments: Segment[]): SubtitleCue[] {
   const cues: SubtitleCue[] = [];
   for (let i = 0; i < segments.length; i += WORDS_PER_CUE) {
     const group = segments.slice(i, i + WORDS_PER_CUE);

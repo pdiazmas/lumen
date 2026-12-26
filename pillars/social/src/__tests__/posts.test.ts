@@ -317,7 +317,11 @@ describe('Hashtags y menciones (SOC-30)', () => {
     expect(jordi.items.filter((i) => i.kind === 'comment')).toHaveLength(2);
     expect(jordi.items).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ kind: 'like', others: 1 }),
+        expect.objectContaining({
+          kind: 'like',
+          others: 0,
+          actors: [expect.anything(), expect.anything()],
+        }),
         expect.objectContaining({ kind: 'comment', text: '¡Qué bien, @martasoler!' }),
         expect.objectContaining({ kind: 'follow' }),
       ]),

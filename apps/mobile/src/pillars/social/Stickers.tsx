@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { storiesApi } from './api';
+import { openProfile } from './navigation';
 
 export type StickerKind = Sticker['kind'];
 
@@ -185,16 +186,7 @@ export function StickerView({
       return <StickerRow icon="reproducir" sticker={sticker} />;
     case 'mencion':
       return (
-        <StickerRow
-          icon="perfil"
-          sticker={sticker}
-          onPress={() =>
-            router.push({
-              pathname: '/social/perfil/[usuario]',
-              params: { usuario: sticker.username },
-            })
-          }
-        />
+        <StickerRow icon="perfil" sticker={sticker} onPress={() => openProfile(sticker.username)} />
       );
   }
 }

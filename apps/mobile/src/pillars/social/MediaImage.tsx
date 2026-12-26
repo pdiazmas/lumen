@@ -2,7 +2,7 @@ import type { ImageStyle, StyleProp } from 'react-native';
 import { AuthedImage } from '@/media/AuthedImage';
 import { mediaUrl, type Poster } from './mediaUrl';
 
-export interface MediaImageProps {
+interface MediaImageProps {
   id: string;
   label?: string;
   /** Miniatura: la portada si es un vídeo, la propia foto si no. `completa`, sin reducir. */

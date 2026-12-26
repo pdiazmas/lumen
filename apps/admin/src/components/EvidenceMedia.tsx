@@ -35,10 +35,10 @@ export function EvidenceMedia({
     );
   }
   return shown.video ? (
-    // eslint-disable-next-line jsx-a11y/media-has-caption -- es la prueba tal como se subió
+    // Es la prueba tal como se subió: no lleva subtítulos.
     <video className="evidence" controls src={shown.url} aria-label={label} />
   ) : (
-    // eslint-disable-next-line @next/next/no-img-element -- viene de memoria: Next no puede optimizarla
+    // Viene de memoria: Next no puede optimizarla.
     <img className="evidence" src={shown.url} alt={label} />
   );
 }

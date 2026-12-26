@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, PanResponder, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HEADER_MIN_HEIGHT } from '@/shell/Screen';
-import { Fade } from './ImmersiveFeed';
+import { Fade } from './Fade';
 import { MediaImage } from './MediaImage';
 import { MediaView } from './MediaView';
 

@@ -32,13 +32,12 @@ import {
   type SaveRequest,
 } from '@lumen/contracts';
 import type { Social } from '@lumen/social';
-import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
+import { Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { PillarRoute } from '../security/decorators';
 import { ZodBody, ZodQuery } from '../security/validation';
 import { IdParam, perHour } from '../http/routes';
-import { TagParam } from './routes';
+import { SocialRoutes, TagParam } from './routes';
 import { LumenTagResolver } from './lumen-tags';
 import { LaterFields } from '../http/later-fields';
 import { SOCIAL } from './tokens';
@@ -50,8 +49,7 @@ const LIKE_THROTTLE = perHour(1000);
 const VIEWS_THROTTLE = perHour(600);
 
 /** Publicaciones, feed, interacción, guardados, etiquetas y actividad (SOC-04, 11, 17, 30). */
-@Controller('v1/social')
-@PillarRoute('social')
+@SocialRoutes()
 export class SocialPostsController {
   constructor(
     @Inject(SOCIAL) private readonly social: Social,
