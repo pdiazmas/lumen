@@ -1,11 +1,12 @@
 import type { HomeItem, PublicProfile } from '@lumen/contracts';
 import { router } from 'expo-router';
 import { Dimensions, ScrollView } from 'react-native';
+import { noticesUnread } from '@/center/fresh';
 import { refreshVisible } from '@/api/visible';
 import { useUnreadChats } from '@/messaging/state';
 import { useSession } from '@/state/session';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
-import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
+import { mockServer, routes, serverFailure, signedIn, TEST_ACCOUNT } from '@/testing/router';
 
 jest.mock('@/messaging/state', () => ({
   ...jest.requireActual('@/messaging/state'),
@@ -38,6 +39,7 @@ type Node = { props: Record<string, unknown>; parent: Node | null };
 
 beforeEach(() => {
   signedIn();
+  noticesUnread(0);
   mockBroken = false;
   jest.mocked(useUnreadChats).mockReturnValue(0);
 });
@@ -74,6 +76,26 @@ describe('Inicio', () => {
     mockServer({});
     await open();
     expect(screen.queryByText('Verifica tu identidad') !== null).toBe(invited);
+  });
+
+  test('si no se puede poner al día se dice, y lo que había sigue a la vista (R6-03)', async () => {
+    const home = { items: [item('citas.matches', 2)], unread: 0 };
+    mockServer({ '/v1/home': [home, serverFailure(503, 'INTERNAL')] });
+    await open();
+    await screen.findByText('2 matches nuevos');
+    expect(screen.queryByText(/No se ha podido actualizar/)).toBeNull();
+    const [scroll] = screen.root!.queryAll((n: Node) => !!n.props.refreshControl, {} as never);
+    const { props } = scroll!.props.refreshControl as { props: { onRefresh: () => void } };
+    await act(async () => props.onRefresh());
+    expect(await screen.findByText(/No se ha podido actualizar/)).toBeTruthy();
+    expect(screen.getByText('2 matches nuevos')).toBeTruthy();
+  });
+
+  test('un pilar que no contesta no apaga la campana (R6-04)', async () => {
+    noticesUnread(2);
+    mockServer({ '/v1/home': [{ items: [], unread: 1, failed: ['banco'] }] });
+    await open();
+    expect(await screen.findByRole('button', { name: 'Notificaciones, 2 sin ver' })).toBeTruthy();
   });
 
   test('los chats sin leer se ven y se oyen en la cabecera', async () => {

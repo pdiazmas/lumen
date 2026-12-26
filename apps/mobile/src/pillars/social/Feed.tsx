@@ -1,5 +1,5 @@
 import type { FeedMode } from '@lumen/contracts';
-import { IconButton } from '@lumen/ui';
+import { Button, EmptyState, IconButton } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -88,7 +88,23 @@ export default function Feed() {
         key={`${mode}:${round}`}
         load={load}
         refreshOnFocus
-        empty={{ title: t('social.emptyFeed'), text: t('social.emptyFeedText') }}
+        empty={
+          mode === 'amigos' ? (
+            <EmptyState
+              icon="social"
+              title={t('social.emptyFriends')}
+              text={t('social.emptyFriendsText')}
+              action={
+                <Button
+                  label={t('social.bestFriends')}
+                  onPress={() => router.push('/social/mejores-amigos')}
+                />
+              }
+            />
+          ) : (
+            { title: t('social.emptyFeed'), text: t('social.emptyFeedText') }
+          )
+        }
       />
     </Screen>
   );

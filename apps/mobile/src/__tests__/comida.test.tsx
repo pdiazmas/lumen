@@ -14,7 +14,15 @@ import {
 import { dayFromToday } from '@/pillars/comida/texts';
 import { takeChatDraft } from '@/shell/chatDraft';
 import { CARD } from '@/testing/comidaFixtures';
-import { mockServer, noAnswer, routes, serverFailure, signedIn } from '@/testing/router';
+import {
+  mockServer,
+  noAnswer,
+  routes,
+  serverFailure,
+  signedIn,
+  TEST_ACCOUNT,
+} from '@/testing/router';
+import { useSession } from '@/state/session';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
 const FRICANDO = {
@@ -936,7 +944,15 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     expect(screen.getByRole('button', { name: 'Abrir un restaurante' })).toBeTruthy();
   });
 
-  test('abrir un restaurante manda los datos en céntimos y sin identidad verificada lo explica', async () => {
+  test('sin la identidad verificada se dice antes de rellenar nada (R7-03)', async () => {
+    mockServer({});
+    await renderRouter(routes(), { initialUrl: '/comida/abrir' });
+    expect(await screen.findByRole('button', { name: 'Verificar' })).toBeTruthy();
+    expect(screen.queryByLabelText('Nombre del restaurante')).toBeNull();
+  });
+
+  test('abrir un restaurante manda los datos en céntimos, y si el servidor no lo ve verificado lo explica', async () => {
+    useSession.setState({ account: { ...TEST_ACCOUNT, verified: true } });
     const calls = mockServer({
       [`${OWNER}/restaurants`]: [serverFailure(403, 'FORBIDDEN'), OWNED],
     });

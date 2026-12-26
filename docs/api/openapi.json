@@ -7859,6 +7859,21 @@
                     "unread": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "failed": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "seguridad",
+                          "social",
+                          "citas",
+                          "banco",
+                          "trabajo",
+                          "comida",
+                          "tienda"
+                        ]
+                      }
                     }
                   },
                   "required": [

@@ -1,5 +1,6 @@
-import type { Language } from '@lumen/i18n';
+import { languages, type Language } from '@lumen/i18n';
 import type { ThemePreference } from '@lumen/ui';
+import { z } from 'zod';
 import { create } from 'zustand';
 import { i18n } from '@/shell/i18n';
 import { secureValue } from './secureValue';
@@ -80,7 +81,33 @@ type Saved = Pick<
   | 'accessibility'
 >;
 
-const stored = secureValue<Saved>('lumen.preferences');
+const stored = secureValue<unknown>('lumen.preferences');
+
+/** Lo guardado, campo a campo: uno que esta versión no conoce (un tema que ya no hay) no cuenta. */
+const flag = z.boolean().optional().catch(undefined);
+const SavedSchema = z.object({
+  theme: z.enum(['dark', 'light', 'system']).optional().catch(undefined),
+  language: z.enum(languages).nullish().catch(undefined),
+  systemTextSize: flag,
+  dataSaver: flag,
+  comeBack: flag,
+  sounds: flag,
+  hideBalance: flag,
+  accessibility: z
+    .object({
+      highContrast: flag,
+      reduceMotion: flag,
+      boldText: flag,
+      captions: flag,
+      autoTranscribe: flag,
+    })
+    .optional()
+    .catch(undefined),
+});
+
+/** Sin los campos que faltan: los que hay en la app se quedan como están. */
+const present = <T extends object>(values: T) =>
+  Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined));
 
 const pick = (state: Preferences): Saved => ({
   theme: state.theme,
@@ -98,12 +125,12 @@ const pick = (state: Preferences): Saved => ({
  * cambio: el tema, el idioma y la accesibilidad elegidos siguen ahí la próxima vez.
  */
 export async function restorePreferences(): Promise<void> {
-  const saved = await stored.load().catch(() => null);
+  const { data: saved } = SavedSchema.safeParse(await stored.load().catch(() => null));
   if (saved) {
-    usePreferences.setState({
-      ...saved,
-      accessibility: { ...usePreferences.getState().accessibility, ...saved.accessibility },
-    });
+    usePreferences.setState((now) => ({
+      ...present(saved),
+      accessibility: { ...now.accessibility, ...present(saved.accessibility ?? {}) },
+    }));
     if (saved.language) void i18n.changeLanguage(saved.language);
   }
   usePreferences.subscribe((state) => void stored.save(pick(state)).catch(() => undefined));

@@ -9,14 +9,14 @@ import {
   type WorkProfile,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { containsWords } from '@lumen/search';
-import { and, count, desc, eq, gt, gte, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { containsWords, everyWord } from '@lumen/search';
+import { and, count, desc, eq, gt, gte, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { companyCard, type CompanyService } from './companies';
 import type { TrabajoContext } from './context';
 import { assertLegitimate } from './fraud';
 import type { ProfileService } from './profiles';
 import type { RatingService } from './ratings';
-import { applications, jobs } from './schema';
+import { applications, companies, jobs } from './schema';
 
 export type JobRow = typeof jobs.$inferSelect;
 
@@ -43,7 +43,13 @@ export function matching(query: JobQuery): SQL | undefined {
       ? and(eq(jobs.salaryPeriod, 'anual'), gte(jobs.salaryMaxCents, query.minSalaryCents))
       : undefined,
     query.q
-      ? or(containsWords(jobs.title, query.q), containsWords(jobs.description, query.q))
+      ? everyWord(query.q, (word) =>
+          or(
+            containsWords([jobs.title, jobs.description, jobs.province], word),
+            // El nombre de la empresa se lee en cada tarjeta: también se busca por él.
+            sql`exists (select 1 from ${companies} where ${companies.id} = ${jobs.companyId} and ${containsWords(companies.name, word)})`,
+          ),
+        )
       : undefined,
   );
 }

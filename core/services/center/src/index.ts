@@ -118,11 +118,16 @@ export function createCenter({ sources, seen, topics, ...options }: CenterOption
     async home(viewer: CenterViewer): Promise<Home> {
       // Las preferencias se leen una vez para las dos mitades (EST-61).
       const from = await active(viewer.accountId);
-      const [{ items }, { unread }] = await Promise.all([
+      const [cards, { unread, failed: silent = [] }] = await Promise.all([
         collect(from, (s) => s.homeItems?.(viewer)),
         noticesFrom(from, viewer),
       ]);
-      return { items: newestFirst<HomeItem>(items), unread };
+      const failed = [...new Set([...cards.failed, ...silent])];
+      return {
+        items: newestFirst<HomeItem>(cards.items),
+        unread,
+        ...(failed.length ? { failed } : {}),
+      };
     },
   };
 }

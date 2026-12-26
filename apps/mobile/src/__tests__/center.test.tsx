@@ -287,6 +287,18 @@ describe('Búsqueda global (TRV-05)', () => {
     expect(await screen.findByText('Sin resultados')).toBeTruthy();
   });
 
+  test.each([
+    ['borrar cuenta', 'Centro de privacidad'],
+    ['contraseña', 'Seguridad'],
+    ['modo oscuro', 'Idioma y apariencia'],
+  ])(
+    '«%s» lleva a su pantalla de ajustes, aunque no se llame así (R7-05)',
+    async (query, title) => {
+      await search(query);
+      expect(await screen.findByText(title)).toBeTruthy();
+    },
+  );
+
   test('busca personas, ofertas y locales, y abre el perfil de Social', async () => {
     const calls = await search('laia', 1, { '/v1/directory': [{ profiles: [LAIA] }] });
     await fireEvent.press(await screen.findByText('Laia Giró'));

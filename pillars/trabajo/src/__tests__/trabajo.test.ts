@@ -147,6 +147,10 @@ describe('Búsqueda de ofertas (TRA-05, TRA-11, TRA-33)', () => {
       (await trabajo().jobs.search(MARTA, query)).map((card) => card.title);
     expect(await titles({ q: 'react' })).toEqual(['Desarrollador o desarrolladora móvil']);
     expect(await titles({ q: '100%' })).toEqual([]);
+    // También por la empresa y la provincia, mezcladas con el puesto (R7-02).
+    const [card] = await trabajo().jobs.search(MARTA, { q: 'react' });
+    expect(await titles({ q: `móvil ${card!.company.name}` })).toEqual([card!.title]);
+    expect(await titles({ q: 'azafata barcelona' })).toEqual(['Azafato o azafata de congreso']);
     expect(await titles({ category: 'logistica' })).toEqual(['Mozo o moza de almacén']);
     expect(await titles({ province: 'remoto' })).toEqual(['Desarrollador o desarrolladora móvil']);
     expect(await titles({ schedule: 'horas' })).toHaveLength(2);

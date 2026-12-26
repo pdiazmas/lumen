@@ -94,6 +94,7 @@ export function Notices() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && !!data}
       loading={!data && !failed}
       header={
         <ScreenHeader
@@ -104,7 +105,7 @@ export function Notices() {
             <IconButton
               icon="ajustes"
               label={t('center.settings')}
-              onPress={() => router.push('/ajustes/notificaciones')}
+              onPress={() => router.navigate('/ajustes/notificaciones')}
             />
           }
         />

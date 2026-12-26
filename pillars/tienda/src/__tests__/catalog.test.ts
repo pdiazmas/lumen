@@ -25,6 +25,7 @@ describe('Catálogo de la Tienda', () => {
     expect(await names({ category: 'moda' })).toEqual(['Camiseta']);
     expect(await names({ shopId: shop.id, sort: 'nuevo' })).toEqual(['Plato 100%', 'Taza']);
     expect(await names({ q: 'nord' })).toEqual(['Camiseta']);
+    expect(await names({ q: 'camiseta nord' })).toEqual(['Camiseta']);
     // El comodín de SQL se busca como texto.
     expect(await names({ q: '%' })).toEqual(['Plato 100%']);
   });

@@ -1,6 +1,13 @@
 import { CONSENT_PURPOSES, MODE_DEFAULTS, MODES } from '@lumen/contracts';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
-import { mockServer, routes, serverFailure, signedIn, TEST_ACCOUNT } from '@/testing/router';
+import {
+  mockServer,
+  noAnswer,
+  routes,
+  serverFailure,
+  signedIn,
+  TEST_ACCOUNT,
+} from '@/testing/router';
 import * as Sharing from 'expo-sharing';
 import { compiledModes, isCompiled } from '@/pillars/registry';
 import { useSession } from '@/state/session';
@@ -58,6 +65,23 @@ describe('Modos y privacidad (NUC-09, NUC-10)', () => {
     await waitFor(() =>
       expect(calls).toContainEqual({ path: '/v1/modes/social', body: { messages: 'nobody' } }),
     );
+  });
+
+  test('si se pierde la respuesta, enseña lo que de verdad ha quedado guardado (R6-02)', async () => {
+    const off = {
+      modes: modes.modes.map((m) => (m.mode === 'social' ? { ...m, enabled: false } : m)),
+    };
+    mockServer({
+      '/v1/modes': [modes, off],
+      '/v1/modes/social': [noAnswer()],
+      '/v1/consents': [consents()],
+    });
+    await renderRouter(routes(), { initialUrl: '/ajustes/modos' });
+    const enabled = async () =>
+      (await screen.findAllByRole('switch'))[0]!.props.accessibilityState.checked;
+    expect(await enabled()).toBe(true);
+    await fireEvent.press((await screen.findAllByRole('switch'))[0]!);
+    await waitFor(async () => expect(await enabled()).toBe(false));
   });
 
   test('un cruce pide permiso explícito antes de activarse', async () => {

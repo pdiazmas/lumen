@@ -45,7 +45,7 @@ export default function ComidaHomeSummary() {
             small
             onPress={() => {
               repeatOrder(last);
-              router.push('/comida/carrito');
+              router.navigate('/comida/carrito');
             }}
           />
         </View>

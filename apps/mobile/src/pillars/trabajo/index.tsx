@@ -15,7 +15,7 @@ import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { dayFromToday, useDayLabel } from '@/shell/calendarDay';
-import { VerifyFirst } from './VerifyFirst';
+import { VerifyFirst } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
 import { JobRows } from './JobRow';
 import { restoreRecentSearches, useRecentSearches } from './recentSearches';
@@ -77,7 +77,7 @@ export default function TrabajoPillar() {
     return (
       <View testID="lumen-pillar-module:trabajo" style={{ flex: 1 }}>
         <Screen header={<ScreenHeader title={t('nav.trabajo')} big />}>
-          <VerifyFirst back="/trabajo" />
+          <VerifyFirst text={t('trabajo.verifyFirstText')} back="/trabajo" />
         </Screen>
       </View>
     );

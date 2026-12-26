@@ -1,6 +1,7 @@
 import {
   Button,
   EmptyState,
+  StatusText,
   Text,
   columnWidth,
   displayFont,
@@ -228,6 +229,7 @@ export function Screen({
   followKey,
   onRefresh,
   failed,
+  stale,
   loading,
   missing,
   resetKey,
@@ -248,6 +250,8 @@ export function Screen({
   onRefresh?: () => Promise<unknown>;
   /** La carga ha fallado y no hay nada que enseñar: se dice y se ofrece reintentar con `onRefresh`. */
   failed?: boolean;
+  /** Lo que se ve es de antes: ponerlo al día ha fallado. Se dice, sin quitarlo. */
+  stale?: boolean;
   /** Primera carga en marcha: si tarda, se dice en vez de dejar la pantalla vacía. */
   loading?: boolean;
   /** Lo que se abre no existe para esta cuenta: se dice en vez del contenido y sin pie. */
@@ -437,6 +441,9 @@ export function Screen({
             ) : (
               <>
                 {failed && onRefresh ? <LoadError onRetry={onRefresh} /> : null}
+                {stale ? (
+                  <StatusText variant="bodySm" tone="inkMuted" message={t('common.stale')} />
+                ) : null}
                 <EndContext.Provider value={onEnd}>{children}</EndContext.Provider>
                 {/* Al final: así lo que ya se ve (buscador, filtros) no baja y vuelve a subir. */}
                 {loading ? <Loading /> : null}

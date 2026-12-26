@@ -122,7 +122,17 @@
     "modesSub": "Qué ve de ti cada modo: Social, Citas y Trabajo",
     "privacySub": "Tus datos: permisos, copia y baja de la cuenta",
     "signOut": "Cerrar sesión",
-    "signOutText": "Tus chats se borran de este móvil. Tu cuenta y todo lo demás siguen ahí cuando vuelvas a entrar."
+    "signOutText": "Tus chats se borran de este móvil. Tu cuenta y todo lo demás siguen ahí cuando vuelvas a entrar.",
+    "keywords": {
+      "modes": "ubicación visibilidad perfil privado",
+      "contact": "correo email teléfono móvil número",
+      "security": "contraseña clave passkey sesiones dos pasos bloqueados denuncias",
+      "privacy": "borrar eliminar cuenta baja datos permisos descargar copia",
+      "notifications": "avisos sonido recordatorios silenciar",
+      "appearance": "tema modo oscuro claro cambiar letra tamaño texto",
+      "accessibility": "contraste negrita movimiento subtítulos",
+      "support": "soporte contacto problema preguntas"
+    }
   },
   "common": {
     "back": "Atrás",
@@ -161,7 +171,8 @@
     },
     "loading": "Cargando…",
     "copied": "Copiado",
-    "andBeforeI": "e"
+    "andBeforeI": "e",
+    "stale": "No se ha podido actualizar. Ves lo último que cargó."
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -325,7 +336,8 @@
     "underage": "Menor de 18 años",
     "underageText": "LUMEN es solo para adultos.",
     "retry": "Repetir",
-    "verified": "Verificado"
+    "verified": "Verificado",
+    "verify": "Verificar"
   },
   "modes": {
     "title": "Activa tus modos",
@@ -1474,7 +1486,9 @@
       "add": "Tu historia, añadir",
       "seen": "Historia de {{name}}, vista",
       "unseen": "Historia de {{name}}, sin ver"
-    }
+    },
+    "emptyFriends": "Aquí salen tus mejores amigos",
+    "emptyFriendsText": "Elige quiénes son y verás aquí lo que publican."
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",
@@ -3550,9 +3564,7 @@
     "noOpenJobs": "Sin ofertas abiertas",
     "profile": "Perfil profesional",
     "profileSaved": "Perfil guardado",
-    "verifyFirst": "Verifica tu identidad",
     "verifyFirstText": "Trabajo es solo para personas adultas verificadas. Es un momento y sirve para toda la app.",
-    "verify": "Verificar",
     "openToWork": "Disponible para trabajar",
     "openToWorkText": "Las empresas a las que te inscribas verán que buscas empleo.",
     "name": "Nombre y apellidos",

@@ -172,7 +172,11 @@ export async function withSession<R>(call: (accessToken: string) => Promise<R>):
   try {
     next = await refreshTokens(tokens.refreshToken);
   } catch (refreshError) {
-    const rejected = refreshError instanceof ApiError && [401, 403].includes(refreshError.status);
+    // `INTERNAL` es una respuesta que no ha escrito LUMEN (un cortafuegos): no dice nada de la sesión.
+    const rejected =
+      refreshError instanceof ApiError &&
+      refreshError.code !== 'INTERNAL' &&
+      [401, 403].includes(refreshError.status);
     if (rejected && own === turn) {
       await signOut({ expelled: true });
     }

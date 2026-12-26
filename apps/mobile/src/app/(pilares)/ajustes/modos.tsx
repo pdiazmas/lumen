@@ -48,10 +48,14 @@ export default function ModosPrivacidad() {
   const settings = data?.find((m) => m.mode === active);
   const modeName = t(`modes.${active}`);
 
-  const { run: update, error } = useAction(async (change: UpdateModeRequest) => {
+  const {
+    run: update,
+    error,
+    busy,
+  } = useAction(async (change: UpdateModeRequest) => {
     setEditing(null);
-    await privacyApi.updateMode(active, change);
-    await reload();
+    // También si falla: sin respuesta, el cambio puede haberse guardado.
+    await privacyApi.updateMode(active, change).finally(reload);
   });
 
   return (
@@ -73,6 +77,7 @@ export default function ModosPrivacidad() {
             label={t('modes.enabled')}
             description={t(settings.enabled ? `modes.${active}Sub` : `modes.off.${active}`)}
             value={settings.enabled}
+            disabled={busy}
             onChange={(enabled) => void update({ enabled })}
             last
           />

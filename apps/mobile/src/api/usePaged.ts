@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError } from './client';
+import { isPassing } from './client';
 import { useRetryWhile } from './useRetryWhile';
 
 export interface Page<T> {
@@ -16,7 +16,7 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
   const [next, setNext] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [error, setError] = useState<'passing' | 'final' | null>(null);
   // Cada petición lleva su número: si se pide otra (cambia el filtro a mitad de carga), la respuesta
   // de la anterior se descarta en vez de bloquear la nueva.
   const latest = useRef(0);
@@ -24,16 +24,16 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
     async (cursor: string | null) => {
       const request = ++latest.current;
       setBusy(true);
-      setErrorCode(null);
+      setError(null);
       try {
         const page = await fetchPage(cursor);
         if (request !== latest.current) return;
         setItems((current) => (cursor ? [...current, ...page.items] : page.items));
         setNext(page.next);
         setLoaded(true);
-      } catch (error) {
+      } catch (reason) {
         if (request !== latest.current) return;
-        setErrorCode(error instanceof ApiError ? error.code : 'INTERNAL');
+        setError(isPassing(reason) ? 'passing' : 'final');
       } finally {
         if (request === latest.current) setBusy(false);
       }
@@ -53,12 +53,12 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
     opened.current = true;
     reload();
   }, [reload]);
-  // Durante un reintento el error se borra un momento: sigue contando como sin conexión hasta que
+  // Durante un reintento el error se borra un momento: sigue contando como pasajero hasta que
   // el intento acaba, para que la espera crezca en vez de empezar de cero.
-  const offline = useRef(false);
-  if (errorCode === 'NETWORK') offline.current = true;
-  else if (!busy) offline.current = false;
-  useRetryWhile(offline.current && !loaded, reload);
+  const passing = useRef(false);
+  if (error === 'passing') passing.current = true;
+  else if (!busy) passing.current = false;
+  useRetryWhile(passing.current && !loaded, reload);
   const more = useCallback(() => {
     if (next && !busy) void run(next);
   }, [next, busy, run]);
@@ -67,9 +67,9 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
     setItems,
     next,
     loaded,
-    failed: errorCode !== null && !loaded,
+    failed: error !== null && !loaded,
     /** Falló al pedir más: lo que ya había sigue a la vista. */
-    moreFailed: errorCode !== null && loaded,
+    moreFailed: error !== null && loaded,
     busy,
     reload,
     more,

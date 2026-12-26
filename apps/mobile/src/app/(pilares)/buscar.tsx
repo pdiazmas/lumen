@@ -71,7 +71,7 @@ function PillarResults({ query, people }: { query: string; people: SearchCount }
         />
       ))}
       {failed ? <LoadError onRetry={refreshVisible} /> : null}
-      {!failed && !done && !total ? <Loading /> : null}
+      {!failed && !done ? <Loading /> : null}
       {done && !total ? <EmptyState icon="buscar" title={t('center.noResults')} /> : null}
     </>
   );

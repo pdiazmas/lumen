@@ -122,7 +122,17 @@
     "modesSub": "Què veu de tu cada mode: Social, Cites i Feina",
     "privacySub": "Les teves dades: permisos, còpia i baixa del compte",
     "signOut": "Tanca la sessió",
-    "signOutText": "Els teus xats s’esborren d’aquest mòbil. El teu compte i tota la resta continuen allà quan tornis a entrar."
+    "signOutText": "Els teus xats s’esborren d’aquest mòbil. El teu compte i tota la resta continuen allà quan tornis a entrar.",
+    "keywords": {
+      "modes": "ubicació visibilitat perfil privat",
+      "contact": "correu email telèfon mòbil número",
+      "security": "contrasenya clau passkey sessions dos passos bloquejats denúncies",
+      "privacy": "esborrar eliminar compte baixa dades permisos descarregar còpia",
+      "notifications": "avisos so recordatoris silenciar",
+      "appearance": "tema mode fosc clar canviar lletra mida text",
+      "accessibility": "contrast negreta moviment subtítols",
+      "support": "suport contacte problema preguntes"
+    }
   },
   "common": {
     "back": "Enrere",
@@ -161,7 +171,8 @@
     },
     "loading": "S’està carregant…",
     "copied": "Copiat",
-    "andBeforeI": "i"
+    "andBeforeI": "i",
+    "stale": "No s’ha pogut actualitzar. Veus l’últim que es va carregar."
   },
   "auth": {
     "createTitle": "Crea un compte",
@@ -325,7 +336,8 @@
     "underage": "Menor de 18 anys",
     "underageText": "LUMEN és només per a adults.",
     "retry": "Repeteix",
-    "verified": "Verificat"
+    "verified": "Verificat",
+    "verify": "Verifica"
   },
   "modes": {
     "title": "Activa els teus modes",
@@ -1474,7 +1486,9 @@
       "add": "La teva història, afegir",
       "seen": "Història: {{name}}, vista",
       "unseen": "Història: {{name}}, sense veure"
-    }
+    },
+    "emptyFriends": "Aquí surten els teus millors amics",
+    "emptyFriendsText": "Tria qui són i veuràs aquí el que publiquen."
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",
@@ -3550,9 +3564,7 @@
     "noOpenJobs": "Sense ofertes obertes",
     "profile": "Perfil professional",
     "profileSaved": "Perfil desat",
-    "verifyFirst": "Verifica la teva identitat",
     "verifyFirstText": "Feina és només per a persones adultes verificades. És un moment i serveix per a tota l’app.",
-    "verify": "Verifica",
     "openToWork": "Disponible per treballar",
     "openToWorkText": "Les empreses on t’inscriguis veuran que busques feina.",
     "name": "Nom i cognoms",

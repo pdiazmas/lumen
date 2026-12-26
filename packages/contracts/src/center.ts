@@ -216,7 +216,12 @@ export const HomeItemSchema = z
 export type HomeItem = z.infer<typeof HomeItemSchema>;
 
 export const HomeSchema = z
-  .object({ items: z.array(HomeItemSchema), unread: z.number().int().min(0) })
+  .object({
+    items: z.array(HomeItemSchema),
+    unread: z.number().int().min(0),
+    /** Pilares que no han contestado: ni sus tarjetas ni sus avisos están contados. */
+    failed: z.array(NoticeTopicSchema).optional(),
+  })
   .strict();
 export type Home = z.infer<typeof HomeSchema>;
 
@@ -224,6 +229,7 @@ export type Home = z.infer<typeof HomeSchema>;
 export const ReceivedHomeSchema = z.object({
   items: knownOnly(HomeItemSchema),
   unread: HomeSchema.shape.unread,
+  failed: knownOnly(NoticeTopicSchema).optional(),
 });
 
 /** Quién pide: su cuenta y su sesión (para no avisarle de la sesión que está usando). */

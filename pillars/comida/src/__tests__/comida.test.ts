@@ -75,6 +75,10 @@ describe('Restaurantes y carta (COM-02, COM-04, COM-23)', () => {
     ]);
     expect(await names({ q: 'arroz' })).toEqual(['Can Segre']);
     expect(await names({ q: 'nori' })).toEqual(['Nori Sushi']);
+    // El local y uno de sus platos, o la dieta: cada palabra, donde sea.
+    expect(await names({ q: 'forno margarita' })).toEqual(['Forno Ponent']);
+    expect(await names({ q: 'nori vegano' })).toEqual(['Nori Sushi']);
+    expect(await names({ q: 'nori margarita' })).toEqual([]);
     expect(await names({ q: 'pizza' })).toEqual(['Forno Ponent']);
     expect(await names({ q: 'CAN SEGRÉ' })).toEqual(['Can Segre']);
     expect(await names({ q: 'Japonés' })).toEqual(['Nori Sushi']);
