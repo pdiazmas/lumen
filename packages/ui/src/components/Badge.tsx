@@ -11,10 +11,13 @@ export function Badge({
   label,
   tone = 'neutral',
   icon,
+  align = 'flex-start',
 }: {
   label: string;
   tone?: BadgeTone;
   icon?: IconName;
+  /** Dónde se coloca en una columna: al centro en una ficha, al final junto a una hora. */
+  align?: 'flex-start' | 'center' | 'flex-end';
 }) {
   const { colors } = useTheme();
   const bg = {
@@ -45,7 +48,7 @@ export function Badge({
         paddingHorizontal: space[2],
         borderRadius: radius.sm,
         backgroundColor: bg,
-        alignSelf: 'flex-start',
+        alignSelf: align,
       }}
     >
       {name ? <Icon name={name} size={16} tone={iconTone[tone]} /> : null}

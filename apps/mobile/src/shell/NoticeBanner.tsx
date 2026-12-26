@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Animated, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNewNotices } from '@/center/useNewNotices';
+import { useMessaging } from '@/messaging/state';
 import { inQuietHours, useNotificationPrefs } from '@/state/notificationPrefs';
 import { usePreferences } from '@/state/preferences';
 import { useSystemAccessibility } from '@/state/systemAccessibility';
@@ -170,7 +171,8 @@ export function NoticeBanner() {
     if (quiet && !fresh.some(({ topic }) => topic === 'seguridad')) return;
     setShown((before) => ({ count: fresh.length, key: (before?.key ?? 0) + 1 }));
     haptic.success();
-    if (sounds) chime();
+    // Con una llamada en marcha solo vibra: en iOS, otro sonido le quitaría el audio.
+    if (sounds && !useMessaging.getState().calls?.call) chime();
   });
   const gone = useCallback(() => setShown(null), []);
   return shown ? <BannerCard key={shown.key} count={shown.count} onGone={gone} /> : null;

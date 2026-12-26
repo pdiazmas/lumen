@@ -3,20 +3,21 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { safetyApi } from '@/api/safety';
-import { useAction } from '@/api/useAction';
 import { CallButtons } from '@/features/calls/CallButtons';
 import { ChatSettingsScreen, type ChatScope } from '@/features/messaging/ChatSettingsScreen';
 import { HiddenChatSwitch } from '@/features/messaging/HiddenChatSwitch';
 import { ReportSheet } from '@/features/messaging/ReportSheet';
+import { blockAccount } from '@/messaging/blockAccount';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 
 function ContactInfo({ runtime, peerId, mode }: ChatScope) {
   const { t } = useTranslation();
   const [reporting, setReporting] = useState(false);
   const [reported, setReported] = useState(false);
+  const [confirming, setConfirming] = useState<'block' | 'delete' | null>(null);
   const read = useCallback(
     async (r: MessagingRuntime) => ({
       profile: await r.profile(peerId),
@@ -25,10 +26,6 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
     [peerId],
   );
   const data = useMessagingData(read);
-  const block = useAction(async () => {
-    await safetyApi.block(peerId);
-    router.dismissTo('/mensajes');
-  });
   if (!data) return null;
   const { profile, chat } = data;
   const name = profile.displayName ?? `@${profile.username}`;
@@ -38,7 +35,9 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
       <View style={{ alignItems: 'center', gap: space[1] }}>
         <Avatar name={name} large />
         <Text variant="titleMd">{name}</Text>
-        {profile.verified ? <Badge label={t('messages.verifiedAccount')} tone="verified" /> : null}
+        {profile.verified ? (
+          <Badge label={t('messages.verifiedAccount')} tone="verified" align="center" />
+        ) : null}
         <Text tone="inkMuted">{`@${profile.username}`}</Text>
         <View style={{ flexDirection: 'row', gap: space[2] }}>
           <CallButtons peerId={peerId} mode={mode} />
@@ -59,7 +58,13 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
             chevron
             onPress={() => router.push({ pathname: '/mensajes/temporales/[id]', params })}
           />
-          <HiddenChatSwitch runtime={runtime} chat={chat} label={t('messages.lockChat')} last />
+          <HiddenChatSwitch
+            runtime={runtime}
+            chat={chat}
+            label={t('messages.hideChat')}
+            description={t('messages.hideChatSub')}
+            last
+          />
         </View>
       </ListSection>
       <View>
@@ -67,12 +72,38 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
         <ListItem
           icon="cerrar"
           title={t('messages.blockName', { name })}
+          onPress={() => setConfirming('block')}
+        />
+        <ListItem
+          icon="papelera"
+          title={t('messages.deleteChat')}
           last
-          onPress={block.busy ? undefined : () => void block.run()}
+          onPress={() => setConfirming('delete')}
         />
       </View>
-      {block.error ? <Text tone="danger">{block.error}</Text> : null}
       {reported ? <Text tone="inkMuted">{t('messages.reportDone')}</Text> : null}
+      {confirming === 'block' ? (
+        <ConfirmSheet
+          title={t('messages.blockName', { name })}
+          text={t('messages.blockConfirmText')}
+          onClose={() => setConfirming(null)}
+          onConfirm={async () => {
+            await blockAccount(peerId);
+            router.dismissTo('/mensajes');
+          }}
+        />
+      ) : null}
+      {confirming === 'delete' ? (
+        <ConfirmSheet
+          title={t('messages.deleteChat')}
+          text={t('messages.deleteChatText')}
+          onClose={() => setConfirming(null)}
+          onConfirm={async () => {
+            await runtime.forget(mode, peerId);
+            router.dismissTo('/mensajes');
+          }}
+        />
+      ) : null}
       {reporting ? (
         <ReportSheet
           runtime={runtime}

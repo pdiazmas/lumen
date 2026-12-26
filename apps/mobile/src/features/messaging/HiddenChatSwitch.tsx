@@ -1,11 +1,12 @@
-import { Button, Sheet, Switch, Text, TextField } from '@lumen/ui';
+import { Button, StatusText, Sheet, Switch, Text, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import type { ChatSettings } from '@/messaging/store';
 
-const MIN_CODE = 4;
+/** Largo mínimo del código secreto. */
+export const MIN_CODE = 4;
 
 interface HiddenChatSwitchProps {
   runtime: MessagingRuntime;
@@ -37,6 +38,7 @@ export function HiddenChatSwitch({
     await runtime.setSecretCode(code);
     await runtime.setHidden(chat.peerId, true);
     setCreating(false);
+    setCode('');
   });
   return (
     <>
@@ -58,7 +60,7 @@ export function HiddenChatSwitch({
             autoFocus
             help={t('messages.codeTooShort')}
           />
-          {create.error ? <Text tone="danger">{create.error}</Text> : null}
+          <StatusText message={create.error} />
           <Button
             label={t('messages.save')}
             block

@@ -1,5 +1,5 @@
 import { IdSchema } from '@lumen/contracts';
-import { Badge, Text, space } from '@lumen/ui';
+import { Badge, Button, StatusText, Text, space } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useEffect, useState } from 'react';
@@ -20,18 +20,29 @@ function useViewOnce(runtime: MessagingRuntime, id: string) {
   const [state, setState] = useState<{ message: StoredMessage; uri: string } | 'failed' | null>(
     null,
   );
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    let message: StoredMessage | null = null;
+    // Solo cuenta como vista si se ha llegado a ver: sin conexión no se pierde.
+    let seen: StoredMessage | null = null;
+    let active = true;
     void (async () => {
-      message = await runtime.message(id);
+      const message = await runtime.message(id);
       if (!message) throw new Error('No existe');
-      setState({ message, uri: await runtime.openViewOnce(message) });
-    })().catch(() => setState('failed'));
+      const uri = await runtime.openViewOnce(message);
+      if (!active) return;
+      seen = message;
+      setState({ message, uri });
+    })().catch(() => active && setState('failed'));
     return () => {
-      if (message) void runtime.closeViewOnce(message).catch(() => undefined);
+      active = false;
+      if (seen) void runtime.closeViewOnce(seen).catch(() => undefined);
     };
-  }, [runtime, id]);
-  return state;
+  }, [runtime, id, attempt]);
+  const retry = () => {
+    setState(null);
+    setAttempt((n) => n + 1);
+  };
+  return { state, retry };
 }
 
 const MEDIA_STYLE = { width: '100%', aspectRatio: 3 / 4 } as const;
@@ -46,7 +57,7 @@ function ViewOnce({ runtime, id }: { runtime: MessagingRuntime; id: string }) {
   const { t } = useTranslation();
   usePreventScreenCapture();
   const time = useFormatDate({ timeStyle: 'short' });
-  const state = useViewOnce(runtime, id);
+  const { state, retry } = useViewOnce(runtime, id);
   const opened = state && state !== 'failed' ? state : null;
   const message = opened?.message;
   const sender = usePeerName(message?.senderId ?? id);
@@ -54,7 +65,13 @@ function ViewOnce({ runtime, id }: { runtime: MessagingRuntime; id: string }) {
   const title = t('messages.viewOnceTitle', { context: type });
   return (
     <Screen header={<ScreenHeader title={title} leading={<BackButton />} />}>
-      {state === 'failed' ? <Text tone="danger">{t('messages.openFailed')}</Text> : null}
+      {state === null ? <Text tone="inkMuted">{t('messages.opening')}</Text> : null}
+      {state === 'failed' ? (
+        <>
+          <StatusText message={t('messages.openFailed')} />
+          <Button label={t('common.retry')} variant="secondary" onPress={retry} />
+        </>
+      ) : null}
       {opened && message ? (
         <View style={{ gap: space[3] }}>
           {type === 'video' ? (
@@ -67,13 +84,13 @@ function ViewOnce({ runtime, id }: { runtime: MessagingRuntime; id: string }) {
               resizeMode="contain"
             />
           )}
-          <Text tone="inkMuted">{t('messages.viewOnceGone')}</Text>
+          <Text tone="inkMuted">{t('messages.viewOnceGone', { context: type })}</Text>
           <View style={{ flexDirection: 'row', gap: space[2] }}>
             <Badge label={t('messages.viewOnce')} />
             <Badge label={t('messages.noCapture')} />
           </View>
           <Text tone="inkMuted">
-            {t('messages.sentBy', { name: sender, time: time(message.sentAt) })}
+            {t('messages.sentBy', { name: sender, time: time(message.sentAt), context: type })}
           </Text>
         </View>
       ) : null}

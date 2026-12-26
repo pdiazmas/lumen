@@ -6,6 +6,7 @@ import {
   IconButton,
   ListItem,
   ModeSwitcher,
+  SecurityAlert,
   Text,
   TextField,
   space,
@@ -14,10 +15,12 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useBodyText } from '@/features/messaging/bodyText';
 import { ConversationRow } from '@/features/messaging/ConversationRow';
 import { MessagingGate } from '@/features/messaging/MessagingGate';
+import { useNames } from '@/features/messaging/RichContent';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { useMessagingData } from '@/messaging/state';
+import { useMessagingData, usePeerNotice } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -75,17 +78,43 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
   const [unreadOnly, setUnreadOnly] = useState(false);
   // Lo escrito filtra los chats por nombre; si es el código secreto, al enviarlo enseña los ocultos.
   const [query, setQuery] = useState('');
+  const bodyText = useBodyText();
   const read = useCallback(
     async (r: MessagingRuntime) => ({
       conversations: await r.conversations(mode),
       requests: (await r.requests(mode)).length,
+      drafts: (await r.preferences()).drafts ?? {},
     }),
     [mode],
   );
   const data = useMessagingData(read);
-  const conversations = (data?.conversations ?? []).filter((c) => !unreadOnly || c.unread > 0);
+  const all = data?.conversations ?? [];
+  const names = useNames(all.map((c) => c.peerId));
+  const wanted = query.trim().toLowerCase();
+  const conversations = all.filter(
+    (c, i) =>
+      (!unreadOnly || c.unread > 0) &&
+      `${names[i] ?? ''} ${bodyText(c.last.body)}`.toLowerCase().includes(wanted),
+  );
+  const myNewDevice = usePeerNotice('newDeviceOf', runtime.accountId);
   return (
     <>
+      {myNewDevice ? (
+        // Un dispositivo que no se reconoce en la cuenta propia lee todos los chats: se dice aquí.
+        <SecurityAlert
+          tone="warning"
+          title={t('messages.myNewDevice')}
+          text={t('messages.myNewDeviceText')}
+          actions={
+            <Button
+              label={t('messages.understood')}
+              variant="secondary"
+              small
+              onPress={() => void runtime.dismissNotice('newDeviceOf', runtime.accountId)}
+            />
+          }
+        />
+      ) : null}
       <SecretSearch runtime={runtime} query={query} setQuery={setQuery} />
       <View style={{ flexDirection: 'row', gap: space[2] }}>
         <Chip
@@ -115,11 +144,15 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
             <ConversationRow
               key={c.peerId}
               conversation={c}
-              query={query}
+              draft={data?.drafts[c.peerId]}
               last={i === conversations.length - 1}
             />
           ))}
         </View>
+      ) : wanted && all.length ? (
+        <EmptyState icon="buscar" title={t('messages.noneFound', { query: query.trim() })} />
+      ) : unreadOnly && all.length ? (
+        <EmptyState icon="confirmar" title={t('messages.noUnread')} />
       ) : data ? (
         // Mientras se leen los chats del móvil no se dice que no hay ninguno.
         <EmptyState icon="chat" title={t('messages.empty')} text={t('messages.emptyText')} />

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { useTheme } from '../theme';
-import { size, space } from '../tokens';
+import { size, space, type ColorToken } from '../tokens';
 import { useFocusRing } from './focus';
 import { Icon, type AnyIconName } from './Icon';
 import { Text } from './Text';
@@ -9,6 +9,8 @@ import { Text } from './Text';
 export interface ListItemProps {
   title: string;
   subtitle?: string;
+  /** Color del subtítulo cuando hay que fijarse en él (una llamada perdida). */
+  subtitleTone?: ColorToken;
   icon?: AnyIconName;
   leading?: ReactNode;
   /** Importe a la derecha; positivo en verde con signo +. */
@@ -35,6 +37,7 @@ export interface ListItemProps {
 export function ListItem({
   title,
   subtitle,
+  subtitleTone = 'inkMuted',
   icon,
   leading,
   amount,
@@ -103,11 +106,11 @@ export function ListItem({
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="bodySm" tone="inkMuted" numberOfLines={lines}>
+          <Text variant="bodySm" tone={subtitleTone} numberOfLines={lines}>
             {subtitle}
           </Text>
         ) : null}
-        {stacked && !trailingControl ? sideRow : null}
+        {stacked && !(trailingControl && onPress) ? sideRow : null}
       </View>
     </>
   );

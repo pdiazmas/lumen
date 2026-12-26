@@ -4,7 +4,7 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { safetyApi } from '@/api/safety';
+import { blockAccount } from '@/messaging/blockAccount';
 import { useMessaging } from '@/messaging/state';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { citasApi } from './api';
@@ -34,7 +34,7 @@ export function MatchOptions({
   const name = nameOf(target);
   const leave = async (action: 'unmatch' | 'block') => {
     if (action === 'unmatch') await citasApi.unmatch(target.accountId);
-    else await safetyApi.block(target.accountId);
+    else await blockAccount(target.accountId);
     forgetMatch(target.accountId);
     await runtime?.forget('dating', target.accountId);
     onDone();

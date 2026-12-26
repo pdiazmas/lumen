@@ -159,6 +159,9 @@ function toHex(bytes: Uint8Array): string {
 }
 
 const URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+/** Valor de cada letra por su código: buscarla en el alfabeto tardaba segundos con una foto (PERF-12). */
+const URL_VALUES = new Uint8Array(128);
+for (let i = 0; i < URL_ALPHABET.length; i++) URL_VALUES[URL_ALPHABET.charCodeAt(i)] = i;
 
 /** base64url sin relleno, como `URLSAFE_NO_PADDING` de libsodium. */
 function toBase64Url(bytes: Uint8Array): string {
@@ -178,8 +181,8 @@ function fromBase64Url(text: string): Uint8Array {
   let bits = 0;
   let value = 0;
   let at = 0;
-  for (const char of text) {
-    value = (value << 6) | URL_ALPHABET.indexOf(char);
+  for (let i = 0; i < text.length; i++) {
+    value = (value << 6) | URL_VALUES[text.charCodeAt(i)]!;
     bits += 6;
     if (bits >= 8) {
       bits -= 8;

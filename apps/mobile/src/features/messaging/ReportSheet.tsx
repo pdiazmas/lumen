@@ -2,7 +2,7 @@ import { MAX_REPORT_MESSAGES, type ReportReason } from '@lumen/contracts';
 import { Button, Sheet, StatusText, Switch, Text } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { safetyApi } from '@/api/safety';
+import { blockAccount } from '@/messaging/blockAccount';
 import { useAction } from '@/api/useAction';
 import { reportApi } from '@/messaging/api';
 import type { MessagingRuntime } from '@/messaging/runtime';
@@ -15,7 +15,8 @@ interface ReportSheetProps {
   /** El mensaje denunciado: su autor es la persona denunciada. */
   message: Pick<StoredMessage, 'peerId' | 'mode' | 'senderId'>;
   onClose: () => void;
-  onDone: () => void;
+  /** `blocked`: además se ha bloqueado a esa persona. */
+  onDone: (blocked: boolean) => void;
 }
 
 /**
@@ -31,8 +32,8 @@ export function ReportSheet({ runtime, message, onClose, onDone }: ReportSheetPr
     const { peerId, mode, senderId } = message;
     const messages = await runtime.reportEvidence(peerId, mode, senderId, MAX_REPORT_MESSAGES);
     await reportApi.send({ accountId: senderId, reason: chosen, messages });
-    if (block) await safetyApi.block(senderId);
-    onDone();
+    if (block) await blockAccount(senderId);
+    onDone(block);
   });
   return (
     <Sheet visible title={t('messages.reportTitle', { name })} onClose={onClose}>

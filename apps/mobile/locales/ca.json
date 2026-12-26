@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "LUMEN fa servir la càmera per a les videotrucades, per escanejar codis de seguretat i per fer fotos que envies en un xat.",
+    "NSMicrophoneUsageDescription": "LUMEN fa servir el micròfon per a les trucades i per gravar notes de veu i vídeos que envies.",
+    "NSPhotoLibraryUsageDescription": "LUMEN obre les teves fotos només per fer servir les que triïs: publicar-les o enviar-les en un xat."
+  }
+}

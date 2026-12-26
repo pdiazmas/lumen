@@ -1,30 +1,51 @@
 import { Avatar, Badge, ListItem, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import type { MessagingRuntime } from '@/messaging/runtime';
+import { useMessagingData } from '@/messaging/state';
 import type { Conversation } from '@/messaging/store';
 import { dayOf } from '@/shell/days';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { useBodyText } from './bodyText';
 import { usePeerName } from './usePeerName';
 
+/** En un grupo, quién escribió lo último; en un chat de dos ya lo dice el nombre. */
+function useGroupAuthor({ peerId, last }: Conversation): string | null {
+  const senderId = last.mine || last.body.kind === 'system' ? null : last.senderId;
+  const read = useCallback(
+    async (r: MessagingRuntime) =>
+      senderId && (await r.group(peerId)) ? r.displayName(senderId) : null,
+    [peerId, senderId],
+  );
+  return useMessagingData(read);
+}
+
 /** Fila de la bandeja y de las solicitudes: nombre, vista previa y hora o mensajes sin leer. */
 export function ConversationRow({
   conversation,
   last,
-  query = '',
+  draft,
 }: {
   conversation: Conversation;
   last: boolean;
-  /** Buscador de la bandeja: la fila solo sale si el nombre o el último mensaje lo contienen. */
-  query?: string;
+  /** Lo que se dejó a medio escribir: se enseña en lugar del último mensaje. */
+  draft?: string;
 }) {
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
   const date = useFormatDate({ day: 'numeric', month: 'short' });
   const name = usePeerName(conversation.peerId);
-  const { last: message, unread } = conversation;
-  const preview = useBodyText()(message.body);
+  const author = useGroupAuthor(conversation);
+  const { last: message, unread, pending } = conversation;
+  const text = useBodyText()(message.body);
+  const said = message.mine ? t('messages.you', { text }) : author ? `${author}: ${text}` : text;
+  const preview = draft
+    ? t('messages.draftPreview', { text: draft })
+    : pending
+      ? `${t('messages.pending')} · ${said}`
+      : said;
   // Hoy, la hora; de ayer hacia atrás, el día: una hora suelta de otro día confunde.
   const day = dayOf(message.sentAt, new Date());
   const when =
@@ -33,8 +54,6 @@ export function ConversationRow({
       : day === 'yesterday'
         ? t('center.yesterday')
         : date(message.sentAt);
-  const wanted = query.trim().toLowerCase();
-  if (wanted && !`${name} ${preview}`.toLowerCase().includes(wanted)) return null;
   return (
     <ListItem
       leading={
@@ -44,13 +63,21 @@ export function ConversationRow({
         </View>
       }
       title={name}
-      subtitle={message.mine ? t('messages.you', { text: preview }) : preview}
+      subtitle={preview}
+      accessibilityLabel={[
+        name,
+        unread > 0 ? t('messages.unreadCount', { count: unread }) : null,
+        preview,
+        when,
+      ]
+        .filter(Boolean)
+        .join('. ')}
       trailing={
         <View style={{ alignItems: 'flex-end', gap: space[1] }}>
           <Text variant="bodySm" tone="inkMuted">
             {when}
           </Text>
-          {unread > 0 ? <Badge label={String(unread)} /> : null}
+          {unread > 0 ? <Badge label={String(unread)} align="flex-end" /> : null}
         </View>
       }
       last={last}

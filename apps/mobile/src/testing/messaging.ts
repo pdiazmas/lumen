@@ -35,6 +35,9 @@ export class FakeMessagingServer {
   /** Archivos del «móvil»: ruta local → contenido en claro. */
   readonly localFiles = new Map<string, Uint8Array>();
 
+  /** Sobres que una cuenta tiene sin recoger. */
+  waitingFor = (accountId: string) => this.queues.get(accountId)?.length ?? 0;
+
   files(): AttachmentFiles {
     return {
       keep: async (uri) => uri,

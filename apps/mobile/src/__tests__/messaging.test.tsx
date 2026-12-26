@@ -113,7 +113,7 @@ describe('Chat cifrado (MSG-01)', () => {
     server.offline = true;
     await jordi.sendText(LAIA, 'social', 'uno');
     await jordi.sendText(LAIA, 'social', 'dos');
-    expect((await jordi.pendingIn(LAIA)).map((p) => p.content.kind)).toEqual(['text', 'text']);
+    expect((await jordi.pendingIn(LAIA)).map((p) => p.message.body.kind)).toEqual(['text', 'text']);
     expect(await jordi.thread('social', LAIA)).toHaveLength(1);
     // Cerrar y abrir la app no los pierde.
     const reopened = await server.runtime(JORDI, PROFILES, { ...device, sync: false });
@@ -142,7 +142,7 @@ describe('Chat cifrado (MSG-01)', () => {
     await marta.flushPending();
     expect(await marta.pendingIn(LAIA)).toHaveLength(1);
     server.refuses.clear();
-    await marta.retryPending(failed!.id);
+    await marta.retryPending(failed!.message.id);
     expect(await marta.pendingIn(LAIA)).toEqual([]);
     await laia.sync();
     expect(await laia.thread('social', TEST_ACCOUNT.id)).toHaveLength(1);
@@ -150,7 +150,7 @@ describe('Chat cifrado (MSG-01)', () => {
     server.offline = true;
     await marta.sendText(LAIA, 'social', 'mejor no');
     const [unwanted] = await marta.pendingIn(LAIA);
-    await marta.discardPending(unwanted!.id);
+    await marta.discardPending(unwanted!.message.id);
     expect(await marta.pendingIn(LAIA)).toEqual([]);
     server.offline = false;
   });
@@ -200,14 +200,14 @@ describe('Chat cifrado (MSG-01)', () => {
     await renderRouter(routes(), { initialUrl: `/mensajes/verificar/${LAIA}` });
     const first = theirs!.displayable.slice(0, 5);
     expect(await screen.findByText(new RegExp(`^${first} `))).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Escanear el código de Laia Giró' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Escanear su código' })).toBeTruthy();
     expect(await marta.matchesScanned(LAIA, theirs!.scannable)).toBe(true);
   });
 
   test('busca por @usuario y abre el chat', async () => {
     mockServer({ '/v1/directory': [{ profiles: [PROFILES[1]] }] });
     await renderRouter(routes(), { initialUrl: '/mensajes/nuevo' });
-    await fireEvent.changeText(screen.getByLabelText('Buscar por @usuario'), '@laia');
+    await fireEvent.changeText(screen.getByLabelText('Buscar por nombre o @usuario'), '@laia');
     await fireEvent.press(await screen.findByText('@laiagiro'));
     await waitFor(() => expect(screen).toHavePathname(`/mensajes/${LAIA}`));
   });
@@ -225,7 +225,8 @@ describe('Copia cifrada (MSG-28)', () => {
     global.fetch = jest.fn(async (url: string, init?: { method?: string; body?: Uint8Array }) => {
       const path = new URL(url).pathname;
       if (path === '/v1/messaging/backup' && init?.method === 'PUT') stored = init.body!;
-      const body = path === '/v1/messaging/backup/info' ? { backup: null } : null;
+      const backup = stored && { updatedAt: new Date().toISOString(), size: stored.length };
+      const body = path === '/v1/messaging/backup/info' ? { backup } : null;
       return {
         ok: true,
         status: body ? 200 : 204,
@@ -272,7 +273,7 @@ describe('Copia cifrada (MSG-28)', () => {
     // La copia del servidor la hizo el móvil anterior; este se estrena con otra clave.
     await backupNow(marta);
     uploads.length = 0;
-    await SecureStore.deleteItemAsync('lumen.messaging.backup');
+    await SecureStore.deleteItemAsync(`lumen.messaging.backup.${TEST_ACCOUNT.id}`);
 
     // Si la copia no se puede bajar, no se decide nada: se vuelve a comprobar la próxima vez (ROB-35).
     offline = true;
@@ -286,10 +287,10 @@ describe('Copia cifrada (MSG-28)', () => {
     expect(uploads).toHaveLength(2);
 
     // Otro móvil de la cuenta, con otra clave, sube la suya: este deja de darla por propia (ROB-36).
-    const mine = await SecureStore.getItemAsync('lumen.messaging.backup');
-    await SecureStore.deleteItemAsync('lumen.messaging.backup');
+    const mine = await SecureStore.getItemAsync(`lumen.messaging.backup.${TEST_ACCOUNT.id}`);
+    await SecureStore.deleteItemAsync(`lumen.messaging.backup.${TEST_ACCOUNT.id}`);
     await backupNow(marta);
-    await SecureStore.setItemAsync('lumen.messaging.backup', mine!);
+    await SecureStore.setItemAsync(`lumen.messaging.backup.${TEST_ACCOUNT.id}`, mine!);
     old = new Date(Date.now() - 2 * 24 * 3600_000).toISOString();
     uploads.length = 0;
     await backupIfDue(marta);
@@ -388,7 +389,7 @@ describe('Archivos, contactos y notas de voz (MSG-04, MSG-09, MSG-36)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Adjuntar' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Contacto' }));
     expect(await screen.findByText('Enviar un contacto')).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('Buscar por @usuario'), '@jordi');
+    await fireEvent.changeText(screen.getByLabelText('Buscar por nombre o @usuario'), '@jordi');
     await fireEvent.press(await screen.findByText('@jordipuig'));
 
     expect(await screen.findByText('Contacto de LUMEN')).toBeTruthy();
@@ -462,7 +463,7 @@ describe('Grupos, encuestas y eventos (MSG-02, MSG-03, MSG-13, MSG-14)', () => {
     mockServer({ '/v1/directory': [{ profiles: [PROFILES[2]] }] });
     await renderRouter(routes(), { initialUrl: '/mensajes/grupo/nuevo' });
     await fireEvent.changeText(await screen.findByLabelText('Nombre del grupo'), 'Piso Lleida');
-    await fireEvent.changeText(screen.getByLabelText('Buscar por @usuario'), '@jordi');
+    await fireEvent.changeText(screen.getByLabelText('Buscar por nombre o @usuario'), '@jordi');
     await fireEvent.press(await screen.findByText('@jordipuig'));
     await fireEvent.press(screen.getByRole('button', { name: 'Crear grupo' }));
 
@@ -535,7 +536,9 @@ describe('Grupos, encuestas y eventos (MSG-02, MSG-03, MSG-13, MSG-14)', () => {
     await renderRouter(routes(), { initialUrl: `/mensajes/${id}` });
     await fireEvent.press(await screen.findByLabelText('Sushi, 0 %'));
     expect(await screen.findByLabelText('Sushi, 100 %')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Evento: Cena de Navidad' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: /^Evento: Cena de Navidad\. .+\. 0 van/ }),
+    );
     await fireEvent.press(await screen.findByRole('button', { name: 'Voy' }));
     expect(await screen.findByText('Va')).toBeTruthy();
     // Solo los del evento: los recordatorios para volver a la app también se programan aquí.
@@ -633,7 +636,7 @@ describe('Privacidad del chat (MSG-05, MSG-06, MSG-07, MSG-33, MSG-34, MSG-40, M
     await fireEvent.press(await screen.findByRole('button', { name: 'Abrir Foto · Ver una vez' }));
     expect(await screen.findByText('Foto de una sola vez')).toBeTruthy();
     expect(screen.getByText('No se puede capturar')).toBeTruthy();
-    expect(screen.getByText(/^Enviada por Laia Giró a las/)).toBeTruthy();
+    expect(screen.getByText(/^Enviada por Laia Giró · /)).toBeTruthy();
     expect(usePreventScreenCapture).toHaveBeenCalled();
     const opened =
       'file:///cache/adjuntos/' + (photo.body.kind === 'attachment' && photo.body.attachment.id);
@@ -687,6 +690,9 @@ describe('Privacidad del chat (MSG-05, MSG-06, MSG-07, MSG-33, MSG-34, MSG-40, M
     await marta.sync();
     await openChat(JORDI);
     await fireEvent.press(await screen.findByRole('button', { name: 'Bloquear' }));
+    // Bloquear vale para toda la app: se confirma antes.
+    expect(calls).toEqual([]);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Bloquear a Jordi Puig' }));
     await waitFor(() => expect(calls.map((c) => c.path)).toContain('/v1/blocks'));
     expect(await marta.requests('social')).toEqual([]);
     expect(await marta.thread('social', JORDI)).toEqual([]);
@@ -715,7 +721,7 @@ describe('Privacidad del chat (MSG-05, MSG-06, MSG-07, MSG-33, MSG-34, MSG-40, M
     await marta.sync();
     await renderRouter(routes(), { initialUrl: `/mensajes/contacto/${LAIA}` });
     await fireEvent.press(
-      await screen.findByRole('switch', { name: /Bloquear este chat con código/ }),
+      await screen.findByRole('switch', { name: /Ocultar este chat tras un código/ }),
     );
     await fireEvent.changeText(await screen.findByLabelText('Código secreto'), '2468');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
@@ -902,7 +908,7 @@ describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
       video: false,
     });
     await act(() => laiaCalls.accept());
-    expect(await screen.findByText(/Cifrada de extremo a extremo/)).toBeTruthy();
+    expect(await screen.findByText(/Cifrado de extremo a extremo/)).toBeTruthy();
     expect(screen.getAllByLabelText('Laia Giró').length).toBeGreaterThan(0);
     expect(martaCalls.call?.participants).toEqual([LAIA]);
     const keys = media.keys(martaCalls.call!.id);

@@ -15,9 +15,9 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 
 const QR_SIZE = 220;
 
-/** Las 60 cifras en bloques de cinco, seis por línea. */
+/** Las 60 cifras en bloques de cinco, cuatro por línea: caben en un móvil estrecho. */
 const formatDigits = (digits: string) =>
-  (digits.match(/.{1,30}/g) ?? []).map((line) => line.match(/.{1,5}/g)!.join(' ')).join('\n');
+  (digits.match(/.{1,20}/g) ?? []).map((line) => line.match(/.{1,5}/g)!.join(' ')).join('\n');
 
 function Scanner({ onScanned }: { onScanned: (data: string) => void }) {
   const { t } = useTranslation();
@@ -67,12 +67,7 @@ function VerifyScreen({ runtime, peerId }: { runtime: MessagingRuntime; peerId: 
       header={header}
       footer={
         scanning ? null : (
-          <Button
-            icon="qr"
-            label={t('messages.scan', { name })}
-            block
-            onPress={() => setScanning(true)}
-          />
+          <Button icon="qr" label={t('messages.scan')} block onPress={() => setScanning(true)} />
         )
       }
     >
@@ -85,7 +80,9 @@ function VerifyScreen({ runtime, peerId }: { runtime: MessagingRuntime; peerId: 
       <Text
         variant="mono"
         align="center"
-        accessibilityLabel={safety.displayable.split('').join(' ')}
+        accessibilityLabel={(safety.displayable.match(/.{1,5}/g) ?? [])
+          .map((block) => block.split('').join(' '))
+          .join(', ')}
       >
         {formatDigits(safety.displayable)}
       </Text>

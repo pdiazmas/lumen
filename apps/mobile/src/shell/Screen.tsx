@@ -6,6 +6,7 @@ import {
   isValidElement,
   useContext,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
   type ComponentRef,
@@ -153,7 +154,7 @@ export function ScreenHeader({
           accessibilityRole={title ? 'header' : undefined}
           accessible={!!title}
           // Todos los títulos de página van en la letra de titulares.
-          style={{ flex: 1, fontFamily: displayFont }}
+          style={{ flex: 1, minWidth: 0, fontFamily: displayFont }}
           numberOfLines={large ? 1 : 2}
           // Con el texto al máximo el título crece menos y, si aun así no cabe, encoge antes que
           // partir una palabra por la mitad.
@@ -205,6 +206,7 @@ export function Screen({
   aside,
   footer,
   followEnd,
+  followKey,
   onRefresh,
   failed,
   loading,
@@ -221,6 +223,8 @@ export function Screen({
   footer?: ReactNode;
   /** Chats: empieza abajo y baja con lo nuevo mientras se esté al final. */
   followEnd?: boolean;
+  /** Al cambiar (se ha enviado algo), baja al final aunque se estuviera leyendo más arriba. */
+  followKey?: number;
   /** Tirar hacia abajo para recargar. */
   onRefresh?: () => Promise<unknown>;
   /** La carga ha fallado y no hay nada que enseñar: se dice y se ofrece reintentar con `onRefresh`. */
@@ -260,6 +264,17 @@ export function Screen({
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [resetKey]);
+  // Lejos del final de un chat, un botón lleva de vuelta a lo último.
+  const [away, setAway] = useState(false);
+  const toEnd = (animated: boolean) => {
+    atEnd.current = true;
+    setAway(false);
+    scroll.current?.scrollToEnd({ animated });
+  };
+  const followSent = useEffectEvent(() => {
+    if (followKey) toEnd(true);
+  });
+  useEffect(() => followSent(), [followKey]);
   const refresh = () => {
     setRefreshing(true);
     void onRefresh?.()
@@ -323,6 +338,9 @@ export function Screen({
             // En iOS, arrastrar desplaza el formulario y el teclado baja solo si se arrastra hasta él.
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             scrollEventThrottle={32}
+            // Al cargar mensajes anteriores se sigue viendo el mismo sitio: los dos primeros bloques
+            // de un chat (el aviso de cifrado y el botón de cargar) no cuentan.
+            maintainVisibleContentPosition={followEnd ? { minIndexForVisible: 2 } : undefined}
             scrollIndicatorInsets={{ top: overlay }}
             refreshControl={
               onRefresh ? (
@@ -355,6 +373,7 @@ export function Screen({
               if (!followEnd) track(contentOffset.y, layoutMeasurement.height, contentSize.height);
               atEnd.current =
                 contentOffset.y + layoutMeasurement.height >= contentSize.height - END_SLACK;
+              if (followEnd && away === atEnd.current) setAway(!atEnd.current);
               if (!atEnd.current) endFired.current = false;
               else if (contentOffset.y > 0 && onEnd.current && !endFired.current) {
                 endFired.current = true;
@@ -366,7 +385,7 @@ export function Screen({
             contentContainerStyle={{
               paddingHorizontal: margin,
               paddingTop: overlay + (tight ? 0 : space[4]),
-              paddingBottom: tight ? 0 : space[4],
+              paddingBottom: tight && !followEnd ? 0 : space[4],
               gap: tight ? 0 : skin ? space[4] : space[6],
               maxWidth: desktop ? 640 + 2 * space[8] : undefined,
               width: '100%',
@@ -382,6 +401,20 @@ export function Screen({
               </>
             )}
           </ScrollView>
+          {away ? (
+            <View
+              pointerEvents="box-none"
+              style={{ position: 'absolute', bottom: space[3], left: 0, right: 0 }}
+            >
+              <Button
+                label={t('messages.toEnd')}
+                variant="solid"
+                small
+                centered
+                onPress={() => toEnd(true)}
+              />
+            </View>
+          ) : null}
           {desktop && aside ? (
             <View
               accessibilityLabel={t('common.details')}

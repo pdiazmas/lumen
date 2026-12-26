@@ -1,4 +1,4 @@
-import { IconButton, Text, space } from '@lumen/ui';
+import { IconButton, Text, space, useAnnouncement } from '@lumen/ui';
 import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
@@ -83,17 +83,20 @@ export function VoiceRecorder({
       onSend({ uri, type: 'voice', mime: 'audio/mp4', durationMs: Math.max(1, durationMillis) });
   }
 
+  const state = denied
+    ? t('messages.micPermission')
+    : unavailable && !started
+      ? t('messages.micUnavailable')
+      : t('messages.recording');
+  useAnnouncement(state);
+
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
       <IconButton icon="cerrar" label={t('messages.cancel')} onPress={cancel} />
       <View style={{ flex: 1, gap: space[1] }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text variant="bodySm">
-            {denied
-              ? t('messages.micPermission')
-              : unavailable && !started
-                ? t('messages.micUnavailable')
-                : t('messages.recording')}
+        <View style={{ flexDirection: 'row', gap: space[2] }}>
+          <Text variant="bodySm" accessibilityLiveRegion="polite" style={{ flex: 1 }}>
+            {state}
           </Text>
           <Text variant="bodySm" tone="inkMuted">
             {clock(durationMillis)}
@@ -105,7 +108,8 @@ export function VoiceRecorder({
         icon="enviar"
         label={sendLabel ?? t('messages.sendVoice')}
         filled
-        onPress={started ? () => void send() : undefined}
+        disabled={!started}
+        onPress={() => void send()}
       />
     </View>
   );

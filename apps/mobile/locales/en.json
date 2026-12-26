@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "LUMEN uses the camera for video calls, to scan security codes and to take photos you send in a chat.",
+    "NSMicrophoneUsageDescription": "LUMEN uses the microphone for calls and to record voice notes and videos you send.",
+    "NSPhotoLibraryUsageDescription": "LUMEN opens your photos only to use the ones you choose: to post them or send them in a chat."
+  }
+}

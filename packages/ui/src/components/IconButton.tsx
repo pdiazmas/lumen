@@ -4,6 +4,10 @@ import { radius, size } from '../tokens';
 import { useFocusRing } from './focus';
 import { Icon, type AnyIconName } from './Icon';
 
+const LARGE = 64;
+/** El dibujo sobre cada relleno. */
+const ON_TONE = { brand: 'brandInk', danger: 'onAccent', ink: 'surface0' } as const;
+
 /** Botón de icono de 44 px de las cabeceras (patrón lx-ib de las pantallas). Siempre con nombre accesible. */
 export function IconButton({
   icon,
@@ -14,6 +18,8 @@ export function IconButton({
   dot,
   size: glyph,
   color,
+  tone,
+  large,
   disabled,
 }: {
   icon: AnyIconName;
@@ -27,11 +33,22 @@ export function IconButton({
   /** Tamaño del dibujo (24 si no se da). */
   size?: number;
   color?: string;
+  /**
+   * Relleno de color: la acción principal de la pantalla (contestar), la que corta (colgar) o, en
+   * `ink`, algo que está encendido (la cámara en una llamada).
+   */
+  tone?: 'brand' | 'danger' | 'ink';
+  /** 64 px, para acertar sin mirar: los botones de una llamada. */
+  large?: boolean;
   /** No se puede usar ahora: se ve apagado y los lectores lo dicen. */
   disabled?: boolean;
 }) {
   const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
+  const diameter = large ? LARGE : size.touch;
+  const fill = tone
+    ? { bg: colors[tone], fg: colors[ON_TONE[tone]] }
+    : { bg: filled ? colors.surface1 : 'transparent', fg: color };
   return (
     <Pressable
       accessibilityRole="button"
@@ -42,18 +59,18 @@ export function IconButton({
       {...focusProps}
       style={({ pressed }) => [
         {
-          width: size.touch,
-          height: size.touch,
+          width: diameter,
+          height: diameter,
           borderRadius: radius.full,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: filled ? colors.surface1 : 'transparent',
+          backgroundColor: fill.bg,
           opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
         },
         focusStyle,
       ]}
     >
-      <Icon name={icon} solid={active} size={glyph} color={color} />
+      <Icon name={icon} solid={active} size={glyph} color={fill.fg} />
       {dot ? (
         <View
           testID="icon-button-dot"

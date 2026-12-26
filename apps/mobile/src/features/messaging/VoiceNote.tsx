@@ -1,26 +1,32 @@
 import { Button, IconButton, Text, space, type ColorToken } from '@lumen/ui';
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import type { MessagingRuntime } from '@/messaging/runtime';
+import { useMessaging } from '@/messaging/state';
 import type { StoredMessage } from '@/messaging/store';
 import { transcribeOnDevice } from '@/messaging/transcribe';
 import { clock } from '@/shell/clock';
 import { ProgressBar } from '@/shell/ProgressBar';
 import { usePreferences } from '@/state/preferences';
+import { useBubbleWidth } from './useBubbleWidth';
+
+const MIN_WIDTH = 200;
 
 interface VoiceNoteProps {
   runtime: MessagingRuntime;
   message: StoredMessage & { body: Extract<StoredMessage['body'], { kind: 'attachment' }> };
   tone: ColorToken;
+  /** Aún no se ha enviado: el audio sigue en este móvil. */
+  localUri?: string;
 }
 
 /**
  * Nota de voz (m-msg-voz, MSG-04): reproducir y transcribir solo en el móvil. Con «Transcribir
  * mensajes de voz» (TRV-10) la transcripción se hace sola al mostrarla.
  */
-export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
+export function VoiceNote({ runtime, message, tone, localUri }: VoiceNoteProps) {
   const { t, i18n } = useTranslation();
   const { attachment } = message.body;
   const player = useAudioPlayer(null);
@@ -29,10 +35,15 @@ export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
   const [note, setNote] = useState<string | null>(null);
   const durationMs = attachment.durationMs ?? status.duration * 1000;
 
-  const local = () => runtime.openAttachment(attachment);
+  const minWidth = useBubbleWidth(MIN_WIDTH);
+  const local = async () => localUri ?? runtime.openAttachment(attachment);
 
   async function toggle() {
     if (status.playing) return player.pause();
+    // En iOS, reproducir otra cosa le quitaría el audio a la llamada.
+    if (useMessaging.getState().calls?.call) return Alert.alert(t('calls.finishFirst'));
+    // También con el interruptor de silencio puesto: se ha pedido oírla.
+    await setAudioModeAsync({ playsInSilentMode: true });
     if (!loaded) {
       player.replace({ uri: await local() });
       setLoaded(true);
@@ -55,14 +66,14 @@ export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
 
   const autoTranscribe = usePreferences((s) => s.accessibility.autoTranscribe);
   const transcribeOnShow = useEffectEvent(() => {
-    if (!message.transcript) startTranscribing();
+    if (!message.transcript && !localUri) startTranscribing();
   });
   useEffect(() => {
     if (autoTranscribe) transcribeOnShow();
   }, [autoTranscribe, message.id]);
 
   return (
-    <View style={{ gap: space[1], minWidth: 200 }}>
+    <View style={{ gap: space[1], minWidth }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
         <IconButton
           icon={status.playing ? 'pausa' : 'reproducir'}
@@ -77,7 +88,9 @@ export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
             tone={tone}
           />
           <Text variant="caption" tone={tone}>
-            {clock(durationMs)}
+            {status.currentTime > 0
+              ? `${clock(status.currentTime * 1000)} / ${clock(durationMs)}`
+              : clock(durationMs)}
           </Text>
         </View>
       </View>
@@ -88,7 +101,7 @@ export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
             {t('messages.transcriptNote')}
           </Text>
         </>
-      ) : (
+      ) : localUri ? null : (
         <Button
           label={t('messages.transcribe')}
           variant="ghost"

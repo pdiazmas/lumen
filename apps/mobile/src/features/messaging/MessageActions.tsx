@@ -21,6 +21,8 @@ interface Action {
 interface MessageActionsProps {
   runtime: MessagingRuntime;
   message: StoredMessage | null;
+  /** En una solicitud o donde solo escriben los administradores no se responde ni se reacciona. */
+  canReply: boolean;
   onClose: () => void;
   onReply: (m: StoredMessage) => void;
   onEdit: (m: StoredMessage) => void;
@@ -32,6 +34,7 @@ interface MessageActionsProps {
 export function MessageActions({
   runtime,
   message,
+  canReply,
   onClose,
   onReply,
   onEdit,
@@ -50,7 +53,15 @@ export function MessageActions({
     void Promise.resolve(action()).catch(() => undefined);
   };
   const actions: Action[] = [
-    { icon: 'responder', title: t('messages.reply'), run: () => onReply(message) },
+    ...(canReply
+      ? [
+          {
+            icon: 'responder' as const,
+            title: t('messages.reply'),
+            run: () => onReply(message),
+          },
+        ]
+      : []),
     ...(shareable
       ? [{ icon: 'enviar' as const, title: t('messages.forward'), run: () => onForward(message) }]
       : []),
@@ -63,7 +74,7 @@ export function MessageActions({
           },
         ]
       : []),
-    ...(runtime.canEdit(message)
+    ...(canReply && runtime.canEdit(message)
       ? [
           {
             icon: 'editar' as const,
@@ -100,20 +111,22 @@ export function MessageActions({
 
   return (
     <Sheet visible title={t('messages.actions')} onClose={onClose}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: space[2] }}
-      >
-        {REACTIONS.map((emoji) => (
-          <Chip
-            key={emoji}
-            label={`${emoji} ${t(REACTION_KEYS[emoji])}`}
-            selected={mine === emoji}
-            onPress={act(() => runtime.react(message, mine === emoji ? null : emoji))}
-          />
-        ))}
-      </ScrollView>
+      {canReply ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: space[2] }}
+        >
+          {REACTIONS.map((emoji) => (
+            <Chip
+              key={emoji}
+              label={`${emoji} ${t(REACTION_KEYS[emoji])}`}
+              selected={mine === emoji}
+              onPress={act(() => runtime.react(message, mine === emoji ? null : emoji))}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
       <View>
         {actions.map((a, i) => (
           <ListItem

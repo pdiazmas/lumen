@@ -3,7 +3,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { safetyApi } from '@/api/safety';
+import { blockAccount } from '@/messaging/blockAccount';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -26,7 +26,7 @@ function MoreSheet({
 }) {
   const { t } = useTranslation();
   const block = useAction(async () => {
-    await safetyApi.block(accountId);
+    await blockAccount(accountId);
     onClose();
     router.back();
   });

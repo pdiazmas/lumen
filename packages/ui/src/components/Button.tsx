@@ -13,7 +13,7 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   variant?: ButtonVariant;
   icon?: AnyIconName;
   small?: boolean;
-  /** Color del texto de un botón sin fondo, cuando va sobre una superficie que no es la de la pantalla (una burbuja). */
+  /** Color del texto de un botón sin relleno, cuando va sobre una superficie que no es la de la pantalla (una burbuja). */
   tone?: ColorToken;
   block?: boolean;
   /** Centrado bajo un contenido centrado (avatar, estado vacío); por defecto, a la izquierda. */
@@ -52,7 +52,8 @@ export function Button({
   }[variant];
   // Un enlace apagado con la piel no lleva caja: solo baja de tono.
   const bg = off && !(skin && variant === 'ghost') ? colors.surface2 : palette.bg;
-  const fg = off ? colors.inkSubtle : variant === 'ghost' && tone ? colors[tone] : palette.fg;
+  const hollow = variant === 'ghost' || variant === 'secondary';
+  const fg = off ? colors.inkSubtle : hollow && tone ? colors[tone] : palette.fg;
   const control = skin?.control;
   const height = small ? (control?.smallHeight ?? 36) : (control?.height ?? size.control);
   const corner = control ? (small ? control.smallRadius : control.radius) : radius.full;
