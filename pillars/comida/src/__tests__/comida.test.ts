@@ -175,6 +175,8 @@ describe('Pedidos (COM-10, COM-11, COM-24)', () => {
     await expect(comida().orders.create(LAIA, await twoRices())).rejects.toMatchObject({
       code: 'INSUFFICIENT_FUNDS',
     });
+    // Un «no» de Banco no deja nada a medias: puede irse sin esperar al repaso.
+    await comida().assertSettled(LAIA);
     later(15 * HOUR);
     await expect(comida().orders.create(MARTA, await twoRices())).rejects.toMatchObject({
       code: 'CONFLICT',
@@ -995,6 +997,10 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
     expect(earned({ cancelledAt: null, refundCents: 800 })).toBe(1200);
     expect(earned({ cancelledAt: null, refundCents: 2150 })).toBe(0);
     expect(earned({ cancelledAt: new Date(), refundCents: 150 })).toBe(2000);
+    // El envío que se queda pagado para el grupo es de LUMEN, no del restaurante.
+    const feeKept = { cancelledAt: new Date(), feeKept: true };
+    expect(earned({ ...feeKept, refundCents: 2000 })).toBe(0);
+    expect(earned({ ...feeKept, refundCents: 0 })).toBe(2000);
     expect(earned({ cancelledAt: new Date(), refundCents: 2150 })).toBe(0);
   });
 
@@ -1230,6 +1236,30 @@ describe('Pedido de grupo (COM-14)', () => {
     expect((await comida().groups.get(second.id)).open).toBe(false);
     expect(env.wallet.balance(LAIA)).toBe(10_000);
     await expect(comida().groups.get(uuidv7())).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  test('quien pagó el envío no se lo lleva si queda alguien más; si lo rechazan, lo paga otra parte', async () => {
+    const group = await open();
+    const payer = await comida().orders.create(LAIA, await part(group.id, 3090));
+    await comida().orders.create(MARTA, await part(group.id, 2900));
+    // Antes de confirmar ya dice que solo vuelven los platos.
+    const seen = await comida().orders.get(LAIA, payer.id);
+    expect(seen.cancellation).toEqual({ allowed: true, refundCents: 2900 });
+    const cancelled = await comida().orders.cancel(LAIA, payer.id);
+    expect(cancelled.refundedCents).toBe(2900);
+    expect(env.wallet.balance(LAIA)).toBe(10_000 - 190);
+    expect((await comida().groups.get(group.id)).feePending).toBe(false);
+
+    const other = await open();
+    const first = await comida().orders.create(LAIA, await part(other.id, 3090));
+    await comida().orders.create(MARTA, await part(other.id, 2900));
+    await comida().orders.reject(first.restaurantId, first.id);
+    expect((await comida().orders.get(LAIA, first.id)).refundedCents).toBe(3090);
+    expect((await comida().groups.get(other.id)).feePending).toBe(true);
+    await expect(comida().orders.create(LAIA, await part(other.id, 2900))).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    await comida().orders.create(LAIA, await part(other.id, 3090));
   });
 
   test('una parte cancelada deja de contar, y la baja de quien lo abrió borra la dirección', async () => {

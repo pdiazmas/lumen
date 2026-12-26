@@ -19,6 +19,12 @@ export class MovementDetailService {
     private readonly debits: DirectDebitService,
   ) {}
 
+  /** De una devolución propia, el movimiento que devuelve. */
+  async chargeOf(ownerId: string, movementId: string): Promise<string | null> {
+    await this.movements.get(ownerId, movementId);
+    return this.ledger.chargeOf(movementId);
+  }
+
   async get(ownerId: string, movementId: string): Promise<MovementDetails> {
     const [account, movement] = await Promise.all([
       this.accounts.require(ownerId),

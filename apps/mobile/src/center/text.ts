@@ -159,10 +159,15 @@ export function noticeTarget(notice: Notice): Href {
     case 'banco.income':
     case 'banco.scheduledPaid':
     case 'banco.requestPaid':
-    case 'banco.newPayee':
       return notice.ref
         ? { pathname: '/banco/movimiento/[id]', params: { id: notice.ref } }
         : '/banco/movimientos';
+    case 'banco.newPayee':
+      return notice.ref
+        ? { pathname: '/banco/movimiento/[id]', params: { id: notice.ref, aviso: 'seguridad' } }
+        : '/seguridad/emergencia';
+    case 'banco.scheduled':
+      return { pathname: '/banco/programados', params: { aviso: 'seguridad' } };
     case 'banco.request':
     case 'banco.requestDeclined':
       return '/banco/peticiones';
@@ -175,7 +180,6 @@ export function noticeTarget(notice: Notice): Href {
     case 'banco.hold':
       return '/banco';
     case 'banco.scheduledFailed':
-    case 'banco.scheduled':
       return '/banco/programados';
     case 'trabajo.status':
       return notice.ref

@@ -75,6 +75,13 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
       .set(me.auth)
       .expect(200);
     expect(cancelled.body).toMatchObject({ status: 'cancelado', refundedCents: 1780 });
+    // Desde el movimiento, también el de la devolución, se llega al pedido (R8A-07).
+    const [refund, charge] = (await http().get('/v1/banco/movements').set(me.auth)).body.movements;
+    const place = { pillar: 'comida', kind: 'pedido', id: order.body.id };
+    const originOf = (id: string) => http().get(`/v1/banco/movements/${id}/origin`).set(me.auth);
+    expect((await originOf(charge.id).expect(200)).body).toEqual({ chargeId: null, place });
+    expect((await originOf(refund.id).expect(200)).body).toEqual({ chargeId: charge.id, place });
+    await http().get(`/v1/banco/movements/${charge.id}/origin`).set(other.auth).expect(404);
     expect(await balance()).toBe(5000);
     const list = await http().get('/v1/comida/orders').set(me.auth).expect(200);
     expect(list.body.orders).toHaveLength(1);

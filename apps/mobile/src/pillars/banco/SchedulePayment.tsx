@@ -20,7 +20,7 @@ import { AccountPaymentSheet } from './AccountPaymentSheet';
 import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { bankDayFromToday, parseAmount } from './money';
-import { useMoneyAction } from './useMoneyAction';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
 import { personName } from './useMovementText';
 
 /** El primer pago, de mañana en adelante y como mucho dentro de un año; un 31 de febrero no existe. */
@@ -102,6 +102,7 @@ export default function SchedulePayment() {
         options={SCHEDULE_PERIODS}
         value={every}
         label={(item) => t(`banco.scheduled.every.${item}`)}
+        wrap
         onChange={setEvery}
       />
       <TextField

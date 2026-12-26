@@ -27,7 +27,7 @@ import { Details } from './Details';
 import { Done } from './Done';
 import { formatIban, maskIban, parseAmount } from './money';
 import { useBalance } from './useBalance';
-import { useMoneyAction } from './useMoneyAction';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
 
 const UNCHECKED: TransferCheckResult = { name: 'sin-comprobar', availableOn: null };
 

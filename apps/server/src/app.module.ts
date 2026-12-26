@@ -2,7 +2,7 @@ import { DynamicModule, Module, type Provider, type Type } from '@nestjs/common'
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AdultGuard } from './security/adult.guard';
-import { ConfirmationGuard } from './security/confirmation.guard';
+import { ConfirmationGuard, RecentConfirmation } from './security/confirmation.guard';
 import { AccountThrottlerGuard, RequestThrottlerGuard, throttlers } from './security/throttling';
 import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
@@ -78,6 +78,7 @@ import type { Support } from '@lumen/support';
 import { AnalyticsController } from './analytics/analytics.controller';
 import { ANALYTICS } from './analytics/tokens';
 import { BancoController } from './banco/banco.controller';
+import { MovementOriginController } from './banco/origin.controller';
 import { BancoExtrasController } from './banco/extras.controller';
 import { BancoRecurringController } from './banco/recurring.controller';
 import { BancoSafetyController } from './banco/safety.controller';
@@ -301,6 +302,7 @@ export class AppModule {
         ...(walletReady
           ? [
               BancoController,
+              MovementOriginController,
               BancoExtrasController,
               BancoRecurringController,
               BancoSafetyController,
@@ -345,6 +347,7 @@ export class AppModule {
         // Banco, Citas y Trabajo: edad verificada en cada petición (NUC-06).
         { provide: APP_GUARD, useClass: AdultGuard },
         // Acciones delicadas: identidad confirmada hace poco (EST-60).
+        RecentConfirmation,
         { provide: APP_GUARD, useClass: ConfirmationGuard },
         // Los límites de cada ruta, otra vez por cuenta: no se reinician al renovar la sesión.
         { provide: APP_GUARD, useClass: AccountThrottlerGuard },

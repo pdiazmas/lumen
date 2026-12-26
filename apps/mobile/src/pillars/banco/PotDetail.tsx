@@ -16,7 +16,7 @@ import { parseAmount } from './money';
 import { usePotProgress } from './Pots';
 import { ProgressBar } from './ProgressBar';
 import { useBalance } from './useBalance';
-import { useMoneyAction } from './useMoneyAction';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
 
 type Direction = 'deposits' | 'withdrawals';
 

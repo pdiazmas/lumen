@@ -82,12 +82,16 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
   const [sheet, setSheet] = useState<'sign' | 'rate' | 'pay' | null>(null);
   // La clave de la operación nace al abrir la hoja de pago y se repite en los reintentos.
   const key = useRef<string | null>(null);
-  const pay = useConfirmedAction(async () => {
-    await trabajoApi.payShift(contract.id, { idempotencyKey: key.current! });
-    haptic.success();
-    setSheet(null);
-    onChanged();
-  });
+  const pay = useConfirmedAction(
+    async () => {
+      await trabajoApi.payShift(contract.id, { idempotencyKey: key.current! });
+      haptic.success();
+      setSheet(null);
+      onChanged();
+    },
+    undefined,
+    { reason: 'trabajo.confirmForPay' },
+  );
   const done = () => {
     setSheet(null);
     onChanged();

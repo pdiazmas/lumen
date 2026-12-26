@@ -296,7 +296,9 @@
     "removePasskeyText": "It will no longer sign in to your account.",
     "removeLastPasskeyText": "It's the only one you have. After this you'll sign in with a code.",
     "confirmNoContact": "We can't text you a code right now, and your account has no email. Write to us and we'll help.",
-    "confirmNoAccess": "I can't read that code"
+    "confirmNoAccess": "I can't read that code",
+    "confirmUseLast": "We’ve already sent you several codes. Enter the last one: it still works.",
+    "confirmNoMore": "We’ve already sent you several codes and can’t send another right now."
   },
   "kyc": {
     "title": "Verify your identity",
@@ -1331,7 +1333,8 @@
       "guestCount_one": "{{count}} guest",
       "guestCount_other": "{{count}} guests",
       "cancel": "Cancel event",
-      "cancelText": "Guests will see it is cancelled. What they already put in the pot is in your Wallet: pay them back yourself."
+      "cancelText": "Guests will see it is cancelled. What they already put in the pot is in your Wallet: pay them back yourself.",
+      "potClosed": "This pot no longer takes money: the event has started or was cancelled."
     },
     "pauseStory": "Pause",
     "resumeStory": "Resume",
@@ -1951,6 +1954,30 @@
         "card": {
           "q": "How to manage a card",
           "a": "In Cards open the card: from there you change its controls or cancel it."
+        },
+        "dispute": {
+          "q": "I don't recognise a charge",
+          "a": "Open the charge in Transactions in Bank and tap Dispute this charge. You have 120 days. Meanwhile, freeze the card in Cards. In this test version the dispute is recorded, but nobody resolves it."
+        },
+        "debit": {
+          "q": "How to return a bill",
+          "a": "In Bank open Direct debits and tap Return. You can do it for 8 weeks after the charge, and the money goes back to your account. There you can also remove the company's permission."
+        },
+        "freeze": {
+          "q": "Freezing the card and why we ask for a code",
+          "a": "In Cards open the card and tap Freeze: it's instant. To unfreeze it, activate it, see its number or loosen its controls we send you a code. That way, nobody can do it with your session open somewhere else."
+        },
+        "limits": {
+          "q": "How much money can I send",
+          "a": "Up to €3,000 in 24 hours and €10,000 in 30 days, adding up payments, transfers and purchases. The first transfer to another bank may have to wait 7 days. They are in Fees and guarantees."
+        },
+        "held": {
+          "q": "Why you stopped my payments",
+          "a": "If you send money to several new people within minutes, we stop payments for half an hour in case it's a scam. If it was you, tap It was me in Bank and carry on. If not, freeze your account in Security."
+        },
+        "scheduled": {
+          "q": "How to cancel a scheduled payment",
+          "a": "In Bank open Scheduled payments and tap Cancel on the one you want. No more payments will go out; what was already paid doesn't come back."
         }
       },
       "comida": {
@@ -2238,7 +2265,11 @@
     "method": "Payment",
     "simulated": "Simulated purchase, no charge",
     "confirm": "Confirm purchase",
-    "consumerNote": "Final price including VAT. You can withdraw within 14 days from Help and we refund the part you haven't used."
+    "consumerNote": "Final price including VAT. You can withdraw within 14 days from Help and we refund the part you haven't used.",
+    "noFunds": "You don't have enough balance. Top up your account in Bank and try again.",
+    "needsAccount": "To pay you need your Bank account. Open it in the Bank section.",
+    "notAllowed": "You can't pay with your account right now. See why in Bank.",
+    "paused": "Payments are paused. Nothing was charged: try again later."
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -2642,7 +2673,8 @@
       "blocked": "Blocked",
       "block": "Block",
       "help": "Blocking a merchant declines its next charges on your card. It does not cancel your contract with that merchant: unsubscribe there too.",
-      "blockTo": "Block {{merchant}}"
+      "blockTo": "Block {{merchant}}",
+      "blocksAll": "This blocks all your subscriptions with this merchant."
     },
     "dispute": {
       "title": "Disputes",
@@ -2665,7 +2697,9 @@
       },
       "already": "You have already disputed this charge. See it in Disputes.",
       "see": "Dispute: {{status}}",
-      "tooLate": "The deadline to dispute this charge has passed."
+      "tooLate": "The deadline to dispute this charge has passed.",
+      "term": "You have {{days}} days from the charge.",
+      "sandbox": "This is a test bank: the dispute is recorded, but nobody resolves it."
     },
     "cashback": {
       "title": "Cashback",
@@ -2717,7 +2751,8 @@
       "sampleText": "Send a sample debit to see how it works. It is not real money.",
       "sample": "Sample debit",
       "tooLate": "This direct debit can no longer be returned.",
-      "notAllowed": "You removed this company’s permission. Allow its direct debits to try another one."
+      "notAllowed": "You removed this company’s permission. Allow its direct debits to try another one.",
+      "returnTerm": "You can return a bill for {{weeks}} weeks after it’s charged."
     },
     "payeeNoBank": "Not using Bank yet",
     "payeeNoBankText": "You can’t send them money or ask them for it until they open their Bank account on LUMEN.",
@@ -2734,7 +2769,7 @@
     "ibanWrong": "This IBAN is not correct. Check the digits.",
     "payeeGone": "This person can no longer receive money on LUMEN.",
     "transferSelf": "This can’t be sent. Check the IBAN is not your own account.",
-    "tooManyRequests": "They already have several requests from you. Wait for an answer.",
+    "tooManyRequests": "You’ve asked for money many times. Wait for an answer or try tomorrow.",
     "tooManyPots": "You have reached the maximum number of pots. Close one to open another.",
     "tooManyBlocks": "You have reached the maximum number of blocked merchants. Unblock one first.",
     "requestGone": "This request is no longer pending.",
@@ -2811,11 +2846,38 @@
       "cancelled": "Payments cancelled",
       "disputed": "Dispute sent",
       "frozen": "Card frozen",
-      "unfrozen": "Card unfrozen"
+      "unfrozen": "Card unfrozen",
+      "controlSaved": "Change saved",
+      "activated": "Card activated",
+      "merchantUnblocked": "{{merchant}} can charge you again",
+      "mandateOn": "{{name}} can now send you bills",
+      "mandateOff": "{{name}} can no longer send you bills"
     },
     "seeFees": "See fees and guarantees",
     "addressHelp": "Street, number and city",
-    "splitFull": "You can split with up to {{count}} people."
+    "splitFull": "You can split with up to {{count}} people.",
+    "confirmFor": {
+      "unfreeze": "It’s to unfreeze the card. We won’t ask again for 10 minutes.",
+      "details": "It’s to see the full card number. We won’t ask again for 10 minutes.",
+      "activate": "It’s to activate the card. We won’t ask again for 10 minutes.",
+      "controls": "It’s to loosen the card’s controls. We won’t ask again for 10 minutes.",
+      "order": "It’s to order the physical card. We won’t ask again for 10 minutes.",
+      "release": "It’s to let money leave your account again."
+    },
+    "controlsUnchanged": "Not changed without the code: {{controls}}.",
+    "orderNeeds": "Enter your name and full address to order it.",
+    "splitNeedsConcept": "Enter what it’s for so they know what they’re paying.",
+    "notMe": {
+      "title": "Wasn’t you?",
+      "text": "Freeze your account now: nobody can move money until you get it back.",
+      "action": "It wasn’t me"
+    },
+    "place": {
+      "pedido": "See the order",
+      "pedidos": "See my orders",
+      "ventas": "See my sales",
+      "charge": "See the original charge"
+    }
   },
   "comida": {
     "all": "All",
@@ -2867,7 +2929,6 @@
     "cancellationFree": "Free until the restaurant accepts it",
     "consumerNote": "Final price, VAT included. Prepared food has no right of withdrawal.",
     "cartOutdated": "The menu or opening hours have changed. Check your order and try again.",
-    "needsAccount": "You need your Bank account to pay. Open it in the Bank tab.",
     "arrivesAt": "arrives around {{time}}",
     "readyAtTime": "ready around {{time}}",
     "arrivesLabel": "Arrives around",
@@ -2942,7 +3003,6 @@
       "moluscos": "Molluscs"
     },
     "confirmPay": "Pay now",
-    "noFunds": "You don't have enough balance. Top up your Wallet in Bank and try again.",
     "restaurant": "Restaurant",
     "cancelNoRefundText": "The kitchen has started: if you cancel now, nothing is refunded.",
     "freeDelivery": "Free delivery",
@@ -3251,7 +3311,8 @@
       "deliveredText": "The LUMEN team will review the case and decide."
     },
     "soldOut": "This dish is no longer on sale.",
-    "loadingDish": "Loading the dish…"
+    "loadingDish": "Loading the dish…",
+    "cancelGroupText": "The restaurant hasn't accepted it yet: we refund your dishes. Not the delivery fee, because the rest of the group uses it."
   },
   "trabajo": {
     "search": "Search jobs",
@@ -3597,7 +3658,8 @@
     "jobClosed": "Offer closed",
     "openOffers": "Open offers ({{count}})",
     "closedOffers": "Closed offers ({{count}})",
-    "openJob": "Open"
+    "openJob": "Open",
+    "confirmForPay": "It’s to pay the shift. We won’t ask again for 10 minutes."
   },
   "tienda": {
     "loading": "Loading the product…",
@@ -3668,7 +3730,6 @@
     "emptyCartText": "Add products and you'll see them here.",
     "cartChanged": "Something changed: some products are sold out or have fewer units.",
     "cartOutdated": "Prices or stock have changed. Check your cart and try again.",
-    "needsAccount": "To pay you need your Bank account. Open it in the Bank section.",
     "shipTo": "Ship to",
     "recipient": "Full name",
     "address": "Address",

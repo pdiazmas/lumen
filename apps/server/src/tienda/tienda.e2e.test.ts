@@ -106,6 +106,10 @@ describe('rutas de la Tienda (TIE)', () => {
       refundedCents: 2_400,
     });
     expect(await balance(marta)).toBe(before);
+    const [refund] = (await get(marta, '/v1/banco/movements')).movements;
+    expect(await get(marta, `/v1/banco/movements/${refund.id}/origin`)).toMatchObject({
+      place: { pillar: 'tienda', kind: 'pedido', id },
+    });
   });
 
   test('una compra desde un anuncio de Reels lleva su comisión, y solo si se abrió', async () => {

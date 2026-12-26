@@ -1,5 +1,5 @@
 import type { DisputeStatus } from '@lumen/contracts';
-import { Badge, EmptyState, ListItem, type BadgeTone } from '@lumen/ui';
+import { Badge, EmptyState, ListItem, SecurityAlert, type BadgeTone } from '@lumen/ui';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -16,13 +16,18 @@ const TONE: Record<DisputeStatus, BadgeTone> = {
   rechazada: 'danger',
 };
 
+const load = async () => {
+  const [{ disputes }, { sandbox }] = await Promise.all([bancoApi.disputes(), bancoApi.status()]);
+  return { disputes, sandbox };
+};
+
 /** Reclamaciones de cargos de tarjeta (BAN-33): cada una con su estado. Se abren desde el cargo. */
 export default function Disputes() {
   const { t } = useTranslation();
   const router = useRouter();
   const euros = useEuros();
   const date = useFormatDate({ dateStyle: 'medium' });
-  const { data, failed, reload } = useFocusedResource(bancoApi.disputes);
+  const { data, failed, reload } = useFocusedResource(load);
   const list = data?.disputes ?? [];
   return (
     <Screen
@@ -35,6 +40,13 @@ export default function Disputes() {
           icon="escudo-alerta"
           title={t('banco.dispute.none')}
           text={t('banco.dispute.noneText')}
+        />
+      ) : null}
+      {data?.sandbox && list.length ? (
+        <SecurityAlert
+          tone="info"
+          title={t('banco.sandboxTitle')}
+          text={t('banco.dispute.sandbox')}
         />
       ) : null}
       <View>

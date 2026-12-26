@@ -104,6 +104,15 @@ describe('Comprar', () => {
 });
 
 describe('Pedidos', () => {
+  test('un cobro rechazado no deja nada a medias: esa persona puede darse de baja', async () => {
+    const lamp = await env.sell(ANA, { priceCents: START * 2 });
+    const line = { variantId: lamp.variants[0]!.id, quantity: 1 };
+    await expect(env.buy(env.order([line], START * 2 + 400))).rejects.toMatchObject({
+      code: 'INSUFFICIENT_FUNDS',
+    });
+    await expect(env.tienda.assertSettled(CARLA)).resolves.toBeUndefined();
+  });
+
   test('cancelar antes de que salga devuelve el dinero y las existencias', async () => {
     const { product, order } = await bought();
     await expect(env.tienda.orders.cancel(DANI, order.id)).rejects.toMatchObject({

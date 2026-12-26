@@ -296,7 +296,9 @@
     "removePasskeyText": "Ja no servirà per entrar al teu compte.",
     "removeLastPasskeyText": "És l’única que tens. Després entraràs amb un codi.",
     "confirmNoContact": "Ara mateix no et podem enviar un codi al telèfon, i el teu compte no té correu. Escriu-nos i t'ajudem.",
-    "confirmNoAccess": "No puc llegir aquest codi"
+    "confirmNoAccess": "No puc llegir aquest codi",
+    "confirmUseLast": "Ja t’hem enviat uns quants codis. Escriu l’últim: encara val.",
+    "confirmNoMore": "Ja t’hem enviat uns quants codis i ara no en podem enviar cap més."
   },
   "kyc": {
     "title": "Verifica la teva identitat",
@@ -1331,7 +1333,8 @@
       "guestCount_one": "{{count}} convidat",
       "guestCount_other": "{{count}} convidats",
       "cancel": "Cancel·la l’esdeveniment",
-      "cancelText": "Els convidats veuran que està cancel·lat. El que ja hagin posat al pot és a la teva Cartera: torna’ls-ho tu."
+      "cancelText": "Els convidats veuran que està cancel·lat. El que ja hagin posat al pot és a la teva Cartera: torna’ls-ho tu.",
+      "potClosed": "Aquest pot ja no admet diners: l'esdeveniment ha començat o s'ha cancel·lat."
     },
     "pauseStory": "Pausa",
     "resumeStory": "Continua",
@@ -1951,6 +1954,30 @@
         "card": {
           "q": "Com gestionar una targeta",
           "a": "A Targetes obre la targeta: des d'allà en canvies els controls o la cancel·les."
+        },
+        "dispute": {
+          "q": "No reconec un càrrec",
+          "a": "Obre el càrrec a Moviments de Banc i toca Reclama aquest càrrec. Tens 120 dies. Mentrestant, congela la targeta a Targetes. En aquesta versió de prova la reclamació queda apuntada, però ningú la resol."
+        },
+        "debit": {
+          "q": "Com tornar un rebut",
+          "a": "A Banc obre Rebuts domiciliats i toca Torna. Ho pots fer durant les 8 setmanes següents al càrrec, i els diners tornen al teu compte. Allà també treus el permís a l'empresa."
+        },
+        "freeze": {
+          "q": "Congelar la targeta i per què demanem un codi",
+          "a": "A Targetes obre la targeta i toca Congela: és al moment. Per descongelar-la, activar-la, veure'n el número o donar-li més marge t'enviem un codi. Així, ningú no ho pot fer amb la teva sessió oberta en un altre lloc."
+        },
+        "limits": {
+          "q": "Quants diners puc enviar",
+          "a": "Fins a 3.000 € en 24 hores i 10.000 € en 30 dies, sumant pagaments, transferències i compres. La primera transferència a un altre banc pot haver d'esperar 7 dies. Són a Comissions i garanties."
+        },
+        "held": {
+          "q": "Per què heu aturat els meus pagaments",
+          "a": "Si envies diners a diverses persones noves en pocs minuts, aturem els enviaments mitja hora per si és un engany. Si has estat tu, toca He estat jo a Banc i continua. Si no, congela el compte a Seguretat."
+        },
+        "scheduled": {
+          "q": "Com cancel·lar un pagament programat",
+          "a": "A Banc obre Pagaments programats i toca Cancel·la al que sigui. No en sortirà cap més; el que ja s'ha pagat no torna."
         }
       },
       "comida": {
@@ -2238,7 +2265,11 @@
     "method": "Pagament",
     "simulated": "Compra simulada, sense cobrament",
     "confirm": "Confirmar la compra",
-    "consumerNote": "Preu final amb IVA inclòs. Pots desistir en els 14 dies següents des d'Ajuda i et retornem la part que no hagis fet servir."
+    "consumerNote": "Preu final amb IVA inclòs. Pots desistir en els 14 dies següents des d'Ajuda i et retornem la part que no hagis fet servir.",
+    "noFunds": "No tens prou saldo. Recarrega el compte a Banc i torna-ho a provar.",
+    "needsAccount": "Per pagar necessites el teu compte de Banc. Obre'l a l'apartat Banc.",
+    "notAllowed": "Ara no pots pagar amb el teu compte. Mira'n el motiu a Banc.",
+    "paused": "Els pagaments estan en pausa. No s'ha cobrat res: torna-ho a provar més tard."
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -2642,7 +2673,8 @@
       "blocked": "Bloquejada",
       "block": "Bloqueja",
       "help": "Bloquejar un comerç rebutja els seus pròxims càrrecs amb la teva targeta. No cancel·la el contracte amb aquest comerç: dona’t de baixa també allà.",
-      "blockTo": "Bloqueja {{merchant}}"
+      "blockTo": "Bloqueja {{merchant}}",
+      "blocksAll": "Es bloquegen totes les teves subscripcions amb aquest comerç."
     },
     "dispute": {
       "title": "Reclamacions",
@@ -2665,7 +2697,9 @@
       },
       "already": "Ja has reclamat aquest càrrec. Mira-ho a Reclamacions.",
       "see": "Reclamació: {{status}}",
-      "tooLate": "Ha passat el termini per reclamar aquest càrrec."
+      "tooLate": "Ha passat el termini per reclamar aquest càrrec.",
+      "term": "Tens {{days}} dies des del càrrec.",
+      "sandbox": "Això és un banc de proves: la reclamació queda apuntada, però ningú la resol."
     },
     "cashback": {
       "title": "Cashback",
@@ -2717,7 +2751,8 @@
       "sampleText": "Passa un rebut d’exemple per veure com funciona. No són diners reals.",
       "sample": "Rebut de prova",
       "tooLate": "Aquest rebut ja no es pot tornar.",
-      "notAllowed": "Has tret el permís a aquesta empresa. Permet-li rebuts per provar-ne un altre."
+      "notAllowed": "Has tret el permís a aquesta empresa. Permet-li rebuts per provar-ne un altre.",
+      "returnTerm": "Un rebut es pot tornar durant les {{weeks}} setmanes següents al càrrec."
     },
     "payeeNoBank": "Encara no fa servir Banc",
     "payeeNoBankText": "No pots enviar-li ni demanar-li diners fins que obri el seu compte de Banc a LUMEN.",
@@ -2734,7 +2769,7 @@
     "ibanWrong": "Aquest IBAN no és correcte. Revisa’n les xifres.",
     "payeeGone": "Aquesta persona ja no pot rebre diners a LUMEN.",
     "transferSelf": "No es pot enviar. Comprova que l’IBAN no és el del teu propi compte.",
-    "tooManyRequests": "Ja té diverses peticions teves sense contestar. Espera que respongui.",
+    "tooManyRequests": "Li has demanat diners moltes vegades. Espera que respongui o prova-ho demà.",
     "tooManyPots": "Has arribat al màxim de guardioles. Tanca’n una per obrir-ne una altra.",
     "tooManyBlocks": "Has arribat al màxim de comerços bloquejats. Desbloqueja’n algun abans.",
     "requestGone": "Aquesta petició ja no està pendent.",
@@ -2811,11 +2846,38 @@
       "cancelled": "Pagaments cancel·lats",
       "disputed": "Reclamació enviada",
       "frozen": "Targeta congelada",
-      "unfrozen": "Targeta descongelada"
+      "unfrozen": "Targeta descongelada",
+      "controlSaved": "Canvi desat",
+      "activated": "Targeta activada",
+      "merchantUnblocked": "{{merchant}} ja et pot tornar a cobrar",
+      "mandateOn": "{{name}} ja et pot passar rebuts",
+      "mandateOff": "{{name}} ja no et pot passar rebuts"
     },
     "seeFees": "Mostra comissions i garanties",
     "addressHelp": "Carrer, número i ciutat",
-    "splitFull": "Pots dividir amb {{count}} persones com a màxim."
+    "splitFull": "Pots dividir amb {{count}} persones com a màxim.",
+    "confirmFor": {
+      "unfreeze": "És per descongelar la targeta. No te’l tornarem a demanar en 10 minuts.",
+      "details": "És per veure el número complet de la targeta. No te’l tornarem a demanar en 10 minuts.",
+      "activate": "És per activar la targeta. No te’l tornarem a demanar en 10 minuts.",
+      "controls": "És per donar més marge a la targeta. No te’l tornarem a demanar en 10 minuts.",
+      "order": "És per demanar la targeta física. No te’l tornarem a demanar en 10 minuts.",
+      "release": "És per tornar a deixar sortir diners del teu compte."
+    },
+    "controlsUnchanged": "Sense el codi no s’ha canviat: {{controls}}.",
+    "orderNeeds": "Escriu el teu nom i l’adreça completa per demanar-la.",
+    "splitNeedsConcept": "Escriu el concepte perquè sàpiguen què paguen.",
+    "notMe": {
+      "title": "No has estat tu?",
+      "text": "Congela el compte ara: ningú podrà moure diners fins que el recuperis.",
+      "action": "No he estat jo"
+    },
+    "place": {
+      "pedido": "Mostra la comanda",
+      "pedidos": "Mostra les meves comandes",
+      "ventas": "Mostra les meves vendes",
+      "charge": "Mostra el càrrec original"
+    }
   },
   "comida": {
     "all": "Tot",
@@ -2867,7 +2929,6 @@
     "cancellationFree": "Gratis fins que l'accepti el restaurant",
     "consumerNote": "Preu final amb IVA inclòs. El menjar preparat no té dret de desistiment.",
     "cartOutdated": "La carta o l'horari han canviat. Revisa la comanda i torna-ho a provar.",
-    "needsAccount": "Per pagar necessites el teu compte de Banc. Obre'l a la pestanya Banc.",
     "arrivesAt": "arriba cap a les {{time}}",
     "readyAtTime": "a punt cap a les {{time}}",
     "arrivesLabel": "Arriba cap a les",
@@ -2942,7 +3003,6 @@
       "moluscos": "Mol·luscs"
     },
     "confirmPay": "Paga ara",
-    "noFunds": "No tens prou saldo. Recarrega la Cartera a Banc i torna-ho a provar.",
     "restaurant": "Restaurant",
     "cancelNoRefundText": "La cuina ja ha començat: si cancel·les ara, no es torna res.",
     "freeDelivery": "Enviament gratis",
@@ -3251,7 +3311,8 @@
       "deliveredText": "L'equip de LUMEN revisarà el cas i decidirà."
     },
     "soldOut": "Aquest plat ja no està a la venda.",
-    "loadingDish": "Carregant el plat…"
+    "loadingDish": "Carregant el plat…",
+    "cancelGroupText": "El restaurant encara no l'ha acceptat: et tornem els teus plats. L'enviament no, perquè és el de la resta del grup."
   },
   "trabajo": {
     "search": "Cerca feina",
@@ -3597,7 +3658,8 @@
     "jobClosed": "Oferta tancada",
     "openOffers": "Ofertes obertes ({{count}})",
     "closedOffers": "Ofertes tancades ({{count}})",
-    "openJob": "Oberta"
+    "openJob": "Oberta",
+    "confirmForPay": "És per pagar el torn. No te’l tornarem a demanar en 10 minuts."
   },
   "tienda": {
     "loading": "Carregant el producte…",
@@ -3668,7 +3730,6 @@
     "emptyCartText": "Afegeix productes i els veuràs aquí.",
     "cartChanged": "Alguna cosa ha canviat: hi ha productes esgotats o amb menys unitats.",
     "cartOutdated": "El preu o les existències han canviat. Revisa el cistell i torna-ho a provar.",
-    "needsAccount": "Per pagar necessites el teu compte de Banc. Obre'l a l'apartat Banc.",
     "shipTo": "Enviar a",
     "recipient": "Nom i cognoms",
     "address": "Adreça",

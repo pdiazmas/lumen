@@ -1,12 +1,14 @@
-import type { ConfirmationStart, Locale } from '@lumen/contracts';
-import { Button, OtpField, Sheet, Text, space } from '@lumen/ui';
+import type { Locale } from '@lumen/contracts';
+import { Button, OtpField, Sheet, StatusText, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
 import { useAction } from '@/api/useAction';
+import { ApiError } from '@/api/client';
 import { ResendCode } from '@/features/access/ResendCode';
+import { codeInUse, forgetCode, sendCode } from './confirmationCode';
 
 const CODE_LENGTH = 6;
 /** La cuenta solo tiene un teléfono y este servidor no manda SMS (PRO9-04). */
@@ -14,17 +16,19 @@ const SEND_MESSAGES = { CONFLICT: 'security.confirmNoContact' } as const;
 
 /**
  * Antes de una acción delicada (EST-60): manda un código al teléfono o al correo de la cuenta y,
- * cuando se escribe bien, avisa para repetir la acción.
+ * cuando se escribe bien, avisa para repetir la acción. `reason` dice para qué es.
  */
 export function ConfirmIdentitySheet({
+  reason,
   onConfirmed,
   onClose,
 }: {
+  reason?: string;
   onConfirmed: () => void;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const [sent, setSent] = useState<ConfirmationStart | null>(null);
+  const [sent, setSent] = useState(codeInUse);
   const [code, setCode] = useState('');
   // Se enseña el error de lo último: con un código nuevo, «ese ya no vale» sobra.
   const [last, setLast] = useState<'send' | 'check'>('send');
@@ -35,13 +39,20 @@ export function ConfirmIdentitySheet({
     errorCode: sendErrorCode,
   } = useAction(async () => {
     setLast('send');
-    setSent(await accountApi.startConfirmation(i18n.language as Locale));
+    setSent(await sendCode(i18n.language as Locale));
     setCode('');
   }, SEND_MESSAGES);
   const check = useAction(async () => {
     setLast('check');
     if (!sent) return;
-    await accountApi.confirmIdentity(sent.challengeId, code);
+    try {
+      await accountApi.confirmIdentity(sent.challengeId, code);
+    } catch (error) {
+      // Gastado o caducado: al volver a abrir la hoja hace falta otro.
+      if (error instanceof ApiError && error.code === 'CHALLENGE_EXPIRED') forgetCode();
+      throw error;
+    }
+    forgetCode();
     // Cancelada mientras se comprobaba: lo que se iba a hacer ya no se hace (PRO9-01).
     if (open.current) onConfirmed();
   });
@@ -52,8 +63,8 @@ export function ConfirmIdentitySheet({
       open.current = false;
     };
   }, []);
-  // El código se pide una sola vez, al abrir la hoja.
-  const requested = useRef(false);
+  // El código se pide una sola vez, al abrir la hoja, y solo si no hay uno que aún valga.
+  const requested = useRef(!!sent);
   useEffect(() => {
     if (requested.current) return;
     requested.current = true;
@@ -64,13 +75,17 @@ export function ConfirmIdentitySheet({
     router.push('/ayuda');
   };
   const unreachable = sendErrorCode === 'CONFLICT';
-  const error = last === 'send' ? sendError : check.error;
+  // Ya no salen más por ahora: el último sigue valiendo.
+  const spent = sendErrorCode === 'RATE_LIMITED';
+  const error = last === 'check' ? check.error : spent ? null : sendError;
 
   return (
     <Sheet visible title={t('security.confirmTitle')} onClose={onClose}>
       <View style={{ gap: space[3] }}>
+        {reason ? <Text>{t(reason)}</Text> : null}
         <Text tone="inkMuted">
           {(() => {
+            if (spent) return t(sent ? 'security.confirmUseLast' : 'security.confirmNoMore');
             if (!sent) return unreachable ? null : t('security.confirmSending');
             return t(
               sent.channel === 'email' ? 'security.confirmSentEmail' : 'security.confirmSentPhone',
@@ -85,9 +100,12 @@ export function ConfirmIdentitySheet({
           autoFocus
           error={error}
         />
-        {sent ? <ResendCode sent={sent} busy={sending} onPress={() => void send()} /> : null}
+        {spent ? <StatusText message={sendError} tone="inkMuted" /> : null}
+        {sent && !spent ? (
+          <ResendCode sent={sent} busy={sending} onPress={() => void send()} />
+        ) : null}
         {!sent && sendError ? (
-          unreachable ? (
+          unreachable || spent ? (
             <Button label={t('support.contact')} variant="secondary" block onPress={askForHelp} />
           ) : (
             <Button

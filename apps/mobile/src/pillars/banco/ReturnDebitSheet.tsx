@@ -1,9 +1,9 @@
 import { announce } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { useEuros } from '@/purchases/useEuros';
+import { newOperationKey } from '@/purchases/useMoneyAction';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { bancoApi } from './api';
-import { newOperationKey } from './money';
 
 /** Lo que hace falta para devolver un recibo, venga de la lista o de su movimiento. */
 export interface ReturnableDebit {

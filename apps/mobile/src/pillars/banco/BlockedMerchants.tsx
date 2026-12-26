@@ -1,4 +1,4 @@
-import { Button, EmptyState, ListItem, StatusText } from '@lumen/ui';
+import { announce, Button, EmptyState, ListItem, StatusText } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -18,6 +18,7 @@ export default function BlockedMerchants() {
   const { data, failed, reload } = useFocusedResource(bancoApi.blockedMerchants);
   const unblock = useAction(async (merchant: string) => {
     await bancoApi.unblockMerchant(merchant);
+    announce(t('banco.said.merchantUnblocked', { merchant }));
     await reload();
   });
   const list = data?.merchants ?? [];

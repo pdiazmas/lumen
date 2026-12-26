@@ -1,5 +1,5 @@
-import type { DirectDebit } from '@lumen/contracts';
-import { Badge, Button, ListItem } from '@lumen/ui';
+import { DEBIT_RETURN_DAYS, type DirectDebit } from '@lumen/contracts';
+import { Badge, Button, ListItem, Text } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -51,6 +51,9 @@ export function DebitList({
           />
         ))}
       </View>
+      <Text variant="bodySm" tone="inkMuted">
+        {t('banco.debits.returnTerm', { weeks: DEBIT_RETURN_DAYS / 7 })}
+      </Text>
       {returning ? (
         <ReturnDebitSheet
           debit={returning}

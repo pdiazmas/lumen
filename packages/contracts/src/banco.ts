@@ -666,6 +666,27 @@ export const MovementDetailsSchema = z
   .strict();
 export type MovementDetails = z.infer<typeof MovementDetailsSchema>;
 
+/**
+ * De dónde sale un movimiento (R8A-07): un pedido, los pedidos de una compra en varias tiendas o lo
+ * que cobra quien vende. En las ventas de Comida `id` es el restaurante.
+ */
+export const MovementPlaceSchema = z
+  .object({
+    pillar: z.enum(['comida', 'tienda']),
+    kind: z.enum(['pedido', 'pedidos', 'ventas']),
+    id: IdSchema.nullable(),
+  })
+  .strict();
+export type MovementPlace = z.infer<typeof MovementPlaceSchema>;
+export const MovementOriginSchema = z
+  .object({
+    /** En una devolución, el cargo que se devuelve. */
+    chargeId: IdSchema.nullable(),
+    place: MovementPlaceSchema.nullable(),
+  })
+  .strict();
+export type MovementOrigin = z.infer<typeof MovementOriginSchema>;
+
 /** Cashback (BAN-21): un porcentaje de lo pagado en los pilares, cuando ya no admite devolución. */
 export const CASHBACK_PERCENT = 1;
 /** Horas que espera un cobro de Comida antes de dar cashback: pasado ese plazo ya no se devuelve. */

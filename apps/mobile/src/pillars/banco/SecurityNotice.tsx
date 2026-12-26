@@ -15,10 +15,14 @@ export function SecurityNotice() {
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
   const { heldUntil, calling, reload } = useSecurity();
-  const release = useConfirmedAction(async () => {
-    await bancoApi.releaseHold();
-    reload();
-  });
+  const release = useConfirmedAction(
+    async () => {
+      await bancoApi.releaseHold();
+      reload();
+    },
+    undefined,
+    { reason: 'banco.confirmFor.release' },
+  );
   return (
     <>
       {heldUntil ? (

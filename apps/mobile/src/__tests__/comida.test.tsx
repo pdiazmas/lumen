@@ -14,7 +14,7 @@ import {
 import { dayFromToday } from '@/pillars/comida/texts';
 import { takeChatDraft } from '@/shell/chatDraft';
 import { CARD } from '@/testing/comidaFixtures';
-import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import { mockServer, noAnswer, routes, serverFailure, signedIn } from '@/testing/router';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
 const FRICANDO = {
@@ -315,27 +315,59 @@ describe('Carrito y pago (COM-10, COM-11, COM-24, COM-33)', () => {
     );
   });
 
-  test('si la carta ha cambiado o falta saldo, lo dice y reintentar no cambia la clave', async () => {
+  type Sent = { idempotencyKey: string; expectedTotalCents: number };
+  const sentIn = (calls: { path: string; body: unknown }[]) =>
+    calls.filter((c) => c.path === '/v1/comida/orders').map((c) => c.body as Sent);
+  const confirm = () => screen.getByRole('button', { name: 'Pagar ahora' });
+
+  test('si la carta ha cambiado enseña el total de ahora, y pagar es otro pedido (R8A-04)', async () => {
     withCart();
     setMode('recoger');
+    const dearer = {
+      ...RESTAURANT,
+      sections: RESTAURANT.sections.map((section) => ({
+        ...section,
+        dishes: section.dishes.map((dish) => ({ ...dish, priceCents: dish.priceCents + 100 })),
+      })),
+    };
     const calls = await openCart({
+      [RESTAURANT_PATH]: [RESTAURANT, dearer],
       '/v1/comida/orders': [
         serverFailure(409, 'CONFLICT'),
+        serverFailure(403, 'FORBIDDEN'),
         serverFailure(402, 'INSUFFICIENT_FUNDS'),
       ],
     });
     await fireEvent.press(screen.getByRole('button', { name: 'Pagar 29,00 €' }));
-    const confirm = () => screen.getByRole('button', { name: 'Pagar ahora' });
     await fireEvent.press(confirm());
     expect(await screen.findByText(/La carta o el horario han cambiado/)).toBeTruthy();
+    expect(screen.getAllByText(/^31,00\s€$/).length).toBeGreaterThan(0);
+    await fireEvent.press(confirm());
+    expect(await screen.findByText(/Ahora no puedes pagar con tu cuenta/)).toBeTruthy();
     await fireEvent.press(confirm());
     expect(await screen.findByText(/No tienes saldo suficiente. Recarga/)).toBeTruthy();
-    const keys = calls
-      .filter((c) => c.body)
-      .map((c) => (c.body as { idempotencyKey: string }).idempotencyKey);
-    expect(keys).toHaveLength(2);
-    expect(keys[0]).toBe(keys[1]);
+    const [first, second] = sentIn(calls);
+    expect(second).toMatchObject({ expectedTotalCents: 3100 });
+    expect(second!.idempotencyKey).not.toBe(first!.idempotencyKey);
     expect(useCart.getState().lines).toHaveLength(1);
+  });
+
+  test('tras un corte, salir del carrito y volver a pagar no pide dos veces (R8A-01)', async () => {
+    withCart();
+    setMode('recoger');
+    const first = await openCart({ '/v1/comida/orders': [noAnswer()] });
+    await fireEvent.press(screen.getByRole('button', { name: 'Pagar 29,00 €' }));
+    await fireEvent.press(confirm());
+    expect(await screen.findByText(/no se hará dos veces/)).toBeTruthy();
+    await screen.unmount();
+    const again = await openCart({
+      '/v1/comida/orders': [order({ mode: 'recoger' })],
+      [ORDER_PATH]: twice(order()),
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Pagar 29,00 €' }));
+    await fireEvent.press(confirm());
+    await waitFor(() => expect(screen).toHavePathname(`/comida/pedido/${order().id}`));
+    expect(sentIn(again)[0]!.idempotencyKey).toBe(sentIn(first)[0]!.idempotencyKey);
   });
 
   test('la cantidad se cambia desde el carrito', async () => {

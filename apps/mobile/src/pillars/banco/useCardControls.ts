@@ -1,48 +1,104 @@
 import type { Card, CardControls } from '@lumen/contracts';
+import { announce } from '@lumen/ui';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/api/client';
 import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { bancoApi } from './api';
 
+type Change = Partial<CardControls>;
+
+/** Lo que da más margen a la tarjeta y puede pedir confirmar la identidad, con su nombre. */
+const OPENING = [
+  { label: 'banco.controlAbroad', of: ({ abroad }: Change) => abroad && { abroad } },
+  { label: 'banco.controlAtm', of: ({ atm }: Change) => atm && { atm } },
+  {
+    label: 'banco.monthlyLimit',
+    of: ({ monthlyLimitCents }: Change, now: CardControls) =>
+      (monthlyLimitCents ?? 0) > now.monthlyLimitCents && { monthlyLimitCents },
+  },
+] satisfies {
+  label: string;
+  of: (change: Change, now: CardControls) => Change | false | undefined;
+}[];
+
+const isAsking = (error: unknown) =>
+  error instanceof ApiError && error.code === 'CONFIRMATION_REQUIRED';
+
+/** Separa lo que abre la tarjeta de lo que la cierra, que no espera a nada. */
+function split(change: Change, now: CardControls) {
+  const opening: Change = Object.assign({}, ...OPENING.map(({ of }) => of(change, now)));
+  const closing = Object.fromEntries(Object.entries(change).filter(([key]) => !(key in opening)));
+  return { opening, closing: closing as Change };
+}
+
 /**
  * Los controles de una tarjeta se ven cambiados al tocarlos y se guardan de uno en uno (BAN-06): dos
  * toques seguidos no se pierden. Si uno falla, vuelve lo que hay en el servidor y se dice. El que
- * pide confirmar la identidad se guarda al confirmarla; la pantalla pinta `sheet`.
+ * pide confirmar la identidad se guarda al confirmarla; si no se confirma, `notice` dice cuál no ha
+ * cambiado. La pantalla pinta `sheet`.
  */
-export function useCardControls(id: string, onSaved: (card: Card) => void) {
-  const [draft, setDraft] = useState<Partial<CardControls>>({});
-  const waiting = useRef<Partial<CardControls> | null>(null);
-  const unconfirmed = useRef<Partial<CardControls> | null>(null);
-  const { run, error, sheet } = useConfirmedAction(async () => {
-    waiting.current ??= unconfirmed.current;
+export function useCardControls(card: Card | undefined, onSaved: (card: Card) => void) {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState<Change>({});
+  const [notice, setNotice] = useState<string | null>(null);
+  const waiting = useRef<Change | null>(null);
+  const unconfirmed = useRef<Change | null>(null);
+  const take = () => {
+    const change = waiting.current;
+    waiting.current = null;
+    return change;
+  };
+  const forget = () => {
+    const change = unconfirmed.current;
     unconfirmed.current = null;
-    try {
-      // Lo que se toque mientras se guarda queda en `waiting` y sale en la vuelta siguiente.
-      while (waiting.current) {
-        const controls = waiting.current;
-        waiting.current = null;
-        try {
-          onSaved(await bancoApi.updateCard(id, { controls }));
-        } catch (failure) {
-          const asks = failure instanceof ApiError && failure.code === 'CONFIRMATION_REQUIRED';
-          if (asks) unconfirmed.current = Object.assign(controls, waiting.current);
-          throw failure;
+    if (!change || !card) return;
+    const names = OPENING.filter(({ of }) => of(change, card.controls)).map(({ label }) =>
+      t(label),
+    );
+    const text = t('banco.controlsUnchanged', { controls: names.join(', ') });
+    setNotice(text);
+    announce(text);
+  };
+  const { run, error, sheet } = useConfirmedAction(
+    async ({ id, controls: now }: Card) => {
+      const save = async (controls: Change) => onSaved(await bancoApi.updateCard(id, { controls }));
+      waiting.current ??= unconfirmed.current;
+      unconfirmed.current = null;
+      try {
+        // Lo que se toque mientras se guarda queda en `waiting` y sale en la vuelta siguiente.
+        for (let controls = take(); controls; controls = take()) {
+          try {
+            await save(controls);
+          } catch (failure) {
+            if (!isAsking(failure)) throw failure;
+            const { opening, closing } = split({ ...controls, ...take() }, now);
+            if (Object.keys(closing).length) await save(closing);
+            unconfirmed.current = opening;
+            throw failure;
+          }
         }
+        announce(t('banco.said.controlSaved'));
+      } finally {
+        waiting.current = null;
+        setDraft({});
       }
-    } finally {
-      waiting.current = null;
-      setDraft({});
-    }
-  });
+    },
+    undefined,
+    { reason: 'banco.confirmFor.controls', onCancel: forget },
+  );
   return {
     error,
+    notice,
     sheet,
     /** Los controles tal como se ven: lo guardado y, encima, lo que se está guardando. */
     shown: (controls: CardControls): CardControls => ({ ...controls, ...draft }),
-    change: (controls: Partial<CardControls>) => {
+    change: (controls: Change) => {
+      if (!card) return;
       waiting.current = { ...waiting.current, ...controls };
+      setNotice(null);
       setDraft((current) => ({ ...current, ...controls }));
-      void run();
+      void run(card);
     },
   };
 }

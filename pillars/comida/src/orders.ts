@@ -4,6 +4,7 @@ import {
   ISSUE_WINDOW_HOURS,
   LumenError,
   MONEY_MAX_CENTS,
+  type MovementPlace,
   type Order,
   type OrderCreate,
   type OrderIssueInput,
@@ -14,7 +15,15 @@ import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-or
 import type { ComidaContext, ComidaTx } from './context';
 import type { GroupOrderService } from './groups';
 import { isOpen, type RestaurantService } from './restaurants';
-import { dishes, issues, orderIntents, orderItems, orders, restaurants } from './schema';
+import {
+  dishes,
+  issues,
+  orderIntents,
+  orderItems,
+  orders,
+  restaurants,
+  settlements,
+} from './schema';
 import { cancellationOf, courierProgress, statusOf, timeline } from './timeline';
 
 type OrderRow = typeof orders.$inferSelect;
@@ -84,6 +93,7 @@ export class OrderService {
       dishId: stillThere.has(item.dishId) ? item.dishId : null,
     });
     const now = this.ctx.clock.now();
+    const feePayers = await this.groups.feePayers(rows);
     return rows.map((row) => {
       const { acceptedAt, readyAt, etaAt } = timeline(row);
       const issue = issueOf.get(row.id);
@@ -105,7 +115,7 @@ export class OrderService {
         acceptedAt: acceptedAt.toISOString(),
         readyAt: readyAt.toISOString(),
         etaAt: etaAt.toISOString(),
-        cancellation: cancellationOf(row, now),
+        cancellation: cancellationOf(row, now, feePayers.has(row.id)),
         issue: issue
           ? {
               reason: issue.reason,
@@ -150,6 +160,28 @@ export class OrderService {
       .orderBy(desc(orders.id))
       .limit(max);
     return this.view(rows);
+  }
+
+  /** El pedido que se pagó o se devolvió con un movimiento, o el restaurante que cobró con él. */
+  async ofMovement(accountId: string, movementId: string): Promise<MovementPlace | null> {
+    const [[order], [settlement]] = await Promise.all([
+      this.ctx.db
+        .select({ id: orders.id })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.ownerId, accountId),
+            or(eq(orders.paymentId, movementId), eq(orders.refundId, movementId)),
+          ),
+        ),
+      this.ctx.db
+        .select({ id: settlements.restaurantId })
+        .from(settlements)
+        .innerJoin(restaurants, eq(restaurants.id, settlements.restaurantId))
+        .where(and(eq(restaurants.ownerId, accountId), eq(settlements.payoutId, movementId))),
+    ]);
+    if (order) return { pillar: 'comida', kind: 'pedido', id: order.id };
+    return settlement ? { pillar: 'comida', kind: 'ventas', id: settlement.id } : null;
   }
 
   async get(ownerId: string, id: string): Promise<Order> {
@@ -213,13 +245,23 @@ export class OrderService {
       );
     if (!intent || intent.voidedAt) throw new LumenError('CONFLICT');
     const { id } = intent;
-    // Si el cobro falla, el intento se queda: puede haberse cobrado sin llegar la respuesta, y
-    // `settleIntents` lo comprueba después.
-    const payment = await this.ctx.wallet.charge(ownerId, {
-      amountCents: totalCents,
-      merchant: restaurant.name,
-      idempotencyKey: input.idempotencyKey,
-    });
+    const payment = await this.ctx.wallet
+      .charge(ownerId, {
+        amountCents: totalCents,
+        merchant: restaurant.name,
+        idempotencyKey: input.idempotencyKey,
+      })
+      .catch(async (error: unknown) => {
+        // Con un «no» de Banco no queda nada pendiente. Con cualquier otro fallo el intento se queda:
+        // puede haberse cobrado sin llegar la respuesta, y `settleIntents` lo comprueba después.
+        const isRefused = error instanceof LumenError;
+        if (isRefused && !(await this.ctx.wallet.findCharge(ownerId, input.idempotencyKey))) {
+          await this.ctx.db
+            .delete(orderIntents)
+            .where(and(eq(orderIntents.id, id), isNull(orderIntents.voidedAt)));
+        }
+        throw error;
+      });
     try {
       await this.ctx.db.transaction(async (tx) => {
         const [live] = await tx
@@ -334,12 +376,14 @@ export class OrderService {
     const cancelled = await this.ctx.db.transaction(async (tx) => {
       const row = await lockOwned(tx, ownerId, id);
       if (row.cancelledAt) return row;
+      if (row.groupId) await this.groups.lock(tx, row.groupId);
+      const feeKept = (await this.groups.feePayers([row], tx)).has(id);
       const now = this.ctx.clock.now();
-      const { allowed, refundCents } = cancellationOf(row, now);
+      const { allowed, refundCents } = cancellationOf(row, now, feeKept);
       if (!allowed) throw new LumenError('CONFLICT');
       const [updated] = await tx
         .update(orders)
-        .set({ cancelledAt: now, refundCents })
+        .set({ cancelledAt: now, refundCents, feeKept })
         .where(eq(orders.id, id))
         .returning();
       return updated!;

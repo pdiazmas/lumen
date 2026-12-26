@@ -6,7 +6,7 @@ import {
   type OrderMode,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { ComidaContext, ComidaTx } from './context';
 import type { RestaurantService } from './restaurants';
 import { groupOrders, orderItems, orders } from './schema';
@@ -47,13 +47,52 @@ export class GroupOrderService {
     return row;
   }
 
-  /** Partes sin cancelar de un grupo. Dentro de una transacción se cuenta con el grupo bloqueado. */
+  /** Partes sin cancelar de un grupo. */
   private async partCount(db: ComidaContext['db'] | ComidaTx, groupId: string): Promise<number> {
     const [found] = await db
       .select({ parts: sql<number>`count(*)::int` })
       .from(orders)
       .where(and(eq(orders.groupId, groupId), isNull(orders.cancelledAt)));
     return found?.parts ?? 0;
+  }
+
+  /** Si alguna parte sigue pagando el envío, aunque quien lo pagó se haya ido después. */
+  private async isFeePaid(db: ComidaContext['db'] | ComidaTx, groupId: string): Promise<boolean> {
+    const [payer] = await db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.groupId, groupId),
+          gt(orders.deliveryFeeCents, 0),
+          or(isNull(orders.cancelledAt), orders.feeKept),
+        ),
+      )
+      .limit(1);
+    return !!payer;
+  }
+
+  /** De estos pedidos, los que pagan el envío de un grupo en el que queda alguien más. */
+  async feePayers(
+    rows: (typeof orders.$inferSelect)[],
+    db: ComidaContext['db'] | ComidaTx = this.ctx.db,
+  ): Promise<Set<string>> {
+    const payers = rows.filter((row) => row.groupId && row.deliveryFeeCents && !row.cancelledAt);
+    if (!payers.length) return new Set();
+    const groupIds = [...new Set(payers.map((row) => row.groupId!))];
+    const parts = await db
+      .select({ id: orders.id, groupId: orders.groupId })
+      .from(orders)
+      .where(and(inArray(orders.groupId, groupIds), isNull(orders.cancelledAt)));
+    const isShared = (row: (typeof rows)[number]) =>
+      parts.some((part) => part.groupId === row.groupId && part.id !== row.id);
+    return new Set(payers.filter(isShared).map((row) => row.id));
+  }
+
+  /** Mientras se cancela una parte no entra ni sale otra: de ello depende quién paga el envío. */
+  async lock(tx: ComidaTx, id: string): Promise<GroupRow | undefined> {
+    const [row] = await tx.select().from(groupOrders).where(eq(groupOrders.id, id)).for('update');
+    return row;
   }
 
   async create(hostId: string, input: GroupOrderCreate): Promise<GroupOrderView> {
@@ -75,8 +114,9 @@ export class GroupOrderService {
 
   async get(id: string): Promise<GroupOrderView> {
     const row = await this.row(id);
-    const [restaurant, parts] = await Promise.all([
+    const [restaurant, feePaid, parts] = await Promise.all([
       this.restaurants.row(row.restaurantId),
+      this.isFeePaid(this.ctx.db, id),
       this.ctx.db
         .select({
           ownerId: orders.ownerId,
@@ -95,7 +135,7 @@ export class GroupOrderService {
       address: row.address,
       open: this.isOpen(row),
       hostId: row.hostId,
-      feePending: row.mode === 'domicilio' && !parts.length,
+      feePending: row.mode === 'domicilio' && !feePaid && restaurant.deliveryFeeCents > 0,
       parts,
     };
   }
@@ -114,9 +154,12 @@ export class GroupOrderService {
   async joinable(id: string, restaurantId: string) {
     const row = await this.row(id);
     if (row.restaurantId !== restaurantId || !this.isOpen(row)) throw new LumenError('CONFLICT');
-    const parts = await this.partCount(this.ctx.db, id);
+    const [parts, feePaid] = await Promise.all([
+      this.partCount(this.ctx.db, id),
+      this.isFeePaid(this.ctx.db, id),
+    ]);
     if (parts >= GROUP_PARTS_MAX) throw new LumenError('CONFLICT');
-    return { id, mode: row.mode, address: row.address, paysFee: parts === 0 };
+    return { id, mode: row.mode, address: row.address, paysFee: !feePaid };
   }
 
   /**
@@ -124,9 +167,9 @@ export class GroupOrderService {
    * dos partes llegan a la vez, la segunda no lo paga otra vez (se rechaza y recalcula).
    */
   async hold(tx: ComidaTx, id: string, paysFee: boolean): Promise<void> {
-    const [row] = await tx.select().from(groupOrders).where(eq(groupOrders.id, id)).for('update');
-    const first = (await this.partCount(tx, id)) === 0;
-    if (!row || !this.isOpen(row) || first !== paysFee) throw new LumenError('CONFLICT');
+    const row = await this.lock(tx, id);
+    const pending = !(await this.isFeePaid(tx, id));
+    if (!row || !this.isOpen(row) || pending !== paysFee) throw new LumenError('CONFLICT');
   }
 
   /** Baja de la cuenta: los grupos que abrió se cierran y pierden la dirección. */

@@ -296,7 +296,9 @@
     "removePasskeyText": "Ya no servirá para entrar en tu cuenta.",
     "removeLastPasskeyText": "Es la única que tienes. Después entrarás con un código.",
     "confirmNoContact": "Ahora mismo no podemos enviarte un código al teléfono, y tu cuenta no tiene correo. Escríbenos y te ayudamos.",
-    "confirmNoAccess": "No puedo leer ese código"
+    "confirmNoAccess": "No puedo leer ese código",
+    "confirmUseLast": "Ya te hemos enviado varios códigos. Escribe el último: todavía vale.",
+    "confirmNoMore": "Ya te hemos enviado varios códigos y ahora no podemos mandar otro."
   },
   "kyc": {
     "title": "Verifica tu identidad",
@@ -1331,7 +1333,8 @@
       "guestCount_one": "{{count}} invitado",
       "guestCount_other": "{{count}} invitados",
       "cancel": "Cancelar evento",
-      "cancelText": "Los invitados verán que está cancelado. Lo que ya hayan puesto en el bote está en tu Cartera: devuélveselo tú."
+      "cancelText": "Los invitados verán que está cancelado. Lo que ya hayan puesto en el bote está en tu Cartera: devuélveselo tú.",
+      "potClosed": "Este bote ya no admite dinero: el evento ha empezado o se ha cancelado."
     },
     "pauseStory": "Pausar",
     "resumeStory": "Seguir",
@@ -1951,6 +1954,30 @@
         "card": {
           "q": "Cómo gestionar una tarjeta",
           "a": "En Tarjetas abre la tarjeta: desde ahí cambias sus controles o la cancelas."
+        },
+        "dispute": {
+          "q": "No reconozco un cargo",
+          "a": "Abre el cargo en Movimientos de Banco y toca Reclamar este cargo. Tienes 120 días. Mientras tanto, congela la tarjeta en Tarjetas. En esta versión de prueba la reclamación queda apuntada, pero nadie la resuelve."
+        },
+        "debit": {
+          "q": "Cómo devolver un recibo",
+          "a": "En Banco abre Recibos domiciliados y toca Devolver. Puedes hacerlo durante las 8 semanas siguientes al cargo, y el dinero vuelve a tu cuenta. Ahí también quitas el permiso a la empresa."
+        },
+        "freeze": {
+          "q": "Congelar la tarjeta y por qué pedimos un código",
+          "a": "En Tarjetas abre la tarjeta y toca Congelar: es al momento. Para descongelarla, activarla, ver su número o darle más margen te enviamos un código. Así, nadie puede hacerlo con tu sesión abierta en otro sitio."
+        },
+        "limits": {
+          "q": "Cuánto dinero puedo enviar",
+          "a": "Hasta 3.000 € en 24 horas y 10.000 € en 30 días, sumando pagos, transferencias y compras. La primera transferencia a otro banco puede tener que esperar 7 días. Están en Comisiones y garantías."
+        },
+        "held": {
+          "q": "Por qué habéis parado mis pagos",
+          "a": "Si envías dinero a varias personas nuevas en pocos minutos, paramos los envíos media hora por si es un engaño. Si has sido tú, toca He sido yo en Banco y sigue. Si no, congela tu cuenta en Seguridad."
+        },
+        "scheduled": {
+          "q": "Cómo cancelar un pago programado",
+          "a": "En Banco abre Pagos programados y toca Cancelar en el que sea. No saldrá ningún pago más; lo que ya se pagó no vuelve."
         }
       },
       "comida": {
@@ -2238,7 +2265,11 @@
     "method": "Pago",
     "simulated": "Compra simulada, sin cobro",
     "confirm": "Confirmar compra",
-    "consumerNote": "Precio final con IVA incluido. Puedes desistir en los 14 días siguientes desde Ayuda y te devolvemos la parte que no hayas usado."
+    "consumerNote": "Precio final con IVA incluido. Puedes desistir en los 14 días siguientes desde Ayuda y te devolvemos la parte que no hayas usado.",
+    "noFunds": "No tienes saldo suficiente. Recarga tu cuenta en Banco y vuelve a intentarlo.",
+    "needsAccount": "Para pagar necesitas tu cuenta de Banco. Ábrela en el apartado Banco.",
+    "notAllowed": "Ahora no puedes pagar con tu cuenta. Mira el motivo en Banco.",
+    "paused": "Los pagos están en pausa. No se ha cobrado nada: vuelve a probar más tarde."
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -2642,7 +2673,8 @@
       "blocked": "Bloqueada",
       "block": "Bloquear",
       "help": "Bloquear un comercio rechaza sus próximos cargos con tu tarjeta. No cancela el contrato con ese comercio: date de baja también allí.",
-      "blockTo": "Bloquear {{merchant}}"
+      "blockTo": "Bloquear {{merchant}}",
+      "blocksAll": "Se bloquean todas tus suscripciones con este comercio."
     },
     "dispute": {
       "title": "Reclamaciones",
@@ -2665,7 +2697,9 @@
       },
       "already": "Ya has reclamado este cargo. Míralo en Reclamaciones.",
       "see": "Reclamación: {{status}}",
-      "tooLate": "Ha pasado el plazo para reclamar este cargo."
+      "tooLate": "Ha pasado el plazo para reclamar este cargo.",
+      "term": "Tienes {{days}} días desde el cargo.",
+      "sandbox": "Esto es un banco de pruebas: la reclamación queda apuntada, pero nadie la resuelve."
     },
     "cashback": {
       "title": "Cashback",
@@ -2717,7 +2751,8 @@
       "sampleText": "Pasa un recibo de ejemplo para ver cómo funciona. No es dinero real.",
       "sample": "Recibo de prueba",
       "tooLate": "Este recibo ya no se puede devolver.",
-      "notAllowed": "Has quitado el permiso a esta empresa. Permítele recibos para probar otro."
+      "notAllowed": "Has quitado el permiso a esta empresa. Permítele recibos para probar otro.",
+      "returnTerm": "Un recibo se puede devolver durante las {{weeks}} semanas siguientes al cargo."
     },
     "payeeNoBank": "Todavía no usa Banco",
     "payeeNoBankText": "No puedes enviarle ni pedirle dinero hasta que abra su cuenta de Banco en LUMEN.",
@@ -2734,7 +2769,7 @@
     "ibanWrong": "Este IBAN no es correcto. Revisa las cifras.",
     "payeeGone": "Esta persona ya no puede recibir dinero en LUMEN.",
     "transferSelf": "No se puede enviar. Comprueba que el IBAN no es el de tu propia cuenta.",
-    "tooManyRequests": "Ya tiene varias peticiones tuyas sin contestar. Espera a que responda.",
+    "tooManyRequests": "Le has pedido dinero muchas veces. Espera a que responda o prueba mañana.",
     "tooManyPots": "Has llegado al máximo de huchas. Cierra una para abrir otra.",
     "tooManyBlocks": "Has llegado al máximo de comercios bloqueados. Desbloquea alguno antes.",
     "requestGone": "Esta petición ya no está pendiente.",
@@ -2811,11 +2846,38 @@
       "cancelled": "Pagos cancelados",
       "disputed": "Reclamación enviada",
       "frozen": "Tarjeta congelada",
-      "unfrozen": "Tarjeta descongelada"
+      "unfrozen": "Tarjeta descongelada",
+      "controlSaved": "Cambio guardado",
+      "activated": "Tarjeta activada",
+      "merchantUnblocked": "{{merchant}} ya puede volver a cobrarte",
+      "mandateOn": "{{name}} ya puede pasarte recibos",
+      "mandateOff": "{{name}} ya no puede pasarte recibos"
     },
     "seeFees": "Ver comisiones y garantías",
     "addressHelp": "Calle, número y ciudad",
-    "splitFull": "Puedes dividir con {{count}} personas como mucho."
+    "splitFull": "Puedes dividir con {{count}} personas como mucho.",
+    "confirmFor": {
+      "unfreeze": "Es para descongelar la tarjeta. No te lo pediremos otra vez en 10 minutos.",
+      "details": "Es para ver el número completo de la tarjeta. No te lo pediremos otra vez en 10 minutos.",
+      "activate": "Es para activar la tarjeta. No te lo pediremos otra vez en 10 minutos.",
+      "controls": "Es para dar más margen a la tarjeta. No te lo pediremos otra vez en 10 minutos.",
+      "order": "Es para pedir la tarjeta física. No te lo pediremos otra vez en 10 minutos.",
+      "release": "Es para volver a dejar salir dinero de tu cuenta."
+    },
+    "controlsUnchanged": "Sin el código no se ha cambiado: {{controls}}.",
+    "orderNeeds": "Escribe tu nombre y la dirección completa para pedirla.",
+    "splitNeedsConcept": "Escribe el concepto para que sepan qué pagan.",
+    "notMe": {
+      "title": "¿No has sido tú?",
+      "text": "Congela tu cuenta ahora: nadie podrá mover dinero hasta que la recuperes.",
+      "action": "No he sido yo"
+    },
+    "place": {
+      "pedido": "Ver el pedido",
+      "pedidos": "Ver mis pedidos",
+      "ventas": "Ver mis ventas",
+      "charge": "Ver el cargo original"
+    }
   },
   "comida": {
     "all": "Todo",
@@ -2867,7 +2929,6 @@
     "cancellationFree": "Gratis hasta que lo acepte el restaurante",
     "consumerNote": "Precio final con IVA incluido. La comida preparada no tiene derecho de desistimiento.",
     "cartOutdated": "La carta o el horario han cambiado. Revisa tu pedido y vuelve a intentarlo.",
-    "needsAccount": "Para pagar necesitas tu cuenta de Banco. Ábrela en la pestaña Banco.",
     "arrivesAt": "llega sobre las {{time}}",
     "readyAtTime": "listo sobre las {{time}}",
     "arrivesLabel": "Llega sobre las",
@@ -2942,7 +3003,6 @@
       "moluscos": "Moluscos"
     },
     "confirmPay": "Pagar ahora",
-    "noFunds": "No tienes saldo suficiente. Recarga tu Cartera en Banco y vuelve a intentarlo.",
     "restaurant": "Restaurante",
     "cancelNoRefundText": "La cocina ya ha empezado: si cancelas ahora, no se devuelve nada.",
     "freeDelivery": "Envío gratis",
@@ -3251,7 +3311,8 @@
       "deliveredText": "El equipo de LUMEN revisará el caso y decidirá."
     },
     "soldOut": "Este plato ya no está a la venta.",
-    "loadingDish": "Cargando el plato…"
+    "loadingDish": "Cargando el plato…",
+    "cancelGroupText": "El restaurante aún no lo ha aceptado: te devolvemos tus platos. El envío no, porque es el del resto del grupo."
   },
   "trabajo": {
     "search": "Buscar empleo",
@@ -3597,7 +3658,8 @@
     "jobClosed": "Oferta cerrada",
     "openOffers": "Ofertas abiertas ({{count}})",
     "closedOffers": "Ofertas cerradas ({{count}})",
-    "openJob": "Abierta"
+    "openJob": "Abierta",
+    "confirmForPay": "Es para pagar el turno. No te lo pediremos otra vez en 10 minutos."
   },
   "tienda": {
     "loading": "Cargando el producto…",
@@ -3668,7 +3730,6 @@
     "emptyCartText": "Añade productos y los verás aquí.",
     "cartChanged": "Algo ha cambiado: hay productos agotados o con menos unidades.",
     "cartOutdated": "El precio o las existencias han cambiado. Revisa el carrito y vuelve a intentarlo.",
-    "needsAccount": "Para pagar necesitas tu cuenta de Banco. Ábrela en el apartado Banco.",
     "shipTo": "Enviar a",
     "recipient": "Nombre y apellidos",
     "address": "Dirección",
