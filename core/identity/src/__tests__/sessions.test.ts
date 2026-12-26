@@ -33,31 +33,26 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
     });
   });
 
-  test('repetir enseguida un refresco cuya respuesta se perdió da tokens nuevos y anula los primeros (ROB-20)', async () => {
-    const { tokens } = await signUp(env);
-    const lost = await env.identity.sessions.refresh(tokens.refreshToken);
-    const again = await env.identity.sessions.refresh(tokens.refreshToken);
-    expect(await env.identity.sessions.authenticate(lost.accessToken)).toBeNull();
-    expect(await env.identity.sessions.authenticate(again.accessToken)).not.toBeNull();
-    // Solo queda una cadena viva: usar la anulada, aunque sea enseguida, cuenta como robo (ROB-20b).
-    await expect(env.identity.sessions.refresh(lost.refreshToken)).rejects.toMatchObject({
-      code: 'UNAUTHENTICATED',
-    });
-    expect(await env.identity.sessions.authenticate(again.accessToken)).toBeNull();
-  });
-
-  test('si la respuesta se perdió, se puede repetir horas después: nadie ha usado lo entregado (D-224)', async () => {
-    const { tokens } = await signUp(env);
-    const lost = await env.identity.sessions.refresh(tokens.refreshToken);
-    env.clock.advance(5 * 3600);
-    const again = await env.identity.sessions.refresh(tokens.refreshToken);
-    expect(await env.identity.sessions.authenticate(again.accessToken)).not.toBeNull();
-    // Lo que se perdió ya no vale: si alguien lo tenía, al usarlo se cierra la sesión.
-    await expect(env.identity.sessions.refresh(lost.refreshToken)).rejects.toMatchObject({
-      code: 'UNAUTHENTICATED',
-    });
-    expect(await env.identity.sessions.authenticate(again.accessToken)).toBeNull();
-  });
+  test.each([
+    ['enseguida', 0],
+    // Nadie ha usado lo entregado: la respuesta no llegó, por mucho que se tarde (D-224).
+    ['horas después', 5 * 3600],
+  ])(
+    'repetir %s un refresco cuya respuesta se perdió da tokens nuevos y anula los primeros (ROB-20)',
+    async (_when, wait) => {
+      const { tokens } = await signUp(env);
+      const lost = await env.identity.sessions.refresh(tokens.refreshToken);
+      env.clock.advance(wait);
+      const again = await env.identity.sessions.refresh(tokens.refreshToken);
+      expect(await env.identity.sessions.authenticate(lost.accessToken)).toBeNull();
+      expect(await env.identity.sessions.authenticate(again.accessToken)).not.toBeNull();
+      // Solo queda una cadena viva: usar la anulada, aunque sea enseguida, cuenta como robo (ROB-20b).
+      await expect(env.identity.sessions.refresh(lost.refreshToken)).rejects.toMatchObject({
+        code: 'UNAUTHENTICATED',
+      });
+      expect(await env.identity.sessions.authenticate(again.accessToken)).toBeNull();
+    },
+  );
 
   test('dos refrescos a la vez con el mismo token: solo vale lo que recibe el último (SEC-10)', async () => {
     const { tokens } = await signUp(env);

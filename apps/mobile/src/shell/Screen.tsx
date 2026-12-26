@@ -370,9 +370,13 @@ export function Screen({
             // manda el campo.
             onLayout={(e) => {
               const { height } = e.nativeEvent.layout;
+              // Tapada por otra pantalla, la web la mide a cero: no se ha acortado.
+              if (!height) return;
               const shrank = height < frame.current && lastY.current > 0;
               frame.current = height;
-              const barBack = shrank && !TextInput.State.currentlyFocusedInput();
+              // En la web no hay teclado que acorte la lista, ni forma de preguntarlo.
+              const typing = Platform.OS !== 'web' && TextInput.State.currentlyFocusedInput();
+              const barBack = shrank && !typing;
               if (atEnd.current && (followEnd || barBack))
                 scroll.current?.scrollToEnd({ animated: false });
             }}
