@@ -1,5 +1,5 @@
 import type { PublicProfile } from '@lumen/contracts';
-import { Avatar, EmptyState, StatusText, ListItem, TextField } from '@lumen/ui';
+import { Avatar, EmptyState, ListItem, TextField } from '@lumen/ui';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';

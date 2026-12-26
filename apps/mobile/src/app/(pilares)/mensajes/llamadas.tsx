@@ -46,11 +46,7 @@ function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
     call.outcome === 'answered'
       ? t(`calls.outcome.${call.direction}`)
       : t(`calls.outcome.${call.outcome}`);
-  const subtitle = [
-    kind,
-    when(call.startedAt),
-    talked,
-  ];
+  const subtitle = [kind, when(call.startedAt), talked];
   return (
     <ListItem
       leading={<Avatar name={name} />}

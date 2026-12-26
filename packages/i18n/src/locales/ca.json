@@ -900,7 +900,6 @@
     "unreadCount_one": "{{count}} missatge sense llegir",
     "unreadCount_other": "{{count}} missatges sense llegir",
     "editExpired": "Ja han passat 15 minuts: el missatge no es pot canviar.",
-    "searchFailed": "No s’ha pogut cercar. Comprova la connexió.",
     "recentChats": "Xats recents",
     "noneFound": "Cap xat amb «{{query}}»",
     "noUnread": "Res sense llegir",

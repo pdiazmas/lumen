@@ -30,7 +30,8 @@ function Incoming({ calls, call }: { calls: CallManager; call: ActiveCall }) {
   // De un chat oculto no se dice quién llama: el móvil puede estar a la vista de cualquiera.
   const caller = who?.hidden ? t('calls.hiddenCaller') : callerName;
   const answer = useAction((run: () => Promise<void>) => run());
-  const press = (run: () => Promise<void>) => (answer.busy ? undefined : () => void answer.run(run));
+  const press = (run: () => Promise<void>) =>
+    answer.busy ? undefined : () => void answer.run(run);
   return (
     <Screen
       header={null}

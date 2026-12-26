@@ -333,7 +333,7 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(screen.getByText('Aún no hay nada')).toBeTruthy();
     expect(screen.getByLabelText('lumen')).toBeTruthy();
     expect(screen.getByLabelText('Cifrado')).toBeTruthy();
-    expect(iconNames).toHaveLength(63);
+    expect(iconNames).toHaveLength(64);
   });
 
   test('El tema claro cambia los colores sin cambiar la jerarquía', async () => {

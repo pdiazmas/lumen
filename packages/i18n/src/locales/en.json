@@ -900,7 +900,6 @@
     "unreadCount_one": "{{count}} unread message",
     "unreadCount_other": "{{count}} unread messages",
     "editExpired": "15 minutes have passed, so the message can no longer be changed.",
-    "searchFailed": "Search failed. Check your connection.",
     "recentChats": "Recent chats",
     "noneFound": "No chats matching “{{query}}”",
     "noUnread": "Nothing unread",

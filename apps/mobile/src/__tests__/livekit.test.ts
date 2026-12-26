@@ -5,6 +5,7 @@ const mockRoom = {
 };
 jest.mock('@livekit/react-native', () => ({
   registerGlobals: () => undefined,
+  setupIOSAudioManagement: () => () => void mockRoom.log.push('audio'),
   RNE2EEManager: class {},
   VideoView: () => null,
   RNKeyProvider: class {
@@ -13,9 +14,11 @@ jest.mock('@livekit/react-native', () => ({
   },
 }));
 jest.mock('livekit-client', () => ({
+  ConnectionState: { Connected: 'connected' },
   RoomEvent: new Proxy({}, { get: (_t, k) => String(k) }),
   Track: { Source: { Camera: 'camera' } },
   Room: class {
+    state = 'connected';
     remoteParticipants = new Map();
     on = (e: string, f: () => void) => {
       mockRoom.h[e] = f;
@@ -40,7 +43,9 @@ const base = {
   url: 'u',
   token: 't',
   key: 'k',
+  video: false,
   onParticipants: () => undefined,
+  onReconnecting: () => undefined,
   onDisconnected: () => undefined,
 };
 beforeEach(() => {
@@ -51,12 +56,10 @@ test('micrófono denegado: se sale de la sala', async () => {
   await expect(
     liveKitEngine.connect({ ...base, wants: () => ({ microphone: true, camera: false }) }),
   ).rejects.toThrow('NotAllowed');
-  expect(mockRoom.log).toEqual(['connect', 'mic', 'disconnect', 'dispose']);
+  expect(mockRoom.log).toEqual(['connect', 'mic', 'disconnect', 'dispose', 'audio']);
 });
-test('cámara denegada: tampoco queda la sala abierta', async () => {
+test('cámara denegada: se habla igual, sin cámara', async () => {
   mockRoom.micDenied = false;
-  await liveKitEngine
-    .connect({ ...base, wants: () => ({ microphone: true, camera: true }) })
-    .catch(() => undefined);
-  expect(mockRoom.log).toContain('disconnect');
+  await liveKitEngine.connect({ ...base, wants: () => ({ microphone: true, camera: true }) });
+  expect(mockRoom.log).toEqual(['connect', 'mic']);
 });

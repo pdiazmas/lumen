@@ -27,6 +27,7 @@ function Bar({
     <View style={{ backgroundColor: colors.surface0, paddingTop: insets.top }}>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={text}
         accessibilityLiveRegion="polite"
         onPress={onPress}
         style={{

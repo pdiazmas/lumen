@@ -41,11 +41,7 @@ function Lobby({ calls, callId, hostId }: { calls: CallManager; callId: string; 
     router.replace('/llamada/actual');
   };
   return (
-    <LinkScreen
-      footer={
-        <Button label={t('calls.join')} block onPress={join} />
-      }
-    >
+    <LinkScreen footer={<Button label={t('calls.join')} block onPress={join} />}>
       <EmptyState
         icon="video"
         title={own ? t('calls.linkTitle') : t('calls.joinFrom', { name: host })}

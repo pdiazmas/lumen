@@ -171,7 +171,7 @@ describe('Bandeja', () => {
     mockServer({ '/v1/directory': [{ status: 500, body: {} }] });
     await open('nuevo');
     await fireEvent.changeText(screen.getByLabelText('Buscar por nombre o @usuario'), 'aina');
-    expect(await screen.findByText('No se ha podido buscar. Comprueba la conexión.')).toBeTruthy();
+    expect(await screen.findByText('No se ha podido cargar')).toBeTruthy();
     expect(screen.queryByText('No hemos encontrado a nadie')).toBeNull();
   });
 });
