@@ -46,7 +46,10 @@ function PillarResults({ query, people }: { query: string; people: SearchCount }
   const done = !failed && !all.includes(null);
   const total = all.reduce<number>((sum, count) => sum + (Number(count) || 0), 0);
   // Los resultados aparecen solos bajo el campo: quien no ve la pantalla necesita oírlo.
-  useAnnouncement(done && total ? t('center.results', { count: total }) : null, true);
+  useAnnouncement(
+    done ? (total ? t('center.results', { count: total }) : t('center.noResults')) : null,
+    true,
+  );
   if (query.trim().length < 2) {
     return <EmptyState icon="buscar" title={t('center.searchHint')} />;
   }

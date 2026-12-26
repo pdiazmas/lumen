@@ -1,25 +1,11 @@
 import { LumenError, type PublicProfile } from '@lumen/contracts';
-import {
-  and,
-  eq,
-  inArray,
-  isNotNull,
-  like,
-  notExists,
-  or,
-  sql,
-  type SQLWrapper,
-} from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, like, notExists, or, sql } from 'drizzle-orm';
+import { containsWords, escapeLike } from '@lumen/search';
 import type { IdentityContext } from './context';
 import { contactDigest } from './otp';
 import { accounts, blocks, contacts } from './schema';
 
 const SEARCH_LIMIT = 20;
-/** «giro» encuentra a «Giró»: casi nadie pone tildes al buscar (R4B-06). El iPhone curva los apóstrofos. */
-const ACCENTED = 'áàâäãåéèêëíìîïóòôöõúùûüñç’';
-const PLAIN = "aaaaaaeeeeiiiiooooouuuunc'";
-const plain = (text: SQLWrapper | string) => sql`translate(lower(${text}), ${ACCENTED}, ${PLAIN})`;
-
 /** Cuentas que los demás pueden ver: activas y sin medida de moderación. */
 const visible = and(eq(accounts.status, 'active'), eq(accounts.moderation, 'none'));
 
@@ -29,22 +15,15 @@ export class DirectoryService {
 
   async search(viewerId: string, query: string): Promise<PublicProfile[]> {
     const byHandle = query.startsWith('@');
-    const term = query.replace(/^@/, '').replace(/[\\%_]/g, (c) => `\\${c}`);
-    // Cada palabra por su lado: entre nombre y apellido puede haber otro que no se ha escrito.
-    const named = and(
-      ...term
-        .split(/\s+/)
-        .filter(Boolean)
-        .map((word) => sql`${plain(accounts.displayName)} like ${plain(`%${word}%`)}`),
-    );
-    const handle = like(accounts.username, `${term.toLowerCase()}%`);
+    const term = query.replace(/^@/, '');
+    const handle = like(accounts.username, `${escapeLike(term.toLowerCase())}%`);
     const rows = await this.ctx.db
       .select()
       .from(accounts)
       .where(
         and(
           isNotNull(accounts.username),
-          byHandle ? handle : or(handle, named),
+          byHandle ? handle : or(handle, containsWords(accounts.displayName, term)),
           visible,
           sql`${accounts.id} <> ${viewerId}`,
           notExists(

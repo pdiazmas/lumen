@@ -8,6 +8,7 @@ import {
   type RestaurantCard,
   type RestaurantQuery,
 } from '@lumen/contracts';
+import { containsWords } from '@lumen/search';
 import {
   and,
   arrayContains,
@@ -16,7 +17,6 @@ import {
   desc,
   eq,
   exists,
-  ilike,
   inArray,
   or,
   type SQL,
@@ -37,8 +37,6 @@ export function isOpen(row: Pick<RestaurantRow, 'opensAt' | 'closesAt'>, now: Da
     ? minutes >= row.opensAt && minutes < row.closesAt
     : minutes >= row.opensAt || minutes < row.closesAt;
 }
-
-const escapeLike = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
 
 const dishView = (row: DishRow): Dish => ({
   id: row.id,
@@ -113,10 +111,10 @@ export class RestaurantService {
           .from(dishes)
           .where(and(eq(dishes.restaurantId, restaurants.id), dishes.available, condition)),
       );
-    const pattern = query.q ? `%${escapeLike(query.q)}%` : null;
+    const { q } = query;
     // «vegan» también encuentra los locales con platos de la dieta «vegano», y «japonés», los de
     // cocina «japonesa».
-    const wanted = (query.q ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+    const wanted = (q ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
     const starting = <T extends string>(options: readonly T[]) =>
       wanted.length >= 3 ? options.filter((option) => option.startsWith(wanted)) : [];
     const diets = starting(DIETS);
@@ -131,11 +129,11 @@ export class RestaurantService {
           query.mode === 'domicilio' ? restaurants.delivery : undefined,
           query.mode === 'recoger' ? restaurants.pickup : undefined,
           query.diet ? dishOf(arrayContains(dishes.diets, [query.diet])) : undefined,
-          pattern
+          q
             ? or(
-                ilike(restaurants.name, pattern),
-                ilike(restaurants.description, pattern),
-                dishOf(or(ilike(dishes.name, pattern), ilike(dishes.section, pattern))!),
+                containsWords(restaurants.name, q),
+                containsWords(restaurants.description, q),
+                dishOf(or(containsWords(dishes.name, q), containsWords(dishes.section, q))!),
                 diets.length ? dishOf(arrayOverlaps(dishes.diets, diets)) : undefined,
                 cuisines.length ? inArray(restaurants.cuisine, cuisines) : undefined,
               )
