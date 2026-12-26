@@ -93,7 +93,8 @@ describe('ajustes de notificaciones', () => {
     mockServer({ [PREFS]: replies });
     await open();
     await toggle('Comida');
-    replies.splice(0, replies.length, serverFailure(500, 'INTERNAL'));
+    // Tras el fallo se vuelve a leer: dice que no se guardó.
+    replies.splice(0, replies.length, serverFailure(500, 'INTERNAL'), NOTIFICATION_DEFAULTS);
     await fireEvent.press(await toggle('Comida'));
     expect(await screen.findByText('No se ha podido guardar')).toBeTruthy();
     expect((await toggle('Comida')).props.accessibilityState.checked).toBe(
