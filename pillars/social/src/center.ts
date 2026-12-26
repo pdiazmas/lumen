@@ -4,10 +4,22 @@ import { PUBLISHED } from './visibility';
 import type { ActivityService } from './activity';
 import type { SocialContext } from './context';
 import type { EventService } from './events';
+import type { FollowService } from './follows';
 import { follows, posts } from './schema';
 
 const RECENT_MS = 24 * 3600_000;
 const ACTORS_MAX = 3;
+/** Lo que se recuerda un evento cancelado al que se iba. */
+const CANCELLED_MS = 7 * 24 * 3600_000;
+const REQUESTS_MAX = 20;
+
+/** Un aviso de una sola persona que no sale de la actividad. */
+interface Pending {
+  kind: 'social.event' | 'social.eventCancelled' | 'social.request';
+  ref: string;
+  actorId: string;
+  at: Date;
+}
 
 const toPublic = ({ accountId, username, displayName, verified }: PublicProfile) => ({
   accountId,
@@ -71,40 +83,48 @@ export function socialCenterSource(
   ctx: SocialContext,
   activity: ActivityService,
   events: EventService,
+  followers: Pick<FollowService, 'pendingRequests'>,
 ): CenterSource {
   return {
     topic: 'social',
 
     async notices({ accountId }): Promise<Notice[]> {
-      const [items, invitations] = await Promise.all([
+      const week = new Date(ctx.clock.now().getTime() - CANCELLED_MS);
+      const [items, invitations, cancelled, requests] = await Promise.all([
         activity.get(accountId),
         events.pendingInvitations(accountId),
+        events.cancelledFor(accountId, week),
+        followers.pendingRequests(accountId, REQUESTS_MAX),
       ]);
-      const hosts = new Map(
-        (await ctx.identity.profiles(invitations.map((i) => i.hostId))).map((p) => [
-          p.accountId,
-          p,
-        ]),
+      const pending: Pending[] = [
+        // Invitaciones a eventos sin contestar (SOC-22): el aviso se va al responder.
+        ...invitations.map((i) => ({ kind: 'social.event' as const, ref: i.eventId, ...i })),
+        ...cancelled.map((c) => ({ kind: 'social.eventCancelled' as const, ref: c.eventId, ...c })),
+        // Solicitudes para seguir una cuenta privada: el aviso se va al aceptar o rechazar.
+        ...requests.map((r) => ({ kind: 'social.request' as const, ref: r.actorId, ...r })),
+      ];
+      const people = await ctx.identity.profiles(
+        [...new Set(pending.map((p) => p.actorId))],
+        accountId,
       );
-      // Invitaciones a eventos sin contestar (SOC-22): el aviso se va al responder.
-      const invites = invitations.flatMap(({ eventId, hostId, at }): Notice[] => {
-        const host = hosts.get(hostId);
-        return host
-          ? [
-              {
-                id: `social.event:${eventId}`,
-                topic: 'social',
-                kind: 'social.event',
-                actors: [toPublic(host)],
-                others: 0,
-                ref: eventId,
-                detail: null,
-                at: at.toISOString(),
-              },
-            ]
-          : [];
+      const personOf = new Map(people.map((p) => [p.accountId, p]));
+      const waiting = pending.flatMap(({ kind, ref, actorId, at }): Notice[] => {
+        const actor = personOf.get(actorId);
+        if (!actor) return [];
+        return [
+          {
+            id: `${kind}:${ref}`,
+            topic: 'social',
+            kind,
+            actors: [toPublic(actor)],
+            others: 0,
+            ref,
+            detail: null,
+            at: at.toISOString(),
+          },
+        ];
       });
-      return [...items.items.map(toNotice), ...invites];
+      return [...items.items.map(toNotice), ...waiting];
     },
 
     async homeItems({ accountId }): Promise<HomeItem[]> {

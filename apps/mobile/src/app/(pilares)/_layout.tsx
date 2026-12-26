@@ -6,10 +6,12 @@ import {
   useUnstableGlobalHref,
   type ErrorBoundaryProps,
 } from 'expo-router';
+import { useEffect } from 'react';
 import { useIncomingCalls } from '@/calls/useCall';
 import { useFinishSignupFirst, useRememberLink } from '@/links/pendingLink';
 import { useMessagingLifecycle } from '@/messaging/state';
 import { AppShell } from '@/shell/AppShell';
+import { scheduleComeBack } from '@/shell/comeBack';
 import { CrashScreen } from '@/shell/CrashScreen';
 import { limitedHome, openWhenLimited } from '@/state/limits';
 import { useSession } from '@/state/session';
@@ -45,6 +47,10 @@ export default function PillarsLayout() {
   useFinishSignupFirst(status === 'signedIn' && !home, href);
   useMessagingLifecycle();
   useIncomingCalls();
+  // A quien no puede usar la app no se le recuerda que vuelva. Lo demás programado sigue: la cita.
+  useEffect(() => {
+    if (home) void scheduleComeBack([], false).catch(() => undefined);
+  }, [home]);
   if (status !== 'signedIn') return <Redirect href="/" />;
   if (!home) return <AppShell />;
   return openWhenLimited(account, path) ? <LimitedStack /> : <Redirect href={home} />;

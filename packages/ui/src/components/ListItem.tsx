@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
+import { useUiLabels } from '../labels';
 import { useTheme } from '../theme';
 import { size, space, type ColorToken } from '../tokens';
+import { Avatar, type AvatarProps } from './Avatar';
 import { useFocusRing } from './focus';
 import { Icon, type AnyIconName } from './Icon';
 import { useIconFill } from './surface';
@@ -54,6 +56,7 @@ export function ListItem({
 }: ListItemProps) {
   const { colors, skin, allowFontScaling } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
+  const { verified } = useUiLabels();
   // Con la letra muy grande, el importe y el botón de la derecha dejarían el título en una columna
   // de una letra: pasan debajo del texto.
   const { fontScale } = useWindowDimensions();
@@ -140,7 +143,10 @@ export function ListItem({
     borderBottomColor: colors.border,
   };
   if (!onPress) return <View style={style}>{content}</View>;
-  const spoken = [title, subtitle, amount]
+  // La etiqueta de la fila tapa la del avatar, que es quien dice que la cuenta está verificada.
+  const badge =
+    isValidElement<AvatarProps>(leading) && leading.type === Avatar && leading.props.verified;
+  const spoken = [badge ? `${title}, ${verified}` : title, subtitle, amount]
     .filter(Boolean)
     // Un texto que ya acaba en punto no suma otro: el lector no dice «punto punto».
     .map((part) => String(part).replace(/[.\s]+$/, ''))

@@ -19,7 +19,8 @@ export const TOPIC_ICONS: Record<Notice['topic'], IconName> = {
   tienda: 'tienda',
 };
 
-type SocialKind = 'comment' | 'mention' | 'follow' | 'collab' | 'event';
+type SocialKind =
+  'comment' | 'mention' | 'follow' | 'collab' | 'event' | 'eventCancelled' | 'request';
 
 /** Cómo se escriben los importes y las fechas en el idioma de la persona. */
 interface Formats {
@@ -108,6 +109,8 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
         title: t('center.notice.jobStatus', { status: t(`trabajo.status.${notice.detail}`) }),
         subtitle: topic,
       };
+    case 'trabajo.contract':
+      return { title: t('center.notice.contract'), subtitle: t('center.notice.contractSub') };
     case 'comida.table':
       return {
         title: t('center.notice.tableFree', { when: date(notice.detail ?? notice.at) }),
@@ -145,7 +148,8 @@ export function noticeTarget(notice: Notice): Href {
   const [first] = notice.actors;
   switch (notice.kind) {
     case 'seguridad.session':
-      return '/seguridad/sesiones';
+      // Sin referencia ya está cerrada: lo que toca mirar es la contraseña y las passkeys.
+      return notice.ref ? '/seguridad/sesiones' : '/seguridad';
     case 'seguridad.decision':
     case 'seguridad.measure':
     case 'seguridad.appeal':
@@ -191,6 +195,8 @@ export function noticeTarget(notice: Notice): Href {
       return notice.ref
         ? { pathname: '/trabajo/oferta/[id]', params: { id: notice.ref } }
         : '/trabajo/candidaturas';
+    case 'trabajo.contract':
+      return '/trabajo/candidaturas';
     case 'comida.table':
       return '/comida/reservas';
     case 'comida.denied':
@@ -210,8 +216,10 @@ export function noticeTarget(notice: Notice): Href {
         : '/social/actividad';
     // Aceptar o rechazar se hace en Actividad: la publicación no tiene esos botones.
     case 'social.collab':
+    case 'social.request':
       return '/social/actividad';
     case 'social.event':
+    case 'social.eventCancelled':
       return notice.ref
         ? { pathname: '/social/eventos/[id]', params: { id: notice.ref } }
         : '/social/eventos';

@@ -270,6 +270,12 @@ describe('Candidaturas y alertas (TRA-12, TRA-13)', () => {
     expect(await screen.findByText('En proceso')).toBeTruthy();
     expect(screen.getByText('Can Segre · Lleida · Jornada completa')).toBeTruthy();
     const withdraw = 'Retirar la candidatura a Camarero o camarera de sala';
+    // Fuera de la tarjeta que se toca entera: VoiceOver no entra en los botones de dentro de otro.
+    let parent = screen.getByRole('button', { name: withdraw }).parent;
+    while (parent) {
+      expect(parent.props.accessibilityRole).not.toBe('button');
+      parent = parent.parent;
+    }
     await fireEvent.press(screen.getByRole('button', { name: withdraw }));
     await fireEvent.press(screen.getAllByRole('button', { name: withdraw }).at(-1)!);
     expect(await screen.findByText('Aún no te has inscrito')).toBeTruthy();
@@ -331,7 +337,7 @@ describe('Contrato y valoración (TRA-26, TRA-28)', () => {
     expect(await screen.findByText('Firmado')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Valorar a Can Segre' }));
-    await fireEvent.press(screen.getByRole('button', { name: '4' }));
+    await fireEvent.press(screen.getByRole('button', { name: '4 estrellas' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar valoración' }));
     expect(await screen.findByText('Tu valoración: 4 estrellas')).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/ratings'))?.body).toEqual({ stars: 4, comment: '' });

@@ -4,6 +4,7 @@ import {
   type Account,
   type SessionTokens,
 } from '@lumen/contracts';
+import { AppState } from 'react-native';
 import type { z } from 'zod';
 import { create } from 'zustand';
 import { ApiError, request, type RequestOptions } from '@/api/client';
@@ -55,11 +56,17 @@ export const useSession = create<SessionState>((set) => ({
     set({ status: 'signedOut', tokens: null, account: null, accountFresh: false, expelled });
   },
   async restore() {
-    // Si el llavero falla, la app abre sin sesión en vez de quedarse en la pantalla de inicio.
-    const stored = SessionTokensSchema.safeParse(await tokenStorage.load().catch(() => null));
+    // Si el llavero falla, la app abre sin sesión en vez de quedarse en la pantalla de inicio. Lo
+    // guardado no se toca: se vuelve a leer al volver a la app.
+    keychain.unread = false;
+    const raw = await tokenStorage.load().catch(() => {
+      keychain.unread = true;
+      return null;
+    });
+    const stored = SessionTokensSchema.safeParse(raw);
     // Unos tokens con otro formato (otra versión de la app) dejarían la app abierta y todo fallando.
     const tokens = stored.success ? stored.data : null;
-    if (!tokens) await tokenStorage.clear().catch(() => undefined);
+    if (!tokens && !keychain.unread) await tokenStorage.clear().catch(() => undefined);
     // La cuenta guardada deja abrir la app sin conexión con el nombre y los chats del móvil
     // (ROB-23b); en cuanto hay red se sustituye por la del servidor.
     const saved = tokens ? await accountStorage.load().catch(() => null) : null;
@@ -78,11 +85,26 @@ export const onSignOut = (clear: () => void) =>
     if (before.status === 'signedIn' && now.status === 'signedOut') clear();
   });
 
+/** Lo que el llavero no ha dejado hacer (con el móvil bloqueado no se abre), para repetirlo. */
+const keychain = { unread: false, unsaved: false };
+
 /**
  * Guardar es para la próxima vez que se abra la app: si el llavero falla, esta sesión sigue con lo
- * que tiene en memoria.
+ * que tiene en memoria y se vuelve a guardar al volver a la app.
  */
-const rememberTokens = (tokens: SessionTokens) => tokenStorage.save(tokens).catch(() => undefined);
+async function rememberTokens(tokens: SessionTokens) {
+  keychain.unsaved = false;
+  await tokenStorage.save(tokens).catch(() => {
+    keychain.unsaved = true;
+  });
+}
+
+AppState.addEventListener('change', (state) => {
+  if (state !== 'active') return;
+  const { status, tokens, restore } = useSession.getState();
+  if (keychain.unsaved && tokens) void rememberTokens(tokens);
+  if (keychain.unread && status === 'signedOut') void restore();
+});
 const rememberAccount = (account: Account) => accountStorage.save(account).catch(() => undefined);
 
 let refreshing: { turn: number; tokens: Promise<SessionTokens> } | null = null;
@@ -98,8 +120,8 @@ async function refreshTokens(refreshToken: string): Promise<SessionTokens> {
       body: { refreshToken },
       schema: SessionTokensSchema,
     });
-  // Si la respuesta se pierde por el camino, se repite enseguida: el servidor atiende la
-  // repetición durante un minuto; más tarde la tomaría por un robo y cerraría la sesión (ROB-20).
+  // Si la respuesta se pierde por el camino, se repite enseguida: el servidor anula lo que entregó
+  // y vuelve a darlo (ROB-20).
   const own = turn;
   if (refreshing?.turn === own) return refreshing.tokens;
   const tokens = renew()

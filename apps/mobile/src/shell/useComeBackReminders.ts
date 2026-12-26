@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
+import { VERIFIED_PILLARS } from '@/pillars/names';
 import { compiledPillars } from '@/pillars/registry';
 import { useNotificationPrefs } from '@/state/notificationPrefs';
 import { usePreferences } from '@/state/preferences';
+import { useSession } from '@/state/session';
 import { scheduleComeBack } from './comeBack';
 
 /**
@@ -13,22 +15,26 @@ import { scheduleComeBack } from './comeBack';
 const TOPICS = ['banco', 'trabajo', 'social'] as const;
 
 /**
- * Mantiene programados los recordatorios para volver: al abrir la app y cada vez que vuelve a
- * primer plano se empujan un día más, y al apagar el ajuste se cancelan. De un pilar con los avisos
- * apagados no se recuerda nada.
+ * Mantiene programados los recordatorios para volver: al abrir la app, al volver a ella y al salir
+ * se empujan a un día después, y al apagar el ajuste se cancelan. De un pilar con los avisos
+ * apagados, o que pide una verificación que falta, no se recuerda nada.
  */
 export function useComeBackReminders() {
   const { t } = useTranslation();
   const enabled = usePreferences((s) => s.comeBack);
   const topics = useNotificationPrefs((s) => s.prefs?.topics);
+  const verified = useSession((s) => s.account?.verified !== false);
   useEffect(() => {
     const pillars: readonly string[] = compiledPillars();
     const texts = TOPICS.filter(
-      (topic) => pillars.includes(topic) && topics?.[topic] !== false,
+      (topic) =>
+        pillars.includes(topic) &&
+        topics?.[topic] !== false &&
+        (verified || !VERIFIED_PILLARS.includes(topic)),
     ).map((topic) => t(`center.comeBack.${topic}`));
     const plan = () => void scheduleComeBack(texts, enabled).catch(() => undefined);
     plan();
-    const sub = AppState.addEventListener('change', (state) => state === 'active' && plan());
+    const sub = AppState.addEventListener('change', (state) => state !== 'inactive' && plan());
     return () => sub.remove();
-  }, [enabled, topics, t]);
+  }, [enabled, topics, verified, t]);
 }

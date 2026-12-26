@@ -207,7 +207,7 @@ describe('Centro de avisos (TRV-04)', () => {
         ref: '01900000-0000-7000-8000-0000000000aa',
         at: minutesAgo(0),
       }),
-      notice({ kind: 'seguridad.session', detail: 'MacBook Air', at: daysAgo(3) }),
+      notice({ kind: 'seguridad.session', ref: 's1', detail: 'MacBook Air', at: daysAgo(3) }),
     ],
     unread: 2,
   };

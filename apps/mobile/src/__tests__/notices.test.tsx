@@ -2,8 +2,10 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { APPLICATION_STATUSES, NOTICE_KINDS, type Notice, type NoticeKind } from '@lumen/contracts';
 import { createI18n, languages } from '@lumen/i18n';
+import { router } from 'expo-router';
+import { noticesArrived } from '@/center/fresh';
 import { noticeTarget, noticeText } from '@/center/text';
-import { fireEvent, renderRouter, screen } from '@/testing/render';
+import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
 const ACTOR = {
@@ -94,6 +96,22 @@ describe('centro de avisos', () => {
     await open();
     await screen.findByText(/Laia/);
     expect(seen(calls)[0]).toEqual({ until: like.at });
+  });
+
+  test('debajo de otra pantalla no se marca nada; al volver, sí (S3-01)', async () => {
+    const newer = make('tienda.order', { actors: [], at: '2099-01-01T00:00:00.000Z' });
+    const first = { notices: [like], unread: 0 };
+    const calls = mockServer({ '/v1/notices': [first, first] });
+    await open();
+    await screen.findByText(/Laia/);
+    await act(async () => router.push('/ajustes/idioma'));
+    const later = { notices: [newer, like], unread: 1 };
+    mockServer({ '/v1/notices': [later, later, later] });
+    await act(async () => noticesArrived());
+    expect(seen(calls)).toEqual([]);
+    const again = mockServer({ '/v1/notices': [later, later, later] });
+    await act(async () => router.back());
+    await waitFor(() => expect(seen(again)).toContainEqual({ until: newer.at }));
   });
 
   test('si falla marcarlos como vistos, los avisos se enseñan igual', async () => {

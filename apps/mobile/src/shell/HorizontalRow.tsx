@@ -23,8 +23,14 @@ export function HorizontalRow({
       accessibilityRole={role}
       keyboardShouldPersistTaps="handled"
       showsHorizontalScrollIndicator={false}
-      style={{ marginHorizontal: -margin, flexGrow: 0 }}
-      contentContainerStyle={{ paddingHorizontal: margin, gap, alignItems: 'flex-start' }}
+      // Un poco más alta de lo que ocupa: el margen para tocar de una pastilla no se corta en el borde.
+      style={{ marginHorizontal: -margin, marginVertical: -space[1], flexGrow: 0 }}
+      contentContainerStyle={{
+        paddingHorizontal: margin,
+        paddingVertical: space[1],
+        gap,
+        alignItems: 'flex-start',
+      }}
     >
       {children}
     </ScrollView>

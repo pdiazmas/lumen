@@ -1,4 +1,4 @@
-import { Icon, IconButton, Text, radius, space, useTheme } from '@lumen/ui';
+import { Icon, IconButton, StatusText, Text, radius, space, useTheme } from '@lumen/ui';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -117,7 +117,7 @@ export function PhotoSlots({
           ),
         ]}
       </View>
-      {add.error ? <Text tone="danger">{t('common.photos.failed')}</Text> : null}
+      <StatusText message={add.error ? t('common.photos.failed') : null} />
     </View>
   );
 }

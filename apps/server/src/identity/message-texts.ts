@@ -241,6 +241,32 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
         "Someone got past the sign-in code for your account and keeps failing the two-step verification password. We have added a wait between attempts. If it isn't you, they may be reading your email or texts: change your email password and check Security in LUMEN.",
     },
   },
+  access_changed: {
+    es: {
+      sms: () =>
+        'LUMEN: ha cambiado como se entra en tu cuenta (dos pasos o passkeys). Si no eres tu, cierra las sesiones en Seguridad.',
+      subject: () => 'Ha cambiado cómo se entra en tu cuenta de LUMEN',
+      title: 'Ha cambiado cómo se entra en tu cuenta',
+      body: () =>
+        'Alguien ha cambiado la verificación en dos pasos o las passkeys de tu cuenta. Si has sido tú, no tienes que hacer nada. Si no, abre Seguridad en LUMEN, cierra las sesiones que no conozcas y revisa esos dos ajustes. Si ya no puedes entrar, recupera la cuenta desde la pantalla de inicio.',
+    },
+    ca: {
+      sms: () =>
+        "LUMEN: ha canviat com s'entra al teu compte (dos passos o passkeys). Si no ets tu, tanca les sessions a Seguretat.",
+      subject: () => "Ha canviat com s'entra al teu compte de LUMEN",
+      title: "Ha canviat com s'entra al teu compte",
+      body: () =>
+        "Algú ha canviat la verificació en dos passos o les passkeys del teu compte. Si has estat tu, no cal que facis res. Si no, obre Seguretat a LUMEN, tanca les sessions que no coneguis i revisa aquests dos ajustos. Si ja no pots entrar, recupera el compte des de la pantalla d'inici.",
+    },
+    en: {
+      sms: () =>
+        "LUMEN: how to sign in to your account has changed (two-step or passkeys). If it wasn't you, close the sessions in Security.",
+      subject: () => 'How to sign in to your LUMEN account has changed',
+      title: 'How to sign in to your account has changed',
+      body: () =>
+        "Someone changed the two-step verification or the passkeys on your account. If it was you, there is nothing to do. If not, open Security in LUMEN, close any session you don't recognise and check both settings. If you can no longer get in, recover the account from the welcome screen.",
+    },
+  },
   verification_again: {
     es: {
       sms: () => 'LUMEN: ya puedes volver a verificar tu identidad desde Ajustes.',

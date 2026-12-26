@@ -61,6 +61,13 @@ describe('Controles de seguridad (SOC-24)', () => {
     await publish(MARTA, { caption: 'Con @laiagiro' });
     expect((await social().activity.get(LAIA)).items).toEqual([]);
 
+    // Lo archivado no se puede abrir: su mención deja de avisar mientras lo esté.
+    await configure(LAIA, { tags: 'todos' });
+    const tagged = await publish(MARTA, { caption: 'Otra con @laiagiro' });
+    expect((await social().activity.get(LAIA)).items).toHaveLength(1);
+    await social().posts.setArchived(MARTA, tagged.id, true);
+    expect((await social().activity.get(LAIA)).items).toEqual([]);
+
     const post = await publish(MARTA);
     await social().interactions.like(JORDI, post.id);
     await configure(LAIA, { hideLikeCounts: true });

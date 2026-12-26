@@ -138,7 +138,9 @@
     "rating": {
       "stars": "Estrelles",
       "comment": "Comentari",
-      "send": "Envia la valoració"
+      "send": "Envia la valoració",
+      "value_one": "{{count}} estrella",
+      "value_other": "{{count}} estrelles"
     },
     "optional": "Opcional",
     "shareToSocial": "Comparteix a Social",
@@ -526,9 +528,9 @@
     "topicSub": {
       "social": "M’agrada, comentaris, seguidors",
       "banco": "Cada càrrec i ingrés. Recomanat.",
-      "trabajo": "Canvis en les teves candidatures",
+      "trabajo": "Candidatures i contractes",
       "citas": "Matches i m’agrada",
-      "comida": "Les teves comandes i les taules que queden lliures"
+      "comida": "Taules que queden lliures i reclamacions"
     },
     "quietHours": "No molestis de 23:00 a 8:00",
     "quietHoursSub": "Sense avisos dins de l’app en aquestes hores. Els de seguretat arriben sempre.",
@@ -1798,7 +1800,11 @@
       "measure": "Hem pres una mesura sobre alguna cosa teva",
       "measureSub": "Mira per què. Pots reclamar.",
       "appeal": "Hem respost a la teva reclamació",
-      "appealSub": "Llegeix la resposta."
+      "appealSub": "Llegeix la resposta.",
+      "contract": "Tens un contracte per signar",
+      "contractSub": "Llegeix-lo i signa-lo a les teves candidatures",
+      "eventCancelled": "{{name}} ha cancel·lat el seu esdeveniment",
+      "request": "{{name}} et vol seguir"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",

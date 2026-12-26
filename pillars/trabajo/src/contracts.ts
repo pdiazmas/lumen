@@ -148,6 +148,16 @@ export class ContractService {
     return this.views('trabajador', rows);
   }
 
+  /** Contratos enviados que esperan la firma de la persona, para el centro de avisos. */
+  unsignedFor(workerId: string): Promise<{ id: string; at: Date }[]> {
+    return this.ctx.db
+      .select({ id: contracts.id, at: contracts.companySignedAt })
+      .from(contracts)
+      .where(and(eq(contracts.workerId, workerId), isNull(contracts.workerSignedAt)))
+      .orderBy(desc(contracts.id))
+      .limit(CONTRACTS_SHOWN);
+  }
+
   async ofCompany(actorId: string, companyId: string): Promise<WorkContract[]> {
     await this.companies.assertManager(actorId, companyId);
     const rows = await this.ctx.db

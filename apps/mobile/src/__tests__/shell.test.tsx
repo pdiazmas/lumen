@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { Animated, AppState, type AppStateStatus } from 'react-native';
 import { chromeScrollTracker, chromeShown, showChrome } from '@/shell/chrome';
 import { useNotificationPrefs } from '@/state/notificationPrefs';
+import { useSession } from '@/state/session';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, signedIn } from '@/testing/router';
 
@@ -111,6 +112,12 @@ test('al volver tras un minuto fuera se pone al día; por un momento, no', async
 
 describe('recordatorios para volver', () => {
   const bodies = () => schedule.mock.calls.map(([{ content }]) => content.body);
+  const verified = (yes: boolean) =>
+    useSession.setState(({ account }) => ({ account: { ...account!, verified: yes } }));
+  beforeEach(() => {
+    verified(true);
+    useNotificationPrefs.setState({ prefs: null, fresh: false });
+  });
 
   test('al abrir la app, uno por apartado y sin nombrar Citas (SEC-05); al volver se retrasan', async () => {
     mockServer({});
@@ -123,6 +130,14 @@ describe('recordatorios para volver', () => {
     ]);
     await appGoes('active');
     await waitFor(() => expect(schedule).toHaveBeenCalledTimes(6));
+  });
+
+  test('sin verificar no se recuerdan Banco ni Trabajo, que aún no se pueden usar (S3-10)', async () => {
+    mockServer({});
+    verified(false);
+    await renderRouter(routes(), { initialUrl: '/ajustes' });
+    await waitFor(() => expect(schedule).toHaveBeenCalledTimes(1));
+    expect(bodies()).toEqual([expect.stringContaining('Social')]);
   });
 
   test('las preferencias se traen al abrir: un pilar con los avisos apagados no se recuerda', async () => {

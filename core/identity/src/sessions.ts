@@ -14,9 +14,11 @@ export const REFRESH_TTL_SECONDS = 30 * 24 * 3600;
  */
 const USED_REFRESH_TTL_SECONDS = 7 * 24 * 3600;
 /**
- * Margen para repetir un refresco cuya respuesta se perdió por el camino (ROB-20). Dentro del
- * margen se vuelve a atender, anulando lo que se entregó la primera vez, así que sigue habiendo
- * una sola cadena de tokens viva; pasado el margen, repetirlo cierra la sesión (SEC-10).
+ * Margen para repetir un refresco cuya respuesta se perdió por el camino (ROB-20). Se vuelve a
+ * atender anulando lo que se entregó la primera vez, así que sigue habiendo una sola cadena de
+ * tokens viva. Pasado el margen se atiende solo si nadie ha usado nada de lo que se entregó, ni el
+ * acceso ni el refresco: si lo han usado, la respuesta llegó y quien repite es otra persona, así
+ * que la sesión se cierra (SEC-10, D-224).
  */
 export const REFRESH_RETRY_SECONDS = 60;
 const VOIDED_AT = new Date(0);
@@ -114,6 +116,7 @@ export class SessionService {
         accountId: sessions.accountId,
         status: accounts.status,
         moderation: accounts.moderation,
+        usedAt: sessionTokens.usedAt,
       })
       .from(sessionTokens)
       .innerJoin(sessions, eq(sessions.id, sessionTokens.sessionId))
@@ -127,6 +130,12 @@ export class SessionService {
         ),
       );
     if (!row) return null;
+    // Solo la primera vez: así se sabe que la respuesta que lo traía llegó a su destino.
+    if (!row.usedAt)
+      await this.ctx.db
+        .update(sessionTokens)
+        .set({ usedAt: now })
+        .where(eq(sessionTokens.digest, this.digest(accessToken)));
     return {
       sessionId: row.sessionId,
       accountId: row.accountId,
@@ -138,7 +147,7 @@ export class SessionService {
   /**
    * Cambia el token de refresco por uno nuevo (SEC-10). Se marca como usado en una sola sentencia,
    * así que dos peticiones a la vez con el mismo token no pueden ganar las dos: la segunda es una
-   * repetición, que solo se atiende dentro de `REFRESH_RETRY_SECONDS` y anulando a la primera.
+   * repetición, que se atiende anulando a la primera (ver `REFRESH_RETRY_SECONDS`).
    */
   async refresh(refreshToken: string): Promise<SessionTokens> {
     const now = this.ctx.clock.now();
@@ -153,7 +162,8 @@ export class SessionService {
         .for('update');
       if (!token) return null;
       const retried = token.usedAt !== null;
-      if (token.usedAt && addSeconds(token.usedAt, REFRESH_RETRY_SECONDS) <= now)
+      const late = token.usedAt && addSeconds(token.usedAt, REFRESH_RETRY_SECONDS) <= now;
+      if (late && (await this.advanced(tx, token.sessionId, token.usedAt!)))
         return { stolen: token.sessionId, tokens: null };
       const [session] = await tx
         .select()
@@ -180,6 +190,16 @@ export class SessionService {
     if (outcome?.stolen) await this.revoke(outcome.stolen);
     if (!outcome?.tokens) throw new LumenError('UNAUTHENTICATED');
     return outcome.tokens;
+  }
+
+  /** Si alguien ha usado algún token de esta sesión después de `usedAt`. */
+  private async advanced(tx: IdentityTx, sessionId: string, usedAt: Date): Promise<boolean> {
+    const [later] = await tx
+      .select({ usedAt: sessionTokens.usedAt })
+      .from(sessionTokens)
+      .where(and(eq(sessionTokens.sessionId, sessionId), gt(sessionTokens.usedAt, usedAt)))
+      .limit(1);
+    return later !== undefined;
   }
 
   async list(principal: Principal): Promise<Session[]> {

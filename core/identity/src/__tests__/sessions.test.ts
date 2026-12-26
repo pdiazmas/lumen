@@ -21,7 +21,9 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
   test('reutilizar un refresco ya usado revoca la sesión entera', async () => {
     const { tokens } = await signUp(env);
     const next = await env.identity.sessions.refresh(tokens.refreshToken);
-    env.clock.advance(REFRESH_RETRY_SECONDS + 1);
+    env.clock.advance(1);
+    await env.identity.sessions.authenticate(next.accessToken);
+    env.clock.advance(REFRESH_RETRY_SECONDS);
     await expect(env.identity.sessions.refresh(tokens.refreshToken)).rejects.toMatchObject({
       code: 'UNAUTHENTICATED',
     });
@@ -38,6 +40,19 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
     expect(await env.identity.sessions.authenticate(lost.accessToken)).toBeNull();
     expect(await env.identity.sessions.authenticate(again.accessToken)).not.toBeNull();
     // Solo queda una cadena viva: usar la anulada, aunque sea enseguida, cuenta como robo (ROB-20b).
+    await expect(env.identity.sessions.refresh(lost.refreshToken)).rejects.toMatchObject({
+      code: 'UNAUTHENTICATED',
+    });
+    expect(await env.identity.sessions.authenticate(again.accessToken)).toBeNull();
+  });
+
+  test('si la respuesta se perdió, se puede repetir horas después: nadie ha usado lo entregado (D-224)', async () => {
+    const { tokens } = await signUp(env);
+    const lost = await env.identity.sessions.refresh(tokens.refreshToken);
+    env.clock.advance(5 * 3600);
+    const again = await env.identity.sessions.refresh(tokens.refreshToken);
+    expect(await env.identity.sessions.authenticate(again.accessToken)).not.toBeNull();
+    // Lo que se perdió ya no vale: si alguien lo tenía, al usarlo se cierra la sesión.
     await expect(env.identity.sessions.refresh(lost.refreshToken)).rejects.toMatchObject({
       code: 'UNAUTHENTICATED',
     });
@@ -102,7 +117,22 @@ describe('avisos de seguridad para el centro (TRV-04)', () => {
     expect(await env.identity.center.notices!(newest)).toEqual([]);
     expect(notices.map((n) => [n.kind, n.detail])).toEqual([['seguridad.session', 'MacBook Air']]);
     await env.identity.sessions.closeOthers(principal);
-    expect(await env.identity.center.notices!(principal)).toEqual([]);
+    // Ya cerrada sigue avisando: quien entra en una cuenta ajena y sale no borra su rastro.
+    expect(await env.identity.center.notices!(principal)).toMatchObject([
+      { kind: 'seguridad.session', ref: null },
+    ]);
+  });
+
+  test('cambiar cómo se entra se avisa a los contactos de la cuenta', async () => {
+    const { tokens } = await signUp(env);
+    const { accountId } = (await env.identity.sessions.authenticate(tokens.accessToken))!;
+    const told = () =>
+      env.sender.sent.filter(({ template }) => template === 'access_changed').length;
+    const before = told();
+    await env.identity.secondFactor.enable(accountId, { password: 'correcta caballo pila' });
+    expect(told()).toBe(before + 1);
+    await env.identity.secondFactor.disable(accountId);
+    expect(told()).toBe(before + 2);
   });
 
   test('recuerda cuándo se vio el centro sin tocar las preferencias', async () => {

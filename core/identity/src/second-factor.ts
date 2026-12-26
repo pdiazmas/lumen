@@ -1,7 +1,7 @@
 import { LumenError, type EnableSecondFactorRequest } from '@lumen/contracts';
 import { hashServerPassword, isOutdated, verifyServerPassword } from '@lumen/crypto/password';
 import { and, eq, isNull, lte, or, sql } from 'drizzle-orm';
-import { assertActive, tellOwner } from './accounts';
+import { assertActive, tellAccessChanged, tellOwner } from './accounts';
 import type { IdentityContext } from './context';
 import { lockAccount } from './db';
 import { pendingLogins, secondFactors } from './schema';
@@ -41,6 +41,7 @@ export class SecondFactorService {
         .values({ accountId, ...values })
         .onConflictDoUpdate({ target: secondFactors.accountId, set: values });
     });
+    await tellAccessChanged(this.ctx, accountId);
   }
 
   /** Con la cuenta congelada no se quita: es una de las dos pruebas que la reactivan (NUC-25). */
@@ -51,6 +52,7 @@ export class SecondFactorService {
       await tx.delete(secondFactors).where(eq(secondFactors.accountId, accountId));
       await tx.delete(pendingLogins).where(eq(pendingLogins.accountId, accountId));
     });
+    await tellAccessChanged(this.ctx, accountId);
   }
 
   async isEnabled(accountId: string): Promise<boolean> {

@@ -1,4 +1,4 @@
-import { useTheme } from '@lumen/ui';
+import { useAnnouncement, useTheme } from '@lumen/ui';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator } from 'react-native';
@@ -15,6 +15,8 @@ export function Loading() {
     const timer = setTimeout(() => setSlow(true), DELAY_MS);
     return () => clearTimeout(timer);
   }, []);
+  // Android y la web lo leen por la región; iOS no.
+  useAnnouncement(slow ? t('common.loading') : null);
   return slow ? (
     <ActivityIndicator
       color={colors.inkMuted}

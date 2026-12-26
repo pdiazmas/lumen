@@ -138,7 +138,9 @@
     "rating": {
       "stars": "Estrellas",
       "comment": "Comentario",
-      "send": "Enviar valoración"
+      "send": "Enviar valoración",
+      "value_one": "{{count}} estrella",
+      "value_other": "{{count}} estrellas"
     },
     "optional": "Opcional",
     "shareToSocial": "Compartir en Social",
@@ -526,9 +528,9 @@
     "topicSub": {
       "social": "Me gusta, comentarios, seguidores",
       "banco": "Cada cargo e ingreso. Recomendado.",
-      "trabajo": "Cambios en tus candidaturas",
+      "trabajo": "Candidaturas y contratos",
       "citas": "Matches y me gusta",
-      "comida": "Tus pedidos y las mesas que quedan libres"
+      "comida": "Mesas que quedan libres y reclamaciones"
     },
     "quietHours": "No molestar de 23:00 a 8:00",
     "quietHoursSub": "Sin avisos dentro de la app en esas horas. Los de seguridad llegan siempre.",
@@ -1798,7 +1800,11 @@
       "measure": "Hemos tomado una medida sobre algo tuyo",
       "measureSub": "Mira por qué. Puedes reclamar.",
       "appeal": "Hemos contestado a tu reclamación",
-      "appealSub": "Lee la respuesta."
+      "appealSub": "Lee la respuesta.",
+      "contract": "Tienes un contrato por firmar",
+      "contractSub": "Léelo y fírmalo en tus candidaturas",
+      "eventCancelled": "{{name}} ha cancelado su evento",
+      "request": "{{name}} quiere seguirte"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",

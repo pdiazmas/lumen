@@ -55,6 +55,17 @@ export default function Applications() {
           onPress={() =>
             router.push({ pathname: '/trabajo/oferta/[id]', params: { id: application.job.id } })
           }
+          footer={
+            application.hired ? null : (
+              <Button
+                label={t('trabajo.withdraw')}
+                variant="ghost"
+                small
+                accessibilityLabel={t('trabajo.withdrawFrom', { title: application.job.title })}
+                onPress={() => setWithdrawing(application)}
+              />
+            )
+          }
         >
           <View style={{ gap: space[1] }}>
             <Text variant="titleMd">{application.job.title}</Text>
@@ -64,36 +75,26 @@ export default function Applications() {
             <View
               style={{
                 flexDirection: 'row',
+                flexWrap: 'wrap',
                 alignItems: 'center',
-                justifyContent: 'space-between',
+                gap: space[2],
                 marginTop: space[1],
               }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-                {application.hired ? (
-                  <Badge label={t('trabajo.hired')} tone="success" />
-                ) : (
-                  <Badge
-                    label={t(`trabajo.status.${application.status}`)}
-                    tone={STATUS_TONE[application.status]}
-                  />
-                )}
-                {application.job.open || application.hired ? null : (
-                  <Badge label={t('trabajo.jobClosed')} />
-                )}
-                <Text variant="bodySm" tone="inkMuted">
-                  {date(application.updatedAt)}
-                </Text>
-              </View>
-              {application.hired ? null : (
-                <Button
-                  label={t('trabajo.withdraw')}
-                  variant="ghost"
-                  small
-                  accessibilityLabel={t('trabajo.withdrawFrom', { title: application.job.title })}
-                  onPress={() => setWithdrawing(application)}
+              {application.hired ? (
+                <Badge label={t('trabajo.hired')} tone="success" />
+              ) : (
+                <Badge
+                  label={t(`trabajo.status.${application.status}`)}
+                  tone={STATUS_TONE[application.status]}
                 />
               )}
+              {application.job.open || application.hired ? null : (
+                <Badge label={t('trabajo.jobClosed')} />
+              )}
+              <Text variant="bodySm" tone="inkMuted">
+                {date(application.updatedAt)}
+              </Text>
             </View>
           </View>
         </Card>

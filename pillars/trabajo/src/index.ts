@@ -45,8 +45,8 @@ export function createTrabajo(ctx: TrabajoContext) {
     companies,
     jobs,
     applications,
-    /** Avisos para el centro del Núcleo: cambios de estado de las candidaturas propias. */
-    center: trabajoCenterSource(ctx, applications),
+    /** Avisos para el centro del Núcleo: candidaturas propias y contratos por firmar. */
+    center: trabajoCenterSource(ctx, applications, contracts),
     alerts,
     letters,
     contracts,

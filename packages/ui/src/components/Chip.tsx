@@ -22,7 +22,7 @@ export function Chip({
   icon?: IconName;
   onPress?: () => void;
 }) {
-  const { colors, skin } = useTheme();
+  const { colors, highContrast, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   const height = skin ? 34 : 36;
   const fg = selected ? colors.inkInverse : colors.ink;
@@ -44,7 +44,11 @@ export function Chip({
           paddingHorizontal: space[4],
           borderRadius: radius.full,
           borderWidth: 1,
-          borderColor: selected ? colors.ink : skin ? colors.surface1 : colors.borderStrong,
+          borderColor: selected
+            ? colors.ink
+            : skin && !highContrast
+              ? colors.surface1
+              : colors.borderStrong,
           backgroundColor: selected ? colors.ink : skin ? colors.surface1 : 'transparent',
           alignSelf: 'flex-start',
           maxWidth: '100%',

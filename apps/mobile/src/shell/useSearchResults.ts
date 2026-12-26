@@ -18,7 +18,8 @@ export function useSearchResults<T>(
   /** Para que quien junta varias búsquedas sepa si todas salen vacías o si alguna ha fallado. */
   onFound?: (count: SearchCount) => void,
 ) {
-  const [found, setFound] = useState<{ results: T[] | null; failed: boolean }>({
+  const [found, setFound] = useState<{ q: string; results: T[] | null; failed: boolean }>({
+    q: '',
     results: null,
     failed: false,
   });
@@ -28,7 +29,7 @@ export function useSearchResults<T>(
   const run = useCallback(async () => {
     const request = ++latest.current;
     const show = (results: T[] | null, failed = false) =>
-      request === latest.current && setFound({ results, failed });
+      request === latest.current && setFound({ q, results, failed });
     if (q.length < MIN_LENGTH) return void show(null);
     await search(q).then(show, () => show(null, true));
   }, [q, search]);
@@ -44,7 +45,8 @@ export function useSearchResults<T>(
     };
   }, [q, run]);
   useVisibleRefresh(run);
-  const count = found.failed ? 'failed' : (found.results?.length ?? null);
+  // Lo encontrado antes sigue a la vista hasta que llega lo nuevo, pero no cuenta como suyo.
+  const count = found.q !== q ? null : found.failed ? 'failed' : (found.results?.length ?? null);
   useEffect(() => onFound?.(count), [count, onFound]);
   return found.results;
 }

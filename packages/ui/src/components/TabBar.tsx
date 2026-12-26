@@ -19,16 +19,17 @@ interface TabProps {
 }
 
 function Tab({ item, active, onPress }: TabProps) {
-  const { colors } = useTheme();
+  const { colors, highContrast } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   const tone = active ? 'ink' : 'inkSubtle';
   // Con «Alto contraste» las dos tintas son la misma: la abierta se marca además con una raya.
-  const underline = active && colors.inkSubtle === colors.ink;
+  const underline = active && highContrast;
   return (
     <Pressable
       accessibilityRole="tab"
       accessibilityLabel={item.label}
       accessibilityState={{ selected: active }}
+      aria-selected={active}
       // Con letra grande, mantener pulsado enseña la pestaña en grande (iOS): la barra no crece.
       accessibilityShowsLargeContentViewer
       accessibilityLargeContentTitle={item.label}

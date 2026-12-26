@@ -20,6 +20,7 @@ import {
   Platform,
   RefreshControl,
   ScrollView,
+  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -267,6 +268,7 @@ export function Screen({
   const lastY = useRef(0);
   const onEnd = useRef<EndHandler>(null);
   const endFired = useRef(false);
+  const frame = useRef(0);
   const [refreshing, setRefreshing] = useState(false);
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
@@ -283,7 +285,7 @@ export function Screen({
     scroll.current?.scrollToEnd({ animated });
   };
   const followSent = useEffectEvent(() => {
-    if (followKey) toEnd(true);
+    if (followKey) toEnd(!reduceMotion);
   });
   useEffect(() => followSent(), [followKey]);
   const refresh = () => {
@@ -363,9 +365,16 @@ export function Screen({
                 />
               ) : undefined
             }
-            // Si el pie crece (campo de texto de varias líneas), la lista se acorta: sigue al final.
-            onLayout={() => {
-              if (followEnd && atEnd.current) scroll.current?.scrollToEnd({ animated: false });
+            // Si el pie crece (campo de texto de varias líneas) o la barra de abajo reaparece, la lista
+            // se acorta: quien estaba al final sigue viendo la última fila. Escribiendo en un campo no:
+            // manda el campo.
+            onLayout={(e) => {
+              const { height } = e.nativeEvent.layout;
+              const shrank = height < frame.current && lastY.current > 0;
+              frame.current = height;
+              const barBack = shrank && !TextInput.State.currentlyFocusedInput();
+              if (atEnd.current && (followEnd || barBack))
+                scroll.current?.scrollToEnd({ animated: false });
             }}
             onContentSizeChange={(_w, h) => {
               reveal.onContentHeight(h);
@@ -426,7 +435,7 @@ export function Screen({
                 variant="solid"
                 small
                 centered
-                onPress={() => toEnd(true)}
+                onPress={() => toEnd(!reduceMotion)}
               />
             </View>
           ) : null}

@@ -4,6 +4,7 @@ import { useRef, useState, type ComponentRef, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Animated,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -209,6 +210,8 @@ export function SectionPager({
                 // La página que no se ve no existe para el lector de pantalla.
                 accessibilityElementsHidden={i !== index}
                 importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}
+                // Con teclado, en la web, tampoco se entra en ella.
+                {...(Platform.OS === 'web' ? { inert: i !== index } : null)}
               >
                 {mounted.has(i) ? (
                   <SectionContext.Provider

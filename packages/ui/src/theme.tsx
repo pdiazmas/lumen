@@ -11,6 +11,8 @@ export interface Theme {
   shadowSheet: string;
   /** Respetar el tamaño de texto del sistema, hasta un 200 % (NFR-13). */
   allowFontScaling: boolean;
+  /** Alto contraste (TRV-10): los campos enseñan su borde también donde el diseño no lo lleva. */
+  highContrast: boolean;
   /** Texto en negrita (TRV-10). */
   boldText: boolean;
   /** Sin animaciones ni vídeos que empiecen solos (TRV-10). */
@@ -31,18 +33,30 @@ export interface AccessibilityOptions {
 
 /** Los colores de estado, un tono más allá: los de siempre se quedan entre 4,5:1 y 6:1. */
 const STRONG_STATUS: Record<ThemeName, Partial<Colors>> = {
-  light: { success: '#004D33', danger: '#7A1009', warning: '#5A3500', info: '#0E3A8A' },
-  dark: { danger: '#FF9A90' },
+  light: {
+    success: '#004D33',
+    danger: '#7A1009',
+    warning: '#5A3500',
+    info: '#0E3A8A',
+    brandText: '#5A3500',
+  },
+  dark: { danger: '#FFA59C' },
 };
+
+/** La piel de Social es azul: sus enlaces y su botón también llegan a 7:1. */
+const STRONG_SKIN_LINK: Record<ThemeName, string> = { light: '#1B2FA8', dark: '#B3C0FF' };
+const STRONG_SKIN_BUTTON = '#2A44D9';
 
 /**
  * Alto contraste: los textos secundarios pasan a ser como el principal y los bordes, fuertes. Así
  * todo el texto supera 7:1 (WCAG AAA) sin cambiar el monocromo de LUMEN.
  */
-function highContrast(base: Colors, name: ThemeName): Colors {
+function strongColors(base: Colors, name: ThemeName, skinned: boolean): Colors {
+  const link = STRONG_SKIN_LINK[name];
   return {
     ...base,
     ...STRONG_STATUS[name],
+    ...(skinned ? { brandText: link, info: link, brand: STRONG_SKIN_BUTTON } : null),
     inkMuted: base.ink,
     inkSubtle: base.ink,
     border: base.borderStrong,
@@ -51,16 +65,23 @@ function highContrast(base: Colors, name: ThemeName): Colors {
 }
 
 export function makeTheme(name: ThemeName, options: AccessibilityOptions = {}, skin?: Skin): Theme {
-  const { allowFontScaling = true, boldText = false, reduceMotion = false } = options;
+  const {
+    allowFontScaling = true,
+    highContrast = false,
+    boldText = false,
+    reduceMotion = false,
+  } = options;
+  const active = skin && activeSkin(skin, name);
   const base = (skin?.colors ?? colors)[name];
   return {
     name,
-    colors: options.highContrast ? highContrast(base, name) : base,
+    colors: highContrast ? strongColors(base, name, !!skin) : base,
     shadowSheet: shadowSheet[name],
     allowFontScaling,
+    highContrast,
     boldText,
     reduceMotion,
-    skin: skin && activeSkin(skin, name),
+    skin: active && highContrast ? { ...active, link: STRONG_SKIN_LINK[name] } : active,
     skinSource: skin,
   };
 }

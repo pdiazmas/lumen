@@ -13,12 +13,12 @@ import {
   type IconName,
 } from '@lumen/ui';
 import { router, type Href } from 'expo-router';
-import { Fragment } from 'react';
+import { Fragment, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { refreshVisible } from '@/api/visible';
 import { centerApi } from '@/center/api';
-import { useFreshResource } from '@/center/fresh';
+import { noticesUnread, useFreshNotices, useFreshResource } from '@/center/fresh';
 import { HomeCard } from '@/center/HomeCard';
 import BancoHomeSummary from '@/pillars/banco/HomeSummary';
 import ComidaHomeSummary from '@/pillars/comida/HomeSummary';
@@ -147,7 +147,11 @@ export default function Inicio() {
     useToday().toISOString(),
   );
   const { data, failed } = useFreshResource(centerApi.home);
-  const unread = data?.unread ?? 0;
+  // La misma cuenta que el botón central: vistos en otro móvil, se apagan los dos a la vez.
+  const unread = useFreshNotices((s) => s.unread);
+  useEffect(() => {
+    if (data) noticesUnread(data.unread);
+  }, [data]);
   const unreadChats = useUnreadChats();
   // Con Social en la app, sus publicaciones ya están en el feed: no hace falta el resumen.
   const social = isCompiled('social');

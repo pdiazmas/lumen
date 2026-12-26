@@ -1,14 +1,19 @@
-import type { NotificationPrefs } from '@lumen/contracts';
-import { useEffect } from 'react';
+import { NotificationPrefsSchema, type NotificationPrefs } from '@lumen/contracts';
+import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { safetyApi } from '@/api/safety';
+import { useRetryWhile } from '@/api/useRetryWhile';
+import { AWAY_MS, onReturn } from '@/shell/onReturn';
 import { onSignOut } from './session';
+import { notificationPrefsStorage } from './tokenStorage';
 
 /** Preferencias de avisos de la cuenta, para quien avisa dentro de la app y para la pantalla que las cambia. */
-export const useNotificationPrefs = create<{ prefs: NotificationPrefs | null }>(() => ({
-  prefs: null,
-}));
+export const useNotificationPrefs = create<{
+  prefs: NotificationPrefs | null;
+  /** Vienen del servidor en esta apertura; si no, son las guardadas en el móvil y se piden. */
+  fresh: boolean;
+}>(() => ({ prefs: null, fresh: false }));
 
 /** Lo último que el servidor ha confirmado: a lo que se vuelve si un cambio no se guarda. */
 let confirmed: NotificationPrefs | null = null;
@@ -20,28 +25,53 @@ onSignOut(() => {
   owner += 1;
   version += 1;
   confirmed = null;
-  useNotificationPrefs.setState({ prefs: null });
+  useNotificationPrefs.setState({ prefs: null, fresh: false });
+  void notificationPrefsStorage.clear().catch(() => undefined);
 });
+
+function confirm(prefs: NotificationPrefs) {
+  confirmed = prefs;
+  void notificationPrefsStorage.save(prefs).catch(() => undefined);
+}
 
 /** Pide las preferencias. Si mientras tanto se toca un interruptor, la respuesta ya es vieja y se tira. */
 export async function loadNotificationPrefs(): Promise<void> {
   const asked = version;
   const prefs = await safetyApi.notificationPrefs();
   if (asked !== version) return;
-  confirmed = prefs;
-  useNotificationPrefs.setState({ prefs });
+  confirm(prefs);
+  useNotificationPrefs.setState({ prefs, fresh: true });
 }
 
-/** Las trae al abrir la app y, si no se pudo (sin conexión), al volver a ella. */
+/** Las últimas que se guardaron en el móvil, mientras el servidor no contesta. */
+async function restoreNotificationPrefs(): Promise<void> {
+  const asked = version;
+  const saved = NotificationPrefsSchema.safeParse(await notificationPrefsStorage.load());
+  if (!saved.success || asked !== version || useNotificationPrefs.getState().prefs) return;
+  useNotificationPrefs.setState({ prefs: saved.data });
+}
+
+/**
+ * Las trae al abrir la app, insistiendo mientras no se pueda, y otra vez al volver tras un rato: se
+ * han podido cambiar en otro móvil.
+ */
 export function useLoadNotificationPrefs() {
+  const missing = useNotificationPrefs((s) => !s.fresh);
+  const waiting = useRef(false);
+  const load = () => {
+    if (waiting.current || AppState.currentState !== 'active') return;
+    waiting.current = true;
+    void loadNotificationPrefs()
+      .catch(() => undefined)
+      .finally(() => {
+        waiting.current = false;
+      });
+  };
+  useRetryWhile(missing, load);
   useEffect(() => {
-    const load = () => {
-      if (AppState.currentState !== 'active' || useNotificationPrefs.getState().prefs) return;
-      void loadNotificationPrefs().catch(() => undefined);
-    };
-    load();
-    const sub = AppState.addEventListener('change', load);
-    return () => sub.remove();
+    void restoreNotificationPrefs().catch(() => undefined);
+    if (!useNotificationPrefs.getState().fresh) load();
+    return onReturn((away) => away >= AWAY_MS && load());
   }, []);
 }
 
@@ -67,7 +97,7 @@ export async function changeNotificationPrefs(
       const latest = useNotificationPrefs.getState().prefs;
       if (mine !== owner || !latest) return;
       await safetyApi.setNotificationPrefs(latest);
-      if (mine === owner) confirmed = latest;
+      if (mine === owner) confirm(latest);
     });
   saving = save;
   try {

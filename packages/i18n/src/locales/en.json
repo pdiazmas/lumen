@@ -138,7 +138,9 @@
     "rating": {
       "stars": "Stars",
       "comment": "Comment",
-      "send": "Send rating"
+      "send": "Send rating",
+      "value_one": "{{count}} star",
+      "value_other": "{{count}} stars"
     },
     "optional": "Optional",
     "shareToSocial": "Share on Social",
@@ -526,9 +528,9 @@
     "topicSub": {
       "social": "Likes, comments, followers",
       "banco": "Every charge and deposit. Recommended.",
-      "trabajo": "Changes to your applications",
+      "trabajo": "Applications and contracts",
       "citas": "Matches and likes",
-      "comida": "Your orders and tables that free up"
+      "comida": "Tables that free up and claims"
     },
     "quietHours": "Do not disturb from 23:00 to 8:00",
     "quietHoursSub": "No in-app alerts during those hours. Security alerts always come through.",
@@ -1798,7 +1800,11 @@
       "measure": "We took action on something of yours",
       "measureSub": "See why. You can appeal.",
       "appeal": "We answered your appeal",
-      "appealSub": "Read the answer."
+      "appealSub": "Read the answer.",
+      "contract": "You have a contract to sign",
+      "contractSub": "Read it and sign it in your applications",
+      "eventCancelled": "{{name}} has cancelled their event",
+      "request": "{{name}} wants to follow you"
     },
     "home": {
       "moneyRequests_one": "1 money request",

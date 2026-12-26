@@ -1,5 +1,5 @@
 import type { CenterSource, Notice } from '@lumen/contracts';
-import { and, desc, eq, gt, inArray, isNull, notExists } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, notExists } from 'drizzle-orm';
 import type { IdentityContext } from './context';
 import { recoveries, sessions, verifications } from './schema';
 
@@ -8,7 +8,8 @@ const SESSIONS_MAX = 20;
 
 /**
  * Avisos de seguridad del Núcleo para el centro (TRV-04): lo que decidió el equipo de su verificación
- * y las sesiones abiertas en otros aparatos después de la de este. Las anteriores no son nuevas para
+ * y las sesiones que se han abierto en otros aparatos después de la de este, aunque ya estén
+ * cerradas: quien entra en una cuenta ajena y sale deja rastro. Las anteriores no son nuevas para
  * quien acaba de entrar.
  */
 export function identityCenterSource(ctx: IdentityContext): CenterSource {
@@ -22,15 +23,14 @@ export function identityCenterSource(ctx: IdentityContext): CenterSource {
       const window = new Date(ctx.clock.now().getTime() - WINDOW_MS);
       const since = mine && mine.at > window ? mine.at : window;
       const rows = await ctx.db
-        .select({ id: sessions.id, deviceName: sessions.deviceName, at: sessions.createdAt })
+        .select({
+          id: sessions.id,
+          deviceName: sessions.deviceName,
+          at: sessions.createdAt,
+          closedAt: sessions.revokedAt,
+        })
         .from(sessions)
-        .where(
-          and(
-            eq(sessions.accountId, accountId),
-            isNull(sessions.revokedAt),
-            gt(sessions.createdAt, since),
-          ),
-        )
+        .where(and(eq(sessions.accountId, accountId), gt(sessions.createdAt, since)))
         .orderBy(desc(sessions.createdAt))
         .limit(SESSIONS_MAX);
       const reviewed = await lastReview(ctx, accountId, window);
@@ -41,7 +41,8 @@ export function identityCenterSource(ctx: IdentityContext): CenterSource {
           kind: 'seguridad.session' as const,
           actors: [],
           others: 0,
-          ref: r.id,
+          // Una sesión cerrada ya no está en la lista: el aviso lleva a Seguridad.
+          ref: r.closedAt ? null : r.id,
           detail: r.deviceName.slice(0, 100),
           at: r.at.toISOString(),
         })),

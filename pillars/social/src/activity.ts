@@ -1,6 +1,6 @@
 import type { Activity, ActivityItem, SocialCard } from '@lumen/contracts';
-import { and, desc, eq, gt, inArray, ne, notInArray } from 'drizzle-orm';
-import { SHOWN } from './visibility';
+import { and, desc, eq, gt, inArray, isNull, ne, notInArray, or } from 'drizzle-orm';
+import { PUBLISHED, SHOWN } from './visibility';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import type { CollaborationService } from './collaborations';
@@ -80,6 +80,9 @@ export class ActivityService {
               eq(mentions.accountId, me),
               notInArray(mentions.actorId, blocked),
               gt(mentions.createdAt, since),
+              // Lo archivado o retirado no se puede abrir: su mención tampoco avisa.
+              or(isNull(mentions.postId), PUBLISHED),
+              or(isNull(mentions.commentId), SHOWN),
             ),
           )
           .orderBy(desc(mentions.createdAt))
