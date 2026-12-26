@@ -251,6 +251,8 @@ export interface Preferences {
   readReceipts: boolean;
   /** Hash Argon2id del código secreto, nunca el código. */
   secretCode?: string | undefined;
+  /** La copia del servidor que se miró la última vez (`checkBackup`). */
+  backup?: { at?: string | undefined; mine: boolean; opens: boolean } | undefined;
   /** Lo que se estaba escribiendo en cada chat al salir de él. */
   drafts?: Record<string, string> | undefined;
   /** Contactos con un aviso de «mensaje que no se pudo leer» aún sin cerrar (ROB-65). */
@@ -282,7 +284,7 @@ export interface Conversation {
   last: StoredMessage;
   unread: number;
   /** El último mensaje aún no ha salido de este móvil. */
-  pending?: true;
+  pending?: 'waiting' | 'failed';
 }
 
 /** Una fila de la bandeja, con los nombres que se saben sin esperar a la red. */

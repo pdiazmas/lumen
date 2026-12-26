@@ -9,6 +9,7 @@ import { useMessaging } from '@/messaging/state';
 import type { ChatRow } from '@/messaging/store';
 import { dayOf } from '@/shell/days';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { useToday } from '@/shell/useToday';
 import { useBodyText } from './bodyText';
 import { UNKNOWN_NAME } from './RichContent';
 
@@ -36,6 +37,7 @@ export const ConversationRow = memo(function ConversationRow({
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
   const date = useFormatDate({ day: 'numeric', month: 'short' });
+  const today = useToday();
   const { last: message, unread, pending, author } = conversation;
   const name = chatTitle(conversation, t);
   const rules = useMessaging((s) => s.runtime)?.rules(message.mode);
@@ -53,10 +55,10 @@ export const ConversationRow = memo(function ConversationRow({
   const preview = draft
     ? t('messages.draftPreview', { text: draft })
     : pending
-      ? `${t('messages.pending')} · ${said}`
+      ? `${t(pending === 'failed' ? 'messages.notSent' : 'messages.pending')} · ${said}`
       : said;
   // Hoy, la hora; de ayer hacia atrás, el día: una hora suelta de otro día confunde.
-  const day = dayOf(message.sentAt, new Date());
+  const day = dayOf(message.sentAt, today);
   const when =
     day === 'today'
       ? time(message.sentAt)

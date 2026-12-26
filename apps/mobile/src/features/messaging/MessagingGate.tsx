@@ -38,6 +38,16 @@ export function MessagingGate({
   return <Text tone="inkMuted">{t('messages.starting')}</Text>;
 }
 
+/** Lo que se abre ya no está en este móvil: se borró, caducó o no era de aquí. */
+export function MissingScreen({ title }: { title: string }) {
+  const { t } = useTranslation();
+  return (
+    <Screen header={<ScreenHeader title={title} leading={<BackButton />} />}>
+      <EmptyState icon="buscar" title={t('messages.goneHere')} />
+    </Screen>
+  );
+}
+
 /** Pantalla de espera para las rutas de chat mientras el cifrado no está listo. */
 export function MessagingFallback({ title }: { title: string }) {
   return (

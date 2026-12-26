@@ -19,10 +19,11 @@ import { MessagingFallback } from '@/features/messaging/MessagingGate';
 import { backupApi } from '@/messaging/api';
 import {
   backupNow,
+  checkBackup,
   loadBackupSettings,
   markBackupCodeSeen,
+  NewerBackupError,
   NoBackupError,
-  ownsServerBackup,
   recoveryCode,
   removeBackup,
   restoreBackup,
@@ -39,21 +40,34 @@ import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { useFormatBytes } from '@/shell/useFormatBytes';
 import { useFormatDate } from '@/shell/useFormatDate';
 
-function Restore({ runtime, onRestored }: { runtime: MessagingRuntime; onRestored: () => void }) {
+/** Sin copia nueva en este tiempo, algo falla y hay que decirlo. */
+const STALE_MS = 3 * 24 * 3600_000;
+
+/** Recuperar la copia: con un toque si la abre la clave de este móvil; si no, con su código. */
+function Restore({
+  runtime,
+  opens,
+  onRestored,
+}: {
+  runtime: MessagingRuntime;
+  opens: boolean;
+  onRestored: () => void;
+}) {
   const { t } = useTranslation();
   const [code, setCode] = useState('');
-  const [restored, setRestored] = useState<number | null>(null);
+  const [result, setResult] = useState<{ restored: number; skipped: number } | null>(null);
   const [reason, setReason] = useState<string | null>(null);
   const restore = useAction(async () => {
     setReason(null);
-    setRestored(null);
+    setResult(null);
     try {
-      setRestored(await restoreBackup(runtime, code));
+      setResult(await restoreBackup(runtime, opens ? undefined : code));
       setCode('');
       onRestored();
     } catch (error) {
       // Sin red no es que el código esté mal: ese caso lo dice la acción.
       if (error instanceof WrongBackupCodeError) setReason(t('messages.restoreFailed'));
+      else if (error instanceof NewerBackupError) setReason(t('messages.restoreNewer'));
       else if (error instanceof NoBackupError) setReason(t('messages.restoreNone'));
       else throw error;
     }
@@ -61,24 +75,31 @@ function Restore({ runtime, onRestored }: { runtime: MessagingRuntime; onRestore
   return (
     <ListSection title={t('messages.restore')}>
       <View style={{ gap: space[3] }}>
-        <TextField
-          label={t('messages.restoreCode')}
-          value={code}
-          onChangeText={setCode}
-          mono
-          autoCapitalize="none"
-        />
+        {opens ? (
+          <Text tone="inkMuted">{t('messages.restoreHere')}</Text>
+        ) : (
+          <TextField
+            label={t('messages.restoreCode')}
+            value={code}
+            onChangeText={setCode}
+            mono
+            autoCapitalize="none"
+          />
+        )}
         <Button
           label={t('messages.restore')}
           variant="secondary"
-          disabled={!code}
+          disabled={!opens && !code}
           loading={restore.busy}
           onPress={() => void restore.run()}
         />
         <StatusText message={reason ?? restore.error} />
         <StatusText
           tone="inkMuted"
-          message={restored === null ? null : t('messages.restoreDone', { count: restored })}
+          message={result && t('messages.restoreDone', { count: result.restored })}
+        />
+        <StatusText
+          message={result?.skipped ? t('messages.restoreSkipped', { count: result.skipped }) : null}
         />
       </View>
     </ListSection>
@@ -93,12 +114,16 @@ function BackupScreen({ runtime }: { runtime: MessagingRuntime }) {
   // Si no se puede saber de quién es la copia, se trata como ajena: antes de pisarla se pregunta.
   const loadInfo = useCallback(async () => {
     const info = await backupApi.info();
-    const owns = !info || (await ownsServerBackup(accountId, info.updatedAt).catch(() => false));
-    return { info, owns };
-  }, [accountId]);
+    const unknown = { mine: false, opens: false };
+    const checked = info ? await checkBackup(runtime, info).catch(() => unknown) : null;
+    const stale = !!info && Date.now() - Date.parse(info.updatedAt) > STALE_MS;
+    return { info, checked, stale };
+  }, [runtime]);
   const { data, failed, reload } = useResource(loadInfo);
   const info = data?.info;
-  const foreign = !!data && !data.owns;
+  const foreign = !!data?.checked && !data.checked.mine;
+  /** Es de antes de salir de la cuenta en este móvil: la clave sigue aquí, los chats no. */
+  const recoverable = foreign && !!data?.checked?.opens;
   const [done, setDone] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [replacing, setReplacing] = useState(false);
@@ -121,13 +146,13 @@ function BackupScreen({ runtime }: { runtime: MessagingRuntime }) {
     async () => {
       await accountApi.checkConfirmation();
       setShowCode(true);
-      await markBackupCodeSeen(accountId);
+      await markBackupCodeSeen(runtime);
     },
     undefined,
     { reason: t('messages.codeReason') },
   );
   const remove = useConfirmedAction(async () => {
-    await removeBackup(accountId);
+    await removeBackup(runtime);
     setSettings((s) => (s ? { ...s, auto: false } : s));
     setDone(false);
     await reload();
@@ -156,8 +181,14 @@ function BackupScreen({ runtime }: { runtime: MessagingRuntime }) {
       {foreign ? (
         <SecurityAlert
           tone="warning"
-          title={t('messages.otherBackup')}
-          text={t('messages.otherBackupText')}
+          title={t(recoverable ? 'messages.pendingBackup' : 'messages.otherBackup')}
+          text={t(recoverable ? 'messages.pendingBackupText' : 'messages.otherBackupText')}
+        />
+      ) : info && data.stale && settings?.auto ? (
+        <SecurityAlert
+          tone="warning"
+          title={t('messages.backupStale')}
+          text={t('messages.backupStaleText', { date: date(info.updatedAt) })}
         />
       ) : info ? (
         <SecurityAlert
@@ -240,10 +271,14 @@ function BackupScreen({ runtime }: { runtime: MessagingRuntime }) {
         </View>
       ) : null}
       <Text variant="bodySm" tone="inkMuted">
+        {t('messages.backupScope')}
+      </Text>
+      <Text variant="bodySm" tone="inkMuted">
         {t('messages.backupWarning')}
       </Text>
       <Restore
         runtime={runtime}
+        opens={recoverable}
         onRestored={() => {
           void loadBackupSettings(accountId).then(setSettings);
           void reload();

@@ -685,7 +685,7 @@ export class MessagingRuntime {
   /** Lo escrito sin conexión también está en la bandeja, aunque sea lo primero de un chat (UX-23). */
   private withPending(mode: ModeKey, saved: Conversation[]): Conversation[] {
     const rows = new Map(saved.map((c) => [c.peerId, c]));
-    for (const { peerId, content } of this.outbox.waiting()) {
+    for (const { peerId, content, failed } of this.outbox.waiting()) {
       if (content.mode !== mode) continue;
       const last = this.toStored(this.accountId, peerId, content);
       rows.set(peerId, {
@@ -694,7 +694,9 @@ export class MessagingRuntime {
         last,
         unread: rows.get(peerId)?.unread ?? 0,
         // Mientras sale no se dice que espera.
-        ...(this.outbox.isLeaving(content.id) ? {} : { pending: true as const }),
+        ...(this.outbox.isLeaving(content.id)
+          ? {}
+          : { pending: failed ? ('failed' as const) : ('waiting' as const) }),
       });
     }
     return [...rows.values()].sort((a, b) => b.last.sentAt.localeCompare(a.last.sentAt));
@@ -1130,9 +1132,12 @@ export class MessagingRuntime {
     );
   }
 
-  /** Para descargar los datos: los chats ocultos solo entran tras escribir el código (MSG-07). */
+  /**
+   * Para descargar los datos: los chats ocultos solo entran tras escribir el código (MSG-07), y lo que
+   * nace para borrarse no sale del móvil.
+   */
   async allMessages(): Promise<StoredMessage[]> {
-    return this.withoutHidden(await this.deps.store.allMessages());
+    return this.withoutHidden((await this.deps.store.allMessages()).filter(isKept));
   }
 
   /** Llamadas y enlaces de un modo. Las de Citas y las de chats ocultos no se asoman a los demás. */
@@ -1154,7 +1159,7 @@ export class MessagingRuntime {
     const { store } = this.deps;
     const { secretCode, readReceipts } = await this.preferences();
     return {
-      messages: (await store.allMessages()).filter((m) => !m.expiresAt && !isUnopened(m)),
+      messages: (await store.allMessages()).filter(isKept),
       groups: await store.listGroups(),
       chats: await store.listChats(),
       ...(secretCode ? { secretCode } : {}),
@@ -1162,14 +1167,21 @@ export class MessagingRuntime {
     };
   }
 
+  /** Lo que se sabe de la copia del servidor. */
+  async noteBackup(backup: Preferences['backup']): Promise<void> {
+    await this.updatePreferences({ backup });
+    this.notify();
+  }
+
   /** Recupera el historial de una copia: lo que ya existe en este móvil no se duplica ni se pisa. */
   async restore({ messages, groups, chats, secretCode, readReceipts }: History): Promise<void> {
     const { store } = this.deps;
-    if (secretCode && !(await this.preferences()).secretCode) {
-      await this.updatePreferences({ secretCode });
-    }
+    const before = await this.preferences();
+    // En un móvil que ya la tenía, lo cambiado después vale más que lo que diga la copia (R8A-09).
+    const again = !!before.backup?.mine;
+    if (secretCode && !before.secretCode) await this.updatePreferences({ secretCode });
     // Quien las tenía apagadas no vuelve a decir cuándo lee por cambiar de móvil (ADJ2-12).
-    if (readReceipts === false) await this.updatePreferences({ readReceipts });
+    if (readReceipts === false && !again) await this.updatePreferences({ readReceipts });
     for (const group of groups) {
       if (!(await store.getGroup(group.id))) await store.saveGroup(group);
     }
@@ -1185,7 +1197,7 @@ export class MessagingRuntime {
         await store.saveChat({
           ...c,
           accepted: c.accepted || chat.accepted,
-          hidden: c.hidden || chat.hidden,
+          hidden: c.hidden || (chat.hidden && !again),
           timer: c.timerAt ? c.timer : chat.timer,
         });
       }
@@ -1955,3 +1967,6 @@ const textOf = ({ body }: StoredMessage) =>
     .replace(/\0/g, '');
 
 const isUnopened = (m: StoredMessage) => m.body.kind === 'attachment' && isViewOnce(m);
+
+/** Ni temporal ni de una sola vez sin abrir: puede ir en una copia. */
+const isKept = (m: StoredMessage) => !m.expiresAt && !isUnopened(m);

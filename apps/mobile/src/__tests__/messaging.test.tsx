@@ -249,9 +249,9 @@ describe('Copia cifrada (MSG-28)', () => {
     expect(new TextDecoder().decode(stored!)).not.toContain('Mensaje secreto');
 
     await renderRouter(routes(), { initialUrl: '/mensajes/copia' });
-    await fireEvent.press(await screen.findByText('Clave de la copia'));
+    await fireEvent.press(await screen.findByRole('button', { name: /^Código de la copia/ }));
     const code = screen.getByText(/^[0-9a-f]{4}( [0-9a-f]{4}){15}$/).props.children as string;
-    await fireEvent.changeText(screen.getByLabelText('Código de recuperación'), code);
+    await fireEvent.changeText(screen.getByLabelText('Código de la copia'), code);
     await fireEvent.press(screen.getByRole('button', { name: 'Recuperar una copia' }));
     expect(await screen.findByText('Recuperado 1 mensaje')).toBeTruthy();
   });
@@ -268,7 +268,9 @@ describe('Copia cifrada (MSG-28)', () => {
         uploads.push(stored);
       }
       const body =
-        path === '/v1/messaging/backup/info' ? { backup: { updatedAt: old, size: 1 } } : null;
+        path === '/v1/messaging/backup/info'
+          ? { backup: { updatedAt: old, size: stored.length } }
+          : null;
       if (offline && !body && init?.method !== 'PUT') throw new TypeError('Network request failed');
       return {
         ok: true,
@@ -282,6 +284,7 @@ describe('Copia cifrada (MSG-28)', () => {
     await backupNow(marta);
     uploads.length = 0;
     await SecureStore.deleteItemAsync(`lumen.messaging.backup.${TEST_ACCOUNT.id}`);
+    await marta.noteBackup(undefined);
 
     // Si la copia no se puede bajar, no se decide nada: se vuelve a comprobar la próxima vez (ROB-35).
     offline = true;
@@ -545,8 +548,11 @@ describe('Grupos, encuestas y eventos (MSG-02, MSG-03, MSG-13, MSG-14)', () => {
     await fireEvent.press(
       screen.getByRole('button', { name: /^Evento: Cena de Navidad\. .+\. 0 van/ }),
     );
+    // Sin contestar no hay recordatorio, y no se promete (R8B-09).
+    expect(await screen.findByText(/y te avisaremos/)).toBeTruthy();
     await fireEvent.press(await screen.findByRole('button', { name: 'Voy' }));
     expect(await screen.findByText('Va')).toBeTruthy();
+    expect(await screen.findByText('Un día antes y una hora antes')).toBeTruthy();
     // Solo los del evento: los recordatorios para volver a la app también se programan aquí.
     const eventReminders = jest
       .mocked(Notifications.scheduleNotificationAsync)

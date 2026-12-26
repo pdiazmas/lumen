@@ -18,7 +18,7 @@ import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { HiddenChatSwitch } from '@/features/messaging/HiddenChatSwitch';
 import { HiddenGate } from '@/features/messaging/HiddenGate';
-import { MessagingFallback } from '@/features/messaging/MessagingGate';
+import { MessagingFallback, MissingScreen } from '@/features/messaging/MessagingGate';
 import { PeopleSearch } from '@/features/messaging/PeopleSearch';
 import { useNames } from '@/features/messaging/RichContent';
 import { useChatParams } from '@/features/messaging/useChatParams';
@@ -333,15 +333,16 @@ export default function InfoGrupo() {
   const { peerId } = useChatParams();
   const runtime = useMessaging((s) => s.runtime);
   const read = useCallback(
-    (r: MessagingRuntime) => (peerId ? r.group(peerId) : Promise.resolve(null)),
+    async (r: MessagingRuntime) => ({ group: peerId ? await r.group(peerId) : null }),
     [peerId],
   );
-  const group = useMessagingData(read);
-  if (runtime && group)
-    return (
-      <HiddenGate runtime={runtime} peerId={group.id} mode={group.mode}>
-        <GroupInfo runtime={runtime} group={group} />
-      </HiddenGate>
-    );
-  return <MessagingFallback title={t('messages.groupInfo')} />;
+  const data = useMessagingData(read);
+  if (!runtime || !data) return <MessagingFallback title={t('messages.groupInfo')} />;
+  const { group } = data;
+  if (!group) return <MissingScreen title={t('messages.groupInfo')} />;
+  return (
+    <HiddenGate runtime={runtime} peerId={group.id} mode={group.mode}>
+      <GroupInfo runtime={runtime} group={group} />
+    </HiddenGate>
+  );
 }

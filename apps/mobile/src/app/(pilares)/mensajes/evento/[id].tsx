@@ -2,11 +2,16 @@ import type { Rsvp } from '@lumen/contracts';
 import { Avatar, Badge, Chip, ListItem, StatusText, Text, space } from '@lumen/ui';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
 import { MessageRoute } from '@/features/messaging/MessageRoute';
 import { useNames } from '@/features/messaging/RichContent';
-import { cancelEventReminders, scheduleEventReminders } from '@/messaging/reminders';
+import {
+  cancelEventReminders,
+  remindersAllowed,
+  scheduleEventReminders,
+} from '@/messaging/reminders';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 import { hasBody, type StoredMessage, type WithBody } from '@/messaging/store';
@@ -14,6 +19,7 @@ import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { useToday } from '@/shell/useToday';
 
 const ANSWERS = [
   ['yes', 'going'],
@@ -33,16 +39,19 @@ function EventScreen({
   const { title, startsAt, place } = message.body.event;
   const answers = Object.entries(message.rsvps ?? {});
   const names = useNames(answers.map(([id]) => id));
+  // El permiso se pide al contestar: se vuelve a mirar cuando acaba.
+  const { data: allowed, reload } = useResource(remindersAllowed);
   const answer = useAction(async (value: Rsvp) => {
     await runtime.rsvp(message, value);
-    if (value === 'no') await cancelEventReminders(message.id);
-    else
-      await scheduleEventReminders(message.id, startsAt, {
-        day: t('messages.reminderDay'),
-        hour: t('messages.reminderHour'),
-      });
+    if (value === 'no') return cancelEventReminders(message.id);
+    await scheduleEventReminders(message.id, startsAt, {
+      day: t('messages.reminderDay'),
+      hour: t('messages.reminderHour'),
+    });
+    await reload();
   });
   const mine = message.rsvps?.[runtime.accountId];
+  const past = Date.parse(startsAt) < useToday().getTime();
   const { peerId, mode } = message;
   // Contestar a una solicitud diría que se ha leído (MSG-33).
   const readChat = useCallback((r: MessagingRuntime) => r.chat(peerId, mode), [peerId, mode]);
@@ -80,12 +89,22 @@ function EventScreen({
       <View>
         <ListItem icon="calendario" title={when(startsAt)} />
         {place ? <ListItem icon="ubicacion" title={place} /> : null}
-        <ListItem
-          icon="notificacion"
-          title={t('messages.reminder')}
-          subtitle={t('messages.reminderSub')}
-          last
-        />
+        {past || mine === 'no' ? null : (
+          <ListItem
+            icon="notificacion"
+            title={t('messages.reminder')}
+            subtitle={t(
+              !mine
+                ? 'messages.reminderAsk'
+                : allowed === false
+                  ? 'messages.reminderOff'
+                  : 'messages.reminderSub',
+            )}
+            chevron={!!mine && allowed === false}
+            onPress={mine && allowed === false ? () => void Linking.openSettings() : undefined}
+            last
+          />
+        )}
       </View>
       {answers.length ? (
         <ListSection title={t('messages.attendance')}>

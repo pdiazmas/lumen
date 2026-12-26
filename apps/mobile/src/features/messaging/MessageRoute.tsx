@@ -5,11 +5,11 @@ import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { StoredMessage } from '@/messaging/store';
 import { HiddenGate } from './HiddenGate';
-import { MessagingFallback } from './MessagingGate';
+import { MessagingFallback, MissingScreen } from './MessagingGate';
 
 /**
  * Pantalla de un mensaje de este móvil. Si su chat está oculto pide antes el código; si el mensaje ya
- * no está o no es de los que admite (`accepts`), queda una pantalla con su título y su «Atrás».
+ * no está o no es de los que admite (`accepts`), se dice.
  */
 export function MessageRoute<M extends StoredMessage>({
   title,
@@ -25,10 +25,16 @@ export function MessageRoute<M extends StoredMessage>({
 }) {
   const id = IdSchema.safeParse(useLocalSearchParams<Record<string, string>>()[param]).data;
   const runtime = useMessaging((s) => s.runtime);
-  const message = useMessagingData(
-    useCallback((r: MessagingRuntime) => (id ? r.message(id) : Promise.resolve(null)), [id]),
+  // Dentro de un objeto: así «no está» no se confunde con «se está leyendo».
+  const read = useMessagingData(
+    useCallback(
+      async (r: MessagingRuntime) => ({ message: id ? await r.message(id) : null }),
+      [id],
+    ),
   );
-  if (!runtime || !message || !accepts(message)) return <MessagingFallback title={title} />;
+  if (!runtime || !read) return <MessagingFallback title={title} />;
+  const { message } = read;
+  if (!message || !accepts(message)) return <MissingScreen title={title} />;
   return (
     <HiddenGate runtime={runtime} peerId={message.peerId} mode={message.mode}>
       {children(runtime, message)}

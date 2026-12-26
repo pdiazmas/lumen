@@ -7,6 +7,8 @@ import { CallButtons } from '@/features/calls/CallButtons';
 import { ChatSettingsScreen, type ChatScope } from '@/features/messaging/ChatSettingsScreen';
 import { HiddenChatSwitch } from '@/features/messaging/HiddenChatSwitch';
 import { ReportSheet } from '@/features/messaging/ReportSheet';
+import { UNKNOWN_NAME } from '@/features/messaging/RichContent';
+import { usePeerName } from '@/features/messaging/usePeerName';
 import { blockAccount } from '@/messaging/blockAccount';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
@@ -20,15 +22,17 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
   const [confirming, setConfirming] = useState<'block' | 'delete' | null>(null);
   const read = useCallback(
     async (r: MessagingRuntime) => ({
-      profile: await r.profile(peerId),
+      // De una cuenta que ya no está también se borra el chat, y se denuncia.
+      profile: await r.profile(peerId).catch(() => null),
       chat: await r.chat(peerId, mode),
     }),
     [peerId, mode],
   );
   const data = useMessagingData(read);
+  const known = usePeerName(peerId);
   if (!data) return null;
   const { profile, chat } = data;
-  const name = profile.displayName ?? `@${profile.username}`;
+  const name = (profile ? (profile.displayName ?? `@${profile.username}`) : known) || UNKNOWN_NAME;
   const params = { id: peerId, modo: mode };
   return (
     <>
@@ -37,13 +41,17 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
         <Text variant="titleMd" align="center">
           {name}
         </Text>
-        {profile.verified ? (
+        {profile?.verified ? (
           <Badge label={t('messages.verifiedAccount')} tone="verified" align="center" />
         ) : null}
-        <Text tone="inkMuted">{`@${profile.username}`}</Text>
-        <View style={{ flexDirection: 'row', gap: space[2] }}>
-          <CallButtons peerId={peerId} mode={mode} />
-        </View>
+        {profile ? (
+          <>
+            <Text tone="inkMuted">{`@${profile.username}`}</Text>
+            <View style={{ flexDirection: 'row', gap: space[2] }}>
+              <CallButtons peerId={peerId} mode={mode} />
+            </View>
+          </>
+        ) : null}
       </View>
       <ListSection title={t('messages.chatPrivacy')}>
         <View>

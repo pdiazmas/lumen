@@ -16,7 +16,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useBodyText } from '@/features/messaging/bodyText';
-import { BackupCodeNotice } from '@/features/messaging/BackupCodeNotice';
+import { BackupNotice } from '@/features/messaging/BackupNotice';
 import { chatTitle, ConversationRow } from '@/features/messaging/ConversationRow';
 import { MessagingGate } from '@/features/messaging/MessagingGate';
 import type { MessagingRuntime } from '@/messaging/runtime';
@@ -121,7 +121,7 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
           }
         />
       ) : null}
-      <BackupCodeNotice accountId={runtime.accountId} />
+      <BackupNotice runtime={runtime} />
       <SecretSearch runtime={runtime} query={query} setQuery={setQuery} />
       <View style={{ flexDirection: 'row', gap: space[2] }}>
         <Chip

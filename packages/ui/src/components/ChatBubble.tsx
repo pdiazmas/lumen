@@ -6,7 +6,21 @@ import { Icon } from './Icon';
 import { Text } from './Text';
 
 /** Direcciones web completas. La puntuación del final es de la frase, no de la dirección. */
-const LINK = /(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]}'»])/i;
+const LINK = /(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]}'»…،؛؟。，])/i;
+
+/** El texto partido en texto y direcciones, por turnos: las impares son direcciones. */
+export function splitLinks(text: string): string[] {
+  const parts = text.split(LINK);
+  for (let i = 1; i < parts.length; i += 2) {
+    // Un paréntesis que se abre dentro de la dirección es suyo: «…/Mercurio_(planeta)».
+    while (parts[i + 1]!.startsWith(')') && count(parts[i]!, '(') > count(parts[i]!, ')')) {
+      parts[i] += ')';
+      parts[i + 1] = parts[i + 1]!.slice(1);
+    }
+  }
+  return parts;
+}
+const count = (text: string, letter: string) => text.split(letter).length - 1;
 
 /** Lo que ocupa una burbuja como mucho: el hueco del otro lado dice de quién es. */
 const BUBBLE_MAX_WIDTH = '78%';
@@ -71,7 +85,7 @@ export function ChatBubble({
   const failed = status === 'failed';
   const content = [label, amount, spoken, text].filter(Boolean).join('. ');
   // Al partir por un grupo capturado, las direcciones quedan en las posiciones impares.
-  const parts = onLink && text ? text.split(LINK) : [text];
+  const parts = onLink && text ? splitLinks(text) : [text];
   const accessibilityActions = [
     ...(onLongPress && actionsLabel ? [{ name: 'longpress', label: actionsLabel }] : []),
     ...(parts.length > 1 && linkLabel ? [{ name: 'link', label: linkLabel }] : []),

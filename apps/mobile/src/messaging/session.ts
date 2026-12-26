@@ -19,6 +19,8 @@ import { connectStream } from './stream';
 const PURGE_MS = 60_000;
 /** Cada cuánto se reintenta lo que está por salir: un corte breve no llega a cerrar el canal (ROB-12). */
 const OUTBOX_RETRY_MS = 15_000;
+/** Cada cuánto se mira, como mucho, si toca hacer la copia diaria. */
+const BACKUP_RETRY_MS = 3600_000;
 /** Cuánto se espera al canal de tiempo real antes de descargar sin él. */
 const FIRST_SYNC_WAIT_MS = 2_000;
 
@@ -62,7 +64,14 @@ export async function startEncryptedMessaging(accountId: string, engine: OlmEngi
     if (!synced) sync();
   }, FIRST_SYNC_WAIT_MS);
   const calls = new CallManager({ runtime, api: callsApi, engine: liveKitEngine });
-  void backupIfDue(runtime).catch(() => undefined);
+  // También al volver a la app: quien no la cierra nunca estaría días sin copia (R8A-04).
+  let backedUp = 0;
+  const backup = () => {
+    if (Date.now() - backedUp < BACKUP_RETRY_MS) return;
+    backedUp = Date.now();
+    void backupIfDue(runtime).catch(() => undefined);
+  };
+  backup();
   const purge = setInterval(() => void runtime.purgeExpired().catch(() => undefined), PURGE_MS);
   const outbox = setInterval(() => void runtime.flushPending(), OUTBOX_RETRY_MS);
   // Al volver a primer plano: descargar lo pendiente y rehacer la conexión si el sistema la cortó.
@@ -70,6 +79,7 @@ export async function startEncryptedMessaging(accountId: string, engine: OlmEngi
     if (state === 'active') {
       void runtime.purgeExpired().catch(() => undefined);
       stream.wake();
+      backup();
     }
     // Los chats ocultos no se quedan a la vista al dejar el móvil (MSG-07).
     if (state === 'background' && !isPicking()) runtime.hideAgain();

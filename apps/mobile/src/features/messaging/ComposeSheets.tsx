@@ -8,6 +8,7 @@ import {
 import { Button, StatusText, Sheet, Switch, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFormatDate } from '@/shell/useFormatDate';
 
 interface ComposeProps<T> {
   onClose: () => void;
@@ -77,7 +78,13 @@ export function parseLocalDateTime(value: string): Date | null {
     number,
   ];
   const date = new Date(year, month - 1, day, hour, minute);
-  return date.getMonth() === month - 1 && date.getDate() === day && hour < 24 ? date : null;
+  // Una hora imposible (21:75), o que no existe porque ese día cambia la hora, acaba en otra.
+  const same =
+    date.getMonth() === month - 1 &&
+    date.getDate() === day &&
+    date.getHours() === hour &&
+    date.getMinutes() === minute;
+  return same ? date : null;
 }
 
 /** Mañana a las 21:00 en ese formato: un ejemplo fijo acaba en el pasado (R4B-10). */
@@ -92,6 +99,7 @@ export function EventSheet({ onClose, onSend, busy, error }: ComposeProps<ChatEv
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
+  const when = useFormatDate({ dateStyle: 'full', timeStyle: 'short' });
   const [example] = useState(exampleDate);
   /** Mientras se escribe, una fecha a medias no es un error. */
   const [checked, setChecked] = useState(false);
@@ -124,6 +132,8 @@ export function EventSheet({ onClose, onSend, busy, error }: ComposeProps<ChatEv
       <StatusText
         message={checked && date && !future ? t('messages.invalidDate', { example }) : null}
       />
+      {/* Con todas las letras: 03/04 no es el mismo día para todo el mundo. */}
+      <StatusText tone="inkMuted" message={future ? when(startsAt.toISOString()) : null} />
       <TextField
         label={t('messages.eventPlace')}
         value={place}
