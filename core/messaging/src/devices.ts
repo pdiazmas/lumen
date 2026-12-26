@@ -1,5 +1,7 @@
 import {
+  eachOrFail,
   LumenError,
+  MAX_DEVICES,
   type AccountBundles,
   type AccountDevices,
   type DeviceBundleDto,
@@ -7,13 +9,19 @@ import {
   type RegisterDeviceRequest,
   type UploadKeysRequest,
 } from '@lumen/contracts';
-import { and, count, eq, inArray, notInArray, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Caller, MessagingContext } from './context';
 import { devices, oneTimeKeys } from './schema';
+import { Pace } from './pace';
+
+/** A una misma persona: con sus claves gastadas, los chats nuevos con ella se protegen algo menos. */
+const BUNDLES_PER_MINUTE = 10;
 
 const bytes = (b64: string) => new Uint8Array(Buffer.from(b64, 'base64'));
 const b64 = (value: Uint8Array) => Buffer.from(value).toString('base64');
 const MAX_DEVICE_ID = 127;
+/** Claves sin usar que conserva cada móvil: el motor no guarda más, las otras no se abrirían. */
+const MAX_ONE_TIME_KEYS = 100;
 
 export type DeviceRow = typeof devices.$inferSelect;
 
@@ -22,11 +30,17 @@ export type DeviceRow = typeof devices.$inferSelect;
  * cuenta Olm; las claves privadas nunca salen del móvil.
  */
 export class DeviceService {
+  private readonly bundlePace = new Pace(BUNDLES_PER_MINUTE);
+
   constructor(private readonly ctx: MessagingContext) {}
 
   /** Da de alta (o vuelve a dar de alta) el dispositivo de esta sesión. */
   async register(caller: Caller, req: RegisterDeviceRequest): Promise<number> {
     return this.ctx.db.transaction(async (tx) => {
+      // De una en una por cuenta: dos altas a la vez elegían el mismo número (DAT-12).
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${`devices:${caller.accountId}`}))`,
+      );
       const [previous] = await tx
         .select({ deviceId: devices.deviceId })
         .from(devices)
@@ -39,6 +53,7 @@ export class DeviceService {
             and(eq(devices.accountId, caller.accountId), eq(devices.deviceId, previous.deviceId)),
           );
       }
+      if (!previous) await this.makeRoom(tx, caller.accountId);
       const deviceId = previous?.deviceId ?? (await this.freeDeviceId(tx, caller.accountId));
       await tx.insert(devices).values({
         accountId: caller.accountId,
@@ -81,6 +96,8 @@ export class DeviceService {
    * de un solo uso por dispositivo; si se han agotado, el paquete lleva solo la de reserva.
    */
   async bundles(caller: Caller, accountId: string): Promise<AccountBundles> {
+    // Lo que se frena es vaciar las claves de una persona, no hablar con muchas (R5B-05).
+    this.bundlePace.take(`${caller.accountId}:${accountId}`, this.ctx.clock.now());
     const result: DeviceBundleDto[] = [];
     for (const device of await this.reachable(caller, accountId)) {
       result.push(await this.takeBundle(device));
@@ -119,20 +136,46 @@ export class DeviceService {
     return device;
   }
 
-  /** Dispositivos con sesión abierta. Los de sesiones cerradas se borran al pasar. */
+  /**
+   * Dispositivos con sesión abierta. Los de sesiones cerradas se borran al pasar. Se leen antes que
+   * las sesiones: uno dado de alta entre las dos lecturas no se borra (DAT-12).
+   */
   async activeDevices(accountId: string): Promise<DeviceRow[]> {
-    const open = await this.ctx.identity.openSessionIds(accountId);
-    const stale = and(
-      eq(devices.accountId, accountId),
-      open.length ? notInArray(devices.sessionId, open) : undefined,
-    );
-    await this.ctx.db.delete(devices).where(stale);
-    if (!open.length) return [];
-    return this.ctx.db
+    const found = await this.ctx.db
       .select()
       .from(devices)
-      .where(and(eq(devices.accountId, accountId), inArray(devices.sessionId, open)))
+      .where(eq(devices.accountId, accountId))
       .orderBy(devices.deviceId);
+    const open = new Set(await this.ctx.identity.openSessionIds(accountId));
+    const closed = found.filter((d) => !open.has(d.sessionId)).map((d) => d.sessionId);
+    if (closed.length) await this.ctx.db.delete(devices).where(inArray(devices.sessionId, closed));
+    return found.filter((d) => open.has(d.sessionId));
+  }
+
+  /** Borra los móviles, claves y sobres de sesiones cerradas a los que ya no escribe nadie. */
+  async purgeClosed(): Promise<void> {
+    const accounts = await this.ctx.db.selectDistinct({ id: devices.accountId }).from(devices);
+    await eachOrFail(accounts, ({ id }) => this.activeDevices(id));
+  }
+
+  /**
+   * Quien escribe manda un sobre por móvil y caben `MAX_DEVICES`: con más, a esa cuenta no le podría
+   * escribir nadie. Se retira el que lleva más tiempo dado de alta (SRV-10).
+   */
+  private async makeRoom(db: MessagingContext['db'], accountId: string) {
+    const rows = await db
+      .select({ sessionId: devices.sessionId })
+      .from(devices)
+      .where(eq(devices.accountId, accountId))
+      .orderBy(desc(devices.createdAt))
+      .offset(MAX_DEVICES - 1);
+    if (rows.length)
+      await db.delete(devices).where(
+        inArray(
+          devices.sessionId,
+          rows.map((r) => r.sessionId),
+        ),
+      );
   }
 
   /**
@@ -210,6 +253,14 @@ export class DeviceService {
         })),
       )
       .onConflictDoNothing();
+    const ofDevice = and(eq(oneTimeKeys.accountId, accountId), eq(oneTimeKeys.deviceId, deviceId));
+    const spare = db
+      .select({ keyId: oneTimeKeys.keyId })
+      .from(oneTimeKeys)
+      .where(ofDevice)
+      .orderBy(desc(oneTimeKeys.createdAt), oneTimeKeys.keyId)
+      .offset(MAX_ONE_TIME_KEYS);
+    await db.delete(oneTimeKeys).where(and(ofDevice, inArray(oneTimeKeys.keyId, spare)));
   }
 }
 

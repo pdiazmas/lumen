@@ -165,6 +165,12 @@ export class AccountController {
     return this.identity.passkeys.remove(me.accountId, id, me.sessionId);
   }
 
+  /** ¿Se ha confirmado la identidad hace poco? Para lo delicado que ya está en el móvil (R4A-10). */
+  @Get('confirmation')
+  @HttpCode(204)
+  @RecentlyConfirmed()
+  checkConfirmation(): void {}
+
   /** Envía un código al correo o al teléfono de la cuenta para confirmar una acción delicada. */
   @Post('confirmation')
   @HttpCode(200)

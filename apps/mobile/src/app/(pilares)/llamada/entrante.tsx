@@ -21,10 +21,10 @@ function Incoming({ calls, call }: { calls: CallManager; call: ActiveCall }) {
   const who = useMessagingData(
     useCallback(
       async (r: MessagingRuntime) => ({
-        known: (await r.chat(callerId)).accepted,
-        hidden: await r.isHidden(call.peerId),
+        known: await r.knows(callerId, call.mode),
+        hidden: await r.isHidden(call.peerId, call.mode),
       }),
-      [callerId, call.peerId],
+      [callerId, call.peerId, call.mode],
     ),
   );
   // De un chat oculto no se dice quién llama: el móvil puede estar a la vista de cualquiera.

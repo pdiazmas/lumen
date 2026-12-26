@@ -1,4 +1,4 @@
-import { type ModeKey } from '@lumen/contracts';
+import { normalizeWord, type ModeKey } from '@lumen/contracts';
 import {
   Button,
   Chip,
@@ -11,20 +11,24 @@ import {
   TextField,
   space,
 } from '@lumen/ui';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useBodyText } from '@/features/messaging/bodyText';
-import { ConversationRow } from '@/features/messaging/ConversationRow';
+import { BackupCodeNotice } from '@/features/messaging/BackupCodeNotice';
+import { chatTitle, ConversationRow } from '@/features/messaging/ConversationRow';
 import { MessagingGate } from '@/features/messaging/MessagingGate';
-import { useNames } from '@/features/messaging/RichContent';
 import type { MessagingRuntime } from '@/messaging/runtime';
+import { chatKey } from '@/messaging/store';
 import { useMessagingData, usePeerNotice } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
-import { Screen, ScreenHeader } from '@/shell/Screen';
+import { Screen, ScreenHeader, useOnScreenEnd } from '@/shell/Screen';
 import { compiledModes } from '@/pillars/registry';
+
+/** Filas que se pintan de una vez; las demás, al llegar al final. */
+const ROWS = 40;
 
 /**
  * Buscador de la bandeja. Escribir el código secreto muestra los chats ocultos (MSG-07): quien no
@@ -80,22 +84,24 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
   const [query, setQuery] = useState('');
   const bodyText = useBodyText();
   const read = useCallback(
-    async (r: MessagingRuntime) => ({
-      conversations: await r.conversations(mode),
-      requests: (await r.requests(mode)).length,
-      drafts: (await r.preferences()).drafts ?? {},
-    }),
+    async (r: MessagingRuntime) => {
+      const { accepted, waiting } = await r.inbox(mode);
+      const { drafts = {} } = await r.preferences();
+      return { conversations: accepted, requests: waiting.length, drafts };
+    },
     [mode],
   );
-  const data = useMessagingData(read);
+  const data = useMessagingData(read, { paused: !useIsFocused() });
   const all = data?.conversations ?? [];
-  const names = useNames(all.map((c) => c.peerId));
-  const wanted = query.trim().toLowerCase();
+  const wanted = normalizeWord(query.trim());
   const conversations = all.filter(
-    (c, i) =>
+    (c) =>
       (!unreadOnly || c.unread > 0) &&
-      `${names[i] ?? ''} ${bodyText(c.last.body)}`.toLowerCase().includes(wanted),
+      normalizeWord(`${chatTitle(c, t)} ${bodyText(c.last.body)}`).includes(wanted),
   );
+  const [shown, setShown] = useState(ROWS);
+  const more = conversations.length > shown;
+  useOnScreenEnd(more ? () => setShown((n) => n + ROWS) : null);
   const myNewDevice = usePeerNotice('newDeviceOf', runtime.accountId);
   return (
     <>
@@ -115,6 +121,7 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
           }
         />
       ) : null}
+      <BackupCodeNotice accountId={runtime.accountId} />
       <SecretSearch runtime={runtime} query={query} setQuery={setQuery} />
       <View style={{ flexDirection: 'row', gap: space[2] }}>
         <Chip
@@ -140,17 +147,17 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
       ) : null}
       {conversations.length ? (
         <View>
-          {conversations.map((c, i) => (
+          {conversations.slice(0, shown).map((c, i) => (
             <ConversationRow
               key={c.peerId}
               conversation={c}
-              draft={data?.drafts[c.peerId]}
+              draft={data?.drafts[chatKey(c)]}
               last={i === conversations.length - 1}
             />
           ))}
         </View>
       ) : wanted && all.length ? (
-        <EmptyState icon="buscar" title={t('messages.noneFound', { query: query.trim() })} />
+        <EmptyState icon="buscar" title={t('messages.noneFound')} />
       ) : unreadOnly && all.length ? (
         <EmptyState icon="confirmar" title={t('messages.noUnread')} />
       ) : data ? (
@@ -177,7 +184,9 @@ export default function Mensajes() {
               <IconButton
                 icon="telefono"
                 label={t('calls.calls')}
-                onPress={() => router.push('/mensajes/llamadas')}
+                onPress={() =>
+                  router.push({ pathname: '/mensajes/llamadas', params: { modo: mode } })
+                }
               />
               <IconButton
                 icon="anadir"

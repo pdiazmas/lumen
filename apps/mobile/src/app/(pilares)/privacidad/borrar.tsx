@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/api/client';
 import { privacyApi } from '@/api/privacy';
+import { useMessaging } from '@/messaging/state';
 import { compiledPillars } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
@@ -25,6 +26,11 @@ export default function BorrarCuenta() {
   const closed = useSession((s) => s.account?.status === 'closed');
   const { run, busy, error, sheet } = useConfirmedAction(
     async () => {
+      // Si la baja no sale, solo hay una persona más que administra.
+      await useMessaging
+        .getState()
+        .runtime?.handOverGroups()
+        .catch(() => undefined);
       await privacyApi.deleteAccount().catch((error: unknown) => {
         const code = error instanceof ApiError ? error.code : null;
         // Se borró a la primera y lo que se perdió fue la respuesta: ya no hay cuenta que valga.

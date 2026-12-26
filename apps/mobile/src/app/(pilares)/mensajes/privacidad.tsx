@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
-import { MIN_CODE } from '@/features/messaging/HiddenChatSwitch';
+import { NewCodeFields } from '@/features/messaging/HiddenChatSwitch';
 import { MessagingGate } from '@/features/messaging/MessagingGate';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
@@ -41,20 +41,14 @@ function ChangeCode({ runtime }: { runtime: MessagingRuntime }) {
             secureTextEntry
             autoFocus
           />
-          <TextField
-            label={t('messages.newCode')}
-            value={next}
-            onChangeText={setNext}
-            secureTextEntry
-            help={t('messages.codeTooShort')}
-          />
+          <NewCodeFields label={t('messages.newCode')} onChange={setNext} />
           <StatusText message={wrong ? t('messages.wrongCode') : null} />
           <StatusText message={save.error} />
           <Button
             label={t('messages.save')}
             block
             loading={save.busy}
-            disabled={!current || next.length < MIN_CODE}
+            disabled={!current || !next}
             onPress={() => void save.run()}
           />
         </Sheet>

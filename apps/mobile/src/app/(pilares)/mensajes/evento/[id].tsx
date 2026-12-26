@@ -1,9 +1,10 @@
 import type { Rsvp } from '@lumen/contracts';
-import { Avatar, Badge, Button, ListItem, Text, space } from '@lumen/ui';
+import { Avatar, Badge, Chip, ListItem, StatusText, Text, space } from '@lumen/ui';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { HiddenGate } from '@/features/messaging/HiddenGate';
 import { MessagingFallback } from '@/features/messaging/MessagingGate';
 import { useNames } from '@/features/messaging/RichContent';
 import { useChatParams } from '@/features/messaging/useChatParams';
@@ -15,6 +16,12 @@ import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
+
+const ANSWERS = [
+  ['yes', 'going'],
+  ['maybe', 'maybe'],
+  ['no', 'notGoing'],
+] as const satisfies [Rsvp, string][];
 
 function EventScreen({
   runtime,
@@ -38,31 +45,37 @@ function EventScreen({
       });
   });
   const mine = message.rsvps?.[runtime.accountId];
+  const { peerId, mode } = message;
+  // Contestar a una solicitud diría que se ha leído (MSG-33).
+  const readChat = useCallback((r: MessagingRuntime) => r.chat(peerId, mode), [peerId, mode]);
+  const accepted = useMessagingData(readChat)?.accepted;
 
   return (
     <Screen
       header={<ScreenHeader title={t('messages.groupEvent')} leading={<BackButton />} />}
       footer={
-        <View style={{ gap: space[2] }}>
-          {answer.error ? <Text tone="danger">{answer.error}</Text> : null}
-          <Button
-            label={t('messages.going')}
-            block
-            onPress={mine === 'yes' ? undefined : () => void answer.run('yes')}
-          />
-          <Button
-            label={t('messages.maybe')}
-            variant="ghost"
-            block
-            onPress={mine === 'maybe' ? undefined : () => void answer.run('maybe')}
-          />
-          <Button
-            label={t('messages.notGoing')}
-            variant="secondary"
-            block
-            onPress={mine === 'no' ? undefined : () => void answer.run('no')}
-          />
-        </View>
+        accepted && (
+          <View style={{ gap: space[2] }}>
+            <StatusText message={answer.error} />
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                gap: space[2],
+              }}
+            >
+              {ANSWERS.map(([value, key]) => (
+                <Chip
+                  key={value}
+                  label={t(`messages.${key}`)}
+                  selected={mine === value}
+                  onPress={mine === value ? undefined : () => void answer.run(value)}
+                />
+              ))}
+            </View>
+          </View>
+        )
       }
     >
       <Text variant="titleLg">{title}</Text>
@@ -87,6 +100,7 @@ function EventScreen({
                 trailing={
                   <Badge
                     label={t(`messages.rsvp_${value}`)}
+                    align="center"
                     tone={value === 'yes' ? 'success' : 'neutral'}
                   />
                 }
@@ -111,6 +125,10 @@ export default function Evento() {
   );
   const message = useMessagingData(read);
   if (runtime && message && hasBody(message, 'event'))
-    return <EventScreen runtime={runtime} message={message} />;
+    return (
+      <HiddenGate runtime={runtime} peerId={message.peerId} mode={message.mode}>
+        <EventScreen runtime={runtime} message={message} />
+      </HiddenGate>
+    );
   return <MessagingFallback title={t('messages.groupEvent')} />;
 }

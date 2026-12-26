@@ -24,6 +24,7 @@ import {
 import { useUiLabels } from '../labels';
 import { useTheme } from '../theme';
 import { radius, space } from '../tokens';
+import { RaisedContext } from './surface';
 import { Text } from './Text';
 
 export interface SheetProps {
@@ -46,6 +47,12 @@ const CLOSE_VELOCITY = 0.9;
  * conoce; las hojas lo suman a su relleno para que los botones no queden bajo la barra.
  */
 export const SheetInsetContext = createContext(0);
+
+/**
+ * Hay algo delante que manda más (una llamada que suena): las hojas se apartan y vuelven después, con
+ * lo que tuvieran a medias (R4B-02).
+ */
+export const SheetCoverContext = createContext(false);
 
 /**
  * Fondo que siempre queda a la vista sobre la hoja, para tocar fuera y cerrarla: tiene que asomar
@@ -93,6 +100,7 @@ export function Sheet({ visible, title, onClose: close, busy, children }: SheetP
   const { colors, shadowSheet, reduceMotion, skin } = useTheme();
   const { close: closeLabel } = useUiLabels();
   const safeBottom = useContext(SheetInsetContext);
+  const covered = useContext(SheetCoverContext);
   const keyboard = useKeyboardHeight();
   const window = useWindowDimensions();
   // Con el teclado abierto no hay barra de inicio que respetar: ese hueco es sitio para la hoja.
@@ -132,7 +140,7 @@ export function Sheet({ visible, title, onClose: close, busy, children }: SheetP
   );
   return (
     <Modal
-      visible={visible}
+      visible={visible && !covered}
       transparent
       animationType={reduceMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
@@ -209,7 +217,7 @@ export function Sheet({ visible, title, onClose: close, busy, children }: SheetP
               // Un respiro al final: el botón de abajo no queda a ras del teclado.
               contentContainerStyle={{ gap: space[4], paddingBottom: space[1] }}
             >
-              {children}
+              <RaisedContext.Provider value={!skin}>{children}</RaisedContext.Provider>
             </ScrollView>
           </Animated.View>
         </View>

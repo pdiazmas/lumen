@@ -223,6 +223,9 @@ export class CallManager {
         await initCrypto();
         this.keys.set(callId, toBase64(generateKey()));
       }
+      // En un enlace ajeno solo vale la clave que dé quien lo creó: otra que hubiera de antes la
+      // conoce quien la mandó, y se le estaría hablando sin saberlo (SEC2-05).
+      if (!own) this.keys.delete(callId);
       if (!this.isCurrent(attempt)) return;
       this.update(own ? { direction: 'outgoing', phase: 'active' } : { phase: 'waiting' });
       await this.connect(attempt);
@@ -240,6 +243,7 @@ export class CallManager {
     const attempt = this.attempt;
     this.stopTimers();
     this.update({ phase: 'connecting' });
+    void this.deps.runtime.tellAnswered({ ...call, callId: call.id }).catch(() => undefined);
     try {
       await this.connect(attempt);
     } catch (error) {
@@ -356,6 +360,7 @@ export class CallManager {
 
   private async onSignal(signal: CallSignal) {
     const { senderId, peerId, content } = signal;
+    if (senderId === this.deps.runtime.accountId) return this.onOwnSignal(content);
     if (content.action === 'invite') return this.onInvite(signal);
     const call = this.call;
     if (!call || call.id !== content.callId) return;
@@ -368,8 +373,10 @@ export class CallManager {
         this.keys.set(call.id, content.key);
         await this.session?.setKey(content.key);
         // Ya dentro es una clave nueva: alguien se ha ido o quien creó el enlace ha vuelto a entrar.
-        if (this.call?.phase === 'waiting')
+        if (this.call?.phase === 'waiting') {
           this.update({ phase: 'active', connectedAt: this.now() });
+          await this.session?.setMicrophone(!this.call.muted);
+        }
         return this.showParticipants();
       case 'decline':
       case 'busy':
@@ -385,6 +392,15 @@ export class CallManager {
           await this.finish({ outcome: 'missed', ending: 'lost' });
         }
     }
+  }
+
+  /** Otro móvil propio ha contestado, ha dicho que no o está hablando: este deja de sonar (R3B-10). */
+  private async onOwnSignal({ action, callId }: CallSignal['content']) {
+    const call = this.call;
+    if (call?.phase !== 'ringing' || call.id !== callId) return;
+    if (action === 'answered') await this.finish({ outcome: 'answered' });
+    else if (action === 'decline') await this.finish({ outcome: 'declined' });
+    else if (action === 'busy') await this.finish({ outcome: 'missed' });
   }
 
   /** Alguien no puede o no quiere. En un grupo, la llamada acaba cuando lo han dicho todos. */
@@ -521,7 +537,8 @@ export class CallManager {
     const { url, token } = await this.deps.api.join(call.id);
     if (!this.isCurrent(attempt)) return;
     const wants = () => ({
-      microphone: this.isCurrent(attempt) && !this.call!.muted,
+      // Mientras se espera a que te admitan, el micrófono no se abre.
+      microphone: this.isCurrent(attempt) && !this.call!.muted && this.call!.phase !== 'waiting',
       camera: this.isCurrent(attempt) && this.call!.cameraOn,
     });
     // El motor puede dar la sala por cerrada antes de decir que no ha podido conectar: manda ese error.

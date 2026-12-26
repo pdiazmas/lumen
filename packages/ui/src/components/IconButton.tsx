@@ -3,6 +3,7 @@ import { useTheme } from '../theme';
 import { radius, size } from '../tokens';
 import { useFocusRing } from './focus';
 import { Icon, type AnyIconName } from './Icon';
+import { useIconFill } from './surface';
 
 const LARGE = 64;
 /** El dibujo sobre cada relleno. */
@@ -45,10 +46,11 @@ export function IconButton({
 }) {
   const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
+  const iconFill = useIconFill();
   const diameter = large ? LARGE : size.touch;
   const fill = tone
     ? { bg: colors[tone], fg: colors[ON_TONE[tone]] }
-    : { bg: filled ? colors.surface1 : 'transparent', fg: color };
+    : { bg: filled ? iconFill : 'transparent', fg: color };
   return (
     <Pressable
       accessibilityRole="button"

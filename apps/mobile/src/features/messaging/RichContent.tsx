@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
+import { goneName } from './usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { MessageBody, WithBody } from '@/messaging/store';
@@ -10,6 +11,9 @@ import { useFormatDate } from '@/shell/useFormatDate';
 import { ProgressBar } from '@/shell/ProgressBar';
 import { systemKey } from './bodyText';
 import { useBubbleWidth } from './useBubbleWidth';
+
+/** Todavía no se sabe cómo se llama. */
+export const UNKNOWN_NAME = '…';
 
 /** Nombres de varias cuentas; la propia se muestra como «Tú». */
 export function useNames(ids: string[]): string[] {
@@ -21,8 +25,10 @@ export function useNames(ids: string[]): string[] {
         key
           .split(',')
           .filter(Boolean)
-          .map((id) =>
-            id === r.accountId ? t('messages.youName') : r.displayName(id).catch(() => ''),
+          .map(async (id) =>
+            id === r.accountId
+              ? t('messages.youName')
+              : ((await r.displayName(id).catch(goneName(t))) ?? UNKNOWN_NAME),
           ),
       ),
     [key, t],

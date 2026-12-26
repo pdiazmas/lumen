@@ -25,6 +25,8 @@ interface BackupSettings {
   owns?: boolean;
   /** Fecha de la copia del servidor cuando se comprobó `owns`: si cambia, la ha subido otro móvil. */
   ownedUpdatedAt?: string;
+  /** Se ha enseñado el código, o se ha dicho que ahora no: no se vuelve a avisar. */
+  codeSeen?: boolean;
 }
 
 /** Antes había una sola clave por móvil: la adopta la primera cuenta que la necesita. */
@@ -56,7 +58,7 @@ const BackupSchema = z.discriminatedUnion('v', [
     messages,
     groups: validOnly(HistorySchema.shape.groups.element),
     chats: validOnly(HistorySchema.shape.chats.element),
-  }).strict(),
+  }),
 ]);
 
 /** Las copias antiguas solo llevan mensajes: a quien se le había escrito es un contacto conocido. */
@@ -66,7 +68,7 @@ function historyOf(backup: z.infer<typeof BackupSchema>): History {
     return history;
   }
   const known = new Set(backup.messages.filter((m) => m.mine).map((m) => m.peerId));
-  const chats = [...known].map(defaultChatSettings);
+  const chats = [...known].map((peerId) => defaultChatSettings(peerId));
   return { messages: backup.messages, groups: [], chats };
 }
 
@@ -88,16 +90,44 @@ export async function loadBackupSettings(accountId: string): Promise<BackupSetti
   const settings = settingsOf(accountId);
   const current = await settings.load();
   if (current) return current;
-  const old = await legacy.load();
   await initCrypto();
-  const created = old ?? { key: toHex(generateKey()), auto: true };
+  const old = await legacy.load();
+  // La clave de antes era de una sola cuenta: se la queda la que abre su copia con ella (REG2-16).
+  const mine = !!old && (await opensBackup(accountId, old.key));
+  const created = mine ? old : { key: toHex(generateKey()), auto: true };
   await settings.save(created);
-  if (old) await legacy.clear();
+  if (mine) await legacy.clear();
   return created;
+}
+
+/** ¿Se abre con esta clave la copia de la cuenta? Un fallo de red se lanza: no dice nada de ella. */
+async function opensBackup(accountId: string, key: string): Promise<boolean> {
+  if (!(await backupApi.info())) return false;
+  const sealed = unpackSealed(utf8Decode(await backupApi.download()));
+  try {
+    decrypt(fromHex(key), sealed, context(accountId));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Borra la copia del servidor y deja de hacerla sola (ADJ2-15). */
+export async function removeBackup(accountId: string): Promise<void> {
+  await setAutoBackup(accountId, false);
+  await backupApi.remove();
 }
 
 const update = async (accountId: string, change: Partial<BackupSettings>) =>
   settingsOf(accountId).save({ ...(await loadBackupSettings(accountId)), ...change });
+
+export const markBackupCodeSeen = (accountId: string) => update(accountId, { codeSeen: true });
+
+/** Hay una copia de este móvil y nadie ha visto el código con el que se abre. */
+export async function backupCodeUnseen(accountId: string): Promise<boolean> {
+  const settings = await settingsOf(accountId).load();
+  return !!settings?.owns && !settings.codeSeen;
+}
 
 export const setAutoBackup = (accountId: string, auto: boolean) => update(accountId, { auto });
 
@@ -168,6 +198,6 @@ export async function restoreBackup(runtime: MessagingRuntime, code: string): Pr
   if (!(await backupApi.info())) throw new NoBackupError();
   const history = openBackup(await backupApi.download(), key, accountId);
   await runtime.restore(history);
-  await rememberOwned(accountId, { key });
+  await rememberOwned(accountId, { key, codeSeen: true });
   return history.messages.length;
 }

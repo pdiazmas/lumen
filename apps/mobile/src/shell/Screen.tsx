@@ -258,6 +258,7 @@ export function Screen({
   // En una sección, las pestañas y el título van sobre el cuerpo, que empieza debajo de ellos.
   const overlay = section ? section.inset + (header ? headerHeight : 0) : 0;
   const atEnd = useRef(true);
+  const lastY = useRef(0);
   const onEnd = useRef<EndHandler>(null);
   const endFired = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -371,8 +372,12 @@ export function Screen({
               const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
               reveal.onScrollY(contentOffset.y);
               if (!followEnd) track(contentOffset.y, layoutMeasurement.height, contentSize.height);
-              atEnd.current =
+              // Se deja de seguir el final solo al subir: si es el contenido el que ha crecido (llegan
+              // los nombres, se carga una foto), el chat baja con él (UI2-01).
+              const near =
                 contentOffset.y + layoutMeasurement.height >= contentSize.height - END_SLACK;
+              if (near || !followEnd || contentOffset.y < lastY.current - 1) atEnd.current = near;
+              lastY.current = contentOffset.y;
               if (followEnd && away === atEnd.current) setAway(!atEnd.current);
               if (!atEnd.current) endFired.current = false;
               else if (contentOffset.y > 0 && onEnd.current && !endFired.current) {

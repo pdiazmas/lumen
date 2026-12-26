@@ -19,7 +19,8 @@ interface SessionState {
   expelled: boolean;
   signIn: (tokens: SessionTokens, account: Account) => Promise<void>;
   setAccount: (account: Account) => void;
-  signOut: () => Promise<void>;
+  /** `expelled`: la ha cerrado el servidor, no la persona. */
+  signOut: (options?: { expelled?: boolean }) => Promise<void>;
   restore: () => Promise<void>;
 }
 
@@ -47,11 +48,11 @@ export const useSession = create<SessionState>((set) => ({
     set({ account, accountFresh: true });
     void rememberAccount(account);
   },
-  async signOut() {
+  async signOut({ expelled = false } = {}) {
     turn += 1;
     await tokenStorage.clear();
     await accountStorage.clear().catch(() => undefined);
-    set({ status: 'signedOut', tokens: null, account: null, accountFresh: false });
+    set({ status: 'signedOut', tokens: null, account: null, accountFresh: false, expelled });
   },
   async restore() {
     // Si el llavero falla, la app abre sin sesión en vez de quedarse en la pantalla de inicio.
@@ -151,8 +152,7 @@ export async function withSession<R>(call: (accessToken: string) => Promise<R>):
   } catch (refreshError) {
     const rejected = refreshError instanceof ApiError && [401, 403].includes(refreshError.status);
     if (rejected && own === turn) {
-      await signOut();
-      useSession.setState({ expelled: true });
+      await signOut({ expelled: true });
     }
     throw refreshError;
   }

@@ -24,11 +24,12 @@ import { usePeerName } from '@/features/messaging/usePeerName';
 import { canSend, memberIds } from '@/messaging/groups';
 import { FileTooLargeError } from '@/messaging/media';
 import type { MessagingRuntime, OutgoingFile } from '@/messaging/runtime';
-import { sendErrorKey } from '@/messaging/sendError';
+import { NotSentError, sendErrorKey } from '@/messaging/sendFailure';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { SHEET_CLOSE_MS } from '@/features/messaging/sheetClose';
 import { useFormatBytes } from '@/shell/useFormatBytes';
 
 const MODE_AREA: Record<ModeKey, AnalyticsArea> = {
@@ -79,7 +80,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
   useEffect(() => track('mensajes.chat-abierto', MODE_AREA[mode]), [peerId, mode]);
   const readGroup = useCallback((r: MessagingRuntime) => r.group(peerId), [peerId]);
   const group = useMessagingData(readGroup);
-  const readChat = useCallback((r: MessagingRuntime) => r.chat(peerId), [peerId]);
+  const readChat = useCallback((r: MessagingRuntime) => r.chat(peerId, mode), [peerId, mode]);
   const chat = useMessagingData(readChat);
   const shortcuts = useChatShortcuts(peerId, group === null, mode);
   const canReply = !!chat?.accepted && !blocked && (!group || canSend(group, runtime.accountId));
@@ -95,8 +96,9 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
     try {
       await runtime.send(peerId, mode, body);
     } catch (error) {
-      // La hoja sigue abierta con lo escrito: una encuesta larga no se teclea dos veces.
-      return failed(error);
+      failed(error);
+      // La hoja sigue abierta con lo escrito, salvo que ya esté en el chat como «No enviado».
+      if (!(error instanceof NotSentError)) return;
     }
     setComposing(null);
     onSent();
@@ -106,8 +108,11 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
     try {
       const file = await pick();
       if (!file) return;
-      await runtime.sendFile(peerId, mode, file, { viewOnce });
+      const replyTo = draft.kind === 'reply' ? draft.target.id : undefined;
+      const sending = runtime.sendFile(peerId, mode, file, { viewOnce, replyTo });
+      setDraft({ kind: 'new' });
       onSent();
+      await sending;
     } catch (error) {
       failed(error);
     }
@@ -183,6 +188,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
         peerId={peerId}
         mode={mode}
         group={group}
+        canReply={canReply}
         onActions={setActionsFor}
       />
       <MessageActions
@@ -195,7 +201,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
         onForward={(target) =>
           router.push({ pathname: '/mensajes/nuevo', params: { modo: mode, reenviar: target.id } })
         }
-        onReport={setReporting}
+        onReport={(target) => setTimeout(() => setReporting(target), SHEET_CLOSE_MS)}
       />
       {reporting ? (
         <ReportSheet
@@ -204,6 +210,8 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
           onClose={() => setReporting(null)}
           onDone={(alsoBlocked) => {
             setReporting(null);
+            // En Citas el chat se ha borrado: no hay nada que seguir viendo aquí.
+            if (runtime.rules(mode).onPart) return router.back();
             setReported(true);
             // En un grupo se bloquea a su autor, no al grupo.
             if (alsoBlocked && !group) setBlocked(true);
@@ -248,7 +256,7 @@ export default function Chat() {
   const runtime = useMessaging((s) => s.runtime);
   if (peerId && runtime)
     return (
-      <HiddenGate runtime={runtime} peerId={peerId}>
+      <HiddenGate runtime={runtime} peerId={peerId} mode={mode}>
         <ChatScreen runtime={runtime} peerId={peerId} mode={mode} />
       </HiddenGate>
     );

@@ -199,6 +199,7 @@ const ROUTES = [
   '(pilares)/mensajes/evento/[id]',
   '(pilares)/mensajes/contacto/[id]',
   '(pilares)/mensajes/temporales/[id]',
+  '(pilares)/mensajes/archivo/[id]',
   '(pilares)/mensajes/una-vez/[id]',
   '(pilares)/mensajes/solicitudes',
   '(pilares)/mensajes/privacidad',

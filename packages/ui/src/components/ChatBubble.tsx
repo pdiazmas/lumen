@@ -5,6 +5,9 @@ import { radius, space } from '../tokens';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
+/** Direcciones web completas. La puntuación del final es de la frase, no de la dirección. */
+const LINK = /(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]}'»])/i;
+
 /** Lo que ocupa una burbuja como mucho: el hueco del otro lado dice de quién es. */
 const BUBBLE_MAX_WIDTH = '78%';
 
@@ -29,6 +32,10 @@ export interface ChatBubbleProps {
   /** Aún no ha salido (atenuada) o no ha podido salir (con aviso en rojo debajo). */
   status?: 'pending' | 'failed';
   onPress?: () => void;
+  /** Con él, las direcciones web del texto se subrayan y se pueden tocar. */
+  onLink?: (url: string) => void;
+  /** Nombre de la acción de abrir la dirección para el lector de pantalla. */
+  linkLabel?: string;
   /** Lo que lee el lector de pantalla cuando el contenido no es texto («Foto»). */
   spoken?: string;
 }
@@ -46,6 +53,8 @@ export function ChatBubble({
   deleted,
   status,
   onPress,
+  onLink,
+  linkLabel,
   spoken,
 }: ChatBubbleProps) {
   const { colors } = useTheme();
@@ -61,14 +70,21 @@ export function ChatBubble({
   const fg = deleted ? colors.inkMuted : isPay ? colors.ink : mine ? colors.inkInverse : colors.ink;
   const failed = status === 'failed';
   const content = [label, amount, spoken, text].filter(Boolean).join('. ');
+  // Al partir por un grupo capturado, las direcciones quedan en las posiciones impares.
+  const parts = onLink && text ? text.split(LINK) : [text];
+  const accessibilityActions = [
+    ...(onLongPress && actionsLabel ? [{ name: 'longpress', label: actionsLabel }] : []),
+    ...(parts.length > 1 && linkLabel ? [{ name: 'link', label: linkLabel }] : []),
+  ];
   const accessibility = {
     accessible: true,
     accessibilityLabel: `${speaker}: ${content}, ${time}`,
     accessibilityRole: onPress ? ('button' as const) : undefined,
-    accessibilityActions:
-      onLongPress && actionsLabel ? [{ name: 'longpress', label: actionsLabel }] : undefined,
-    onAccessibilityAction: (e: AccessibilityActionEvent) =>
-      e.nativeEvent.actionName === 'longpress' && onLongPress?.(),
+    accessibilityActions: accessibilityActions.length ? accessibilityActions : undefined,
+    onAccessibilityAction: ({ nativeEvent: { actionName } }: AccessibilityActionEvent) => {
+      if (actionName === 'longpress') onLongPress?.();
+      if (actionName === 'link') onLink?.(parts[1]!);
+    },
   };
   // Con algo dentro que se toca (una encuesta, una nota de voz), la burbuja no puede ser un solo
   // elemento para el lector: lo que se dice de ella y sus acciones van en la línea de la hora.
@@ -78,7 +94,7 @@ export function ChatBubble({
     <Text
       variant="caption"
       align="right"
-      style={{ color: fg, opacity: deleted ? 1 : 0.72, fontSize: 11.5 }}
+      style={{ color: fg, opacity: deleted || status === 'pending' ? 1 : 0.72, fontSize: 11.5 }}
     >
       {time}
     </Text>
@@ -114,7 +130,22 @@ export function ChatBubble({
       ) : null}
       {text ? (
         <Text variant="body" style={{ color: fg, fontStyle: deleted ? 'italic' : 'normal' }}>
-          {text}
+          {parts.map((part, i) =>
+            i % 2 ? (
+              <Text
+                key={i}
+                accessibilityRole="link"
+                accessibilityLabel={part}
+                onPress={() => onLink?.(part!)}
+                onLongPress={onLongPress}
+                style={{ color: fg, textDecorationLine: 'underline' }}
+              >
+                {part}
+              </Text>
+            ) : (
+              part
+            ),
+          )}
         </Text>
       ) : null}
       {failed ? null : plain ? footer : <View {...accessibility}>{footer}</View>}

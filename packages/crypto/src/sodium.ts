@@ -159,19 +159,31 @@ function toHex(bytes: Uint8Array): string {
 }
 
 const URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const URL_CODES = Uint8Array.from(URL_ALPHABET, (letter) => letter.charCodeAt(0));
+/** Bytes que se pasan a texto de una vez; múltiplo de 3 para no partir ninguna letra. */
+const CHUNK_BYTES = 6 * 1024;
 /** Valor de cada letra por su código: buscarla en el alfabeto tardaba segundos con una foto (PERF-12). */
 const URL_VALUES = new Uint8Array(128);
 for (let i = 0; i < URL_ALPHABET.length; i++) URL_VALUES[URL_ALPHABET.charCodeAt(i)] = i;
 
-/** base64url sin relleno, como `URLSAFE_NO_PADDING` de libsodium. */
+/**
+ * base64url sin relleno, como `URLSAFE_NO_PADDING` de libsodium. Por trozos: letra a letra, la copia de
+ * un historial grande paraba la app varios segundos y llenaba la memoria (R5A-02).
+ */
 function toBase64Url(bytes: Uint8Array): string {
-  let out = '';
-  for (let i = 0; i < bytes.length; i += 3) {
-    const n = (bytes[i]! << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
-    const chars = Math.min(4, Math.ceil(((bytes.length - i) * 8) / 6));
-    for (let c = 0; c < chars; c++) out += URL_ALPHABET[(n >> (18 - 6 * c)) & 63];
+  const parts: string[] = [];
+  for (let start = 0; start < bytes.length; start += CHUNK_BYTES) {
+    const chunk = bytes.subarray(start, start + CHUNK_BYTES);
+    const codes = new Uint8Array(Math.ceil((chunk.length * 8) / 6));
+    let at = 0;
+    for (let i = 0; i < chunk.length; i += 3) {
+      const n = (chunk[i]! << 16) | ((chunk[i + 1] ?? 0) << 8) | (chunk[i + 2] ?? 0);
+      // Lo que se pasa del final, si el último grupo no está completo, no cabe y se ignora.
+      for (let shift = 18; shift >= 0; shift -= 6) codes[at++] = URL_CODES[(n >> shift) & 63]!;
+    }
+    parts.push(String.fromCharCode(...codes));
   }
-  return out;
+  return parts.join('');
 }
 
 function fromBase64Url(text: string): Uint8Array {

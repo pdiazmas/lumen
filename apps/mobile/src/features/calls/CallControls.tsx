@@ -7,6 +7,9 @@ import type { ActiveCall, CallManager } from '@/calls/manager';
 /** La otra persona, en grande: es lo único que hay que ver en una llamada de voz. */
 export const CALL_AVATAR = size.avatarLg * 1.5;
 
+/** Los cuatro botones van siempre en una fila: el nombre de debajo crece hasta donde cabe. */
+const CAPTION_SCALE = 1.4;
+
 /** Botón de la llamada con su nombre debajo. El lector de pantalla lee el nombre completo del botón. */
 export function CallButton({
   icon,
@@ -27,7 +30,7 @@ export function CallButton({
   tone?: 'brand' | 'danger';
 }) {
   return (
-    <View style={{ alignItems: 'center', minWidth: 72, gap: space[1] }}>
+    <View style={{ flex: 1, alignItems: 'center', gap: space[1] }}>
       <IconButton
         icon={icon}
         label={label}
@@ -37,7 +40,13 @@ export function CallButton({
         onPress={onPress}
       />
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text variant="caption" tone="inkMuted">
+        <Text
+          variant="caption"
+          tone="inkMuted"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          maxFontSizeMultiplier={CAPTION_SCALE}
+        >
           {caption}
         </Text>
       </View>
@@ -53,7 +62,7 @@ export function CallControls({ calls, call }: { calls: CallManager; call: Active
   return (
     <View style={{ gap: space[2] }}>
       <StatusText align="center" message={act.error ? t('calls.controlFailed') : null} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly' }}>
+      <View style={{ flexDirection: 'row' }}>
         <CallButton
           icon={call.muted ? 'silencio' : 'microfono'}
           label={call.muted ? t('calls.unmute') : t('calls.mute')}

@@ -80,11 +80,21 @@ export function parseLocalDateTime(value: string): Date | null {
   return date.getMonth() === month - 1 && date.getDate() === day && hour < 24 ? date : null;
 }
 
+/** Mañana a las 21:00 en ese formato: un ejemplo fijo acaba en el pasado (R4B-10). */
+function exampleDate(): string {
+  const d = new Date(Date.now() + 86_400_000);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()} 21:00`;
+}
+
 /** Nuevo evento (MSG-14): título, fecha y hora, y lugar si se quiere. */
 export function EventSheet({ onClose, onSend, busy, error }: ComposeProps<ChatEvent>) {
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
+  const [example] = useState(exampleDate);
+  /** Mientras se escribe, una fecha a medias no es un error. */
+  const [checked, setChecked] = useState(false);
   const [place, setPlace] = useState('');
   const startsAt = parseLocalDateTime(date);
   const future = startsAt && startsAt.getTime() > Date.now();
@@ -102,12 +112,18 @@ export function EventSheet({ onClose, onSend, busy, error }: ComposeProps<ChatEv
         maxLength={100}
       />
       <TextField
-        label={t('messages.eventDate')}
+        label={t('messages.eventDate', { example })}
         value={date}
-        onChangeText={setDate}
+        onChangeText={(text) => {
+          setDate(text);
+          setChecked(false);
+        }}
+        onBlur={() => setChecked(true)}
         keyboardType="numbers-and-punctuation"
       />
-      <StatusText message={date && !future ? t('messages.invalidDate') : null} />
+      <StatusText
+        message={checked && date && !future ? t('messages.invalidDate', { example }) : null}
+      />
       <TextField
         label={t('messages.eventPlace')}
         value={place}

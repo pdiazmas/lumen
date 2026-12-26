@@ -124,8 +124,8 @@ beforeEach(async () => {
   marta = await server.runtime(ME, PROFILES);
   laia = await server.runtime(LAIA, PROFILES);
   jordi = await server.runtime(JORDI, PROFILES);
-  await marta.accept(LAIA);
-  await laia.accept(ME);
+  await marta.accept(LAIA, 'social');
+  await laia.accept(ME, 'social');
   M = mk(marta, ME);
   L = mk(laia, LAIA);
   J = mk(jordi, JORDI);
@@ -155,7 +155,7 @@ test('el otro está ocupado mientras yo conecto: no queda micrófono abierto', a
   await J.start(LAIA, 'social', false).catch(() => undefined);
   // Laia ya está en otra llamada
   await L.hangUp();
-  await laia.accept(JORDI);
+  await laia.accept(JORDI, 'social');
   await J.hangUp();
   await J.start(LAIA, 'social', false);
   await laia.sync();
@@ -263,6 +263,26 @@ test('un admitido que sale y vuelve no se convierte en anfitrión', async () => 
   await tick();
   expect(J.call?.waiting).toEqual([]);
 });
+test('una clave colada antes de entrar en un enlace ajeno no se usa (SEC2-05)', async () => {
+  const room = await M.createLink('social');
+  await M.joinLink(room, 'social', ME);
+  // Laia conoce el enlace y llama con el id de esa sala y su propia clave.
+  await laia.send(JORDI, 'social', {
+    kind: 'call',
+    callId: room,
+    action: 'invite',
+    video: false,
+    key: Buffer.alloc(32, 7).toString('base64'),
+  });
+  await jordi.sync();
+  await tick();
+  await J.decline().catch(() => undefined);
+  await J.joinLink(room, 'social', ME);
+  expect({ fase: J.call?.phase, clave: media.keys(room)[JORDI] }).toEqual({
+    fase: 'waiting',
+    clave: undefined,
+  });
+});
 test('un admitido que cierra la app puede volver a ser admitido', async () => {
   const room = await roomWithJordi();
   await J.hangUp();
@@ -309,8 +329,8 @@ test('entrante mientras se crea la sala propia: queda como perdida y a quien lla
   const gate = new Promise<void>((r) => (go = r));
   const api = media.api(ME);
   const m = mk(marta, ME, media.engine, { ...api, create: () => gate.then(() => api.create()) });
-  await marta.accept(JORDI);
-  await jordi.accept(ME);
+  await marta.accept(JORDI, 'social');
+  await jordi.accept(ME, 'social');
   await all.splice(0, 1)[0]!.dispose();
   const calling = m.start(JORDI, 'social', false);
   await L.start(ME, 'social', false);
@@ -396,7 +416,7 @@ test('volver a llamar en el registro de una llamada de grupo/oculta: chats ocult
   await tick();
   await M.decline();
   await marta.setSecretCode('1234');
-  await marta.setHidden(LAIA, true);
+  await marta.setHidden(LAIA, 'social', true);
   await renderRouter(routes(), { initialUrl: '/mensajes/llamadas' });
   await tick(300);
   expect(screen.queryByText('Laia Giró')).toBeNull();
@@ -443,8 +463,8 @@ test('mientras conecta mi llamada se ve la pantalla y se puede colgar', async ()
 test('la invitación de un modo no se contesta por otro', async () => {
   const seen: string[] = [];
   const send = marta.send.bind(marta);
-  await marta.accept(JORDI);
-  await jordi.accept(ME);
+  await marta.accept(JORDI, 'social');
+  await jordi.accept(ME, 'social');
   await M.start(JORDI, 'dating', false);
   marta.send = async (p, mode, b) => {
     seen.push(`${mode}:${(b as { action?: string }).action}`);
@@ -536,8 +556,8 @@ test('en una llamada de Citas, la de un contacto normal queda como perdida', asy
   const me = await server.runtime(ME, PROFILES, {
     rules: { dating: { allows: async (id) => id === JORDI } },
   });
-  await me.accept(LAIA);
-  await jordi.accept(ME);
+  await me.accept(LAIA, 'social');
+  await jordi.accept(ME, 'social');
   const m = mk(me, ME);
   await m.start(JORDI, 'dating', false);
   await L.start(ME, 'social', false);
@@ -796,7 +816,7 @@ test('grupo: quien llama cuelga justo cuando contestas: no te quedas solo con el
   const g = await marta.createGroup('social', 'Piso', [LAIA, JORDI]);
   await laia.sync();
   await jordi.sync();
-  await laia.accept(g);
+  await laia.accept(g, 'social');
   await M.start(g, 'social', false);
   let go!: () => void;
   const gate = new Promise<void>((r) => (go = r));
@@ -818,8 +838,8 @@ test('dos miembros llaman al grupo a la vez: acaban en la misma sala', async () 
   const g = await marta.createGroup('social', 'Piso', [LAIA, JORDI]);
   await laia.sync();
   await jordi.sync();
-  await laia.accept(g);
-  await jordi.accept(g);
+  await laia.accept(g, 'social');
+  await jordi.accept(g, 'social');
   await Promise.all([M.start(g, 'social', false), L.start(g, 'social', false)]);
   await syncAll();
   await syncAll();
@@ -852,7 +872,7 @@ test('silenciar que termina tarde no marca como silenciada la llamada siguiente'
 });
 test('la entrante de un chat oculto no enseña el nombre', async () => {
   await marta.setSecretCode('1234');
-  await marta.setHidden(LAIA, true);
+  await marta.setHidden(LAIA, 'social', true);
   marta.hideAgain();
   await renderRouter(routes(), { initialUrl: '/mensajes' });
   await L.start(ME, 'social', false);
@@ -877,7 +897,7 @@ test('a quien contesta y no puede conectar: quien llamaba lee por qué termina',
   });
 });
 test('un «ocupado» que tarda no retiene el «colgar» de la llamada en curso', async () => {
-  await marta.accept(JORDI);
+  await marta.accept(JORDI, 'social');
   await L.start(ME, 'social', false);
   await marta.sync();
   await tick();
@@ -949,7 +969,7 @@ test('a quien sacan del grupo le sacan de la llamada y los demás cambian la cla
   const g = await marta.createGroup('social', 'Piso', [LAIA, JORDI]);
   for (const r of [laia, jordi]) {
     await r.sync();
-    await r.accept(g);
+    await r.accept(g, 'social');
   }
   await M.start(g, 'social', false);
   const room = M.call!.id;

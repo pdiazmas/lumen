@@ -22,9 +22,11 @@ export function createMessaging(ctx: MessagingContext) {
   const backups = new BackupService(ctx);
   const attachments = new AttachmentService(ctx);
   const callService = new CallService(ctx);
+  const messages = new MessageService(ctx, deviceService);
   return {
     devices: deviceService,
-    messages: new MessageService(ctx, deviceService),
+    messages,
+    onBlocked: (a: string, b: string) => messages.dropBetween(a, b),
     backups,
     attachments,
     reports: new ReportService(ctx),

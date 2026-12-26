@@ -14,6 +14,7 @@ import { usePeerName } from './usePeerName';
 
 interface ThreadProps extends ChatScope {
   group: GroupRecord | null;
+  canReply: boolean;
   onActions: (m: StoredMessage) => void;
 }
 
@@ -90,7 +91,7 @@ function FailedSheet({
  * La conversación, con el día en que se escribió cada cosa. Se abre con los últimos mensajes y los
  * anteriores se piden: montar un historial largo entero dejaba la app parada (PERF-06).
  */
-export function Thread({ runtime, peerId, mode, group, onActions }: ThreadProps) {
+export function Thread({ runtime, peerId, mode, group, canReply, onActions }: ThreadProps) {
   const { t } = useTranslation();
   const dayName = useDayName();
   const [limit, setLimit] = useState(THREAD_PAGE);
@@ -98,11 +99,15 @@ export function Thread({ runtime, peerId, mode, group, onActions }: ThreadProps)
     (r: MessagingRuntime) => r.thread(mode, peerId, limit),
     [mode, peerId, limit],
   );
-  const messages = useMessagingData(read);
-  const readPending = useCallback((r: MessagingRuntime) => r.pendingIn(peerId), [peerId]);
-  const pending = useMessagingData(readPending);
+  const messages = useMessagingData(read, { keep: true });
+  const readPending = useCallback(
+    (r: MessagingRuntime) => r.pendingIn(peerId, mode),
+    [peerId, mode],
+  );
   const [failed, setFailed] = useState<string | null>(null);
   const byId = useMemo(() => new Map((messages ?? []).map((m) => [m.id, m])), [messages]);
+  // Al salir pasa de una lista a la otra: no se ve dos veces.
+  const pending = useMessagingData(readPending)?.filter((p) => !byId.has(p.message.id));
   const authorOf = useAuthors(peerId, group, messages ?? []);
   useAnnounceIncoming(messages, authorOf);
   const unread = messages?.some((m) => !m.read);
@@ -148,19 +153,20 @@ export function Thread({ runtime, peerId, mode, group, onActions }: ThreadProps)
               author={authorOf(m)}
               showAuthor={!!group && !m.mine && !follows}
               quoted={m.replyTo ? byId.get(m.replyTo) : undefined}
+              canReply={canReply}
               onActions={onActions}
             />
           </View>
         );
       })}
-      {(pending ?? []).map(({ message, localUri, failed: rejected }) => (
-        // Escrito sin conexión: sale solo al volver. Si el servidor lo rechazó, se toca para decidir.
+      {pending?.map(({ message, localUri, failed: rejected, leaving }) => (
+        // Se ve desde que se escribe; sin conexión, sale solo al volver. Si el servidor lo rechazó, se toca para decidir.
         <View key={message.id} style={{ paddingTop: space[2] }}>
           <MessageContent
             runtime={runtime}
             message={message}
             localUri={localUri}
-            status={rejected ? 'failed' : 'pending'}
+            status={rejected ? 'failed' : leaving ? 'leaving' : 'pending'}
             onActions={rejected ? (m) => setFailed(m.id) : undefined}
           />
         </View>

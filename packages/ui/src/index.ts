@@ -29,7 +29,13 @@ export { ModeSwitcher, type Mode } from './components/ModeSwitcher';
 export { OtpField, type OtpFieldProps } from './components/OtpField';
 export { PaymentSheet, type PaymentSheetProps } from './components/PaymentSheet';
 export { SecurityAlert, type AlertTone, type SecurityAlertProps } from './components/SecurityAlert';
-export { Sheet, KeyValue, SheetInsetContext, type SheetProps } from './components/Sheet';
+export {
+  Sheet,
+  KeyValue,
+  SheetCoverContext,
+  SheetInsetContext,
+  type SheetProps,
+} from './components/Sheet';
 export { Switch, type SwitchProps } from './components/Switch';
 export { Checkbox, type CheckboxProps } from './components/Checkbox';
 export { TabBar, type TabItem } from './components/TabBar';

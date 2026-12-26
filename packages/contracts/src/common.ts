@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { parseResponse } from './response';
 
 /** Identificadores opacos (UUID v7 generados en el servidor). */
-export const IdSchema = z.uuid();
+export const IdSchema = z.uuid().toLowerCase();
 /**
  * Un instante. Los años que PostgreSQL no guarda o que solo salen de un reloj roto se rechazan al
  * entrar: si no, fallaría la consulta.

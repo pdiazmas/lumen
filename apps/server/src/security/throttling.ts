@@ -74,14 +74,22 @@ const limited = (count: Awaited<ReturnType<ThrottlerStorage['increment']>>) =>
 const ROUTES_PER_IP = 5;
 
 /**
+ * Un mensaje a un grupo son dos peticiones por miembro: con el techo de todos, unos pocos grupos
+ * dejaban a una oficina entera sin LUMEN (R5B-04). El chat cuenta aparte y más alto que sus rutas.
+ */
+const isChat = (path: string) => /^\/v1\/messaging\/(devices|keys|messages)(\/|$)/.test(path);
+const CHAT_FACTOR = 4;
+
+/**
  * Techo por red para todas las rutas juntas, antes de leer el cuerpo: los demás límites van después y
  * no protegen de quien solo manda megas o JSON roto.
  */
 export function floodGate(storage: ThrottlerStorage, perMinute: number) {
   const limit = perMinute * SESSIONS_PER_IP * ROUTES_PER_IP;
   return async (req: Request, _res: Response, next: NextFunction) => {
-    const key = `todo:${networkOf(req.ip)}`;
-    next(limited(await storage.increment(key, 60_000, limit, 60_000, 'todo')));
+    const [name, max] = isChat(req.path) ? ['chat', limit * CHAT_FACTOR] : ['todo', limit];
+    const key = `${name}:${networkOf(req.ip)}`;
+    next(limited(await storage.increment(key, 60_000, max, 60_000, name)));
   };
 }
 

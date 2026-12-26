@@ -1,4 +1,4 @@
-import { Avatar, Badge, ListItem, Text, space } from '@lumen/ui';
+import { Avatar, Badge, ListItem, StatusText, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,9 +21,9 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
   const read = useCallback(
     async (r: MessagingRuntime) => ({
       profile: await r.profile(peerId),
-      chat: await r.chat(peerId),
+      chat: await r.chat(peerId, mode),
     }),
-    [peerId],
+    [peerId, mode],
   );
   const data = useMessagingData(read);
   if (!data) return null;
@@ -34,7 +34,9 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
     <>
       <View style={{ alignItems: 'center', gap: space[1] }}>
         <Avatar name={name} large />
-        <Text variant="titleMd">{name}</Text>
+        <Text variant="titleMd" align="center">
+          {name}
+        </Text>
         {profile.verified ? (
           <Badge label={t('messages.verifiedAccount')} tone="verified" align="center" />
         ) : null}
@@ -61,6 +63,7 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
           <HiddenChatSwitch
             runtime={runtime}
             chat={chat}
+            mode={mode}
             label={t('messages.hideChat')}
             description={t('messages.hideChatSub')}
             last
@@ -81,20 +84,23 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
           onPress={() => setConfirming('delete')}
         />
       </View>
-      {reported ? <Text tone="inkMuted">{t('messages.reportDone')}</Text> : null}
+      <StatusText tone="inkMuted" message={reported ? t('messages.reportDone') : null} />
       {confirming === 'block' ? (
         <ConfirmSheet
+          danger
           title={t('messages.blockName', { name })}
           text={t('messages.blockConfirmText')}
           onClose={() => setConfirming(null)}
           onConfirm={async () => {
             await blockAccount(peerId);
+            await runtime.partWays(peerId, mode);
             router.dismissTo('/mensajes');
           }}
         />
       ) : null}
       {confirming === 'delete' ? (
         <ConfirmSheet
+          danger
           title={t('messages.deleteChat')}
           text={t('messages.deleteChatText')}
           onClose={() => setConfirming(null)}
@@ -111,6 +117,7 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
           onClose={() => setReporting(false)}
           onDone={() => {
             setReporting(false);
+            if (runtime.rules(mode).onPart) return router.dismissTo('/mensajes');
             setReported(true);
           }}
         />

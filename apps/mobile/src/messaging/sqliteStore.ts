@@ -7,12 +7,15 @@ import { secureValue } from '@/state/secureValue';
 import {
   DEFAULT_PREFERENCES,
   HELD_MAX,
+  HELD_PER_SENDER,
+  chatKey,
   type CallRecord,
   type ChatSettings,
   type GroupRecord,
   type Held,
   type MessagingStore,
   type Outgoing,
+  type Person,
   type Preferences,
   type StoredMessage,
 } from './store';
@@ -59,7 +62,17 @@ const SCHEMA_V3 = `
   CREATE INDEX messages_expiring ON messages (json_extract(data, '$.expiresAt'))
     WHERE json_extract(data, '$.expiresAt') IS NOT NULL;
 `;
-const SCHEMA_STEPS = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3] as const;
+/** Para saber, al borrar un mensaje, si otro sigue usando su archivo (SEC2-10). */
+const SCHEMA_V4 = `
+  CREATE INDEX messages_attachment ON messages (json_extract(data, '$.body.attachment.id'))
+    WHERE json_extract(data, '$.body.attachment.id') IS NOT NULL;
+  CREATE INDEX held_sender ON held (json_extract(data, '$.senderId'), seq);
+`;
+/** Los nombres de la gente, para enseñarlos sin conexión (R5A-01). */
+const SCHEMA_V5 = 'CREATE TABLE people (id TEXT PRIMARY KEY, data TEXT NOT NULL);';
+const SCHEMA_STEPS = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5] as const;
+/** Chats cuya última página se recuerda: puede haber dos abiertos, uno encima del otro. */
+const PAGES_KEPT = 3;
 
 const toMessage = (r: { data: string }) => JSON.parse(r.data) as StoredMessage;
 const SELECT = 'SELECT data FROM messages';
@@ -108,12 +121,18 @@ function setAside(): void {
     if (!file.exists) continue;
     const target = new File(SQLite.defaultDatabaseDirectory as string, `${DAMAGED_NAME}${suffix}`);
     if (target.exists) target.delete();
-    file.move(target);
+    file.moveSync(target);
   }
 }
 
 /** La conexión abierta, para cerrarla antes de borrar el fichero al salir. */
 let opened: SQLite.SQLiteDatabase | null = null;
+
+async function closeOpened(): Promise<void> {
+  const db = opened;
+  opened = null;
+  await db?.closeAsync().catch(() => undefined);
+}
 
 async function openWithKey(key: string): Promise<SQLite.SQLiteDatabase> {
   const db = await SQLite.openDatabaseAsync(DB_NAME);
@@ -122,6 +141,8 @@ async function openWithKey(key: string): Promise<SQLite.SQLiteDatabase> {
     // inyección posible. Si falla, la conexión también se cierra (ROB-39).
     await db.execAsync(`PRAGMA key = "x'${key}'";`);
     await migrate(db, SCHEMA_STEPS);
+    // Cada mensaje recibido son varias escrituras: así tardan la mitad o menos (R5A-05).
+    await db.execAsync('PRAGMA journal_mode = WAL');
     return db;
   } catch (error) {
     await db.closeAsync();
@@ -152,7 +173,13 @@ const isWrongKey = (error: unknown) =>
  * de una sesión anterior), no se puede leer: se borra y se empieza de cero. Si la clave era la de
  * siempre, el fichero está dañado: se aparta sin borrarlo.
  */
-export async function openMessagingStore(accountId: string): Promise<MessagingStore> {
+export async function openMessagingStore(
+  accountId: string,
+  // `onOther`: la base era de otra cuenta y se ha borrado; hay que borrar también sus archivos.
+  { retry = true, onOther }: { retry?: boolean; onOther?: () => void } = {},
+): Promise<MessagingStore> {
+  // Un arranque anterior que falló dejó la suya abierta, y así el fichero no se puede borrar (EST2-05).
+  await closeOpened();
   const { key, created } = await loadOrCreateKey();
   const db = await openWithKey(key).catch(async (error: unknown) => {
     // Solo se borra si la clave no abre el fichero. Con cualquier otro fallo (disco lleno, fichero
@@ -165,11 +192,13 @@ export async function openMessagingStore(accountId: string): Promise<MessagingSt
   opened = db;
   if (!(await belongsTo(db, accountId))) {
     await wipeMessagingStore();
-    return openMessagingStore(accountId);
+    onOther?.();
+    if (!retry) throw new Error('La base de otra cuenta no se ha podido borrar');
+    return openMessagingStore(accountId, { retry: false });
   }
 
-  /** La última página leída, para no crear de nuevo los mensajes que siguen igual. */
-  let lastPage = new Map<string, StoredMessage>();
+  /** La última página leída de cada chat, para no crear de nuevo los mensajes que siguen igual. */
+  const lastPages = new Map<string, Map<string, StoredMessage>>();
 
   // withExclusiveTransactionAsync abre otra conexión, que no tiene la clave de SQLCipher y falla
   // con «file is not a database». Las transacciones van en esta conexión, una detrás de otra.
@@ -185,6 +214,7 @@ export async function openMessagingStore(accountId: string): Promise<MessagingSt
     transaction(async (tx) => void (await tx.runAsync(sql, ...params)));
 
   return {
+    close: closeOpened,
     async loadState() {
       const row = await db.getFirstAsync<{ state: string }>(
         'SELECT state FROM device_state WHERE id = 1',
@@ -259,10 +289,14 @@ export async function openMessagingStore(accountId: string): Promise<MessagingSt
       );
       if (limit === 1) return rows.map(toMessage);
       // Un mensaje que no ha cambiado conserva su objeto: así no se vuelve a pintar.
+      const key = chatKey({ peerId, mode });
+      const lastPage = lastPages.get(key);
       const page = new Map(
-        rows.reverse().map(({ data }) => [data, lastPage.get(data) ?? toMessage({ data })]),
+        rows.reverse().map(({ data }) => [data, lastPage?.get(data) ?? toMessage({ data })]),
       );
-      lastPage = page;
+      lastPages.delete(key);
+      lastPages.set(key, page);
+      if (lastPages.size > PAGES_KEPT) lastPages.delete(lastPages.keys().next().value!);
       return [...page.values()];
     },
     async listConversations(mode) {
@@ -318,9 +352,11 @@ export async function openMessagingStore(accountId: string): Promise<MessagingSt
         for (const id of ids) await tx.runAsync('DELETE FROM messages WHERE id = ?', id);
       });
     },
-    async getChat(peerId) {
+    async getChat(mode, peerId) {
       const row = await db.getFirstAsync<{ data: string }>(
-        'SELECT data FROM chats WHERE peer_id = ?',
+        'SELECT data FROM chats WHERE peer_id IN (?, ?) ORDER BY peer_id = ? LIMIT 1',
+        chatKey({ peerId, mode }),
+        peerId,
         peerId,
       );
       return row ? (JSON.parse(row.data) as ChatSettings) : null;
@@ -328,7 +364,7 @@ export async function openMessagingStore(accountId: string): Promise<MessagingSt
     async saveChat(settings) {
       await write(
         'INSERT INTO chats (peer_id, data) VALUES (?, ?) ON CONFLICT (peer_id) DO UPDATE SET data = excluded.data',
-        settings.peerId,
+        chatKey(settings),
         JSON.stringify(settings),
       );
     },
@@ -351,6 +387,13 @@ export async function openMessagingStore(accountId: string): Promise<MessagingSt
     async deleteOutgoing(id) {
       await write('DELETE FROM outbox WHERE id = ?', id);
     },
+    async usesAttachment(id) {
+      const row = await db.getFirstAsync(
+        "SELECT 1 FROM messages WHERE json_extract(data, '$.body.attachment.id') = ? LIMIT 1",
+        id,
+      );
+      return row !== null;
+    },
     async hold(item) {
       await transaction(async (tx) => {
         await tx.runAsync(
@@ -360,22 +403,57 @@ export async function openMessagingStore(accountId: string): Promise<MessagingSt
           JSON.stringify(item),
         );
         await tx.runAsync(
+          `DELETE FROM held WHERE json_extract(data, '$.senderId') = ? AND seq NOT IN (
+             SELECT seq FROM held WHERE json_extract(data, '$.senderId') = ?
+             ORDER BY seq DESC LIMIT ?)`,
+          item.senderId,
+          item.senderId,
+          HELD_PER_SENDER,
+        );
+        await tx.runAsync(
           'DELETE FROM held WHERE seq NOT IN (SELECT seq FROM held ORDER BY seq DESC LIMIT ?)',
           HELD_MAX,
         );
       });
     },
-    async takeHeld(targetId) {
+    async listHeld(targetId) {
       const rows = await db.getAllAsync<{ data: string }>(
         'SELECT data FROM held WHERE target_id = ? ORDER BY seq',
         targetId,
       );
-      if (rows.length) await write('DELETE FROM held WHERE target_id = ?', targetId);
       return rows.map((r) => JSON.parse(r.data) as Held);
+    },
+    async heldTargets() {
+      const rows = await db.getAllAsync<{ target_id: string }>(
+        'SELECT DISTINCT target_id FROM held',
+      );
+      return rows.map((r) => r.target_id);
+    },
+    async dropHeld(id) {
+      await write('DELETE FROM held WHERE id = ?', id);
     },
     async listChats() {
       const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM chats');
       return rows.map((r) => JSON.parse(r.data) as ChatSettings);
+    },
+    async listPeople() {
+      const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM people');
+      return rows.map((r) => JSON.parse(r.data) as Person);
+    },
+    async savePeople(people) {
+      if (!people.length) return;
+      await transaction(async (tx) => {
+        for (const person of people) {
+          await tx.runAsync(
+            'INSERT OR REPLACE INTO people (id, data) VALUES (?, ?)',
+            person.profile.accountId,
+            JSON.stringify(person),
+          );
+        }
+      });
+    },
+    async deletePerson(accountId) {
+      await write('DELETE FROM people WHERE id = ?', accountId);
     },
     async loadPreferences() {
       const row = await db.getFirstAsync<{ data: string }>(
@@ -397,6 +475,13 @@ export async function openMessagingStore(accountId: string): Promise<MessagingSt
       );
       return rows.map((r) => JSON.parse(r.data) as CallRecord);
     },
+    async deleteCalls(mode, peerId) {
+      await write(
+        "DELETE FROM calls WHERE json_extract(data, '$.mode') = ? AND json_extract(data, '$.peerId') = ?",
+        mode,
+        peerId,
+      );
+    },
     async savePreferences(preferences) {
       await write(
         'INSERT OR REPLACE INTO preferences (id, data) VALUES (1, ?)',
@@ -411,7 +496,6 @@ export async function wipeMessagingStore(): Promise<void> {
   // Primero la clave: sin ella el fichero ya no se puede leer, aunque algo de lo siguiente falle.
   await dbKey.clear();
   // Con la conexión abierta, el fichero no se puede borrar.
-  await opened?.closeAsync().catch(() => undefined);
-  opened = null;
+  await closeOpened();
   await SQLite.deleteDatabaseAsync(DB_NAME).catch(() => undefined);
 }

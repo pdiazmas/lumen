@@ -1,3 +1,4 @@
+import type { ModeKey } from '@lumen/contracts';
 import { Button, StatusText, Text, TextField, space } from '@lumen/ui';
 import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,19 +16,18 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 export function HiddenGate({
   runtime,
   peerId,
+  mode,
   children,
 }: {
   runtime: MessagingRuntime;
   peerId: string;
+  mode: ModeKey;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   const [code, setCode] = useState('');
   const [wrong, setWrong] = useState(false);
-  const read = useCallback(
-    async (r: MessagingRuntime) => (await r.chat(peerId)).hidden && !r.showingHidden,
-    [peerId],
-  );
+  const read = useCallback(async (r: MessagingRuntime) => r.isHidden(peerId, mode), [peerId, mode]);
   const locked = useMessagingData(read);
   const open = useAction(async () => {
     setWrong(!(await runtime.reveal(code)));

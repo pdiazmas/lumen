@@ -13,7 +13,7 @@ import { usePeerName } from './usePeerName';
 interface ReportSheetProps {
   runtime: MessagingRuntime;
   /** El mensaje denunciado: su autor es la persona denunciada. */
-  message: Pick<StoredMessage, 'peerId' | 'mode' | 'senderId'>;
+  message: Pick<StoredMessage, 'peerId' | 'mode' | 'senderId'> & { id?: string };
   onClose: () => void;
   /** `blocked`: además se ha bloqueado a esa persona. */
   onDone: (blocked: boolean) => void;
@@ -21,7 +21,7 @@ interface ReportSheetProps {
 
 /**
  * Denunciar y bloquear desde el chat (MSG-40). El servidor no puede leer el chat: con la denuncia
- * van solo los últimos mensajes de texto de esa persona, y se avisa antes de enviarlos.
+ * van solo unos pocos mensajes suyos, y se avisa antes de enviarlos.
  */
 export function ReportSheet({ runtime, message, onClose, onDone }: ReportSheetProps) {
   const { t } = useTranslation();
@@ -29,10 +29,12 @@ export function ReportSheet({ runtime, message, onClose, onDone }: ReportSheetPr
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [block, setBlock] = useState(true);
   const send = useAction(async (chosen: ReportReason) => {
-    const { peerId, mode, senderId } = message;
-    const messages = await runtime.reportEvidence(peerId, mode, senderId, MAX_REPORT_MESSAGES);
-    await reportApi.send({ accountId: senderId, reason: chosen, messages });
+    const { mode, senderId } = message;
+    const messages = await runtime.reportEvidence(message, MAX_REPORT_MESSAGES);
+    // Lo primero es que deje de escribir: si luego falla la denuncia, se repite (PRI2-03).
     if (block) await blockAccount(senderId);
+    await reportApi.send({ accountId: senderId, reason: chosen, messages });
+    await runtime.partWays(senderId, mode);
     onDone(block);
   });
   return (
@@ -40,7 +42,9 @@ export function ReportSheet({ runtime, message, onClose, onDone }: ReportSheetPr
       <ReportReasons value={reason} onChange={setReason} />
       <Switch label={t('messages.reportAndBlock')} value={block} onChange={setBlock} last />
       <Text variant="bodySm" tone="inkMuted">
-        {t('messages.reportEvidence', { count: MAX_REPORT_MESSAGES })}
+        {t(message.id ? 'messages.reportEvidenceNear' : 'messages.reportEvidence', {
+          count: MAX_REPORT_MESSAGES,
+        })}
       </Text>
       <StatusText message={send.error} />
       <Button

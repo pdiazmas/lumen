@@ -9,6 +9,7 @@ export function ConfirmSheet({
   text,
   confirmLabel = title,
   cancelLabel,
+  danger,
   messages,
   onConfirm,
   onClose,
@@ -19,6 +20,8 @@ export function ConfirmSheet({
   confirmLabel?: string;
   /** Si lo que se confirma ya es cancelar algo, «Cancelar» a secas se confunde. */
   cancelLabel?: string;
+  /** Borra o corta algo que no se puede recuperar: el botón va en rojo. */
+  danger?: boolean;
   /** Qué decir si falla por algo concreto de esta pantalla. */
   messages?: ErrorMessages;
   onConfirm: () => Promise<void>;
@@ -33,7 +36,7 @@ export function ConfirmSheet({
         <StatusText message={action.error} />
         <Button
           label={confirmLabel}
-          variant="solid"
+          variant={danger ? 'danger' : 'solid'}
           block
           loading={action.busy}
           onPress={() => void action.run()}

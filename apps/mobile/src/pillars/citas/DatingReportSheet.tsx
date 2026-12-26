@@ -37,7 +37,10 @@ export function DatingReportSheet({
   const send = useAction(async (chosen: DatingReportReason) => {
     const messages =
       attach && runtime
-        ? await runtime.reportEvidence(peerId, 'dating', peerId, MAX_REPORT_MESSAGES)
+        ? await runtime.reportEvidence(
+            { peerId, mode: 'dating', senderId: peerId },
+            MAX_REPORT_MESSAGES,
+          )
         : [];
     await citasApi.report({
       targetId: peerId,
