@@ -141,6 +141,8 @@ async function main() {
       ['devoluciones de Comida', async () => comida?.settleRefunds()],
       // Cobros que se quedaron sin pedido porque el servidor se paró a medias (EST-40).
       ['cobros de Comida', async () => comida?.settleIntents()],
+      // Ingresos a restaurantes que se quedaron a medias (R10A-06).
+      ['liquidaciones de Comida', async () => comida?.settlePayouts(), 'banco'],
       // Plazos de envío y devolución de la Tienda, y los ingresos a quien vende.
       ['ventas de la Tienda', async () => tienda?.settle(), 'tienda', 'banco'],
       // Incidencias «no llegó» sin respuesta del restaurante: pasan a soporte (SEG-28).

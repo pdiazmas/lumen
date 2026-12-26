@@ -2462,7 +2462,7 @@
       "pendiente": "Pendiente",
       "pagada": "Pagada",
       "rechazada": "Rechazada",
-      "cancelada": "Retirada"
+      "cancelada": "Cancelada"
     },
     "asksYou": "{{name}} te pide {{amount}}",
     "pendingRequests_one": "1 petición espera tu respuesta",
@@ -2579,6 +2579,7 @@
     "transferNote": "Comprueba el IBAN: una transferencia enviada no se puede anular.",
     "splitTitle": "Dividir un gasto",
     "splits": "Gastos divididos",
+    "splitsShort": "Divididos",
     "splitDone": "Gasto dividido",
     "splitHeadline_one": "Has pedido {{amount}} a {{count}} persona",
     "splitHeadline_other": "Has pedido {{amount}} a cada una de las {{count}} personas",

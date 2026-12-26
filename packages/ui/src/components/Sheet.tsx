@@ -137,6 +137,7 @@ export function Sheet({ visible, title, onClose: close, busy, children }: SheetP
       animationType={reduceMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
       accessibilityViewIsModal
+      accessibilityLabel={title}
     >
       <KeyboardAvoidingView
         style={{ flex: 1 }}

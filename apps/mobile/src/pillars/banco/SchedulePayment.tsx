@@ -20,7 +20,7 @@ import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { bankDayFromToday, parseAmount } from './money';
 import { useMoneyAction } from '@/purchases/useMoneyAction';
-import { OpenAccount } from './OpenAccount';
+import { PayeeGate } from './PayeeGate';
 import { usePayee } from './usePayee';
 import { personName } from './useMovementText';
 
@@ -38,7 +38,8 @@ function canStartOn(day: string): boolean {
 export default function SchedulePayment() {
   const { t } = useTranslation();
   const { para } = useLocalSearchParams<{ para: string }>();
-  const { data, failed, missing, reload } = usePayee(para);
+  const payee = usePayee(para);
+  const { data, failed } = payee;
   // En letra: «09/01» no se lee igual en todas partes.
   const longDate = useFormatDate({ dateStyle: 'full', timeZone: 'UTC' });
   const [amount, setAmount] = useState('');
@@ -66,14 +67,7 @@ export default function SchedulePayment() {
     { CONFLICT: 'banco.scheduled.tooMany', NOT_FOUND: 'banco.payeeGone' },
   );
   const header = <ScreenHeader title={t('banco.scheduled.add')} leading={<BackButton />} />;
-  if (failed || !data) {
-    return (
-      <Screen header={header} onRefresh={reload} failed={failed} missing={missing}>
-        {null}
-      </Screen>
-    );
-  }
-  if (!data.payee) return <OpenAccount status={data.status} onOpened={() => void reload()} />;
+  if (failed || !data?.payee) return <PayeeGate payee={payee} header={header} />;
   const { person } = data.payee;
   const name = personName(person);
   return (

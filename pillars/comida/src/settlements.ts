@@ -1,4 +1,5 @@
 import {
+  eachOrFail,
   ISSUE_WINDOW_HOURS,
   LumenError,
   SETTLEMENT_COMMISSION_PERCENT,
@@ -190,6 +191,23 @@ export class SettlementService {
     });
     await this.ctx.db.update(settlements).set({ payoutId }).where(eq(settlements.id, row.id));
     return { ...row, payoutId };
+  }
+
+  /**
+   * Ingresa las liquidaciones escritas que se quedaron a medias (R10A-06). Se llama cada hora. Si el
+   * dueño aún no tiene cuenta de Banco no es un fallo: se ingresan cuando la abra.
+   */
+  async settlePayouts(): Promise<number> {
+    const unpaid = await this.ctx.db
+      .select({ row: settlements, merchant: restaurants.name })
+      .from(settlements)
+      .innerJoin(restaurants, eq(restaurants.id, settlements.restaurantId))
+      .where(isNull(settlements.payoutId));
+    return eachOrFail(unpaid, async ({ row, merchant }) => {
+      await this.pay(row, merchant).catch((error: unknown) => {
+        if (!(error instanceof LumenError && error.code === 'NOT_FOUND')) throw error;
+      });
+    });
   }
 
   /**

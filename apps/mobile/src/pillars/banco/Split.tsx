@@ -95,7 +95,7 @@ export default function Split() {
           leading={<BackButton />}
           actions={
             <Button
-              label={t('banco.splits')}
+              label={t('banco.splitsShort')}
               variant="ghost"
               small
               onPress={() => router.push('/banco/divididos')}

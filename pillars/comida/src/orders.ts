@@ -39,6 +39,9 @@ const CLAIMS_MAX = 50;
 /** Un cobro sin pedido se da por huérfano pasado este rato: antes puede estar aún en marcha. */
 const INTENT_GRACE_MS = 10 * 60_000;
 
+/** Lo que puede tardar en acabar un cobro del que ya se fue quien pagaba (R10A-04). */
+const RUNNING_MS = 60_000;
+
 /** Queda algo de este pedido por devolver. */
 const REFUND_DUE = or(
   and(gt(orders.refundCents, 0), isNull(orders.refundId)),
@@ -162,10 +165,30 @@ export class OrderService {
     return this.view(rows);
   }
 
-  /** El pedido hecho con una clave, para quien se quedó sin respuesta al pagar. */
+  /**
+   * El pedido hecho con una clave, para quien se quedó sin respuesta al pagar. Mientras se está
+   * cobrando aún no se sabe: decir que no hay nada haría pagar otro.
+   */
   async placedWith(ownerId: string, idempotencyKey: string): Promise<string[]> {
+    // El intento se mira antes: deja de estar en la misma escritura que crea el pedido.
+    const intent = await this.intentBy(ownerId, idempotencyKey);
     const order = await this.byKey(ownerId, idempotencyKey);
-    return order ? [order.id] : [];
+    if (order) return [order.id];
+    const now = this.ctx.clock.now().getTime();
+    if (intent && !intent.voidedAt && now - intent.createdAt.getTime() < RUNNING_MS) {
+      throw new LumenError('CONFLICT');
+    }
+    return [];
+  }
+
+  private async intentBy(ownerId: string, idempotencyKey: string) {
+    const [intent] = await this.ctx.db
+      .select()
+      .from(orderIntents)
+      .where(
+        and(eq(orderIntents.ownerId, ownerId), eq(orderIntents.idempotencyKey, idempotencyKey)),
+      );
+    return intent;
   }
 
   /** El pedido que se pagó o se devolvió con un movimiento, o el restaurante que cobró con él. */
@@ -244,15 +267,7 @@ export class OrderService {
         createdAt,
       })
       .onConflictDoNothing();
-    const [intent] = await this.ctx.db
-      .select()
-      .from(orderIntents)
-      .where(
-        and(
-          eq(orderIntents.ownerId, ownerId),
-          eq(orderIntents.idempotencyKey, input.idempotencyKey),
-        ),
-      );
+    const intent = await this.intentBy(ownerId, input.idempotencyKey);
     if (!intent || intent.voidedAt) throw new LumenError('CONFLICT');
     const { id } = intent;
     const payment = await this.ctx.wallet
@@ -426,9 +441,10 @@ export class OrderService {
         .for('update');
       if (!row) throw new LumenError('NOT_FOUND');
       if (row.rejected) return [row, []];
-      if (row.groupId) await this.groups.lock(tx, row.groupId);
       const now = this.ctx.clock.now();
+      // Antes de esperar al grupo: quien libera su envío lo tiene y espera a este pedido (R10A-05).
       if (!rejectable(row, now)) throw new LumenError('CONFLICT');
+      if (row.groupId) await this.groups.lock(tx, row.groupId);
       const [updated] = await tx
         .update(orders)
         .set({ cancelledAt: now, refundCents: row.totalCents, rejected: true })

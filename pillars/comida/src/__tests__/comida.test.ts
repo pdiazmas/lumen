@@ -422,6 +422,19 @@ describe('Incidencias y reembolsos (COM-26)', () => {
     expect(env.wallet.balance(MARTA)).toBe(10_000);
   });
 
+  test('mientras un cobro sigue en marcha no se dice que no hay pedido (R10A-04)', async () => {
+    env.wallet.loseNextChargeReply = true;
+    const input = await twoRices();
+    await expect(comida().orders.create(MARTA, input)).rejects.toMatchObject({ code: 'INTERNAL' });
+    const placed = () => comida().orders.placedWith(MARTA, input.idempotencyKey);
+    await expect(placed()).rejects.toMatchObject({ code: 'CONFLICT' });
+    later(2 * MINUTE);
+    expect(await placed()).toEqual([]);
+    const order = await comida().orders.create(MARTA, input);
+    expect(await placed()).toEqual([order.id]);
+    expect(env.wallet.balance(MARTA)).toBe(10_000 - 3090);
+  });
+
   test('una devolución que sigue fallando se dice, sin frenar las demás (OPE-01)', async () => {
     for (let i = 0; i < 2; i++) {
       env.wallet.failNextRefund = true;
@@ -905,8 +918,13 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
     expect((await comida().settlements.list(LAIA, house.id)).settlements).toMatchObject([
       { paid: false, netCents: 2160 },
     ]);
+    // El repaso de cada hora lo intenta sin darlo por avería: aún no hay cuenta (R10A-06).
+    await comida().settlePayouts();
     env.wallet.balances.set(LAIA, 0);
-    const paid = await comida().settlements.settle(LAIA, house.id);
+    await comida().settlePayouts();
+    await comida().settlePayouts();
+    expect(env.wallet.balance(LAIA)).toBe(2160);
+    const [paid] = (await comida().settlements.list(LAIA, house.id)).settlements;
     expect(paid).toMatchObject({
       orders: 1,
       grossCents: 2400,

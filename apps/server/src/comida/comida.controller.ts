@@ -40,6 +40,7 @@ import {
   type PlacedPurchase,
 } from '@lumen/contracts';
 import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
+import { LaterFields } from '../http/later-fields';
 import { Throttle } from '@nestjs/throttler';
 import {
   CurrentPrincipal,
@@ -288,6 +289,7 @@ export class ComidaController {
   }
 
   @Get('orders')
+  @LaterFields('answer')
   async orders(@CurrentPrincipal() me: Principal): Promise<OrderList> {
     return { orders: await this.comida.orders.list(me.accountId) };
   }
@@ -312,6 +314,7 @@ export class ComidaController {
   }
 
   @Get('orders/:id')
+  @LaterFields('answer')
   getOrder(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Order> {
     return this.comida.orders.get(me.accountId, id);
   }

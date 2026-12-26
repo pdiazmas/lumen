@@ -85,6 +85,9 @@ describe('Comprar', () => {
   test('un cobro que se queda a medias se devuelve solo y esa compra ya no sirve', async () => {
     const { cup, input } = await halfPaid();
     expect(env.wallet.balance(CARLA)).toBe(START - 2_400);
+    // Todavía no se sabe si llegará: decir que no hay compra haría pagar otra (R10A-04).
+    const placed = () => env.tienda.orders.placedWith(CARLA, input.idempotencyKey);
+    await expect(placed()).rejects.toMatchObject({ code: 'CONFLICT' });
     await env.tienda.settle();
     // Aún puede estar terminándose: no se toca.
     expect(env.wallet.balance(CARLA)).toBe(START - 2_400);

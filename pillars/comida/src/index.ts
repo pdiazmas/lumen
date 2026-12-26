@@ -58,6 +58,7 @@ export function createComida(ctx: ComidaContext) {
     /** Reintenta las devoluciones pendientes. Se llama cada hora desde el servidor. */
     settleRefunds: () => orders.settleRefunds(),
     settleIntents: () => orders.settleIntents(),
+    settlePayouts: () => settlements.settlePayouts(),
     /** Lo que impide la baja: un «no llegó» sin resolver o una devolución por hacer. */
     async assertSettled(accountId: string): Promise<void> {
       await orders.assertSettled(accountId);
