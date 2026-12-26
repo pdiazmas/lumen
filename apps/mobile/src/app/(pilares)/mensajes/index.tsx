@@ -1,4 +1,4 @@
-import { type ModeKey } from '@lumen/contracts';
+import { normalizeWord, type ModeKey } from '@lumen/contracts';
 import {
   Button,
   Chip,
@@ -16,6 +16,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useBodyText } from '@/features/messaging/bodyText';
+import { BackupCodeNotice } from '@/features/messaging/BackupCodeNotice';
 import { ConversationRow } from '@/features/messaging/ConversationRow';
 import { MessagingGate } from '@/features/messaging/MessagingGate';
 import { useNames } from '@/features/messaging/RichContent';
@@ -91,11 +92,11 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
   const data = useMessagingData(read);
   const all = data?.conversations ?? [];
   const names = useNames(all.map((c) => c.peerId));
-  const wanted = query.trim().toLowerCase();
+  const wanted = normalizeWord(query.trim());
   const conversations = all.filter(
     (c, i) =>
       (!unreadOnly || c.unread > 0) &&
-      `${names[i] ?? ''} ${bodyText(c.last.body)}`.toLowerCase().includes(wanted),
+      normalizeWord(`${names[i] ?? ''} ${bodyText(c.last.body)}`).includes(wanted),
   );
   const myNewDevice = usePeerNotice('newDeviceOf', runtime.accountId);
   return (
@@ -116,6 +117,7 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
           }
         />
       ) : null}
+      <BackupCodeNotice accountId={runtime.accountId} />
       <SecretSearch runtime={runtime} query={query} setQuery={setQuery} />
       <View style={{ flexDirection: 'row', gap: space[2] }}>
         <Chip
@@ -151,7 +153,7 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
           ))}
         </View>
       ) : wanted && all.length ? (
-        <EmptyState icon="buscar" title={t('messages.noneFound', { query: query.trim() })} />
+        <EmptyState icon="buscar" title={t('messages.noneFound')} />
       ) : unreadOnly && all.length ? (
         <EmptyState icon="confirmar" title={t('messages.noUnread')} />
       ) : data ? (

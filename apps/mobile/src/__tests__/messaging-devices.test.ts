@@ -4,49 +4,28 @@ import { CallManager } from '@/calls/manager';
 import { FakeCallServer } from '@/testing/calls';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { MemoryMessagingStore } from '@/messaging/store';
-import { FakeMessagingServer } from '@/testing/messaging';
-import { TEST_ACCOUNT } from '@/testing/router';
+import {
+  add,
+  DAY,
+  friends,
+  J,
+  L,
+  M,
+  members,
+  net,
+  now,
+  phone,
+  PROFILES,
+  remove,
+  restart,
+  settle,
+  texts,
+  wait,
+  X,
+} from '@/testing/phones';
 
 /** Una cuenta con dos móviles, móviles que han estado fuera y copias viejas (ronda 3). */
-const M = TEST_ACCOUNT.id;
-const [L, J, X] = [2, 3, 4].map(
-  (n) => `01900000-0000-7000-8000-${String(n).padStart(12, '0')}`,
-) as [string, string, string];
-const PROFILES = [M, L, J, X].map((accountId, i) => ({
-  accountId,
-  username: `u${i}`,
-  displayName: `P${i}`,
-  verified: false,
-}));
-const DAY = 86_400_000;
-
-let server: FakeMessagingServer;
-let ahead = 0;
-const now = () => new Date(Date.now() + ahead);
-const phone = (accountId: string, device?: number) =>
-  server.runtime(accountId, PROFILES, { now, ...(device ? { device } : {}) });
-const settle = async (...all: MessagingRuntime[]) => {
-  for (let i = 0; i < 4; i++) for (const r of all) await r.sync();
-};
-const texts = async (r: MessagingRuntime, peer: string) =>
-  (await r.thread('social', peer)).flatMap((m) => (m.body.kind === 'text' ? [m.body.text] : []));
-const members = async (r: MessagingRuntime, g: string) =>
-  (await r.group(g))?.members.map((m) => m.accountId).sort();
-const add = (r: MessagingRuntime, g: string, accountId: string) =>
-  r.updateGroup(g, (s) => ({ ...s, members: [...s.members, { accountId, role: 'member' }] }));
-const remove = (r: MessagingRuntime, g: string, accountId: string) =>
-  r.updateGroup(g, (s) => ({ ...s, members: s.members.filter((m) => m.accountId !== accountId) }));
-const friends = async (...all: MessagingRuntime[]) => {
-  for (const r of all)
-    for (const { accountId } of PROFILES)
-      if (accountId !== r.accountId) await r.accept(accountId, 'social');
-};
-
-beforeEach(() => {
-  ahead = 0;
-  server = new FakeMessagingServer();
-  server.now = now;
-});
+beforeEach(restart);
 
 test('dos administradores añaden a la vez: todos acaban con el mismo grupo (R3B-02)', async () => {
   const all = [await phone(M), await phone(L), await phone(J), await phone(X)] as const;
@@ -55,7 +34,7 @@ test('dos administradores añaden a la vez: todos acaban con el mismo grupo (R3B
   const g = await m.createGroup('social', 'G', [L]);
   await m.updateGroup(g, (s) => ({ ...s, settings: { ...s.settings, onlyAdminsAdd: false } }));
   await settle(...all);
-  ahead += 60_000;
+  wait(60_000);
   await m.setTimer(g, 'social', 86_400);
   await add(m, g, J);
   await add(l, g, X);
@@ -74,17 +53,17 @@ test('una copia vieja no vuelve a meter en el grupo a quien se expulsó (R3B-01)
   const g = await m.createGroup('social', 'G', [L, J]);
   await settle(...all);
   const copy = await l.history();
-  ahead += 60_000;
+  wait(60_000);
   await remove(m, g, J);
   await settle(...all);
 
-  const fresh = await server.runtime(L, PROFILES, { now });
+  const fresh = await net.server.runtime(L, PROFILES, { now });
   await fresh.restore(copy);
   await m.acceptIdentity(L).catch(() => undefined);
   await settle(m, fresh, m, fresh);
   expect(await members(fresh, g)).toEqual([M, L].sort());
   await fresh.sendText(g, 'social', 'sin J');
-  expect(server.waitingFor(J)).toBe(0);
+  expect(net.server.waitingFor(J)).toBe(0);
   expect(await texts(j, g)).toEqual([]);
 });
 
@@ -113,7 +92,7 @@ test('lo leído y lo aceptado en un móvil vale en el otro, sin decírselo a nad
   await settle(m, other);
   expect((await other.requests('social')).length).toBe(0);
   expect((await other.conversations('social')).map((c) => c.unread)).toEqual([0]);
-  expect(server.waitingFor(L)).toBe(0);
+  expect(net.server.waitingFor(L)).toBe(0);
 });
 
 test('lo decidido en un móvil no se le puede mandar desde otra cuenta (R3B-06)', async () => {
@@ -131,11 +110,11 @@ test('con dos móviles gana la última reacción y la última corrección, no la
   await m.sendText(L, 'social', 'uno');
   await settle(m, l, other);
   const mine = async (r: MessagingRuntime, peer: string) => (await r.thread('social', peer))[0]!;
-  server.offline = true;
+  net.server.offline = true;
   await m.react(await mine(m, L), '👍').catch(() => undefined);
   await m.edit(await mine(m, L), 'vieja').catch(() => undefined);
-  server.offline = false;
-  ahead += 1_000;
+  net.server.offline = false;
+  wait(1_000);
   await other.react(await mine(other, L), '❤️');
   await other.edit(await mine(other, L), 'nueva');
   await m.flushPending();
@@ -155,10 +134,10 @@ test('con dos móviles gana la última reacción y la última corrección, no la
 test('un plazo puesto sin red no pisa al que se puso después (R3B-08)', async () => {
   const [m, l] = [await phone(M), await phone(L)];
   await friends(m, l);
-  server.offline = true;
+  net.server.offline = true;
   await m.setTimer(L, 'social', 604_800).catch(() => undefined);
-  server.offline = false;
-  ahead += 60_000;
+  net.server.offline = false;
+  wait(60_000);
   await l.setTimer(M, 'social', 86_400);
   await m.flushPending();
   await settle(m, l);
@@ -171,10 +150,10 @@ test('lo que se escribió antes de salir del grupo llega (R3B-09)', async () => 
   await friends(m, l);
   const g = await m.createGroup('social', 'G', [L]);
   await settle(m, l);
-  server.offline = true;
+  net.server.offline = true;
   await l.sendText(g, 'social', 'adiós').catch(() => undefined);
   await l.leaveGroup(g).catch(() => undefined);
-  server.offline = false;
+  net.server.offline = false;
   await l.flushPending();
   await settle(m, l);
   expect(await texts(m, g)).toEqual(['adiós']);
@@ -184,7 +163,7 @@ test('lo que se escribió antes de salir del grupo llega (R3B-09)', async () => 
 test('si la app se cierra al expulsar, al abrirla se expulsa en todos los móviles (R3B-05)', async () => {
   const store = new MemoryMessagingStore();
   const engine = createNodeOlmEngine();
-  const m = await server.runtime(M, PROFILES, { now, store, engine });
+  const m = await net.server.runtime(M, PROFILES, { now, store, engine });
   const l = await phone(L);
   await friends(m, l);
   const g = await m.createGroup('social', 'G', [L, J]);
@@ -192,11 +171,11 @@ test('si la app se cierra al expulsar, al abrirla se expulsa en todos los móvil
   // Lo apunta para mandarlo y se cierra antes de cambiarlo aquí.
   const save = store.saveGroup.bind(store);
   store.saveGroup = () => Promise.reject(new Error('app cerrada'));
-  server.offline = true;
+  net.server.offline = true;
   await remove(m, g, J).catch(() => undefined);
   store.saveGroup = save;
-  server.offline = false;
-  const again = await server.runtime(M, PROFILES, { now, store, engine });
+  net.server.offline = false;
+  const again = await net.server.runtime(M, PROFILES, { now, store, engine });
   await again.flushPending();
   await settle(again, l);
   expect(await members(again, g)).toEqual([M, L].sort());
@@ -223,7 +202,7 @@ test('una copia sin modo se suma a lo que ya había y aplica lo que esperaba (R3
     ...copy,
     chats: copy.chats.map(({ mode: _, ...c }) => ({ ...c, hidden: true })),
   };
-  const fresh = await server.runtime(M, PROFILES, { now });
+  const fresh = await net.server.runtime(M, PROFILES, { now });
   await l.acceptIdentity(M).catch(() => undefined);
   await l.sendText(M, 'social', 'otro');
   const [first] = (await l.thread('social', M)).filter(
@@ -239,7 +218,7 @@ test('una copia sin modo se suma a lo que ya había y aplica lo que esperaba (R3
 test('un borrador de antes de separar los modos vuelve a su chat (R3A-10)', async () => {
   const store = new MemoryMessagingStore();
   await store.savePreferences({ ...(await store.loadPreferences()), drafts: { [L]: 'a medias' } });
-  await server.runtime(M, PROFILES, { now, store });
+  await net.server.runtime(M, PROFILES, { now, store });
   expect((await store.loadPreferences()).drafts).toEqual({ [`social:${L}`]: 'a medias' });
 });
 
@@ -281,11 +260,11 @@ test('al contestar o rechazar en un móvil, el otro deja de sonar (R3B-10)', asy
 test('un chat borrado mientras salía su mensaje no lo manda (R3A-11)', async () => {
   const [m, l] = [await phone(M), await phone(L)];
   await friends(m, l);
-  server.offline = true;
+  net.server.offline = true;
   const sent = m.sendText(L, 'social', 'no salgas').catch(() => undefined);
   await sent;
   await m.forget('social', L);
-  server.offline = false;
+  net.server.offline = false;
   await m.flushPending();
   await l.sync();
   expect(await texts(l, M)).toEqual([]);

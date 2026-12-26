@@ -12,6 +12,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { accountApi } from '@/api/identity';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { MessagingFallback } from '@/features/messaging/MessagingGate';
@@ -19,6 +20,7 @@ import { backupApi } from '@/messaging/api';
 import {
   backupNow,
   loadBackupSettings,
+  markBackupCodeSeen,
   NoBackupError,
   ownsServerBackup,
   recoveryCode,
@@ -33,6 +35,7 @@ import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { useFormatBytes } from '@/shell/useFormatBytes';
 import { useFormatDate } from '@/shell/useFormatDate';
 
@@ -113,6 +116,22 @@ function BackupScreen({ runtime }: { runtime: MessagingRuntime }) {
     setDone(true);
   };
   const backup = useAction(save);
+  // Con el móvil en la mano y el código se abre la copia en otro sitio (R4A-10).
+  const reveal = useConfirmedAction(
+    async () => {
+      await accountApi.checkConfirmation();
+      setShowCode(true);
+      await markBackupCodeSeen(accountId);
+    },
+    undefined,
+    { reason: t('messages.codeReason') },
+  );
+  const remove = useConfirmedAction(async () => {
+    await removeBackup(accountId);
+    setSettings((s) => (s ? { ...s, auto: false } : s));
+    setDone(false);
+    await reload();
+  });
   useAnnouncement(done ? t('messages.backupDone') : '');
   const toggleAuto = async (auto: boolean) => {
     await setAutoBackup(accountId, auto);
@@ -156,6 +175,8 @@ function BackupScreen({ runtime }: { runtime: MessagingRuntime }) {
       ) : null}
       {done ? <Text tone="inkMuted">{t('messages.backupDone')}</Text> : null}
       <StatusText message={backup.error ? t('messages.backupFailed') : null} />
+      <StatusText message={reveal.error ?? remove.error} />
+      {removing ? null : (reveal.sheet ?? remove.sheet)}
       {replacing ? (
         <ConfirmSheet
           danger
@@ -175,11 +196,8 @@ function BackupScreen({ runtime }: { runtime: MessagingRuntime }) {
           text={t('messages.removeBackupText')}
           onClose={() => setRemoving(false)}
           onConfirm={async () => {
-            await removeBackup(accountId);
-            setSettings((s) => (s ? { ...s, auto: false } : s));
-            setDone(false);
+            await remove.run();
             setRemoving(false);
-            await reload();
           }}
         />
       ) : null}
@@ -195,7 +213,7 @@ function BackupScreen({ runtime }: { runtime: MessagingRuntime }) {
             title={t('messages.backupKey')}
             subtitle={t('messages.backupKeySub')}
             chevron
-            onPress={() => setShowCode((v) => !v)}
+            onPress={() => (showCode ? setShowCode(false) : void reveal.run())}
           />
           {info ? (
             <ListItem

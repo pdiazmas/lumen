@@ -34,7 +34,10 @@ import {
   memberIds,
   newGroupId,
   permits,
+  SAME_TIME_MS,
+  type SignedChange,
   systemEvents,
+  timeAfter,
   withChange,
   withoutMember,
 } from './groups';
@@ -94,6 +97,9 @@ const trustedTime = (sentAt: string, serverTimestamp: string) =>
     ? utc(sentAt)
     : serverTimestamp;
 
+/** La hora que lleva dentro un id (UUIDv7). */
+const uuidTime = (id: string) => parseInt(id.replace('-', '').slice(0, 12), 16);
+
 /** La hora que dice quien lo hizo, sin adelantarse a la del servidor. */
 const madeAt = (sentAt: string, serverTimestamp: string) =>
   Date.parse(sentAt) > Date.parse(serverTimestamp) + CLOCK_TOLERANCE_MS
@@ -106,8 +112,6 @@ const timeOf = ({ kind, sentAt }: ChatContent, serverTimestamp: string) =>
     : kind === 'call' && Date.parse(sentAt) < Date.parse(serverTimestamp)
       ? utc(sentAt)
       : trustedTime(sentAt, serverTimestamp);
-/** Dos administradores que se quitan «a la vez»: lo que tarda en llegar un mensaje con red. */
-const SAME_TIME_MS = 60_000;
 /** A cuántos se pregunta cómo está un grupo. */
 const ASKED_MEMBERS = 3;
 /** Se vuelve a pedir un grupo, y a decir cómo es a quien lo pide otra vez, pasado este tiempo. */
@@ -197,6 +201,8 @@ export class MessagingRuntime {
   private readonly outbox: Outbox;
   /** Grupos cuyo estado se ha pedido, a quién y cuándo. */
   private readonly requestedGroups = new Map<string, { who: Set<string>; at: number }>();
+  /** Quién ha contado cada cambio de un grupo que no se puede comprobar. */
+  private readonly claims = new Map<string, Set<string>>();
   /** Cuándo se contestó por última vez a cada petición. */
   private readonly answeredRequests = new Map<string, number>();
   /** Los cambios de un grupo van de uno en uno: dos seguidos no parten del mismo estado (GRP2-03). */
@@ -1208,6 +1214,7 @@ export class MessagingRuntime {
       next.id,
     );
     if (current && change) {
+      content.sentAt = timeAfter(current, change, content.sentAt);
       const signed = { change, by: this.accountId, at: content.sentAt, id: content.id };
       if (current.left || !permits(current, signed)) throw new Error('Sin permiso en el grupo');
       // Quien entra parte de lo mismo que los demás, también de cuándo se hizo cada cosa.
@@ -1352,12 +1359,17 @@ export class MessagingRuntime {
     ) {
       return this.holdFor(content.targetId, senderId, content, peerId);
     }
-    /** Solo lo último que hizo esa persona con esa cosa. */
+    /**
+     * Solo lo último que hizo esa persona con esa cosa. El id lleva cuándo se hizo aunque haya esperado;
+     * con el reloj adelantado vale la hora del servidor, o no se podría volver a cambiar (R4A-09).
+     */
+    const made = Math.min(uuidTime(content.id), Date.parse(content.sentAt));
+    const mark = `${new Date(made).toISOString()} ${content.id}`;
     const latest =
       (key: string, change: (m: StoredMessage) => StoredMessage | null) => (m: StoredMessage) => {
-        if ((m.marks?.[key] ?? '') >= content.id) return null;
+        if ((m.marks?.[key] ?? '') >= mark) return null;
         const next = change(m);
-        return next && { ...next, marks: { ...m.marks, [key]: content.id } };
+        return next && { ...next, marks: { ...m.marks, [key]: mark } };
       };
     switch (content.kind) {
       case 'reaction':
@@ -1591,6 +1603,8 @@ export class MessagingRuntime {
     const who = new Set([...ids, this.accountId]);
     if (last && now - last.at < ANSWER_AGAIN_MS && [...who].every((id) => last.who.has(id))) return;
     this.requestedGroups.set(groupId, { who, at: now });
+    // Lo que se contó a otra pregunta no suma con lo que se cuente a esta.
+    for (const key of this.claims.keys()) if (key.startsWith(groupId)) this.claims.delete(key);
     const request = this.envelope({ kind: 'groupRequest' }, mode, groupId);
     const { failed, untrusted } = await this.client.sendToMany(ids, request);
     // No ha salido: el próximo mensaje del grupo lo vuelve a intentar (GRP2-12).
@@ -1599,7 +1613,7 @@ export class MessagingRuntime {
 
   /** Este móvil ha estado fuera: pregunta cómo está el grupo a quien lo lleva (R3B-01). */
   private async refreshGroup(group: GroupRecord): Promise<void> {
-    if (group.left) return;
+    if (group.left || !(await this.chat(group.id, group.mode)).accepted) return;
     const others = memberIds(group).filter((id) => id !== this.accountId);
     const admins = others.filter((id) => isAdmin(group, id));
     const asked = (admins.length ? admins : others).slice(0, ASKED_MEMBERS);
@@ -1618,13 +1632,13 @@ export class MessagingRuntime {
   ) {
     const group = await this.deps.store.getGroup(groupId);
     if (!group || group.left) return;
+    // De un grupo sin aceptar no sale nada: diría que se ha abierto la app (R4A-06).
+    if (!(await this.chat(groupId, group.mode)).accepted) return;
     const state = stateOf(group);
     const inside = isMember(group, senderId);
     // A quien ya no está no se le cuenta el grupo: solo que está fuera, si lo dice quien puede.
     const expelled = !inside && !!group.stamps?.[senderId] && isAdmin(group, this.accountId);
     if (!inside && !expelled) return;
-    // Un grupo sin aceptar en este móvil no entra aceptado en los otros.
-    if (senderId === this.accountId && !(await this.chat(groupId, group.mode)).accepted) return;
     const key = `${groupId}:${senderId}`;
     const now = this.now().getTime();
     if (now - (this.answeredRequests.get(key) ?? 0) < ANSWER_AGAIN_MS) return;
@@ -1634,6 +1648,9 @@ export class MessagingRuntime {
       : {
           group: {
             ...state,
+            // Ni cómo se llama ahora ni sus permisos: ya no es cosa suya (R4A-08).
+            name: 'LUMEN',
+            settings: DEFAULT_GROUP_SETTINGS,
             members: state.members.filter((m) => m.accountId === this.accountId),
             labels: {},
           },
@@ -1700,8 +1717,8 @@ export class MessagingRuntime {
 
   /**
    * El estado entero de un grupo que ya se conocía: se suma lo que falte. Solo vale de quien manda, de
-   * otro móvil propio o, si no manda nadie más, de a quien se ha preguntado: otro miembro podría
-   * contar cambios que nadie hizo (R3B-01).
+   * otro móvil propio o, si no manda nadie más, de a quien se ha preguntado hace poco, y entonces solo
+   * lo que podría hacer por sí mismo o lo que cuentan dos personas (R3B-01, R4A-03).
    */
   private async catchUp(
     senderId: string,
@@ -1709,12 +1726,15 @@ export class MessagingRuntime {
     known: GroupRecord,
   ) {
     const led = memberIds(known).some((id) => id !== this.accountId && isAdmin(known, id));
-    const asked = !led && this.requestedGroups.get(known.id)?.who.has(senderId);
-    if (!stamps || !(asked || senderId === this.accountId || isAdmin(known, senderId))) return;
+    const request = this.requestedGroups.get(known.id);
+    const recent = !!request && this.now().getTime() - request.at < ANSWER_AGAIN_MS;
+    const leads = senderId === this.accountId || isAdmin(known, senderId);
+    if (!stamps || !(leads || (!led && recent && request.who.has(senderId)))) return;
     const limit = Date.parse(sentAt) + CLOCK_TOLERANCE_MS;
     for (const signed of changesIn(group, stamps)) {
       // Una hora inventada por delante de la del servidor ganaría para siempre.
       if (Date.parse(signed.at) > limit) continue;
+      if (!leads && !this.credible(known, senderId, signed)) continue;
       let before = known;
       let after = known;
       await this.updateGroupRecord(known.id, (g) => {
@@ -1723,14 +1743,28 @@ export class MessagingRuntime {
         after = { ...changed, left: !isMember(changed, this.accountId) };
         return after;
       });
-      const events = systemEvents(before, after, signed.by, this.accountId);
-      await this.tellChanges(signed.by, { groupId: known.id, sentAt: signed.at, mode }, events);
+      // Lo dice quien lo cuenta: no se pone en boca de otra persona lo que no ha dicho (R4A-07).
+      const teller = senderId === this.accountId ? signed.by : senderId;
+      const events = systemEvents(before, after, teller, this.accountId);
+      await this.tellChanges(teller, { groupId: known.id, sentAt: signed.at, mode }, events);
     }
     const { timerAt: mine = '' } = await this.chat(known.id, known.mode);
     if (timerAt && timerAt > mine && Date.parse(timerAt) <= limit) {
       await this.updateChat(known.id, known.mode, { timer: timer ?? null, timerAt });
     }
     await this.releaseHeld(known.id);
+  }
+
+  /** ¿Se cree a un miembro que no manda? Una salida, lo que él mismo podría hacer o lo que dicen dos. */
+  private credible(group: GroupRecord, senderId: string, signed: SignedChange): boolean {
+    const { change, by, at, id } = signed;
+    const leaves = change.out.length === 1 && change.out[0] === by && by !== this.accountId;
+    if (leaves && !change.set.length && !change.settings && change.name === undefined) return true;
+    if (permits(group, { ...signed, by: senderId, now: false })) return true;
+    const key = `${group.id}:${id}:${at}:${JSON.stringify(change)}`;
+    const tellers = this.claims.get(key) ?? new Set<string>();
+    this.claims.set(key, tellers.add(senderId));
+    return tellers.size > 1;
   }
 
   /** Un grupo nuevo en este móvil, o uno del que ya no se era miembro. */

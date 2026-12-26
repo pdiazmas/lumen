@@ -7,6 +7,7 @@ import {
   type Conversation,
   type MessagingStore,
   type StoredMessage,
+  HELD_PER_SENDER,
 } from '@/messaging/store';
 
 /**
@@ -160,15 +161,15 @@ test('lo retenido y los archivos compartidos dan lo mismo que en memoria (SEC2-1
   const run = async (store: MessagingStore) => {
     const hold = (n: number, senderId: string) =>
       store.hold({
-        id: uuid(100 + n),
+        id: uuid(1000 + n),
         targetId: target,
         senderId,
         peerId: senderId,
         content: {} as never,
       });
     await hold(0, laia);
-    for (let n = 1; n <= 60; n++) await hold(n, eva);
-    await store.dropHeld(uuid(160));
+    for (let n = 1; n <= HELD_PER_SENDER + 10; n++) await hold(n, eva);
+    await store.dropHeld(uuid(1010 + HELD_PER_SENDER));
     await store.saveMessages([
       {
         id: uuid(5),
@@ -194,5 +195,5 @@ test('lo retenido y los archivos compartidos dan lo mismo que en memoria (SEC2-1
   };
   const real = await run(await openMessagingStore(ME));
   expect(real).toEqual(await run(new MemoryMessagingStore()));
-  expect([real.held.length, real.used]).toEqual([50, [true, false, false]]);
+  expect([real.held.length, real.used]).toEqual([HELD_PER_SENDER, [true, false, false]]);
 });

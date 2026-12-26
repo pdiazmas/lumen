@@ -1,4 +1,5 @@
 import {
+  MAX_ABSENT_STAMPS,
   MAX_GROUP_MEMBERS,
   MAX_GROUP_REVISION,
   type GroupChange,
@@ -10,6 +11,9 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import type { GroupRecord, MessageBody } from './store';
+
+/** Dos administradores que se quitan «a la vez»: lo que tarda en llegar un mensaje con red. */
+export const SAME_TIME_MS = 60_000;
 
 /**
  * Los grupos llevan UUID de versión 8 y las cuentas de versión 7: con el id de una persona no se
@@ -59,15 +63,34 @@ export interface SignedChange {
   now?: boolean;
 }
 
+/** Desde cuándo manda, o mandaba, esa cuenta; vacío si es de quienes crearon el grupo. */
+function seniority(stamp?: GroupStamp): string {
+  if (!stamp) return '';
+  return stamp.was === 'admin' ? (stamp.since ?? '') : stamp.at;
+}
+
+/** Entre dos que mandan, quien lleva más tiempo. La hora que diga cada uno no cuenta (R4A-02). */
+function outranks(g: GroupRecord, a: string, b: string): boolean {
+  const [sinceA, sinceB] = [seniority(g.stamps?.[a]), seniority(g.stamps?.[b])];
+  return sinceA === sinceB ? a < b : sinceA < sinceB;
+}
+
 /**
- * Lo que era quien firma cuando hizo el cambio. Si dos administradores se quitan a la vez, el primero
- * aún mandaba al hacerlo, aunque aquí haya llegado antes lo del segundo (GRP2-04). Solo vale para lo
- * recién hecho: a quien se expulsó no le sirve inventarse una hora anterior.
+ * Lo que era quien firma cuando hizo el cambio. Si dos administradores se quitan a la vez, queda quien
+ * lleva más tiempo mandando, en cualquier orden que lleguen (GRP2-04). Solo vale para lo recién hecho:
+ * a quien se expulsó no le sirve inventarse una hora anterior.
  */
-function roleThen(g: GroupRecord, { by, at, now }: SignedChange) {
+function roleThen(g: GroupRecord, { by, at, now, change }: SignedChange) {
   const role = roleOf(g.members, by);
   const last = g.stamps?.[by];
-  return role !== 'admin' && now && last?.was === 'admin' && at < last.at ? 'admin' : role;
+  if (role === 'admin' || !now || last?.was !== 'admin') return role;
+  const back = change.out.includes(last.by) || change.set.some((m) => m.accountId === last.by);
+  // Se cruzan si son casi a la vez: quien quitó a otra persona hace días no se la encuentra de vuelta.
+  if (last.by !== by && back) {
+    const crossed = Date.parse(at) - Date.parse(last.at) < SAME_TIME_MS;
+    return crossed && outranks(g, by, last.by) ? 'admin' : role;
+  }
+  return at < last.at ? 'admin' : role;
 }
 
 /**
@@ -105,18 +128,21 @@ function withAdmin(members: GroupState['members']): GroupState['members'] {
 export function withChange(g: GroupRecord, { change, by, at, id }: SignedChange): GroupRecord {
   const stamps = { ...g.stamps };
   let { members } = g;
+  const leads = roleOf(members, by) === 'admin';
   const newer = (key: string) => {
     const last = stamps[key];
     return !last || at > last.at || (at === last.at && id > last.id);
   };
   const put = (accountId: string, role: GroupRole | null, stamp?: GroupStamp) => {
+    const known = isMember({ ...g, members }, accountId);
+    // De quien no cabe tampoco queda nada apuntado (R4A-04).
+    if (role !== null && !known && members.length >= MAX_GROUP_MEMBERS) return;
     if (stamp) stamps[accountId] = stamp;
     else delete stamps[accountId];
-    const known = isMember({ ...g, members }, accountId);
     if (role === null) members = members.filter((m) => m.accountId !== accountId);
     else if (known)
       members = members.map((m) => (m.accountId === accountId ? { accountId, role } : m));
-    else if (members.length < MAX_GROUP_MEMBERS) members = [...members, { accountId, role }];
+    else members = [...members, { accountId, role }];
   };
   const wanted = [
     ...change.out.map((accountId) => ({ accountId, role: null })),
@@ -125,15 +151,22 @@ export function withChange(g: GroupRecord, { change, by, at, id }: SignedChange)
   for (const { accountId, role } of wanted) {
     if (!newer(accountId)) continue;
     const was = roleOf(members, accountId);
+    const since = was === 'admin' ? seniority(stamps[accountId]) : '';
+    const stamp = { at, id, by, was, ...(since ? { since } : {}) };
     // Aunque ya esté así se apunta: si no, algo más antiguo que llegue después lo desharía (R3A-04).
+    // Solo de quien manda y sobre otra persona: renovándose a sí mismo nadie sería expulsable (R4A-01).
     if (was === role) {
-      stamps[accountId] = { at, id, by, was };
+      if (leads && accountId !== by) stamps[accountId] = stamp;
       continue;
     }
-    put(accountId, role, { at, id, by, was });
-    // Quien pierde el mando había quitado después a quien se lo quita: eso ya no vale.
+    // Quien pierde el mando había quitado a quien se lo quita, que manda desde antes: eso ya no vale.
     const mine = stamps[by];
-    if (was === 'admin' && mine?.by === accountId && mine.at > at) put(by, mine.was ?? null);
+    const undone = was === 'admin' && !leads && mine?.by === accountId && mine.was === 'admin';
+    const back = undone && outranks({ ...g, stamps }, by, accountId);
+    put(accountId, role, stamp);
+    // Vuelve con la antigüedad que tenía.
+    if (back)
+      put(by, 'admin', mine?.since ? { ...mine, at: mine.since, was: 'member' } : undefined);
   }
   let { name, settings } = g;
   if (change.name !== undefined && newer('name')) {
@@ -150,13 +183,36 @@ export function withChange(g: GroupRecord, { change, by, at, id }: SignedChange)
     name,
     settings,
     members,
-    stamps,
+    stamps: withoutOldest(stamps, members),
     labels: labelsOf(g.labels, members),
     revision: Math.min(g.revision + 1, MAX_GROUP_REVISION),
   };
 }
 
 type Stamps = NonNullable<GroupRecord['stamps']>;
+
+/** De quien ya no está solo se guarda lo más nuevo. */
+function withoutOldest(stamps: Stamps, members: GroupState['members']): Stamps {
+  const inside = new Set(['name', 'settings', ...members.map((m) => m.accountId)]);
+  const absent = Object.keys(stamps)
+    .filter((key) => !inside.has(key))
+    .sort((a, b) => stamps[b]!.at.localeCompare(stamps[a]!.at));
+  if (absent.length <= MAX_ABSENT_STAMPS) return stamps;
+  const dropped = new Set(absent.slice(MAX_ABSENT_STAMPS));
+  return Object.fromEntries(Object.entries(stamps).filter(([key]) => !dropped.has(key)));
+}
+
+/** La hora de un cambio hecho aquí: siempre después de lo que se está cambiando (R4A-01). */
+export function timeAfter(g: GroupRecord, change: GroupChange, now: string): string {
+  const keys = [
+    ...change.out,
+    ...change.set.map((m) => m.accountId),
+    ...(change.name === undefined ? [] : ['name']),
+    ...(change.settings ? ['settings'] : []),
+  ];
+  const last = Math.max(0, ...keys.map((key) => Date.parse(g.stamps?.[key]?.at ?? '') || 0));
+  return last < Date.parse(now) ? now : new Date(last + 1).toISOString();
+}
 
 /** Los cambios que han dejado un grupo como está, del más antiguo al más nuevo. */
 export function changesIn(state: GroupState, stamps: Stamps = {}): SignedChange[] {

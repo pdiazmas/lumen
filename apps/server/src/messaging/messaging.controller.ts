@@ -33,6 +33,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { CurrentPrincipal, type Principal } from '../security/auth';
+import { RecentlyConfirmed } from '../security/decorators';
 import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
 import { MESSAGING } from './tokens';
 import { ReportForwarder, reportFrom } from '../moderation/forwarder';
@@ -183,6 +184,7 @@ export class MessagingController {
 
   @Delete('backup')
   @HttpCode(204)
+  @RecentlyConfirmed()
   deleteBackup(@CurrentPrincipal() me: Principal) {
     return this.messaging.backups.remove(me.accountId);
   }

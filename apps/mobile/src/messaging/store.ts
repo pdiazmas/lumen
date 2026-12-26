@@ -109,10 +109,10 @@ export const StoredMessageSchema = z
     /** Asistencia a un evento por cuenta (MSG-14). */
     rsvps: z.record(IdSchema, RsvpSchema).optional(),
     /**
-     * El último cambio aplicado de cada cosa (`edit`, `vote:<cuenta>`…). Su id lleva la hora: con dos
+     * El último cambio aplicado de cada cosa (`edit`, `vote:<cuenta>`…). Hora e id: con dos
      * móviles gana lo último que se hizo y no lo último que llegó (R3B-07).
      */
-    marks: z.record(z.string(), IdSchema).optional(),
+    marks: z.record(z.string(), z.string().max(64)).optional(),
   })
   .strict();
 export type StoredMessage = z.infer<typeof StoredMessageSchema>;

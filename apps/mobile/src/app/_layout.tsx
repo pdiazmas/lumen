@@ -14,9 +14,15 @@ import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
-import { SheetInsetContext, ThemeProvider, UiLabelsProvider, useTheme } from '@lumen/ui';
+import {
+  SheetCoverContext,
+  SheetInsetContext,
+  ThemeProvider,
+  UiLabelsProvider,
+  useTheme,
+} from '@lumen/ui';
 import { useFonts } from 'expo-font';
-import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { enableAppSwitcherProtectionAsync } from 'expo-screen-capture';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -59,19 +65,22 @@ function Themed() {
   const { name, colors, reduceMotion } = useTheme();
   const insets = useSafeAreaInsets();
   const outdated = useOutdated((s) => s.outdated);
+  const inCall = usePathname().startsWith('/llamada/');
   if (outdated) return <OutdatedScreen />;
   return (
     // Las hojas suman el margen de la barra de inicio para que sus botones no queden debajo.
     <SheetInsetContext.Provider value={insets.bottom}>
       <StatusBar style={name === 'dark' ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          statusBarStyle: name === 'dark' ? 'light' : 'dark',
-          contentStyle: { backgroundColor: colors.surface0 },
-          animation: reduceMotion ? 'none' : 'default',
-        }}
-      />
+      <SheetCoverContext.Provider value={inCall}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            statusBarStyle: name === 'dark' ? 'light' : 'dark',
+            contentStyle: { backgroundColor: colors.surface0 },
+            animation: reduceMotion ? 'none' : 'default',
+          }}
+        />
+      </SheetCoverContext.Provider>
     </SheetInsetContext.Provider>
   );
 }

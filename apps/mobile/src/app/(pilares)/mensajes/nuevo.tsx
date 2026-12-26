@@ -1,5 +1,5 @@
-import { IdSchema, type ModeKey, type PublicProfile } from '@lumen/contracts';
-import { Avatar, Button, StatusText, ListItem, Text, space } from '@lumen/ui';
+import { IdSchema } from '@lumen/contracts';
+import { Button, StatusText, ListItem, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,66 +9,19 @@ import { useStartCall } from '@/features/calls/useStartCall';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import { PeoplePicker, type Picked } from '@/features/messaging/PeoplePicker';
 import { PeopleSearch } from '@/features/messaging/PeopleSearch';
+import { RecentChats } from '@/features/messaging/RecentChats';
 import { usePeerName } from '@/features/messaging/usePeerName';
-import { canSend } from '@/messaging/groups';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { forwardLimit, isViewOnce } from '@/messaging/store';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
-import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 
 const validId = (value: string | undefined) => {
   const parsed = IdSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
 };
-
-const RECENT_CHATS = 10;
-
-/** Los últimos chats del modo, también los grupos: se reenvía sin tener que buscar a nadie. */
-function RecentChats({
-  mode,
-  exclude,
-  onChoose,
-}: {
-  mode: ModeKey;
-  exclude: string[];
-  onChoose: (chat: Picked) => void;
-}) {
-  const { t } = useTranslation();
-  const read = useCallback(
-    async (r: MessagingRuntime) => {
-      const chats = await Promise.all(
-        (await r.conversations(mode)).slice(0, RECENT_CHATS).map(async ({ peerId }) => {
-          const group = await r.group(peerId);
-          if (group && !canSend(group, r.accountId)) return null;
-          const name = await r.displayName(peerId).catch(() => null);
-          return name === null ? null : { id: peerId, name: name || t('messages.unnamedGroup') };
-        }),
-      );
-      return chats.filter((chat) => chat !== null);
-    },
-    [mode, t],
-  );
-  const chats = (useMessagingData(read) ?? []).filter((c) => !exclude.includes(c.id));
-  if (!chats.length) return null;
-  return (
-    <ListSection title={t('messages.recentChats')}>
-      <View>
-        {chats.map((chat, i) => (
-          <ListItem
-            key={chat.id}
-            leading={<Avatar name={chat.name} />}
-            title={chat.name}
-            last={i === chats.length - 1}
-            onPress={() => onChoose(chat)}
-          />
-        ))}
-      </View>
-    </ListSection>
-  );
-}
 
 /**
  * Reenviar (MSG-10, MSG-41): a 5 chats como máximo, o a uno solo si ya se ha reenviado muchas
@@ -132,7 +85,8 @@ function usePurpose() {
       mode,
       shareWith,
       title: 'messages.shareContact',
-      choose: async ({ accountId, username, displayName }: PublicProfile) => {
+      choose: async (id: string) => {
+        const { accountId, username, displayName } = await runtime.profile(id);
         await runtime.send(shareWith, mode, {
           kind: 'contact',
           contact: { accountId, username, displayName },
@@ -145,15 +99,15 @@ function usePurpose() {
     return {
       mode,
       title: 'calls.newCall',
-      choose: async (p: PublicProfile) => {
-        start(p.accountId, mode, params.llamar === 'video', { replace: true });
+      choose: async (id: string) => {
+        start(id, mode, params.llamar === 'video', { replace: true });
       },
     };
   }
   return {
     mode,
     title: 'messages.newChat',
-    choose: async (p: PublicProfile) => openChat(p.accountId),
+    choose: async (id: string) => openChat(id),
   };
 }
 
@@ -168,6 +122,7 @@ function Search() {
   const { t } = useTranslation();
   const purpose = usePurpose();
   const choose = useAction(purpose.choose);
+  const pick = (id: string) => !choose.busy && void choose.run(id);
   // Donde se habla solo con un match no hay grupos.
   const groups = useMessaging((s) => !s.runtime?.rules(purpose.mode).allows);
 
@@ -185,7 +140,12 @@ function Search() {
         />
       ) : null}
       {purpose.shareWith ? <ShareTarget peerId={purpose.shareWith} /> : null}
-      <PeopleSearch onChoose={(p) => !choose.busy && void choose.run(p)} autoFocus />
+      <PeopleSearch onChoose={(p) => pick(p.accountId)} autoFocus />
+      <RecentChats
+        mode={purpose.mode}
+        peopleOnly={!!purpose.shareWith}
+        onChoose={(chat) => pick(chat.id)}
+      />
       <StatusText message={choose.error ? t('messages.sendFailed') : null} />
     </Screen>
   );

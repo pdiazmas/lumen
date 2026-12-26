@@ -57,7 +57,8 @@ export function CallBar({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { calls, call, ending } = useCall();
-  const waiting = usePeerName(call?.waiting[0] ?? '');
+  const waitingId = call?.waiting[0];
+  const waiting = usePeerName(waitingId ?? '');
   const visible = !usePathname().startsWith('/llamada/') && !!(call ?? ending);
   const endedBehind = visible && !call && !!ending;
   useEffect(() => {
@@ -81,7 +82,7 @@ export function CallBar({ children }: { children: ReactNode }) {
   ) : (
     <Bar
       icon={call.video ? 'video' : 'telefono'}
-      text={back(waiting ? t('calls.wantsToJoin', { name: waiting }) : t('calls.inProgress'))}
+      text={back(waitingId ? t('calls.wantsToJoin', { name: waiting }) : t('calls.inProgress'))}
       onPress={() => router.push('/llamada/actual')}
     />
   );

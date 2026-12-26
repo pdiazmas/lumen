@@ -4,10 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { useWindowDimensions, View } from 'react-native';
 import { pickDocument, pickFromGallery, takePhoto } from '@/messaging/media';
 import type { OutgoingFile } from '@/messaging/runtime';
+import { SHEET_CLOSE_MS } from './sheetClose';
 import type { ChatShortcut } from './useChatShortcuts';
 
-/** Lo que tarda la hoja en cerrarse con su animación. */
-const SHEET_CLOSE_MS = 400;
 /** Con menos ancho o la letra grande, los nombres no caben en cuatro columnas. */
 const NARROW = 360;
 const LARGE_TEXT = 1.3;

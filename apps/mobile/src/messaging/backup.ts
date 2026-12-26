@@ -25,6 +25,8 @@ interface BackupSettings {
   owns?: boolean;
   /** Fecha de la copia del servidor cuando se comprobó `owns`: si cambia, la ha subido otro móvil. */
   ownedUpdatedAt?: string;
+  /** Se ha enseñado el código, o se ha dicho que ahora no: no se vuelve a avisar. */
+  codeSeen?: boolean;
 }
 
 /** Antes había una sola clave por móvil: la adopta la primera cuenta que la necesita. */
@@ -119,6 +121,14 @@ export async function removeBackup(accountId: string): Promise<void> {
 const update = async (accountId: string, change: Partial<BackupSettings>) =>
   settingsOf(accountId).save({ ...(await loadBackupSettings(accountId)), ...change });
 
+export const markBackupCodeSeen = (accountId: string) => update(accountId, { codeSeen: true });
+
+/** Hay una copia de este móvil y nadie ha visto el código con el que se abre. */
+export async function backupCodeUnseen(accountId: string): Promise<boolean> {
+  const settings = await settingsOf(accountId).load();
+  return !!settings?.owns && !settings.codeSeen;
+}
+
 export const setAutoBackup = (accountId: string, auto: boolean) => update(accountId, { auto });
 
 /** Cifra el historial en el móvil y sube solo los bytes cifrados (MSG-28). */
@@ -188,6 +198,6 @@ export async function restoreBackup(runtime: MessagingRuntime, code: string): Pr
   if (!(await backupApi.info())) throw new NoBackupError();
   const history = openBackup(await backupApi.download(), key, accountId);
   await runtime.restore(history);
-  await rememberOwned(accountId, { key });
+  await rememberOwned(accountId, { key, codeSeen: true });
   return history.messages.length;
 }

@@ -29,6 +29,7 @@ import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { SHEET_CLOSE_MS } from '@/features/messaging/sheetClose';
 import { useFormatBytes } from '@/shell/useFormatBytes';
 
 const MODE_AREA: Record<ModeKey, AnalyticsArea> = {
@@ -200,7 +201,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
         onForward={(target) =>
           router.push({ pathname: '/mensajes/nuevo', params: { modo: mode, reenviar: target.id } })
         }
-        onReport={setReporting}
+        onReport={(target) => setTimeout(() => setReporting(target), SHEET_CLOSE_MS)}
       />
       {reporting ? (
         <ReportSheet

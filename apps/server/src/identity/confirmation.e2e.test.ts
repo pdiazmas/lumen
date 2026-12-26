@@ -65,6 +65,7 @@ describe('confirmar la identidad antes de una acción delicada (EST-60, SEG-03)'
     const refused = await http().delete('/v1/account/second-factor').set(auth).expect(403);
     expect(refused.body.error.code).toBe('CONFIRMATION_REQUIRED');
     await http().delete('/v1/account').set(auth).send({ confirm: true }).expect(403);
+    await http().get('/v1/account/confirmation').set(auth).expect(403);
 
     const sent = await http().post('/v1/account/confirmation').set(auth).send({}).expect(200);
     expect(sent.body.channel).toBe('phone');
@@ -78,6 +79,7 @@ describe('confirmar la identidad antes de una acción delicada (EST-60, SEG-03)'
       .set(auth)
       .send({ challengeId: sent.body.challengeId, code: env.sender.lastCode() })
       .expect(204);
+    await http().get('/v1/account/confirmation').set(auth).expect(204);
     await http().delete('/v1/account/second-factor').set(auth).expect(204);
     await http().delete('/v1/account').set(auth).send({ confirm: true }).expect(204);
   });

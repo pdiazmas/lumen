@@ -34,15 +34,22 @@ function Disappearing({ runtime, peerId, mode }: ChatScope) {
       <Text tone="inkMuted">
         {t(group ? 'messages.disappearingIntroGroup' : 'messages.disappearingIntro')}
       </Text>
-      <ListSection title={t('messages.duration')} radiogroup>
+      <ListSection title={t('messages.duration')} radiogroup={editable}>
+        {editable ? null : (
+          <ListItem
+            title={t(`messages.timers.${chat.timer ?? 'off'}`)}
+            subtitle={t('messages.timerAdminsOnly')}
+            last
+          />
+        )}
         <View>
-          {OPTIONS.map((seconds, i) => (
+          {(editable ? OPTIONS : []).map((seconds, i) => (
             <ListItem
               key={seconds ?? 'off'}
               title={t(`messages.timers.${seconds ?? 'off'}`)}
               selected={chat.timer === seconds}
               last={i === OPTIONS.length - 1}
-              onPress={editable && !setTimer.busy ? () => void setTimer.run(seconds) : undefined}
+              onPress={!setTimer.busy ? () => void setTimer.run(seconds) : undefined}
             />
           ))}
         </View>

@@ -314,6 +314,12 @@ const IDENTITY_ROUTES: Route[] = [
     auth: true,
   },
   {
+    method: 'get',
+    path: '/v1/account/confirmation',
+    summary: 'Comprobar que la identidad se ha confirmado hace poco',
+    auth: true,
+  },
+  {
     method: 'post',
     path: '/v1/account/confirmation',
     summary: 'Pedir el código que confirma una acción delicada',

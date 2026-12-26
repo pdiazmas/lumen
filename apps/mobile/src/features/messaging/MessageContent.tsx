@@ -140,7 +140,7 @@ function PhotoPreview({
   );
 }
 
-/** Foto, vídeo o documento: se baja, se descifra y se abre con las apps del móvil. */
+/** Foto o vídeo, que se ve dentro de LUMEN, o documento, que se abre con las apps del móvil. */
 function FileRow({
   runtime,
   message,
@@ -165,6 +165,9 @@ function FileRow({
   const open = async () => {
     setFailed(false);
     if (photo.waits) return photo.ask();
+    if (attachment.type !== 'file' && !localUri) {
+      return router.push({ pathname: '/mensajes/archivo/[id]', params: { id: message.id } });
+    }
     const uri = localUri ?? (await runtime.openAttachment(attachment));
     await Sharing.shareAsync(uri, { mimeType: attachment.mime, dialogTitle: label });
   };

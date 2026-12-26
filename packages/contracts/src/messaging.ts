@@ -254,9 +254,13 @@ export const GroupStampSchema = z
     by: IdSchema,
     /** De un miembro, qué era antes; null si no estaba. */
     was: GroupRoleSchema.nullable().optional(),
+    /** De quien mandaba, desde cuándo; sin ella, desde que se creó el grupo. */
+    since: IsoDateTimeSchema.optional(),
   })
   .strict();
 export type GroupStamp = z.infer<typeof GroupStampSchema>;
+/** De cuántas personas que ya no están se recuerda quién las quitó: sin tope, no cabría en un sobre. */
+export const MAX_ABSENT_STAMPS = 64;
 /** Por miembro (su id), nombre (`name`) y permisos (`settings`). */
 export const GroupStampsSchema = z.record(
   z.union([IdSchema, z.literal('name'), z.literal('settings')]),

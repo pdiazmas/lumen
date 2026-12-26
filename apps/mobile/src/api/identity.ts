@@ -119,6 +119,8 @@ export const accountApi = {
       body: { language },
       schema: ConfirmationStartSchema,
     }),
+  /** Falla con `CONFIRMATION_REQUIRED` si no se ha confirmado hace poco. */
+  checkConfirmation: () => authedRequest('/v1/account/confirmation'),
   confirmIdentity: (challengeId: string, code: string) =>
     authedRequest('/v1/account/confirmation/verify', {
       method: 'POST',

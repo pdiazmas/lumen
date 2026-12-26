@@ -1,4 +1,4 @@
-import { IconButton, Text, space, useAnnouncement } from '@lumen/ui';
+import { Button, IconButton, Text, space, useAnnouncement } from '@lumen/ui';
 import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
@@ -9,7 +9,7 @@ import {
 import { File } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import type { OutgoingFile } from '@/messaging/runtime';
 import { ProgressBar } from '@/shell/ProgressBar';
 import { clock } from '@/shell/clock';
@@ -59,7 +59,7 @@ export function VoiceRecorder({
       await recorder.prepareToRecordAsync();
       unfinished.current = recorder.uri;
       if (active) recorder.record({ forDuration: maxMs / 1000 });
-    })().catch(() => active && setDenied(true));
+    })().catch(() => active && setUnavailable(true));
     return () => {
       active = false;
       // Salir del chat grabando: el móvil vuelve a sonar por el altavoz y el audio no se queda.
@@ -116,7 +116,17 @@ export function VoiceRecorder({
             {clock(durationMillis)}
           </Text>
         </View>
-        <ProgressBar value={durationMillis / maxMs} tone="ink" />
+        {denied ? (
+          // Una vez negado, el teléfono no vuelve a preguntar: solo se cambia en sus ajustes.
+          <Button
+            label={t('messages.openSettings')}
+            variant="secondary"
+            small
+            onPress={() => void Linking.openSettings()}
+          />
+        ) : (
+          <ProgressBar value={durationMillis / maxMs} tone="ink" />
+        )}
       </View>
       <IconButton
         icon="enviar"

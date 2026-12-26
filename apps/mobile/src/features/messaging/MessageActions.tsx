@@ -1,5 +1,5 @@
 import { REACTIONS } from '@lumen/contracts';
-import { Button, Chip, ListItem, Sheet, Text, space, type IconName } from '@lumen/ui';
+import { announce, Button, Chip, ListItem, Sheet, Text, space, type IconName } from '@lumen/ui';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -70,7 +70,7 @@ export function MessageActions({
           {
             icon: 'copiar' as const,
             title: t('messages.copy'),
-            run: () => Clipboard.setStringAsync(text),
+            run: () => Clipboard.setStringAsync(text).then(() => announce(t('common.copied'))),
           },
         ]
       : []),

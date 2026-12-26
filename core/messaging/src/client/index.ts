@@ -5,6 +5,7 @@
  */
 import {
   ChatContentSchema,
+  MAX_ENVELOPE_CHARS,
   ONE_TIME_KEY_REFILL_THRESHOLD,
   type AccountBundles,
   type AccountDevices,
@@ -108,10 +109,10 @@ const UNPUBLISHED_KEYS = 'upload:one-time-keys';
 const OWN_DEVICES = 'own-devices';
 const CLIENT_RECORDS = new Set([UNPUBLISHED_KEYS, OWN_DEVICES]);
 
-/** Un fallo de red no dice si el dispositivo sigue dado de alta: null. Cualquier otro error sigue. */
 /** Errores que solo dicen que a esa cuenta no se le puede escribir. */
 const UNREACHABLE = new Set(['NOT_FOUND', 'INVALID_MESSAGE', 'VALIDATION_FAILED']);
 
+/** Un fallo de red no dice si el dispositivo sigue dado de alta: null. Cualquier otro error sigue. */
 const unknownIfOffline = (error: unknown): null => {
   const { code, status = 0 } = error as { code?: unknown; status?: number };
   // Un servidor caído o saturado tampoco impide leer lo que ya está en el móvil (OFF2-14).
@@ -415,6 +416,9 @@ export class MessagingClient {
           await this.persist(this.engine.processBundle(address, bundle));
         }
         const envelope = await this.persist(this.engine.encrypt(address, plaintext));
+        // El servidor lo rechazaría, y sin decirlo parecería enviado (R4A-04).
+        if (envelope.body.length > MAX_ENVELOPE_CHARS)
+          throw Object.assign(new Error('No cabe en un sobre'), { code: 'PAYLOAD_TOO_LARGE' });
         envelopes.push({
           deviceId: device.deviceId,
           identityKey: device.identityKey,
@@ -608,11 +612,11 @@ export class MessagingClient {
     if (replacing) {
       this.renewed = true;
       for (const key of Object.keys(await this.store.loadRecords())) {
-        if (key.startsWith('session:') || key === OWN_DEVICES) changes[key] = null;
+        // Los móviles que ya se conocían no se olvidan: uno ajeno pasaría por propio (R4A-05).
+        if (key.startsWith('session:')) changes[key] = null;
       }
     }
     await this.store.applyChanges(changes);
-    this.ownDevices = null;
     await this.engine.open({
       identity,
       address: { name: this.accountId, deviceId: PLACEHOLDER_DEVICE },

@@ -10,7 +10,6 @@ import {
   Text,
   space,
 } from '@lumen/ui';
-import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -26,6 +25,7 @@ import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 import type { CallRecord } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
+import { CopyButton } from '@/shell/CopyButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { clock } from '@/shell/clock';
@@ -115,18 +115,17 @@ function LinkSheet({
       </Text>
       <Text tone="inkMuted">{t('calls.linkText')}</Text>
       <View style={{ flexDirection: 'row', gap: space[2] }}>
-        <Button
-          label={t('calls.copyLink')}
-          small
-          variant="secondary"
-          onPress={() => void Clipboard.setStringAsync(link)}
-        />
-        <Button
-          label={t('calls.shareLink')}
-          small
-          variant="secondary"
-          onPress={() => void Share.share({ message: link })}
-        />
+        <View style={{ flex: 1 }}>
+          <CopyButton label={t('calls.copyLink')} text={link} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button
+            label={t('calls.shareLink')}
+            variant="secondary"
+            block
+            onPress={() => void Share.share({ message: link })}
+          />
+        </View>
       </View>
       <Button
         label={t('calls.join')}

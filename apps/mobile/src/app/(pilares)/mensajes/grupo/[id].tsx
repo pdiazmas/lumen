@@ -37,7 +37,7 @@ interface Props {
   group: GroupRecord;
 }
 
-/** Acciones de un administrador sobre otro miembro. */
+/** Escribir a otro miembro, ver su ficha y, para quien administra, cambiar su papel o quitarlo. */
 function MemberSheet({
   runtime,
   group,
@@ -47,7 +47,13 @@ function MemberSheet({
 }: Props & { memberId: string; name: string; onClose: () => void }) {
   const { t } = useTranslation();
   const admin = isAdmin(group, memberId);
+  const iAmAdmin = !group.left && isAdmin(group, runtime.accountId);
+  // En la misma hoja: iOS no abre una mientras se cierra otra (R4B-03).
   const [removing, setRemoving] = useState(false);
+  const open = (pathname: '/mensajes/[id]' | '/mensajes/contacto/[id]') => () => {
+    onClose();
+    router.push({ pathname, params: { id: memberId, modo: group.mode } });
+  };
   const update = useAction((change: Parameters<MessagingRuntime['updateGroup']>[1]) =>
     runtime.updateGroup(group.id, change).then(onClose),
   );
@@ -58,28 +64,48 @@ function MemberSheet({
     }));
   if (removing)
     return (
-      <ConfirmSheet
-        danger
+      <Sheet
+        visible
         title={t('messages.removeConfirm', { name })}
-        text={t('messages.removeConfirmText')}
         onClose={onClose}
-        onConfirm={async () => {
-          await runtime.updateGroup(group.id, (g) => ({
-            ...g,
-            members: g.members.filter((m) => m.accountId !== memberId),
-          }));
-          onClose();
-        }}
-      />
+        busy={update.busy}
+      >
+        <Text tone="inkMuted">{t('messages.removeConfirmText')}</Text>
+        <StatusText message={update.error ? t('messages.groupFailed') : null} />
+        <Button
+          label={t('messages.removeMember')}
+          variant="danger"
+          block
+          loading={update.busy}
+          onPress={() =>
+            void update.run((g) => ({
+              ...g,
+              members: g.members.filter((m) => m.accountId !== memberId),
+            }))
+          }
+        />
+        <Button label={t('common.cancel')} variant="ghost" block onPress={onClose} />
+      </Sheet>
     );
   return (
     <Sheet visible title={name} onClose={onClose}>
       <View>
+        <ListItem icon="chat" title={t('messages.write')} onPress={open('/mensajes/[id]')} />
         <ListItem
-          title={admin ? t('messages.removeAdmin') : t('messages.makeAdmin')}
-          onPress={() => void setRole(admin ? 'member' : 'admin')}
+          icon="perfil"
+          title={t('messages.contactInfo')}
+          last={!iAmAdmin}
+          onPress={open('/mensajes/contacto/[id]')}
         />
-        <ListItem title={t('messages.removeMember')} last onPress={() => setRemoving(true)} />
+        {iAmAdmin ? (
+          <>
+            <ListItem
+              title={admin ? t('messages.removeAdmin') : t('messages.makeAdmin')}
+              onPress={() => void setRole(admin ? 'member' : 'admin')}
+            />
+            <ListItem title={t('messages.removeMember')} last onPress={() => setRemoving(true)} />
+          </>
+        ) : null}
       </View>
       <StatusText message={update.error ? t('messages.groupFailed') : null} />
     </Sheet>
@@ -100,7 +126,6 @@ function Members({ runtime, group }: Props) {
       members: [...g.members, { accountId, role: 'member' }],
     })),
   );
-  const iAmAdmin = isAdmin(group, runtime.accountId);
   return (
     <>
       <ListSection title={t('messages.members')}>
@@ -119,7 +144,7 @@ function Members({ runtime, group }: Props) {
                 ) : undefined
               }
               last={i === ids.length - 1 && !canAdd(group, runtime.accountId)}
-              onPress={iAmAdmin && id !== runtime.accountId ? () => setSelected(id) : undefined}
+              onPress={id !== runtime.accountId ? () => setSelected(id) : undefined}
             />
           ))}
           {canAdd(group, runtime.accountId) ? (

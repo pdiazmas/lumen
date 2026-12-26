@@ -9,6 +9,48 @@ import type { ChatSettings } from '@/messaging/store';
 /** Largo mínimo del código secreto. */
 export const MIN_CODE = 4;
 
+/** Código nuevo, dos veces: va tapado y, con una errata, el chat no se recupera (R4B-04). */
+export function NewCodeFields({
+  onChange,
+  label,
+  autoFocus,
+}: {
+  /** El código cuando vale y coincide; vacío mientras no. */
+  onChange: (code: string) => void;
+  label: string;
+  autoFocus?: boolean;
+}) {
+  const { t } = useTranslation();
+  const [code, setCode] = useState('');
+  const [again, setAgain] = useState('');
+  const update = (first: string, second: string) => {
+    setCode(first);
+    setAgain(second);
+    onChange(first.length >= MIN_CODE && first === second ? first : '');
+  };
+  const differs = again.length >= code.length && again !== code;
+  return (
+    <>
+      <TextField
+        label={label}
+        value={code}
+        onChangeText={(text) => update(text, again)}
+        secureTextEntry
+        autoFocus={autoFocus}
+        help={t('messages.codeTooShort')}
+      />
+      <TextField
+        label={t('messages.repeatCode')}
+        value={again}
+        onChangeText={(text) => update(code, text)}
+        secureTextEntry
+      />
+      <StatusText message={differs ? t('messages.codesDiffer') : null} />
+      <Text tone="inkMuted">{t('messages.codeForgotten')}</Text>
+    </>
+  );
+}
+
 interface HiddenChatSwitchProps {
   runtime: MessagingRuntime;
   chat: ChatSettings;
@@ -55,19 +97,12 @@ export function HiddenChatSwitch({
       {creating ? (
         <Sheet visible title={t('messages.setCode')} onClose={() => setCreating(false)}>
           <Text tone="inkMuted">{t('messages.setCodeText')}</Text>
-          <TextField
-            label={t('messages.secretCode')}
-            value={code}
-            onChangeText={setCode}
-            secureTextEntry
-            autoFocus
-            help={t('messages.codeTooShort')}
-          />
+          <NewCodeFields label={t('messages.secretCode')} onChange={setCode} autoFocus />
           <StatusText message={create.error} />
           <Button
             label={t('messages.save')}
             block
-            onPress={code.length >= MIN_CODE && !create.busy ? () => void create.run() : undefined}
+            onPress={code && !create.busy ? () => void create.run() : undefined}
           />
         </Sheet>
       ) : null}

@@ -669,6 +669,23 @@ describe('Privacidad del chat (MSG-05, MSG-06, MSG-07, MSG-33, MSG-34, MSG-40, M
     ]);
   });
 
+  test('una foto se ve dentro de la app y, si no se puede bajar, se vuelve a intentar', async () => {
+    server.localFiles.set('file:///foto.jpg', new Uint8Array([1, 2, 3]));
+    await marta.sendFile(LAIA, 'social', {
+      uri: 'file:///foto.jpg',
+      type: 'image',
+      mime: 'image/jpeg',
+      name: 'foto.jpg',
+    });
+    const photo = await last(marta, LAIA);
+    const open = jest.spyOn(marta, 'openAttachment');
+    open.mockRejectedValueOnce(new Error('sin red'));
+    await renderRouter(routes(), { initialUrl: `/mensajes/archivo/${photo.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByRole('button', { name: 'Compartir' })).toBeTruthy();
+    expect(screen.getAllByLabelText('Foto').length).toBeGreaterThan(0);
+  });
+
   test('una foto de una sola vez se abre una vez, sin capturas, y no se reenvía', async () => {
     server.localFiles.set('file:///foto.jpg', new Uint8Array([9, 9, 9]));
     await laia.sendFile(
@@ -775,6 +792,13 @@ describe('Privacidad del chat (MSG-05, MSG-06, MSG-07, MSG-33, MSG-34, MSG-40, M
       await screen.findByRole('switch', { name: /Ocultar este chat tras un código/ }),
     );
     await fireEvent.changeText(await screen.findByLabelText('Código secreto'), '2468');
+    const again = screen.getByLabelText('Repite el código');
+    // Con una errata no se guarda: nadie podría volver a abrir el chat (R4B-04).
+    await fireEvent.changeText(again, '2469');
+    expect(screen.getByText('Los dos códigos no coinciden.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    expect((await marta.chat(LAIA, 'social')).hidden).toBeFalsy();
+    await fireEvent.changeText(again, '2468');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(async () => expect((await marta.chat(LAIA, 'social')).hidden).toBe(true));
     expect((await marta.preferences()).secretCode).not.toContain('2468');

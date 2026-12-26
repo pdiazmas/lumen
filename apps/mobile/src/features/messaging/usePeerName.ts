@@ -12,7 +12,7 @@ export const goneName = (t: TFunction) => (error: unknown) =>
 export function usePeerName(peerId: string): string {
   const { t } = useTranslation();
   const read = useCallback(
-    (r: MessagingRuntime) => r.displayName(peerId).catch(goneName(t)),
+    async (r: MessagingRuntime) => (peerId ? r.displayName(peerId).catch(goneName(t)) : null),
     [peerId, t],
   );
   const name = useMessagingData(read);
