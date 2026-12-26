@@ -33,15 +33,15 @@ export default function Applications() {
   return (
     <Screen
       onRefresh={reload}
-      failed={failed && !data}
-      loading={!data && !failed}
+      failed={(failed && !data) || (contracts.failed && !contracts.data)}
+      loading={(!data && !failed) || (!contracts.data && !contracts.failed)}
       header={<ScreenHeader title={t('trabajo.applications')} />}
     >
       <ContractList
         contracts={contracts.data?.contracts ?? []}
         onChanged={() => void contracts.reload()}
       />
-      {data && !applications.length ? (
+      {data && contracts.data && !applications.length && !contracts.data.contracts.length ? (
         <EmptyState
           icon="documento"
           title={t('trabajo.noApplications')}

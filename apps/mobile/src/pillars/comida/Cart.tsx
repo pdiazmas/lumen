@@ -56,6 +56,7 @@ export default function Cart() {
   const {
     data: restaurant,
     failed,
+    missing,
     reload: reloadRestaurant,
   } = useResource(
     useCallback(
@@ -125,7 +126,8 @@ export default function Cart() {
 
   if (placedId) return <AlreadyPlaced header={header} onSee={() => seeOrder(placedId)} />;
   if (!restaurant || !priced?.lines.length) {
-    const pending = !!restaurantId && !restaurant;
+    // De un local que ha cerrado no hay nada que esperar: es un carrito vacío.
+    const pending = !!restaurantId && !restaurant && !missing;
     return (
       <Screen
         header={header}

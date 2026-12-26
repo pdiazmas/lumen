@@ -130,12 +130,18 @@ export class SessionService {
         ),
       );
     if (!row) return null;
-    // Solo la primera vez: así se sabe que la respuesta que lo traía llegó a su destino.
-    if (!row.usedAt)
+    // Solo la primera vez: así se sabe que la respuesta que lo traía llegó a su destino. Queda en la
+    // sesión, porque el token de acceso caduca y se borra mucho antes que ella.
+    if (!row.usedAt) {
       await this.ctx.db
         .update(sessionTokens)
         .set({ usedAt: now })
         .where(eq(sessionTokens.digest, this.digest(accessToken)));
+      await this.ctx.db
+        .update(sessions)
+        .set({ lastSeenAt: now })
+        .where(eq(sessions.id, row.sessionId));
+    }
     return {
       sessionId: row.sessionId,
       accountId: row.accountId,
@@ -170,8 +176,11 @@ export class SessionService {
         .from(sessions)
         .where(and(eq(sessions.id, token.sessionId), isNull(sessions.revokedAt)));
       if (!session || token.expiresAt <= now) return null;
-      if (retried) await this.voidIssued(tx, session.id);
-      else
+      if (retried) {
+        await this.voidIssued(tx, session.id);
+        // Lo que se use desde ahora es de esta entrega: otra respuesta perdida no es un robo.
+        await tx.update(sessionTokens).set({ usedAt: now }).where(eq(sessionTokens.digest, digest));
+      } else
         await tx
           .update(sessionTokens)
           .set({
@@ -192,13 +201,12 @@ export class SessionService {
     return outcome.tokens;
   }
 
-  /** Si alguien ha usado algún token de esta sesión después de `usedAt`. */
+  /** Si alguien ha usado la sesión (su acceso o su refresco) después de `usedAt`. */
   private async advanced(tx: IdentityTx, sessionId: string, usedAt: Date): Promise<boolean> {
     const [later] = await tx
-      .select({ usedAt: sessionTokens.usedAt })
-      .from(sessionTokens)
-      .where(and(eq(sessionTokens.sessionId, sessionId), gt(sessionTokens.usedAt, usedAt)))
-      .limit(1);
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(and(eq(sessions.id, sessionId), gt(sessions.lastSeenAt, usedAt)));
     return later !== undefined;
   }
 

@@ -98,6 +98,15 @@ describe('centro de avisos', () => {
     expect(seen(calls)[0]).toEqual({ until: like.at });
   });
 
+  test('un aviso que esta app no sabe enseñar también queda visto (H5-06)', async () => {
+    const future = { ...like, id: 'x', kind: 'social.nuevo', at: '2026-12-31T10:00:00.000Z' };
+    const found = { notices: [future, like], unread: 2 };
+    const calls = mockServer({ '/v1/notices': [found, found, found] });
+    await open();
+    await screen.findByText(/Laia/);
+    expect(seen(calls)[0]).toEqual({ until: future.at });
+  });
+
   test('debajo de otra pantalla no se marca nada; al volver, sí (S3-01)', async () => {
     const newer = make('tienda.order', { actors: [], at: '2099-01-01T00:00:00.000Z' });
     const first = { notices: [like], unread: 0 };

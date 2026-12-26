@@ -1,4 +1,11 @@
-import type { ActivityItem, CenterSource, HomeItem, Notice, PublicProfile } from '@lumen/contracts';
+import {
+  STORY_MENTION,
+  type ActivityItem,
+  type CenterSource,
+  type HomeItem,
+  type Notice,
+  type PublicProfile,
+} from '@lumen/contracts';
 import { and, desc, eq, gt, inArray, max, notInArray } from 'drizzle-orm';
 import { PUBLISHED } from './visibility';
 import type { ActivityService } from './activity';
@@ -61,7 +68,8 @@ function toNotice(item: ActivityItem): Notice {
         kind: 'social.mention',
         actors: [toPublic(item.actor)],
         others: 0,
-        ref: item.postId,
+        ref: item.postId ?? item.storyId,
+        detail: item.storyId ? STORY_MENTION : null,
       };
     case 'follow':
       return {

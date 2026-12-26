@@ -313,6 +313,8 @@ export const reservations = comida.table(
     discountPercent: integer('discount_percent').notNull().default(0),
     createdAt: at('created_at').notNull(),
     cancelledAt: at('cancelled_at'),
+    /** La canceló el cierre del restaurante, no quien reservó. */
+    venueClosed: boolean('venue_closed').notNull().default(false),
   },
   (t) => [
     index('reservations_restaurant_idx').on(t.restaurantId, t.day),

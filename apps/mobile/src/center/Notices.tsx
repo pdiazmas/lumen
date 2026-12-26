@@ -23,7 +23,6 @@ import { joinList } from '@/shell/joinList';
 import { centerApi } from './api';
 import { noticesUnread, useFreshResource } from './fresh';
 import { noticeTarget, noticeText, TOPIC_ICONS } from './text';
-import { newestOf } from './useNewNotices';
 import { dayOf, groupByDay } from '@/shell/days';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { useToday } from '@/shell/useToday';
@@ -76,7 +75,7 @@ export function Notices() {
   const focused = useIsFocused();
   useEffect(() => {
     if (!focused || !data?.unread || data.failed?.length) return;
-    const until = newestOf(data.notices);
+    const until = data.newest;
     if (!until) return;
     // Si no se puede marcar, la lista ya se ha leído y se enseña igual.
     void centerApi.markSeen(until).then(

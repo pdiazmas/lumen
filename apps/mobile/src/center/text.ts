@@ -1,4 +1,4 @@
-import type { HomeItem, Notice, PublicProfile } from '@lumen/contracts';
+import { STORY_MENTION, type HomeItem, type Notice, type PublicProfile } from '@lumen/contracts';
 import type { IconName } from '@lumen/ui';
 import type { Href } from 'expo-router';
 import type { TFunction } from 'i18next';
@@ -116,6 +116,34 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
         title: t('center.notice.tableFree', { when: date(notice.detail ?? notice.at) }),
         subtitle: t('center.notice.tableFreeSub'),
       };
+    case 'trabajo.invite':
+      return { title: t('center.notice.jobInvite'), subtitle: t('center.notice.jobInviteSub') };
+    case 'trabajo.applicants':
+      return {
+        title: t('center.notice.applicants', { count: notice.others + 1 }),
+        subtitle: t('center.notice.applicantsSub'),
+      };
+    case 'trabajo.signed':
+      return { title: t('center.notice.signed'), subtitle: topic };
+    case 'comida.rejected':
+      return { title: t('center.notice.rejected'), subtitle: t('center.notice.rejectedSub') };
+    case 'comida.tableCancelled':
+      return {
+        title: t('center.notice.tableCancelled'),
+        subtitle: t('center.notice.tableCancelledSub'),
+      };
+    case 'comida.order':
+      return {
+        title: t('center.notice.foodOrder', { count: notice.others + 1 }),
+        subtitle: t('center.notice.foodOrderSub'),
+      };
+    case 'comida.booking':
+      return {
+        title: t('center.notice.booking', { count: notice.others + 1 }),
+        subtitle: t('center.notice.bookingSub'),
+      };
+    case 'comida.claim':
+      return { title: t('center.notice.claim'), subtitle: t('center.notice.claimSub') };
     case 'comida.denied':
       return {
         title: t('center.notice.orderDenied'),
@@ -142,6 +170,9 @@ const section = (pathname: '/banco' | '/citas/likes' | '/tienda/vender'): Href =
   pathname,
   params: { volver: '1' },
 });
+
+const postTarget = ({ ref }: Notice): Href =>
+  ref ? { pathname: '/social/publicacion/[id]', params: { id: ref } } : '/social/actividad';
 
 /** A dónde lleva tocar un aviso. */
 export function noticeTarget(notice: Notice): Href {
@@ -197,9 +228,27 @@ export function noticeTarget(notice: Notice): Href {
         : '/trabajo/candidaturas';
     case 'trabajo.contract':
       return '/trabajo/candidaturas';
+    case 'trabajo.invite':
+      return '/trabajo/empresas';
+    case 'trabajo.applicants':
+      return notice.ref
+        ? { pathname: '/trabajo/candidatos/[id]', params: { id: notice.ref } }
+        : '/trabajo/empresas';
+    case 'trabajo.signed':
+      return notice.ref
+        ? { pathname: '/trabajo/empresas/[id]', params: { id: notice.ref } }
+        : '/trabajo/empresas';
     case 'comida.table':
+    case 'comida.tableCancelled':
       return '/comida/reservas';
+    case 'comida.order':
+    case 'comida.booking':
+    case 'comida.claim':
+      return notice.ref
+        ? { pathname: '/comida/panel/[id]', params: { id: notice.ref } }
+        : '/comida/mis-restaurantes';
     case 'comida.denied':
+    case 'comida.rejected':
       return notice.ref
         ? { pathname: '/comida/pedido/[id]', params: { id: notice.ref } }
         : '/comida/pedidos';
@@ -223,14 +272,16 @@ export function noticeTarget(notice: Notice): Href {
       return notice.ref
         ? { pathname: '/social/eventos/[id]', params: { id: notice.ref } }
         : '/social/eventos';
+    case 'social.mention':
+      if (notice.ref && notice.detail === STORY_MENTION)
+        return { pathname: '/social/historias', params: { historia: notice.ref } };
+      return postTarget(notice);
     case 'social.comment':
       return notice.ref
         ? { pathname: '/social/publicacion/[id]', params: { id: notice.ref, comentarios: '1' } }
         : '/social/actividad';
     default:
-      return notice.ref
-        ? { pathname: '/social/publicacion/[id]', params: { id: notice.ref } }
-        : '/social/actividad';
+      return postTarget(notice);
   }
 }
 

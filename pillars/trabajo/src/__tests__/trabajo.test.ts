@@ -329,6 +329,10 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     await expect(trabajo().applications.applicants(MARTA, published.id)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
+    // A quien gestiona le llega cuántas esperan, sin decir de quién son.
+    expect(await trabajo().center.notices!({ accountId: LAIA, sessionId: 's' })).toMatchObject([
+      { kind: 'trabajo.applicants', ref: published.id, others: 0, actors: [] },
+    ]);
     later(5 * HOUR);
     const [applicant] = await trabajo().applications.applicants(LAIA, published.id);
     expect(applicant).toMatchObject({
@@ -413,9 +417,12 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     expect(await trabajo().companies.invitations(MARTA)).toMatchObject([
       { id: company.id, role: 'gestor' },
     ]);
+    const invited = () => trabajo().center.notices!({ accountId: MARTA, sessionId: 's' });
+    expect(await invited()).toMatchObject([{ kind: 'trabajo.invite', ref: company.id }]);
     // Rechazarla la borra; invitada de nuevo, acepta y entra con el rol ofrecido.
     await trabajo().companies.answerInvitation(MARTA, company.id, false);
     expect(await trabajo().companies.invitations(MARTA)).toEqual([]);
+    expect(await invited()).toEqual([]);
     await add();
     await trabajo().companies.answerInvitation(MARTA, company.id, true);
     await expect(
@@ -657,6 +664,9 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     await expect(trabajo().contracts.sign(LAIA, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(trabajo().contracts.sign(POL, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     const signed = await trabajo().contracts.sign(MARTA, id);
+    expect(await trabajo().center.notices!({ accountId: LAIA, sessionId: 's' })).toContainEqual(
+      expect.objectContaining({ kind: 'trabajo.signed', ref: company.id }),
+    );
     later(HOUR);
     expect((await trabajo().contracts.sign(MARTA, id)).workerSignedAt).toBe(signed.workerSignedAt);
 

@@ -51,8 +51,16 @@ export const NOTICE_KINDS = [
   'banco.scheduled',
   'trabajo.status',
   'trabajo.contract',
+  'trabajo.invite',
+  'trabajo.applicants',
+  'trabajo.signed',
   'comida.table',
   'comida.denied',
+  'comida.rejected',
+  'comida.tableCancelled',
+  'comida.order',
+  'comida.booking',
+  'comida.claim',
   'tienda.shipped',
   'tienda.order',
   'tienda.return',
@@ -80,6 +88,37 @@ export const NoticeSchema = z
   .strict();
 export type Notice = z.infer<typeof NoticeSchema>;
 
+/** Un aviso sin personas: `key` lo distingue de los demás de su tipo. */
+export const noticeOf = (
+  kind: NoticeKind,
+  key: string,
+  { at, ...rest }: { at: Date } & Partial<Pick<Notice, 'ref' | 'detail' | 'others'>>,
+): Notice => ({
+  id: `${kind}:${key}`,
+  topic: NoticeTopicSchema.parse(kind.split('.')[0]),
+  kind,
+  actors: [],
+  others: 0,
+  ref: null,
+  detail: null,
+  at: at.toISOString(),
+  ...rest,
+});
+
+/** Un aviso por cada `ref` con lo que tiene esperando; `rows`, de lo más reciente a lo más viejo. */
+export function noticePerRef(
+  kind: NoticeKind,
+  rows: { id: string; ref: string; at: Date }[],
+): Notice[] {
+  const latest = new Map<string, Notice>();
+  for (const { id, ref, at } of rows) {
+    const known = latest.get(ref);
+    if (known) known.others += 1;
+    else latest.set(ref, noticeOf(kind, id, { ref, at }));
+  }
+  return [...latest.values()];
+}
+
 export const NoticesSchema = z
   .object({
     notices: z.array(NoticeSchema),
@@ -92,39 +131,65 @@ export const NoticesSchema = z
 export type Notices = z.infer<typeof NoticesSchema>;
 
 /**
- * Las primeras versiones de la app rechazan la lista entera si trae un tipo que no conocen: a quien
- * no dice que los tolera no se le mandan los tipos añadidos después. Se puede quitar cuando ya no
+ * La primera app repartida (2cb7d19) rechaza la lista entera si trae un tipo que no conoce: a quien no
+ * dice que los tolera se le mandan solo los que ella conoce. Se puede quitar todo esto cuando ya no
  * quede ninguna instalada.
  */
 export const NoticesQuerySchema = z.object({ tolerant: z.literal('1').optional() }).strict();
 export type NoticesQuery = z.infer<typeof NoticesQuerySchema>;
-export const LATER_NOTICE_KINDS: ReadonlySet<NoticeKind> = new Set<NoticeKind>([
-  'banco.scheduledPaid',
-  'banco.scheduledFailed',
-  'banco.requestPaid',
-  'banco.requestDeclined',
-  'banco.budget',
-  'banco.cardDeclined',
-  'banco.newPayee',
-  'banco.scheduled',
-  'social.eventCancelled',
-  'social.request',
-  'trabajo.contract',
+const FIRST_APP_KINDS: ReadonlySet<NoticeKind> = new Set<NoticeKind>([
+  'seguridad.session',
+  'seguridad.decision',
+  'seguridad.soporte',
+  'social.like',
+  'social.comment',
+  'social.mention',
+  'social.follow',
+  'social.collab',
+  'social.event',
+  'citas.match',
+  'citas.like',
+  'banco.payment',
+  'banco.request',
+  'banco.charge',
+  'banco.income',
+  'banco.hold',
+  'trabajo.status',
+  'comida.table',
+  'tienda.shipped',
+  'tienda.order',
+  'tienda.return',
 ]);
 
-/** Un aviso como lo entiende una app que no tolera los nuevos; `null` si no se le puede dar. */
+/** Un aviso como lo entiende la primera app; `null` si no se le puede dar. */
 export function noticeForOldApp(notice: Notice): Notice | null {
   // Que te paguen una petición es que te pagan: antes llegaba así.
   if (notice.kind === 'banco.requestPaid') return { ...notice, kind: 'banco.payment' };
-  return LATER_NOTICE_KINDS.has(notice.kind) ? null : notice;
+  // Abriría la historia como si fuera una publicación.
+  if (notice.detail === STORY_MENTION) return { ...notice, ref: null, detail: null };
+  return FIRST_APP_KINDS.has(notice.kind) ? notice : null;
 }
 
+/** `detail` de una mención en una historia: `ref` es la historia y no una publicación. */
+export const STORY_MENTION = 'historia';
+
+const DatedSchema = z.object({ at: IsoDateTimeSchema });
+
 /** Los avisos como los lee la app: tolera tipos y campos que todavía no conoce. */
-export const ReceivedNoticesSchema = z.object({
-  notices: knownOnly(NoticeSchema),
-  unread: NoticesSchema.shape.unread,
-  failed: knownOnly(NoticeTopicSchema).optional(),
-});
+export const ReceivedNoticesSchema = z
+  .object({
+    notices: z.array(z.unknown()),
+    unread: NoticesSchema.shape.unread,
+    failed: knownOnly(NoticeTopicSchema).optional(),
+  })
+  .transform(({ notices, ...rest }) => ({
+    ...rest,
+    notices: knownOnly(NoticeSchema).parse(notices),
+    /** Fecha del más reciente, también si es de los que esta app no sabe enseñar: hasta ahí se ve. */
+    newest: knownOnly(DatedSchema)
+      .parse(notices)
+      .reduce<string | null>((max, { at }) => (max && max > at ? max : at), null),
+  }));
 
 /** Hasta dónde se ha visto el centro: la fecha del aviso más reciente que se enseñó. */
 export const NoticesSeenSchema = z.object({ until: IsoDateTimeSchema.optional() }).strict();

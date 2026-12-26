@@ -11,6 +11,7 @@ import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { dayFromToday } from '@/shell/calendarDay';
 import { withSearch } from '@/pillars/trabajo/recentSearches';
 import { confirmationReplies, mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import { useSession } from '@/state/session';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
 const COMPANY = {
@@ -254,7 +255,16 @@ describe('Ficha de la oferta (TRA-10, TRA-15, TRA-20, TRA-36)', () => {
     });
   });
 
+  test('sin la edad verificada no se dice que la oferta ha cerrado: se lleva a verificarla (V5-06)', async () => {
+    useSession.setState({ account: { ...useSession.getState().account!, verified: false } });
+    mockServer({ [JOB_PATH]: [serverFailure(403, 'FORBIDDEN')] });
+    await renderRouter(routes(), { initialUrl: `/trabajo/oferta/${CARD.id}` });
+    expect(await screen.findByRole('button', { name: 'Verificar' })).toBeTruthy();
+    expect(screen.queryByText('Esta oferta ya no está')).toBeNull();
+  });
+
   test('una oferta retirada lo dice', async () => {
+    useSession.setState({ account: { ...useSession.getState().account!, verified: true } });
     mockServer({ [JOB_PATH]: [serverFailure(404, 'NOT_FOUND')] });
     await renderRouter(routes(), { initialUrl: `/trabajo/oferta/${CARD.id}` });
     expect(await screen.findByText('Esta oferta ya no está')).toBeTruthy();
@@ -265,6 +275,7 @@ describe('Candidaturas y alertas (TRA-12, TRA-13)', () => {
   test('enseña el estado de cada candidatura y retirarla pide confirmación', async () => {
     const calls = mockServer({
       '/v1/trabajo/applications': [{ applications: [application()] }, { applications: [] }],
+      '/v1/trabajo/contracts': [{ contracts: [] }, { contracts: [] }],
     });
     await renderRouter(routes(), { initialUrl: '/trabajo/candidaturas' });
     expect(await screen.findByText('En proceso')).toBeTruthy();

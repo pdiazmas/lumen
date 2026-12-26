@@ -130,6 +130,10 @@ describe('Historias (SOC-08)', () => {
     expect(activity.items).toEqual([
       expect.objectContaining({ kind: 'mention', storyId: story.id, postId: null }),
     ]);
+    // El aviso lleva a la historia, no a una publicación.
+    expect(await social().center.notices!({ accountId: MARTA, sessionId: 's' })).toMatchObject([
+      { kind: 'social.mention', ref: story.id, detail: 'historia' },
+    ]);
     await expect(
       share(LAIA, { stickers: [{ kind: 'mencion', username: 'nadie' }] }),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });

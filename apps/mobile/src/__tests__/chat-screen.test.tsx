@@ -269,6 +269,14 @@ describe('Enlaces de un chat', () => {
     expect(opened).toHaveBeenCalledWith(url);
   });
 
+  test('un enlace de LUMEN abre su pantalla, sin avisos de que sale fuera (V5-01)', async () => {
+    await receive('Pide aquí: lumen://comida/grupo/0190');
+    await open();
+    await fireEvent.press(await screen.findByRole('link', { name: 'lumen://comida/grupo/0190' }));
+    expect(await screen.findByRole('header', { name: 'Pedido de grupo' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Abrir enlace' })).toBeNull();
+  });
+
   test('en una solicitud la dirección se lee, pero no se puede tocar', async () => {
     const biel = await server.runtime(BIEL, PROFILES);
     await biel.sendText(ME, 'social', `Mira ${url}`);

@@ -47,8 +47,8 @@ export function createComida(ctx: ComidaContext) {
     moderation: new ComidaModeration(ctx),
     reservations,
     waitlist: waiting,
-    /** Avisos para el centro del Núcleo: horas en espera que ya tienen sitio. */
-    center: comidaCenterSource(waiting, orders),
+    /** Avisos para el centro del Núcleo, a quien pide y a quien lleva un restaurante. */
+    center: comidaCenterSource(ctx, waiting, orders),
     lists,
     owners,
     settlements,
