@@ -6,10 +6,14 @@ import {
   type SendMessageRequest,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, eq, gt, inArray, lt } from 'drizzle-orm';
+import { and, count, eq, gt, inArray, lt, or } from 'drizzle-orm';
 import type { Caller, MessagingContext } from './context';
 import type { DeviceService } from './devices';
-import { envelopes } from './schema';
+import { devices, envelopes } from './schema';
+
+/** Sobres que una cuenta puede tener esperando a otra; a sus propios móviles, diez veces más. */
+const MAX_WAITING = 1_000;
+const OWN_WAITING_FACTOR = 10;
 
 /**
  * Un sobre que nadie recoge se borra a los 30 días (SEC-32): como sus adjuntos, ya no se podría
@@ -25,6 +29,7 @@ export class MessageService {
   constructor(
     private readonly ctx: MessagingContext,
     private readonly devices: DeviceService,
+    private readonly maxWaiting = MAX_WAITING,
   ) {}
 
   async send(caller: Caller, req: SendMessageRequest): Promise<Date> {
@@ -34,20 +39,36 @@ export class MessageService {
       (d) => d.sessionId !== caller.sessionId,
     );
     this.assertCoversExactly(targets, req);
+    await this.keepRoom(caller.accountId, req.recipientId);
 
     const now = this.ctx.clock.now();
-    await this.ctx.db.insert(envelopes).values(
-      req.envelopes.map((e) => ({
-        id: uuidv7(now.getTime()),
-        recipientId: req.recipientId,
-        recipientDeviceId: e.deviceId,
-        senderId: sender.accountId,
-        senderDeviceId: sender.deviceId,
-        type: e.type,
-        body: new Uint8Array(Buffer.from(e.body, 'base64')),
-        createdAt: now,
-      })),
-    );
+    await this.ctx.db.transaction(async (tx) => {
+      // Los móviles no cambian hasta guardar: un sobre para una identidad que se acaba de sustituir
+      // constaba como enviado y no lo podía abrir nadie (SRV-05).
+      const current = await tx
+        .select()
+        .from(devices)
+        .where(
+          inArray(
+            devices.sessionId,
+            targets.map((d) => d.sessionId),
+          ),
+        )
+        .for('share');
+      this.assertCoversExactly(current, req);
+      await tx.insert(envelopes).values(
+        req.envelopes.map((e) => ({
+          id: uuidv7(now.getTime()),
+          recipientId: req.recipientId,
+          recipientDeviceId: e.deviceId,
+          senderId: sender.accountId,
+          senderDeviceId: sender.deviceId,
+          type: e.type,
+          body: new Uint8Array(Buffer.from(e.body, 'base64')),
+          createdAt: now,
+        })),
+      );
+    });
     for (const e of req.envelopes) this.ctx.notifier.notify(req.recipientId, e.deviceId);
     return now;
   }
@@ -84,6 +105,37 @@ export class MessageService {
       })),
       more: rows.length > INBOX_PAGE_SIZE,
     };
+  }
+
+  /**
+   * Lo que una cuenta tiene esperando a otra no crece sin fin (DAT-01): a un móvil apagado se le
+   * podía llenar la bandeja, y con ella la base de todos. De lo propio, que es la copia para otro
+   * móvil, sale lo más antiguo: no puede impedir que se escriba.
+   */
+  private async keepRoom(senderId: string, recipientId: string): Promise<void> {
+    const pair = and(eq(envelopes.senderId, senderId), eq(envelopes.recipientId, recipientId));
+    const [row] = await this.ctx.db.select({ n: count() }).from(envelopes).where(pair);
+    const waiting = row?.n ?? 0;
+    if (senderId !== recipientId) {
+      if (waiting >= this.maxWaiting) throw new LumenError('RATE_LIMITED');
+      return;
+    }
+    const spare = waiting - this.maxWaiting * OWN_WAITING_FACTOR;
+    if (spare < 0) return;
+    const oldest = this.ctx.db
+      .select({ id: envelopes.id })
+      .from(envelopes)
+      .where(pair)
+      .orderBy(envelopes.id)
+      .limit(spare + 1);
+    await this.ctx.db.delete(envelopes).where(inArray(envelopes.id, oldest));
+  }
+
+  /** Tras un bloqueo, lo que uno tenía esperando al otro ya no se entrega (SRV2-06). */
+  async dropBetween(a: string, b: string): Promise<void> {
+    const from = (x: string, y: string) =>
+      and(eq(envelopes.senderId, x), eq(envelopes.recipientId, y));
+    await this.ctx.db.delete(envelopes).where(or(from(a, b), from(b, a)));
   }
 
   /** Borra los sobres que ningún dispositivo ha recogido en su plazo. */

@@ -38,7 +38,11 @@ import { MESSAGING } from './tokens';
 import { ReportForwarder, reportFrom } from '../moderation/forwarder';
 
 /** Un mensaje de grupo es una consulta y un envío por miembro: el límite general lo cortaba (ROB-04). */
-const PER_MEMBER_THROTTLE = { default: { limit: 600, ttl: 60_000 } };
+const PER_MEMBER_THROTTLE = {
+  default: { limit: 600, ttl: 60_000 },
+  // Una oficina o una operadora comparten red: ya se cuenta por cuenta (SRV2-09).
+  ip: { limit: 12_000, ttl: 60_000 },
+};
 const BACKUP_THROTTLE = { default: { limit: 10, ttl: 3_600_000 } };
 const ATTACHMENT_UPLOAD_THROTTLE = { default: { limit: 300, ttl: 3_600_000 } };
 const ATTACHMENT_DOWNLOAD_THROTTLE = { default: { limit: 1_000, ttl: 3_600_000 } };
@@ -193,9 +197,10 @@ export class MessagingController {
   @Get('attachments/:id')
   @Throttle(ATTACHMENT_DOWNLOAD_THROTTLE)
   async downloadAttachment(
+    @CurrentPrincipal() me: Principal,
     @Param('id', new ZodPipe(IdSchema)) id: string,
   ): Promise<StreamableFile> {
-    const body = await this.messaging.attachments.download(id);
+    const body = await this.messaging.attachments.download(id, me.accountId);
     return new StreamableFile(body, { type: 'application/octet-stream' });
   }
 }

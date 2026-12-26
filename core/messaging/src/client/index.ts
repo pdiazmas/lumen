@@ -109,8 +109,13 @@ const OWN_DEVICES = 'own-devices';
 const CLIENT_RECORDS = new Set([UNPUBLISHED_KEYS, OWN_DEVICES]);
 
 /** Un fallo de red no dice si el dispositivo sigue dado de alta: null. Cualquier otro error sigue. */
+/** Errores que solo dicen que a esa cuenta no se le puede escribir. */
+const UNREACHABLE = new Set(['NOT_FOUND', 'INVALID_MESSAGE', 'VALIDATION_FAILED']);
+
 const unknownIfOffline = (error: unknown): null => {
-  if ((error as { code?: unknown }).code === 'NETWORK') return null;
+  const { code, status = 0 } = error as { code?: unknown; status?: number };
+  // Un servidor caído o saturado tampoco impide leer lo que ya está en el móvil (OFF2-14).
+  if (code === 'NETWORK' || code === 'RATE_LIMITED' || status >= 500) return null;
   throw error;
 };
 
@@ -122,6 +127,8 @@ export class MessagingClient {
   private unconfirmed = false;
   /** De quién eran los sobres sin abrir, hasta que una descarga entera llega a decirlo. */
   private readonly unreadable = new Set<string>();
+  /** Identidad nueva de un contacto que se ha enseñado para comprobarla, antes de aceptarla. */
+  private readonly shownIdentity = new Map<string, string>();
   private ownDevices: string | null = null;
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -228,13 +235,18 @@ export class MessagingClient {
     const targets = [...new Set([...ids.filter((id) => id !== this.accountId), this.accountId])];
     for (const [i, id] of targets.entries()) {
       try {
-        report.serverTimestamp = (await this.sendTo(id, content, true)).serverTimestamp;
+        const { serverTimestamp } = await this.sendTo(id, content, true);
+        // La copia para los demás móviles propios no es una entrega: sin ella contaba como enviado
+        // lo que no le había llegado a nadie (OFF2-12).
+        if (id !== this.accountId || targets.length === 1) report.serverTimestamp = serverTimestamp;
       } catch (error) {
         const code = (error as { code?: unknown }).code;
         if (code === 'UNTRUSTED_IDENTITY') report.untrusted.push(id);
         // Sobre los demás, NOT_FOUND es una cuenta a la que ya no se llega. Sobre la propia, que
         // este dispositivo ha dejado de estar dado de alta: entonces no ha salido nada.
-        else if (code === 'NOT_FOUND' && id !== this.accountId) report.unreachable.push(id);
+        // Unas claves rotas en el móvil de un miembro son cosa suya: a los demás sí les llega (SRV2-03).
+        else if (UNREACHABLE.has(String(code)) && id !== this.accountId)
+          report.unreachable.push(id);
         else report.failed.push({ accountId: id, error });
         if (code === 'NOT_FOUND' && id === this.accountId) {
           report.failed.push(...report.unreachable.map((accountId) => ({ accountId, error })));
@@ -264,7 +276,7 @@ export class MessagingClient {
     await this.store.applyChanges(Object.fromEntries(ids.map((id) => [`${INBOX}${id}`, null])));
   }
 
-  private async pending(): Promise<ReceivedMessage[]> {
+  async pending(): Promise<ReceivedMessage[]> {
     const records = await this.store.loadRecords();
     return Object.entries(records)
       .filter(([key]) => key.startsWith(INBOX))
@@ -284,29 +296,37 @@ export class MessagingClient {
     // Los retenidos siguen ahí en cada descarga: se pasa de ellos con el cursor para que cien
     // sobres sin aceptar no tapen todo lo que viene detrás (ROB-27).
     let after: string | undefined;
+    let spent = false;
     for (;;) {
       const page = await this.api.inbox(after);
       const opened: string[] = [];
       for (const envelope of page.envelopes) {
         if (await this.open(envelope, result)) opened.push(envelope.id);
+        spent ||= envelope.type === 'prekey';
       }
       if (opened.length) await this.api.ack(opened);
       after = page.envelopes.at(-1)?.id;
       if (page.more && after) continue;
+      // Cada conversación nueva gasta una clave: se reponen ya, no al abrir la app (SRV-12).
+      if (spent) await this.refillOneTimeKeys().catch(() => undefined);
       result.unreadableFrom = [...this.unreadable];
       this.unreadable.clear();
       return result;
     }
   }
 
-  /** Número de seguridad con un contacto (SEC-17). Null si aún no hay sesión con él. */
-  async safetyNumber(accountId: string) {
-    const identityKey = await this.remoteIdentityKey(accountId);
+  /**
+   * Número de seguridad con un contacto (SEC-17). Null si aún no hay sesión con él. Con `changed`,
+   * el de la identidad nueva que falta por aceptar: comparar la antigua daba una alarma falsa
+   * (SEC2-12).
+   */
+  async safetyNumber(accountId: string, changed = false) {
+    const identityKey = await this.identityToCheck(accountId, changed);
     return identityKey ? this.engine.safetyNumber(accountId, identityKey) : null;
   }
 
-  async matchesScanned(accountId: string, scanned: string): Promise<boolean> {
-    const identityKey = await this.remoteIdentityKey(accountId);
+  async matchesScanned(accountId: string, scanned: string, changed = false): Promise<boolean> {
+    const identityKey = await this.identityToCheck(accountId, changed);
     return identityKey ? this.engine.matchesScanned(accountId, identityKey, scanned) : false;
   }
 
@@ -317,6 +337,11 @@ export class MessagingClient {
 
   private async acceptIdentityNow(accountId: string): Promise<void> {
     const bundles = await this.api.bundles(accountId);
+    // Se acepta la que se ha enseñado: si el servidor da ya otra, hay que volver a mirarla.
+    const seen = this.shownIdentity.get(accountId);
+    this.shownIdentity.delete(accountId);
+    if (seen && !bundles.devices.some((d) => d.identityKey === seen))
+      throw new E2eError('UNTRUSTED_IDENTITY', 'La identidad del contacto ha vuelto a cambiar.');
     for (const bundle of bundles.devices) {
       const address = { name: accountId, deviceId: bundle.deviceId };
       await this.persist(this.engine.trustIdentity(address, bundle.identityKey));
@@ -325,7 +350,8 @@ export class MessagingClient {
   }
 
   private async sendTo(recipientId: string, content: ChatContent, optional = false) {
-    const plaintext = toBase64(pad(utf8Encode(JSON.stringify(content))));
+    const addressed = { ...content, from: this.accountId, to: recipientId };
+    const plaintext = toBase64(pad(utf8Encode(JSON.stringify(addressed))));
     for (let attempt = 0; ; attempt++) {
       const { devices } = await this.api.devices(recipientId);
       if (recipientId === this.accountId) await this.noteOwnDevices(devices);
@@ -407,7 +433,8 @@ export class MessagingClient {
     try {
       await this.noteNewDevice(from);
       const { result: plaintext, changes, previous } = await this.engine.decrypt(from, envelope);
-      const content = this.read(plaintext, envelope.senderId);
+      const trusted = await this.isOwnOrPeer(from, changes);
+      const content = trusted ? this.read(plaintext, envelope.senderId) : null;
       const message: ReceivedMessage | null = content && {
         id: envelope.id,
         senderId: envelope.senderId,
@@ -457,8 +484,10 @@ export class MessagingClient {
         JSON.parse(utf8Decode(unpad(fromBase64(plaintext)))),
       );
       if (!parsed.success) return null;
-      const synced = parsed.data.conversationWith !== undefined;
-      return synced && senderId !== this.accountId ? null : parsed.data;
+      const { from = senderId, to = this.accountId, ...content } = parsed.data;
+      if (from !== senderId || to !== this.accountId) return null;
+      const synced = content.conversationWith !== undefined;
+      return synced && senderId !== this.accountId ? null : content;
     } catch {
       return null;
     }
@@ -488,6 +517,24 @@ export class MessagingClient {
     if (before === null) return;
     const known = new Set(JSON.parse(before) as string[]);
     if (now.some((key) => !known.has(key))) this.newDevices.add(this.accountId);
+  }
+
+  /**
+   * Un sobre «nuestro» de un dispositivo que no consta no se aplica, y se avisa (SEC2-06): sin esto
+   * el servidor podría escribir en nuestros chats, o cambiar nuestros grupos, como si fuéramos
+   * nosotros.
+   */
+  private async isOwnOrPeer(from: E2eAddress, changes: RecordChanges): Promise<boolean> {
+    if (from.name !== this.accountId) return true;
+    const record = `identity:${from.name}.${from.deviceId}`;
+    const key = changes[record] ?? (await this.store.loadRecords())[record];
+    const listed = () =>
+      !!key && !!this.ownDevices && this.ownDevices.includes(JSON.stringify(key));
+    if (listed()) return true;
+    await this.noteOwnDevices((await this.api.devices(this.accountId)).devices);
+    if (listed()) return true;
+    this.newDevices.add(this.accountId);
+    return false;
   }
 
   /** Contactos con dispositivo nuevo desde la última vez que se preguntó. */
@@ -555,6 +602,17 @@ export class MessagingClient {
       await this.store.applyChanges({ [UNPUBLISHED_KEYS]: JSON.stringify(oneTimeKeys) });
     await this.api.uploadKeys({ oneTimeKeys });
     await this.store.applyChanges({ [UNPUBLISHED_KEYS]: null });
+  }
+
+  private async identityToCheck(accountId: string, changed: boolean): Promise<string | null> {
+    if (!changed) return this.remoteIdentityKey(accountId);
+    const { devices } = await this.api.devices(accountId);
+    for (const { deviceId, identityKey } of devices) {
+      if (await this.engine.trusts({ name: accountId, deviceId }, identityKey)) continue;
+      this.shownIdentity.set(accountId, identityKey);
+      return identityKey;
+    }
+    return this.remoteIdentityKey(accountId);
   }
 
   private async remoteIdentityKey(accountId: string): Promise<string | null> {

@@ -12,7 +12,10 @@ import { and, eq, gt, lte, sum, type SQL } from 'drizzle-orm';
 import type { Readable } from 'node:stream';
 import type { MessagingContext } from './context';
 import { attachments } from './schema';
+import { Slots } from './slots';
 
+const UPLOADS_AT_ONCE = 3;
+const DOWNLOADS_AT_ONCE = 20;
 const RETENTION_MS = ATTACHMENT_RETENTION_DAYS * 24 * 3600_000;
 
 /**
@@ -20,12 +23,25 @@ const RETENTION_MS = ATTACHMENT_RETENTION_DAYS * 24 * 3600_000;
  * los borra a los 30 días, como hace con los sobres entregados (SEC-18).
  */
 export class AttachmentService {
+  /** El hueco se mira al empezar: con muchas a la vez, todas verían el mismo (SRV-07). */
+  private readonly uploads = new Slots(UPLOADS_AT_ONCE);
+  private readonly downloads = new Slots(DOWNLOADS_AT_ONCE);
+
   constructor(
     private readonly ctx: MessagingContext,
     private readonly quotaBytes = ATTACHMENT_QUOTA_BYTES,
   ) {}
 
   async upload(accountId: string, body: Readable): Promise<string> {
+    const release = this.uploads.take(accountId);
+    try {
+      return await this.store(accountId, body);
+    } finally {
+      release();
+    }
+  }
+
+  private async store(accountId: string, body: Readable): Promise<string> {
     const id = uuidv7();
     const objectKey = `attachments/${id}`;
     const room = this.quotaBytes - (await this.stored(accountId));
@@ -41,7 +57,19 @@ export class AttachmentService {
     return id;
   }
 
-  async download(id: string): Promise<Readable> {
+  /** Cada descarga ocupa el almacén hasta que se lee entera: nadie se queda con todas (SRV2-01). */
+  async download(id: string, accountId: string): Promise<Readable> {
+    const release = this.downloads.take(accountId);
+    try {
+      const body = await this.open(id);
+      return body.once('close', release);
+    } catch (error) {
+      release();
+      throw error;
+    }
+  }
+
+  private async open(id: string): Promise<Readable> {
     const [row] = await this.ctx.db
       .select({ objectKey: attachments.objectKey })
       .from(attachments)
@@ -65,7 +93,9 @@ export class AttachmentService {
     const [row] = await this.ctx.db
       .select({ bytes: sum(attachments.size) })
       .from(attachments)
-      .where(eq(attachments.uploaderId, accountId));
+      .where(
+        and(eq(attachments.uploaderId, accountId), gt(attachments.createdAt, this.expiredBefore())),
+      );
     return Number(row?.bytes ?? 0);
   }
 

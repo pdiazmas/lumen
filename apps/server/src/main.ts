@@ -156,6 +156,7 @@ async function main() {
       // Lo que pasa su plazo de conservación se borra cada hora (SEC-32, docs/RETENCION.md).
       ['llamadas', async () => messaging?.calls.purgeExpired()],
       ['sobres', async () => messaging?.messages.purgeUndelivered()],
+      ['móviles sin sesión', async () => messaging?.devices.purgeClosed()],
       ['recomendaciones', async () => social?.recommendations.purgeExpired()],
       ['anuncios', async () => social?.ads.purgeExpired()],
       // Lo que se borró después de la copia a la que se ha vuelto (SIM-09).

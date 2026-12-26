@@ -18,6 +18,8 @@ import type { S3Config } from '../config';
 const logger = new Logger('Almacén');
 
 /** Un almacén que no contesta acaba en error; el plazo de inactividad no corta archivos grandes. */
+/** De serie el SDK abre 50: con 50 descargas lentas no se podía ni borrar (SRV2-01). */
+const AGENT = { keepAlive: true, maxSockets: 500 };
 const TIMEOUTS = { connectionTimeout: 5_000, requestTimeout: 60_000, throwOnRequestTimeout: true };
 
 /** Almacén S3 portable (RustFS en local, cualquier S3 en la nube). Solo recibe bytes cifrados. */
@@ -32,7 +34,7 @@ export class S3BlobStore implements BlobStore {
       endpoint: config.endpoint,
       region: config.region,
       forcePathStyle: true,
-      requestHandler: { ...TIMEOUTS, ...timeouts },
+      requestHandler: { httpAgent: AGENT, httpsAgent: AGENT, ...TIMEOUTS, ...timeouts },
       credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
     });
   }

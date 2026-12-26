@@ -208,7 +208,7 @@ export class AppModule {
       ...(social ? { social: social.profiles.mode } : {}),
       ...(citas ? { dating: citas.profiles.mode } : {}),
     };
-    const blockListeners: BlockListener[] = [social, citas, wallet].flatMap((pillar) =>
+    const blockListeners: BlockListener[] = [social, citas, wallet, messaging].flatMap((pillar) =>
       pillar ? [(a: string, b: string) => pillar.onBlocked(a, b)] : [],
     );
     const centerSources: PillarSource[] = [

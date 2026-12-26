@@ -20,6 +20,11 @@ export class BackupService {
   async upload(accountId: string, body: Readable): Promise<void> {
     const objectKey = `backups/${accountId}/${uuidv7()}`;
     const size = await this.ctx.blobs.put(objectKey, body, MAX_BACKUP_BYTES);
+    // Una petición vacía no sustituye a la única copia buena (SRV-17).
+    if (!size) {
+      await this.ctx.blobs.delete(objectKey);
+      throw new LumenError('VALIDATION_FAILED');
+    }
     const saved = { objectKey, size, updatedAt: this.ctx.clock.now() };
     const previous = await this.ctx.db.transaction(async (tx) => {
       // De una en una: con dos a la vez, la que pierde dejaría un archivo que nadie borra.
