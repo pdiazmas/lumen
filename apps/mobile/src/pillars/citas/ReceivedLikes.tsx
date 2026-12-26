@@ -8,6 +8,7 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useNeedsVerification, VerifyScreen } from '@/shell/VerifyFirst';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { citasApi } from './api';
 import { CitasAvatar } from './CitasMedia';
@@ -72,9 +73,20 @@ function LikeRow({
 /** Te han dado like (m-cit-likes, CIT-09): quién, solo con Plus o Premium (CIT-30). */
 export default function ReceivedLikes() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useFocusedResource(citasApi.receivedLikes);
+  const { data, failed, missing, reload } = useFocusedResource(citasApi.receivedLikes);
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const likes = (data?.likes ?? []).filter((l) => !l.profile || !answered.has(l.profile.accountId));
+  const unverified = useNeedsVerification(missing);
+  if (unverified) {
+    return (
+      <VerifyScreen
+        title={t('citas.likesTitle')}
+        leading={<BackButton />}
+        text={t('citas.welcomeText')}
+        back="/citas/likes"
+      />
+    );
+  }
   return (
     <Screen
       onRefresh={reload}

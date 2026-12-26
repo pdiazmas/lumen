@@ -80,6 +80,8 @@ export function AppShell() {
   };
   const go = (key: string) => open(ACCOUNT_LINKS.find((a) => a.key === key)?.href ?? `/${key}`);
   const [moreOpen, setMoreOpen] = useState(false);
+  // En ordenador no hay órbita: al volver a estrechar la ventana no reaparece sola.
+  if (desktop && moreOpen) setMoreOpen(false);
   const { bar: shown, more } = splitBar(pillars);
   const notices = useFreshNotices((s) => s.unread);
   const chats = useUnreadChats();
@@ -168,7 +170,7 @@ export function AppShell() {
       <View style={{ flex: 1 }}>
         <CallBar>
           <View style={{ flex: 1 }}>{screens}</View>
-          {desktop ? null : <NoticeBanner />}
+          <NoticeBanner />
         </CallBar>
       </View>
       {barHidden ? null : (
@@ -198,7 +200,7 @@ export function AppShell() {
           </View>
         </Animated.View>
       )}
-      {moreOpen && !desktop ? (
+      {moreOpen ? (
         <OrbitMenu
           title={t('nav.more')}
           items={orbiting}

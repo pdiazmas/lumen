@@ -8,6 +8,7 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { SectionTitle } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useNeedsVerification, VerifyScreen } from '@/shell/VerifyFirst';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
 import { ContractList } from './Contracts';
@@ -18,7 +19,7 @@ export default function Applications() {
   const { t } = useTranslation();
   const date = useFormatDate();
   const summary = useJobSummary();
-  const { data, failed, reload: reloadList } = useFocusedResource(trabajoApi.applications);
+  const { data, failed, missing, reload: reloadList } = useFocusedResource(trabajoApi.applications);
   const contracts = useFocusedResource(trabajoApi.contracts);
   const reload = async () => {
     await Promise.all([reloadList(), contracts.reload()]);
@@ -30,6 +31,16 @@ export default function Applications() {
     await reload();
   };
   const applications = data?.applications ?? [];
+  const unverified = useNeedsVerification(missing || contracts.missing);
+  if (unverified) {
+    return (
+      <VerifyScreen
+        title={t('trabajo.applications')}
+        text={t('trabajo.verifyFirstText')}
+        back="/trabajo/candidaturas"
+      />
+    );
+  }
   return (
     <Screen
       onRefresh={reload}

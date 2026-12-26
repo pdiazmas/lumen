@@ -1,5 +1,7 @@
 /** Girar una tableta, desplegar un plegable o estrechar la ventana (R8-02 a R8-04). */
-import { Dimensions, ScrollView, StyleSheet } from 'react-native';
+import { AppState, Dimensions, ScrollView, StyleSheet } from 'react-native';
+import { renderRouter as renderWithFakeTimers } from 'expo-router/testing-library';
+import { centerApi } from '@/center/api';
 import { act, fireEvent, renderRouter, screen } from '@/testing/render';
 import { mockServer, routes, signedIn } from '@/testing/router';
 
@@ -15,7 +17,10 @@ beforeEach(() => {
   signedIn();
   mockServer({});
 });
-afterEach(() => widen(window.width));
+afterEach(async () => {
+  jest.useRealTimers();
+  await widen(window.width);
+});
 
 test('al cambiar el ancho, la sección abierta se vuelve a colocar', async () => {
   await renderRouter(routes(), { initialUrl: '/comida' });
@@ -52,4 +57,26 @@ test('en una tableta en apaisado nada queda bajo la hora y la batería', async (
   const menu = screen.getByLabelText('Principal');
   const { paddingTop } = StyleSheet.flatten(menu.props.contentContainerStyle);
   expect(paddingTop).toBeGreaterThanOrEqual(28);
+});
+
+test.each([390, 1280])('a %i de ancho se pregunta por los avisos cada 45 s', async (width) => {
+  AppState.currentState = 'active';
+  const notices = jest
+    .spyOn(centerApi, 'notices')
+    .mockReset()
+    .mockResolvedValue({ notices: [], unread: 0, newest: null });
+  await widen(width);
+  await renderWithFakeTimers(routes(), { initialUrl: '/ajustes' });
+  await act(async () => void (await jest.advanceTimersByTimeAsync(90_000)));
+  expect(notices).toHaveBeenCalledTimes(3);
+  notices.mockRestore();
+});
+
+test('la órbita abierta al ensanchar no reaparece sola al estrechar', async () => {
+  await renderRouter(routes(), { initialUrl: '/ajustes' });
+  await fireEvent.press(screen.getByTestId('tab-center'));
+  expect(screen.getByText('Mensajes')).toBeTruthy();
+  await widen(1280);
+  await widen(390);
+  expect(screen.queryByText('Mensajes')).toBeNull();
 });

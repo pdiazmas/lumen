@@ -126,12 +126,13 @@
     "keywords": {
       "modes": "location visibility private profile",
       "contact": "email phone mobile number",
-      "security": "password passkey sessions two-step 2fa blocked reports",
+      "security": "password passkey sessions two-step 2fa blocked reports verify verification identity",
       "privacy": "delete remove account data permissions download copy",
       "notifications": "alerts sound reminders mute",
       "appearance": "theme dark light mode change font text size",
       "accessibility": "contrast bold motion captions subtitles",
-      "support": "help support contact problem questions"
+      "support": "help support contact problem questions",
+      "settings": "sign log out logout"
     }
   },
   "common": {

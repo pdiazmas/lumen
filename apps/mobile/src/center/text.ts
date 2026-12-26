@@ -166,7 +166,9 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
 }
 
 /** La portada de un pilar no lleva flecha: abierta desde un aviso, sí, para volver a la lista. */
-const section = (pathname: '/banco' | '/citas/likes' | '/tienda/vender'): Href => ({
+const section = (
+  pathname: '/banco' | '/citas/likes' | '/tienda/vender' | '/trabajo/candidaturas',
+): Href => ({
   pathname,
   params: { volver: '1' },
 });
@@ -225,9 +227,9 @@ export function noticeTarget(notice: Notice): Href {
     case 'trabajo.status':
       return notice.ref
         ? { pathname: '/trabajo/oferta/[id]', params: { id: notice.ref } }
-        : '/trabajo/candidaturas';
+        : section('/trabajo/candidaturas');
     case 'trabajo.contract':
-      return '/trabajo/candidaturas';
+      return section('/trabajo/candidaturas');
     case 'trabajo.invite':
       return '/trabajo/empresas';
     case 'trabajo.applicants':

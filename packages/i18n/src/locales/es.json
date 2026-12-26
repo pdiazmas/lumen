@@ -126,12 +126,13 @@
     "keywords": {
       "modes": "ubicación visibilidad perfil privado",
       "contact": "correo email teléfono móvil número",
-      "security": "contraseña clave passkey sesiones dos pasos bloqueados denuncias",
+      "security": "contraseña clave passkey sesiones dos pasos bloqueados denuncias verificar verificación identidad",
       "privacy": "borrar eliminar cuenta baja datos permisos descargar copia",
       "notifications": "avisos sonido recordatorios silenciar",
       "appearance": "tema modo oscuro claro cambiar letra tamaño texto",
       "accessibility": "contraste negrita movimiento subtítulos",
-      "support": "soporte contacto problema preguntas"
+      "support": "soporte contacto problema preguntas",
+      "settings": "cerrar sesión salir desconectar"
     }
   },
   "common": {
