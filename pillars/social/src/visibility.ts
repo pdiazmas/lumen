@@ -2,7 +2,7 @@ import { LumenError } from '@lumen/contracts';
 import { and, eq, inArray, isNull, ne, notInArray, or, type SQL } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
-import { readableComments } from './queries';
+import { noneOf, readableComments } from './queries';
 import {
   bestFriends,
   comments,
@@ -152,7 +152,7 @@ export class Visibility {
       .where(eq(profiles.private, true));
     return and(
       PUBLISHED,
-      notInArray(posts.authorId, unseen),
+      noneOf(posts.authorId, unseen),
       or(
         eq(posts.authorId, viewerId),
         inArray(posts.authorId, followed),

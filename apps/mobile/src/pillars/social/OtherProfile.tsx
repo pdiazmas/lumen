@@ -12,7 +12,7 @@ import { controlsApi, socialApi } from './api';
 import { FollowButton } from './FollowButton';
 import { leave } from './navigation';
 import { Highlights } from './Highlights';
-import { ProfileHeader, ProfileTabs } from './ProfileHeader';
+import { ProfileHeader, ProfileTabs, useProfileRefresh } from './ProfileHeader';
 import { nameOf } from './profileName';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useSession } from '@/state/session';
@@ -102,6 +102,7 @@ function Profile({ username }: { username: string }) {
   const { t } = useTranslation();
   const load = useCallback(() => socialApi.profile(username), [username]);
   const { data: profile, failed, missing, reload } = useFocusedResource(load);
+  const { round, refresh } = useProfileRefresh();
   const [more, setMore] = useState(false);
   const name = profile ? nameOf(profile) : '';
   const mutuals = profile?.mutuals;
@@ -117,7 +118,7 @@ function Profile({ username }: { username: string }) {
     <Screen
       loading={!profile && !failed}
       failed={failed && !missing && !profile}
-      onRefresh={reload}
+      onRefresh={refresh}
       header={
         <ScreenHeader
           title={username}
@@ -170,7 +171,7 @@ function Profile({ username }: { username: string }) {
             </View>
           </ProfileHeader>
           {profile.locked ? null : <Highlights accountId={profile.accountId} />}
-          <ProfileTabs profile={profile} />
+          <ProfileTabs profile={profile} round={round} />
           {more ? (
             <MoreSheet accountId={profile.accountId} name={name} onClose={() => setMore(false)} />
           ) : null}

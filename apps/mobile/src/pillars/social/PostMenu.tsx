@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSession } from '@/state/session';
+import { markDeleted } from './deletedPosts';
 import { discoveryApi, postsApi } from './api';
 import { useAction } from '@/api/useAction';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
@@ -47,7 +48,10 @@ export function PostMenu({
         text={t('social.deletePostText')}
         danger
         onClose={onClose}
-        onConfirm={after(() => postsApi.remove(post.id))}
+        onConfirm={after(async () => {
+          await postsApi.remove(post.id);
+          markDeleted(post.id);
+        })}
       />
     );
   }

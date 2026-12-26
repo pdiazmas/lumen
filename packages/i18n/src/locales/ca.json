@@ -1430,7 +1430,8 @@
       "potClosed": "Aquest pot ja no admet diners: l’esdeveniment ha començat o s’ha cancel·lat.",
       "keep": "Mantén l’esdeveniment",
       "badDate": "Aquest dia o aquesta hora no existeixen.",
-      "pastDate": "Ha de ser més endavant: aquesta hora ja ha passat."
+      "pastDate": "Ha de ser més endavant: aquesta hora ja ha passat.",
+      "startedText": "L’esdeveniment ja ha començat: no es pot respondre ni posar-hi diners."
     },
     "pauseStory": "Pausa",
     "resumeStory": "Reprèn",

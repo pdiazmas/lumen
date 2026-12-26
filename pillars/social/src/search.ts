@@ -17,7 +17,7 @@ export class SearchService {
 
   async search(viewerId: string, query: string): Promise<ExploreSearch> {
     const q = query.trim().normalize('NFC').toLowerCase();
-    const term = escapeLike(q.replace(/^[@#]/, ''));
+    const term = q.replace(/^[@#]/, '');
     const person = DirectorySearchQuerySchema.safeParse({ q });
     const visible = await this.visibility.postFilter(viewerId);
     const [accounts, tags, places] = await Promise.all([

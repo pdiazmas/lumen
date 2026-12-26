@@ -81,6 +81,8 @@ export type SocialCard = z.infer<typeof SocialCardSchema>;
 /** Alguien en una lista de seguidores, seguidos o solicitudes, con tu relación con él. */
 export const SocialPersonSchema = SocialCardSchema.extend({
   following: FollowStateSchema,
+  /** Cuenta privada: dejar de seguirla obliga a pedir permiso otra vez. */
+  private: z.boolean(),
 }).strict();
 export type SocialPerson = z.infer<typeof SocialPersonSchema>;
 

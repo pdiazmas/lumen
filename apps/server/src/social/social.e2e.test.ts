@@ -1,3 +1,4 @@
+import { APP_CONTRACT, APP_CONTRACT_HEADER } from '@lumen/contracts';
 import { setupIdentity } from '@lumen/identity/testing';
 import { createTestSocial, syntheticVideo } from '@lumen/social/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -33,7 +34,8 @@ describe('rutas de Social (SOC-01 a SOC-17, SOC-24, SOC-30, SOC-33, SOC-36)', ()
     expect([...mismatches]).toEqual([]);
   });
 
-  const http = () => request(app.getHttpServer());
+  const http = () =>
+    request.agent(app.getHttpServer()).set(APP_CONTRACT_HEADER, String(APP_CONTRACT));
   const user = (username: string) => signUpUser(app, identityEnv, username);
   const upload = (auth: Record<string, string>) =>
     http()

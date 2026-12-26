@@ -1,7 +1,8 @@
 import { collectExport, type CopyCoverage, type ExportRow } from '@lumen/contracts';
-import { eq, getTableName } from 'drizzle-orm';
+import { eq, getTableName, inArray } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { SocialContext } from './context';
+import { postsOf } from './queries';
 import * as s from './schema';
 
 /** Tablas con datos de la cuenta y la columna que dice de quién son. */
@@ -51,9 +52,24 @@ export async function exportSocialAccount(
   ctx: SocialContext,
   accountId: string,
 ): Promise<Record<string, ExportRow[]>> {
-  const data = await collectExport(OWN, ([table, owner]) =>
-    ctx.db.select().from(table).where(eq(owner, accountId)),
-  );
+  const [data, invited, coauthors] = await Promise.all([
+    collectExport(OWN, ([table, owner]) => ctx.db.select().from(table).where(eq(owner, accountId))),
+    // A quién ha invitado: a sus eventos y a firmar sus publicaciones.
+    ctx.db
+      .select({ eventId: s.eventGuests.eventId, accountId: s.eventGuests.accountId })
+      .from(s.eventGuests)
+      .where(
+        inArray(
+          s.eventGuests.eventId,
+          ctx.db.select({ id: s.events.id }).from(s.events).where(eq(s.events.hostId, accountId)),
+        ),
+      ),
+    ctx.db
+      .select({ postId: s.postCollaborators.postId, accountId: s.postCollaborators.accountId })
+      .from(s.postCollaborators)
+      .where(postsOf(ctx.db, s.postCollaborators.postId, accountId)),
+  ]);
   // Que otra persona haya ocultado un comentario suyo es cosa de esa persona, no un dato propio.
-  return { ...data, comments: data.comments!.map(({ hidden: _, ...comment }) => comment) };
+  const comments = data.comments!.map(({ hidden: _, ...comment }) => comment);
+  return { ...data, comments, eventGuests: invited, coauthors };
 }

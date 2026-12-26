@@ -39,6 +39,7 @@ const person = (accountId: string, username: string, displayName: string, follow
   verified: false,
   photo: null,
   following,
+  private: false,
 });
 
 beforeEach(signedIn);
@@ -134,12 +135,34 @@ describe('Seguidores y solicitudes (SOC-02)', () => {
 });
 
 describe('Mejores amigos (SOC-03)', () => {
+  test('buscar mira entre toda la gente que sigues, no solo las sugerencias', async () => {
+    mockServer({
+      '/v1/social/best-friends': [{ friends: [], suggestions: [] }],
+      [`/v1/social/profiles/${TEST_ACCOUNT.id}/following`]: [
+        { people: [], next: null },
+        { people: [person(LAIA, 'laiagiro', 'Laia Giró')], next: null },
+        { people: [], next: null },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/social/mejores-amigos' });
+    await fireEvent.changeText(await screen.findByLabelText('Buscar'), 'laia');
+    await fireEvent.press(await screen.findByText('Laia Giró'));
+    await fireEvent.changeText(screen.getByLabelText('Buscar'), 'zzz');
+    expect(await screen.findByText('Sin resultados')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Buscar'), '');
+    expect(await screen.findByText('En la lista · 1')).toBeTruthy();
+  });
+
   test('se añaden desde los sugeridos y se guarda la lista', async () => {
     const calls = mockServer({
       '/v1/social/best-friends': [
         {
-          friends: [person(LAIA, 'laiagiro', 'Laia Giró')].map(({ following: _f, ...p }) => p),
-          suggestions: [person(JORDI, 'jordimas', 'Jordi Mas')].map(({ following: _f, ...p }) => p),
+          friends: [person(LAIA, 'laiagiro', 'Laia Giró')].map(
+            ({ following: _f, private: _p, ...p }) => p,
+          ),
+          suggestions: [person(JORDI, 'jordimas', 'Jordi Mas')].map(
+            ({ following: _f, private: _p, ...p }) => p,
+          ),
         },
         { friends: [], suggestions: [] },
       ],

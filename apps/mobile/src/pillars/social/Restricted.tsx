@@ -10,15 +10,27 @@ import { PersonRow } from './PersonRow';
 import { nameOf } from './profileName';
 import { useFocusedResource } from '@/api/useFocusedResource';
 
+/** Cada fila lleva su propia petición: quitar dos seguidas no pierde la segunda. */
+function LiftButton({ name, onLift }: { name: string; onLift: () => Promise<void> }) {
+  const { t } = useTranslation();
+  const lift = useNotedAction(onLift);
+  return (
+    <Button
+      label={t('social.unrestrict')}
+      variant="secondary"
+      small
+      loading={lift.busy}
+      accessibilityLabel={`${t('social.unrestrict')}, ${name}`}
+      onPress={() => void lift.run()}
+    />
+  );
+}
+
 /** Cuentas restringidas: sus comentarios solo los ven ellas (SOC-24). */
 export default function Restricted() {
   const { t } = useTranslation();
   const { data, failed, reload } = useFocusedResource(controlsApi.restricted);
   const accounts = data?.accounts ?? [];
-  const lift = useNotedAction(async (accountId: string) => {
-    await controlsApi.restrict(accountId, false);
-    await reload();
-  });
   return (
     <Screen
       failed={failed && !data}
@@ -38,12 +50,12 @@ export default function Restricted() {
             onPress={() => openProfile(a.username)}
             last={i === accounts.length - 1}
             trailing={
-              <Button
-                label={t('social.unrestrict')}
-                variant="secondary"
-                small
-                accessibilityLabel={`${t('social.unrestrict')}, ${nameOf(a)}`}
-                onPress={() => void lift.run(a.accountId)}
+              <LiftButton
+                name={nameOf(a)}
+                onLift={async () => {
+                  await controlsApi.restrict(a.accountId, false);
+                  await reload();
+                }}
               />
             }
           />

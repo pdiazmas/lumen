@@ -69,10 +69,6 @@ function ActivityRow({
   const actor = item.kind === 'like' ? item.actors[0]! : item.actor;
   const text = item.kind === 'comment' || item.kind === 'mention' ? item.text : '';
   const subtitle = text || timeAgo(item.at);
-  const collab = useNotedAction(async (postId: string, accept: boolean) => {
-    await discoveryApi.answerCollab(postId, accept);
-    await onChange();
-  });
   const open = () => {
     if (item.kind === 'mention' && item.storyId) {
       router.push({ pathname: '/social/historias', params: { historia: item.storyId } });
@@ -98,12 +94,15 @@ function ActivityRow({
             accountId={item.actor.accountId}
             state={item.actor.following}
             name={nameOf(item.actor)}
+            isPrivate={item.actor.private}
           />
         ) : item.kind === 'collab' ? (
           <RequestActions
             name={nameOf(item.actor)}
-            onAccept={() => void collab.run(item.postId, true)}
-            onDecline={() => void collab.run(item.postId, false)}
+            onAnswer={async (accept) => {
+              await discoveryApi.answerCollab(item.postId, accept);
+              await onChange();
+            }}
           />
         ) : undefined
       }
@@ -127,10 +126,6 @@ export default function Activity() {
   const shown = kind ? all.filter((item) => item.kind === kind) : all;
   const now = new Date();
   const periods: Period[] = ['today', 'thisWeek', 'earlier'];
-  const answer = useNotedAction(async (accountId: string, accept: boolean) => {
-    await (accept ? socialApi.accept(accountId) : socialApi.decline(accountId));
-    await reload();
-  });
   return (
     <Screen
       failed={failed && !data}
@@ -163,8 +158,10 @@ export default function Activity() {
               trailing={
                 <RequestActions
                   name={nameOf(p)}
-                  onAccept={() => void answer.run(p.accountId, true)}
-                  onDecline={() => void answer.run(p.accountId, false)}
+                  onAnswer={async (accept) => {
+                    await (accept ? socialApi.accept(p.accountId) : socialApi.decline(p.accountId));
+                    await reload();
+                  }}
                 />
               }
             />
@@ -207,16 +204,16 @@ export default function Activity() {
   );
 }
 
+/** Aceptar o rechazar. Cada fila lleva lo suyo: contestar a dos seguidas no pierde la segunda. */
 function RequestActions({
   name,
-  onAccept,
-  onDecline,
+  onAnswer,
 }: {
   name: string;
-  onAccept: () => void;
-  onDecline: () => void;
+  onAnswer: (accept: boolean) => Promise<void>;
 }) {
   const { t } = useTranslation();
+  const answer = useNotedAction(onAnswer);
   return (
     <View style={{ flexDirection: 'row', gap: space[1] }}>
       <Button
@@ -224,14 +221,16 @@ function RequestActions({
         accessibilityLabel={`${t('social.accept')}, ${name}`}
         variant="solid"
         small
-        onPress={onAccept}
+        loading={answer.busy}
+        onPress={() => void answer.run(true)}
       />
       <Button
         label={t('social.decline')}
         accessibilityLabel={`${t('social.decline')}, ${name}`}
         variant="secondary"
         small
-        onPress={onDecline}
+        disabled={answer.busy}
+        onPress={() => void answer.run(false)}
       />
     </View>
   );

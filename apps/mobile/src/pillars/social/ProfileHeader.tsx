@@ -13,6 +13,7 @@ import {
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
+import { refreshVisible } from '@/api/visible';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { discoveryApi, postsApi, type PeopleList } from './api';
@@ -153,7 +154,15 @@ const FILL = { width: '100%', height: '100%' } as const;
 const GRIDS = { posts: postsApi.byAuthor, reels: postsApi.reelsOf, tags: discoveryApi.tagged };
 type Tab = keyof typeof GRIDS | 'reposts';
 
-function ProfileGrid({ accountId, tab }: { accountId: string; tab: keyof typeof GRIDS }) {
+function ProfileGrid({
+  accountId,
+  tab,
+  round,
+}: {
+  accountId: string;
+  tab: keyof typeof GRIDS;
+  round: number;
+}) {
   const { t } = useTranslation();
   const load = useCallback(
     (cursor: string | null) => GRIDS[tab](accountId, cursor),
@@ -163,14 +172,25 @@ function ProfileGrid({ accountId, tab }: { accountId: string; tab: keyof typeof 
     <PostList
       grid
       refreshOnFocus
+      round={round}
       load={load}
       empty={{ title: t('social.noPosts'), text: t('social.noPostsText') }}
     />
   );
 }
 
+/** Tirar para recargar un perfil: su cabecera, sus destacadas y, con `round`, la cuadrícula. */
+export function useProfileRefresh() {
+  const [round, setRound] = useState(0);
+  const refresh = useCallback(() => {
+    setRound((n) => n + 1);
+    return refreshVisible();
+  }, []);
+  return { round, refresh };
+}
+
 /** Publicaciones, Reels, Etiquetas y Reposts (SOC-04, SOC-05, SOC-14, SOC-30). */
-export function ProfileTabs({ profile }: { profile: SocialProfile }) {
+export function ProfileTabs({ profile, round }: { profile: SocialProfile; round: number }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('posts');
   const { accountId } = profile;
@@ -192,9 +212,9 @@ export function ProfileTabs({ profile }: { profile: SocialProfile }) {
         onChange={setTab}
       />
       {tab === 'reposts' ? (
-        <RepostList accountId={accountId} />
+        <RepostList key={round} accountId={accountId} />
       ) : (
-        <ProfileGrid key={tab} accountId={accountId} tab={tab} />
+        <ProfileGrid key={tab} accountId={accountId} tab={tab} round={round} />
       )}
     </>
   );

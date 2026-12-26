@@ -6,9 +6,10 @@ import {
   type SocialEvent,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, eq, gt, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { socialCards, toPublic } from './cards';
 import type { SocialContext } from './context';
+import { noneOf } from './queries';
 import type { FollowService } from './follows';
 import { eventContributions, eventGuests, events } from './schema';
 
@@ -105,7 +106,7 @@ export class EventService {
       this.ctx.db
         .select()
         .from(eventGuests)
-        .where(and(inArray(eventGuests.eventId, ids), notInArray(eventGuests.accountId, unseen))),
+        .where(and(inArray(eventGuests.eventId, ids), noneOf(eventGuests.accountId, unseen))),
       this.ctx.db
         .select({
           eventId: eventContributions.eventId,
@@ -168,11 +169,18 @@ export class EventService {
       );
   }
 
-  /** Eventos cancelados hace poco a los que la persona había dicho que iba, para el centro de avisos. */
+  /**
+   * Eventos cancelados hace poco a los que la persona había dicho que iba o en cuyo bote puso
+   * dinero, para el centro de avisos.
+   */
   async cancelledFor(
     guestId: string,
     since: Date,
   ): Promise<{ eventId: string; actorId: string; at: Date }[]> {
+    const paidInto = this.ctx.db
+      .select({ id: eventContributions.eventId })
+      .from(eventContributions)
+      .where(eq(eventContributions.accountId, guestId));
     const rows = await this.ctx.db
       .select({ eventId: events.id, actorId: events.hostId, at: events.cancelledAt })
       .from(eventGuests)
@@ -180,7 +188,7 @@ export class EventService {
       .where(
         and(
           eq(eventGuests.accountId, guestId),
-          eq(eventGuests.answer, 'voy'),
+          or(eq(eventGuests.answer, 'voy'), inArray(events.id, paidInto)),
           gt(events.cancelledAt, since),
         ),
       );
@@ -265,9 +273,15 @@ export class EventService {
     }
   }
 
-  /** Baja de la cuenta (NUC-24): fuera sus eventos, sus invitaciones y sus aportaciones anotadas. */
+  /**
+   * Baja de la cuenta (NUC-24): fuera sus eventos y sus invitaciones. Lo que puso en un bote ajeno
+   * ya lo cobró quien organiza: el total se queda, sin decir de quién era.
+   */
   async purge(accountId: string): Promise<void> {
-    await this.ctx.db.delete(eventContributions).where(eq(eventContributions.accountId, accountId));
+    await this.ctx.db
+      .update(eventContributions)
+      .set({ accountId: null })
+      .where(eq(eventContributions.accountId, accountId));
     await this.ctx.db.delete(eventGuests).where(eq(eventGuests.accountId, accountId));
     await this.ctx.db.delete(events).where(eq(events.hostId, accountId));
   }

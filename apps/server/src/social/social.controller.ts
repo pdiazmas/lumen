@@ -22,6 +22,7 @@ import { CurrentPrincipal, type Principal } from '../security/auth';
 import { PillarRoute } from '../security/decorators';
 import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
 import { IdParam, perHour } from '../http/routes';
+import { LaterFields } from '../http/later-fields';
 import { SOCIAL } from './tokens';
 import { ProfileReads } from '../security/throttling';
 
@@ -67,6 +68,7 @@ export class SocialController {
 
   @ProfileReads()
   @Get('profiles/:accountId/followers')
+  @LaterFields('private')
   followers(
     @CurrentPrincipal() me: Principal,
     @AccountParam() accountId: string,
@@ -77,6 +79,7 @@ export class SocialController {
 
   @ProfileReads()
   @Get('profiles/:accountId/following')
+  @LaterFields('private')
   following(
     @CurrentPrincipal() me: Principal,
     @AccountParam() accountId: string,
@@ -108,6 +111,7 @@ export class SocialController {
   }
 
   @Get('follow-requests')
+  @LaterFields('private')
   requests(
     @CurrentPrincipal() me: Principal,
     @ZodQuery(PageQuerySchema) query: PageQuery,

@@ -1430,7 +1430,8 @@
       "potClosed": "Este bote ya no admite dinero: el evento ha empezado o se ha cancelado.",
       "keep": "Mantener evento",
       "badDate": "Ese día o esa hora no existen.",
-      "pastDate": "Tiene que ser más adelante: esa hora ya ha pasado."
+      "pastDate": "Tiene que ser más adelante: esa hora ya ha pasado.",
+      "startedText": "El evento ya ha empezado: no se puede responder ni poner dinero."
     },
     "pauseStory": "Pausar",
     "resumeStory": "Reanudar",

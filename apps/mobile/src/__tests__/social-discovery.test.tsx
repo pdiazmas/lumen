@@ -1,4 +1,5 @@
-import { SAFETY_DEFAULTS, type Post } from '@lumen/contracts';
+import { SAFETY_DEFAULTS, type Post, type SafetyOverview } from '@lumen/contracts';
+import { controlsApi } from '@/pillars/social/api';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 import { JORDI, LAIA, page, post, POST_ID } from '@/testing/socialFixtures';
@@ -134,6 +135,25 @@ describe('Controles de seguridad (SOC-24, SOC-36)', () => {
     await waitFor(() =>
       expect(calls.find((c) => c.path === '/v1/social/safety/limit')?.body).toEqual({ days: 7 }),
     );
+  });
+
+  test('dos ajustes seguidos se guardan los dos', async () => {
+    mockServer({ '/v1/social/safety': [overview()] });
+    let answer = (_: SafetyOverview) => {};
+    const update = jest
+      .spyOn(controlsApi, 'update')
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      .mockResolvedValueOnce(overview({ comments: 'nadie', hideLikeCounts: true }));
+    await renderRouter(routes(), { initialUrl: '/social/seguridad' });
+    await fireEvent.press(await screen.findByText('Comentar'));
+    await fireEvent.press(await screen.findByText('Nadie'));
+    await fireEvent.press(await screen.findByRole('switch', { name: /Ocultar/ }));
+    answer(overview({ comments: 'nadie' }));
+    await waitFor(() =>
+      expect(update.mock.calls).toEqual([[{ comments: 'nadie' }], [{ hideLikeCounts: true }]]),
+    );
+    expect(await screen.findByText('Nadie')).toBeTruthy();
+    update.mockRestore();
   });
 
   test('palabras ocultas y restringidos', async () => {

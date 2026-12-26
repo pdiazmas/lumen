@@ -534,7 +534,8 @@ export const eventContributions = social.table(
   {
     paymentId: uuid('payment_id').primaryKey(),
     eventId: eventRef(),
-    accountId: uuid('account_id').notNull(),
+    /** Nadie, si quien aportó borró su cuenta. */
+    accountId: uuid('account_id'),
     amountCents: integer('amount_cents').notNull(),
     createdAt: ts('created_at').notNull(),
   },

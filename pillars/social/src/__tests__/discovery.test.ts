@@ -91,6 +91,19 @@ describe('Reposts (SOC-14)', () => {
   });
 });
 
+describe('Buscar (SOC-30)', () => {
+  test('un guion bajo o un tanto por ciento se buscan tal cual', async () => {
+    await publish(MARTA, { caption: '#nadal_2026', location: 'Bar 100% nata' });
+    await publish(MARTA, { caption: '#nadalx2026', location: 'Bar 1000 nata' });
+    expect((await social().search.search(LAIA, '#nadal_')).tags.map((t) => t.tag)).toEqual([
+      'nadal_2026',
+    ]);
+    expect((await social().search.search(LAIA, '100%')).places.map((p) => p.name)).toEqual([
+      'Bar 100% nata',
+    ]);
+  });
+});
+
 describe('Colaboraciones (SOC-16)', () => {
   test('la coautora acepta desde Actividad y la publicación sale en los dos perfiles', async () => {
     const post = await publish(MARTA, { caption: 'Juntas' });

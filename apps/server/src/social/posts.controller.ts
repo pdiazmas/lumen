@@ -40,6 +40,7 @@ import { ZodBody, ZodQuery } from '../security/validation';
 import { IdParam, perHour } from '../http/routes';
 import { TagParam } from './routes';
 import { LumenTagResolver } from './lumen-tags';
+import { LaterFields } from '../http/later-fields';
 import { SOCIAL } from './tokens';
 import { ReportForwarder } from '../moderation/forwarder';
 
@@ -282,6 +283,7 @@ export class SocialPostsController {
   }
 
   @Get('activity')
+  @LaterFields('private')
   activity(@CurrentPrincipal() me: Principal): Promise<Activity> {
     return this.social.activity.get(me.accountId);
   }

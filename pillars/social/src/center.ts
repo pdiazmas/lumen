@@ -5,11 +5,12 @@ import {
   type HomeItem,
   type Notice,
 } from '@lumen/contracts';
-import { and, desc, eq, gt, inArray, max, notInArray } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, max } from 'drizzle-orm';
 import { PUBLISHED } from './visibility';
 import type { ActivityService } from './activity';
 import { socialCards, toPublic } from './cards';
 import type { SocialContext } from './context';
+import { noneOf } from './queries';
 import type { EventService } from './events';
 import type { FollowService } from './follows';
 import type { SafetyService } from './safety';
@@ -107,7 +108,10 @@ export function socialCenterSource(
           .map((i) => ({ kind: 'social.event' as const, ref: i.eventId, ...i })),
         ...cancelled.map((c) => ({ kind: 'social.eventCancelled' as const, ref: c.eventId, ...c })),
         // Solicitudes para seguir una cuenta privada: el aviso se va al aceptar o rechazar.
-        ...requests.map((r) => ({ kind: 'social.request' as const, ref: r.actorId, ...r })),
+        // La de alguien restringido no avisa: queda en su lista (SOC-24).
+        ...requests
+          .filter((r) => !restricted.includes(r.actorId))
+          .map((r) => ({ kind: 'social.request' as const, ref: r.actorId, ...r })),
       ];
       const people = await socialCards(ctx, [...new Set(pending.map((p) => p.actorId))], accountId);
       const personOf = new Map(people.map((p) => [p.accountId, p]));
@@ -143,7 +147,7 @@ export function socialCenterSource(
         .where(
           and(
             inArray(posts.authorId, followed),
-            notInArray(posts.authorId, unseen),
+            noneOf(posts.authorId, unseen),
             PUBLISHED,
             gt(posts.createdAt, since),
           ),

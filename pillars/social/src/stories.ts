@@ -13,6 +13,7 @@ import { uuidv7 } from '@lumen/crypto';
 import { and, asc, count, desc, eq, gt, inArray, isNull, lt, notInArray, or } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
+import { noneOf } from './queries';
 import type { FollowService } from './follows';
 import { toMedia, type MediaService } from './media';
 import type { SafetyService } from './safety';
@@ -171,7 +172,7 @@ export class StoryService {
       this.ctx.db
         .select({ id: storyViews.viewerId })
         .from(storyViews)
-        .where(and(eq(storyViews.storyId, storyId), notInArray(storyViews.viewerId, unseen)))
+        .where(and(eq(storyViews.storyId, storyId), noneOf(storyViews.viewerId, unseen)))
         .orderBy(desc(storyViews.createdAt)),
       this.ctx.db
         .select()
@@ -293,7 +294,7 @@ export class StoryService {
       .where(
         and(
           inArray(stories.authorId, authorIds),
-          notInArray(stories.authorId, unseen),
+          noneOf(stories.authorId, unseen),
           gt(stories.expiresAt, this.ctx.clock.now()),
           or(isNull(stories.removedAt), eq(stories.authorId, viewerId)),
           or(

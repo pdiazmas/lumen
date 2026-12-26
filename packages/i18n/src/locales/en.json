@@ -1430,7 +1430,8 @@
       "potClosed": "This pot no longer takes money: the event has started or was cancelled.",
       "keep": "Keep event",
       "badDate": "That day or time does not exist.",
-      "pastDate": "Pick a later time: that one has already passed."
+      "pastDate": "Pick a later time: that one has already passed.",
+      "startedText": "The event has started: you can no longer reply or add money."
     },
     "pauseStory": "Pause",
     "resumeStory": "Resume",

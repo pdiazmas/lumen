@@ -177,14 +177,14 @@ describe('Bote y topes de los eventos (SOC-22)', () => {
     await rejects(social().events.reply(LAIA, id, 'voy'), 'CONFLICT');
   });
 
-  test('cancelar quita el aviso de la invitación, y lo puesto en el bote sigue anotado', async () => {
+  test('cancelar cambia el aviso de la invitación por el de cancelado, y lo puesto en el bote sigue anotado', async () => {
     const { id } = await dinner(48);
     const payment = { id: '01900000-0000-7000-8000-0000000000b1', amountCents: 1500 };
     await social().events.recordContribution(LAIA, id, payment);
     const notices = () => social().center.notices!({ accountId: LAIA, sessionId: 's' });
     expect(await notices()).toHaveLength(1);
     await social().events.cancel(MARTA, id);
-    expect(await notices()).toEqual([]);
+    expect(await notices()).toMatchObject([{ kind: 'social.eventCancelled' }]);
     expect(await social().events.get(MARTA, id)).toMatchObject({
       cancelled: true,
       pot: { totalCents: 1500 },

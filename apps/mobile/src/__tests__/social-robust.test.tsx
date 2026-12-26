@@ -81,8 +81,8 @@ describe('Listas de personas (SOC-02)', () => {
     const path = `/v1/social/profiles/${TEST_ACCOUNT.id}/followers`;
     const calls = mockServer({
       [path]: [
-        { people: [{ ...LAIA, following: 'none' }], next: 'mas' },
-        { people: [{ ...JORDI, following: 'none' }], next: null },
+        { people: [{ ...LAIA, following: 'none', private: false }], next: 'mas' },
+        { people: [{ ...JORDI, following: 'none', private: false }], next: null },
       ],
     });
     await renderRouter(routes(), { initialUrl: `/social/personas/${TEST_ACCOUNT.id}` });

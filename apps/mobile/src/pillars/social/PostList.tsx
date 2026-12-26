@@ -1,13 +1,22 @@
 import type { Post, PostPage } from '@lumen/contracts';
 import { EmptyState, StatusText, Text, space, useTheme } from '@lumen/ui';
 import { useFocusEffect } from 'expo-router';
-import { Fragment, isValidElement, useCallback, useEffect, useRef, type ReactElement } from 'react';
+import {
+  Fragment,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactElement,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
 import { LoadMore } from '@/shell/LoadMore';
 import { LoadError } from '@/shell/LoadError';
 import { useOnScreenEnd } from '@/shell/Screen';
+import { useDeletedPosts } from './deletedPosts';
 import { GridSkeleton, PhotoGrid } from './PhotoGrid';
 import { PostCard } from './PostCard';
 import { PostSkeleton } from './PostSkeleton';
@@ -45,7 +54,9 @@ export function PostList({
     [load],
   );
   const paged = usePaged<Post>(fetchPage);
-  const { items, setItems, next, loaded, failed, stale, reload, more } = paged;
+  const { items: all, setItems, next, loaded, failed, stale, reload, more } = paged;
+  const deleted = useDeletedPosts();
+  const items = useMemo(() => all.filter((post) => !deleted.has(post.id)), [all, deleted]);
   // Con más páginas cargadas no se recarga: se perdería el sitio por el que se iba leyendo.
   const extended = useRef(false);
   const focusedBefore = useRef(false);

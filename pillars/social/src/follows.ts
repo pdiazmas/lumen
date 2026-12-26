@@ -7,9 +7,10 @@ import {
   type PublicProfile,
   type SocialPerson,
 } from '@lumen/contracts';
-import { and, desc, eq, inArray, notInArray, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
+import { noneOf } from './queries';
 import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
 import { bestFriends, follows, profiles } from './schema';
 
@@ -144,7 +145,7 @@ export class FollowService {
         and(
           eq(own, accountId),
           eq(follows.status, 'following'),
-          notInArray(other, await this.ctx.identity.unseenIds(viewerId)),
+          noneOf(other, await this.ctx.identity.unseenIds(viewerId)),
         ),
       )
       .orderBy(desc(follows.createdAt))
@@ -178,7 +179,7 @@ export class FollowService {
       const { own, other } = columns(direction);
       return this.ctx.db.$count(
         follows,
-        and(eq(own, accountId), eq(follows.status, 'following'), notInArray(other, unseen)),
+        and(eq(own, accountId), eq(follows.status, 'following'), noneOf(other, unseen)),
       );
     };
     const [followers, following] = await Promise.all([total('followers'), total('following')]);
@@ -196,7 +197,7 @@ export class FollowService {
       eq(follows.followeeId, accountId),
       eq(follows.status, 'following'),
       inArray(follows.followerId, mine),
-      notInArray(follows.followerId, await this.ctx.identity.unseenIds(viewerId)),
+      noneOf(follows.followerId, await this.ctx.identity.unseenIds(viewerId)),
     );
     const [total, rows] = await Promise.all([
       this.ctx.db.$count(follows, shared),
@@ -262,7 +263,7 @@ export class FollowService {
         and(
           eq(own, accountId),
           eq(follows.status, status),
-          notInArray(other, await this.ctx.identity.unseenIds(viewerId)),
+          noneOf(other, await this.ctx.identity.unseenIds(viewerId)),
           order.where,
         ),
       )
@@ -281,8 +282,12 @@ export class FollowService {
   /** Perfiles en el mismo orden, con la relación de quien mira con cada uno. */
   async people(viewerId: string, ids: string[]): Promise<SocialPerson[]> {
     if (!ids.length) return [];
-    const [found, mine] = await Promise.all([
+    const [found, closed, mine] = await Promise.all([
       socialCards(this.ctx, ids),
+      this.ctx.db
+        .select({ id: profiles.accountId })
+        .from(profiles)
+        .where(and(inArray(profiles.accountId, ids), eq(profiles.private, true))),
       this.ctx.db
         .select({ id: follows.followeeId, status: follows.status })
         .from(follows)
@@ -290,9 +295,11 @@ export class FollowService {
     ]);
     const byId = new Map(found.map((p) => [p.accountId, p]));
     const states = new Map(mine.map((r) => [r.id, r.status]));
+    const locked = new Set(closed.map((r) => r.id));
     return ids.flatMap((id) => {
       const profile = byId.get(id);
-      return profile ? [{ ...profile, following: states.get(id) ?? 'none' }] : [];
+      if (!profile) return [];
+      return [{ ...profile, following: states.get(id) ?? 'none', private: locked.has(id) }];
     });
   }
 }

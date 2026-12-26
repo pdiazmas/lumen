@@ -9,7 +9,7 @@ import {
 } from '@lumen/contracts';
 import { Button, ListItem, Sheet, Switch, Text, TextField, space, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -127,12 +127,14 @@ function Controls({ initial }: { initial: SafetyOverview }) {
   const { settings } = overview;
   const [choice, setChoice] = useState<Choice | null>(null);
   const [words, setWords] = useState(false);
-  const update = useAction(async (change: Partial<SafetySettings>) => {
-    setOverview(await controlsApi.update(change));
-  });
-  const limit = useAction(async (on: boolean) => {
-    setOverview(await controlsApi.limit(on ? OLD_FOLLOWER_DAYS : null));
-  });
+  const [saveFailed, setSaveFailed] = useState(false);
+  // En fila: cambiar otro ajuste mientras se guarda el anterior no pierde ninguno.
+  const saving = useRef(Promise.resolve());
+  const save = (send: () => Promise<SafetyOverview>) => {
+    setSaveFailed(false);
+    saving.current = saving.current.then(send).then(setOverview, () => setSaveFailed(true));
+  };
+  const update = (change: Partial<SafetySettings>) => save(() => controlsApi.update(change));
   const row = (key: Choice, last?: boolean) => (
     <ListItem
       title={t(`social.safetyChoice.${key}`)}
@@ -173,7 +175,7 @@ function Controls({ initial }: { initial: SafetyOverview }) {
           label={t('social.limitInteractions')}
           description={t('social.limitText', { count: OLD_FOLLOWER_DAYS })}
           value={!!overview.limitUntil}
-          onChange={(on) => void limit.run(on)}
+          onChange={(on) => save(() => controlsApi.limit(on ? OLD_FOLLOWER_DAYS : null))}
           last
         />
       </View>
@@ -189,11 +191,11 @@ function Controls({ initial }: { initial: SafetyOverview }) {
         <Switch
           label={t('social.hideLikeCounts')}
           value={settings.hideLikeCounts}
-          onChange={(hideLikeCounts) => void update.run({ hideLikeCounts })}
+          onChange={(hideLikeCounts) => update({ hideLikeCounts })}
           last
         />
       </View>
-      <StatusText message={update.error || limit.error ? t('social.saveFailed') : null} />
+      <StatusText message={saveFailed ? t('social.saveFailed') : null} />
       {choice ? (
         <ChoiceSheet
           choice={choice}
@@ -201,7 +203,7 @@ function Controls({ initial }: { initial: SafetyOverview }) {
           onClose={() => setChoice(null)}
           onPick={(value) => {
             setChoice(null);
-            void update.run({ [choice]: value });
+            update({ [choice]: value });
           }}
         />
       ) : null}

@@ -42,6 +42,8 @@ export default function EventDetail() {
   const reply = useAction(async (answer: (typeof EVENT_ANSWERS)[number]) => {
     setEvent(await eventsApi.reply(eventId, answer));
   });
+  const started = !!event && Date.parse(event.startsAt) <= Date.now();
+  const open = !!event && !event.cancelled && !started;
   const cancel = async () => {
     await eventsApi.cancel(eventId);
     leave();
@@ -73,8 +75,17 @@ export default function EventDetail() {
             />
           </View>
           {event.description ? <Text>{event.description}</Text> : null}
-          <StatusText message={event.cancelled ? t('social.events.cancelledText') : null} />
-          {!event.hosting && !event.cancelled ? (
+          <StatusText
+            tone={event.cancelled ? undefined : 'inkMuted'}
+            message={
+              event.cancelled
+                ? t('social.events.cancelledText')
+                : started
+                  ? t('social.events.startedText')
+                  : null
+            }
+          />
+          {!event.hosting && open ? (
             <Choice
               title={t('social.events.reply')}
               options={EVENT_ANSWERS}
@@ -84,7 +95,7 @@ export default function EventDetail() {
             />
           ) : null}
           <StatusText message={reply.error} />
-          <EventPot event={event} onChanged={setEvent} />
+          <EventPot event={event} open={open} onChanged={setEvent} />
           <ListSection title={t('social.events.guestCount', { count: event.guests.length })}>
             {event.guests.map(({ profile, answer }, i) => (
               <ListItem
@@ -101,7 +112,7 @@ export default function EventDetail() {
               />
             ))}
           </ListSection>
-          {event.hosting && !event.cancelled ? (
+          {event.hosting && open ? (
             <Button
               label={t('social.events.cancel')}
               variant="danger"

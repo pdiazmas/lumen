@@ -92,7 +92,14 @@ function RowAction({
     );
   }
   if (person.accountId === useSession.getState().account?.id) return null;
-  return <FollowButton accountId={person.accountId} state={person.following} name={name} />;
+  return (
+    <FollowButton
+      accountId={person.accountId}
+      state={person.following}
+      name={name}
+      isPrivate={person.private}
+    />
+  );
 }
 
 function PeopleTab({

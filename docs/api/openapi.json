@@ -12153,6 +12153,9 @@
                               "requested",
                               "following"
                             ]
+                          },
+                          "private": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -12161,7 +12164,8 @@
                           "displayName",
                           "verified",
                           "photo",
-                          "following"
+                          "following",
+                          "private"
                         ],
                         "additionalProperties": false
                       }
@@ -12343,6 +12347,9 @@
                               "requested",
                               "following"
                             ]
+                          },
+                          "private": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -12351,7 +12358,8 @@
                           "displayName",
                           "verified",
                           "photo",
-                          "following"
+                          "following",
+                          "private"
                         ],
                         "additionalProperties": false
                       }
@@ -12883,6 +12891,9 @@
                               "requested",
                               "following"
                             ]
+                          },
+                          "private": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -12891,7 +12902,8 @@
                           "displayName",
                           "verified",
                           "photo",
-                          "following"
+                          "following",
+                          "private"
                         ],
                         "additionalProperties": false
                       }
@@ -23015,6 +23027,9 @@
                               "requested",
                               "following"
                             ]
+                          },
+                          "private": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -23023,7 +23038,8 @@
                           "displayName",
                           "verified",
                           "photo",
-                          "following"
+                          "following",
+                          "private"
                         ],
                         "additionalProperties": false
                       }
@@ -23294,6 +23310,9 @@
                                       "requested",
                                       "following"
                                     ]
+                                  },
+                                  "private": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -23302,7 +23321,8 @@
                                   "displayName",
                                   "verified",
                                   "photo",
-                                  "following"
+                                  "following",
+                                  "private"
                                 ],
                                 "additionalProperties": false
                               },

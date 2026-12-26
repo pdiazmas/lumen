@@ -171,7 +171,7 @@ describe('Etiquetas y actividad (SOC-30)', () => {
   test('la actividad agrupa me gusta, menciones y solicitudes', async () => {
     const now = new Date().toISOString();
     const activity: Activity = {
-      requests: [{ ...LAIA, following: 'none' }],
+      requests: [{ ...LAIA, following: 'none', private: false }],
       items: [
         { kind: 'like', postId: POST_ID, cover: null, actors: [LAIA], others: 12, at: now },
         {
