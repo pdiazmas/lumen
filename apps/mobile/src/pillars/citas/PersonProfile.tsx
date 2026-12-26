@@ -1,5 +1,5 @@
 import type { DatingProfile } from '@lumen/contracts';
-import { Button, EmptyState } from '@lumen/ui';
+import { Button, EmptyState, StatusText } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +7,6 @@ import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
-import { ErrorText } from '@/shell/ErrorText';
 import { goBack } from '@/shell/navigation';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
@@ -29,7 +28,7 @@ function Answer({ profile }: { profile: DatingProfile }) {
   });
   return (
     <View>
-      {back.error ? <ErrorText>{back.error}</ErrorText> : null}
+      <StatusText message={back.error} />
       <Decision
         target={profile}
         onPass={() => void back.run('pass')}

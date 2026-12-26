@@ -106,6 +106,29 @@ describe('Solo personas adultas verificadas (NUC-06)', () => {
   });
 });
 
+describe('Empresas que no atiende nadie', () => {
+  it('sus ofertas no se ven ni admiten candidaturas mientras su propietaria tiene una medida', async () => {
+    const company = await laiaCompany();
+    const { id } = await trabajo().jobs.publish(LAIA, company.id, offer({ questions: [] }));
+    await trabajo().profiles.save(MARTA, profile());
+    const seen = async (viewer: string) =>
+      (await trabajo().jobs.search(viewer, { company: company.id })).map((card) => card.id);
+    identity.inactive.add(LAIA);
+    expect(await seen(MARTA)).toEqual([]);
+    expect(await seen(LAIA)).toEqual([id]);
+    const missing = { code: 'NOT_FOUND' };
+    await expect(trabajo().jobs.get(MARTA, id)).rejects.toMatchObject(missing);
+    await expect(trabajo().jobs.company(MARTA, company.id)).rejects.toMatchObject(missing);
+    await expect(
+      trabajo().applications.apply(MARTA, id, { answers: [] } as never),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    // Las de prueba, sin propietario, se siguen viendo.
+    expect((await trabajo().jobs.search(MARTA, {})).length).toBeGreaterThan(0);
+    identity.inactive.delete(LAIA);
+    expect(await seen(MARTA)).toEqual([id]);
+  });
+});
+
 describe('Búsqueda de ofertas (TRA-05, TRA-11, TRA-33)', () => {
   it('enseña todas las ofertas abiertas con su salario, convenio e inscritos', async () => {
     const cards = await trabajo().jobs.search(MARTA, {});
@@ -124,6 +147,10 @@ describe('Búsqueda de ofertas (TRA-05, TRA-11, TRA-33)', () => {
       (await trabajo().jobs.search(MARTA, query)).map((card) => card.title);
     expect(await titles({ q: 'react' })).toEqual(['Desarrollador o desarrolladora móvil']);
     expect(await titles({ q: '100%' })).toEqual([]);
+    // También por la empresa y la provincia, mezcladas con el puesto (R7-02).
+    const [card] = await trabajo().jobs.search(MARTA, { q: 'react' });
+    expect(await titles({ q: `móvil ${card!.company.name}` })).toEqual([card!.title]);
+    expect(await titles({ q: 'azafata barcelona' })).toEqual(['Azafato o azafata de congreso']);
     expect(await titles({ category: 'logistica' })).toEqual(['Mozo o moza de almacén']);
     expect(await titles({ province: 'remoto' })).toEqual(['Desarrollador o desarrolladora móvil']);
     expect(await titles({ schedule: 'horas' })).toHaveLength(2);
@@ -306,6 +333,10 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     await expect(trabajo().applications.applicants(MARTA, published.id)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
+    // A quien gestiona le llega cuántas esperan, sin decir de quién son.
+    expect(await trabajo().center.notices!({ accountId: LAIA, sessionId: 's' })).toMatchObject([
+      { kind: 'trabajo.applicants', ref: published.id, others: 0, actors: [] },
+    ]);
     later(5 * HOUR);
     const [applicant] = await trabajo().applications.applicants(LAIA, published.id);
     expect(applicant).toMatchObject({
@@ -368,6 +399,31 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     });
   });
 
+  it('una invitación no da avisos de la empresa hasta aceptarla, ni los recibe quien no gestiona', async () => {
+    const company = await laiaCompany();
+    const job = await trabajo().jobs.publish(LAIA, company.id, offer({ questions: [] }));
+    await trabajo().profiles.save(MARTA, profile({ name: 'Marta Soler' }));
+    await trabajo().profiles.save(POL, profile({ name: 'Pol' }));
+    identity.usernames.set('martasoler', MARTA);
+    const kinds = async (accountId: string) =>
+      (await trabajo().center.notices!({ accountId, sessionId: 's' })).map(({ kind }) => kind);
+    await trabajo().applications.apply(POL, job.id, { coverLetter: '', answers: [] });
+    await trabajo().companies.addMember(LAIA, company.id, {
+      username: 'martasoler',
+      role: 'gestor',
+    });
+    expect(await kinds(MARTA)).toEqual(['trabajo.invite']);
+    await trabajo().companies.answerInvitation(MARTA, company.id, true);
+    expect(await kinds(MARTA)).toEqual(['trabajo.applicants']);
+    await trabajo().companies.removeMember(LAIA, company.id, MARTA);
+    await trabajo().companies.addMember(LAIA, company.id, {
+      username: 'martasoler',
+      role: 'empleado',
+    });
+    await trabajo().companies.answerInvitation(MARTA, company.id, true);
+    expect(await kinds(MARTA)).toEqual([]);
+  });
+
   it('el propietario suma y quita gente del equipo, y un gestor publica (EMP-01)', async () => {
     const company = await laiaCompany();
     identity.usernames.set('martasoler', MARTA);
@@ -390,9 +446,12 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     expect(await trabajo().companies.invitations(MARTA)).toMatchObject([
       { id: company.id, role: 'gestor' },
     ]);
+    const invited = () => trabajo().center.notices!({ accountId: MARTA, sessionId: 's' });
+    expect(await invited()).toMatchObject([{ kind: 'trabajo.invite', ref: company.id }]);
     // Rechazarla la borra; invitada de nuevo, acepta y entra con el rol ofrecido.
     await trabajo().companies.answerInvitation(MARTA, company.id, false);
     expect(await trabajo().companies.invitations(MARTA)).toEqual([]);
+    expect(await invited()).toEqual([]);
     await add();
     await trabajo().companies.answerInvitation(MARTA, company.id, true);
     await expect(
@@ -451,13 +510,33 @@ describe('Alertas de empleo (TRA-13)', () => {
 describe('Denuncias de ofertas (TRA-36)', () => {
   it('tres personas distintas retiran la oferta; la misma persona cuenta una vez', async () => {
     const { id } = await job('Auxiliar administrativo de recepción');
-    await trabajo().jobs.report(MARTA, id, { reason: 'pide-dinero' });
-    await trabajo().jobs.report(MARTA, id, { reason: 'falsa' });
-    await trabajo().jobs.report(LAIA, id, { reason: 'pide-datos' });
+    await trabajo().moderation.report(MARTA, id, { reason: 'pide-dinero' });
+    await trabajo().moderation.report(MARTA, id, { reason: 'falsa' });
+    await trabajo().moderation.report(LAIA, id, { reason: 'pide-datos' });
     expect(await trabajo().jobs.search(POL, { category: 'administracion' })).toHaveLength(1);
-    await trabajo().jobs.report(POL, id, { reason: 'falsa' });
+    await trabajo().moderation.report(POL, id, { reason: 'falsa' });
     expect(await trabajo().jobs.search(POL, { category: 'administracion' })).toEqual([]);
     await expect(trabajo().jobs.get(POL, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('la da por buena una persona y las denuncias ya no la retiran solas (USO-04)', async () => {
+    const { id } = await job('Auxiliar administrativo de recepción');
+    const { moderation, jobs } = trabajo();
+    for (const who of [MARTA, LAIA, POL]) await moderation.report(who, id, { reason: 'falsa' });
+    expect(await moderation.evidence('oferta', id)).toMatchObject({
+      text: expect.stringContaining('Auxiliar administrativo de recepción'),
+    });
+    await moderation.restore('oferta', id);
+    await moderation.report(LAIA, id, { reason: 'falsa' });
+    expect((await jobs.get(MARTA, id)).open).toBe(true);
+    await moderation.remove('oferta', id);
+    await expect(jobs.get(POL, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('responde de la oferta quien es propietario de la empresa; las de prueba, nadie', async () => {
+    const { id } = await job('Auxiliar administrativo de recepción');
+    expect(await trabajo().moderation.ownerOf('oferta', id)).toEqual({ accountId: null });
+    expect(await trabajo().moderation.ownerOf('oferta', LAIA)).toBeNull();
   });
 });
 
@@ -565,7 +644,14 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
       workerSignedAt: null,
       paidAt: null,
     });
+    const waiting = async () =>
+      (await trabajo().center.notices!({ accountId: MARTA, sessionId: '' })).filter(
+        ({ kind }) => kind === 'trabajo.contract',
+      );
+    expect(await waiting()).toMatchObject([{ ref: contract.id }]);
     await expect(send(LAIA)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await trabajo().contracts.sign(MARTA, contract.id);
+    expect(await waiting()).toEqual([]);
     const [applicant] = await trabajo().applications.applicants(LAIA, (await finalist2()).jobId);
     expect(applicant).toMatchObject({ contracted: true, rating: null });
   });
@@ -607,6 +693,9 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     await expect(trabajo().contracts.sign(LAIA, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(trabajo().contracts.sign(POL, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     const signed = await trabajo().contracts.sign(MARTA, id);
+    expect(await trabajo().center.notices!({ accountId: LAIA, sessionId: 's' })).toContainEqual(
+      expect.objectContaining({ kind: 'trabajo.signed', ref: company.id }),
+    );
     later(HOUR);
     expect((await trabajo().contracts.sign(MARTA, id)).workerSignedAt).toBe(signed.workerSignedAt);
 
@@ -639,6 +728,8 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     });
     await trabajo().companies.answerInvitation(MARTA, company.id, true);
     expect(await trabajo().contracts.ofCompany(MARTA, company.id)).toEqual([]);
+    const told = await trabajo().center.notices!({ accountId: MARTA, sessionId: 's' });
+    expect(told.map(({ kind }) => kind)).not.toContain('trabajo.signed');
     expect(await trabajo().contracts.ofCompany(LAIA, company.id)).toHaveLength(1);
     // Firmado el contrato, la candidatura consta como contratación y ya no se retira.
     const [application] = await trabajo().applications.list(MARTA);
@@ -652,7 +743,9 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     const company = await laiaCompany();
     const job = await trabajo().jobs.publish(LAIA, company.id, offer({ questions: [] }));
     identity.usernames.set('martasoler', MARTA);
+    identity.usernames.set('pol', POL);
     await trabajo().profiles.save(MARTA, profile({ name: 'Marta Soler' }));
+    await trabajo().profiles.save(POL, profile({ name: 'Pol' }));
     await trabajo().companies.addMember(LAIA, company.id, {
       username: 'martasoler',
       role: 'gestor',
@@ -661,6 +754,19 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     await trabajo().purgeAccount(LAIA);
     expect(await trabajo().companies.role(MARTA, company.id)).toBe('propietario');
     expect((await trabajo().jobs.get(MARTA, job.id)).open).toBe(true);
+    // La actividad de la empresa sigue, sin el nombre de quien se ha ido.
+    await trabajo().companies.addMember(MARTA, company.id, {
+      username: 'pol',
+      role: 'gestor',
+    });
+    await trabajo().companies.answerInvitation(POL, company.id, true);
+    const named = async () =>
+      (await trabajo().companies.activity(MARTA, company.id)).find(
+        (e) => e.action === 'miembro-anadido',
+      )?.subject;
+    expect(await named()).toBe('Pol');
+    await trabajo().purgeAccount(POL);
+    expect(await named()).toBe('');
     // Sin nadie más en el equipo, la oferta deja de estar abierta.
     await trabajo().purgeAccount(MARTA);
     expect((await trabajo().jobs.get(POL, job.id)).open).toBe(false);
@@ -675,6 +781,7 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     // Si la Cartera falla, el turno queda sin pagar y el reintento repite la misma operación.
     walletDown = true;
     await expect(pay()).rejects.toBeTruthy();
+    expect((await trabajo().contracts.listMine(MARTA))[0]!.paidAt).toBeNull();
     walletDown = false;
     const both = await Promise.all([pay(), pay()]);
     expect(paid).toHaveLength(1);

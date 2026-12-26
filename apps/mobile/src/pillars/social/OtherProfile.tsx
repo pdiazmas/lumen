@@ -1,16 +1,19 @@
-import { IconButton, ListItem, Sheet, Text, Button, EmptyState } from '@lumen/ui';
+import { IconButton, ListItem, Sheet, Text, Button, EmptyState, StatusText } from '@lumen/ui';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { safetyApi } from '@/api/safety';
+import { blockAccount } from '@/messaging/blockAccount';
 import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { controlsApi, socialApi } from './api';
 import { FollowButton } from './FollowButton';
+import { markQuieted } from './quietedAuthors';
+import { leave } from './navigation';
 import { Highlights } from './Highlights';
-import { ProfileHeader, ProfileTabs } from './ProfileHeader';
+import { ProfileHeader, ProfileTabs, useProfileRefresh } from './ProfileHeader';
 import { nameOf } from './profileName';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useSession } from '@/state/session';
@@ -26,22 +29,33 @@ function MoreSheet({
 }) {
   const { t } = useTranslation();
   const block = useAction(async () => {
-    await safetyApi.block(accountId);
+    await blockAccount(accountId);
+    markQuieted(accountId);
     onClose();
-    router.back();
+    leave();
   });
+  // Restringir no se nota en el perfil: aquí se ve si ya lo está y se puede quitar.
+  const { data } = useResource(controlsApi.restricted);
+  const restricted = data?.accounts.some((a) => a.accountId === accountId) ?? false;
   const restrict = useAction(async () => {
-    await controlsApi.restrict(accountId, true);
+    await controlsApi.restrict(accountId, !restricted);
     onClose();
   });
-  const error = block.error ?? restrict.error;
+  const { data: quiet } = useResource(controlsApi.muted);
+  const muted = quiet?.accounts.some((a) => a.accountId === accountId) ?? false;
+  const mute = useAction(async () => {
+    await controlsApi.mute(accountId, !muted);
+    if (!muted) markQuieted(accountId);
+    onClose();
+  });
+  const error = block.error ?? restrict.error ?? mute.error;
   // Bloquear deja de seguiros y no se recupera al desbloquear: se confirma.
   const [confirmingBlock, setConfirmingBlock] = useState(false);
   if (confirmingBlock) {
     return (
       <Sheet visible title={t('messages.blockName', { name })} onClose={onClose}>
         <Text tone="inkMuted">{t('messages.blockConfirmText')}</Text>
-        {error ? <Text tone="danger">{error}</Text> : null}
+        <StatusText message={error} />
         <Button
           label={t('messages.block')}
           variant="danger"
@@ -57,10 +71,16 @@ function MoreSheet({
     <Sheet visible title={name} onClose={onClose}>
       <View>
         <ListItem
+          icon="silencio"
+          title={t(muted ? 'social.unmuteName' : 'social.muteName', { name })}
+          subtitle={t('social.mutedText')}
+          onPress={mute.busy || !quiet ? undefined : () => void mute.run()}
+        />
+        <ListItem
           icon="candado"
-          title={t('social.restrictName', { name })}
+          title={t(restricted ? 'social.unrestrictName' : 'social.restrictName', { name })}
           subtitle={t('social.restrictedText')}
-          onPress={restrict.busy ? undefined : () => void restrict.run()}
+          onPress={restrict.busy || !data ? undefined : () => void restrict.run()}
         />
         <ListItem
           icon="escudo-alerta"
@@ -74,13 +94,13 @@ function MoreSheet({
           }}
         />
         <ListItem
-          icon="cerrar"
+          icon="block"
           title={t('messages.blockName', { name })}
           last
           onPress={() => setConfirmingBlock(true)}
         />
       </View>
-      {error ? <Text tone="danger">{error}</Text> : null}
+      <StatusText message={error} />
     </Sheet>
   );
 }
@@ -96,7 +116,8 @@ export default function OtherProfile() {
 function Profile({ username }: { username: string }) {
   const { t } = useTranslation();
   const load = useCallback(() => socialApi.profile(username), [username]);
-  const { data: profile, failed, reload } = useFocusedResource(load);
+  const { data: profile, failed, missing, reload } = useFocusedResource(load);
+  const { round, refresh } = useProfileRefresh();
   const [more, setMore] = useState(false);
   const name = profile ? nameOf(profile) : '';
   const mutuals = profile?.mutuals;
@@ -110,6 +131,9 @@ function Profile({ username }: { username: string }) {
       : t('social.mutualsOne', { name: mutuals.names[0] }));
   return (
     <Screen
+      loading={!profile && !failed}
+      failed={failed && !missing && !profile}
+      onRefresh={refresh}
       header={
         <ScreenHeader
           title={username}
@@ -123,7 +147,7 @@ function Profile({ username }: { username: string }) {
         />
       }
     >
-      {failed && !profile ? <EmptyState icon="perfil" title={t('social.notFound')} /> : null}
+      {missing && !profile ? <EmptyState icon="perfil" title={t('social.notFound')} /> : null}
       {profile ? (
         <>
           <ProfileHeader profile={profile}>
@@ -137,6 +161,7 @@ function Profile({ username }: { username: string }) {
                 <FollowButton
                   accountId={profile.accountId}
                   state={profile.relation.following}
+                  isPrivate={profile.private}
                   followsYou={profile.relation.followsYou}
                   primary
                   small
@@ -161,7 +186,7 @@ function Profile({ username }: { username: string }) {
             </View>
           </ProfileHeader>
           {profile.locked ? null : <Highlights accountId={profile.accountId} />}
-          <ProfileTabs profile={profile} />
+          <ProfileTabs profile={profile} round={round} />
           {more ? (
             <MoreSheet accountId={profile.accountId} name={name} onClose={() => setMore(false)} />
           ) : null}

@@ -6,7 +6,6 @@ import {
   type CallMedia,
   type IdentityPort,
   type Messaging,
-  type MessagingDb,
 } from '@lumen/messaging';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
@@ -27,6 +26,13 @@ export const identityPort = (identity: Identity): IdentityPort => ({
   openSessionIds: (id) => identity.sessions.openIds(id),
 });
 
+/** El canal de avisos: al cerrar las sesiones de una cuenta se cortan sus canales (MED-11). */
+export function openHub(identity: Identity): DeliveryHub {
+  const hub = new DeliveryHub();
+  identity.sessions.onClosed = (accountId) => hub.drop(accountId);
+  return hub;
+}
+
 /** Sin LiveKit solo arrancan, y sin llamadas, el desarrollo y la versión de prueba alojada. */
 function callMedia(config: AppConfig): CallMedia {
   if (config.livekit) return new LiveKitMedia(config.livekit);
@@ -44,9 +50,9 @@ export async function bootstrapMessaging(
     messagingSchema,
     MESSAGING_MIGRATIONS,
   );
-  const hub = new DeliveryHub();
+  const hub = openHub(identity);
   const messaging = createMessaging({
-    db: db as unknown as MessagingDb,
+    db,
     identity: identityPort(identity),
     notifier: hub,
     blobs: blobStore(config),

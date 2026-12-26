@@ -1,4 +1,5 @@
--- Retiradas de moderación por cuenta, likes destacados gastados y separaciones con marca propia.
+-- Retiradas de moderación por cuenta, likes destacados gastados, separaciones con marca propia, id
+-- propio de cada perfil, matches terminados y fotos retenidas por una denuncia.
 -- Ninguna de las conversiones pierde datos: lo que había se copia antes de quitar la columna.
 CREATE TABLE "citas"."removals" (
 	"account_id" uuid PRIMARY KEY NOT NULL,
@@ -11,7 +12,19 @@ CREATE TABLE "citas"."superlike_uses" (
 	"used_at" timestamp with time zone NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "citas"."ended_matches" (
+	"account_id" uuid NOT NULL,
+	"other_id" uuid NOT NULL,
+	"ended_at" timestamp with time zone NOT NULL,
+	CONSTRAINT "ended_matches_account_id_other_id_pk" PRIMARY KEY("account_id","other_id")
+);
+--> statement-breakpoint
+ALTER TABLE "citas"."media" ADD COLUMN "held_until" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "citas"."passes" ADD COLUMN "separated" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "citas"."passes" ADD COLUMN "liked_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "citas"."profiles" ADD COLUMN "id" uuid DEFAULT gen_random_uuid() NOT NULL;--> statement-breakpoint
+ALTER TABLE "citas"."profiles" ADD CONSTRAINT "profiles_id_unique" UNIQUE("id");--> statement-breakpoint
+CREATE INDEX "ended_other" ON "citas"."ended_matches" USING btree ("other_id");--> statement-breakpoint
 CREATE INDEX "superlike_uses_account" ON "citas"."superlike_uses" USING btree ("account_id","used_at");--> statement-breakpoint
 CREATE INDEX "passes_target" ON "citas"."passes" USING btree ("target_id");--> statement-breakpoint
 CREATE INDEX "reports_reporter" ON "citas"."reports" USING btree ("reporter_id");--> statement-breakpoint

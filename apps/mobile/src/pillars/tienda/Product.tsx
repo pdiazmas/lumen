@@ -12,6 +12,7 @@ import { BackButton } from '@/shell/BackButton';
 import { haptic } from '@/shell/haptics';
 import { ListSection } from '@/shell/ListSection';
 import { RatingSheet } from '@/shell/RatingSheet';
+import { ReportSheet } from '@/shell/ReportSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { tiendaApi } from './api';
@@ -29,6 +30,7 @@ function Reviews({ productId, onReviewed }: { productId: string; onReviewed: () 
     useCallback(() => tiendaApi.reviews(productId), [productId]),
   );
   const [writing, setWriting] = useState(false);
+  const [reporting, setReporting] = useState<string | null>(null);
   const mine = data?.reviews.find((review) => review.mine);
   if (!data) return null;
   return (
@@ -53,11 +55,27 @@ function Reviews({ productId, onReviewed }: { productId: string; onReviewed: () 
             accessibilityLabel={`${t('tienda.stars', { count: review.stars })}. ${review.text}`}
             subtitle={[review.text, date(review.updatedAt)].filter(Boolean).join(' · ')}
             last={i === data.reviews.length - 1}
+            trailing={
+              review.mine ? undefined : (
+                <IconButton
+                  icon="escudo-alerta"
+                  label={t('moderation.reportReview')}
+                  onPress={() => setReporting(review.id)}
+                />
+              )
+            }
           />
         ))
       ) : (
         <Text tone="inkMuted">{t('tienda.noReviews')}</Text>
       )}
+      {reporting ? (
+        <ReportSheet
+          title={t('moderation.reportReview')}
+          onSend={(reason) => tiendaApi.reportReview(reporting, { reason })}
+          onClose={() => setReporting(null)}
+        />
+      ) : null}
       {writing ? (
         <RatingSheet
           title={t('tienda.writeReview')}
@@ -157,6 +175,7 @@ export default function Product() {
     <Screen
       onRefresh={reload}
       failed={failed && !product}
+      loading={!product && !failed}
       missing={missing}
       resetKey={id}
       header={

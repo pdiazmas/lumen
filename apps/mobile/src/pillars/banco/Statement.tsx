@@ -13,6 +13,7 @@ import { Details } from './Details';
 import { useMonthLabel } from './Insights';
 import { formatIban, monthsAgo } from './money';
 import { MovementRow } from './MovementRow';
+import { useBalance } from './useBalance';
 import { useMovementText } from './useMovementText';
 
 /**
@@ -25,6 +26,7 @@ export default function Statement() {
   const monthLabel = useMonthLabel();
   const date = useFormatDate({ day: '2-digit', month: '2-digit' });
   const text = useMovementText();
+  const { spoken } = useBalance();
   const { mes } = useLocalSearchParams<{ mes?: string }>();
   const month = mes ?? monthsAgo(0);
   const { data, failed, reload } = useResource(
@@ -49,6 +51,7 @@ export default function Statement() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={
         <ScreenHeader
           title={t('banco.statement')}
@@ -69,8 +72,8 @@ export default function Statement() {
           <Details
             rows={[
               { label: t('banco.iban'), value: formatIban(data.iban) },
-              { label: t('banco.opening'), value: euros(data.openingCents) },
-              { label: t('banco.closing'), value: euros(data.closingCents) },
+              { label: t('banco.opening'), value: spoken(data.openingCents) },
+              { label: t('banco.closing'), value: spoken(data.closingCents) },
             ]}
           />
           <View>

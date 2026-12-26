@@ -1,4 +1,6 @@
 import type { Citas } from '@lumen/citas';
+import { profileIdOf } from '@lumen/citas/testing';
+import { APP_CONTRACT_HEADER } from '@lumen/contracts';
 import { citasAppHarness } from '../testing/citas-app';
 import { PIXEL } from '../testing/e2e';
 import { CITAS } from './tokens';
@@ -50,11 +52,17 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
       .send(await profileOf(laia.auth))
       .expect(200);
 
-    const seen = await http()
-      .get(`/v1/citas/profiles/${marta.accountId}`)
-      .set(laia.auth)
-      .expect(200);
-    expect(seen.body).toMatchObject({ own: false, birthDate: null, job: 'Enfermera' });
+    // Con el id de una cuenta (de Social, por ejemplo) no se averigua si usa Citas.
+    await http().get(`/v1/citas/profiles/${marta.accountId}`).set(laia.auth).expect(404);
+    const martaProfile = await profileIdOf(service<Citas>(CITAS), marta.accountId);
+    const seen = await http().get(`/v1/citas/profiles/${martaProfile}`).set(laia.auth).expect(200);
+    expect(seen.body).toMatchObject({
+      accountId: martaProfile,
+      username: '',
+      own: false,
+      birthDate: null,
+      job: 'Enfermera',
+    });
     const photo = await http()
       .get(`/v1/citas/media/${seen.body.photos[0]}`)
       .set(laia.auth)
@@ -85,11 +93,11 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
       .expect(200);
     expect(copy.body.sections.dating.profile).toMatchObject({ own: true, job: 'Enfermera' });
     expect(copy.body.sections.dating.profile.birthDate).not.toBeNull();
-    expect(copy.body.sections.dating.preferences).toHaveLength(1);
+    expect(copy.body.sections.dating.preferences).toMatchObject([{ interestedIn: ['mujer'] }]);
 
     await upload(marta.auth, 'voice', Buffer.from('no soy un audio')).expect(400);
     await http().delete('/v1/citas/profile').set(marta.auth).expect(204);
-    await http().get(`/v1/citas/profiles/${marta.accountId}`).set(laia.auth).expect(404);
+    await http().get(`/v1/citas/profiles/${martaProfile}`).set(laia.auth).expect(404);
   });
 
   test('Descubrir con distancia, like con comentario, match, deshacerlo y bloqueo', async () => {
@@ -108,10 +116,13 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
     const marta = await datingUser('martasoler', { lat: 41.6176, lon: 0.62 });
     const laia = await datingUser('laiagiro', { lat: 41.62, lon: 0.64 });
 
+    const martaProfile = await profileIdOf(service<Citas>(CITAS), marta.accountId);
+    const laiaProfile = await profileIdOf(service<Citas>(CITAS), laia.accountId);
+
     const discover = await http().get('/v1/citas/discover').set(marta.auth).expect(200);
     expect(discover.body).toMatchObject({
       superlikesLeft: 1,
-      cards: [{ distanceKm: 5, profile: { accountId: laia.accountId } }],
+      cards: [{ distanceKm: 5, profile: { accountId: laiaProfile, username: '' } }],
     });
     const like = (auth: Record<string, string>, targetId: string, superlike = false) =>
       http()
@@ -123,16 +134,16 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
           comment: 'Yo también soy de vermut',
           superlike,
         });
-    expect((await like(marta.auth, laia.accountId, true).expect(200)).body).toEqual({
+    expect((await like(marta.auth, laiaProfile, true).expect(200)).body).toEqual({
       match: false,
       superlikesLeft: 0,
     });
     await http()
       .post('/v1/citas/likes')
       .set(laia.auth)
-      .send({ targetId: marta.accountId, item: null, comment: 'x'.repeat(141), superlike: false })
+      .send({ targetId: martaProfile, item: null, comment: 'x'.repeat(141), superlike: false })
       .expect(400);
-    expect((await like(laia.auth, marta.accountId).expect(200)).body.match).toBe(true);
+    expect((await like(laia.auth, martaProfile).expect(200)).body.match).toBe(true);
     const matches = await http().get('/v1/citas/matches').set(marta.auth).expect(200);
     expect(matches.body).toMatchObject({
       likesReceived: 0,
@@ -143,13 +154,24 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
 
     const one = await http().get(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(200);
     expect(one.body).toEqual(matches.body.matches[0]);
+    // Recién hecho el match, la app llega aquí con el id del perfil que tenía delante.
+    const same = await http().get(`/v1/citas/matches/${laiaProfile}`).set(marta.auth).expect(200);
+    expect(same.body).toEqual(one.body);
     const open = await http().get('/v1/citas/matches/ids').set(marta.auth).expect(200);
     expect(open.body).toEqual({ accountIds: [laia.accountId] });
+    const current = await http()
+      .get('/v1/citas/matches/ids')
+      .set({ ...marta.auth, [APP_CONTRACT_HEADER]: '1' })
+      .expect(200);
+    expect(current.body).toEqual({ accountIds: [laia.accountId], suspended: [] });
 
     // Repetirlo no falla: el móvil lo reintenta y la otra persona puede haberlo hecho antes.
     await http().delete(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(204);
     await http().delete(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(204);
     await http().get(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(404);
+    // Ya no se ven, pero durante 30 días se puede denunciar a la otra persona.
+    const ended = await http().get('/v1/citas/matches/ended').set(laia.auth).expect(200);
+    expect(ended.body).toMatchObject({ people: [{ accountId: marta.accountId }] });
     await http()
       .post('/v1/citas/reports')
       .set(laia.auth)
@@ -215,15 +237,17 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
     await http().get('/v1/citas/hidden').set(marta.auth).expect(403);
     await upload(marta.auth).expect(403);
     await http().get('/v1/citas/status').set(marta.auth).expect(200);
-    // Deshacer un match pasa el filtro (aquí no hay ninguno: 404, no 403).
-    await http().delete(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(404);
+    await http().delete(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(204);
     await service<Citas>(CITAS).moderation.restore('perfil', marta.accountId);
     expect(await discovered()).toBe(1);
 
     await http()
       .post('/v1/citas/likes')
       .set(laia.auth)
-      .send({ targetId: marta.accountId, item: null, comment: null, superlike: false })
+      .send({
+        targetId: await profileIdOf(service<Citas>(CITAS), marta.accountId),
+        ...{ item: null, comment: null, superlike: false },
+      })
       .expect(200);
     const free = await http().get('/v1/citas/likes/received').set(marta.auth).expect(200);
     expect(free.body).toMatchObject({ visible: false, likes: [{ profile: null }] });
@@ -235,7 +259,10 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
       .send({ plan: 'plus', purchase: { platform: 'ios', receipt: 'simulado:citas.plus.mensual' } })
       .expect(204);
     const plus = await http().get('/v1/citas/likes/received').set(marta.auth).expect(200);
-    expect(plus.body.likes[0].profile.accountId).toBe(laia.accountId);
+    expect(plus.body.likes[0].profile).toMatchObject({
+      accountId: await profileIdOf(service<Citas>(CITAS), laia.accountId),
+      username: '',
+    });
     const status = await http().get('/v1/citas/status').set(marta.auth).expect(200);
     expect(status.body).toMatchObject({ plan: 'plus', visibility: { paused: false } });
   });

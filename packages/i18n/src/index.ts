@@ -34,5 +34,3 @@ export function createI18n(lng: Language = defaultLanguage): i18n {
   });
   return instance;
 }
-
-export type TranslationKeys = typeof es;

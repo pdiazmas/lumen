@@ -1,15 +1,22 @@
 import { LumenError } from '@lumen/contracts';
 import { citasSchema } from '../index';
 import { between } from '../relations';
-import { buyPlan, createDatingProfile, PEOPLE, setupCitasWithPeople } from '../testing';
+import {
+  buyPlan,
+  createDatingProfile,
+  PEOPLE,
+  setupCitasWithPeople,
+  profileIdOf,
+  discoveredBy,
+} from '../testing';
 
 const { marta, laia, jordi, aina } = PEOPLE;
 const LLEIDA = { lat: 41.6176, lon: 0.62 };
 const BARCELONA = { lat: 41.3874, lon: 2.1686 };
 
 let env: Awaited<ReturnType<typeof setupCitasWithPeople>>;
-const ids = async (viewer: string) =>
-  (await env.citas.discovery.discover(viewer)).cards.map((c) => c.profile.accountId);
+const idOf = (accountId: string) => profileIdOf(env.citas, accountId);
+const ids = (viewer: string) => discoveredBy(env.citas, viewer);
 const likesBetween = async (a: string, b: string) =>
   (await env.db.select().from(citasSchema.likes).where(between(a, b))).length;
 const preferences = {
@@ -33,8 +40,11 @@ afterEach(() => env.close());
 describe('Descubrir (CIT-05)', () => {
   test('sugiere perfiles verificados que encajan en los dos sentidos, nunca el propio', async () => {
     const { cards, superlikesLeft } = await env.citas.discovery.discover(marta);
-    expect(cards.map((c) => c.profile.accountId).sort()).toEqual([laia, jordi].sort());
-    expect(cards[0]).toMatchObject({ distanceKm: null, profile: { own: false, birthDate: null } });
+    expect((await ids(marta)).sort()).toEqual([laia, jordi].sort());
+    expect(cards[0]).toMatchObject({
+      distanceKm: null,
+      profile: { own: false, birthDate: null, username: '' },
+    });
     expect(superlikesLeft).toBe(1);
     env.identity.add(laia, 'laiagiro', 'Laia Giró', false);
     expect(await ids(marta)).toEqual([jordi]);
@@ -60,11 +70,15 @@ describe('Descubrir (CIT-05)', () => {
     await env.citas.setPreferences(marta, preferences);
     await env.citas.setPreferences(laia, preferences);
     const { cards } = await env.citas.discovery.discover(marta);
-    expect(cards.find((c) => c.profile.accountId === laia)?.distanceKm).toBe(250);
-    expect(cards.find((c) => c.profile.accountId === jordi)?.distanceKm).toBe(5);
+    const km = async (who: string) => {
+      const id = await idOf(who);
+      return cards.find((c) => c.profile.accountId === id)?.distanceKm;
+    };
+    expect(await km(laia)).toBe(250);
+    expect(await km(jordi)).toBe(5);
     await env.citas.setPreferences(marta, { ...preferences, maxDistanceKm: 30 });
     expect(await ids(marta)).toEqual([jordi]);
-    await env.citas.likes.pass(marta, jordi);
+    await env.citas.likes.pass(marta, await idOf(jordi));
     expect(await ids(marta)).toEqual([]);
     await env.citas.setPreferences(marta, { ...preferences, maxDistanceKm: 70, expandRange: true });
     expect(await ids(marta)).toEqual([laia]);
@@ -80,16 +94,16 @@ describe('Likes (CIT-06, CIT-07)', () => {
   test('dar like o pasar quita el perfil de Descubrir; el like mutuo es match', async () => {
     expect(
       await env.citas.likes.like(marta, {
-        targetId: laia,
+        targetId: await idOf(laia),
         item: null,
         comment: null,
         superlike: false,
       }),
     ).toEqual({ match: false, superlikesLeft: 1 });
-    await env.citas.likes.pass(marta, jordi);
+    await env.citas.likes.pass(marta, await idOf(jordi));
     expect(await ids(marta)).toEqual([]);
     const back = await env.citas.likes.like(laia, {
-      targetId: marta,
+      targetId: await idOf(marta),
       item: { kind: 'respuesta', prompt: 'domingo' },
       comment: 'A mí también me encanta el vermut',
       superlike: false,
@@ -100,54 +114,56 @@ describe('Likes (CIT-06, CIT-07)', () => {
   test('el like va a una foto o respuesta del perfil, nunca al propio ni a quien no se ve', async () => {
     const invalid = new LumenError('VALIDATION_FAILED');
     const like = { item: null, comment: null, superlike: false };
-    const { photos } = await env.citas.profiles.view(marta, laia);
+    const { photos } = await env.citas.profiles.view(marta, await idOf(laia));
     await expect(
       env.citas.likes.like(marta, {
         ...like,
-        targetId: laia,
+        targetId: await idOf(laia),
         item: { kind: 'foto', mediaId: photos[0]! },
       }),
     ).resolves.toMatchObject({ match: false });
     await expect(
       env.citas.likes.like(marta, {
         ...like,
-        targetId: jordi,
+        targetId: await idOf(jordi),
         item: { kind: 'respuesta', prompt: 'viaje' },
       }),
     ).rejects.toEqual(invalid);
-    await expect(env.citas.likes.like(marta, { ...like, targetId: marta })).rejects.toEqual(
-      invalid,
-    );
-    await expect(env.citas.likes.like(marta, { ...like, targetId: aina })).rejects.toEqual(
-      new LumenError('NOT_FOUND'),
-    );
+    await expect(
+      env.citas.likes.like(marta, { ...like, targetId: await idOf(marta) }),
+    ).rejects.toEqual(invalid);
+    await expect(
+      env.citas.likes.like(marta, { ...like, targetId: await idOf(aina) }),
+    ).rejects.toEqual(new LumenError('NOT_FOUND'));
   });
 
   test('un like destacado gratis por semana', async () => {
     const superlike = { item: null, comment: null, superlike: true };
-    expect(await env.citas.likes.like(marta, { ...superlike, targetId: laia })).toMatchObject({
+    expect(
+      await env.citas.likes.like(marta, { ...superlike, targetId: await idOf(laia) }),
+    ).toMatchObject({
       superlikesLeft: 0,
     });
-    await expect(env.citas.likes.like(marta, { ...superlike, targetId: jordi })).rejects.toEqual(
-      new LumenError('RATE_LIMITED'),
-    );
+    await expect(
+      env.citas.likes.like(marta, { ...superlike, targetId: await idOf(jordi) }),
+    ).rejects.toEqual(new LumenError('RATE_LIMITED'));
     env.clock.offsetMs += 7 * 24 * 3600_000 + 1000;
     expect(await env.citas.likes.superlikesLeft(marta)).toBe(1);
   });
 
   test('bloquear o borrar la cuenta borra los likes', async () => {
     const like = { item: null, comment: null, superlike: false };
-    await env.citas.likes.like(marta, { ...like, targetId: laia });
+    await env.citas.likes.like(marta, { ...like, targetId: await idOf(laia) });
     await env.citas.onBlocked(laia, marta);
     expect(await likesBetween(marta, laia)).toBe(0);
-    await env.citas.likes.like(marta, { ...like, targetId: jordi });
+    await env.citas.likes.like(marta, { ...like, targetId: await idOf(jordi) });
     await env.citas.purgeAccount(jordi);
     expect(await likesBetween(marta, jordi)).toBe(0);
   });
 });
 
-const likeFrom = (from: string, to: string, superlike = false) =>
-  env.citas.likes.like(from, { targetId: to, item: null, comment: null, superlike });
+const likeFrom = async (from: string, to: string, superlike = false) =>
+  env.citas.likes.like(from, { targetId: await idOf(to), item: null, comment: null, superlike });
 
 describe('Pausa e incógnito (CIT-28)', () => {
   test('en pausa no se sale en Descubrir ni se descubre, y se conservan los matches', async () => {
@@ -173,19 +189,21 @@ describe('Pausa e incógnito (CIT-28)', () => {
   });
 
   test('el perfil tampoco se abre por su enlace si no saldría en Descubrir (SEG-13)', async () => {
-    const view = (viewer: string, target: string) => env.citas.profiles.view(viewer, target);
+    const view = async (viewer: string, target: string) =>
+      env.citas.profiles.view(viewer, await idOf(target));
+    const profile = { accountId: await idOf(laia), username: '', displayName: 'Laia' };
     const gone = new LumenError('NOT_FOUND');
     await likeFrom(laia, marta);
     await env.citas.profiles.setVisibility(laia, { paused: true, incognito: false });
     await expect(view(jordi, laia)).rejects.toEqual(gone);
-    await expect(view(marta, laia)).resolves.toMatchObject({ accountId: laia });
+    await expect(view(marta, laia)).resolves.toMatchObject(profile);
 
     await env.citas.profiles.setVisibility(laia, { paused: false, incognito: true });
     await expect(view(jordi, laia)).rejects.toEqual(gone);
-    await expect(view(marta, laia)).resolves.toMatchObject({ accountId: laia });
+    await expect(view(marta, laia)).resolves.toMatchObject(profile);
 
     await env.citas.profiles.setVisibility(laia, { paused: false, incognito: false });
-    await expect(view(jordi, laia)).resolves.toMatchObject({ accountId: laia });
+    await expect(view(jordi, laia)).resolves.toMatchObject(profile);
     await env.citas.hidden.hidePerson(laia, jordi);
     await expect(view(jordi, laia)).rejects.toEqual(gone);
   });
@@ -215,7 +233,7 @@ describe('Ocultarse de contactos y de personas (CIT-36)', () => {
 describe('Planes y quién te ha dado like (CIT-09, CIT-30)', () => {
   test('gratis se ve cuántos likes; con Plus, quién y qué le gustó, y más likes destacados', async () => {
     await env.citas.likes.like(laia, {
-      targetId: marta,
+      targetId: await idOf(marta),
       item: { kind: 'respuesta', prompt: 'domingo' },
       comment: 'Hola',
       superlike: true,
@@ -229,7 +247,11 @@ describe('Planes y quién te ha dado like (CIT-09, CIT-30)', () => {
     await env.citas.plans.change(marta, buyPlan('plus'));
     const plus = await env.citas.matches.received(marta);
     expect(plus.likes).toMatchObject([
-      { profile: { accountId: laia }, comment: 'Hola', item: { prompt: 'domingo' } },
+      {
+        profile: { accountId: await idOf(laia), username: '' },
+        comment: 'Hola',
+        item: { prompt: 'domingo' },
+      },
     ]);
     expect((await env.citas.discovery.discover(marta)).superlikesLeft).toBe(5);
     expect((await env.citas.profiles.status(marta)).plan).toBe('plus');
@@ -250,6 +272,12 @@ describe('Planes y quién te ha dado like (CIT-09, CIT-30)', () => {
       plan: 'premium',
       planFromPlus: true,
     });
+    // Lo que Plus ya da no se cobra otra vez.
+    for (const plan of ['plus', 'premium'] as const)
+      await expect(env.citas.plans.change(marta, buyPlan(plan))).rejects.toMatchObject({
+        code: 'CONFLICT',
+      });
+    env.identity.plus.set(marta, 'gratis');
     await env.citas.plans.change(marta, buyPlan('premium'));
     expect((await env.citas.profiles.status(marta)).planFromPlus).toBe(false);
   });

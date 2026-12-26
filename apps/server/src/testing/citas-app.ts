@@ -8,6 +8,7 @@ import { closeTestModeration, createTestModeration } from '@lumen/moderation/tes
 import { closeTestStaff, createTestStaff, enrollMember } from '@lumen/staff/testing';
 import { createTestAnalytics } from '@lumen/analytics/testing';
 import { createTestMessaging } from '@lumen/messaging/testing';
+import type { Social } from '@lumen/social';
 import { createTestSocial } from '@lumen/social/testing';
 import { closeTestSupport, createTestSupport } from '@lumen/support/testing';
 import { createTestComida } from '@lumen/comida/testing';
@@ -17,24 +18,30 @@ import { createTestWallet } from '@lumen/wallet/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { walletIdentityPort } from '../banco/bootstrap';
-import { comidaWalletPort } from '../comida/bootstrap';
+import { comidaPeople } from '../comida/bootstrap';
+import { merchantPort } from '../http/ports';
 import { tiendaPorts } from '../tienda/bootstrap';
 import { trabajoIdentityPort, trabajoWalletPort } from '../trabajo/bootstrap';
 import { citasIdentityPort } from '../citas/bootstrap';
+import { accountMeasures, withProfile } from '../moderation/bootstrap';
 import { identityPort as messagingIdentityPort } from '../messaging/bootstrap';
 import { DeliveryHub } from '../messaging/delivery-hub';
 import { socialIdentityPort } from '../social/bootstrap';
 import { loadConfig } from '../config';
 import { createApp } from '../create-app';
+import { watchContract } from './contract';
 import { seedUser, signUpUser, verifyIdentity } from './e2e';
 import { messagingPhone } from './phone';
 
 interface CitasApp {
   app: NestExpressApplication;
+  mismatches: ReadonlySet<string>;
   identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
   citasEnv: Awaited<ReturnType<typeof createTestCitas>>;
   moderationEnv?: Awaited<ReturnType<typeof createTestModeration>>;
   staffEnv?: Awaited<ReturnType<typeof createTestStaff>>;
+  /** La primera persona de Seguridad, que invita a las demás. */
+  boss?: Awaited<ReturnType<typeof enrollMember>>;
   supportEnv?: Awaited<ReturnType<typeof createTestSupport>>;
   analyticsEnv?: Awaited<ReturnType<typeof createTestAnalytics>>;
   socialEnv?: Awaited<ReturnType<typeof createTestSocial>>;
@@ -70,17 +77,22 @@ export function citasAppHarness() {
     await env.comidaEnv?.close();
     await env.tiendaEnv?.close();
     await env.trabajoEnv?.close();
+    const { mismatches } = env;
     env = undefined;
+    // Lo que contesta el servidor es lo que la app sabe leer (COD-08).
+    expect([...mismatches]).toEqual([]);
   });
   return {
     /**
      * Arranca con los pilares de `LUMEN_PILLARS` (vacío = todos) y, si se pide, con moderación y
-     * panel del personal, soporte, analítica, Social y mensajería.
+     * panel del personal, soporte, analítica, Social y mensajería. Con `confirm`, las acciones
+     * delicadas piden haber confirmado la identidad, como en producción.
      */
     async start(
       pillars = '',
       {
         moderation = false,
+        dualControl = false,
         support = false,
         analytics = false,
         social = false,
@@ -89,6 +101,7 @@ export function citasAppHarness() {
         comida = false,
         tienda = false,
         trabajo = false,
+        confirm = false,
       } = {},
     ) {
       const identityEnv = await setupIdentity();
@@ -106,35 +119,44 @@ export function citasAppHarness() {
         tienda && walletEnv
           ? await createTestTienda(tiendaPorts(identity, walletEnv.wallet))
           : undefined;
-      const moderationEnv = moderation
-        ? await createTestModeration({
-            accounts: identity.staff,
-            enforcers: {
-              citas: citasEnv.citas.moderation,
-              ...(socialEnv && { social: socialEnv.social.moderation }),
-              ...(tiendaEnv && { tienda: tiendaEnv.tienda.moderation }),
-            },
-          })
-        : undefined;
-      const staffEnv = moderation ? await createTestStaff() : undefined;
-      const supportEnv = support ? await createTestSupport() : undefined;
-      const analyticsEnv = analytics ? await createTestAnalytics() : undefined;
-      const comidaEnv = walletEnv
-        ? comida
-          ? await createTestComida(comidaWalletPort(walletEnv.wallet))
-          : undefined
-        : undefined;
       const trabajoEnv = trabajo
         ? await createTestTrabajo(
             trabajoIdentityPort(identity),
             walletEnv && trabajoWalletPort(walletEnv.wallet),
           )
         : undefined;
+      const comidaEnv = walletEnv
+        ? comida
+          ? await createTestComida(merchantPort(walletEnv.wallet, 'comida'), comidaPeople(identity))
+          : undefined
+        : undefined;
+      const moderationEnv = moderation
+        ? await createTestModeration({
+            accounts: accountMeasures(identity, citasEnv.citas),
+            accountByUsername: async (username) =>
+              (await identity.directory.byUsername(username))?.accountId ?? null,
+            sender: identityEnv.sender,
+            enforcers: {
+              ...(messagingEnv && {
+                nucleo: withProfile(messagingEnv.messaging.reports, socialEnv?.social.moderation),
+              }),
+              citas: citasEnv.citas.moderation,
+              ...(socialEnv && { social: socialEnv.social.moderation }),
+              ...(comidaEnv && { comida: comidaEnv.comida.moderation }),
+              ...(tiendaEnv && { tienda: tiendaEnv.tienda.moderation }),
+              ...(trabajoEnv && { trabajo: trabajoEnv.trabajo.moderation }),
+            },
+          })
+        : undefined;
+      const staffEnv = moderation ? await createTestStaff({ dualControl }) : undefined;
+      const supportEnv = support ? await createTestSupport(identityEnv.sender) : undefined;
+      const analyticsEnv = analytics ? await createTestAnalytics() : undefined;
       const config = loadConfig({
         NODE_ENV: 'test',
         LOG_LEVEL: 'silent',
         RATE_LIMIT_PER_MINUTE: '1000',
         LUMEN_PILLARS: pillars,
+        CONFIRM_SENSITIVE_ACTIONS: String(confirm),
       });
       const app = await createApp({
         config,
@@ -153,6 +175,7 @@ export function citasAppHarness() {
       });
       env = {
         app,
+        mismatches: watchContract(app),
         identityEnv,
         citasEnv,
         moderationEnv,
@@ -169,14 +192,26 @@ export function citasAppHarness() {
     },
     citas: (): Citas => current().citasEnv.citas,
     identity: (): Identity => current().identityEnv.identity,
+    social: (): Social => current().socialEnv!.social,
     staff: (): Staff => current().staffEnv!.staff,
+    /** Reloj del personal, para probar plazos. */
+    staffClock: () => current().staffEnv!.clock,
+    clock: () => current().identityEnv.clock,
+    /** El proveedor de verificación simulado: se elige qué contesta. */
+    verifier: () => current().identityEnv.verifier,
+    /** Correos y SMS que han salido, con su plantilla. */
+    sent: () => current().identityEnv.sender.sent,
     /**
      * Sesión del personal con llave (con moderación): la primera persona de Seguridad y, si se pide
      * otro rol, alguien que ella invita con ese rol.
      */
     staffAuth: async (role: StaffRole = 'seguridad') => {
-      const staff = current().staffEnv!.staff;
-      const boss = await enrollMember(staff, await staff.keys.bootstrapInvite('Rosa F.'));
+      const env = current();
+      const { staff } = env.staffEnv!;
+      const boss = (env.boss ??= await enrollMember(
+        staff,
+        await staff.keys.bootstrapInvite('Rosa F.'),
+      ));
       const member =
         role === 'seguridad'
           ? boss

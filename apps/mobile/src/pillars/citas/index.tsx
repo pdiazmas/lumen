@@ -2,10 +2,10 @@ import { Button, EmptyState } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
 import { Discover } from './Discover';
-import { useSectionResource } from './useSectionResource';
 import { Welcome } from './Welcome';
 
 /**
@@ -14,10 +14,10 @@ import { Welcome } from './Welcome';
  */
 export default function CitasPillar() {
   const { t } = useTranslation();
-  const { data: status, failed, missing, reload } = useSectionResource(citasApi.status);
+  const { data: status, failed, reload } = useFocusedResource(citasApi.status);
   return (
     <View testID="lumen-pillar-module:citas" style={{ flex: 1 }}>
-      {missing ? (
+      {status?.removed ? (
         <Screen header={<ScreenHeader big title={t('nav.citas')} />}>
           <EmptyState
             icon="escudo-alerta"
@@ -38,6 +38,7 @@ export default function CitasPillar() {
       ) : (
         <Screen
           failed={failed}
+          loading={!failed}
           onRefresh={reload}
           header={<ScreenHeader big title={t('nav.citas')} />}
         >

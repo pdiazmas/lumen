@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useScreenMargin } from '@/shell/Screen';
 import { MediaImage } from './MediaImage';
+import { mediaLabel } from './PostCarousel';
 
 const COLUMNS = 3;
 const GAP = 2;
@@ -34,7 +35,7 @@ export function PhotoGrid({ posts }: { posts: Post[] }) {
           <Pressable
             key={post.id}
             accessibilityRole="button"
-            accessibilityLabel={post.caption || t('social.postTitle')}
+            accessibilityLabel={[mediaLabel(t, post, 0), post.caption].filter(Boolean).join('. ')}
             onPress={() =>
               router.push({ pathname: '/social/publicacion/[id]', params: { id: post.id } })
             }
@@ -56,6 +57,30 @@ export function PhotoGrid({ posts }: { posts: Post[] }) {
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** Huecos de la cuadrícula mientras carga. */
+export function GridSkeleton() {
+  const margin = useScreenMargin();
+  const { colors } = useTheme();
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ gap: GAP, marginHorizontal: -margin }}
+    >
+      {Array.from({ length: COLUMNS }, (_row, row) => (
+        <View key={row} style={{ flexDirection: 'row', gap: GAP }}>
+          {Array.from({ length: COLUMNS }, (_cell, cell) => (
+            <View
+              key={cell}
+              style={{ flex: 1, aspectRatio: 1, backgroundColor: colors.surface1 }}
+            />
+          ))}
+        </View>
+      ))}
     </View>
   );
 }

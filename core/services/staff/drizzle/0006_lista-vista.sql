@@ -1,0 +1,1 @@
+ALTER TABLE "staff"."audit" ADD COLUMN "listed" text[];

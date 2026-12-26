@@ -15,8 +15,8 @@ const toPublic = ({ accountId, username, displayName, verified }: PublicProfile)
 
 /**
  * Lo que Citas aporta al centro del Núcleo (TRV-02, TRV-04): matches y likes recibidos. Los datos
- * no salen de Citas: el Núcleo los pide al abrir el centro y no los guarda (D-93). Sin plan, un
- * like recibido no dice de quién es, igual que en «Te han dado like» (CIT-09).
+ * no salen de Citas: el Núcleo los pide al abrir el centro y no los guarda (D-93). Un like recibido
+ * no dice de quién es: sin match no se enseña la cuenta, y con plan se ve en «Te han dado like».
  */
 export function citasCenterSource(
   ctx: CitasContext,
@@ -50,14 +50,12 @@ export function citasCenterSource(
       }));
       const [latest] = found.likes;
       if (!latest) return matchNotices;
-      const actors = found.likes.flatMap((l) => (l.profile ? [toPublic(l.profile)] : []));
-      const shown = actors.slice(0, ACTORS_MAX);
       const likeNotice: Notice = {
         id: `citas.like:${latest.likedAt}`,
         topic: 'citas',
         kind: 'citas.like',
-        actors: shown,
-        others: found.likes.length - shown.length,
+        actors: [],
+        others: found.likes.length,
         ref: null,
         detail: null,
         at: latest.likedAt,

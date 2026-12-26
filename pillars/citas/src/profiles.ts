@@ -11,19 +11,20 @@ import {
   type DatingStatus,
   type DatingVisibility,
   type LocationUpdate,
+  type ModeSource,
   type PublicProfile,
 } from '@lumen/contracts';
 import { and, desc, eq, getTableColumns, inArray, isNull, type SQL } from 'drizzle-orm';
 import { isDeepStrictEqual } from 'node:util';
-import { coarse, distanceKm, fits, widen, withoutIntentions } from './compatibility';
+import { coarse, fits, widen, withoutIntentions } from './compatibility';
 import type { CitasContext } from './context';
-import type { EvidenceService } from './evidence';
 import type { HiddenService } from './hidden';
-import { toDatingMedia, type CitasMediaService } from './media';
+import { toDatingMedia, type CitasMediaService, type MediaRow } from './media';
 import type { PlanService } from './plans';
 import type { PreferencesService } from './preferences';
-import { involving, relationBetween } from './relations';
+import { endLikes, involving, isMutual, relationBetween, theirs } from './relations';
 import {
+  endedMatches,
   passes,
   likes,
   preferences,
@@ -43,6 +44,20 @@ export interface VisibleProfile {
   account: PublicProfile;
   row: ProfileRow;
 }
+
+/** Cómo se enseña un perfil: a su dueña, a su match o a alguien que aún no la conoce. */
+type ShownAs = 'propio' | 'match' | 'desconocido';
+
+/**
+ * Sin match no se dice qué cuenta de LUMEN hay detrás: solo el nombre de pila y el id del perfil, que
+ * no sirve fuera de Citas.
+ */
+const anonymous = (account: PublicProfile, row: ProfileRow): PublicProfile => ({
+  accountId: row.id,
+  username: '',
+  displayName: account.displayName?.trim().split(/\s+/)[0] || null,
+  verified: account.verified,
+});
 
 const purpose = (accountId: string) => `citas.profile:${accountId}`;
 
@@ -92,14 +107,14 @@ export class ProfileService {
     private readonly preferences: PreferencesService,
     private readonly plans: PlanService,
     private readonly hidden: HiddenService,
-    private readonly evidence: EvidenceService,
   ) {}
 
   async status(accountId: string): Promise<DatingStatus> {
     const [account, row] = await Promise.all([this.account(accountId), this.row(accountId)]);
-    const profile = account && row ? await this.present(account, row, true) : null;
+    const profile = account && row ? await this.present(account, row, 'propio') : null;
     return {
       verified: account?.verified ?? false,
+      removed: await this.isRemoved(accountId),
       profile,
       preferences: await this.preferences.get(accountId, profile?.age ?? null),
       visibility: { paused: row?.paused ?? false, incognito: row?.incognito ?? false },
@@ -109,6 +124,24 @@ export class ProfileService {
       }))),
     };
   }
+
+  /**
+   * El modo Citas de Modos y privacidad (NUC-09, NUC-10): apagarlo es pausar el perfil, y no dar la
+   * ubicación borra la guardada. Compartirla se hace desde Citas, que es quien la pide al móvil.
+   */
+  readonly mode: ModeSource = {
+    read: async (accountId) => {
+      const row = await this.row(accountId);
+      const location = row?.lat == null ? 'nobody' : 'approximate';
+      return row ? { enabled: !row.paused, location } : { location };
+    },
+    write: async (accountId, { enabled, location }) => {
+      if (location === 'approximate') throw new LumenError('VALIDATION_FAILED');
+      if (!(await this.row(accountId))) return;
+      if (enabled !== undefined) await this.update(accountId, { paused: !enabled });
+      if (location) await this.update(accountId, { lat: null, lon: null });
+    },
+  };
 
   /** Pausar el perfil o pasar a incógnito (CIT-28). */
   setVisibility(accountId: string, visibility: DatingVisibility): Promise<void> {
@@ -176,18 +209,52 @@ export class ProfileService {
         .returning();
       return { row: this.open(changed!), before: current };
     });
-    if (before) {
-      const keep = new Set([...mediaInUse(row), ...(await this.evidence.held(accountId))]);
-      await this.media.removeOwned(
-        accountId,
-        mediaInUse(before).filter((id) => !keep.has(id)),
-      );
-    }
-    return this.present(account, row, true);
+    if (before) await this.media.removeUnused(accountId, mediaInUse(before));
+    return this.present(account, row, 'propio');
+  }
+
+  /**
+   * La cuenta detrás de un id: el de un perfil, o el de la propia cuenta cuando ya se conoce (es la
+   * suya, hay match o lo hubo hace poco). Con el id de una cuenta cualquiera no se averigua nada.
+   */
+  async accountOf(viewerId: string, id: string): Promise<string | null> {
+    if (id === viewerId) return id;
+    const { db } = this.ctx;
+    const [[profile], [match], [ended]] = await Promise.all([
+      db.select({ accountId: profiles.accountId }).from(profiles).where(eq(profiles.id, id)),
+      db
+        .select({ id: likes.targetId })
+        .from(likes)
+        .innerJoin(theirs, isMutual)
+        .where(and(eq(likes.likerId, viewerId), eq(likes.targetId, id))),
+      db
+        .select({ id: endedMatches.otherId })
+        .from(endedMatches)
+        .where(and(eq(endedMatches.accountId, viewerId), eq(endedMatches.otherId, id))),
+    ]);
+    return profile?.accountId ?? match?.id ?? ended?.id ?? null;
+  }
+
+  /** El id de perfil de cada cuenta que tiene uno. */
+  async idsOf(accountIds: string[]): Promise<Map<string, string>> {
+    if (!accountIds.length) return new Map();
+    const rows = await this.ctx.db
+      .select({ id: profiles.id, accountId: profiles.accountId })
+      .from(profiles)
+      .where(inArray(profiles.accountId, accountIds));
+    return new Map(rows.map(({ id, accountId }) => [accountId, id]));
+  }
+
+  /** La cuenta de alguien con quien se puede hacer algo; si el id no lleva a nadie, no existe. */
+  async knownAccount(viewerId: string, id: string): Promise<string> {
+    const accountId = await this.accountOf(viewerId, id);
+    if (!accountId) throw new LumenError('NOT_FOUND');
+    return accountId;
   }
 
   /** Perfil de otra persona: solo desde un perfil de Citas propio y sin bloqueos. */
-  async view(viewerId: string, accountId: string): Promise<DatingProfile> {
+  async view(viewerId: string, id: string): Promise<DatingProfile> {
+    const accountId = await this.knownAccount(viewerId, id);
     if (viewerId === accountId) {
       const own = (await this.status(viewerId)).profile;
       if (!own) throw new LumenError('NOT_FOUND');
@@ -195,7 +262,8 @@ export class ProfileService {
     }
     const visible = await this.reachable(viewerId, accountId);
     if (!visible) throw new LumenError('NOT_FOUND');
-    return this.present(visible.account, visible.row, false);
+    const { liked, likedBack } = await relationBetween(this.ctx.db, viewerId, accountId);
+    return this.present(visible.account, visible.row, liked && likedBack ? 'match' : 'desconocido');
   }
 
   /**
@@ -218,24 +286,33 @@ export class ProfileService {
     return (await this.compatible(viewer, row)) ? { account, row } : null;
   }
 
-  /** Las dos encajan: `viewer` con lo que pide la otra y la otra con lo que pide `viewer`. */
+  /**
+   * Las dos encajan: `viewer` con lo que pide la otra y la otra con lo que pide `viewer`. La distancia
+   * no cuenta: si abrir un perfil dependiera de ella, moviéndose se sabría dónde está la otra persona.
+   */
   private async compatible(viewer: ProfileRow, other: ProfileRow): Promise<boolean> {
     const today = this.ctx.clock.now();
     const ages = new Map([viewer, other].map((p) => [p.accountId, ageOn(p.birthDate, today)]));
     const wanted = await this.preferences.many(ages);
     const mine = withoutIntentions(wanted.get(viewer.accountId)!);
     const theirs = withoutIntentions(wanted.get(other.accountId)!);
-    const km = distanceKm(viewer, other);
     return (
-      fits(mine.expandRange ? widen(mine) : mine, other, today, km) &&
-      fits(theirs, viewer, today, km)
+      fits(mine.expandRange ? widen(mine) : mine, other, today, null) &&
+      fits(theirs, viewer, today, null)
     );
   }
 
-  /** Quién puede ver las fotos y notas de voz de `ownerId`: quien puede ver su perfil. */
-  canSeeMediaOf(viewerId: string) {
-    return async (ownerId: string) =>
-      ownerId === viewerId || (await this.reachable(viewerId, ownerId)) !== null;
+  /**
+   * Quién puede abrir una foto o nota de voz: quien puede ver el perfil que la lleva. Una que ya no
+   * está en él solo la abre su dueña, y si se guarda por una denuncia, nadie más que moderación.
+   */
+  canSeeMedia(viewerId: string) {
+    return async ({ id, ownerId, heldUntil }: MediaRow): Promise<boolean> => {
+      const row = await this.row(ownerId);
+      const shown = !!row && mediaInUse(row).includes(id);
+      if (ownerId === viewerId) return shown || !heldUntil;
+      return shown && (await this.reachable(viewerId, ownerId)) !== null;
+    };
   }
 
   /** Guarda solo la casilla de la cuadrícula en la que cae la ubicación: nunca se devuelve. */
@@ -261,35 +338,29 @@ export class ProfileService {
 
   /** Con el perfil retirado por moderación no se hace nada en Citas; sin perfil aún, sí (crearlo). */
   async assertActive(accountId: string): Promise<void> {
-    const [removed] = await this.ctx.db
-      .select()
-      .from(removals)
-      .where(eq(removals.accountId, accountId));
-    if (removed) throw new LumenError('FORBIDDEN');
+    if (await this.isRemoved(accountId)) throw new LumenError('FORBIDDEN');
   }
 
-  /** Lo que no se borra de una cuenta: lo que enseña su perfil y lo que está en una denuncia. */
-  async inUse(accountId: string): Promise<string[]> {
-    const row = await this.row(accountId);
-    return [...(row ? mediaInUse(row) : []), ...(await this.evidence.held(accountId))];
+  /** La retirada es de la cuenta: sigue aunque borre el perfil. */
+  private async isRemoved(accountId: string): Promise<boolean> {
+    return (await this.ctx.db.$count(removals, eq(removals.accountId, accountId))) > 0;
   }
 
   /**
    * Borrar el perfil propio, con sus likes y descartes: quien vuelve empieza de cero, sin matches de
    * antes. Se quedan las separaciones (match deshecho o denuncia), a quién se oculta y el plan. Uno
-   * retirado por moderación no se borra a mano; sí con la baja de la cuenta (`purge`).
+   * retirado por moderación también se borra, pero la retirada sigue: es de la cuenta.
    */
   async remove(accountId: string): Promise<void> {
-    await this.assertActive(accountId);
     await this.ctx.db.transaction(async (tx) => {
       await tx.delete(profiles).where(eq(profiles.accountId, accountId));
-      await tx.delete(likes).where(involving(accountId));
+      await endLikes(tx, involving(accountId), this.ctx.clock.now());
       await tx
         .delete(passes)
         .where(and(eq(passes.passerId, accountId), eq(passes.separated, false)));
     });
     await this.preferences.purge(accountId);
-    await this.media.removeUnused(accountId, await this.evidence.held(accountId));
+    await this.media.removeUnused(accountId);
   }
 
   /** Borra el perfil de Citas con sus fotos, notas de voz y preferencias, al borrar la cuenta. */
@@ -297,7 +368,7 @@ export class ProfileService {
     await this.ctx.db.delete(profiles).where(eq(profiles.accountId, accountId));
     await this.ctx.db.delete(removals).where(eq(removals.accountId, accountId));
     await this.preferences.purge(accountId);
-    await this.media.removeUnused(accountId, []);
+    await this.media.purge(accountId);
   }
 
   /** Retira el perfil de una cuenta por decisión de moderación, o lo devuelve (TRV-07). */
@@ -367,12 +438,12 @@ export class ProfileService {
     return visible;
   }
 
-  /** Presenta varios perfiles ajenos con una sola consulta de fotos y notas de voz. */
-  async presentMany(items: VisibleProfile[]) {
+  /** Presenta varios perfiles ajenos con una sola consulta de fotos y notas de voz, por cuenta. */
+  async presentMany(items: VisibleProfile[], as: 'match' | 'desconocido') {
     const media = await this.media.byIds(items.flatMap(({ row }) => mediaInUse(row)));
     const shown = new Map<string, DatingProfile>();
     for (const { account, row } of items)
-      shown.set(account.accountId, this.shape(account, row, false, media));
+      shown.set(account.accountId, this.shape(account, row, as, media));
     return shown;
   }
 
@@ -422,14 +493,14 @@ export class ProfileService {
     };
   }
 
-  async present(account: PublicProfile, row: ProfileRow, own: boolean): Promise<DatingProfile> {
-    return this.shape(account, row, own, await this.media.byIds(mediaInUse(row)));
+  async present(account: PublicProfile, row: ProfileRow, as: ShownAs): Promise<DatingProfile> {
+    return this.shape(account, row, as, await this.media.byIds(mediaInUse(row)));
   }
 
   private shape(
     account: PublicProfile,
     row: ProfileRow,
-    own: boolean,
+    as: ShownAs,
     media: Awaited<ReturnType<CitasMediaService['byIds']>>,
   ): DatingProfile {
     const answers: DatingAnswer[] = row.answers.map((a) => {
@@ -441,8 +512,9 @@ export class ProfileService {
         media: item ? toDatingMedia(item) : null,
       };
     });
+    const own = as === 'propio';
     return {
-      ...account,
+      ...(as === 'desconocido' ? anonymous(account, row) : account),
       age: ageOn(row.birthDate, this.ctx.clock.now()),
       birthDate: own ? row.birthDate : null,
       gender: row.gender,

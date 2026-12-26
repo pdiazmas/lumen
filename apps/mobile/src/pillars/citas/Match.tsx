@@ -1,5 +1,14 @@
 import type { DatingProfile, Match as MatchView, ModeKey } from '@lumen/contracts';
-import { Button, Card, EmptyState, IconButton, Text, TextField, space } from '@lumen/ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  IconButton,
+  Text,
+  TextField,
+  space,
+  StatusText,
+} from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +17,6 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useMessaging } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
-import { ErrorText } from '@/shell/ErrorText';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
 import { noteMatch } from './chatRules';
@@ -58,7 +66,7 @@ function Found({ match, me }: { match: MatchView; me: DatingProfile }) {
       }
       footer={
         <View style={{ gap: space[2] }}>
-          {send.error ? <ErrorText>{send.error}</ErrorText> : null}
+          <StatusText message={send.error} />
           <Button
             label={t(profile.opener ? 'citas.replyTo' : 'citas.writeTo', { name })}
             block
@@ -143,6 +151,7 @@ export default function MatchScreen() {
   return (
     <Screen
       failed={failed && !missing}
+      loading={!data && !failed && !missing}
       onRefresh={reload}
       header={<ScreenHeader title={t('citas.matchesTitle')} leading={<BackButton />} />}
     >

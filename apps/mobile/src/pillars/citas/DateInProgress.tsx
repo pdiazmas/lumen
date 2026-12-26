@@ -1,4 +1,4 @@
-import { Button, EmptyState, ListItem, SecurityAlert, Text, space } from '@lumen/ui';
+import { Button, EmptyState, ListItem, SecurityAlert, Text, space, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,6 @@ import { MessagingGate } from '@/features/messaging/MessagingGate';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
-import { ErrorText } from '@/shell/ErrorText';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { activeDate, endDate, helpLocation, type DatePlan } from './datePlan';
@@ -20,7 +19,7 @@ const EMERGENCY = 'tel:112';
 /** Si quedan mensajes para el contacto sin salir del móvil: sin conexión, aún no sabe nada. */
 function useWaiting(contactId: string): boolean {
   const read = useCallback(
-    async (runtime: MessagingRuntime) => (await runtime.pendingIn(contactId)).length > 0,
+    async (runtime: MessagingRuntime) => (await runtime.pendingIn(contactId, 'social')).length > 0,
     [contactId],
   );
   return useMessagingData(read) ?? false;
@@ -102,7 +101,7 @@ function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePl
           {whereText}
         </Text>
       ) : null}
-      {help.error ? <ErrorText>{help.error}</ErrorText> : null}
+      <StatusText message={help.error} />
       <Button
         label={t('citas.needHelp')}
         variant="danger"
@@ -127,7 +126,7 @@ function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePl
       />
       {end.error ? (
         <>
-          <ErrorText>{end.error}</ErrorText>
+          <StatusText message={end.error} />
           <Button
             label={t('citas.dateEndSilent')}
             variant="ghost"

@@ -1,10 +1,9 @@
 import { LIKE_COMMENT_MAX, type DatingProfile, type LikedItem } from '@lumen/contracts';
-import { Button, Sheet, Text, TextField, radius, space } from '@lumen/ui';
+import { Button, Sheet, Text, TextField, radius, space, StatusText } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
-import { ErrorText } from '@/shell/ErrorText';
 import { CitasPhoto } from './CitasMedia';
 import { AnswerCard, nameOf } from './ProfileView';
 import type { LikeChoice } from './useDiscover';
@@ -93,7 +92,7 @@ export function LikeSheet({
             ? t('citas.superlikesLeft', { count: superlikesLeft })
             : t('citas.superlikesNone')}
         </Text>
-        {send.error ? <ErrorText>{send.error}</ErrorText> : null}
+        <StatusText message={send.error} />
       </View>
     </Sheet>
   );

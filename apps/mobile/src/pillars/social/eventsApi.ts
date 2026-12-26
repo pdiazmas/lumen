@@ -16,6 +16,12 @@ export const eventsApi = {
   get: (eventId: string) => authedRequest(one(eventId), { schema: SocialEventSchema }),
   create: (body: EventCreate) =>
     authedRequest(BASE, { method: 'POST', body, schema: SocialEventSchema }),
+  invite: (eventId: string, guests: string[]) =>
+    authedRequest(`${one(eventId)}/guests`, {
+      method: 'POST',
+      body: { guests },
+      schema: SocialEventSchema,
+    }),
   reply: (eventId: string, answer: EventAnswer) =>
     authedRequest(`${one(eventId)}/reply`, {
       method: 'PUT',
@@ -23,6 +29,7 @@ export const eventsApi = {
       schema: SocialEventSchema,
     }),
   cancel: (eventId: string) => authedRequest(one(eventId), { method: 'DELETE' }),
+  leave: (eventId: string) => authedRequest(`${one(eventId)}/invitation`, { method: 'DELETE' }),
   contribute: (eventId: string, body: EventContribution) =>
     authedRequest(`${one(eventId)}/contributions`, {
       method: 'POST',

@@ -1,8 +1,9 @@
-import { LumenError, type ChatContent } from '@lumen/contracts';
+import { LumenError, MAX_DEVICES, type ChatContent } from '@lumen/contracts';
 import { createNodeOlmEngine } from '@lumen/crypto/olm';
 import { initCrypto, uuidv7 } from '@lumen/crypto';
 import { Readable } from 'node:stream';
 import { MemoryDeviceStore, MessagingClient, type MessagingApi } from '../client';
+import { MessageService } from '../messages';
 import { AttachmentService } from '../attachments';
 import { setupMessaging } from '../testing';
 
@@ -44,6 +45,14 @@ const receive = async (me: Phone) => {
   await me.client.settle(messages.map((m) => m.id));
   return messages.map((m) => (m.content.kind === 'text' ? m.content.text : m.content.kind));
 };
+
+/** Pide paquetes de alguien, sin pasar de los diez por minuto que se admiten. */
+async function spendKeys(env: Env, from: Phone, of: Phone, times: number) {
+  for (let i = 0; i < times; i++) {
+    env.clock.offsetMs += 7_000;
+    await env.messaging.devices.bundles(from.caller, of.accountId);
+  }
+}
 
 describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
   let env: Env;
@@ -88,7 +97,7 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect(second.devices[0]!.oneTimeKey!.keyId).not.toBe(first.devices[0]!.oneTimeKey!.keyId);
     expect(await env.messaging.devices.keyCount(jordi.caller)).toEqual({ oneTimeKeys: 48 });
 
-    for (let i = 0; i < 48; i++) await env.messaging.devices.bundles(marta.caller, jordi.accountId);
+    await spendKeys(env, marta, jordi, 48);
     const [spent] = (await env.messaging.devices.bundles(marta.caller, jordi.accountId)).devices;
     expect(spent).not.toHaveProperty('oneTimeKey');
     expect(spent!.fallbackKey).toEqual(first.devices[0]!.fallbackKey);
@@ -99,7 +108,7 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
   test('al quedar pocas claves de un solo uso, el dispositivo sube más al arrancar', async () => {
     const marta = await phone(env);
     const jordi = await phone(env);
-    for (let i = 0; i < 40; i++) await env.messaging.devices.bundles(marta.caller, jordi.accountId);
+    await spendKeys(env, marta, jordi, 40);
     await jordi.client.start();
     expect(await env.messaging.devices.keyCount(jordi.caller)).toEqual({ oneTimeKeys: 60 });
   });
@@ -176,6 +185,8 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     const laia = await phone(env);
     env.identity.frozen.add(laia.accountId);
     await expect(send(marta, laia, 'hola')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    // Ni ella puede escribir con una sesión que siguiera abierta (MED-03).
+    await expect(send(laia, marta, 'hola')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   test('confirmar solo borra los sobres propios', async () => {
@@ -218,9 +229,37 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect((await env.messaging.messages.inbox(marta.caller)).envelopes).toHaveLength(1);
     expect((await marta.client.fetch()).messages).toEqual([]);
 
+    // Antes de aceptar se puede comprobar la nueva, que es la que enseña su móvil (SEC2-12).
+    const theirs = await again.client.safetyNumber(marta.accountId);
+    const [old, fresh] = [
+      await marta.client.safetyNumber(jordi.accountId),
+      await marta.client.safetyNumber(jordi.accountId, true),
+    ];
+    expect(fresh!.displayable).toBe(theirs!.displayable);
+    expect(old!.displayable).not.toBe(theirs!.displayable);
+    expect(await marta.client.matchesScanned(jordi.accountId, theirs!.scannable, true)).toBe(true);
+
     await marta.client.acceptIdentity(jordi.accountId);
     expect(await receive(marta)).toEqual(['he vuelto']);
     expect((await env.messaging.messages.inbox(marta.caller)).envelopes).toEqual([]);
+  });
+
+  test('si cambian dos móviles de un contacto, se acepta solo el que se ha enseñado (R10A-01)', async () => {
+    const [marta, one] = [await phone(env), await phone(env)];
+    const two = await phone(env, one.accountId);
+    await send(marta, one, 'hola');
+    const [again, other] = [await reinstall(one, marta), await reinstall(two, marta)];
+    const refused = { code: 'UNTRUSTED_IDENTITY' };
+    await expect(send(marta, again, 'mi PIN')).rejects.toMatchObject(refused);
+    await marta.client.safetyNumber(one.accountId, true);
+    await marta.client.acceptIdentity(one.accountId);
+    // La otra también hay que verla: hasta entonces no sale nada.
+    await expect(send(marta, again, 'mi PIN')).rejects.toMatchObject(refused);
+    expect(await receive(other)).toEqual([]);
+    await marta.client.safetyNumber(one.accountId, true);
+    await marta.client.acceptIdentity(one.accountId);
+    await send(marta, again, 'mi PIN');
+    expect([await receive(again), await receive(other)]).toEqual([['mi PIN'], ['mi PIN']]);
   });
 
   test('sin red el chat arranca con lo guardado y comprueba el alta al volver (ROB-23)', async () => {
@@ -242,7 +281,7 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     const jordi = await phone(env);
     const other = await phone(env);
     const left = async () => (await env.messaging.devices.keyCount(jordi.caller)).oneTimeKeys;
-    for (let i = 0; i < 31; i++) await env.messaging.devices.bundles(other.caller, jordi.accountId);
+    await spendKeys(env, other, jordi, 31);
     expect(await left()).toBe(19);
     const upload = jordi.api.uploadKeys;
     jordi.api.uploadKeys = async () => {
@@ -259,11 +298,7 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
 
     // La subida llega pero se pierde la respuesta: ese lote no se vuelve a publicar después,
     // cuando parte de sus claves ya se han repartido (ROB-28b).
-    const drain = async (times: number) => {
-      for (let i = 0; i < times; i++)
-        await env.messaging.devices.bundles(other.caller, jordi.accountId);
-    };
-    await drain(50);
+    await spendKeys(env, other, jordi, 50);
     jordi.api.uploadKeys = async (req) => {
       await upload(req);
       throw new Error('respuesta perdida');
@@ -272,7 +307,7 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     const published = await left();
     jordi.api.uploadKeys = upload;
     await jordi.client.start();
-    await drain(50);
+    await spendKeys(env, other, jordi, 50);
     const uploaded: string[] = [];
     jordi.api.uploadKeys = async (req) => {
       uploaded.push(...req.oneTimeKeys.map((key) => key.keyId));
@@ -500,6 +535,9 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     await env.messaging.reports.create(marta.accountId, { ...report, accountId: other });
     await env.messaging.reports.create(other, { ...report, accountId: marta.accountId });
 
+    const broken = jest.spyOn(env.blobs, 'delete').mockRejectedValueOnce(new Error('almacén'));
+    await expect(env.messaging.backups.remove(marta.accountId)).rejects.toThrow('almacén');
+    broken.mockRestore();
     await env.messaging.purgeAccount(marta.accountId);
     expect(await env.messaging.reports.against(other)).toEqual([]);
     expect(await env.messaging.reports.against(marta.accountId)).toEqual([]);
@@ -528,7 +566,8 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
       Readable.from([Buffer.from('bytes-cifrados')]),
     );
     const chunks: Buffer[] = [];
-    for await (const c of await env.messaging.attachments.download(id)) chunks.push(c as Buffer);
+    for await (const c of await env.messaging.attachments.download(id, marta.accountId))
+      chunks.push(c as Buffer);
     expect(Buffer.concat(chunks).toString()).toBe('bytes-cifrados');
 
     const other = await env.messaging.attachments.upload(
@@ -536,14 +575,223 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
       Readable.from([Buffer.from('x')]),
     );
     env.clock.offsetMs = 31 * 24 * 3600_000;
-    await expect(env.messaging.attachments.download(id)).rejects.toBeInstanceOf(LumenError);
-    expect(await env.messaging.attachments.purgeExpired()).toBe(2);
+    await expect(env.messaging.attachments.download(id, marta.accountId)).rejects.toBeInstanceOf(
+      LumenError,
+    );
+    // Si el almacén falla, la siguiente pasada aún sabe qué archivos quedan (ROB-03).
+    const broken = jest.spyOn(env.blobs, 'delete').mockRejectedValueOnce(new Error('almacén'));
+    await expect(env.messaging.attachments.purgeExpired()).rejects.toThrow('Han fallado 1 de 2');
+    broken.mockRestore();
+    expect(await env.messaging.attachments.purgeExpired()).toBe(1);
     env.clock.offsetMs = 0;
 
     await env.messaging.attachments.upload(marta.accountId, Readable.from([Buffer.from('y')]));
     await env.messaging.purgeAccount(marta.accountId);
     expect(env.blobs.objects.size).toBe(0);
-    await expect(env.messaging.attachments.download(other)).rejects.toBeInstanceOf(LumenError);
+    await expect(env.messaging.attachments.download(other, marta.accountId)).rejects.toBeInstanceOf(
+      LumenError,
+    );
+  });
+
+  test('una cuenta sube tres archivos a la vez como mucho, y luego puede seguir (SRV-07)', async () => {
+    const marta = await phone(env);
+    const { attachments } = env.messaging;
+    const slow = [1, 2, 3].map(() => new Readable({ read: () => undefined }));
+    const uploads = slow.map((body) => attachments.upload(marta.accountId, body));
+    const fourth = () => attachments.upload(marta.accountId, Readable.from([Buffer.from('x')]));
+    await expect(fourth()).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+    for (const body of slow) {
+      body.push(Buffer.from('y'));
+      body.push(null);
+    }
+    await Promise.all(uploads);
+    await expect(fourth()).resolves.toBeDefined();
+  });
+
+  test('una copia vacía no sustituye a la buena (SRV-17)', async () => {
+    const marta = await phone(env);
+    const { backups } = env.messaging;
+    await backups.upload(marta.accountId, Readable.from([Buffer.from('copia')]));
+    await expect(backups.upload(marta.accountId, Readable.from([]))).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    expect(await backups.info(marta.accountId)).toMatchObject({ size: 5 });
+    expect(env.blobs.objects.size).toBe(1);
+  });
+
+  test('ningún archivo de copia se queda para siempre (SRV-08, R5B-06)', async () => {
+    const marta = await phone(env);
+    const { backups } = env.messaging;
+    const upload = () => backups.upload(marta.accountId, Readable.from([Buffer.from('copia')]));
+    await upload();
+    // La anterior no se puede borrar ahora: la nueva vale igual y la vieja se borra después.
+    jest.spyOn(env.blobs, 'delete').mockRejectedValueOnce(new Error('almacén'));
+    await upload();
+    expect(env.blobs.objects.size).toBe(2);
+    // Se corta al apuntarla, y otra acaba de subir con la cuenta ya borrada.
+    jest.spyOn(env.ctx.db, 'transaction').mockRejectedValueOnce(new Error('base'));
+    await expect(upload()).rejects.toThrow('base');
+    env.identity.sessions.delete(marta.accountId);
+    await expect(upload()).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(env.blobs.objects.size).toBe(4);
+    await backups.purgeLoose();
+    expect(env.blobs.objects.size).toBe(4);
+    env.clock.offsetMs += 25 * 3600_000;
+    await backups.purgeLoose();
+    expect(env.blobs.objects.size).toBe(1);
+    await backups.remove(marta.accountId);
+    expect(env.blobs.objects.size).toBe(0);
+  });
+
+  test('a un móvil apagado no se le llena la bandeja sin fin (DAT-01, R3A-01)', async () => {
+    const [marta, laia] = [await phone(env), await phone(env)];
+    const jordi = await phone(env);
+    const { devices } = env.messaging;
+    const messages = new MessageService(env.ctx, devices, {
+      waiting: 2,
+      waitingBytes: 5_000,
+      senderBytes: 12_000,
+      pageBytes: 6_000,
+    });
+    const [device] = (await devices.list(marta.caller, jordi.accountId)).devices;
+    const post = (from: typeof marta, text: string) =>
+      messages.send(from.caller, {
+        recipientId: jordi.accountId,
+        envelopes: [{ ...device!, type: 'message', body: Buffer.from(text).toString('base64') }],
+      });
+    await post(laia, 'de Laia');
+    for (const text of ['uno', 'dos', 'tres']) await post(marta, text);
+    // Sale lo más antiguo de quien escribe, y nadie se queda sin poder escribirle.
+    const { envelopes } = await messages.inbox(jordi.caller);
+    expect(envelopes.map((e) => Buffer.from(e.body, 'base64').toString())).toEqual([
+      'de Laia',
+      'dos',
+      'tres',
+    ]);
+    // También cuenta lo que ocupan, y la página se corta por peso (R5B-02, R5B-03).
+    const big = (letter: string) => letter.repeat(4_000);
+    await post(laia, big('l'));
+    for (const letter of ['a', 'b', 'c']) await post(marta, big(letter));
+    const first = await messages.inbox(jordi.caller);
+    const starts = (page: typeof first) =>
+      page.envelopes.map((e) => Buffer.from(e.body, 'base64').toString()[0]);
+    expect([starts(first), first.more]).toEqual([['d', 'l'], true]);
+    const next = await messages.inbox(jordi.caller, first.envelopes.at(-1)!.id);
+    expect([starts(next), next.more]).toEqual([['b'], true]);
+  });
+
+  test('repartido entre muchos móviles, una cuenta tampoco llena la base (R5B-02)', async () => {
+    const [marta, laia] = [await phone(env), await phone(env)];
+    const { devices } = env.messaging;
+    const limits = { waiting: 100, waitingBytes: 1e6, senderBytes: 12_000, pageBytes: 1e6 };
+    const messages = new MessageService(env.ctx, devices, limits);
+    const [device] = (await devices.list(marta.caller, laia.accountId)).devices;
+    const post = (size = 8_000) =>
+      messages.send(marta.caller, {
+        recipientId: laia.accountId,
+        envelopes: [{ ...device!, type: 'message', body: Buffer.alloc(size).toString('base64') }],
+      });
+    await post();
+    await post();
+    await expect(post()).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+    // Escribir poco cada vez tampoco lo salta (R10A-02).
+    env.clock.offsetMs += 60_000;
+    await expect(
+      (async () => {
+        for (let i = 0; i < 10; i++) await post(3_000);
+      })(),
+    ).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+  });
+
+  test('las claves de una persona no se vacían, y se puede escribir a muchas (R5B-05)', async () => {
+    const [marta, laia, jordi] = [await phone(env), await phone(env), await phone(env)];
+    const { devices } = env.messaging;
+    for (let i = 0; i < 10; i++) await devices.bundles(marta.caller, laia.accountId);
+    await expect(devices.bundles(marta.caller, laia.accountId)).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+    });
+    expect((await devices.bundles(marta.caller, jordi.accountId)).devices).toHaveLength(1);
+  });
+
+  test('la copia de los datos no trae el cuerpo de los sobres (R5B-01)', async () => {
+    const [marta, jordi] = [await phone(env), await phone(env)];
+    await send(jordi, marta, 'hola');
+    const select = jest.spyOn(env.ctx.db, 'select');
+    const copy = await env.messaging.exportAccount(marta.accountId);
+    expect(copy.pendingMessages).toHaveLength(1);
+    for (const [columns] of select.mock.calls)
+      expect(Object.keys(columns ?? { body: 0 })).not.toContain('body');
+    select.mockRestore();
+  });
+
+  test('tras bloquear, lo que esperaba no se entrega, y lo de los demás sí (SRV2-06)', async () => {
+    const [marta, jordi, laia] = [await phone(env), await phone(env), await phone(env)];
+    await send(jordi, marta, 'de Jordi');
+    await send(laia, marta, 'de Laia');
+    await env.messaging.onBlocked(marta.accountId, jordi.accountId);
+    expect(await receive(marta)).toEqual(['de Laia']);
+  });
+
+  test('un móvil dado de alta mientras se miran las sesiones no se borra (DAT-12)', async () => {
+    const marta = await phone(env);
+    const accountId = uuidv7();
+    const old = await phone(env, accountId);
+    const open = env.identity.openSessionIds.bind(env.identity);
+    let fresh: Phone | null = null;
+    jest.spyOn(env.identity, 'openSessionIds').mockImplementationOnce(async (id) => {
+      const before = await open(id);
+      fresh = await phone(env, accountId);
+      return before;
+    });
+    await env.messaging.devices.list(marta.caller, accountId);
+    const { devices } = await env.messaging.devices.list(marta.caller, accountId);
+    expect(devices.map((d) => d.deviceId)).toEqual([old.deviceId, fresh!.deviceId]);
+  });
+
+  test('con más móviles de los que caben se retira el más antiguo (SRV-10)', async () => {
+    const accountId = uuidv7();
+    const first = await phone(env, accountId);
+    for (let i = 0; i < MAX_DEVICES; i++) {
+      env.clock.offsetMs += 1_000;
+      await phone(env, accountId);
+    }
+    const marta = await phone(env);
+    const { devices } = await env.messaging.devices.list(marta.caller, accountId);
+    expect(devices).toHaveLength(MAX_DEVICES);
+    await expect(env.messaging.devices.requireOwn(first.caller)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  }, 30_000);
+
+  test('lo de una sesión cerrada se borra aunque nadie escriba a esa cuenta (SRV2-08)', async () => {
+    const marta = await phone(env);
+    env.identity.closeSession(marta.accountId, marta.caller.sessionId);
+    await env.messaging.devices.purgeClosed();
+    await expect(env.messaging.devices.requireOwn(marta.caller)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+
+  test('un miembro con claves rotas no hace fallar el envío al grupo (SRV2-03)', async () => {
+    const [marta, jordi, bad] = [await phone(env), await phone(env), await phone(env)];
+    const { api } = marta;
+    const real = api.bundles;
+    api.bundles = async (id) => {
+      const found = await real(id);
+      if (id !== bad.accountId) return found;
+      const signature = Buffer.alloc(64, 1).toString('base64');
+      return {
+        ...found,
+        devices: found.devices.map((d) => ({
+          ...d,
+          fallbackKey: { ...d.fallbackKey, signature },
+          oneTimeKey: d.oneTimeKey && { ...d.oneTimeKey, signature },
+        })),
+      };
+    };
+    const report = await marta.client.sendToMany([jordi.accountId, bad.accountId], content('hola'));
+    expect(report).toMatchObject({ failed: [], unreachable: [bad.accountId] });
+    expect(await receive(jordi)).toEqual(['hola']);
   });
 
   test('las salas de llamada dan pase 24 horas y nunca a quien está bloqueado (MSG-17)', async () => {
@@ -566,5 +814,50 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     const other = await env.messaging.calls.create(marta);
     await env.messaging.purgeAccount(marta);
     await expect(env.messaging.calls.join(other, jordi)).rejects.toBeInstanceOf(LumenError);
+  });
+
+  test('un móvil no confirma los sobres de otro de su cuenta', async () => {
+    const [marta, jordi] = [await phone(env), await phone(env)];
+    const tablet = await phone(env, jordi.accountId);
+    await send(marta, jordi, 'x');
+    const { envelopes } = await env.messaging.messages.inbox(jordi.caller);
+    await env.messaging.messages.ack(
+      tablet.caller,
+      envelopes.map((e) => e.id),
+    );
+    expect((await env.messaging.messages.inbox(jordi.caller)).envelopes).toHaveLength(1);
+  });
+  const envelope = (to: Phone) => ({
+    recipientId: to.accountId,
+    envelopes: [
+      {
+        deviceId: to.deviceId,
+        identityKey: to.store.state!.identity.identityKey,
+        type: 'message' as const,
+        body: 'AA==',
+      },
+    ],
+  });
+  test('un sobre para una identidad sustituida se rechaza', async () => {
+    const [marta, jordi] = [await phone(env), await phone(env)];
+    const old = envelope(jordi);
+    await reinstall(jordi, marta);
+    await expect(env.messaging.messages.send(marta.caller, old)).rejects.toMatchObject({
+      code: 'DEVICES_CHANGED',
+    });
+  });
+  test('si la identidad cambia mientras se envía, tampoco se guarda', async () => {
+    const [marta, jordi] = [await phone(env), await phone(env)];
+    const old = envelope(jordi);
+    const db = env.ctx.db as unknown as { transaction: (...a: unknown[]) => Promise<unknown> };
+    const real = db.transaction.bind(db);
+    db.transaction = async (...a) => {
+      db.transaction = real;
+      await reinstall(jordi, marta);
+      return real(...a);
+    };
+    await expect(env.messaging.messages.send(marta.caller, old)).rejects.toMatchObject({
+      code: 'DEVICES_CHANGED',
+    });
   });
 });

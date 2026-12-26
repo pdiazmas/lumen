@@ -19,20 +19,30 @@ import {
   type Gender,
   type Intention,
 } from '@lumen/contracts';
-import { Button, Checkbox, Chip, IconButton, ListItem, Text, TextField, space } from '@lumen/ui';
-import { useLocalSearchParams, usePreventRemove } from 'expo-router';
-import { useEffect, useState } from 'react';
+import {
+  Button,
+  Checkbox,
+  Chip,
+  IconButton,
+  ListItem,
+  Text,
+  TextField,
+  space,
+  StatusText,
+} from '@lumen/ui';
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { clock } from '@/shell/clock';
-import { ErrorText } from '@/shell/ErrorText';
 import { ListSection } from '@/shell/ListSection';
 import { goBack } from '@/shell/navigation';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { useStepBack } from '@/shell/useStepBack';
 import { AnswerSheet } from './AnswerSheet';
 import { BirthDateField } from './BirthDateField';
 import { citasApi, citasMediaUrl } from './api';
@@ -219,7 +229,6 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
     suggested: status.preferences,
   });
   const creating = profile === null;
-  const [saved, setSaved] = useState(false);
   const [consent, setConsent] = useState(false);
   const set = (change: Partial<Draft>) =>
     setDraft((d) => {
@@ -249,18 +258,16 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
     parsed.success,
     parsed.success && draft.preferences.interestedIn.length > 0 && (consent || !creating),
   ][step - 1];
+  const previous = () => setStep(step - 1);
+  const leave = useStepBack(step > 1, previous);
   const save = useAction(async () => {
     if (!parsed.success) return;
     await citasApi.save(creating ? { ...parsed.data, sensitiveConsent: true } : parsed.data);
     await citasApi.setPreferences(draft.preferences);
-    setSaved(true);
+    leave();
+    goBack('/citas');
   });
   const last = step === STEPS;
-  // Atrás (el botón del móvil, el gesto o el del navegador) retrocede un paso, no tira lo escrito.
-  usePreventRemove(step > 1 && !saved, () => setStep((s) => Math.max(1, s - 1)));
-  useEffect(() => {
-    if (saved) goBack('/citas');
-  }, [saved]);
   const missing = ready
     ? null
     : step === 1
@@ -282,7 +289,7 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
             <IconButton
               icon="atras"
               label={t('common.back')}
-              onPress={() => (step > 1 ? setStep(step - 1) : goBack('/citas'))}
+              onPress={() => (step > 1 ? previous() : goBack('/citas'))}
             />
           }
           actions={
@@ -294,11 +301,13 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
       }
       footer={
         <View style={{ gap: space[2] }}>
-          {save.error ? (
-            <ErrorText>
-              {save.errorCode === 'VALIDATION_FAILED' ? save.error : t('common.saveFailed')}
-            </ErrorText>
-          ) : null}
+          <StatusText
+            message={
+              save.error && save.errorCode !== 'VALIDATION_FAILED'
+                ? t('common.saveFailed')
+                : save.error
+            }
+          />
           {missing ? (
             <Text variant="bodySm" tone="inkMuted">
               {missing}
@@ -339,8 +348,9 @@ export default function ProfileForm() {
   if (data) return <Form status={data} intention={intention} />;
   return (
     <Screen
-      failed={failed}
       onRefresh={reload}
+      failed={failed}
+      loading={!failed}
       header={<ScreenHeader title={t('citas.profileTitle')} leading={<BackButton />} />}
     >
       {null}

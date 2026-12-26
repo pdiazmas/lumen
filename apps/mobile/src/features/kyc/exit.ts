@@ -1,9 +1,11 @@
 import type { Href } from 'expo-router';
+import { VERIFIED_PILLARS } from '@/pillars/names';
 
 /**
- * A dónde se vuelve al terminar la verificación: la pantalla que la pidió (por ejemplo Citas) o
- * Inicio. Solo rutas internas de la app, para que un enlace no pueda llevar fuera.
+ * A dónde se vuelve al terminar la verificación: el pilar que la pidió o Inicio. Es una lista
+ * cerrada porque el destino llega en la dirección, y un enlace podría poner ahí una pantalla de pago.
  */
 export function verificationExit(back: string | undefined): Href {
-  return back && /^\/[a-z][a-z/-]*$/.test(back) ? (back as Href) : '/inicio';
+  const pillar = VERIFIED_PILLARS.find((name) => back === `/${name}`);
+  return pillar ? `/${pillar}` : '/inicio';
 }

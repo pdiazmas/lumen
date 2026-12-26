@@ -1,4 +1,4 @@
 import Stories from '@/pillars/social/Stories';
-import { socialScreen } from '@/shell/SocialTheme';
+import { darkScreen } from '@/shell/SocialTheme';
 
-export default socialScreen(Stories);
+export default darkScreen(Stories);

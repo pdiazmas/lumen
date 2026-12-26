@@ -23,11 +23,6 @@ ignoreUntil = 2027-03-31
 reason = "Dependencia solo de desarrollo (jest); no llega a la app ni al servidor."
 
 [[IgnoredVulns]]
-id = "GHSA-c6wh-w8c3-cv3g"
-ignoreUntil = 2027-03-31
-reason = "Dependencia solo de desarrollo (jest); no llega a la app ni al servidor."
-
-[[IgnoredVulns]]
 id = "GHSA-4x64-245j-54h4"
 ignoreUntil = 2027-03-31
 reason = "react-native-svg solo procesa SVG propios empaquetados; sin entrada de terceros. Revisar al subir react-native-svg."
@@ -71,3 +66,8 @@ reason = "domutils llega por react-native-svg (css-select 5), que solo procesa S
 id = "GHSA-67qx-9g9r-35qr"
 ignoreUntil = 2027-03-31
 reason = "domutils llega por react-native-svg (css-select 5), que solo procesa SVG propios empaquetados; sin entrada de terceros. El arreglo exige css-select 7, que react-native-svg 15.16.2 aún no admite."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0374"
+ignoreUntil = 2027-03-31
+reason = "Aviso informativo: basic-toml ya no se mantiene, sin vulnerabilidad conocida. Llega por uniffi 0.33.0 (askama), solo al generar los enlaces; no va en la app. Revisar al subir uniffi."

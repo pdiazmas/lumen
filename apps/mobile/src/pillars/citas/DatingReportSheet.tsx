@@ -5,13 +5,12 @@ import {
   type DatingProfile,
   type DatingReportReason,
 } from '@lumen/contracts';
-import { Button, Sheet, Switch, Text, TextField } from '@lumen/ui';
+import { Button, Sheet, Switch, Text, TextField, StatusText } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging, useMessagingData } from '@/messaging/state';
-import { ErrorText } from '@/shell/ErrorText';
 import { ReportReasons } from '@/shell/ReportReasons';
 import { citasApi } from './api';
 import { forgetMatch } from './chatRules';
@@ -45,7 +44,10 @@ export function DatingReportSheet({
   const send = useAction(async (chosen: DatingReportReason) => {
     const messages =
       attach && runtime && hasChat
-        ? await runtime.reportEvidence(peerId, 'dating', peerId, MAX_REPORT_MESSAGES)
+        ? await runtime.reportEvidence(
+            { peerId, mode: 'dating', senderId: peerId },
+            MAX_REPORT_MESSAGES,
+          )
         : [];
     await citasApi.report({
       targetId: peerId,
@@ -91,7 +93,7 @@ export function DatingReportSheet({
       <Text variant="bodySm" tone="inkMuted">
         {t('citas.reportReview')}
       </Text>
-      {send.error ? <ErrorText>{send.error}</ErrorText> : null}
+      <StatusText message={send.error} />
       <Button
         label={t('citas.reportSend')}
         block

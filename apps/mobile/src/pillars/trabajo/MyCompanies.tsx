@@ -20,6 +20,7 @@ import { BackButton } from '@/shell/BackButton';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useNeedsVerification, VerifyScreen } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
 import { PasskeyNeeded } from './PasskeyNeeded';
 
@@ -79,7 +80,7 @@ function NewCompany({ onSaved, onClose }: { onSaved: () => void; onClose: () => 
 /** Mis empresas (m-emp-cuentas; EMP-01): las que gestiono, con mi rol, y crear una nueva. */
 export default function MyCompanies() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useFocusedResource(
+  const { data, failed, missing, reload } = useFocusedResource(
     useCallback(async () => {
       const [{ companies }, invited] = await Promise.all([
         trabajoApi.myCompanies(),
@@ -102,10 +103,22 @@ export default function MyCompanies() {
   });
   const companies = data?.companies ?? [];
   const invitations = data?.invitations ?? [];
+  const unverified = useNeedsVerification(missing);
+  if (unverified) {
+    return (
+      <VerifyScreen
+        title={t('trabajo.myCompanies')}
+        leading={<BackButton />}
+        text={t('trabajo.verifyFirstText')}
+        back="/trabajo/empresas"
+      />
+    );
+  }
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('trabajo.myCompanies')} leading={<BackButton />} />}
       footer={
         <Button

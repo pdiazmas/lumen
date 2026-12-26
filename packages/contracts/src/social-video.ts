@@ -47,7 +47,11 @@ export const VideoDetailsSchema = z
 export type VideoDetails = z.infer<typeof VideoDetailsSchema>;
 
 /** Música del reel: solo título y artista, sin catálogo con licencia (D-59). */
+export const MUSIC_TEXT_MAX = 60;
 export const MusicSchema = z
-  .object({ title: z.string().trim().min(1).max(60), artist: z.string().trim().min(1).max(60) })
+  .object({
+    title: z.string().trim().min(1).max(MUSIC_TEXT_MAX),
+    artist: z.string().trim().min(1).max(MUSIC_TEXT_MAX),
+  })
   .strict();
 export type Music = z.infer<typeof MusicSchema>;

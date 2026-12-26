@@ -1,14 +1,17 @@
-import { Button, EmptyState, SecurityAlert, Text } from '@lumen/ui';
+import { announce, Button, EmptyState, SecurityAlert, StatusText } from '@lumen/ui';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAction } from '@/api/useAction';
+import { useAction, type ErrorMessages } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { newOperationKey } from '@/purchases/useMoneyAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { bancoApi } from './api';
 import { DebitList } from './DebitList';
 import { Mandates } from './Mandates';
-import { newOperationKey } from './money';
+
+/** El recibo de prueba no entra si se le ha quitado el permiso a quien lo pasa. */
+const SAMPLE_BLOCKED: ErrorMessages = { FORBIDDEN: 'banco.debits.notAllowed' };
 
 /** Recibo sintético para probar la pantalla con el banco simulado. */
 const SAMPLE = { creditor: 'Aigües de Lleida', amountCents: 1850 };
@@ -27,12 +30,13 @@ export default function DirectDebits() {
   const change = useAction(async (action: () => Promise<unknown>) => {
     await action();
     await reload();
-  });
+  }, SAMPLE_BLOCKED);
   const mandates = data?.mandates ?? [];
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('banco.debits.title')} leading={<BackButton />} />}
     >
       {data && !mandates.length ? (
@@ -42,11 +46,15 @@ export default function DirectDebits() {
           text={t('banco.debits.noneText')}
         />
       ) : null}
-      {change.error ? <Text tone="danger">{change.error}</Text> : null}
+      <StatusText message={change.error} />
       <Mandates
         mandates={mandates}
         onToggle={(mandate) =>
-          void change.run(() => bancoApi.setMandate(mandate.id, !mandate.allowed))
+          void change.run(async () => {
+            await bancoApi.setMandate(mandate.id, !mandate.allowed);
+            const said = mandate.allowed ? 'banco.said.mandateOff' : 'banco.said.mandateOn';
+            announce(t(said, { name: mandate.creditor }));
+          })
         }
       />
       <DebitList debits={data?.debits ?? []} onReturned={reload} />

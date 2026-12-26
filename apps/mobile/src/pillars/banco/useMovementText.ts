@@ -31,8 +31,11 @@ export function useMovementText() {
       /** Mover dinero a una hucha propia o sacarlo no es un ingreso: no va en verde. */
       incoming: incoming && m.kind !== 'hucha',
       title: titles[m.kind],
-      /** El concepto solo es texto libre en los pagos entre personas. */
-      note: m.kind === 'pago' || m.kind === 'nomina' ? m.concept : '',
+      /** Lo que escribió quien pagó. En los demás el concepto ya va en el título. */
+      note:
+        m.kind === 'pago' || m.kind === 'nomina' || (m.kind === 'transferencia' && incoming)
+          ? m.concept
+          : '',
       amount: `${incoming ? '+' : '−'}${euros(Math.abs(m.amountCents))}`,
     };
   };

@@ -25,6 +25,8 @@ import { Visibility } from './visibility';
 
 export type { AdVenue, ProductLookup } from './ads';
 export * from './context';
+export { SOCIAL_COPY } from './export';
+export { stickerText } from './moderation';
 export * as socialSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `social`. */
@@ -39,7 +41,7 @@ export function createSocial(ctx: SocialContext) {
   const posts = new PostService(ctx, visibility, media, tagging, safety);
   const profiles = new ProfileService(ctx, follows, posts, media);
   const bestFriends = new BestFriendsService(ctx, follows);
-  const interactions = new InteractionService(ctx, visibility, tagging, safety);
+  const interactions = new InteractionService(ctx, visibility, tagging, safety, follows);
   const saves = new SaveService(ctx, visibility, posts);
   const recommendations = new RecommendationService(ctx, visibility);
   const feed = new FeedService(
@@ -52,12 +54,12 @@ export function createSocial(ctx: SocialContext) {
     recommendations,
   );
   const ads = new AdService(ctx, visibility, posts, safety, recommendations);
-  const collaborations = new CollaborationService(ctx, visibility, follows);
+  const collaborations = new CollaborationService(ctx, visibility, follows, safety);
   const events = new EventService(ctx, follows);
   const reposts = new RepostService(ctx, visibility, safety, posts);
   const search = new SearchService(ctx, visibility);
-  const activity = new ActivityService(ctx, follows, collaborations);
-  const stories = new StoryService(ctx, visibility, follows, media, tagging);
+  const activity = new ActivityService(ctx, follows, collaborations, visibility, safety);
+  const stories = new StoryService(ctx, visibility, follows, media, tagging, safety);
   const highlights = new HighlightService(ctx, visibility, stories);
   return {
     profiles,
@@ -80,19 +82,20 @@ export function createSocial(ctx: SocialContext) {
     reposts,
     search,
     /** Retirar, devolver y enseñar contenido denunciado (TRV-07). */
-    moderation: new SocialModeration(ctx),
+    moderation: new SocialModeration(ctx, media),
     /** Actividad y publicaciones nuevas para el centro de avisos y el Inicio (TRV-02, TRV-04). */
-    center: socialCenterSource(ctx, activity, events),
+    center: socialCenterSource(ctx, activity, events, safety, follows),
     /**
      * Al bloquear, se deja de seguir en los dos sentidos, se sale de las listas y se quitan
-     * coautorías, reposts y restricciones entre las dos (NUC-19).
+     * coautorías, reposts, comentarios, me gusta, menciones y restricciones entre las dos (NUC-19).
      */
     async onBlocked(a: string, b: string): Promise<void> {
       await follows.removeBetween(a, b);
       await collaborations.removeBetween(a, b);
       await events.removeBetween(a, b);
       await reposts.removeBetween(a, b);
-      await safety.removeRestrictions(a, b);
+      await interactions.removeBetween(a, b);
+      await safety.removeBetween(a, b);
     },
     /** Copia de los datos de la cuenta (NUC-17). */
     exportAccount: (accountId: string) => exportSocialAccount(ctx, accountId),

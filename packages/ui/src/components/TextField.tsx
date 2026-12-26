@@ -4,6 +4,8 @@ import { useTheme } from '../theme';
 import { radius, size, space, textStyle } from '../tokens';
 import { useFocusRing } from './focus';
 import { Icon } from './Icon';
+import { StatusText } from './StatusText';
+import { useControlFill } from './surface';
 import { Text } from './Text';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
@@ -26,6 +28,9 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
 /** Hasta dónde crece un campo de mensaje antes de desplazarse por dentro. */
 const PILL_MAX_HEIGHT = 132;
 
+/** El texto crece con el del sistema, hasta el doble: sin tope llenaba el campo entero. */
+const FONT_SCALE_MAX = 2;
+
 /** Lado de la lupa del buscador. */
 const ICON = 20;
 
@@ -42,8 +47,9 @@ export function TextField({
   onBlur,
   ...rest
 }: TextFieldProps) {
-  const { colors, skin } = useTheme();
+  const { colors, highContrast, skin, allowFontScaling, boldText } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
+  const fill = useControlFill();
   const id = useId();
   const message = error ?? help;
   return (
@@ -64,9 +70,11 @@ export function TextField({
           accessibilityLabelledBy={pill ? undefined : `${id}-label`}
           accessibilityHint={message}
           aria-invalid={!!error}
+          // Solo existe en la web: une el campo con su ayuda o su error.
+          {...(message ? { 'aria-describedby': `${id}-message` } : null)}
           placeholderTextColor={colors.inkSubtle}
-          // El texto crece con el del sistema, pero con tope: sin él llenaba el campo entero.
-          maxFontSizeMultiplier={1.4}
+          maxFontSizeMultiplier={FONT_SCALE_MAX}
+          allowFontScaling={allowFontScaling}
           {...rest}
           onFocus={(event) => {
             focusProps.onFocus();
@@ -77,14 +85,18 @@ export function TextField({
             onBlur?.(event);
           }}
           style={[
-            textStyle(mono ? 'mono' : 'bodyLg', false, skin?.sans),
+            textStyle(mono ? 'mono' : 'bodyLg', boldText, skin?.sans),
             {
               minHeight: size.control,
               paddingHorizontal: space[4],
               borderRadius: skin ? radius.lg : radius.md,
               borderWidth: error ? 2 : 1,
-              borderColor: error ? colors.danger : skin ? colors.surface1 : colors.borderStrong,
-              backgroundColor: colors.surface1,
+              borderColor: error
+                ? colors.danger
+                : skin && !highContrast
+                  ? fill
+                  : colors.borderStrong,
+              backgroundColor: skin ? fill : colors.surface1,
               color: colors.ink,
             },
             mono ? { fontSize: 15, letterSpacing: 0.3 } : null,
@@ -96,7 +108,7 @@ export function TextField({
               ? {
                   minHeight: skin ? 40 : 44,
                   borderRadius: skin ? radius.lg : radius.full,
-                  borderWidth: error ? 2 : 0,
+                  borderWidth: error ? 2 : highContrast ? 1 : 0,
                   paddingVertical: space[2],
                 }
               : null,
@@ -123,7 +135,12 @@ export function TextField({
               right: space[4],
             }}
           >
-            <Text variant="bodyLg" tone="inkSubtle" numberOfLines={1} maxFontSizeMultiplier={1.4}>
+            <Text
+              variant="bodyLg"
+              tone="inkSubtle"
+              numberOfLines={1}
+              maxFontSizeMultiplier={FONT_SCALE_MAX}
+            >
               {label}
             </Text>
           </View>
@@ -134,13 +151,11 @@ export function TextField({
           </View>
         ) : null}
       </View>
-      {message ? (
-        <Text
-          variant="bodySm"
-          tone={error ? 'danger' : 'inkMuted'}
-          accessibilityLiveRegion={error ? 'polite' : 'none'}
-        >
-          {message}
+      {error ? (
+        <StatusText nativeID={`${id}-message`} variant="bodySm" message={error} />
+      ) : help ? (
+        <Text nativeID={`${id}-message`} variant="bodySm" tone="inkMuted">
+          {help}
         </Text>
       ) : null}
     </View>

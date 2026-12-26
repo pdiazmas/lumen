@@ -192,6 +192,7 @@ export default function Sell() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('tienda.sell.title')} leading={<BackButton />} />}
       footer={
         data?.shop ? (

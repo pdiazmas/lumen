@@ -18,20 +18,30 @@ export class SafetyService {
     private readonly evidence: EvidenceService,
   ) {}
 
-  /** `filed` dice si ha quedado guardada: la respuesta a quien denuncia es la misma en los dos casos. */
-  async report(reporterId: string, report: DatingReport): Promise<{ id: string; filed: boolean }> {
-    const { targetId } = report;
+  /**
+   * Denuncia un perfil o a la persona de un match, aunque ya no se vean o haya borrado su perfil.
+   * `filed` lleva su cuenta si ha quedado guardada; con un id que no es de nadie la respuesta a quien
+   * denuncia es la misma: denunciar no sirve para saber quién usa Citas (SEG-65).
+   */
+  async report(
+    reporterId: string,
+    report: DatingReport,
+  ): Promise<{ id: string; filed: string | null }> {
+    const targetId = await this.profiles.accountOf(reporterId, report.targetId);
+    if (!targetId) return { id: uuidv7(), filed: null };
     if (reporterId === targetId) throw new LumenError('VALIDATION_FAILED');
-    await this.profiles.assertExists(reporterId);
     const reported = await this.profiles.row(targetId);
-    // Sin perfil al otro lado no hay nada que denunciar, pero la respuesta es la misma: denunciar
-    // no sirve para saber quién usa Citas (SEG-65).
-    if (!reported) return { id: uuidv7(), filed: false };
     const id = await this.ctx.db.transaction(async (tx) => {
       await lockProfiles(tx, reporterId, targetId);
+      const stored = await this.evidence.store(
+        tx,
+        reporterId,
+        { ...report, targetId },
+        reported ? reviewable(reported) : undefined,
+      );
       await this.likes.separate(tx, reporterId, targetId);
-      return this.evidence.store(tx, reporterId, report, reviewable(reported));
+      return stored;
     });
-    return { id, filed: true };
+    return { id, filed: targetId };
   }
 }

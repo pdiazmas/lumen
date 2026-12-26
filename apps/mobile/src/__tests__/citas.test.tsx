@@ -11,6 +11,7 @@ import * as Notifications from 'expo-notifications';
 import { Linking } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { useMessaging } from '@/messaging/state';
+import { useSession } from '@/state/session';
 import { activeDate } from '@/pillars/citas/datePlan';
 import { dayFromToday } from '@/shell/calendarDay';
 import { FakeMessagingServer } from '@/testing/messaging';
@@ -137,6 +138,8 @@ describe('Alta en Citas (CIT-02, CIT-03)', () => {
       opener: null,
       sensitiveConsent: true,
     });
+    // Guardado, se sale del todo: ya no hay paso al que volver.
+    expect(screen).toHavePathname('/citas');
   });
 });
 
@@ -402,7 +405,7 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
     }
     const activate = async (time = '21:00') => {
       await fireEvent.changeText(screen.getByLabelText('Hora'), time);
-      await fireEvent.changeText(screen.getByLabelText('Buscar por @usuario'), 'pere');
+      await fireEvent.changeText(screen.getByLabelText('Buscar por nombre o @usuario'), 'pere');
       await fireEvent.press(await screen.findByText('@perefont'));
       await fireEvent.press(screen.getByRole('button', { name: 'Activar' }));
     };
@@ -631,6 +634,7 @@ describe('Lo que falla a medias (auditoría de Citas, ronda 1)', () => {
     ['/citas/likes', '/v1/citas/likes/received'],
     ['/citas/matches', '/v1/citas/matches'],
   ])('sin perfil, %s lleva a crearlo', async (url, path) => {
+    useSession.setState({ account: { ...TEST_ACCOUNT, verified: true } });
     mockServer({
       '/v1/citas/status': [status(), status()],
       [path]: [serverFailure(404, 'NOT_FOUND')],
@@ -641,7 +645,7 @@ describe('Lo que falla a medias (auditoría de Citas, ronda 1)', () => {
   });
 
   test('un perfil retirado por moderación lo dice y lleva a la decisión', async () => {
-    mockServer({ '/v1/citas/status': [serverFailure(403, 'FORBIDDEN')] });
+    mockServer({ '/v1/citas/status': [status({ profile: PROFILE, removed: true })] });
     await renderRouter(routes(), { initialUrl: '/citas' });
     expect(await screen.findByText('Tu perfil de Citas está retirado')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ver la decisión' })).toBeTruthy();
@@ -799,7 +803,10 @@ describe('Ajustes, ocultarse, planes y likes recibidos (CIT-09, CIT-28, CIT-30, 
       '/v1/citas/hidden': [hidden(), hidden(), hidden(0, [PERE])],
     });
     await renderRouter(routes(), { initialUrl: '/citas/ocultos' });
-    await fireEvent.changeText(await screen.findByLabelText('Buscar por @usuario'), 'pere');
+    await fireEvent.changeText(
+      await screen.findByLabelText('Buscar por nombre o @usuario'),
+      'pere',
+    );
     await fireEvent.press(await screen.findByText('@perefont'));
     expect(await screen.findByRole('button', { name: 'Mostrarme a Pere Font' })).toBeTruthy();
     expect(bodiesOf(calls, '/v1/citas/hidden')).toContainEqual({ accountId: PERE.accountId });

@@ -30,6 +30,8 @@ import { ReportReasons } from '@/shell/ReportReasons';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { canShareToSocial, shareToSocial } from '@/shell/shareToSocial';
 import { useTimeAgo } from '@/shell/useFormatDate';
+import { useSession } from '@/state/session';
+import { VerifyFirst } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
 import { LetterChoice } from './LetterChoice';
 import { STATUS_TONE, useSalary } from './texts';
@@ -191,6 +193,7 @@ export default function JobScreen() {
   // Quien gestiona la empresa ve su oferta como gestor: sin inscribirse ni avisos para candidatos.
   const mine = useResource(trabajoApi.myCompanies);
   const [sheet, setSheet] = useState<'apply' | 'profile' | 'report' | null>(null);
+  const verified = useSession((s) => s.account?.verified);
   // Se mira antes de abrir el formulario: sin perfil, contestar las preguntas sería en balde.
   const start = useAction(async () => {
     const hasProfile = await trabajoApi.profile().then(
@@ -219,13 +222,21 @@ export default function JobScreen() {
   if (missing || (failed && !job)) {
     return (
       <Screen header={header} failed={failed && !missing} onRefresh={reload}>
-        {missing ? (
+        {missing && !verified ? (
+          <VerifyFirst text={t('trabajo.verifyFirstText')} back={`/trabajo/oferta/${id}`} />
+        ) : null}
+        {missing && verified ? (
           <EmptyState icon="trabajo" title={t('trabajo.gone')} text={t('trabajo.goneText')} />
         ) : null}
       </Screen>
     );
   }
-  if (!job) return <Screen header={header}>{null}</Screen>;
+  if (!job)
+    return (
+      <Screen header={header} loading>
+        {null}
+      </Screen>
+    );
   const { company } = job;
   const manages = Boolean(mine.data?.companies.some((own) => own.id === company.id));
   return (

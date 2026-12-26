@@ -1,11 +1,10 @@
-import { Icon, IconButton, Text, radius, space, useTheme } from '@lumen/ui';
+import { Icon, IconButton, StatusText, Text, radius, space, useTheme } from '@lumen/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { encodePhoto, pickPhotos } from '@/media/photos';
 import { AuthedImage } from '@/media/AuthedImage';
-import { ErrorText } from './ErrorText';
 
 const COLUMNS = 3;
 const GAP = space[2];
@@ -124,7 +123,7 @@ export function PhotoSlots({
           ),
         ]}
       </View>
-      {add.error ? <ErrorText>{t('common.photos.failed')}</ErrorText> : null}
+      <StatusText message={add.error ? t('common.photos.failed') : null} />
     </View>
   );
 }

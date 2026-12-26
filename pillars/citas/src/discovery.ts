@@ -180,7 +180,7 @@ export class DiscoveryService {
   }
 
   private async cards(me: ProfileRow, people: VisibleProfile[]): Promise<DiscoverCard[]> {
-    const shown = await this.profiles.presentMany(people);
+    const shown = await this.profiles.presentMany(people, 'desconocido');
     return people.map(({ account, row }): DiscoverCard => {
       const km = distanceKm(me, row);
       return {

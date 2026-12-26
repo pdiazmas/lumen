@@ -1,3 +1,4 @@
+import { isNotNull } from 'drizzle-orm';
 import {
   boolean,
   jsonb,
@@ -28,16 +29,22 @@ export const social = pgSchema('social');
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
 /** Lo propio del perfil social (SOC-01, SOC-02). Sin fila, valores por defecto: público y sin biografía. */
-export const profiles = social.table('profiles', {
-  accountId: uuid('account_id').primaryKey(),
-  bio: text('bio').notNull().default(''),
-  link: text('link'),
-  photoMediaId: uuid('photo_media_id'),
-  private: boolean('private').notNull().default(false),
-  showVerified: boolean('show_verified').notNull().default(true),
-  aiAccount: boolean('ai_account').notNull().default(false),
-  updatedAt: ts('updated_at').notNull(),
-});
+export const profiles = social.table(
+  'profiles',
+  {
+    accountId: uuid('account_id').primaryKey(),
+    bio: text('bio').notNull().default(''),
+    link: text('link'),
+    photoMediaId: uuid('photo_media_id'),
+    private: boolean('private').notNull().default(false),
+    showVerified: boolean('show_verified').notNull().default(true),
+    aiAccount: boolean('ai_account').notNull().default(false),
+    /** Reinicio de las recomendaciones: lo hecho antes ya no cuenta para «Para ti». */
+    tasteResetAt: ts('taste_reset_at'),
+    updatedAt: ts('updated_at').notNull(),
+  },
+  (t) => [index('profiles_photo').on(t.photoMediaId).where(isNotNull(t.photoMediaId))],
+);
 
 /** Seguir: `requested` hasta que una cuenta privada acepta (SOC-02). */
 export const follows = social.table(
@@ -47,6 +54,8 @@ export const follows = social.table(
     followeeId: uuid('followee_id').notNull(),
     status: text('status', { enum: ['requested', 'following'] }).notNull(),
     createdAt: ts('created_at').notNull(),
+    /** Cuándo aceptó una cuenta privada la solicitud, para decírselo a quien la envió. */
+    acceptedAt: ts('accepted_at'),
   },
   (t) => [
     primaryKey({ columns: [t.followerId, t.followeeId] }),
@@ -88,14 +97,22 @@ export const media = social.table(
     /** Vídeos: duración, fotograma de portada, subtítulos y texto encima (SOC-06). */
     durationMs: integer('duration_ms'),
     posterKey: text('poster_key'),
+    /** Miniatura para cuadrículas y caras; se crea la primera vez que alguien la pide. */
+    thumbKey: text('thumb_key'),
     subtitles: jsonb('subtitles').$type<SubtitleCue[]>().notNull().default([]),
     overlay: text('overlay'),
+    /** Descripción que escribe quien publica, para quien no ve la foto (SOC-04, NFR-13). */
+    alt: text('alt'),
     postId: uuid('post_id').references((): AnyPgColumn => posts.id, { onDelete: 'set null' }),
     storyId: uuid('story_id').references((): AnyPgColumn => stories.id, { onDelete: 'set null' }),
     position: integer('position').notNull().default(0),
     createdAt: ts('created_at').notNull(),
   },
-  (t) => [index('media_post').on(t.postId, t.position), index('media_owner').on(t.ownerId)],
+  (t) => [
+    index('media_post').on(t.postId, t.position),
+    index('media_owner').on(t.ownerId),
+    index('media_story').on(t.storyId).where(isNotNull(t.storyId)),
+  ],
 );
 
 /** Publicaciones y carruseles (SOC-04). */
@@ -114,7 +131,7 @@ export const posts = social.table(
     lumenTag: jsonb('lumen_tag').$type<LumenTag>(),
     /** Archivada (SOC-33): solo la ve su autor. */
     archived: boolean('archived').notNull().default(false),
-    /** Retirada por moderación (TRV-07): archivada y sin que su autor la pueda volver a mostrar. */
+    /** Retirada por moderación (TRV-07): solo la ve su autor, que no la puede volver a mostrar. */
     removedAt: ts('removed_at'),
     createdAt: ts('created_at').notNull(),
   },
@@ -123,6 +140,7 @@ export const posts = social.table(
     index('posts_author').on(t.authorId, t.createdAt),
     index('posts_recent').on(t.createdAt),
     index('posts_lumen_tag').using('gin', t.lumenTag),
+    index('posts_location').on(t.location, t.createdAt).where(isNotNull(t.location)),
   ],
 );
 
@@ -157,7 +175,7 @@ export const comments = social.table(
     body: text('body').notNull(),
     /** De una cuenta restringida o con una palabra oculta (SOC-24). */
     hidden: boolean('hidden').notNull().default(false),
-    /** Retirado por moderación (TRV-07): oculto como `hidden`. */
+    /** Retirado por moderación (TRV-07): lo ven quien lo escribió y quien publicó, como lo oculto. */
     removedAt: ts('removed_at'),
     createdAt: ts('created_at').notNull(),
   },
@@ -192,10 +210,14 @@ export const mentions = social.table(
     accountId: uuid('account_id').notNull(),
     actorId: uuid('actor_id').notNull(),
     createdAt: ts('created_at').notNull(),
+    /** La persona se ha quitado de la publicación: ya no sale en sus etiquetas ni en su actividad. */
+    untagged: boolean('untagged').notNull().default(false),
   },
   (t) => [
     index('mentions_account').on(t.accountId, t.createdAt),
     index('mentions_post').on(t.postId),
+    index('mentions_comment').on(t.commentId).where(isNotNull(t.commentId)),
+    index('mentions_story').on(t.storyId).where(isNotNull(t.storyId)),
   ],
 );
 
@@ -228,6 +250,7 @@ export const postViews = social.table(
   (t) => [
     primaryKey({ columns: [t.viewerId, t.postId] }),
     index('post_views_viewer').on(t.viewerId, t.lastAt),
+    index('post_views_post').on(t.postId),
   ],
 );
 
@@ -284,6 +307,8 @@ export const saves = social.table(
   (t) => [
     primaryKey({ columns: [t.accountId, t.postId] }),
     index('saves_account').on(t.accountId, t.createdAt),
+    index('saves_post').on(t.postId),
+    index('saves_collection').on(t.collectionId).where(isNotNull(t.collectionId)),
   ],
 );
 
@@ -392,7 +417,8 @@ export const postCollaborators = social.table(
   {
     postId: postRef(),
     accountId: uuid('account_id').notNull(),
-    status: text('status', { enum: ['invitada', 'aceptada'] }).notNull(),
+    /** `rechazada` se conserva para no poder insistir con la misma invitación. */
+    status: text('status', { enum: ['invitada', 'aceptada', 'rechazada'] }).notNull(),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [
@@ -413,6 +439,7 @@ export const reposts = social.table(
   (t) => [
     primaryKey({ columns: [t.accountId, t.postId] }),
     index('reposts_account').on(t.accountId, t.createdAt),
+    index('reposts_post').on(t.postId),
   ],
 );
 
@@ -438,15 +465,36 @@ export const safety = social.table('safety', {
   updatedAt: ts('updated_at').notNull(),
 });
 
+/** Lista privada de cuentas que lleva cada persona. */
+const accountList = <Name extends string>(name: Name) =>
+  social.table(
+    name,
+    {
+      ownerId: uuid('owner_id').notNull(),
+      accountId: uuid('account_id').notNull(),
+      createdAt: ts('created_at').notNull(),
+    },
+    (t) => [primaryKey({ columns: [t.ownerId, t.accountId] })],
+  );
+
 /** Cuentas restringidas: sus comentarios solo los ven ellas (SOC-24). */
-export const restricted = social.table(
-  'restricted',
+export const restricted = accountList('restricted');
+
+/** Cuentas silenciadas: se siguen, pero lo suyo no sale en el feed ni en la fila de historias. */
+export const mutes = accountList('mutes');
+
+/** «No me interesa»: publicaciones que no se le vuelven a recomendar a esa persona (SOC-11). */
+export const notInterested = social.table(
+  'not_interested',
   {
-    ownerId: uuid('owner_id').notNull(),
     accountId: uuid('account_id').notNull(),
+    postId: postRef(),
     createdAt: ts('created_at').notNull(),
   },
-  (t) => [primaryKey({ columns: [t.ownerId, t.accountId] })],
+  (t) => [
+    primaryKey({ columns: [t.accountId, t.postId] }),
+    index('not_interested_post').on(t.postId),
+  ],
 );
 
 /** Denuncias para la cola de moderación (SOC-24, TRV-22). */
@@ -455,11 +503,15 @@ export const reports = social.table(
   {
     id: uuid('id').primaryKey(),
     reporterId: uuid('reporter_id').notNull(),
-    kind: text('kind', { enum: ['publicacion', 'comentario', 'historia', 'cuenta'] }).notNull(),
+    kind: text('kind', {
+      enum: ['publicacion', 'comentario', 'historia', 'evento', 'cuenta'],
+    }).notNull(),
     targetId: uuid('target_id').notNull(),
     /** Cuenta denunciada: autora del contenido o la propia cuenta. */
     accountId: uuid('account_id').notNull(),
     reason: text('reason').$type<ReportReason>().notNull(),
+    /** Moderación devolvió el contenido: la denuncia ya no lo aparta de Explorar y Reels. */
+    dismissedAt: ts('dismissed_at'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [
@@ -481,6 +533,8 @@ export const events = social.table(
     startsAt: ts('starts_at').notNull(),
     pot: boolean('pot').notNull(),
     cancelledAt: ts('cancelled_at'),
+    /** Lo retiró moderación: ya solo lo ve quien lo organiza. */
+    removedAt: ts('removed_at'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('events_host').on(t.hostId, t.startsAt)],
@@ -496,6 +550,8 @@ export const eventGuests = social.table(
   {
     eventId: eventRef(),
     accountId: uuid('account_id').notNull(),
+    /** Sin fecha, se invitó al crear el evento. */
+    invitedAt: ts('invited_at'),
     answer: text('answer').$type<EventAnswer>(),
     answeredAt: ts('answered_at'),
   },
@@ -511,7 +567,8 @@ export const eventContributions = social.table(
   {
     paymentId: uuid('payment_id').primaryKey(),
     eventId: eventRef(),
-    accountId: uuid('account_id').notNull(),
+    /** Nadie, si quien aportó borró su cuenta. */
+    accountId: uuid('account_id'),
     amountCents: integer('amount_cents').notNull(),
     createdAt: ts('created_at').notNull(),
   },

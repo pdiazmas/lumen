@@ -1,12 +1,11 @@
 import type { DatingProfile, DatingVisibility } from '@lumen/contracts';
-import { Button, EmptyState, IconButton, SecurityAlert, Toast, space } from '@lumen/ui';
+import { Button, EmptyState, IconButton, SecurityAlert, Toast, space, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
-import { ErrorText } from '@/shell/ErrorText';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { SwipeCard } from '@/shell/SwipeCard';
 import { citasApi } from './api';
@@ -76,24 +75,15 @@ export function Discover({
   return (
     <Screen
       resetKey={targetId}
-      failed={discover.failed && !discover.loaded && !paused}
       onRefresh={discover.reload}
+      failed={!paused && !discover.loaded && discover.failed}
+      loading={!paused && !discover.loaded && !discover.failed}
       header={
         <ScreenHeader
           big
           title={t('nav.citas')}
           actions={
             <>
-              <IconButton
-                icon="chat"
-                label={t('citas.matchesTitle')}
-                onPress={() => router.push('/citas/matches')}
-              />
-              <IconButton
-                icon="perfil"
-                label={t('citas.seeYou')}
-                onPress={() => router.push('/citas/mi-perfil')}
-              />
               <IconButton
                 icon="ajustes"
                 label={t('citas.settings')}
@@ -186,7 +176,7 @@ export function Discover({
             loading={resume.busy}
             onPress={() => void resume.run()}
           />
-          {resume.error ? <ErrorText>{resume.error}</ErrorText> : null}
+          <StatusText message={resume.error} />
         </>
       ) : null}
       {discover.loaded && !target && !paused ? (

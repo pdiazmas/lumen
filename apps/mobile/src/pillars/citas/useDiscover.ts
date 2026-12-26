@@ -1,10 +1,10 @@
 import type { DatingProfile, Discover, LikeRequest } from '@lumen/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/api/client';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { haptic } from '@/shell/haptics';
 import { citasApi } from './api';
 import { shareApproxLocation } from './location';
-import { useSectionResource } from './useSectionResource';
 
 export type LikeChoice = Omit<LikeRequest, 'targetId'>;
 /** Cómo acaba un me gusta: con match, enviado, o la persona ya no está en Citas. */
@@ -35,7 +35,7 @@ export async function sendPass(target: DatingProfile) {
 
 /** Perfiles de Descubrir, uno tras otro: dar like o descartar lo quita (CIT-05 a CIT-07). */
 export function useDiscover() {
-  const { data, failed, reload } = useSectionResource(citasApi.discover);
+  const { data, failed, reload } = useFocusedResource(citasApi.discover);
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   /** Los destacados que quedan tras el último like; vale hasta que llega otra tanda. */
   const [left, setLeft] = useState<{ of: Discover | null; count: number } | null>(null);
@@ -68,7 +68,7 @@ export function useDiscover() {
     setAnswered((ids) => new Set(ids).add(target.accountId));
 
   return {
-    loaded: data !== null && !refilling && !(exhausted && !asked.current),
+    loaded: data !== null && !refilling && !(exhausted && (failed || !asked.current)),
     failed,
     reload,
     card,

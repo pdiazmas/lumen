@@ -18,6 +18,10 @@
       "react-native": "./src/olm/engine.ts",
       "default": "./dist/olm/engine.js"
     },
+    "./password": {
+      "types": "./dist/password.d.ts",
+      "default": "./dist/password.js"
+    },
     "./webauthn": {
       "types": "./dist/webauthn.d.ts",
       "default": "./dist/webauthn.js"

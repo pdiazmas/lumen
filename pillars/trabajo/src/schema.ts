@@ -95,6 +95,8 @@ export const jobs = trabajo.table(
     closedAt: at('closed_at'),
     /** Retirada por denuncias hasta que la revise una persona (TRA-36). */
     hiddenAt: at('hidden_at'),
+    /** Cuándo la dio por buena una persona de LUMEN: ya no la retiran solas las denuncias. */
+    reviewedAt: at('reviewed_at'),
   },
   (t) => [
     index('jobs_company_idx').on(t.companyId, t.id),
@@ -164,6 +166,8 @@ export const activity = trabajo.table(
     actorName: text('actor_name').notNull(),
     action: text('action').notNull(),
     subject: text('subject').notNull(),
+    /** La persona que nombra `subject`, si nombra a una: al darse de baja se borra (PRO-04). */
+    subjectId: uuid('subject_id'),
     at: at('at').notNull(),
   },
   (t) => [index('activity_company_idx').on(t.companyId, t.id)],

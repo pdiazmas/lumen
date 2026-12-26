@@ -1,6 +1,7 @@
 import { colors } from '@lumen/ui';
 import { fireEvent, renderRouter, screen } from '@/testing/render';
 import { parseCompiledPillars } from '@/pillars/registry';
+import { usePreferences } from '@/state/preferences';
 import { flat, routes, signedIn, signedOut } from '@/testing/router';
 
 describe('Pilares compilados (TRV-18)', () => {
@@ -20,6 +21,8 @@ describe('Pilares compilados (TRV-18)', () => {
 describe('Esqueleto de la app (TRV-01)', () => {
   beforeEach(signedIn);
   afterEach(() => {
+    usePreferences.getState().setLanguage('es');
+    usePreferences.setState({ theme: 'dark' });
     delete process.env.EXPO_PUBLIC_LUMEN_PILLARS;
   });
 

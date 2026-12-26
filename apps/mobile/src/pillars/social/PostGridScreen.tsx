@@ -26,7 +26,12 @@ export function PostGridScreen({
   return (
     <Screen header={<ScreenHeader title={title || t('social.posts')} leading={<BackButton />} />}>
       {load ? (
-        <PostList grid load={load} empty={{ title: t('social.noPosts'), text: emptyText }} />
+        <PostList
+          grid
+          refreshOnFocus
+          load={load}
+          empty={{ title: t('social.noPosts'), text: emptyText }}
+        />
       ) : (
         <EmptyState icon="buscar" title={t('errors.notFound')} />
       )}

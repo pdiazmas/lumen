@@ -1,7 +1,9 @@
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import type { MessagingRuntime } from '@/messaging/runtime';
+import { reminderChannel } from '@/shell/reminderChannel';
 import { secureValue } from '@/state/secureValue';
+import { onSignOut, useSession } from '@/state/session';
 
 /** Cita compartida con un contacto de confianza (CIT-23). Solo vive en este móvil. */
 export interface DatePlan {
@@ -23,9 +25,23 @@ export const CHECK_AFTER_MS = 2 * 3600_000;
 export const LOCATE_MS = 15_000;
 const CHECK_ID = 'citas-comprobacion';
 /** Dónde y con quién es la cita: en el llavero, como todo lo sensible del móvil (SEC-05). */
-const stored = secureValue<DatePlan>('lumen.citas.cita');
+const stored = secureValue<DatePlan & { accountId?: string }>('lumen.citas.cita');
+onSignOut(() => void stored.clear().catch(() => undefined));
 
-export const activeDate = () => stored.load();
+/**
+ * La cita en curso de quien tiene la sesión abierta. La de otra cuenta que usó este móvil se borra:
+ * ni se enseña ni se puede escribir a su contacto de confianza.
+ */
+export async function activeDate(): Promise<DatePlan | null> {
+  const saved = await stored.load();
+  const me = useSession.getState().account?.id;
+  // Sin saber todavía de quién es la sesión (abierta sin conexión), ni se enseña ni se borra.
+  if (!saved || !me) return null;
+  const { accountId, ...plan } = saved;
+  if (accountId === me) return plan;
+  await stored.clear();
+  return null;
+}
 
 /** Programa la pregunta y dice si ha podido: sin permiso o con un fallo del sistema, no. */
 async function scheduleCheck(at: string, body: string): Promise<boolean> {
@@ -35,7 +51,11 @@ async function scheduleCheck(at: string, body: string): Promise<boolean> {
     await Notifications.scheduleNotificationAsync({
       identifier: CHECK_ID,
       content: { title: 'LUMEN', body },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at) },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: new Date(at),
+        channelId: await reminderChannel('pedidos'),
+      },
     });
     return true;
   } catch {
@@ -54,8 +74,10 @@ export async function startDate(
   texts: { share: string; check: string },
 ): Promise<void> {
   await runtime.sendText(plan.contactId, 'social', texts.share);
-  await stored.save({ ...plan, checkAt: null, checkDenied: plan.checkAt !== null });
-  if (plan.checkAt && (await scheduleCheck(plan.checkAt, texts.check))) await stored.save(plan);
+  const accountId = useSession.getState().account?.id;
+  await stored.save({ ...plan, accountId, checkAt: null, checkDenied: plan.checkAt !== null });
+  if (plan.checkAt && (await scheduleCheck(plan.checkAt, texts.check)))
+    await stored.save({ ...plan, accountId });
 }
 
 /** Termina la cita. Con `text`, antes le dice al contacto que todo va bien; si eso falla, no termina. */

@@ -1,38 +1,32 @@
 import type { Media } from '@lumen/contracts';
 import type { ImageStyle, StyleProp } from 'react-native';
 import { MediaImage } from './MediaImage';
-import { SocialVideo } from './SocialVideo';
+import { SocialVideo, type VideoProps } from './SocialVideo';
 
 /** Una foto o un vídeo de Social, según lo que sea. */
 export function MediaView({
   media,
   label,
-  active = true,
-  muted,
   fit,
-  onCompleted,
   style,
-}: {
+  waiting,
+  ...video
+}: VideoProps & {
+  /** Un vídeo que aún no toca ver: solo su portada, sin reproductor ni descarga. */
+  waiting?: boolean;
   media: Media;
   label: string;
-  active?: boolean;
-  muted?: boolean;
-  /** Fotos: enteras (`contain`) o llenando su hueco. */
-  fit?: 'cover' | 'contain';
-  /** Vídeos: se ha visto hasta el final. */
-  onCompleted?: () => void;
   style?: StyleProp<ImageStyle>;
 }) {
-  return media.kind === 'video' ? (
-    <SocialVideo
-      media={media}
-      active={active}
-      muted={muted}
+  return media.kind === 'video' && !waiting ? (
+    <SocialVideo media={media} label={label} fit={fit} style={style} {...video} />
+  ) : (
+    <MediaImage
+      id={media.id}
+      poster={media.kind === 'video' ? 'completa' : undefined}
       label={label}
-      onCompleted={onCompleted}
+      fit={fit}
       style={style}
     />
-  ) : (
-    <MediaImage id={media.id} label={label} fit={fit} style={style} />
   );
 }

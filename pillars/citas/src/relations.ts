@@ -1,6 +1,7 @@
-import { and, eq, inArray, or, type SQLWrapper } from 'drizzle-orm';
+import { and, eq, inArray, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import type { CitasDb } from './context';
-import { likes, passes, profiles } from './schema';
+import { endedMatches, likes, passes, profiles } from './schema';
 
 /** Los likes entre dos personas, en los dos sentidos. */
 export const between = (a: string, b: string) =>
@@ -12,6 +13,28 @@ export const between = (a: string, b: string) =>
 /** Los likes dados o recibidos por una persona. */
 export const involving = (accountId: string) =>
   or(eq(likes.likerId, accountId), eq(likes.targetId, accountId));
+
+/** El otro like de un match. */
+export const theirs = alias(likes, 'theirs');
+export const isMutual = and(eq(theirs.likerId, likes.targetId), eq(theirs.targetId, likes.likerId));
+
+/** Borra estos likes y apunta los matches que se acaban con ellos, para poder denunciar después. */
+export async function endLikes(tx: CitasDb, which: SQL | undefined, endedAt: Date): Promise<void> {
+  const ended = await tx
+    .select({ accountId: likes.likerId, otherId: likes.targetId })
+    .from(likes)
+    .innerJoin(theirs, isMutual)
+    .where(which);
+  if (ended.length)
+    await tx
+      .insert(endedMatches)
+      .values(ended.map((match) => ({ ...match, endedAt })))
+      .onConflictDoUpdate({
+        target: [endedMatches.accountId, endedMatches.otherId],
+        set: { endedAt: sql`excluded.ended_at` },
+      });
+  await tx.delete(likes).where(which);
+}
 
 /** Subconsultas con los perfiles a los que `accountId` ya dio like o pasó. */
 export const answeredBy = (

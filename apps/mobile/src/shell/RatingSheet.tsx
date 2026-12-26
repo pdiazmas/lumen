@@ -1,5 +1,5 @@
 import { STARS_MAX } from '@lumen/contracts';
-import { Button, Chip, Sheet, Text, TextField, space } from '@lumen/ui';
+import { Button, Chip, Sheet, StatusText, TextField, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -32,12 +32,13 @@ export function RatingSheet({
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={t('common.rating.stars')}
-        style={{ flexDirection: 'row', gap: space[2] }}
+        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}
       >
         {STARS.map((value) => (
           <Chip
             key={value}
             label={String(value)}
+            accessibilityLabel={t('common.rating.value', { count: value })}
             icon="estrella"
             selected={stars === value}
             onPress={() => setStars(value)}
@@ -52,7 +53,7 @@ export function RatingSheet({
         maxLength={commentMax}
         multiline
       />
-      {send.error ? <Text tone="danger">{send.error}</Text> : null}
+      <StatusText message={send.error} />
       <Button
         label={t('common.rating.send')}
         block

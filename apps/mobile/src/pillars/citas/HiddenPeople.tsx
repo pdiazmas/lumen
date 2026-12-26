@@ -1,12 +1,11 @@
 import type { PublicProfile } from '@lumen/contracts';
-import { Button, ListItem, Text, space } from '@lumen/ui';
+import { Button, ListItem, Text, space, StatusText } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { PeopleSearch } from '@/features/messaging/PeopleSearch';
 import { BackButton } from '@/shell/BackButton';
-import { ErrorText } from '@/shell/ErrorText';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
@@ -25,8 +24,9 @@ export default function HiddenPeople() {
   const people = data?.people ?? [];
   return (
     <Screen
-      failed={failed && !data}
       onRefresh={reload}
+      failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('citas.hidePeople')} leading={<BackButton />} />}
     >
       <View style={{ gap: space[6] }}>
@@ -35,7 +35,7 @@ export default function HiddenPeople() {
           onChoose={(person) => void change.run(person, true)}
           exclude={people.map((p) => p.accountId)}
         />
-        {change.error ? <ErrorText>{change.error}</ErrorText> : null}
+        <StatusText message={change.error} />
         {people.length ? (
           <ListSection title={t('citas.hiddenFrom')}>
             {people.map((person, i) => (

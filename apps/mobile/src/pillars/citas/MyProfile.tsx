@@ -3,12 +3,12 @@ import { Button, IconButton, Text, space } from '@lumen/ui';
 import { Redirect, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { ProgressBar } from '@/shell/ProgressBar';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
 import { ProfileView } from './ProfileView';
-import { useSectionResource } from './useSectionResource';
 
 /** Así te ven (m-cit-mi-perfil): el perfil propio, lo completo que está y editarlo. */
 function MyProfile({ profile }: { profile: DatingProfile }) {
@@ -22,8 +22,8 @@ function MyProfile({ profile }: { profile: DatingProfile }) {
           actions={
             <IconButton
               icon="ajustes"
-              label={t('citas.preferencesTitle')}
-              onPress={() => router.push('/citas/preferencias')}
+              label={t('citas.settings')}
+              onPress={() => router.push('/citas/ajustes')}
             />
           }
         />
@@ -58,12 +58,13 @@ function MyProfile({ profile }: { profile: DatingProfile }) {
 /** Ruta /citas/mi-perfil: carga el perfil propio y vuelve a cargarlo tras editarlo. */
 export default function MyProfileScreen() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useSectionResource(citasApi.status);
+  const { data, failed, reload } = useFocusedResource(citasApi.status);
   if (!data) {
     return (
       <Screen
-        failed={failed}
         onRefresh={reload}
+        failed={failed}
+        loading={!failed}
         header={<ScreenHeader title={t('citas.seeYou')} leading={<BackButton />} />}
       >
         {null}

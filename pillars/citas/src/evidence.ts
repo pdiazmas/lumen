@@ -1,8 +1,9 @@
 import type { DatingReport } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, eq, gte, inArray } from 'drizzle-orm';
+import { and, eq, inArray, or } from 'drizzle-orm';
 import type { CitasContext, CitasDb } from './context';
-import { reports, type ReportEvidence } from './schema';
+import type { CitasMediaService } from './media';
+import { likes, reports, type ReportEvidence } from './schema';
 import { sealJson, unsealJson } from './sealing';
 
 /** Lo que una persona denunciada quita de su perfil se guarda este tiempo para poder revisarlo. */
@@ -13,8 +14,12 @@ type ReportRow = typeof reports.$inferSelect;
 
 /** Denuncias guardadas con sus pruebas cifradas (CIT-24, TRV-22). */
 export class EvidenceService {
-  constructor(private readonly ctx: CitasContext) {}
+  constructor(
+    private readonly ctx: CitasContext,
+    private readonly media: CitasMediaService,
+  ) {}
 
+  /** Antes de separar a las dos personas: el like que se denuncia aún existe. */
   async store(
     db: CitasDb,
     reporterId: string,
@@ -22,14 +27,21 @@ export class EvidenceService {
     profile: ReportEvidence['profile'],
   ): Promise<string> {
     const id = uuidv7();
-    const evidence: ReportEvidence = { details, messages, profile };
+    const now = this.ctx.clock.now();
+    const [like] = await db
+      .select({ text: likes.comment, sentAt: likes.createdAt })
+      .from(likes)
+      .where(and(eq(likes.likerId, targetId), eq(likes.targetId, reporterId)));
+    const comment = like?.text ? { text: like.text, sentAt: like.sentAt.toISOString() } : undefined;
+    const evidence: ReportEvidence = { details, messages, profile, comment };
+    await this.media.hold(db, profile?.mediaIds ?? [], new Date(now.getTime() + HOLD_MS));
     await db.insert(reports).values({
       id,
       reporterId,
       targetId,
       reason,
       evidence: sealJson(this.ctx.keys.field, purpose(id), evidence),
-      createdAt: this.ctx.clock.now(),
+      createdAt: now,
     });
     return id;
   }
@@ -63,19 +75,11 @@ export class EvidenceService {
     });
   }
 
-  /** Fotos y audios de una persona denunciada hace poco: no se borran aunque los quite. */
-  async held(targetId: string): Promise<string[]> {
-    const since = new Date(this.ctx.clock.now().getTime() - HOLD_MS);
-    const rows = await this.ctx.db
-      .select()
-      .from(reports)
-      .where(and(eq(reports.targetId, targetId), gte(reports.createdAt, since)));
-    return rows.flatMap((row) => this.open(row).profile?.mediaIds ?? []);
-  }
-
-  /** Al borrar la cuenta se borran las denuncias que hizo; las recibidas siguen para moderación. */
-  async purge(reporterId: string): Promise<void> {
-    await this.ctx.db.delete(reports).where(eq(reports.reporterId, reporterId));
+  /** Al borrar la cuenta se borran las denuncias que hizo y, como sus casos, las que recibió. */
+  async purge(accountId: string): Promise<void> {
+    await this.ctx.db
+      .delete(reports)
+      .where(or(eq(reports.reporterId, accountId), eq(reports.targetId, accountId)));
   }
 
   private open(row: ReportRow): ReportEvidence {

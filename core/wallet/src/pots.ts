@@ -9,7 +9,7 @@ import {
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { AccountService } from './accounts';
-import type { WalletContext, WalletTx } from './context';
+import type { WalletContext, WalletDb, WalletTx } from './context';
 import type { Ledger } from './ledger';
 import { accounts, pots } from './schema';
 
@@ -23,8 +23,8 @@ export class PotService {
     private readonly ledger: Ledger,
   ) {}
 
-  private open(ownerId: string) {
-    return this.ctx.db
+  private open(ownerId: string, db: WalletDb | WalletTx = this.ctx.db) {
+    return db
       .select()
       .from(pots)
       .where(and(eq(pots.ownerId, ownerId), isNull(pots.closedAt)))
@@ -47,20 +47,58 @@ export class PotService {
     return { pots: items, totalCents: items.reduce((sum, pot) => sum + pot.balanceCents, 0) };
   }
 
+  /** También las cerradas, para la copia de datos. */
+  async export(ownerId: string) {
+    const rows = await this.ctx.db
+      .select()
+      .from(pots)
+      .where(eq(pots.ownerId, ownerId))
+      .orderBy(asc(pots.id));
+    return Promise.all(
+      rows.map(async (row) => ({
+        ...(await this.view(row)),
+        closedAt: row.closedAt?.toISOString() ?? null,
+      })),
+    );
+  }
+
   async create(ownerId: string, input: PotCreate): Promise<Pot> {
-    await this.accountService.require(ownerId);
-    if ((await this.open(ownerId)).length >= POTS_MAX) throw new LumenError('CONFLICT');
     const createdAt = this.ctx.clock.now();
     const id = uuidv7(createdAt.getTime());
-    const row = await this.ctx.db.transaction(async (tx) => {
+    const row = await this.ledger.run(async (tx) => {
+      await this.accountService.lock(tx, ownerId);
+      const repeated = await this.repeated(tx, ownerId, input);
+      if (repeated) return repeated;
+      if ((await this.open(ownerId, tx)).length >= POTS_MAX) throw new LumenError('CONFLICT');
       await tx.insert(accounts).values({ id, providerRef: `pot:${id}`, openedAt: createdAt });
       const [pot] = await tx
         .insert(pots)
-        .values({ id, ownerId, name: input.name, goalCents: input.goalCents, createdAt })
+        .values({
+          id,
+          ownerId,
+          name: input.name,
+          goalCents: input.goalCents,
+          operationKey: input.idempotencyKey,
+          createdAt,
+        })
         .returning();
       return pot!;
     });
     return this.view(row);
+  }
+
+  /** La que ya se creó con esa clave: repetir tras un corte no crea otra. */
+  private async repeated(tx: WalletTx, ownerId: string, input: PotCreate): Promise<PotRow | null> {
+    if (!input.idempotencyKey) return null;
+    const [row] = await tx
+      .select()
+      .from(pots)
+      .where(and(eq(pots.ownerId, ownerId), eq(pots.operationKey, input.idempotencyKey)));
+    if (!row) return null;
+    if (row.name !== input.name || row.goalCents !== input.goalCents) {
+      throw new LumenError('CONFLICT');
+    }
+    return row;
   }
 
   /** La hucha abierta de su dueño, bloqueada hasta que acabe la transacción. */
@@ -82,7 +120,7 @@ export class PotService {
       this.accountService.byId(potId),
     ]);
     if (!potAccount) throw new LumenError('NOT_FOUND');
-    const row = await this.ctx.db.transaction(async (tx) => {
+    const row = await this.ledger.run(async (tx) => {
       const pot = await this.locked(tx, ownerId, potId);
       await this.ledger.post(tx, {
         kind: 'hucha',
@@ -91,7 +129,7 @@ export class PotService {
         debit: direction === 'in' ? main : potAccount,
         credit: direction === 'in' ? potAccount : main,
         amountCents: input.amountCents,
-        concept: pot.name,
+        concept: '',
       });
       return pot;
     });
@@ -105,34 +143,37 @@ export class PotService {
       this.accountService.byId(potId),
     ]);
     if (!potAccount) throw new LumenError('NOT_FOUND');
-    await this.ctx.db.transaction(async (tx) => {
-      const pot = await this.locked(tx, ownerId, potId);
+    await this.ledger.run(async (tx) => {
+      await this.locked(tx, ownerId, potId);
       const balanceCents = await this.ledger.balance(potId, tx);
       if (balanceCents > 0) {
         await this.ledger.post(tx, {
           kind: 'hucha',
           initiatorId: ownerId,
-          // Una hucha se cierra una sola vez: su identificador sirve de clave de la operación.
-          idempotencyKey: potId,
+          // Una clave nueva cada vez: el identificador de la hucha lo conoce el móvil y podría gastarla.
+          idempotencyKey: uuidv7(),
           debit: potAccount,
           credit: main,
           amountCents: balanceCents,
-          concept: pot.name,
+          concept: '',
         });
       }
-      await tx.update(pots).set({ closedAt: this.ctx.clock.now() }).where(eq(pots.id, potId));
+      // Suelta su clave: crear luego otra igual no es un reintento de esta (R7B-01).
+      await tx
+        .update(pots)
+        .set({ closedAt: this.ctx.clock.now(), operationKey: null })
+        .where(eq(pots.id, potId));
     });
   }
 
-  /** Baja de la cuenta de LUMEN: las huchas se cierran y pierden su nombre. */
   /** Lo que hay guardado entre todas las huchas abiertas. */
-  async savedCents(ownerId: string): Promise<number> {
-    const balances = await Promise.all(
-      (await this.open(ownerId)).map((row) => this.ledger.balance(row.id)),
-    );
-    return balances.reduce((sum, cents) => sum + cents, 0);
+  async savedCents(ownerId: string, tx: WalletTx): Promise<number> {
+    let total = 0;
+    for (const row of await this.open(ownerId, tx)) total += await this.ledger.balance(row.id, tx);
+    return total;
   }
 
+  /** Baja de la cuenta de LUMEN: las huchas se cierran y pierden su nombre. */
   async purge(ownerId: string): Promise<void> {
     await this.ctx.db
       .update(pots)

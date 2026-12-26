@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 import {
   Avatar,
@@ -20,6 +20,7 @@ import {
   OtpField,
   PaymentSheet,
   SecurityAlert,
+  Sheet,
   Switch,
   Checkbox,
   TabBar,
@@ -29,6 +30,7 @@ import {
   colors,
   IconButton,
 } from './index';
+import { splitLinks } from './components/ChatBubble';
 
 const wrap = (ui: ReactElement, preference: 'dark' | 'light' = 'dark') =>
   render(<ThemeProvider preference={preference}>{ui}</ThemeProvider>);
@@ -58,6 +60,16 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(flat(screen.getByRole('button', { name: 'Uno' })).backgroundColor).toBe(colors.dark.ink);
     const d = screen.getByRole('button', { name: 'Dos' });
     expect(d.props.accessibilityState.disabled).toBe(true);
+  });
+
+  test('un control relleno dentro de una tarjeta se distingue de ella', async () => {
+    await wrap(
+      <Card>
+        <IconButton icon="cerrar" label="Quitar" filled onPress={() => {}} />
+      </Card>,
+    );
+    const { backgroundColor } = flat(screen.getByRole('button', { name: 'Quitar' }));
+    expect(backgroundColor).toBe(colors.dark.surface2);
   });
 
   test('Button pequeño mantiene 44 px de zona táctil', async () => {
@@ -210,8 +222,33 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(screen.getByText('12,50 €')).toBeTruthy();
   });
 
+  test('una dirección se corta donde acaba, con sus paréntesis (R8B-05)', () => {
+    const wiki = 'https://es.wikipedia.org/wiki/Mercurio_(planeta)';
+    expect(splitLinks(`Mira ${wiki}, vale`)).toEqual(['Mira ', wiki, ', vale']);
+    expect(splitLinks(`(${wiki})`)).toEqual(['(', wiki, ')']);
+    expect(splitLinks('(https://lumen.app)')).toEqual(['(', 'https://lumen.app', ')']);
+    expect(splitLinks('https://lumen.app، نعم')).toEqual(['', 'https://lumen.app', '، نعم']);
+    const own = 'lumen://comida/grupo/0190-a';
+    expect(splitLinks(`Pide aquí: ${own}.`)).toEqual(['Pide aquí: ', own, '.']);
+  });
+
   test('BalanceCard oculta el saldo', async () => {
-    await wrap(<BalanceCard label="Cartera" amount="248,60 €" delta="+32,00 € esta semana" />);
+    function Card() {
+      const [hidden, setHidden] = useState(false);
+      return (
+        <BalanceCard
+          label="Cartera"
+          amount="248,60 €"
+          delta="+32,00 € esta semana"
+          hideLabel="Ocultar"
+          showLabel="Mostrar"
+          hiddenLabel="Saldo oculto"
+          hidden={hidden}
+          onHiddenChange={setHidden}
+        />
+      );
+    }
+    await wrap(<Card />);
     expect(screen.getByText('248,60 €')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Ocultar' }));
     expect(screen.queryByText('248,60 €')).toBeNull();
@@ -286,6 +323,26 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(onAction).toHaveBeenCalled();
   });
 
+  test('OtpField enseña su error y lo une al campo', async () => {
+    await wrap(
+      <OtpField label="Código" value="" onChange={jest.fn()} error="Ese código no vale" />,
+    );
+    expect(screen.getByText('Ese código no vale')).toBeTruthy();
+    expect(screen.getByLabelText('Código').props['aria-invalid']).toBe(true);
+    expect(screen.getByLabelText('Código').props.accessibilityHint).toBe('Ese código no vale');
+  });
+
+  test('la hoja se cierra con su botón (USO8-01)', async () => {
+    const onClose = jest.fn();
+    await wrap(
+      <Sheet visible title="Confirmar" onClose={onClose}>
+        {null}
+      </Sheet>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   test('OtpField acepta pegar el código entero y descarta lo que no son cifras', async () => {
     const onChange = jest.fn();
     await wrap(<OtpField label="Código" value="" onChange={onChange} />);
@@ -304,7 +361,7 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(screen.getByText('Aún no hay nada')).toBeTruthy();
     expect(screen.getByLabelText('lumen')).toBeTruthy();
     expect(screen.getByLabelText('Cifrado')).toBeTruthy();
-    expect(iconNames).toHaveLength(63);
+    expect(iconNames).toHaveLength(64);
   });
 
   test('El tema claro cambia los colores sin cambiar la jerarquía', async () => {

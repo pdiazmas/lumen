@@ -1,15 +1,13 @@
 import { VIEW_DWELL_MAX_MS, type PostView } from '@lumen/contracts';
-import { and, eq, gt, inArray, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import type { SocialContext } from './context';
-import { comments, likes, postTags, posts, postViews, saves } from './schema';
+import { comments, likes, postTags, posts, postViews, profiles, saves } from './schema';
 import type { Visibility } from './visibility';
 
 const DAY_MS = 24 * 3600_000;
 /** Los gustos se aprenden de lo reciente: lo de hace meses ya no dice qué apetece hoy. */
 const SIGNAL_WINDOW_MS = 60 * DAY_MS;
 export const VIEW_RETENTION_DAYS = 90;
-/** Lo recién visto no baja de puesto hasta pasado este rato, para que las páginas no bailen. */
-const SEEN_AFTER_MS = 30 * 60_000;
 const SIGNAL_ROWS = 2000;
 
 /** Qué dice cada gesto sobre el interés: guardar y comentar pesan más que un me gusta. */
@@ -39,7 +37,7 @@ export function viewWeight(view: { dwellMs: number; completed: boolean }): numbe
 export interface Taste {
   authors: Map<string, number>;
   tags: Map<string, number>;
-  /** Publicaciones ya vistas hace un rato. */
+  /** Publicaciones ya vistas. */
   seen: Set<string>;
 }
 
@@ -149,40 +147,50 @@ export class RecommendationService {
   /** Los gustos de una persona a partir de lo que ha hecho y mirado en las últimas semanas. */
   async taste(viewerId: string): Promise<Taste> {
     const now = this.ctx.clock.now().getTime();
-    const since = new Date(now - SIGNAL_WINDOW_MS);
     const db = this.ctx.db;
+    const [settings] = await db
+      .select({ resetAt: profiles.tasteResetAt })
+      .from(profiles)
+      .where(eq(profiles.accountId, viewerId));
+    const since = new Date(Math.max(now - SIGNAL_WINDOW_MS, settings?.resetAt?.getTime() ?? 0));
     const [viewed, liked, commented, saved] = await Promise.all([
       db
         .select()
         .from(postViews)
         .where(and(eq(postViews.viewerId, viewerId), gt(postViews.lastAt, since)))
+        .orderBy(desc(postViews.lastAt))
         .limit(SIGNAL_ROWS),
       db
         .select({ postId: likes.postId })
         .from(likes)
         .where(and(eq(likes.accountId, viewerId), gt(likes.createdAt, since)))
+        .orderBy(desc(likes.createdAt))
         .limit(SIGNAL_ROWS),
       db
         .select({ postId: comments.postId })
         .from(comments)
         .where(and(eq(comments.authorId, viewerId), gt(comments.createdAt, since)))
+        .orderBy(desc(comments.createdAt))
         .limit(SIGNAL_ROWS),
       db
         .select({ postId: saves.postId })
         .from(saves)
         .where(and(eq(saves.accountId, viewerId), gt(saves.createdAt, since)))
+        .orderBy(desc(saves.createdAt))
         .limit(SIGNAL_ROWS),
     ]);
     const interest = new Map<string, number>();
     const add = (postId: string, weight: number) =>
       interest.set(postId, (interest.get(postId) ?? 0) + weight);
-    for (const view of viewed) add(view.postId, viewWeight(view));
+    for (const view of viewed) {
+      // Pasar tres veces de largo no es quedarse mirando: cuenta la media de cada vez.
+      const { dwellMs, views, completed } = view;
+      add(view.postId, viewWeight({ dwellMs: dwellMs / views, completed }));
+    }
     for (const row of liked) add(row.postId, WEIGHT.like);
     for (const row of commented) add(row.postId, WEIGHT.comment);
     for (const row of saved) add(row.postId, WEIGHT.save);
-    const seen = new Set(
-      viewed.filter((view) => now - view.lastAt.getTime() > SEEN_AFTER_MS).map((v) => v.postId),
-    );
+    const seen = new Set(viewed.map((view) => view.postId));
     const ids = [...interest.keys()];
     if (!ids.length) return { authors: new Map(), tags: new Map(), seen };
     const [authorRows, tagRows] = await Promise.all([
@@ -194,12 +202,14 @@ export class RecommendationService {
     ]);
     const authors = new Map<string, number>();
     const tags = new Map<string, number>();
+    // Lo propio no enseña gustos, ni por la cuenta ni por sus etiquetas.
+    const own = new Set(authorRows.filter((r) => r.authorId === viewerId).map((r) => r.id));
     for (const row of authorRows) {
-      // Lo propio no enseña gustos: cada cual mira sus publicaciones.
-      if (row.authorId === viewerId) continue;
+      if (own.has(row.id)) continue;
       authors.set(row.authorId, (authors.get(row.authorId) ?? 0) + interest.get(row.id)!);
     }
     for (const row of tagRows) {
+      if (own.has(row.postId)) continue;
       tags.set(row.tag, (tags.get(row.tag) ?? 0) + interest.get(row.postId)!);
     }
     return { authors, tags, seen };
@@ -215,7 +225,17 @@ export class RecommendationService {
     return byPost;
   }
 
-  /** Reiniciar las recomendaciones, o baja de la cuenta: se olvida lo mirado. */
+  /** Reiniciar las recomendaciones: se olvida lo mirado y lo hecho hasta ahora deja de contar. */
+  async reset(viewerId: string): Promise<void> {
+    await this.purge(viewerId);
+    const now = this.ctx.clock.now();
+    await this.ctx.db
+      .insert(profiles)
+      .values({ accountId: viewerId, tasteResetAt: now, updatedAt: now })
+      .onConflictDoUpdate({ target: profiles.accountId, set: { tasteResetAt: now } });
+  }
+
+  /** Baja de la cuenta: se olvida lo mirado. */
   async purge(viewerId: string): Promise<void> {
     await this.ctx.db.delete(postViews).where(eq(postViews.viewerId, viewerId));
   }

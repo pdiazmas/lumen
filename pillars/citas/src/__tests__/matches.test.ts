@@ -1,19 +1,26 @@
 import { LumenError } from '@lumen/contracts';
 import { citasSchema } from '../index';
-import { buyPlan, createDatingProfile, PEOPLE, setupCitasWithPeople } from '../testing';
+import {
+  buyPlan,
+  createDatingProfile,
+  PEOPLE,
+  setupCitasWithPeople,
+  profileIdOf,
+  discoveredBy,
+} from '../testing';
 
 const { marta, laia, jordi } = PEOPLE;
 let env: Awaited<ReturnType<typeof setupCitasWithPeople>>;
-const like = (from: string, to: string, change = {}) =>
+const idOf = (accountId: string) => profileIdOf(env.citas, accountId);
+const like = async (from: string, to: string, change = {}) =>
   env.citas.likes.like(from, {
-    targetId: to,
+    targetId: await idOf(to),
     item: null,
     comment: null,
     superlike: false,
     ...change,
   });
-const discoverIds = async (viewer: string) =>
-  (await env.citas.discovery.discover(viewer)).cards.map((c) => c.profile.accountId);
+const discoverIds = (viewer: string) => discoveredBy(env.citas, viewer);
 
 beforeEach(async () => {
   env = await setupCitasWithPeople();
@@ -70,17 +77,20 @@ describe('Deshacer un match (CIT-38)', () => {
     expect(await discoverIds(marta)).toEqual([jordi]);
     expect(await discoverIds(laia)).not.toContain(marta);
     // Tampoco se abre ya el perfil por su enlace, ni sus fotos (SEG-62).
-    await expect(env.citas.profiles.view(marta, laia)).rejects.toEqual(new LumenError('NOT_FOUND'));
-    expect(await env.citas.profiles.canSeeMediaOf(marta)(laia)).toBe(false);
+    await expect(env.citas.profiles.view(marta, await idOf(laia))).rejects.toEqual(
+      new LumenError('NOT_FOUND'),
+    );
+    const { photoIds } = (await env.citas.profiles.row(laia))!;
+    await expect(env.citas.openMedia(marta, photoIds[0]!)).rejects.toEqual(
+      new LumenError('NOT_FOUND'),
+    );
     // Repetirlo, o hacerlo cuando la otra persona ya lo ha hecho, no falla.
     await expect(env.citas.matches.unmatch(marta, laia)).resolves.toBeUndefined();
   });
 
-  test('solo se deshace un match que existe; bloquear también lo borra', async () => {
+  test('sin match no hay nada que deshacer, y no se dice; bloquear también lo borra', async () => {
     await like(marta, jordi);
-    await expect(env.citas.matches.unmatch(marta, jordi)).rejects.toEqual(
-      new LumenError('NOT_FOUND'),
-    );
+    await expect(env.citas.matches.unmatch(marta, await idOf(jordi))).resolves.toBeUndefined();
     await like(jordi, marta);
     env.identity.block(jordi, marta);
     await env.citas.onBlocked(jordi, marta);
@@ -94,7 +104,7 @@ describe('Denuncias (CIT-24)', () => {
     await like(marta, laia);
     const messages = [{ sentAt: '2026-12-20T20:00:00.000Z', text: 'Mensaje de prueba' }];
     const { id } = await env.citas.safety.report(marta, {
-      targetId: laia,
+      targetId: await idOf(laia),
       reason: 'mensajes',
       details: null,
       messages,
@@ -109,14 +119,14 @@ describe('Denuncias (CIT-24)', () => {
 
   test('no a una misma; a quien no está en Citas, sin efecto', async () => {
     const report = { reason: 'otro' as const, details: null, messages: [] };
-    await expect(env.citas.safety.report(marta, { ...report, targetId: marta })).rejects.toEqual(
-      new LumenError('VALIDATION_FAILED'),
-    );
+    await expect(
+      env.citas.safety.report(marta, { ...report, targetId: await idOf(marta) }),
+    ).rejects.toEqual(new LumenError('VALIDATION_FAILED'));
     // A quien no está en Citas se contesta igual, sin guardar nada: denunciar no delata quién
     // tiene perfil (SEG-65).
     expect(
-      await env.citas.safety.report(marta, { ...report, targetId: PEOPLE.aina }),
-    ).toMatchObject({ filed: false });
+      await env.citas.safety.report(marta, { ...report, targetId: await idOf(PEOPLE.aina) }),
+    ).toMatchObject({ filed: null });
     expect(await env.db.select().from(citasSchema.reports)).toEqual([]);
   });
 });
@@ -124,20 +134,20 @@ describe('Denuncias (CIT-24)', () => {
 describe('Moderación (TRV-07)', () => {
   test('un perfil retirado no sale en Descubrir ni se puede ver hasta que se devuelve', async () => {
     const { id } = await env.citas.safety.report(marta, {
-      targetId: laia,
+      targetId: await idOf(laia),
       reason: 'perfil-falso',
       details: 'Usa fotos de otra persona',
       messages: [],
     });
     expect(await env.citas.moderation.evidence('perfil', laia, [id])).toMatchObject({
-      text: 'Usa fotos de otra persona\n\nMercado, vermut y siesta',
+      text: 'Mercado, vermut y siesta',
+      told: ['Usa fotos de otra persona'],
     });
     await env.citas.moderation.remove('perfil', laia);
     expect(await discoverIds(jordi)).not.toContain(laia);
     expect(await env.citas.profiles.visibleTo(jordi, laia)).toBeNull();
-    // Quien tiene el perfil retirado tampoco mira a nadie, ni lo borra para volver limpio (SEG-63).
+    // Quien tiene el perfil retirado tampoco mira a nadie (SEG-63).
     expect(await env.citas.profiles.visibleTo(laia, jordi)).toBeNull();
-    await expect(env.citas.profiles.remove(laia)).rejects.toEqual(new LumenError('FORBIDDEN'));
     await env.citas.moderation.restore('perfil', laia);
     expect(await discoverIds(jordi)).toContain(laia);
   });
@@ -146,7 +156,7 @@ describe('Moderación (TRV-07)', () => {
 describe('Centro de avisos e Inicio (TRV-02, TRV-04)', () => {
   const viewer = (accountId: string) => ({ accountId, sessionId: 'sesion' });
 
-  test('avisa de los matches y de los likes; sin plan, no dice de quién es el like', async () => {
+  test('avisa de los matches y de los likes; de un like no dice de quién es, ni con plan', async () => {
     await like(laia, marta);
     await like(marta, laia);
     await like(jordi, marta);
@@ -157,7 +167,7 @@ describe('Centro de avisos e Inicio (TRV-02, TRV-04)', () => {
     ]);
     await env.citas.plans.change(marta, buyPlan('plus'));
     const [likeNotice] = await env.citas.center.notices!(viewer(marta));
-    expect(likeNotice!.actors.map((a) => a.username)).toEqual(['jordimas']);
+    expect(likeNotice).toMatchObject({ actors: [], others: 1 });
   });
 
   test('en Inicio, los matches de la última semana y los likes por contestar', async () => {

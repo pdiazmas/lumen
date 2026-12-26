@@ -134,6 +134,11 @@ export const DatingAnswerSchema = z
   .strict();
 export type DatingAnswer = z.infer<typeof DatingAnswerSchema>;
 
+/**
+ * Un perfil de Citas. En el propio y en el de un match, `accountId`, `username` y `displayName` son
+ * los de la cuenta; en los demás, el id del perfil (vale en todas las rutas de Citas y en ninguna
+ * otra), sin usuario y con el nombre de pila: así no se llega a su Social sin match.
+ */
 export const DatingProfileSchema = PublicProfileSchema.extend({
   age: z.number().int(),
   /** Solo en el perfil propio. */
@@ -233,6 +238,8 @@ export type DatingVisibility = z.infer<typeof DatingVisibilitySchema>;
 export const DatingStatusSchema = z
   .object({
     verified: z.boolean(),
+    /** Moderación ha retirado su perfil: no se puede usar Citas, tenga perfil o no. */
+    removed: z.boolean().optional(),
     profile: DatingProfileSchema.nullable(),
     preferences: DatingPreferencesSchema,
     visibility: DatingVisibilitySchema,
@@ -309,8 +316,20 @@ export const MatchSchema = z
 export type Match = z.infer<typeof MatchSchema>;
 
 /** Con quién hay match, sin tope: decide si el chat de Citas con cada persona sigue abierto. */
-export const MatchIdsSchema = z.object({ accountIds: z.array(IdSchema) }).strict();
+export const MatchIdsSchema = z
+  .object({
+    accountIds: z.array(IdSchema),
+    /** De esas, con quién se conserva el chat pero no admite mensajes nuevos. */
+    suspended: z.array(IdSchema).default([]),
+  })
+  .strict();
 export type MatchIds = z.infer<typeof MatchIdsSchema>;
+
+/** Con quién hubo match hace menos de 30 días: se puede denunciar aunque ya no se vea. */
+export const EndedMatchesSchema = z
+  .object({ people: z.array(PublicProfileSchema.extend({ endedAt: IsoDateTimeSchema }).strict()) })
+  .strict();
+export type EndedMatches = z.infer<typeof EndedMatchesSchema>;
 
 export const MatchesSchema = z
   .object({

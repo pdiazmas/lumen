@@ -23,7 +23,7 @@ type Action = CompanyActivity['action'];
 const COMPANIES_PER_ACCOUNT = 3;
 const ACTIVITY_SHOWN = 100;
 /** Roles que publican ofertas y mueven candidaturas; «empleado» solo consulta (EMP-01). */
-const MANAGERS: CompanyRole[] = ['propietario', 'gestor'];
+export const MANAGERS: CompanyRole[] = ['propietario', 'gestor'];
 
 export const companyCard = (row: CompanyRow): CompanyCard => ({
   id: row.id,
@@ -108,6 +108,27 @@ export class CompanyService {
     return Boolean(member);
   }
 
+  /**
+   * De estas empresas, las que no puede atender nadie: todos sus propietarios tienen la cuenta
+   * congelada o con una medida de moderación. Su equipo las sigue viendo.
+   */
+  async unattended(viewerId: string, companyIds: string[]): Promise<Set<string>> {
+    if (!companyIds.length) return new Set();
+    const team = await this.ctx.db
+      .select({ id: members.companyId, accountId: members.accountId, role: members.role })
+      .from(members)
+      .where(and(inArray(members.companyId, companyIds), eq(members.pending, false)));
+    const owners = team.filter((member) => member.role === 'propietario');
+    const active = await this.ctx.identity.activeAmong([
+      ...new Set(owners.map((o) => o.accountId)),
+    ]);
+    const seen = new Set([
+      ...owners.filter((owner) => active.has(owner.accountId)).map((owner) => owner.id),
+      ...team.filter((member) => member.accountId === viewerId).map((member) => member.id),
+    ]);
+    return new Set(owners.map((owner) => owner.id).filter((id) => !seen.has(id)));
+  }
+
   /** El rol de la cuenta en la empresa; para quien no es miembro, la empresa no existe. */
   async role(accountId: string, companyId: string): Promise<CompanyRole> {
     const [member] = await this.ctx.db
@@ -179,7 +200,7 @@ export class CompanyService {
     await this.ctx.db
       .insert(members)
       .values({ companyId, accountId, role: input.role, pending: true });
-    await this.log(companyId, ownerId, 'miembro-invitado', profile.name);
+    await this.log(companyId, ownerId, 'miembro-invitado', profile.name, accountId);
   }
 
   /** La persona invitada acepta, y entra con el rol ofrecido, o rechaza, y la invitación se borra. */
@@ -194,7 +215,8 @@ export class CompanyService {
       : await this.ctx.db.delete(members).where(invited).returning();
     if (!rows.length) throw new LumenError('NOT_FOUND');
     const name = (await this.profiles.get(accountId))?.name ?? '';
-    await this.log(companyId, accountId, accept ? 'miembro-anadido' : 'invitacion-rechazada', name);
+    const action = accept ? 'miembro-anadido' : 'invitacion-rechazada';
+    await this.log(companyId, accountId, action, name, accountId);
   }
 
   /** Quita a alguien del equipo. Al propietario no se le puede quitar. */
@@ -211,6 +233,7 @@ export class CompanyService {
       ownerId,
       'miembro-quitado',
       (await this.profiles.get(accountId))?.name ?? '',
+      accountId,
     );
   }
 
@@ -236,7 +259,14 @@ export class CompanyService {
     if (!(await this.ctx.identity.hasPasskey(accountId))) throw new LumenError('PASSKEY_REQUIRED');
   }
 
-  async log(companyId: string, actorId: string, action: Action, subject: string): Promise<void> {
+  /** `subjectId`: la persona de la que habla, si `subject` es su nombre. */
+  async log(
+    companyId: string,
+    actorId: string,
+    action: Action,
+    subject: string,
+    subjectId: string | null = null,
+  ): Promise<void> {
     const actorName = (await this.profiles.get(actorId))?.name ?? '';
     await this.ctx.db.insert(activity).values({
       id: uuidv7(),
@@ -245,6 +275,7 @@ export class CompanyService {
       actorName,
       action,
       subject,
+      subjectId,
       at: this.ctx.clock.now(),
     });
   }
@@ -314,5 +345,9 @@ export class CompanyService {
       .update(activity)
       .set({ actorId: null, actorName: '' })
       .where(eq(activity.actorId, accountId));
+    await this.ctx.db
+      .update(activity)
+      .set({ subject: '', subjectId: null })
+      .where(eq(activity.subjectId, accountId));
   }
 }

@@ -7,6 +7,7 @@ import {
   ContractOfferSchema,
   JobCreateSchema,
   JobQuerySchema,
+  FROM_JOB_REASON,
   JobReportSchema,
   LumenError,
   ShiftPaymentSchema,
@@ -51,13 +52,16 @@ import {
   CurrentPrincipal,
   IdParam,
   AllowUnverified,
+  NeedsPillar,
   PillarRoute,
   ZodBody,
   ZodQuery,
   perHour,
   type Principal,
 } from '../http/pillar';
+import { RecentlyConfirmed } from '../security/decorators';
 import { COMIDA } from '../comida/tokens';
+import { ReportForwarder } from '../moderation/forwarder';
 import { TRABAJO } from './tokens';
 
 /** Inscribirse en masa es la señal típica de un bot: límite bajo por hora. */
@@ -75,7 +79,10 @@ const PAY_THROTTLE = perHour(30);
 @Controller('v1/trabajo')
 @PillarRoute('trabajo')
 export class TrabajoController {
-  constructor(@Inject(TRABAJO) private readonly trabajo: Trabajo) {}
+  constructor(
+    @Inject(TRABAJO) private readonly trabajo: Trabajo,
+    private readonly reports: ReportForwarder,
+  ) {}
 
   @AllowUnverified()
   @Get('profile')
@@ -125,12 +132,22 @@ export class TrabajoController {
   @Post('jobs/:id/reports')
   @HttpCode(204)
   @Throttle(REPORT_THROTTLE)
-  report(
+  async report(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(JobReportSchema) body: JobReport,
   ): Promise<void> {
-    return this.trabajo.jobs.report(me.accountId, id, body);
+    const { accountId, text } = await this.trabajo.moderation.report(me.accountId, id, body);
+    await this.reports.report({
+      origin: 'trabajo',
+      target: 'oferta',
+      targetId: id,
+      accountId,
+      reporterId: me.accountId,
+      reason: FROM_JOB_REASON[body.reason],
+      sourceId: null,
+      text,
+    });
   }
 
   @Get('applications')
@@ -377,7 +394,10 @@ export class TrabajoCompanyController {
     return { contracts: await this.trabajo.contracts.ofCompany(me.accountId, id) };
   }
 
+  /** No tiene tope diario: antes de pagar se confirma la identidad (R7A-05). */
   @Post('contracts/:id/payment')
+  @RecentlyConfirmed()
+  @NeedsPillar('banco')
   @HttpCode(200)
   @Throttle(PAY_THROTTLE)
   pay(

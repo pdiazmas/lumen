@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useFocusedResource } from '@/api/useFocusedResource';
+import { useFreshResource } from '@/center/fresh';
 import { SummaryCard, SummaryLines } from '@/center/SummaryCard';
 import { tiendaApi } from './api';
 import { isOngoing, itemTitle } from './texts';
@@ -10,7 +10,7 @@ import { isOngoing, itemTitle } from './texts';
  */
 export default function TiendaHomeSummary() {
   const { t } = useTranslation();
-  const { data } = useFocusedResource(tiendaApi.orders);
+  const { data } = useFreshResource(tiendaApi.orders);
   if (!data) return null;
   const order = data.orders.find(isOngoing);
   const title = order ? t(`tienda.status.${order.status}`) : t('tienda.homeTitle');

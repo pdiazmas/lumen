@@ -3,6 +3,7 @@ import { useTheme } from '../theme';
 import { radius, size, space, type ColorToken } from '../tokens';
 import { useFocusRing } from './focus';
 import { Icon, type AnyIconName } from './Icon';
+import { useControlFill } from './surface';
 import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'solid' | 'secondary' | 'ghost' | 'danger';
@@ -13,7 +14,7 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   variant?: ButtonVariant;
   icon?: AnyIconName;
   small?: boolean;
-  /** Color del texto de un botón sin fondo, cuando va sobre una superficie que no es la de la pantalla (una burbuja). */
+  /** Color del texto de un botón sin relleno, cuando va sobre una superficie que no es la de la pantalla (una burbuja). */
   tone?: ColorToken;
   block?: boolean;
   /** Centrado bajo un contenido centrado (avatar, estado vacío); por defecto, a la izquierda. */
@@ -39,20 +40,22 @@ export function Button({
 }: ButtonProps) {
   const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
+  const fill = useControlFill();
   // Sin acción (p. ej. formulario incompleto) también se ve apagado, no solo con `disabled`.
   const off = disabled || loading || !rest.onPress;
   const palette = {
     primary: { bg: colors.brand, fg: colors.brandInk, border: 'transparent' },
     solid: { bg: colors.ink, fg: colors.inkInverse, border: 'transparent' },
     secondary: skin
-      ? { bg: colors.surface1, fg: colors.ink, border: 'transparent' }
+      ? { bg: fill, fg: colors.ink, border: 'transparent' }
       : { bg: 'transparent', fg: colors.ink, border: colors.borderStrong },
     ghost: { bg: 'transparent', fg: skin?.link ?? colors.ink, border: 'transparent' },
-    danger: { bg: colors.danger, fg: colors.onAccent, border: 'transparent' },
+    danger: { bg: colors.danger, fg: colors.inkInverse, border: 'transparent' },
   }[variant];
   // Un enlace apagado con la piel no lleva caja: solo baja de tono.
   const bg = off && !(skin && variant === 'ghost') ? colors.surface2 : palette.bg;
-  const fg = off ? colors.inkSubtle : variant === 'ghost' && tone ? colors[tone] : palette.fg;
+  const hollow = variant === 'ghost' || variant === 'secondary';
+  const fg = off ? colors.inkSubtle : hollow && tone ? colors[tone] : palette.fg;
   const control = skin?.control;
   const height = small ? (control?.smallHeight ?? 36) : (control?.height ?? size.control);
   const corner = control ? (small ? control.smallRadius : control.radius) : radius.full;
@@ -68,7 +71,9 @@ export function Button({
       style={({ pressed }) => [
         {
           minHeight: height,
-          paddingHorizontal: variant === 'ghost' ? space[2] : small ? space[4] : space[6],
+          // Un botón pequeño que llena su hueco (tres en fila) no necesita margen: cortaba palabras.
+          paddingHorizontal:
+            variant === 'ghost' || (small && block) ? space[2] : small ? space[4] : space[6],
           borderRadius: corner,
           borderWidth: 1,
           borderColor: off ? 'transparent' : palette.border,
@@ -88,11 +93,15 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : icon ? (
-        <Icon name={icon} size={16} color={fg} />
+        <View style={{ flexShrink: 0 }}>
+          <Icon name={icon} size={16} color={fg} />
+        </View>
       ) : null}
-      <View>
+      {/* Un nombre largo ocupa dos líneas dentro de la píldora: no se sale por los lados. */}
+      <View style={{ flexShrink: 1 }}>
         <Text
           variant="label"
+          align="center"
           // Con la letra del sistema al máximo un botón no dobla su tamaño: taparía lo que tiene
           // encima. El pequeño vive en sitios estrechos (cabeceras de sección) y crece aún menos.
           maxFontSizeMultiplier={small ? 1.3 : 1.4}

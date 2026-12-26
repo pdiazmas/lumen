@@ -1,6 +1,13 @@
 import { LumenError } from '@lumen/contracts';
 import { citasSchema } from '../index';
-import { buyPlan, createDatingProfile, PEOPLE, uploadDatingPhoto, setupDaters } from '../testing';
+import {
+  buyPlan,
+  createDatingProfile,
+  PEOPLE,
+  uploadDatingPhoto,
+  setupDaters,
+  profileIdOf,
+} from '../testing';
 
 const { marta, laia, jordi, aina } = PEOPLE;
 const NOT_FOUND = new LumenError('NOT_FOUND');
@@ -9,6 +16,7 @@ const VALIDATION_FAILED = new LumenError('VALIDATION_FAILED');
 const LLEIDA = { lat: 41.6176, lon: 0.62 };
 
 let env: Awaited<ReturnType<typeof setupDaters>>;
+const idOf = (accountId: string) => profileIdOf(env.citas, accountId);
 beforeEach(async () => {
   env = await setupDaters();
 });
@@ -31,7 +39,7 @@ describe('guardar y borrar el perfil', () => {
 
   test('borrarlo se lleva likes, matches y descartes, pero no a quién se oculta ni el plan', async () => {
     await env.match(marta, laia);
-    await env.citas.likes.pass(laia, jordi);
+    await env.citas.likes.pass(laia, await idOf(jordi));
     await env.citas.hidden.hidePerson(laia, aina);
     await env.citas.plans.change(laia, buyPlan('plus'));
     await env.citas.profiles.remove(laia);
@@ -49,14 +57,14 @@ describe('guardar y borrar el perfil', () => {
     expect((await env.citas.profiles.status(laia)).profile).toBeNull();
     env.blobs.delete = remove;
     env.clock.offsetMs += 25 * 3600_000;
-    expect(await env.citas.purgeExpired()).toBe(3);
+    expect(await env.citas.purgeOrphans()).toBe(3);
   });
 });
 
 describe('moderación (TRV-07)', () => {
-  const report = (from: string, details: string | null = null) =>
+  const report = async (from: string, details: string | null = null) =>
     env.citas.safety.report(from, {
-      targetId: laia,
+      targetId: await idOf(laia),
       reason: 'perfil-falso',
       details,
       messages: [],
@@ -71,19 +79,22 @@ describe('moderación (TRV-07)', () => {
   });
 
   test('las pruebas son las del momento de la denuncia, aunque cambie las fotos o borre el perfil', async () => {
-    const { photos } = await env.citas.profiles.view(marta, laia);
+    const { photos } = await env.citas.profiles.view(marta, await idOf(laia));
     const { id } = await report(marta, 'Fotos de otra persona');
     await createDatingProfile(env.citas, laia, { birthDate: '1998-02-01', job: 'Actriz' });
     await env.citas.profiles.remove(laia);
     env.clock.offsetMs += 2 * 24 * 3600_000;
-    await env.citas.purgeExpired();
+    await env.citas.purgeOrphans();
     const evidence = await env.citas.moderation.evidence('perfil', laia, [id]);
     expect(evidence.mediaIds).toEqual(photos);
-    expect(evidence.text).toContain('Fotos de otra persona');
-    await expect(env.citas.openMedia(laia, photos[0]!)).resolves.toBeDefined();
-    env.clock.offsetMs += 30 * 24 * 3600_000;
-    await env.citas.purgeExpired();
+    expect(evidence.told).toEqual(['Fotos de otra persona']);
+    // Solo las abre el equipo: ni quien las quitó sabe que siguen guardadas.
     await expect(env.citas.openMedia(laia, photos[0]!)).rejects.toEqual(NOT_FOUND);
+    await expect(env.citas.moderation.openEvidence(photos[0]!)).resolves.toBeDefined();
+    expect(await env.citas.exportAccount(laia)).toMatchObject({ media: [] });
+    env.clock.offsetMs += 30 * 24 * 3600_000;
+    await env.citas.purgeOrphans();
+    await expect(env.citas.moderation.openEvidence(photos[0]!)).rejects.toEqual(NOT_FOUND);
   });
 
   test('una denuncia borrada con su cuenta no impide abrir el caso, y la segunda suma pruebas', async () => {
@@ -91,9 +102,79 @@ describe('moderación (TRV-07)', () => {
     await report(marta, 'Segunda');
     const gone = await report(jordi, 'De Jordi');
     await env.citas.purgeAccount(jordi);
-    const { text } = await env.citas.moderation.evidence('perfil', laia, [first.id, gone.id]);
-    expect(text).toContain('Primera\n\nSegunda');
-    expect(text).not.toContain('De Jordi');
+    const { told } = await env.citas.moderation.evidence('perfil', laia, [first.id, gone.id]);
+    expect(told).toEqual(['Primera', 'Segunda']);
+  });
+
+  test('con el perfil retirado se puede borrar, pero no volver', async () => {
+    await env.citas.moderation.remove('perfil', laia);
+    await env.citas.profiles.remove(laia);
+    expect(await env.citas.profiles.status(laia)).toMatchObject({ removed: true, profile: null });
+    await expect(createDatingProfile(env.citas, laia)).rejects.toEqual(FORBIDDEN);
+  });
+
+  test('lo que escribió con su like va en las pruebas, aunque denunciarla lo borre', async () => {
+    await env.like(laia, marta, { comment: 'Mensaje que molesta' });
+    const { id } = await report(marta);
+    const { messages } = await env.citas.moderation.evidence('perfil', laia, [id]);
+    expect(messages.map((m) => m.text)).toEqual(['Mensaje que molesta']);
+  });
+});
+
+describe('matches que ya no lo son (CIT-24, CIT-38)', () => {
+  const report = (targetId: string) =>
+    env.citas.safety.report(marta, { targetId, reason: 'acoso', details: null, messages: [] });
+  const ended = async (who: string) =>
+    (await env.citas.matches.ended(who)).people.map((p) => p.accountId);
+
+  test.each([
+    ['deshacerlo', () => env.citas.matches.unmatch(laia, marta)],
+    ['bloquear', () => env.citas.onBlocked(laia, marta)],
+    ['borrar el perfil', () => env.citas.profiles.remove(laia)],
+  ])('tras %s se puede denunciar durante 30 días', async (_, end) => {
+    await env.match(marta, laia);
+    await end();
+    expect(await ended(marta)).toEqual([laia]);
+    expect((await report(laia)).filed).toBe(laia);
+    env.clock.offsetMs += 31 * 24 * 3600_000;
+    await env.citas.purgeExpired();
+    expect(await ended(marta)).toEqual([]);
+    expect((await report(laia)).filed).toBeNull();
+  });
+
+  test('con el id de una cuenta que no ha sido match no se guarda nada ni se averigua nada', async () => {
+    expect((await report(jordi)).filed).toBeNull();
+    await expect(env.citas.profiles.view(marta, jordi)).rejects.toEqual(NOT_FOUND);
+    await expect(env.citas.likes.pass(marta, jordi)).resolves.toBeUndefined();
+    await expect(env.citas.matches.unmatch(marta, jordi)).resolves.toBeUndefined();
+  });
+
+  test('un match con el perfil retirado conserva el chat, sin mensajes nuevos', async () => {
+    await env.match(marta, laia);
+    expect(await env.citas.matches.ids(marta)).toEqual({ accountIds: [laia], suspended: [] });
+    await env.citas.moderation.remove('perfil', laia);
+    const suspended = { accountIds: [laia], suspended: [laia] };
+    expect(await env.citas.matches.ids(marta)).toEqual(suspended);
+  });
+
+  test('pasar y volver a dar like conserva la fecha: no es un aviso nuevo', async () => {
+    await env.like(marta, laia);
+    const at = async () => (await env.citas.matches.received(laia)).likes.map((l) => l.likedAt);
+    const [first] = await at();
+    env.clock.offsetMs += 3600_000;
+    await env.citas.likes.pass(marta, await idOf(laia));
+    await env.like(marta, laia);
+    expect(await at()).toEqual([first]);
+  });
+
+  test('un bloqueo que llega a la vez que el like lo impide', async () => {
+    const reachable = env.citas.profiles.reachable.bind(env.citas.profiles);
+    env.citas.profiles.reachable = async (viewer, target) => {
+      const visible = await reachable(viewer, target);
+      env.identity.block(marta, laia);
+      return visible;
+    };
+    await expect(env.like(marta, laia)).rejects.toEqual(NOT_FOUND);
   });
 });
 
@@ -105,7 +186,7 @@ describe('copia de los datos (NUC-17)', () => {
     await env.citas.hidden.hideContacts(marta, ['+34600000002']);
     await env.citas.hidden.hidePerson(marta, jordi);
     await env.citas.safety.report(marta, {
-      targetId: jordi,
+      targetId: await idOf(jordi),
       reason: 'otro',
       details: 'Detalle propio',
       messages: [],
@@ -116,8 +197,10 @@ describe('copia de los datos (NUC-17)', () => {
       preferences: [{ interestedIn: ['hombre'] }],
       hidden: [{ hiddenId: jordi }],
       hiddenContacts: [{ count: 1 }],
-      reports: [{ targetId: jordi, details: 'Detalle propio' }],
+      reports: [{ targetId: await idOf(jordi), details: 'Detalle propio' }],
     });
+    // La denuncia los separa: que lo estén tampoco se dice en la copia de la otra persona.
+    expect(await env.citas.exportAccount(jordi)).toMatchObject({ passes: [] });
     const text = JSON.stringify(copy);
     expect(text).not.toContain(laia);
     expect(text).not.toContain('citas/media/');

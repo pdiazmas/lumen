@@ -5,13 +5,12 @@ import {
   type DatingAnswer,
   type Prompt,
 } from '@lumen/contracts';
-import { Button, Chip, ListItem, Sheet, TextField, space } from '@lumen/ui';
+import { Button, Chip, ListItem, Sheet, TextField, space, StatusText } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { VoiceRecorder } from '@/features/messaging/VoiceRecorder';
-import { ErrorText } from '@/shell/ErrorText';
 import { citasApi } from './api';
 import { uploadPickedPhotos } from '@/shell/PhotoSlots';
 
@@ -103,8 +102,8 @@ function AnswerInput({
           }}
         />
       ) : null}
-      {photo.error ? <ErrorText>{t('common.photos.failed')}</ErrorText> : null}
-      {voice.error ? <ErrorText>{voice.error}</ErrorText> : null}
+      <StatusText message={photo.error} />
+      <StatusText message={voice.error} />
       <Button
         label={t('citas.otherPrompt')}
         variant="ghost"

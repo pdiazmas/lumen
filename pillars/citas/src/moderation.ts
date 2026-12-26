@@ -1,5 +1,11 @@
-import type { CaseEvidence, ModerationEnforcer, ModerationTarget } from '@lumen/contracts';
+import type {
+  CaseEvidence,
+  ModerationEnforcer,
+  ModerationTarget,
+  OpenedMedia,
+} from '@lumen/contracts';
 import type { EvidenceService } from './evidence';
+import type { CitasMediaService } from './media';
 import { reviewable, type ProfileService } from './profiles';
 
 /**
@@ -10,6 +16,7 @@ export class CitasModeration implements ModerationEnforcer {
   constructor(
     private readonly profiles: ProfileService,
     private readonly stored: EvidenceService,
+    private readonly media: CitasMediaService,
   ) {}
 
   async remove(target: ModerationTarget, accountId: string): Promise<void> {
@@ -29,14 +36,16 @@ export class CitasModeration implements ModerationEnforcer {
     const reports = await this.stored.ofCase(accountId, sourceIds);
     const row = await this.profiles.row(accountId);
     const versions = [...reports.map((r) => r.profile), row ? reviewable(row) : undefined];
-    const texts = new Set([...reports.map((r) => r.details), ...versions.map((v) => v?.text)]);
-    texts.delete(null);
-    texts.delete(undefined);
-    texts.delete('');
+    const texts = new Set(versions.flatMap((v) => v?.text || []));
     return {
-      text: texts.size ? [...texts].join('\n\n') : null,
+      text: [...texts].join('\n\n') || null,
       mediaIds: [...new Set(versions.flatMap((v) => v?.mediaIds ?? []))],
-      messages: reports.flatMap((r) => r.messages),
+      messages: reports.flatMap((r) => [...(r.comment ? [r.comment] : []), ...r.messages]),
+      told: reports.flatMap((r) => (r.details ? [r.details] : [])),
     };
+  }
+
+  openEvidence(mediaId: string): Promise<OpenedMedia> {
+    return this.media.open(mediaId, async () => true);
   }
 }

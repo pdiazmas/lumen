@@ -1,8 +1,9 @@
 import { CROSSING_PURPOSES, type Consent } from '@lumen/contracts';
-import { ConsentSheet, Switch, Text } from '@lumen/ui';
+import { ConsentSheet, StatusText, Switch, Text } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { privacyApi } from '@/api/privacy';
+import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { compiledCrossings } from '@/pillars/registry';
 import { ListSection } from '@/shell/ListSection';
@@ -21,12 +22,16 @@ export function CrossingConsents() {
   const [asking, setAsking] = useState<Crossing | null>(null);
   const granted = (purpose: Crossing) => !!data?.find((c) => c.purpose === purpose)?.granted;
 
-  const decide = async (purpose: Crossing, value: boolean) => {
+  const {
+    run: decide,
+    error,
+    busy,
+  } = useAction(async (purpose: Crossing, value: boolean) => {
     setAsking(null);
-    await privacyApi.decide({ decisions: [{ purpose, granted: value }] });
-    await reload();
-  };
+    await privacyApi.decide({ decisions: [{ purpose, granted: value }] }).finally(reload);
+  });
 
+  if (!crossings.length) return null;
   return (
     <ListSection title={t('modes.crossings')}>
       {crossings.map((purpose, i) => (
@@ -35,11 +40,12 @@ export function CrossingConsents() {
           label={t(`modes.crossing.${purpose}.title`)}
           description={t(`modes.crossing.${purpose}.sub`)}
           value={granted(purpose)}
-          disabled={!data}
+          disabled={!data || busy}
           last={i === crossings.length - 1}
           onChange={(value) => (value ? setAsking(purpose) : void decide(purpose, false))}
         />
       ))}
+      <StatusText variant="bodySm" message={error} />
       <Text variant="bodySm" tone="inkMuted" style={{ marginTop: 8 }}>
         {t('modes.crossingsNote')}
       </Text>

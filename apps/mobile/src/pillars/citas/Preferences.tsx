@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
+import { BackButton } from '@/shell/BackButton';
 import { EditScreen } from '@/shell/EditScreen';
 import { goBack } from '@/shell/navigation';
-import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
 import { PreferencesFields } from './PreferencesFields';
@@ -41,8 +41,9 @@ export default function Preferences() {
   if (data) return <Form status={data} />;
   return (
     <Screen
-      failed={failed}
       onRefresh={reload}
+      failed={failed}
+      loading={!failed}
       header={<ScreenHeader title={t('citas.preferencesTitle')} leading={<BackButton />} />}
     >
       {null}

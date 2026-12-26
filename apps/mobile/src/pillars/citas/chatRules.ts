@@ -28,12 +28,22 @@ async function load(): Promise<void> {
   }
 }
 
-/** ¿Hay match con esta persona? Si no lo sabe, vuelve a preguntar al servidor. */
+/** El servidor da como mucho estos: con la lista llena, no salir en ella no quiere decir nada. */
+const LIST_MAX = 100;
+
+/**
+ * ¿Hay match con esta persona? Si no lo sabe, vuelve a preguntar al servidor. Un «no» tira el mensaje
+ * y borra el chat, así que solo se da con una lista completa y recién pedida: si no, falla, y el chat
+ * se queda como está (OFF2-08).
+ */
 async function isMatch(peerId: string): Promise<boolean> {
   if (known?.accountId !== currentAccount() || age() > REFRESH_MS) await load();
   if (known?.ids.has(peerId)) return true;
-  if (age() > MIN_REFRESH_MS) await load();
-  return known?.ids.has(peerId) ?? false;
+  if (age() <= MIN_REFRESH_MS) throw new Error('Aún no se sabe');
+  await load();
+  if (known?.ids.has(peerId)) return true;
+  if (!known || known.ids.size >= LIST_MAX) throw new Error('No se sabe');
+  return false;
 }
 
 /**
@@ -41,7 +51,19 @@ async function isMatch(peerId: string): Promise<boolean> {
  * lenguaje ofensivo (CIT-21) y las fotos y vídeos llegan ocultos (CIT-22).
  */
 export const chatRules: ModeRulesByMode = {
-  dating: { allows: isMatch, screenOffensive: true, hideMedia: true },
+  dating: {
+    allows: isMatch,
+    screenOffensive: true,
+    hideMedia: true,
+    // Quien denuncia o bloquea desde el chat deja también de verse en Citas (CIT-24).
+    onPart: async (peerId) => {
+      await citasApi.unmatch(peerId).catch((e: unknown) => {
+        // Bloquear ya lo deshace.
+        if (!(e instanceof ApiError && e.code === 'NOT_FOUND')) throw e;
+      });
+      forgetMatch(peerId);
+    },
+  },
 };
 
 /** Tras deshacer un match o bloquear: el chat con esa persona ya no se permite. */

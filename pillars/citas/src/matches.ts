@@ -1,5 +1,6 @@
 import {
   LumenError,
+  type EndedMatches,
   type Match,
   type Matches,
   type MatchIds,
@@ -7,16 +8,13 @@ import {
   type ReceivedLikes,
 } from '@lumen/contracts';
 import { and, desc, eq, isNull, notInArray, sql } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
 import type { CitasContext } from './context';
 import type { HiddenService } from './hidden';
 import type { LikeService } from './likes';
 import type { PlanService } from './plans';
 import type { ProfileService, VisibleProfile } from './profiles';
-import { answeredBy, lockProfiles, relationBetween } from './relations';
-import { likes, profiles, removals } from './schema';
-
-const theirs = alias(likes, 'theirs');
+import { answeredBy, isMutual, lockProfiles, relationBetween, theirs } from './relations';
+import { endedMatches, likes, profiles, removals } from './schema';
 
 /**
  * Tope de matches y de likes recibidos que se montan de una vez: cada fila pide perfil y fotos, y
@@ -63,7 +61,8 @@ export class MatchService {
   }
 
   /** Un match concreto, aunque la lista sea más larga que su tope. */
-  async one(viewerId: string, otherId: string): Promise<Match> {
+  async one(viewerId: string, id: string): Promise<Match> {
+    const otherId = await this.profiles.knownAccount(viewerId, id);
     const [match] = await this.toMatches(viewerId, await this.mutual(viewerId, otherId));
     if (!match) throw new LumenError('NOT_FOUND');
     return match;
@@ -71,11 +70,31 @@ export class MatchService {
 
   /**
    * Con quién hay match, sin tope y aunque su perfil no se pueda enseñar ahora mismo: es lo que
-   * decide en el móvil si la conversación sigue o se borra (CIT-10, CIT-38).
+   * decide en el móvil si la conversación sigue o se borra (CIT-10, CIT-38). En `suspended`, con
+   * quién se conserva pero no admite mensajes, porque uno de los dos perfiles no se puede enseñar.
    */
   async ids(viewerId: string): Promise<MatchIds> {
     const rows = await this.mutual(viewerId);
-    return { accountIds: rows.map(({ mine }) => mine.targetId) };
+    const accountIds = rows.map(({ mine }) => mine.targetId);
+    const visible = await this.profiles.visibleMany(viewerId, accountIds);
+    return { accountIds, suspended: accountIds.filter((id) => !visible.has(id)) };
+  }
+
+  /** Con quién hubo match hace menos de 30 días, para poder denunciar a quien ya no se ve. */
+  async ended(viewerId: string): Promise<EndedMatches> {
+    const rows = await this.ctx.db
+      .select()
+      .from(endedMatches)
+      .where(eq(endedMatches.accountId, viewerId))
+      .orderBy(desc(endedMatches.endedAt))
+      .limit(LIST_MAX);
+    const accounts = await this.ctx.identity.profiles(rows.map(({ otherId }) => otherId));
+    return {
+      people: rows.flatMap(({ otherId, endedAt }) => {
+        const account = accounts.find(({ accountId }) => accountId === otherId);
+        return account ? [{ ...account, endedAt: endedAt.toISOString() }] : [];
+      }),
+    };
   }
 
   /** Likes mutuos de una persona, o solo los que tiene con otra. */
@@ -83,10 +102,7 @@ export class MatchService {
     return this.ctx.db
       .select({ mine: likes, theirs })
       .from(likes)
-      .innerJoin(
-        theirs,
-        and(eq(theirs.likerId, likes.targetId), eq(theirs.targetId, likes.likerId)),
-      )
+      .innerJoin(theirs, isMutual)
       .where(and(eq(likes.likerId, viewerId), otherId ? eq(likes.targetId, otherId) : undefined))
       .$dynamic();
   }
@@ -99,7 +115,7 @@ export class MatchService {
       viewerId,
       rows.map(({ mine }) => mine.targetId),
     );
-    const shown = await this.profiles.presentMany([...visible.values()]);
+    const shown = await this.profiles.presentMany([...visible.values()], 'match');
     return rows.flatMap(({ mine, theirs: their }): Match[] => {
       const profile = shown.get(mine.targetId);
       if (!profile) return [];
@@ -163,7 +179,10 @@ export class MatchService {
     ]);
     const recent = admirers.slice(0, LIST_MAX);
     const shown = seeLikes
-      ? await this.profiles.presentMany(recent.map(({ visible }) => visible))
+      ? await this.profiles.presentMany(
+          recent.map(({ visible }) => visible),
+          'desconocido',
+        )
       : null;
     const received = recent.map(({ like }): ReceivedLike => ({
       profile: shown?.get(like.likerId) ?? null,
@@ -175,14 +194,17 @@ export class MatchService {
     return { visible: seeLikes, likes: received };
   }
 
-  /** Deshacer un match. Si la otra persona ya lo había deshecho, está hecho. */
-  async unmatch(viewerId: string, otherId: string): Promise<void> {
+  /**
+   * Deshacer un match. Si ya no lo hay, está hecho: decir otra cosa contaría que la otra persona lo
+   * deshizo, denunció o borró su perfil.
+   */
+  async unmatch(viewerId: string, id: string): Promise<void> {
+    const otherId = await this.profiles.accountOf(viewerId, id);
+    if (!otherId) return;
     await this.ctx.db.transaction(async (tx) => {
       await lockProfiles(tx, viewerId, otherId);
-      const { liked, likedBack, separated } = await relationBetween(tx, viewerId, otherId);
-      if (separated) return;
-      if (!liked || !likedBack) throw new LumenError('NOT_FOUND');
-      await this.likes.separate(tx, viewerId, otherId);
+      const { liked, likedBack } = await relationBetween(tx, viewerId, otherId);
+      if (liked && likedBack) await this.likes.separate(tx, viewerId, otherId);
     });
   }
 }

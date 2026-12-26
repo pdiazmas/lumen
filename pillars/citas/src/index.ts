@@ -15,6 +15,7 @@ import { PreferencesService } from './preferences';
 import { ProfileService } from './profiles';
 
 export * from './context';
+export { CITAS_COPY } from './export';
 export { deriveCitasKeys, type CitasKeys } from './sealing';
 export * as citasSchema from './schema';
 
@@ -26,8 +27,8 @@ export function createCitas(ctx: CitasContext) {
   const preferences = new PreferencesService(ctx);
   const plans = new PlanService(ctx);
   const hidden = new HiddenService(ctx);
-  const evidence = new EvidenceService(ctx);
-  const profiles = new ProfileService(ctx, media, preferences, plans, hidden, evidence);
+  const evidence = new EvidenceService(ctx, media);
+  const profiles = new ProfileService(ctx, media, preferences, plans, hidden);
   const likes = new LikeService(ctx, profiles, plans);
   const matches = new MatchService(ctx, profiles, likes, plans, hidden);
   const safety = new SafetyService(ctx, profiles, likes, evidence);
@@ -43,27 +44,26 @@ export function createCitas(ctx: CitasContext) {
     plans,
     hidden,
     /** Retirar perfiles y enseñar las pruebas de las denuncias al equipo (TRV-07). */
-    moderation: new CitasModeration(profiles, evidence),
+    moderation: new CitasModeration(profiles, evidence, media),
     /** Matches y likes para el centro de avisos y el Inicio del Núcleo (TRV-02, TRV-04). */
     center: citasCenterSource(ctx, profiles, matches),
     /** Ubicación aproximada para las distancias, solo con perfil propio. */
     locate: (accountId: string, location: LocationUpdate) => profiles.locate(accountId, location),
     /** Foto o nota de voz, para quien puede ver el perfil de su dueño. */
     openMedia: (viewerId: string, mediaId: string, range?: ByteRange) =>
-      media.open(mediaId, profiles.canSeeMediaOf(viewerId), range),
+      media.open(mediaId, profiles.canSeeMedia(viewerId), range),
     /** Preferencias de búsqueda, solo con un perfil de Citas propio (CIT-34). */
     async setPreferences(accountId: string, change: DatingPreferences) {
       await profiles.assertExists(accountId);
       return preferences.set(accountId, change);
     },
     /**
-     * Borra lo que ha pasado su plazo: subidas de hace más de un día que nadie usa y likes destacados
-     * que ya no cuentan. Se llama cada hora desde el servidor.
+     * Borra lo que ha pasado su plazo: likes destacados que ya no cuentan y matches terminados. Se
+     * llama cada hora desde el servidor, como `purgeOrphans`.
      */
-    async purgeExpired(): Promise<number> {
-      await likes.purgeExpired();
-      return media.purgeOrphans((ownerId) => profiles.inUse(ownerId));
-    },
+    purgeExpired: () => likes.purgeExpired(),
+    /** Borra las subidas de hace más de un día que nadie usa y las denunciadas que ya cumplieron. */
+    purgeOrphans: () => media.purgeOrphans(),
     /** Al bloquear se borran los likes entre las dos personas (NUC-19). */
     onBlocked: (a: string, b: string) => likes.removeBetween(a, b),
     /** Copia de los datos de la cuenta (NUC-17). */

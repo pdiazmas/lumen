@@ -62,6 +62,22 @@ export const UpdateModeRequestSchema = ModeSettingsSchema.omit({ mode: true })
 export type UpdateModeRequest = z.infer<typeof UpdateModeRequestSchema>;
 
 /**
+ * Los ajustes de un modo que guarda su propio pilar (la cuenta privada de Social, la pausa y la
+ * ubicación de Citas): así «Modos y privacidad» y el perfil nunca dicen cosas distintas.
+ */
+export interface ModeSource {
+  read(accountId: string): Promise<Partial<ModeSettings>>;
+  write(accountId: string, change: UpdateModeRequest): Promise<void>;
+}
+
+/** Los ajustes que hoy cambian algo en cada modo: los demás no se enseñan (NUC-10). */
+export const MODE_CHOICES: Record<ModeKey, readonly (keyof ModeChoices)[]> = {
+  social: ['visibility', 'messages'],
+  dating: ['visibility', 'messages', 'location'],
+  work: ['messages'],
+};
+
+/**
  * Finalidades que piden consentimiento (NUC-10, NUC-23, NUC-24). Lo opcional empieza desactivado;
  * cada cruce entre modos se pide por separado y se puede retirar.
  */
@@ -75,17 +91,10 @@ export const CONSENT_PURPOSES = [
 ] as const;
 export const ConsentPurposeSchema = z.enum(CONSENT_PURPOSES);
 export type ConsentPurpose = z.infer<typeof ConsentPurposeSchema>;
-/** Seguimiento y comunicaciones opcionales (NUC-24): desactivados hasta que se aceptan. */
-export const OPTIONAL_PURPOSES = [
-  'analytics',
-  'ads',
-  'news',
-] as const satisfies readonly ConsentPurpose[];
-export const CROSSING_PURPOSES = [
-  'cross_contacts_dating',
-  'cross_reviews_work',
-  'cross_orders_food',
-] as const satisfies readonly ConsentPurpose[];
+/** Seguimiento opcional (NUC-24): desactivado hasta que se acepta. `news` llegará con sus envíos. */
+export const OPTIONAL_PURPOSES = ['analytics', 'ads'] as const satisfies readonly ConsentPurpose[];
+/** Cruces que existen. Los demás se añadirán con lo que hagan: no se pide permiso para nada. */
+export const CROSSING_PURPOSES = ['cross_orders_food'] as const satisfies readonly ConsentPurpose[];
 
 /** Versión vigente del texto de cada finalidad. Si cambia, la respuesta anterior deja de valer. */
 export const CONSENT_VERSIONS: Record<ConsentPurpose, string> = {
@@ -121,7 +130,6 @@ export type UpdateConsentsRequest = z.infer<typeof UpdateConsentsRequestSchema>;
 
 /** Lo que queda en el historial: los Términos aceptados al crear la cuenta y cada consentimiento. */
 export const RECORDED_PURPOSES = ['terms', ...CONSENT_PURPOSES] as const;
-export type RecordedPurpose = (typeof RECORDED_PURPOSES)[number];
 
 export const ConsentRecordSchema = ConsentSchema.extend({
   purpose: z.enum(RECORDED_PURPOSES),
@@ -166,11 +174,35 @@ export const DataExportSchema = z
   .strict();
 export type DataExport = z.infer<typeof DataExportSchema>;
 
-type ExportRow = Record<string, unknown>;
+/** Tope de una lista para la copia de datos: entera, aunque la app enseñe menos. */
+export const WHOLE_COPY = Number.MAX_SAFE_INTEGER;
+
+export type ExportRow = Record<string, unknown>;
+
+/**
+ * Qué tablas de un módulo van en la copia y cuáles no, con el motivo. Una prueba lo compara con el
+ * esquema: una tabla nueva sin apuntar aquí falla, en vez de quedarse fuera sin que nadie lo note.
+ */
+export interface CopyCoverage {
+  included: string[];
+  omitted: Record<string, string>;
+}
+
+/** Claves internas que no dicen nada de la persona. */
+const INTERNAL = new Set([
+  'objectKey',
+  'posterKey',
+  'thumbKey',
+  'idempotencyKey',
+  'providerRef',
+  'runKey',
+  'claimKey',
+  'sessionId',
+]);
 
 /**
  * Junta las partes de un módulo para la copia de datos: lanza cada consulta y quita los bytes
- * (archivos y campos sellados), que no van en el .json.
+ * (archivos y campos sellados) y las claves internas, que no van en el .json.
  */
 export async function collectExport<T>(
   parts: Record<string, T>,
@@ -180,13 +212,19 @@ export async function collectExport<T>(
     Object.entries(parts).map(async ([key, part]) => {
       const rows = await load(part);
       const clean = rows.map((row) =>
-        Object.fromEntries(Object.entries(row).filter(([, v]) => !(v instanceof Uint8Array))),
+        Object.fromEntries(
+          Object.entries(row).filter(([k, v]) => !(v instanceof Uint8Array) && !INTERNAL.has(k)),
+        ),
       );
       return [key, clean] as const;
     }),
   );
   return Object.fromEntries(entries);
 }
+
+/** Si una parte de la copia no lleva nada: así no sale un pilar que nunca se ha usado. */
+export const isEmptyCopy = (copy: Record<string, unknown>): boolean =>
+  Object.values(copy).every((part) => part == null || (Array.isArray(part) && !part.length));
 
 /** Borrar la cuenta exige confirmarlo de forma explícita en la propia petición. */
 export const DeleteAccountRequestSchema = z.object({ confirm: z.literal(true) }).strict();

@@ -1,4 +1,4 @@
 import Camera from '@/pillars/social/Camera';
-import { socialScreen } from '@/shell/SocialTheme';
+import { darkScreen } from '@/shell/SocialTheme';
 
-export default socialScreen(Camera);
+export default darkScreen(Camera);

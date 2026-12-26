@@ -1,11 +1,7 @@
-import { DEVICE, setupIdentity, signUp } from '../testing';
+import { DEVICE, signUp } from '../testing';
+import { buy, freshIdentity, sessionOf } from './env';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 async function named(username: string, phone: string) {
   const session = await signUp(env, DEVICE, phone);
@@ -34,15 +30,43 @@ describe('vista del personal (TRV-11, TRV-22, SEC-36)', () => {
     expect(await env.identity.directory.profiles([adrian.account.id])).toHaveLength(1);
   });
 
-  test('cerrar corta sus sesiones y no le deja volver a entrar', async () => {
+  test('cerrar corta sus sesiones; al volver a entrar, solo una limitada', async () => {
     const adrian = await named('adrianr', '+34600000002');
     await env.identity.staff.close(adrian.account.id);
     expect(await env.identity.sessions.authenticate(adrian.tokens.accessToken)).toBeNull();
-    await expect(env.identity.sessions.open(adrian.account.id, DEVICE)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
-    });
+    expect(await sessionOf(env, adrian.account.id)).toMatchObject({ closed: true });
     const [view] = await env.identity.staff.search('adrianr', 'restringidos');
     expect(view).toMatchObject({ username: 'adrianr', status: 'cerrada' });
+  });
+
+  test('cerrar las sesiones de una cuenta robada la echa de todas, sin restringirla, y se lo dice (MED-11)', async () => {
+    const adrian = await named('adrianr', '+34600000002');
+    const closed: string[] = [];
+    env.identity.sessions.onClosed = (accountId) => closed.push(accountId);
+    await env.identity.staff.closeSessions(adrian.account.id);
+    expect(closed).toEqual([adrian.account.id]);
+    expect(await env.identity.sessions.authenticate(adrian.tokens.accessToken)).toBeNull();
+    expect(env.sender.sent.at(-1)).toMatchObject({ template: 'sessions_closed' });
+    await expect(env.identity.sessions.open(adrian.account.id, DEVICE)).resolves.toBeTruthy();
+    const [view] = await env.identity.staff.search('adrianr', 'todos');
+    expect(view).toMatchObject({ status: 'activa' });
+  });
+
+  test('a quien no puede entrar en el centro de avisos se le dice por su contacto que le han contestado', async () => {
+    const adrian = await named('adrianr', '+34600000002');
+    const { staff } = env.identity;
+    expect(await staff.isCutOff(adrian.account.id)).toBe(false);
+    await staff.close(adrian.account.id);
+    expect(await staff.isCutOff(adrian.account.id)).toBe(true);
+    await staff.tell(adrian.account.id, 'appeal_answered');
+    expect(env.sender.sent.at(-1)).toMatchObject({ template: 'appeal_answered' });
+  });
+
+  test('cerrar una cuenta cancela su suscripción', async () => {
+    const adrian = await named('adrianr', '+34600000002');
+    await env.identity.plus.subscribe(adrian.account.id, buy('plus'));
+    await env.identity.staff.close(adrian.account.id);
+    expect(await env.identity.plus.status(adrian.account.id)).toMatchObject({ renewsAt: null });
   });
 
   test('busca por @usuario o identificador y solo da el contacto si se pide aparte', async () => {
@@ -75,5 +99,39 @@ describe('vista del personal (TRV-11, TRV-22, SEC-36)', () => {
     const { account, sessionId } = await inManualReview();
     await env.identity.staff.decideKyc(sessionId, { outcome: 'nuevas-fotos' });
     expect((await env.identity.staff.account(account.id)).verification).toBe('none');
+  });
+
+  /** Otra verificación de la misma cuenta, con la primera aún en revisión. */
+  const startAnother = async (accountId: string, outcome: 'approved' | 'underage') => {
+    env.verifier.outcome = outcome;
+    const { sessionId } = await env.identity.verification.start(accountId);
+    await env.identity.verification.complete(accountId, sessionId);
+  };
+
+  test.each(['approved', 'underage'] as const)(
+    'una revisión antigua no cambia un resultado posterior: %s (PER-01)',
+    async (later) => {
+      const { account, sessionId } = await inManualReview();
+      await startAnother(account.id, later);
+      expect(await env.identity.staff.kycQueue()).toEqual([]);
+      expect(await env.identity.staff.kycStats()).toEqual({ pending: 0, oldest: null });
+      expect(await env.identity.staff.kycOpen(account.id)).toEqual([]);
+      for (const outcome of ['aprobar', 'rechazar'] as const)
+        await env.identity.staff.decideKyc(sessionId, { outcome }).catch(() => undefined);
+      expect((await env.identity.staff.account(account.id)).verification).toBe(later);
+    },
+  );
+
+  test('no se aprueba a quien el proveedor da por menor, y cada revisión justifica su acceso', async () => {
+    const { account, sessionId } = await inManualReview();
+    expect(await env.identity.staff.kycOpen(account.id)).toEqual([sessionId]);
+    expect((await env.identity.staff.kycStats()).pending).toBe(1);
+    expect(await env.identity.staff.kycReview(sessionId)).toMatchObject({ accountId: account.id });
+    const checks = await env.verifier.checks();
+    env.verifier.checks = () => Promise.resolve({ ...checks, adult: false });
+    await expect(
+      env.identity.staff.decideKyc(sessionId, { outcome: 'aprobar' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect((await env.identity.staff.account(account.id)).verification).toBe('pending');
   });
 });

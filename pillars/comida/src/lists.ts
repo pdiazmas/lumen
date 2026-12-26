@@ -84,7 +84,7 @@ export class FoodListService {
       await this.ctx.db.delete(foodListItems).where(item);
       return;
     }
-    await this.restaurantService.row(restaurantId);
+    await this.restaurantService.venue(restaurantId, ownerId);
     const current = await this.ctx.db
       .select({ restaurantId: foodListItems.restaurantId })
       .from(foodListItems)

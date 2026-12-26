@@ -1,9 +1,9 @@
 import { DynamicModule, Module, type Provider, type Type } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AdultGuard } from './security/adult.guard';
-import { ConfirmationGuard } from './security/confirmation.guard';
-import { AccountThrottlerGuard, throttlers } from './security/throttling';
+import { ConfirmationGuard, RecentConfirmation } from './security/confirmation.guard';
+import { AccountThrottlerGuard, RequestThrottlerGuard, throttlers } from './security/throttling';
 import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
 import type { Messaging } from '@lumen/messaging';
@@ -18,7 +18,10 @@ import { DirectoryController } from './identity/directory.controller';
 import { DEV_OUTBOX, DevOutbox, DevOutboxController } from './identity/dev-outbox';
 import {
   ACCOUNT_EXPORTERS,
+  MODE_SOURCES,
+  type ModeSources,
   ACCOUNT_PURGERS,
+  ACCOUNT_SETTLERS,
   BLOCK_LISTENERS,
   IDENTITY,
   type AccountExporters,
@@ -26,11 +29,13 @@ import {
   type BlockListener,
 } from './identity/tokens';
 import { PrivacyController } from './identity/privacy.controller';
+import { AccountDeletion } from './identity/account-deletion';
 import { RecoveryController } from './identity/recovery.controller';
 import { PlusController } from './identity/plus.controller';
 import { SafetyController } from './identity/safety.controller';
 import { VerificationController } from './identity/verification.controller';
 import { SessionVerifier } from './identity/verifier';
+import { TaskRunner } from './ops/tasks';
 import { AUTH_VERIFIER, AuthGuard, DenyAllVerifier, type AuthVerifier } from './security/auth';
 import { AllExceptionsFilter } from './security/errors';
 import { loggerParams } from './security/logging';
@@ -73,6 +78,7 @@ import type { Support } from '@lumen/support';
 import { AnalyticsController } from './analytics/analytics.controller';
 import { ANALYTICS } from './analytics/tokens';
 import { BancoController } from './banco/banco.controller';
+import { MovementOriginController } from './banco/origin.controller';
 import { BancoExtrasController } from './banco/extras.controller';
 import { BancoRecurringController } from './banco/recurring.controller';
 import { BancoSafetyController } from './banco/safety.controller';
@@ -90,6 +96,7 @@ import { TRABAJO } from './trabajo/tokens';
 import { TrabajoDocumentsController } from './trabajo/documents.controller';
 import { TrabajoCompanyController, TrabajoController } from './trabajo/trabajo.controller';
 import { AdminSupportController } from './admin/support.controller';
+import { SupportContactController } from './support/contact.controller';
 import { SupportController } from './support/support.controller';
 
 export interface AppModuleOptions {
@@ -163,15 +170,22 @@ export class AppModule {
           PlusController,
         ]
       : [];
-    const purgers: AccountPurger[] = [
-      // Lo que puede negar la baja va primero, antes de borrar nada: dinero pendiente en la Tienda y
-      // dinero en Banco (EST-45).
+    // Dinero pendiente en la Tienda o en Comida y, al final, porque ya cierra la cuenta, dinero en
+    // Banco (EST-45, RIN-02).
+    const settlers: AccountPurger[] = [
       ...(tienda ? [(id: string) => tienda.assertSettled(id)] : []),
+      ...(comida ? [(id: string) => comida.assertSettled(id)] : []),
       ...(wallet ? [(id: string) => wallet.purgeAccount(id)] : []),
+    ];
+    // Lo que escribió a soporte sin entrar solo se sabe que es suyo por el correo.
+    const emailOf = async (id: string) => (await identity?.staff.contact(id))?.email;
+    const purgers: AccountPurger[] = [
       ...(messaging ? [(id: string) => messaging.purgeAccount(id)] : []),
       ...(social ? [(id: string) => social.purgeAccount(id)] : []),
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
-      ...(support ? [(id: string) => support.cases.purgeAccount(id)] : []),
+      ...(support ? [async (id: string) => support.cases.purgeAccount(id, await emailOf(id))] : []),
+      ...(moderation ? [(id: string) => moderation.retention.purgeAccount(id)] : []),
+      ...(staff ? [(id: string) => staff.purgeAccount(id)] : []),
       ...(tienda ? [(id: string) => tienda.purgeAccount(id)] : []),
       ...(comida ? [(id: string) => comida.purgeAccount(id)] : []),
       ...(trabajo ? [(id: string) => trabajo.purgeAccount(id)] : []),
@@ -179,8 +193,9 @@ export class AppModule {
     const exporters: AccountExporters = {
       // Lo de los servicios comunes va con la cuenta: denuncias hechas y recibidas, y soporte.
       account: async (id: string) => ({
-        ...(moderation ? { moderation: await moderation.mine.get(id) } : {}),
-        ...(support ? { support: await support.cases.export(id) } : {}),
+        ...(moderation ? { moderation: await moderation.mine.export(id) } : {}),
+        ...(support ? { support: await support.cases.export(id, await emailOf(id)) } : {}),
+        ...(messaging ? { messaging: await messaging.exportAccount(id) } : {}),
       }),
       ...(social ? { posts: (id: string) => social.exportAccount(id) } : {}),
       ...(citas ? { dating: (id: string) => citas.exportAccount(id) } : {}),
@@ -189,14 +204,23 @@ export class AppModule {
       ...(tienda ? { shop: (id: string) => tienda.exportAccount(id) } : {}),
       ...(trabajo ? { applications: (id: string) => trabajo.exportAccount(id) } : {}),
     };
-    const blockListeners: BlockListener[] = [social, citas, wallet].flatMap((pillar) =>
+    const modeSources: ModeSources = {
+      ...(social ? { social: social.profiles.mode } : {}),
+      ...(citas ? { dating: citas.profiles.mode } : {}),
+    };
+    const blockListeners: BlockListener[] = [social, citas, wallet, messaging].flatMap((pillar) =>
       pillar ? [(a: string, b: string) => pillar.onBlocked(a, b)] : [],
     );
     const centerSources: PillarSource[] = [
       ...(identity ? [{ pillar: null, source: identity.center }] : []),
       ...(social ? [{ pillar: 'social' as const, source: social.center }] : []),
       ...(citas ? [{ pillar: 'citas' as const, source: citas.center }] : []),
-      ...(wallet ? [{ pillar: 'banco' as const, source: wallet.center }] : []),
+      ...(wallet
+        ? [wallet.center, wallet.securityCenter].map((source) => ({
+            pillar: 'banco' as const,
+            source,
+          }))
+        : []),
       ...(trabajo ? [{ pillar: 'trabajo' as const, source: trabajo.center }] : []),
       ...(comida ? [{ pillar: 'comida' as const, source: comida.center }] : []),
       ...(tienda ? [{ pillar: 'tienda' as const, source: tienda.center }] : []),
@@ -230,7 +254,10 @@ export class AppModule {
       ? [
           { provide: IDENTITY, useValue: identity },
           { provide: ACCOUNT_PURGERS, useValue: purgers },
+          { provide: ACCOUNT_SETTLERS, useValue: settlers },
+          AccountDeletion,
           { provide: ACCOUNT_EXPORTERS, useValue: exporters },
+          { provide: MODE_SOURCES, useValue: modeSources },
           { provide: BLOCK_LISTENERS, useValue: blockListeners },
           { provide: CENTER_SOURCES, useValue: centerSources },
         ]
@@ -270,11 +297,12 @@ export class AppModule {
         ...socialControllers,
         ...(citas ? [CitasController, CitasDiscoveryController, CitasSettingsController] : []),
         ...(moderationReady ? [ModerationController] : []),
-        ...(supportReady ? [SupportController] : []),
+        ...(supportReady ? [SupportController, SupportContactController] : []),
         ...(analyticsReady ? [AnalyticsController] : []),
         ...(walletReady
           ? [
               BancoController,
+              MovementOriginController,
               BancoExtrasController,
               BancoRecurringController,
               BancoSafetyController,
@@ -296,6 +324,7 @@ export class AppModule {
       providers: [
         { provide: APP_CONFIG, useValue: config },
         { provide: FlagService, useValue: flags },
+        TaskRunner,
         {
           provide: AUTH_VERIFIER,
           useValue: verifier ?? (identity ? new SessionVerifier(identity) : new DenyAllVerifier()),
@@ -312,12 +341,13 @@ export class AppModule {
         ...(outboxEnabled ? [{ provide: DEV_OUTBOX, useValue: devOutbox }] : []),
         { provide: APP_FILTER, useClass: AllExceptionsFilter },
         // Orden: límite de peticiones → pilar apagado (404) → autenticación obligatoria → límite por cuenta.
-        { provide: APP_GUARD, useClass: ThrottlerGuard },
+        { provide: APP_GUARD, useClass: RequestThrottlerGuard },
         { provide: APP_GUARD, useClass: PillarGuard },
         { provide: APP_GUARD, useClass: AuthGuard },
         // Banco, Citas y Trabajo: edad verificada en cada petición (NUC-06).
         { provide: APP_GUARD, useClass: AdultGuard },
         // Acciones delicadas: identidad confirmada hace poco (EST-60).
+        RecentConfirmation,
         { provide: APP_GUARD, useClass: ConfirmationGuard },
         // Los límites de cada ruta, otra vez por cuenta: no se reinician al renovar la sesión.
         { provide: APP_GUARD, useClass: AccountThrottlerGuard },

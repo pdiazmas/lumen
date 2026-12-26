@@ -107,6 +107,16 @@ export async function setupCitasWithPeople() {
 
 type Citas = ReturnType<typeof createCitas>;
 
+/** El id con el que ve su perfil quien no tiene match, o el de la cuenta si no tiene perfil. */
+export const profileIdOf = async (citas: Citas, accountId: string) =>
+  (await citas.profiles.row(accountId))?.id ?? accountId;
+
+/** Las cuentas de quienes salen en Descubrir, en orden. */
+export async function discoveredBy(citas: Citas, viewer: string): Promise<(string | null)[]> {
+  const { cards } = await citas.discovery.discover(viewer);
+  return Promise.all(cards.map((c) => citas.profiles.accountOf(viewer, c.profile.accountId)));
+}
+
 /** Foto sintética con ubicación y autor en sus metadatos, para comprobar que se limpian. */
 const syntheticPhoto = () =>
   sharp({ create: { width: 1200, height: 1600, channels: 3, background: '#a0a0a0' } })
@@ -162,9 +172,9 @@ export async function setupDaters() {
   await createDatingProfile(citas, PEOPLE.marta);
   await createDatingProfile(citas, PEOPLE.laia, { birthDate: '1998-02-01' });
   await createDatingProfile(citas, PEOPLE.jordi, { gender: 'hombre', birthDate: '1997-07-07' });
-  const like = (from: string, to: string, change: Partial<LikeRequest> = {}) =>
+  const like = async (from: string, to: string, change: Partial<LikeRequest> = {}) =>
     citas.likes.like(from, {
-      targetId: to,
+      targetId: await profileIdOf(citas, to),
       item: null,
       comment: null,
       superlike: false,
@@ -177,8 +187,8 @@ export async function setupDaters() {
       await like(a, b);
       await like(b, a);
     },
-    discovered: async (viewer: string) =>
-      (await citas.discovery.discover(viewer)).cards.map((c) => c.profile.accountId),
+    idOf: (accountId: string) => profileIdOf(citas, accountId),
+    discovered: (viewer: string) => discoveredBy(citas, viewer),
     prefs: (owner: string, change: Partial<DatingPreferences>) =>
       citas.setPreferences(owner, { ...ANY, ...change }),
     visibility: (owner: string, change: Partial<DatingVisibility> = {}) =>

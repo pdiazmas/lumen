@@ -1,4 +1,5 @@
 import {
+  APPEAL_WINDOW_DAYS,
   LumenError,
   type RatingSummary,
   type Review,
@@ -15,6 +16,8 @@ import { statusOf } from './timeline';
 /** Reseñas que se enseñan en la ficha: las últimas. */
 const REVIEWS_SHOWN = 30;
 
+const VISIBLE = and(isNull(reviews.removedAt), isNull(reviews.deletedAt));
+
 /** Reseñas verificadas: solo escribe quien ha recibido un pedido o ha ido con reserva (COM-06). */
 export class ReviewService {
   constructor(private readonly ctx: ComidaContext) {}
@@ -25,7 +28,7 @@ export class ReviewService {
     const rows = await this.ctx.db
       .select({ id: reviews.restaurantId, average: avg(reviews.stars), count: count() })
       .from(reviews)
-      .where(inArray(reviews.restaurantId, restaurantIds))
+      .where(and(inArray(reviews.restaurantId, restaurantIds), VISIBLE))
       .groupBy(reviews.restaurantId);
     return new Map(
       rows.map((row) => [
@@ -70,17 +73,29 @@ export class ReviewService {
     return ordered.some((order) => statusOf(order, now) === 'entregado');
   }
 
+  /** La que moderación le retiró no se puede cambiar, borrar ni sustituir por otra. */
+  private async wasRemoved(authorId: string, restaurantId: string): Promise<boolean> {
+    const [row] = await this.ctx.db
+      .select({ removedAt: reviews.removedAt })
+      .from(reviews)
+      .where(and(eq(reviews.restaurantId, restaurantId), eq(reviews.authorId, authorId)));
+    return Boolean(row?.removedAt);
+  }
+
   async list(restaurantId: string, viewerId: string): Promise<ReviewList> {
-    const [rows, ratings, canReview] = await Promise.all([
+    const [rows, ratings, isCustomer, removed] = await Promise.all([
       this.ctx.db
         .select()
         .from(reviews)
-        .where(eq(reviews.restaurantId, restaurantId))
+        .where(and(eq(reviews.restaurantId, restaurantId), VISIBLE))
         .orderBy(desc(reviews.updatedAt))
         .limit(REVIEWS_SHOWN),
       this.summaries([restaurantId]),
       this.isCustomer(viewerId, restaurantId),
+      this.wasRemoved(viewerId, restaurantId),
     ]);
+    const active = await this.ctx.activeAmong(rows.map(({ authorId }) => authorId));
+    const visible = rows.filter(({ authorId }) => authorId === viewerId || active.has(authorId));
     const view = (row: typeof reviews.$inferSelect): Review => ({
       id: row.id,
       stars: row.stars,
@@ -89,7 +104,11 @@ export class ReviewService {
       reply: row.reply,
       updatedAt: row.updatedAt.toISOString(),
     });
-    return { rating: ratings.get(restaurantId) ?? null, reviews: rows.map(view), canReview };
+    return {
+      rating: ratings.get(restaurantId) ?? null,
+      reviews: visible.map(view),
+      canReview: isCustomer && !removed,
+    };
   }
 
   /** Escribe la reseña o cambia la que ya había: una por persona y restaurante. */
@@ -99,7 +118,11 @@ export class ReviewService {
       .from(restaurants)
       .where(and(eq(restaurants.id, restaurantId), restaurants.active));
     if (!restaurant) throw new LumenError('NOT_FOUND');
-    if (!(await this.isCustomer(viewerId, restaurantId))) throw new LumenError('FORBIDDEN');
+    if (
+      !(await this.isCustomer(viewerId, restaurantId)) ||
+      (await this.wasRemoved(viewerId, restaurantId))
+    )
+      throw new LumenError('FORBIDDEN');
     const updatedAt = this.ctx.clock.now();
     await this.ctx.db
       .insert(reviews)
@@ -112,15 +135,27 @@ export class ReviewService {
       })
       .onConflictDoUpdate({
         target: [reviews.restaurantId, reviews.authorId],
-        set: { ...input, updatedAt },
+        set: { ...input, updatedAt, deletedAt: null },
       });
     return this.list(restaurantId, viewerId);
   }
 
   async remove(viewerId: string, restaurantId: string): Promise<void> {
     await this.ctx.db
+      .update(reviews)
+      .set({ text: '', reply: null, deletedAt: this.ctx.clock.now() })
+      .where(and(eq(reviews.restaurantId, restaurantId), eq(reviews.authorId, viewerId), VISIBLE));
+  }
+
+  /**
+   * Las borradas guardan un tiempo su fila, sin texto, para que escribir otra no la libre de una
+   * denuncia; después no queda nada (RED10-09).
+   */
+  async purgeDeleted(): Promise<void> {
+    const before = new Date(this.ctx.clock.now().getTime() - APPEAL_WINDOW_DAYS * 86_400_000);
+    await this.ctx.db
       .delete(reviews)
-      .where(and(eq(reviews.restaurantId, restaurantId), eq(reviews.authorId, viewerId)));
+      .where(and(lt(reviews.deletedAt, before), isNull(reviews.removedAt)));
   }
 
   async purge(authorId: string): Promise<void> {

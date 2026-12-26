@@ -2,7 +2,7 @@ import { LumenError } from '@lumen/contracts';
 import { eq } from 'drizzle-orm';
 import { citasSchema } from '../index';
 import { sealJson } from '../sealing';
-import { buyPlan, createDatingProfile, PEOPLE, setupDaters } from '../testing';
+import { buyPlan, createDatingProfile, PEOPLE, setupDaters, profileIdOf } from '../testing';
 
 const { marta, laia, jordi, aina } = PEOPLE;
 const NOT_FOUND = new LumenError('NOT_FOUND');
@@ -11,6 +11,7 @@ const WEEK_MS = 7 * 24 * 3600_000;
 const LLEIDA = { lat: 41.6176, lon: 0.62 };
 
 let env: Awaited<ReturnType<typeof setupDaters>>;
+const idOf = (accountId: string) => profileIdOf(env.citas, accountId);
 beforeEach(async () => {
   env = await setupDaters();
 });
@@ -18,9 +19,9 @@ afterEach(() => env.close());
 
 describe('a quién se llega con el id de su cuenta', () => {
   test('solo a quien saldría en Descubrir: ni el perfil, ni sus fotos, ni un like', async () => {
-    const [photo] = (await env.citas.profiles.view(marta, laia)).photos;
+    const [photo] = (await env.citas.profiles.view(marta, await idOf(laia))).photos;
     await env.prefs(laia, { interestedIn: ['hombre'] });
-    await expect(env.citas.profiles.view(marta, laia)).rejects.toEqual(NOT_FOUND);
+    await expect(env.citas.profiles.view(marta, await idOf(laia))).rejects.toEqual(NOT_FOUND);
     await expect(env.citas.openMedia(marta, photo!)).rejects.toEqual(NOT_FOUND);
     await expect(env.like(marta, laia)).rejects.toEqual(NOT_FOUND);
     // El like que Laia ya ha dado sí se puede ver y contestar.
@@ -35,27 +36,27 @@ describe('a quién se llega con el id de su cuenta', () => {
     await env.match(marta, laia);
     await env.visibility(laia, { paused: true, incognito: true });
     await env.citas.hidden.hidePerson(marta, laia);
-    const { photos } = await env.citas.profiles.view(marta, laia);
+    const { photos } = await env.citas.profiles.view(marta, await idOf(laia));
     await expect(env.citas.openMedia(marta, photos[0]!)).resolves.toBeDefined();
   });
 
   test('en incógnito no basta con haberle dado like', async () => {
     await env.like(marta, laia);
     await env.visibility(laia, { incognito: true });
-    await expect(env.citas.profiles.view(marta, laia)).rejects.toEqual(NOT_FOUND);
+    await expect(env.citas.profiles.view(marta, await idOf(laia))).rejects.toEqual(NOT_FOUND);
   });
 
   test('en pausa no se mira a desconocidos, pero se contesta a quien ya dio like', async () => {
     await env.like(laia, marta);
     await env.visibility(marta, { paused: true });
-    await expect(env.citas.profiles.view(marta, jordi)).rejects.toEqual(NOT_FOUND);
+    await expect(env.citas.profiles.view(marta, await idOf(jordi))).rejects.toEqual(NOT_FOUND);
     await expect(env.like(marta, jordi)).rejects.toEqual(NOT_FOUND);
     expect(await env.like(marta, laia)).toMatchObject({ match: true });
   });
 
   test('un descarte de cada lado no es una separación: se puede cambiar de idea', async () => {
-    await env.citas.likes.pass(marta, laia);
-    await env.citas.likes.pass(laia, marta);
+    await env.citas.likes.pass(marta, await idOf(laia));
+    await env.citas.likes.pass(laia, await idOf(marta));
     expect(await env.discovered(marta)).toEqual([jordi]);
     await env.like(marta, laia);
     expect(await env.like(laia, marta)).toMatchObject({ match: true });
@@ -67,12 +68,12 @@ describe('separarse es para siempre (CIT-24, CIT-38)', () => {
     await env.match(marta, laia);
     await env.citas.matches.unmatch(marta, laia);
     await expect(env.like(laia, marta)).rejects.toEqual(NOT_FOUND);
-    await env.citas.likes.pass(laia, marta);
+    await env.citas.likes.pass(laia, await idOf(marta));
     await env.citas.profiles.remove(laia);
     await createDatingProfile(env.citas, laia, { birthDate: '1998-02-01' });
     expect(await env.discovered(laia)).toEqual([jordi]);
     await expect(env.like(laia, marta)).rejects.toEqual(NOT_FOUND);
-    await expect(env.citas.profiles.view(marta, laia)).rejects.toEqual(NOT_FOUND);
+    await expect(env.citas.profiles.view(marta, await idOf(laia))).rejects.toEqual(NOT_FOUND);
   });
 });
 
@@ -94,21 +95,21 @@ describe('likes y descartes repetidos', () => {
 
   test('pasar retira un like sin contestar, nunca un match, y responde igual con cualquier cuenta', async () => {
     await env.match(marta, laia);
-    await env.citas.likes.pass(marta, laia);
+    await env.citas.likes.pass(marta, await idOf(laia));
     expect((await env.citas.matches.list(marta)).matches).toHaveLength(1);
     await env.like(marta, jordi);
-    await env.citas.likes.pass(marta, jordi);
+    await env.citas.likes.pass(marta, await idOf(jordi));
     expect((await env.citas.matches.list(jordi)).likesReceived).toBe(0);
-    await expect(env.citas.likes.pass(marta, aina)).resolves.toBeUndefined();
+    await expect(env.citas.likes.pass(marta, await idOf(aina))).resolves.toBeUndefined();
     await env.visibility(jordi, { paused: true });
-    await expect(env.citas.likes.pass(marta, jordi)).resolves.toBeUndefined();
+    await expect(env.citas.likes.pass(marta, await idOf(jordi))).resolves.toBeUndefined();
     await env.visibility(jordi);
     expect(await env.discovered(marta)).toEqual([]);
-    await expect(env.citas.likes.pass(marta, marta)).rejects.toEqual(VALIDATION_FAILED);
+    await expect(env.citas.likes.pass(marta, await idOf(marta))).rejects.toEqual(VALIDATION_FAILED);
   });
 
   test('el like a una foto pide que siga en el perfil', async () => {
-    const other = (await env.citas.profiles.view(marta, jordi)).photos[0]!;
+    const other = (await env.citas.profiles.view(marta, await idOf(jordi))).photos[0]!;
     await expect(env.like(marta, laia, { item: { kind: 'foto', mediaId: other } })).rejects.toEqual(
       VALIDATION_FAILED,
     );
@@ -172,7 +173,7 @@ describe('Descubrir', () => {
   test('el rango abierto solo se usa cuando no encaja nadie, y si se permite', async () => {
     await env.prefs(marta, { ageMin: 28, ageMax: 28, expandRange: true });
     expect(await env.discovered(marta)).toEqual([laia]);
-    await env.citas.likes.pass(marta, laia);
+    await env.citas.likes.pass(marta, await idOf(laia));
     expect(await env.discovered(marta)).toEqual([jordi]);
     await env.prefs(marta, { ageMin: 28, ageMax: 28 });
     expect(await env.discovered(marta)).toEqual([]);
@@ -221,6 +222,7 @@ describe('Descubrir', () => {
     // Cuentas dadas de baja con el perfil todavía guardado: la identidad ya no las devuelve.
     const ghosts = Array.from({ length: 320 }, (_, n) => ({
       ...row,
+      id: `01900000-0000-7000-a000-${String(n).padStart(12, '0')}`,
       accountId: `01900000-0000-7000-9000-${String(n).padStart(12, '0')}`,
       updatedAt: new Date(env.clock.now().getTime() + 1000),
     }));

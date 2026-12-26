@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 import { useTheme } from '../theme';
-import { radius, space } from '../tokens';
+import { radius, size, space } from '../tokens';
 import { useFocusRing } from './focus';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -23,19 +23,24 @@ export function Chip({
   icon?: IconName;
   onPress?: () => void;
 }) {
-  const { colors, skin } = useTheme();
+  const { colors, highContrast, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
+  const height = skin ? 34 : 36;
   const fg = selected ? colors.inkInverse : colors.ink;
   const box = {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: space[1],
-    minHeight: skin ? 34 : 36,
+    minHeight: height,
     paddingHorizontal: space[4],
     paddingVertical: space[1],
     borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: selected ? colors.ink : skin ? colors.surface1 : colors.borderStrong,
+    borderColor: selected
+      ? colors.ink
+      : skin && !highContrast
+        ? colors.surface1
+        : colors.borderStrong,
     backgroundColor: selected ? colors.ink : skin ? colors.surface1 : 'transparent',
     alignSelf: 'flex-start' as const,
     // Un texto más ancho que la pantalla pasa a la línea siguiente en vez de salirse.
@@ -76,7 +81,7 @@ export function Chip({
       accessibilityState={{ selected }}
       aria-pressed={selected}
       onPress={onPress}
-      hitSlop={4}
+      hitSlop={(size.touch - height) / 2}
       {...focusProps}
       style={[box, focusStyle]}
     >

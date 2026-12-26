@@ -1,4 +1,4 @@
-import { IconButton, Text, space } from '@lumen/ui';
+import { Button, IconButton, Text, space, useAnnouncement } from '@lumen/ui';
 import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
@@ -7,9 +7,11 @@ import {
   useAudioRecorderState,
 } from 'expo-audio';
 import { File } from 'expo-file-system';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
+import { useCall } from '@/calls/useCall';
+import { useMessaging } from '@/messaging/state';
 import type { OutgoingFile } from '@/messaging/runtime';
 import { ProgressBar } from '@/shell/ProgressBar';
 import { clock } from '@/shell/clock';
@@ -18,6 +20,17 @@ import { clock } from '@/shell/clock';
 const MAX_VOICE_MS = 15 * 60_000;
 /** Si en este tiempo no ha empezado a grabar, el micrófono no está disponible. */
 const START_TIMEOUT_MS = 4000;
+
+/** Devuelve el altavoz a su sitio; en una llamada, el audio es suyo y no se toca (R6A-01). */
+async function releaseMicrophone() {
+  if (useMessaging.getState().calls?.call) return;
+  await setAudioModeAsync({ allowsRecording: false });
+}
+
+function deleteFile(uri: string) {
+  const file = new File(uri);
+  if (file.exists) file.delete();
+}
 
 interface VoiceRecorderProps {
   onCancel: () => void;
@@ -43,6 +56,8 @@ export function VoiceRecorder({
   // En algunos equipos el estado tarda en marcar isRecording aunque la duración ya avance.
   const started = isRecording || durationMillis > 0;
 
+  /** El audio a medias, hasta que se envía o se cancela. */
+  const unfinished = useRef<string | null>(null);
   useEffect(() => {
     let active = true;
     (async () => {
@@ -50,10 +65,15 @@ export function VoiceRecorder({
       if (!granted) return active && setDenied(true);
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
+      unfinished.current = recorder.uri;
       if (active) recorder.record({ forDuration: maxMs / 1000 });
-    })().catch(() => active && setDenied(true));
+    })().catch(() => active && setUnavailable(true));
     return () => {
       active = false;
+      // Salir del chat grabando: el móvil vuelve a sonar por el altavoz y el audio no se queda.
+      if (!unfinished.current) return;
+      void releaseMicrophone().catch(() => undefined);
+      deleteFile(unfinished.current);
     };
   }, [recorder, maxMs]);
 
@@ -63,49 +83,77 @@ export function VoiceRecorder({
     return () => clearTimeout(timer);
   }, [started, denied]);
 
+  // Entra una llamada: se deja de grabar, y lo que hay se puede enviar igual.
+  const inCall = !!useCall().call;
+  const [cut, setCut] = useState<number | null>(null);
+  const cutShort = useEffectEvent(() => {
+    if (cut !== null) return;
+    setCut(durationMillis);
+    recorder.stop().catch(() => undefined);
+  });
+  useEffect(() => {
+    if (inCall && started) cutShort();
+  }, [inCall, started]);
+  const recorded = cut ?? durationMillis;
+
   async function stop() {
-    if (started) await recorder.stop();
-    await setAudioModeAsync({ allowsRecording: false });
+    if (started && cut === null) await recorder.stop();
+    await releaseMicrophone();
     return recorder.uri;
   }
 
   /** Cierra la barra al momento; el audio se libera después y, si falla, no deja la pantalla atrapada. */
   function cancel() {
+    unfinished.current = null;
     onCancel();
     stop()
-      .then((uri) => uri && new File(uri).delete())
+      .then((uri) => uri && deleteFile(uri))
       .catch(() => undefined);
   }
 
   async function send() {
+    unfinished.current = null;
     const uri = await stop();
-    if (uri)
-      onSend({ uri, type: 'voice', mime: 'audio/mp4', durationMs: Math.max(1, durationMillis) });
+    if (uri) onSend({ uri, type: 'voice', mime: 'audio/mp4', durationMs: Math.max(1, recorded) });
   }
+
+  const state = denied
+    ? t('messages.micPermission')
+    : unavailable && !started
+      ? t('messages.micUnavailable')
+      : t(cut === null ? 'messages.recording' : 'messages.recordingCut');
+  useAnnouncement(state);
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
       <IconButton icon="cerrar" label={t('messages.cancel')} onPress={cancel} />
       <View style={{ flex: 1, gap: space[1] }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text variant="bodySm">
-            {denied
-              ? t('messages.micPermission')
-              : unavailable && !started
-                ? t('messages.micUnavailable')
-                : t('messages.recording')}
+        <View style={{ flexDirection: 'row', gap: space[2] }}>
+          <Text variant="bodySm" accessibilityLiveRegion="polite" style={{ flex: 1 }}>
+            {state}
           </Text>
           <Text variant="bodySm" tone="inkMuted">
-            {clock(durationMillis)}
+            {clock(recorded)}
           </Text>
         </View>
-        <ProgressBar value={durationMillis / maxMs} tone="ink" />
+        {denied ? (
+          // Una vez negado, el teléfono no vuelve a preguntar: solo se cambia en sus ajustes.
+          <Button
+            label={t('messages.openSettings')}
+            variant="secondary"
+            small
+            onPress={() => void Linking.openSettings()}
+          />
+        ) : (
+          <ProgressBar value={recorded / maxMs} tone="ink" />
+        )}
       </View>
       <IconButton
         icon="enviar"
         label={sendLabel ?? t('messages.sendVoice')}
         filled
-        onPress={started ? () => void send() : undefined}
+        disabled={!started && cut === null}
+        onPress={() => void send()}
       />
     </View>
   );

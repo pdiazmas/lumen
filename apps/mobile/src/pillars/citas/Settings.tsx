@@ -1,5 +1,5 @@
 import type { DatingHidden, DatingStatus, DatingVisibility } from '@lumen/contracts';
-import { Button, ListItem, Sheet, Switch, Text, space } from '@lumen/ui';
+import { Button, ListItem, Sheet, Switch, Text, space, StatusText } from '@lumen/ui';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,6 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
-import { ErrorText } from '@/shell/ErrorText';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
@@ -42,10 +41,8 @@ function ContactsSheet({
     <Sheet visible title={t('citas.hideContacts')} onClose={onClose}>
       <View style={{ gap: space[3] }}>
         <Text tone="inkMuted">{t('citas.hideContactsText')}</Text>
-        {problem ? <ErrorText>{t(`citas.${problem}`)}</ErrorText> : null}
-        {(hide.error ?? show.error) ? (
-          <ErrorText>{hide.error ?? show.error ?? ''}</ErrorText>
-        ) : null}
+        <StatusText message={problem} />
+        <StatusText message={hide.error ?? show.error} />
         <Button
           label={t(hidden ? 'citas.hideContactsUpdate' : 'citas.hideContacts')}
           variant="solid"
@@ -133,7 +130,7 @@ function Options({
           onPress={() => router.push('/citas/ocultos')}
         />
       </ListSection>
-      {save.error ? <ErrorText>{save.error}</ErrorText> : null}
+      <StatusText message={save.error} />
       <ListSection title={t('citas.planSection')}>
         <ListItem
           title={t('citas.plans')}
@@ -173,6 +170,7 @@ function Options({
         <ConfirmSheet
           title={t('citas.removeProfile')}
           text={t('citas.removeProfileText')}
+          danger
           onConfirm={async () => {
             await citasApi.removeProfile();
             router.replace('/citas');
@@ -198,6 +196,7 @@ export default function Settings() {
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('citas.settings')} leading={<BackButton />} />}
     >

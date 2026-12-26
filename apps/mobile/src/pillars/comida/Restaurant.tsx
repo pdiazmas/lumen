@@ -1,5 +1,5 @@
 import type { Dish } from '@lumen/contracts';
-import { Badge, Button, EmptyState, IconButton, ListItem, Text, space } from '@lumen/ui';
+import { Badge, Button, IconButton, ListItem, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,6 +37,7 @@ export default function Restaurant() {
   const {
     data: restaurant,
     failed,
+    missing,
     reload,
   } = useResource(useCallback(() => comidaApi.restaurant(id), [id]));
   const favorite = useAction(async (value: boolean) => {
@@ -52,8 +53,14 @@ export default function Restaurant() {
   const [listing, setListing] = useState(false);
   if (!restaurant) {
     return (
-      <Screen header={<ScreenHeader title={t('nav.comida')} leading={<BackButton />} />}>
-        {failed ? <EmptyState icon="sin-conexion" title={t('comida.loadFailed')} /> : null}
+      <Screen
+        onRefresh={reload}
+        failed={failed}
+        loading={!failed}
+        missing={missing}
+        header={<ScreenHeader title={t('nav.comida')} leading={<BackButton />} />}
+      >
+        {null}
       </Screen>
     );
   }

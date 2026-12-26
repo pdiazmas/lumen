@@ -18,13 +18,13 @@ const openStories = (accountId: string) =>
   router.push({ pathname: '/social/historias', params: { autor: accountId } });
 
 /** Fila de historias del feed (m-soc-feed, SOC-08): «Tu historia» y después quien sigues. */
-export function StoryTray() {
+export function StoryTray({ load = storiesApi.tray }: { load?: typeof storiesApi.tray }) {
   const { t } = useTranslation();
   const { colors, skin } = useTheme();
   const margin = useScreenMargin();
   const account = useSession((s) => s.account);
   const me = account?.id;
-  const { data } = useFocusedResource(storiesApi.tray);
+  const { data } = useFocusedResource(load);
   const rings = data?.rings ?? [];
   const own = rings.find((r) => r.author.accountId === me);
   const others = rings.filter((r) => r !== own);
@@ -34,6 +34,7 @@ export function StoryTray() {
         // Las iniciales son las de la persona, no las de «Tu historia».
         name={account?.displayName ?? account?.username ?? t('social.yourStory')}
         label={t('social.yourStory')}
+        spoken={t(own ? 'social.story.openOwn' : 'social.story.add')}
         photo={own ? (own.stories.at(-1)?.media.id ?? null) : null}
         ring={!!own}
         state={own?.seen ? 'seen' : 'unseen'}
@@ -47,6 +48,9 @@ export function StoryTray() {
           key={ring.author.accountId}
           name={nameOf(ring.author)}
           label={ring.author.displayName?.split(' ')[0] ?? ring.author.username}
+          spoken={t(ring.seen ? 'social.story.seen' : 'social.story.unseen', {
+            name: nameOf(ring.author),
+          })}
           photo={ring.author.photo}
           ring={skin ? true : !ring.seen}
           state={ring.seen ? 'seen' : 'unseen'}

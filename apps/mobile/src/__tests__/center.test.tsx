@@ -49,7 +49,7 @@ describe('Inicio unificado (TRV-02)', () => {
     await renderRouter(routes(), { initialUrl: '/inicio' });
     // La tarjeta de Citas y, debajo, «Para ti» con sus publicaciones dentro de la propia página.
     expect(await screen.findByText('2 matches nuevos')).toBeTruthy();
-    expect(screen.getByText('Laia y Carla y tú os habéis gustado')).toBeTruthy();
+    expect(screen.getByText('También les gustas a Laia y Carla')).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Ver más en Social' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Publicaciones en Seu Vella, Lleida' })).toBeTruthy();
     // Con «Para ti» en la página, el resumen de Social sobra.
@@ -199,14 +199,15 @@ describe('Inicio unificado (TRV-02)', () => {
 describe('Centro de avisos (TRV-04)', () => {
   const notices: Notices = {
     notices: [
-      notice({ kind: 'citas.match', actors: [CARLA], ref: CARLA.accountId, at: minutesAgo(2) }),
+      notice({ kind: 'citas.match', actors: [CARLA], ref: CARLA.accountId, at: minutesAgo(0) }),
       notice({
         kind: 'social.like',
         actors: [LAIA],
         others: 2,
         ref: '01900000-0000-7000-8000-0000000000aa',
+        at: minutesAgo(0),
       }),
-      notice({ kind: 'seguridad.session', detail: 'MacBook Air', at: daysAgo(3) }),
+      notice({ kind: 'seguridad.session', ref: 's1', detail: 'MacBook Air', at: daysAgo(3) }),
     ],
     unread: 2,
   };
@@ -250,26 +251,56 @@ describe('Centro de avisos (TRV-04)', () => {
 });
 
 describe('Búsqueda global (TRV-05)', () => {
-  test('si nada coincide en personas, ofertas ni locales, lo dice una sola vez', async () => {
-    mockServer({
-      '/v1/directory': [{ profiles: [] }],
-      '/v1/trabajo/jobs': [{ jobs: [] }],
-      '/v1/comida/restaurants': [{ restaurants: [] }],
+  /** Escribe `query` cuando nadie encuentra nada, `times` veces; `found` cambia lo que responde cada cual. */
+  const search = async (query: string, times = 1, found: Parameters<typeof mockServer>[0] = {}) => {
+    const empty = (reply: object) => Array.from({ length: times }, () => reply);
+    const calls = mockServer({
+      '/v1/directory': empty({ profiles: [] }),
+      '/v1/trabajo/jobs': empty({ jobs: [] }),
+      '/v1/comida/restaurants': empty({ restaurants: [] }),
+      '/v1/tienda/products': empty({ products: [], nextPage: null }),
+      ...found,
     });
     await renderRouter(routes(), { initialUrl: '/buscar' });
-    await fireEvent.changeText(screen.getByLabelText('Busca personas, ofertas y locales'), 'zzz');
+    await fireEvent.changeText(screen.getByLabelText('Buscar en LUMEN'), query);
+    return calls;
+  };
+
+  test('antes de escribir dice qué se puede encontrar', async () => {
+    await renderRouter(routes(), { initialUrl: '/buscar' });
+    expect(screen.getByText('Encuentra personas, empleos, locales y productos')).toBeTruthy();
+  });
+
+  test('si nada coincide en personas, ofertas ni locales, lo dice una sola vez', async () => {
+    await search('zzz');
     expect(await screen.findByText('Sin resultados')).toBeTruthy();
     expect(screen.queryByText('Nadie con ese nombre de usuario')).toBeNull();
   });
 
-  test('busca personas, ofertas y locales, y abre el perfil de Social', async () => {
-    const calls = mockServer({
-      '/v1/directory': [{ profiles: [LAIA] }],
-      '/v1/trabajo/jobs': [{ jobs: [] }],
-      '/v1/comida/restaurants': [{ restaurants: [] }],
+  test('si una búsqueda falla no dice «sin resultados» y deja reintentar (ROB-05)', async () => {
+    await search('zzz', 2, {
+      '/v1/trabajo/jobs': [serverFailure(500, 'INTERNAL'), { jobs: [] }],
     });
-    await renderRouter(routes(), { initialUrl: '/buscar' });
-    await fireEvent.changeText(screen.getByLabelText('Busca personas, ofertas y locales'), 'laia');
+    const retry = await screen.findByRole('button', { name: 'Reintentar' });
+    expect(screen.queryByText('Sin resultados')).toBeNull();
+    await fireEvent.press(retry);
+    expect(await screen.findByText('Sin resultados')).toBeTruthy();
+  });
+
+  test.each([
+    ['borrar cuenta', 'Centro de privacidad'],
+    ['contraseña', 'Seguridad'],
+    ['modo oscuro', 'Idioma y apariencia'],
+  ])(
+    '«%s» lleva a su pantalla de ajustes, aunque no se llame así (R7-05)',
+    async (query, title) => {
+      await search(query);
+      expect(await screen.findByText(title)).toBeTruthy();
+    },
+  );
+
+  test('busca personas, ofertas y locales, y abre el perfil de Social', async () => {
+    const calls = await search('laia', 1, { '/v1/directory': [{ profiles: [LAIA] }] });
     await fireEvent.press(await screen.findByText('Laia Giró'));
     expect(calls.find((c) => c.path === '/v1/directory')).toMatchObject({ query: '?q=laia' });
     // El mismo texto se busca también en Trabajo y en Comida.
@@ -277,5 +308,35 @@ describe('Búsqueda global (TRV-05)', () => {
       expect.arrayContaining(['/v1/trabajo/jobs', '/v1/comida/restaurants']),
     );
     expect(screen).toHavePathname('/social/perfil/laiagiro');
+  });
+
+  test('encuentra también las partes de la app, sin tildes', async () => {
+    await search('notifica');
+    expect(await screen.findByText('En LUMEN')).toBeTruthy();
+    expect(screen.queryByText('Sin resultados')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Buscar en LUMEN'), 'camara lenta');
+    expect(screen.queryByText('En LUMEN')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Buscar en LUMEN'), 'accesib');
+    await fireEvent.press(await screen.findByText('Accesibilidad'));
+    expect(screen).toHavePathname('/ajustes/accesibilidad');
+  });
+
+  test('una letra, con @ o sin él, todavía no busca y sigue la pista', async () => {
+    await search('@l');
+    expect(screen.getByText('Encuentra personas, empleos, locales y productos')).toBeTruthy();
+  });
+
+  test('un nombre con apellido y tilde se busca entero, y lo imposible cuenta como «nadie»', async () => {
+    const calls = await search('Laia Giró', 2, { '/v1/directory': [{ profiles: [LAIA] }] });
+    expect(await screen.findByText('@laiagiro')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Buscar en LUMEN'), '#lab');
+    expect(await screen.findByText('Sin resultados')).toBeTruthy();
+    expect(calls.filter((c) => c.path === '/v1/directory')).toHaveLength(1);
+  });
+
+  test('sin la edad verificada, Trabajo no aporta nada: no es un fallo de conexión', async () => {
+    await search('zzz', 1, { '/v1/trabajo/jobs': [serverFailure(403, 'FORBIDDEN')] });
+    expect(await screen.findByText('Sin resultados')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
   });
 });

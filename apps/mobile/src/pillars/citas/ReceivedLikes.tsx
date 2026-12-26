@@ -9,22 +9,23 @@ import {
   Toast,
   space,
   useTheme,
+  StatusText,
 } from '@lumen/ui';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
-import { ErrorText } from '@/shell/ErrorText';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useNeedsVerification, VerifyScreen } from '@/shell/VerifyFirst';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { citasApi } from './api';
 import { CitasAvatar } from './CitasMedia';
 import { nameOf } from './ProfileView';
 import { sendLike, type LikeOutcome } from './useDiscover';
 import { useLikedText } from './useLikedText';
-import { useSectionResource } from './useSectionResource';
 
 /** Un like recibido: con Plus, de quién es y su mensaje, y se puede devolver; si no, oculto. */
 function LikeRow({
@@ -96,7 +97,7 @@ function LikeRow({
             </Text>
           ) : null}
           {like.comment ? <Text>{t('citas.quoted', { text: like.comment })}</Text> : null}
-          {back.error ? <ErrorText>{back.error}</ErrorText> : null}
+          <StatusText message={back.error} />
         </View>
       ) : null}
     </View>
@@ -106,16 +107,28 @@ function LikeRow({
 /** Te han dado like (m-cit-likes, CIT-09): quién, solo con Plus o Premium (CIT-30). */
 export default function ReceivedLikes() {
   const { t } = useTranslation();
-  const { data, failed, missing, reload } = useSectionResource(citasApi.receivedLikes);
+  const { data, failed, missing, reload } = useFocusedResource(citasApi.receivedLikes);
   const [notice, setNotice] = useState<string | null>(null);
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
-  // Sin perfil, sin verificar o retirado: la portada dice qué hacer.
-  if (missing) return <Redirect href="/citas" />;
   const likes = (data?.likes ?? []).filter((l) => !l.profile || !answered.has(l.profile.accountId));
+  const unverified = useNeedsVerification(missing);
+  if (unverified) {
+    return (
+      <VerifyScreen
+        title={t('citas.likesTitle')}
+        leading={<BackButton />}
+        text={t('citas.welcomeText')}
+        back="/citas/likes"
+      />
+    );
+  }
+  // Sin perfil o retirado: la portada dice qué hacer.
+  if (missing) return <Redirect href="/citas" />;
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('citas.likesTitle')} leading={<BackButton />} />}
       footer={
         data && !data.visible && likes.length ? (

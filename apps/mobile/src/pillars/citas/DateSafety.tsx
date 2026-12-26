@@ -1,5 +1,15 @@
 import type { Match, PublicProfile } from '@lumen/contracts';
-import { Button, Chip, EmptyState, ListItem, Switch, Text, TextField, space } from '@lumen/ui';
+import {
+  Button,
+  Chip,
+  EmptyState,
+  ListItem,
+  Switch,
+  Text,
+  TextField,
+  space,
+  StatusText,
+} from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +22,6 @@ import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
 import { dayFromToday, useDayLabel } from '@/shell/calendarDay';
-import { ErrorText } from '@/shell/ErrorText';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -85,7 +94,7 @@ function Form({ runtime, match }: { runtime: MessagingRuntime; match: Match }) {
       header={<ScreenHeader title={t('citas.dateSafety')} leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>
-          {activate.error ? <ErrorText>{activate.error}</ErrorText> : null}
+          <StatusText message={activate.error} />
           {ready ? null : (
             <Text variant="bodySm" tone="inkMuted">
               {t('citas.dateMissing')}
@@ -177,6 +186,7 @@ export default function DateSafety() {
   return (
     <Screen
       failed={failed && !missing}
+      loading={!match && !failed && !missing}
       onRefresh={reload}
       header={<ScreenHeader title={t('citas.dateSafety')} leading={<BackButton />} />}
     >

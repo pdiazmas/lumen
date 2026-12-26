@@ -51,6 +51,8 @@ export interface SensitivePreferences {
  * era el perfil en ese momento, porque la persona denunciada puede cambiarlo o borrarlo después.
  */
 export interface ReportEvidence extends Pick<DatingReport, 'details' | 'messages'> {
+  /** Lo que escribió con su like la persona denunciada: denunciarla lo borra. */
+  comment?: { text: string; sentAt: string };
   /** Falta en las denuncias anteriores a guardarlo. */
   profile?: { text: string; mediaIds: string[] };
 }
@@ -58,6 +60,11 @@ export interface ReportEvidence extends Pick<DatingReport, 'details' | 'messages
 /** Perfil de Citas, independiente del de Social y del de Trabajo (CIT-01, CIT-02). */
 export const profiles = citas.table('profiles', {
   accountId: uuid('account_id').primaryKey(),
+  /**
+   * Con qué id ve el perfil quien no tiene match: el de la cuenta llevaría a su Social, y conocer el
+   * de Social serviría para saber si usa Citas. Al borrar el perfil y crear otro, cambia.
+   */
+  id: uuid('id').notNull().unique().defaultRandom(),
   birthDate: date('birth_date', { mode: 'string' }).notNull(),
   /** Género e intención, cifrados a nivel de campo (SEC-15): ver `SensitiveProfile`. */
   sensitive: text('sensitive').notNull(),
@@ -102,6 +109,8 @@ export const media = citas.table(
     objectKey: text('object_key').notNull(),
     bytes: integer('bytes').notNull(),
     durationMs: integer('duration_ms'),
+    /** Estaba en un perfil denunciado: no se borra antes, aunque ya solo la vea moderación. */
+    heldUntil: ts('held_until'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('media_owner').on(t.ownerId)],
@@ -158,9 +167,25 @@ export const passes = citas.table(
     targetId: uuid('target_id').notNull(),
     /** Separadas para siempre, no un simple descarte: match deshecho o denuncia (CIT-24, CIT-38). */
     separated: boolean('separated').notNull().default(false),
+    /** Cuándo le dio el like que retiró al pasar: si vuelve a darlo, no es un aviso nuevo. */
+    likedAt: ts('liked_at'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [primaryKey({ columns: [t.passerId, t.targetId] }), index('passes_target').on(t.targetId)],
+);
+
+/**
+ * Matches que ya no lo son (deshechos, bloqueados o con el perfil borrado), una fila por persona.
+ * Durante 30 días se puede denunciar a quien ya no se ve (CIT-24).
+ */
+export const endedMatches = citas.table(
+  'ended_matches',
+  {
+    accountId: uuid('account_id').notNull(),
+    otherId: uuid('other_id').notNull(),
+    endedAt: ts('ended_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.otherId] }), index('ended_other').on(t.otherId)],
 );
 
 /** Denuncias de perfiles de Citas (CIT-24), para la cola de moderación (TRV-22). */

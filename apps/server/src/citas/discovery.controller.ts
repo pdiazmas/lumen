@@ -6,6 +6,7 @@ import {
   PassRequestSchema,
   type DatingReport,
   type Discover,
+  type EndedMatches,
   type LikeRequest,
   type LikeResult,
   type LocationUpdate,
@@ -17,17 +18,20 @@ import {
 import type { Citas } from '@lumen/citas';
 import { Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { LaterFields } from '../http/later-fields';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
+import { AllowUnverified } from '../security/decorators';
 import { ZodBody } from '../security/validation';
-import { ReportForwarder, reportFrom } from '../moderation/forwarder';
+import { datingProfile, ReportForwarder, reportFrom } from '../moderation/forwarder';
 import { AllowRemoved } from './removed.guard';
 import { CitasEndpoints, CitasRoutes } from './routes';
 import { CITAS } from './tokens';
 
 const DISCOVER_THROTTLE = perHour(600);
 const SWIPE_THROTTLE = perHour(600);
-const LOCATION_THROTTLE = perHour(60);
+/** Pocos cambios: con muchos, las distancias de Descubrir servirían para seguir a alguien. */
+const LOCATION_THROTTLE = perHour(12);
 const REPORT_THROTTLE = perHour(20);
 
 /** Descubrir, likes, pasar, matches y denuncias (CIT-05 a CIT-07, CIT-10, CIT-24, CIT-38). */
@@ -49,11 +53,13 @@ export class CitasDiscoveryController extends CitasEndpoints {
   @Post('likes')
   @HttpCode(200)
   @Throttle(SWIPE_THROTTLE)
-  like(
+  async like(
     @CurrentPrincipal() me: Principal,
     @ZodBody(LikeRequestSchema) body: LikeRequest,
   ): Promise<LikeResult> {
-    return this.citas.likes.like(me.accountId, body);
+    const result = await this.citas.likes.like(me.accountId, body);
+    await this.reports.screen(datingProfile(me.accountId), body.comment ?? '');
+    return result;
   }
 
   @Post('passes')
@@ -86,9 +92,18 @@ export class CitasDiscoveryController extends CitasEndpoints {
   /** Con quién hay match, para saber qué chats de Citas siguen abiertos. */
   @Get('matches/ids')
   @AllowRemoved()
+  @LaterFields('suspended')
   @Throttle(DISCOVER_THROTTLE)
   matchIds(@CurrentPrincipal() me: Principal): Promise<MatchIds> {
     return this.citas.matches.ids(me.accountId);
+  }
+
+  /** Con quién hubo match hace poco, para poder denunciar a quien ya no se ve. */
+  @Get('matches/ended')
+  @AllowUnverified()
+  @Throttle(DISCOVER_THROTTLE)
+  endedMatches(@CurrentPrincipal() me: Principal): Promise<EndedMatches> {
+    return this.citas.matches.ended(me.accountId);
   }
 
   @Get('matches/:accountId')
@@ -102,7 +117,7 @@ export class CitasDiscoveryController extends CitasEndpoints {
 
   /** Deshacer el match: los dos dejan de verse y el chat de Citas se borra en los dos móviles. */
   @Delete('matches/:accountId')
-  @AllowRemoved()
+  @AllowUnverified()
   @HttpCode(204)
   @Throttle(SWIPE_THROTTLE)
   async unmatch(
@@ -114,7 +129,7 @@ export class CitasDiscoveryController extends CitasEndpoints {
 
   /** Denunciar un perfil: queda para moderación y las dos personas dejan de verse en Citas. */
   @Post('reports')
-  @AllowRemoved()
+  @AllowUnverified()
   @Throttle(REPORT_THROTTLE)
   async report(
     @CurrentPrincipal() me: Principal,
@@ -123,15 +138,15 @@ export class CitasDiscoveryController extends CitasEndpoints {
     const { id, filed } = await this.citas.safety.report(me.accountId, body);
     // Nadie al otro lado: no se abre ningún caso contra una cuenta que no está en Citas (SEG-65).
     if (!filed) return { id };
-    const target = {
-      origin: 'citas',
-      target: 'perfil',
-      targetId: body.targetId,
-      accountId: body.targetId,
-    } as const;
     // El detalle se usa para la revisión automática y no se guarda: el pilar lo tiene cifrado.
     await this.reports.report(
-      reportFrom(me.accountId, target, FROM_DATING_REASON[body.reason], id, body.details),
+      reportFrom(
+        me.accountId,
+        datingProfile(filed),
+        FROM_DATING_REASON[body.reason],
+        id,
+        body.details,
+      ),
     );
     return { id };
   }

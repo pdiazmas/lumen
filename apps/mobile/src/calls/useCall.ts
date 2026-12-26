@@ -11,8 +11,8 @@ const idle = createStore<CallState>(() => ({ call: null, ending: null }));
 /** Las llamadas de la cuenta abierta, la que está en curso y cómo acabó la última. */
 export function useCall() {
   const calls = useMessaging((s) => s.calls);
-  const { call, ending } = useStore(calls?.store ?? idle);
-  return { calls, call, ending };
+  const { call, ending, last } = useStore(calls?.store ?? idle);
+  return { calls, call, ending, last };
 }
 
 /** Al sonar una llamada se abre la pantalla de llamada entrante, esté donde esté, con tono y vibración. */

@@ -1,0 +1,2 @@
+CREATE INDEX "transfers_purchase_idx" ON "wallet"."transfers" USING btree ("debit_account_id","id","amount_cents","origin") WHERE "wallet"."transfers"."kind" = 'compra';--> statement-breakpoint
+CREATE INDEX "transfers_cashback_idx" ON "wallet"."transfers" USING btree ("credit_account_id","amount_cents") WHERE "wallet"."transfers"."kind" = 'cashback';

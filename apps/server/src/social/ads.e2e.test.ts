@@ -113,19 +113,11 @@ describe('rutas de los anuncios en Reels (EMP-06)', () => {
     const count = async () =>
       (await http().get('/v1/social/reels/ads').set(marta.auth).expect(200)).body.ads.length;
     expect(await count()).toBe(1);
-    // Abre dentro de dos horas: ahora mismo está cerrado.
-    const at = (minutes: number) => {
-      const time = new Date(Date.now() + minutes * 60_000);
-      return time.toLocaleTimeString('es-ES', {
-        timeZone: 'Europe/Madrid',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    };
+    // En las pruebas de Comida siempre es mediodía: a esa hora, uno de cenas está cerrado.
     await http()
       .put(`${base}/hours`)
       .set(laia.auth)
-      .send({ opensAt: at(120), closesAt: at(180) })
+      .send({ opensAt: '20:00', closesAt: '23:00' })
       .expect(204);
     expect(await count()).toBe(0);
     await http()

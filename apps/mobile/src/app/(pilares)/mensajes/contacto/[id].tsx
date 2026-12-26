@@ -1,48 +1,59 @@
-import { Avatar, Badge, ListItem, Text, space } from '@lumen/ui';
+import { Avatar, Badge, ListItem, StatusText, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { safetyApi } from '@/api/safety';
-import { useAction } from '@/api/useAction';
 import { CallButtons } from '@/features/calls/CallButtons';
 import { ChatSettingsScreen, type ChatScope } from '@/features/messaging/ChatSettingsScreen';
 import { HiddenChatSwitch } from '@/features/messaging/HiddenChatSwitch';
 import { ReportSheet } from '@/features/messaging/ReportSheet';
+import { UNKNOWN_NAME } from '@/features/messaging/RichContent';
+import { useBlocked } from '@/features/messaging/useBlocked';
+import { usePeerName } from '@/features/messaging/usePeerName';
+import { blockAccount } from '@/messaging/blockAccount';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 
 function ContactInfo({ runtime, peerId, mode }: ChatScope) {
   const { t } = useTranslation();
   const [reporting, setReporting] = useState(false);
   const [reported, setReported] = useState(false);
+  const [blocked, setBlocked] = useBlocked(peerId);
+  const [confirming, setConfirming] = useState<'block' | 'delete' | null>(null);
   const read = useCallback(
     async (r: MessagingRuntime) => ({
-      profile: await r.profile(peerId),
-      chat: await r.chat(peerId),
+      // De una cuenta que ya no está también se borra el chat, y se denuncia.
+      profile: await r.profile(peerId).catch(() => null),
+      chat: await r.chat(peerId, mode),
     }),
-    [peerId],
+    [peerId, mode],
   );
   const data = useMessagingData(read);
-  const block = useAction(async () => {
-    await safetyApi.block(peerId);
-    router.dismissTo('/mensajes');
-  });
+  const known = usePeerName(peerId);
   if (!data) return null;
   const { profile, chat } = data;
-  const name = profile.displayName ?? `@${profile.username}`;
+  const name = (profile ? (profile.displayName ?? `@${profile.username}`) : known) || UNKNOWN_NAME;
   const params = { id: peerId, modo: mode };
   return (
     <>
       <View style={{ alignItems: 'center', gap: space[1] }}>
         <Avatar name={name} large />
-        <Text variant="titleMd">{name}</Text>
-        {profile.verified ? <Badge label={t('messages.verifiedAccount')} tone="verified" /> : null}
-        <Text tone="inkMuted">{`@${profile.username}`}</Text>
-        <View style={{ flexDirection: 'row', gap: space[2] }}>
-          <CallButtons peerId={peerId} mode={mode} />
-        </View>
+        <Text variant="titleMd" align="center">
+          {name}
+        </Text>
+        {profile?.verified ? (
+          <Badge label={t('messages.verifiedAccount')} tone="verified" align="center" />
+        ) : null}
+        {profile ? (
+          <>
+            <Text tone="inkMuted">{`@${profile.username}`}</Text>
+            <View style={{ flexDirection: 'row', gap: space[2] }}>
+              {blocked ? null : <CallButtons peerId={peerId} mode={mode} />}
+            </View>
+          </>
+        ) : null}
       </View>
       <ListSection title={t('messages.chatPrivacy')}>
         <View>
@@ -59,28 +70,76 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
             chevron
             onPress={() => router.push({ pathname: '/mensajes/temporales/[id]', params })}
           />
-          <HiddenChatSwitch runtime={runtime} chat={chat} label={t('messages.lockChat')} last />
+          <HiddenChatSwitch
+            runtime={runtime}
+            chat={chat}
+            mode={mode}
+            label={t('messages.hideChat')}
+            description={t('messages.hideChatSub')}
+            last
+          />
         </View>
       </ListSection>
       <View>
         <ListItem icon="alerta" title={t('messages.report')} onPress={() => setReporting(true)} />
+        {blocked ? (
+          <ListItem
+            icon="cerrar"
+            title={t('messages.youBlocked', { name })}
+            subtitle={t('messages.unblock')}
+            chevron
+            onPress={() => router.push('/privacidad/bloqueados')}
+          />
+        ) : (
+          <ListItem
+            icon="cerrar"
+            title={t('messages.blockName', { name })}
+            onPress={() => setConfirming('block')}
+          />
+        )}
         <ListItem
-          icon="cerrar"
-          title={t('messages.blockName', { name })}
+          icon="papelera"
+          title={t('messages.deleteChat')}
           last
-          onPress={block.busy ? undefined : () => void block.run()}
+          onPress={() => setConfirming('delete')}
         />
       </View>
-      {block.error ? <Text tone="danger">{block.error}</Text> : null}
-      {reported ? <Text tone="inkMuted">{t('messages.reportDone')}</Text> : null}
+      <StatusText tone="inkMuted" message={reported ? t('messages.reportDone') : null} />
+      {confirming === 'block' ? (
+        <ConfirmSheet
+          danger
+          title={t('messages.blockName', { name })}
+          text={t('messages.blockConfirmText')}
+          onClose={() => setConfirming(null)}
+          onConfirm={async () => {
+            await blockAccount(peerId);
+            await runtime.partWays(peerId, mode);
+            router.dismissTo('/mensajes');
+          }}
+        />
+      ) : null}
+      {confirming === 'delete' ? (
+        <ConfirmSheet
+          danger
+          title={t('messages.deleteChat')}
+          text={t('messages.deleteChatText')}
+          onClose={() => setConfirming(null)}
+          onConfirm={async () => {
+            await runtime.forget(mode, peerId);
+            router.dismissTo('/mensajes');
+          }}
+        />
+      ) : null}
       {reporting ? (
         <ReportSheet
           runtime={runtime}
           message={{ peerId, mode, senderId: peerId }}
           onClose={() => setReporting(false)}
-          onDone={() => {
+          onDone={(alsoBlocked) => {
             setReporting(false);
+            if (runtime.rules(mode).onPart) return router.dismissTo('/mensajes');
             setReported(true);
+            if (alsoBlocked) setBlocked(true);
           }}
         />
       ) : null}

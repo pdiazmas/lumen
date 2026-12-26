@@ -7,15 +7,20 @@ import {
   type DatingProfileInput,
   type DatingStatus,
 } from '@lumen/contracts';
-import { Delete, Get, Header, Headers, HttpCode, Put, Req, Res } from '@nestjs/common';
+import type { Citas } from '@lumen/citas';
+import { Delete, Get, Header, Headers, HttpCode, Inject, Put, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
+import { LaterFields } from '../http/later-fields';
 import { MEDIA_CACHE, parseRange, sendMedia } from '../http/media';
+import { FileUpload } from '../security/throttling';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { AllowUnverified } from '../security/decorators';
 import { ZodBody } from '../security/validation';
+import { datingProfile, ReportForwarder } from '../moderation/forwarder';
 import { CitasEndpoints, CitasRoutes } from './routes';
+import { CITAS } from './tokens';
 import { ProfileReads } from '../security/throttling';
 
 /** Las fotos y los audios se vuelven a codificar: cuestan CPU. */
@@ -27,7 +32,15 @@ const MEDIA_THROTTLE = perHour(5000);
 /** Perfil de Citas, preferencias y sus fotos y notas de voz (CIT-01, CIT-02, CIT-03, CIT-34). */
 @CitasRoutes()
 export class CitasController extends CitasEndpoints {
+  constructor(
+    @Inject(CITAS) citas: Citas,
+    private readonly reports: ReportForwarder,
+  ) {
+    super(citas);
+  }
+
   @AllowUnverified()
+  @LaterFields('removed')
   @Get('status')
   status(@CurrentPrincipal() me: Principal): Promise<DatingStatus> {
     return this.citas.profiles.status(me.accountId);
@@ -36,11 +49,15 @@ export class CitasController extends CitasEndpoints {
   @AllowUnverified()
   @Put('profile')
   @Throttle(PROFILE_THROTTLE)
-  save(
+  async save(
     @CurrentPrincipal() me: Principal,
     @ZodBody(DatingProfileInputSchema) body: DatingProfileInput,
   ): Promise<DatingProfile> {
-    return this.citas.profiles.save(me.accountId, body);
+    const profile = await this.citas.profiles.save(me.accountId, body);
+    const { job, city, opener, answers } = profile;
+    const texts = [job, city, opener, ...answers.map((a) => a.text)];
+    await this.reports.screen(datingProfile(me.accountId), texts.filter(Boolean).join('\n'));
+    return profile;
   }
 
   @AllowUnverified()
@@ -70,6 +87,7 @@ export class CitasController extends CitasEndpoints {
 
   /** Foto en bruto: el servidor la limpia y la vuelve a codificar (SEC-31). */
   @Put('media/photo')
+  @FileUpload()
   @Throttle(PHOTO_THROTTLE)
   uploadPhoto(@CurrentPrincipal() me: Principal, @Req() req: Request): Promise<DatingMedia> {
     return this.citas.media.uploadPhoto(me.accountId, req);
@@ -77,6 +95,7 @@ export class CitasController extends CitasEndpoints {
 
   /** Nota de voz de una respuesta: medio minuto como máximo, sin metadatos. */
   @Put('media/voice')
+  @FileUpload()
   @Throttle(VOICE_THROTTLE)
   uploadVoice(@CurrentPrincipal() me: Principal, @Req() req: Request): Promise<DatingMedia> {
     return this.citas.media.uploadVoice(me.accountId, req);

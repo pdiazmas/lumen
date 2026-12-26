@@ -29,12 +29,14 @@ function usePerks() {
 function PlanCard({
   plan,
   current,
+  covered,
   onChoose,
 }: {
   plan: DatingPlan;
   current: boolean;
-  /** Sin él, el plan no se puede elegir (viene incluido otro mejor). */
-  onChoose?: () => void;
+  /** Ya lo da LUMEN Plus: comprarlo aparte sería pagar dos veces. */
+  covered: boolean;
+  onChoose: () => void;
 }) {
   const { t } = useTranslation();
   const perks = usePerks();
@@ -51,14 +53,14 @@ function PlanCard({
         ))}
         {current ? (
           <Badge label={t('citas.currentPlan')} tone="success" />
-        ) : onChoose ? (
+        ) : covered ? null : (
           <Button
             label={t('citas.choosePlan', { plan: name })}
             variant={plan === 'gratis' ? 'secondary' : 'solid'}
             small
             onPress={onChoose}
           />
-        ) : null}
+        )}
       </View>
     </Card>
   );
@@ -79,6 +81,7 @@ export default function Plans() {
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('citas.plans')} leading={<BackButton />} />}
     >
@@ -101,13 +104,12 @@ export default function Plans() {
                 key={plan}
                 plan={plan}
                 current={data.plan === plan}
-                onChoose={
-                  plan !== 'gratis'
-                    ? () => setBuying(plan)
-                    : data.planFromPlus
-                      ? undefined
-                      : () => setLeaving(true)
+                covered={
+                  !!data.planFromPlus &&
+                  DatingPlanSchema.options.indexOf(plan) <
+                    DatingPlanSchema.options.indexOf(data.plan)
                 }
+                onChoose={() => (plan === 'gratis' ? setLeaving(true) : setBuying(plan))}
               />
             ))
           : null}
