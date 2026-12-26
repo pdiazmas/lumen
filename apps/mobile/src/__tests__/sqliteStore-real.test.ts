@@ -3,12 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openMessagingStore, wipeMessagingStore } from '@/messaging/sqliteStore';
 import {
-  MemoryMessagingStore,
   type Conversation,
   type MessagingStore,
   type StoredMessage,
   HELD_PER_SENDER,
 } from '@/messaging/store';
+import { MemoryMessagingStore } from '@/testing/memoryStore';
 
 /**
  * La base local sobre SQLite de verdad: lo que solo se ve con transacciones reales (ROB-01, 02, 09).
@@ -196,4 +196,15 @@ test('lo retenido y los archivos compartidos dan lo mismo que en memoria (SEC2-1
   const real = await run(await openMessagingStore(ME));
   expect(real).toEqual(await run(new MemoryMessagingStore()));
   expect([real.held.length, real.used]).toEqual([HELD_PER_SENDER, [true, false, false]]);
+});
+
+test('guardar otra vez un mensaje no pisa lo que ya le ha pasado, y cambiar uno borrado no lo revive', async () => {
+  for (const store of [await openMessagingStore(ME), new MemoryMessagingStore()]) {
+    await store.saveMessages([message(77)]);
+    await store.updateMessage({ ...message(77), body: { kind: 'deleted' } });
+    await store.saveMessages([message(77)]);
+    expect((await store.getMessage(id(77)))!.body).toEqual({ kind: 'deleted' });
+    await store.updateMessage(message(78));
+    expect(await store.getMessage(id(78))).toBeNull();
+  }
 });

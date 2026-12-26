@@ -1,4 +1,4 @@
-import { initCrypto, KEY_BYTES, randomBytes } from '@lumen/crypto';
+import { initCrypto, KEY_BYTES, randomBytes, toHex } from '@lumen/crypto';
 import type { RecordChanges } from '@lumen/crypto/engine';
 import type { DeviceState } from '@lumen/messaging/client';
 import { File } from 'expo-file-system';
@@ -81,7 +81,7 @@ const IN_ORDER = 'ORDER BY sent_at, rowid';
 
 /**
  * La bandeja de un modo: salta de contacto en contacto por el índice y de cada uno lee solo su
- * último mensaje. Da lo mismo que `summarize`, sin recorrer el historial.
+ * último mensaje. No recorre el historial.
  */
 const CONVERSATIONS = `
   WITH RECURSIVE peers (peer_id) AS (
@@ -97,9 +97,6 @@ const CONVERSATIONS = `
       AND json_extract(m.data, '$.read') = 0 AND json_extract(m.data, '$.mine') = 0) AS unread
   FROM peers WHERE peers.peer_id IS NOT NULL
   ORDER BY json_extract(data, '$.sentAt') DESC`;
-
-const toHex = (bytes: Uint8Array) =>
-  Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
 /** `created` dice si la clave es de ahora: solo entonces un fichero que no abre es de otra sesión. */
 async function loadOrCreateKey(): Promise<{ key: string; created: boolean }> {

@@ -9,8 +9,8 @@ import { WebSocket } from 'ws';
 import { loadConfig } from '../config';
 import { createApp } from '../create-app';
 import { SessionVerifier } from '../identity/verifier';
-import { identityPort } from './bootstrap';
-import { DeliveryHub, STREAM_PATH } from './delivery-hub';
+import { identityPort, openHub } from './bootstrap';
+import { STREAM_PATH, type DeliveryHub } from './delivery-hub';
 import { signUpUser } from '../testing/e2e';
 import { watchContract } from '../testing/contract';
 import { messagingPhone } from '../testing/phone';
@@ -33,8 +33,7 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
   beforeAll(() => initCrypto());
   beforeEach(async () => {
     identityEnv = await setupIdentity();
-    hub = new DeliveryHub();
-    identityEnv.identity.sessions.onClosed = (accountId) => hub.drop(accountId);
+    hub = openHub(identityEnv.identity);
     messagingEnv = await createTestMessaging(identityPort(identityEnv.identity), hub);
     const config = loadConfig({
       NODE_ENV: 'test',

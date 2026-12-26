@@ -3,14 +3,10 @@ import type { GroupState } from '@lumen/contracts';
 import type { MessagingApi } from '@lumen/messaging/client';
 import { ApiError } from '@/api/client';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import {
-  HELD_MAX,
-  HELD_PER_SENDER,
-  MemoryMessagingStore,
-  type Preferences,
-} from '@/messaging/store';
+import { HELD_MAX, HELD_PER_SENDER, type Preferences } from '@/messaging/store';
 import { FakeMessagingServer } from '@/testing/messaging';
 import { TEST_ACCOUNT } from '@/testing/router';
+import { MemoryMessagingStore } from '@/testing/memoryStore';
 
 const M = TEST_ACCOUNT.id;
 const id = (n: number) => `01900000-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -426,6 +422,7 @@ test('un archivo descartado mientras sube no se envía', async () => {
   await l.sync();
   expect(await l.thread('social', J)).toEqual([]);
   expect(await j.thread('social', L)).toEqual([]);
+  expect(await j['deps'].store.listOutgoing()).toEqual([]);
 });
 
 test('el servidor falla con un chat: los demás salen', async () => {

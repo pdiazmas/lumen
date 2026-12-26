@@ -19,7 +19,7 @@ import {
   type ModeKey,
   type PublicProfile,
 } from '@lumen/contracts';
-import { MemoryDeviceStore, type DeviceStore } from '@lumen/messaging/client';
+import type { DeviceStore } from '@lumen/messaging/client';
 import { z } from 'zod';
 
 const TextSchema = z.string().max(MAX_TEXT_LENGTH);
@@ -247,40 +247,34 @@ export const HistorySchema = z
 export type History = z.infer<typeof HistorySchema>;
 
 /** Preferencias de privacidad del chat en este móvil (MSG-07, MSG-34). */
-export const PreferencesSchema = z
-  .object({
-    readReceipts: z.boolean(),
-    /** Hash Argon2id del código secreto, nunca el código. */
-    secretCode: z.string().optional(),
-    /** Lo que se estaba escribiendo en cada chat al salir de él. */
-    drafts: z.record(z.string(), TextSchema).optional(),
-    /** Contactos con un aviso de «mensaje que no se pudo leer» aún sin cerrar (ROB-65). */
-    unreadableFrom: z.array(IdSchema).max(500).optional(),
-    /** Contactos con un dispositivo nuevo del que aún no se ha avisado (SEG-44). */
-    newDeviceOf: z.array(IdSchema).max(500).optional(),
-    /** Chats en los que una edición hecha sin conexión llegó tarde y se ha deshecho (REG2-06). */
-    editUndoneIn: z.array(IdSchema).max(500).optional(),
-  })
-  .strict();
-export type Preferences = z.infer<typeof PreferencesSchema>;
+export interface Preferences {
+  readReceipts: boolean;
+  /** Hash Argon2id del código secreto, nunca el código. */
+  secretCode?: string | undefined;
+  /** Lo que se estaba escribiendo en cada chat al salir de él. */
+  drafts?: Record<string, string> | undefined;
+  /** Contactos con un aviso de «mensaje que no se pudo leer» aún sin cerrar (ROB-65). */
+  unreadableFrom?: string[] | undefined;
+  /** Contactos con un dispositivo nuevo del que aún no se ha avisado (SEG-44). */
+  newDeviceOf?: string[] | undefined;
+  /** Chats en los que una edición hecha sin conexión llegó tarde y se ha deshecho (REG2-06). */
+  editUndoneIn?: string[] | undefined;
+}
 export const DEFAULT_PREFERENCES: Preferences = { readReceipts: true };
 
 /** Llamada del historial (MSG-18). `peerId` es el contacto, el grupo o, en un enlace, la sala. */
-export const CallRecordSchema = z
-  .object({
-    id: IdSchema,
-    peerId: IdSchema,
-    mode: ModeKeySchema,
-    video: z.boolean(),
-    direction: z.enum(['incoming', 'outgoing']),
-    outcome: z.enum(['answered', 'missed', 'declined', 'unanswered', 'link']),
-    startedAt: IsoDateTimeSchema,
-    /** Cuándo se empezó a hablar: el timbre no cuenta. */
-    connectedAt: IsoDateTimeSchema.optional(),
-    endedAt: IsoDateTimeSchema.optional(),
-  })
-  .strict();
-export type CallRecord = z.infer<typeof CallRecordSchema>;
+export interface CallRecord {
+  id: string;
+  peerId: string;
+  mode: ModeKey;
+  video: boolean;
+  direction: 'incoming' | 'outgoing';
+  outcome: 'answered' | 'missed' | 'declined' | 'unanswered' | 'link';
+  startedAt: string;
+  /** Cuándo se empezó a hablar: el timbre no cuenta. */
+  connectedAt?: string | undefined;
+  endedAt?: string | undefined;
+}
 
 export interface Conversation {
   peerId: string;
@@ -377,184 +371,6 @@ export type MessagingStore = DeviceStore &
     /** Cierra la base: con ella abierta no se puede borrar ni abrir otra vez bien. */
     close(): Promise<void>;
   };
-
-const bySentAt = (a: StoredMessage, b: StoredMessage) => a.sentAt.localeCompare(b.sentAt);
-
-/** Una fila por conversación, la más reciente primero. */
-export function summarize(messages: StoredMessage[]): Conversation[] {
-  const byPeer = new Map<string, Conversation>();
-  for (const m of [...messages].sort(bySentAt)) {
-    const current = byPeer.get(m.peerId);
-    const unread = (current?.unread ?? 0) + (m.mine || m.read ? 0 : 1);
-    byPeer.set(m.peerId, { peerId: m.peerId, mode: m.mode, last: m, unread });
-  }
-  return [...byPeer.values()].sort((a, b) => bySentAt(b.last, a.last));
-}
-
-/** Almacén en memoria: pruebas. */
-export class MemoryMessagingStore extends MemoryDeviceStore implements MessagingStore {
-  private messages = new Map<string, StoredMessage>();
-  private groups = new Map<string, GroupRecord>();
-  private chats = new Map<string, ChatSettings>();
-  private calls = new Map<string, CallRecord>();
-  private outgoing = new Map<string, Outgoing>();
-  private held: Held[] = [];
-  private people = new Map<string, Person>();
-  private preferences = DEFAULT_PREFERENCES;
-
-  async listPeople() {
-    return [...this.people.values()];
-  }
-
-  async savePeople(people: Person[]) {
-    for (const person of people) this.people.set(person.profile.accountId, person);
-  }
-
-  async deletePerson(accountId: string) {
-    this.people.delete(accountId);
-  }
-
-  async close() {}
-
-  async listGroups() {
-    return [...this.groups.values()].map((g) => structuredClone(g));
-  }
-
-  async listOutgoing() {
-    return [...this.outgoing.values()]
-      .sort((a, b) => a.seq - b.seq)
-      .map((item) => structuredClone(item));
-  }
-
-  async saveOutgoing(item: Outgoing) {
-    this.outgoing.set(item.id, structuredClone(item));
-  }
-
-  async deleteOutgoing(id: string) {
-    this.outgoing.delete(id);
-  }
-
-  async hold(item: Held) {
-    const mine = [
-      ...this.held.filter((h) => h.senderId === item.senderId && h.id !== item.id),
-      item,
-    ];
-    const kept = new Set(mine.slice(-HELD_PER_SENDER));
-    this.held = [...this.held.filter((h) => h.id !== item.id), item]
-      .filter((h) => h.senderId !== item.senderId || kept.has(h))
-      .slice(-HELD_MAX);
-  }
-
-  async listHeld(targetId: string) {
-    return this.held.filter((h) => h.targetId === targetId);
-  }
-
-  async allHeld() {
-    return this.held;
-  }
-
-  async dropHeld(id: string) {
-    this.held = this.held.filter((h) => h.id !== id);
-  }
-
-  async usesAttachment(id: string) {
-    return [...this.messages.values()].some(
-      ({ body }) => body.kind === 'attachment' && body.attachment.id === id,
-    );
-  }
-
-  async saveCall(call: CallRecord) {
-    this.calls.set(call.id, { ...call });
-  }
-
-  async listCalls() {
-    return [...this.calls.values()]
-      .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
-      .map((c) => ({ ...c }));
-  }
-
-  async deleteCalls(mode: ModeKey, peerId: string) {
-    for (const c of [...this.calls.values()])
-      if (c.mode === mode && c.peerId === peerId) this.calls.delete(c.id);
-  }
-
-  async deleteMessages(ids: string[]) {
-    ids.forEach((id) => this.messages.delete(id));
-  }
-
-  async getChat(mode: ModeKey, peerId: string) {
-    const c = this.chats.get(chatKey({ peerId, mode })) ?? this.chats.get(peerId);
-    return c ? { ...c } : null;
-  }
-
-  async saveChat(settings: ChatSettings) {
-    this.chats.set(chatKey(settings), { ...settings });
-  }
-
-  async listChats() {
-    return [...this.chats.values()].map((c) => ({ ...c }));
-  }
-
-  async loadPreferences() {
-    return { ...this.preferences };
-  }
-
-  async savePreferences(preferences: Preferences) {
-    this.preferences = { ...preferences };
-  }
-
-  async saveGroup(group: GroupRecord) {
-    this.groups.set(group.id, structuredClone(group));
-  }
-
-  async getGroup(id: string) {
-    const g = this.groups.get(id);
-    return g ? structuredClone(g) : null;
-  }
-
-  async saveMessages(messages: StoredMessage[]) {
-    for (const m of messages)
-      if (!this.messages.has(m.id)) this.messages.set(m.id, structuredClone(m));
-  }
-
-  async updateMessage(message: StoredMessage) {
-    this.messages.set(message.id, structuredClone(message));
-  }
-
-  async getMessage(id: string) {
-    const m = this.messages.get(id);
-    return m ? structuredClone(m) : null;
-  }
-
-  async listMessages(mode: ModeKey, peerId?: string) {
-    return [...this.messages.values()]
-      .filter((m) => m.mode === mode && (peerId === undefined || m.peerId === peerId))
-      .sort(bySentAt)
-      .map((m) => structuredClone(m));
-  }
-
-  async allMessages() {
-    return [...this.messages.values()].sort(bySentAt).map((m) => structuredClone(m));
-  }
-
-  async markRead(mode: ModeKey, peerId: string) {
-    const unread = (await this.listMessages(mode, peerId)).filter((m) => !m.read);
-    for (const { id } of unread) this.messages.get(id)!.read = true;
-    return unread.map((m) => ({ ...m, read: true }));
-  }
-
-  async recentMessages(mode: ModeKey, peerId: string, limit: number) {
-    return (await this.listMessages(mode, peerId)).slice(-limit);
-  }
-
-  async listConversations(mode: ModeKey) {
-    return summarize(await this.listMessages(mode));
-  }
-
-  async expiredMessages(now: string) {
-    return (await this.allMessages()).filter((m) => m.expiresAt && m.expiresAt <= now);
-  }
-}
 
 /** Chats a los que se puede reenviar un mensaje de una vez (MSG-41). */
 export const forwardLimit = (m: StoredMessage) =>

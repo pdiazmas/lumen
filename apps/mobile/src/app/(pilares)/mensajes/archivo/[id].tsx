@@ -4,22 +4,20 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
-import { HiddenGate } from '@/features/messaging/HiddenGate';
 import { MediaView } from '@/features/messaging/MediaView';
-import { MessagingFallback } from '@/features/messaging/MessagingGate';
+import { MessageRoute } from '@/features/messaging/MessageRoute';
 import { usePeerName } from '@/features/messaging/usePeerName';
-import { useRouteMessage } from '@/features/messaging/useRouteMessage';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { isViewOnce, type StoredMessage } from '@/messaging/store';
+import { hasBody, isViewOnce, type StoredMessage, type WithBody } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 
-type Media = StoredMessage & { body: Extract<StoredMessage['body'], { kind: 'attachment' }> };
+type Media = WithBody<'attachment'>;
 
 /** Una foto o un vídeo enviados; lo de una sola vez tiene su propia pantalla. */
-const isMedia = (m: StoredMessage | null): m is Media =>
-  m?.body.kind === 'attachment' &&
+const isMedia = (m: StoredMessage): m is Media =>
+  hasBody(m, 'attachment') &&
   !isViewOnce(m) &&
   (m.body.attachment.type === 'image' || m.body.attachment.type === 'video');
 
@@ -37,7 +35,7 @@ function Viewer({ runtime, message }: { runtime: MessagingRuntime; message: Medi
     // Por su id: el mensaje se vuelve a leer con cada aviso y se bajaría otra vez.
     useCallback(async () => {
       const media = await runtime.message(id);
-      if (!isMedia(media)) throw new Error('Ya no está');
+      if (!media || !isMedia(media)) throw new Error('Ya no está');
       return runtime.openAttachment(media.body.attachment);
     }, [runtime, id]),
   );
@@ -92,11 +90,9 @@ function Viewer({ runtime, message }: { runtime: MessagingRuntime; message: Medi
 /** Foto o vídeo de un chat a pantalla completa (MSG-09), sin salir de LUMEN. */
 export default function Archivo() {
   const { t } = useTranslation();
-  const { runtime, message } = useRouteMessage();
-  if (!runtime || !isMedia(message)) return <MessagingFallback title={t('messages.photo')} />;
   return (
-    <HiddenGate runtime={runtime} peerId={message.peerId} mode={message.mode}>
-      <Viewer runtime={runtime} message={message} />
-    </HiddenGate>
+    <MessageRoute title={t('messages.photo')} accepts={isMedia}>
+      {(runtime, message) => <Viewer runtime={runtime} message={message} />}
+    </MessageRoute>
   );
 }

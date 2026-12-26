@@ -962,7 +962,8 @@
     "notNow": "Ahora no",
     "codeReason": "Con este código se abren todos tus chats.",
     "recordingCut": "Grabación parada por la llamada",
-    "timerRequest": "Acepta la solicitud para poder cambiarlo"
+    "timerRequest": "Acepta la solicitud para poder cambiarlo",
+    "identityChangedAgain": "Ha vuelto a cambiar. Verifícala otra vez antes de seguir."
   },
   "calls": {
     "calls": "Llamadas",

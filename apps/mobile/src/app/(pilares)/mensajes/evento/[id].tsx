@@ -4,14 +4,12 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
-import { HiddenGate } from '@/features/messaging/HiddenGate';
-import { MessagingFallback } from '@/features/messaging/MessagingGate';
+import { MessageRoute } from '@/features/messaging/MessageRoute';
 import { useNames } from '@/features/messaging/RichContent';
-import { useChatParams } from '@/features/messaging/useChatParams';
 import { cancelEventReminders, scheduleEventReminders } from '@/messaging/reminders';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { useMessaging, useMessagingData } from '@/messaging/state';
-import { hasBody, type WithBody } from '@/messaging/store';
+import { useMessagingData } from '@/messaging/state';
+import { hasBody, type StoredMessage, type WithBody } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -114,21 +112,14 @@ function EventScreen({
   );
 }
 
+const isEvent = (m: StoredMessage): m is WithBody<'event'> => hasBody(m, 'event');
+
 /** Evento del grupo (m-msg-evento, MSG-14): asistencia y recordatorios en el móvil. */
 export default function Evento() {
   const { t } = useTranslation();
-  const { peerId: messageId } = useChatParams();
-  const runtime = useMessaging((s) => s.runtime);
-  const read = useCallback(
-    (r: MessagingRuntime) => (messageId ? r.message(messageId) : Promise.resolve(null)),
-    [messageId],
+  return (
+    <MessageRoute title={t('messages.groupEvent')} accepts={isEvent}>
+      {(runtime, message) => <EventScreen runtime={runtime} message={message} />}
+    </MessageRoute>
   );
-  const message = useMessagingData(read);
-  if (runtime && message && hasBody(message, 'event'))
-    return (
-      <HiddenGate runtime={runtime} peerId={message.peerId} mode={message.mode}>
-        <EventScreen runtime={runtime} message={message} />
-      </HiddenGate>
-    );
-  return <MessagingFallback title={t('messages.groupEvent')} />;
 }

@@ -962,7 +962,8 @@
     "notNow": "Ara no",
     "codeReason": "Amb aquest codi s’obren tots els teus xats.",
     "recordingCut": "Gravació aturada per la trucada",
-    "timerRequest": "Accepta la sol·licitud per poder canviar-ho"
+    "timerRequest": "Accepta la sol·licitud per poder canviar-ho",
+    "identityChangedAgain": "Ha tornat a canviar. Verifica-la una altra vegada abans de continuar."
   },
   "calls": {
     "calls": "Trucades",

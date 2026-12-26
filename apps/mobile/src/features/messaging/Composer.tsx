@@ -4,10 +4,12 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, View } from 'react-native';
+import { ActionError } from '@/api/actionError';
+import { useAction } from '@/api/useAction';
 import { useCall } from '@/calls/useCall';
 import { isOffensive } from '@/messaging/offensive';
 import type { OutgoingFile } from '@/messaging/runtime';
-import { NotSentError, sendErrorKey } from '@/messaging/sendFailure';
+import { isUntrusted, NotSentError, sendErrorKey } from '@/messaging/sendFailure';
 import { useChangedIdentity, usePeerNotice } from '@/messaging/state';
 import type { StoredMessage } from '@/messaging/store';
 import { takeChatDraft } from '@/shell/chatDraft';
@@ -107,6 +109,13 @@ function PeerNotices({
   const newDevice = usePeerNotice('newDeviceOf', peerId);
   const editUndone = usePeerNotice('editUndoneIn', peerId);
   const name = usePeerName(changed ?? peerId);
+  const accept = useAction(async (accountId: string) => {
+    await runtime.acceptIdentity(accountId).catch((error: unknown) => {
+      // Ya no es la que se comprobó: aceptar otra sin mirarla no vale.
+      throw isUntrusted(error) ? new ActionError('messages.identityChangedAgain') : error;
+    });
+    onAccept();
+  });
   // Lo primero que ofrece un aviso de seguridad es comprobarlo, no saltárselo (UI2-05).
   const verify = (
     <Button
@@ -133,11 +142,10 @@ function PeerNotices({
             <Button
               label={t('messages.accept')}
               small
-              onPress={() => {
-                onAccept();
-                void runtime.acceptIdentity(changed).catch(() => undefined);
-              }}
+              loading={accept.busy}
+              onPress={() => void accept.run(changed)}
             />
+            <StatusText message={accept.error} />
           </>
         }
       />

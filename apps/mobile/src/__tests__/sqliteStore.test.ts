@@ -93,10 +93,12 @@ describe('Base local cifrada de los chats (MSG-01, SEC-16)', () => {
     expect(mockLog).toEqual(['PRAGMA', 'CLOSE']);
   });
 
-  test('al salir se cierra la conexión antes de borrar el fichero', async () => {
+  test('al salir se cierra la conexión antes de borrar el fichero, y la clave se va del llavero', async () => {
     await openStore();
     mockLog.length = 0;
+    expect(await SecureStore.getItemAsync('lumen.messaging.dbkey')).not.toBeNull();
     await wipeMessagingStore();
     expect(mockLog).toEqual(['CLOSE', 'DROP']);
+    expect(await SecureStore.getItemAsync('lumen.messaging.dbkey')).toBeNull();
   });
 });

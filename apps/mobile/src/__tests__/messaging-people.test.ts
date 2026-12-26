@@ -1,7 +1,7 @@
 import type { PublicProfile } from '@lumen/contracts';
 import { ApiError } from '@/api/client';
 import { People } from '@/messaging/people';
-import { MemoryMessagingStore } from '@/messaging/store';
+import { MemoryMessagingStore } from '@/testing/memoryStore';
 
 /** Nombres sin conexión y con cientos de chats (R5A-01). */
 const id = (n: number) => `01900000-0000-7000-8000-${String(n).padStart(12, '0')}`;
