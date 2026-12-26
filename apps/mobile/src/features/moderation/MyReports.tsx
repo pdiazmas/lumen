@@ -198,6 +198,7 @@ export default function MyReports() {
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('moderation.mine')} leading={<BackButton />} />}
       footer={

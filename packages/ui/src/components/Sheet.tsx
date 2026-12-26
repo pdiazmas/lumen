@@ -23,7 +23,7 @@ import {
 } from 'react-native';
 import { useUiLabels } from '../labels';
 import { useTheme } from '../theme';
-import { radius, space } from '../tokens';
+import { columnWidth, radius, space } from '../tokens';
 import { RaisedContext } from './surface';
 import { Text } from './Text';
 
@@ -175,6 +175,10 @@ export function Sheet({ visible, title, onClose: close, busy, children }: SheetP
               paddingHorizontal: space[5],
               paddingBottom: space[6] + bottomInset,
               gap: space[4],
+              // En ordenador, centrada y con el ancho de la columna de contenido.
+              width: '100%',
+              maxWidth: columnWidth,
+              alignSelf: 'center',
               // Lo que deja libre el teclado, en puntos: si el contenido no cabe, se desplaza dentro.
               maxHeight: window.height - keyboard - (keyboard ? SCRIM_MIN_KEYBOARD : SCRIM_MIN),
               boxShadow: shadowSheet,

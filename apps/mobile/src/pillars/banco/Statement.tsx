@@ -51,6 +51,7 @@ export default function Statement() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={
         <ScreenHeader
           title={t('banco.statement')}

@@ -36,6 +36,9 @@ const IMMERSIVE = [
   /^\/comida\/plan/,
 ];
 
+/** Pantallas de Ajustes con ruta propia: en los menús, la opción marcada sigue siendo Ajustes. */
+const UNDER_SETTINGS = ['seguridad', 'privacidad', 'ayuda', 'verificacion'];
+
 /** Vídeo a pantalla completa con la barra debajo: la barra va en oscuro. */
 const ON_MEDIA = /^\/social\/(reels|para-ti)/;
 
@@ -52,6 +55,7 @@ export function AppShell() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const active = pathname.split('/')[1] || 'inicio';
+  const marked = UNDER_SETTINGS.includes(active) ? 'ajustes' : active;
   const tappedBar = usePillarTracking(active);
   const [barHeight, setBarHeight] = useState(0);
   useLoadNotificationPrefs();
@@ -95,14 +99,14 @@ export function AppShell() {
   // cuenta.
   const bar = {
     items: shown,
-    active,
+    active: marked,
     onSelect: go,
     label: t('nav.pillars'),
     center: {
       label: t(news ? 'nav.moreNew' : 'nav.more'),
       dot: news,
       onPress: () => setMoreOpen(true),
-      active: orbiting.some(({ key }) => key === active),
+      active: orbiting.some(({ key }) => key === marked),
     },
   };
   const screens = (
@@ -148,7 +152,7 @@ export function AppShell() {
           }}
           account={account}
           accountTitle={t('nav.account')}
-          active={active}
+          active={marked}
           onSelect={go}
         />
         <View style={{ flex: 1 }}>

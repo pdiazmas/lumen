@@ -85,7 +85,7 @@
   "errors": {
     "generic": "Something went wrong. Please try again.",
     "reference": "Something went wrong. Please try again. If it keeps happening, give support the code {{id}}.",
-    "offline": "Offline",
+    "offline": "You’re offline. Check your connection and try again.",
     "notFound": "We couldn’t find this page.",
     "loadFailed": "Couldn’t load this",
     "loadFailedText": "It may be your connection or a pause on our side. Try again in a moment.",
@@ -305,7 +305,7 @@
     "badge": "Verified badge",
     "badgeSub": "Visible in all your modes",
     "dataTitle": "What we do with your data",
-    "dataText": "The verification provider checks your document and selfie, and LUMEN keeps only the result. We check you’re over 18.",
+    "dataText": "The verification provider checks your document and selfie, and LUMEN keeps only the result. We check you’re 18 or over.",
     "start": "Start",
     "docTitle": "Document photo",
     "docFront": "Place the front of your ID inside the frame",
@@ -391,7 +391,6 @@
     "consentsWhere": "You can change this in Settings › Privacy centre.",
     "saveContinue": "Save and continue",
     "rejectAll": "Reject all optional",
-    "save": "Save",
     "purpose": {
       "terms": "Terms and privacy",
       "analytics": "Usage analytics",
@@ -412,7 +411,6 @@
     "danger": "Danger zone",
     "delete": "Delete my account",
     "deleteSub": "Erases your data, except what the law requires",
-    "permissionsTitle": "Permissions and consents",
     "device": "Device permissions",
     "deviceSub": "Changed in your phone settings",
     "camera": "Camera",
@@ -1415,7 +1413,8 @@
       "guestCount_other": "{{count}} guests",
       "cancel": "Cancel event",
       "cancelText": "Guests will see it is cancelled. What they already put in the pot is in your Bank account: pay them back yourself.",
-      "potClosed": "This pot no longer takes money: the event has started or was cancelled."
+      "potClosed": "This pot no longer takes money: the event has started or was cancelled.",
+      "keep": "Keep event"
     },
     "pauseStory": "Pause",
     "resumeStory": "Resume",
@@ -1559,7 +1558,6 @@
     "expandRange": "Show people slightly outside my range if I run out of profiles",
     "less": "Less: {{label}}",
     "more": "More: {{label}}",
-    "loadFailed": "Couldn’t load Dating",
     "away": "Less than {{km}} km away",
     "likeAnswer": "Like this answer",
     "pass": "Pass on {{name}}",
@@ -1813,8 +1811,8 @@
       "moneyRequestsSub_other": "{{names}} are waiting for your answer",
       "matches_one": "1 new match",
       "matches_other": "{{count}} new matches",
-      "matchesSub_one": "You and {{names}} liked each other",
-      "matchesSub_other": "You and {{names}} liked each other",
+      "matchesSub_one": "{{names}} likes you too",
+      "matchesSub_other": "{{names}} like you too",
       "likes_one": "1 person liked you",
       "likes_other": "{{count}} people liked you",
       "likesSub": "Find out who in Dating",
@@ -2139,7 +2137,7 @@
     "textSize": "Text size",
     "textSizeFixed": "LUMEN size",
     "hear": "Hearing and reading",
-    "captions": "Automatic captions on videos",
+    "captions": "Captions on videos that have them",
     "autoTranscribe": "Transcribe voice messages"
   },
   "legal": {
@@ -2281,7 +2279,7 @@
           },
           {
             "heading": "Tell us",
-            "text": "If something isn’t accessible to you, write to us from Help and support. We reply within 24 hours."
+            "text": "If something isn’t accessible to you, write to us from Help and support. We aim to reply within 24 hours."
           }
         ]
       },
@@ -2396,7 +2394,8 @@
     "needsVerificationText": "Plus benefits belong to Dating, which is only for verified adults. Verify before you subscribe.",
     "adultsOnlyText": "Plus benefits belong to Dating, which is only for adults.",
     "manage": "Your LUMEN Plus subscription",
-    "datingPlan": "If you already pay for a Dating plan, cancel it in Dating, Plans: it doesn’t cancel itself."
+    "datingPlan": "If you already pay for a Dating plan, cancel it in Dating, Plans: it doesn’t cancel itself.",
+    "keep": "Keep Plus"
   },
   "invite": {
     "title": "Invite your friends",
@@ -3015,7 +3014,7 @@
     "remove": "Remove from cart",
     "otherRestaurant": "Your cart is from another restaurant. Adding this dish empties it.",
     "viewCart": "View cart · {{amount}}",
-    "cart": "Your order",
+    "cart": "Cart",
     "emptyCart": "Your cart is empty",
     "emptyCartText": "Pick a restaurant and add what you fancy.",
     "seeRestaurants": "See restaurants",
@@ -3419,7 +3418,8 @@
     },
     "soldOut": "This dish is no longer on sale.",
     "loadingDish": "Loading the dish…",
-    "cancelGroupText": "The restaurant hasn’t accepted it yet: we refund your dishes. Not the delivery fee, because the rest of the group uses it; if nobody is left in the end, we refund that too."
+    "cancelGroupText": "The restaurant hasn’t accepted it yet: we refund your dishes. Not the delivery fee, because the rest of the group uses it; if nobody is left in the end, we refund that too.",
+    "keepReservation": "Keep booking"
   },
   "trabajo": {
     "search": "Search jobs",
@@ -3948,7 +3948,8 @@
       "addOption": "Add an option",
       "removeOption": "Remove option {{n}}",
       "optionsHelp": "Use options for sizes, colours or models."
-    }
+    },
+    "keepOrder": "Keep order"
   },
   "contacts": {
     "title": "Email and phone",

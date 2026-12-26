@@ -79,6 +79,7 @@ export default function ReceivedLikes() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('citas.likesTitle')} leading={<BackButton />} />}
       footer={
         data && !data.visible && likes.length ? (

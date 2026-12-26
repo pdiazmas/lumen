@@ -88,7 +88,7 @@ describe('Crear cuenta (NUC-01)', () => {
           },
     ) as unknown as typeof fetch;
     await renderRouter(routes(), { initialUrl: '/entrar-con-codigo' });
-    await fireEvent.press(screen.getByRole('button', { name: 'Email' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Correo' }));
     await fireEvent.changeText(
       screen.getByPlaceholderText('marta@ejemplo.com'),
       'marta@ejemplo.com',

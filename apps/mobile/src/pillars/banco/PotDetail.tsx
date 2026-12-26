@@ -105,6 +105,7 @@ export default function PotDetail() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       missing={missing || data?.pot === null}
       header={
         <ScreenHeader

@@ -33,6 +33,7 @@ export default function Disputes() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('banco.dispute.title')} leading={<BackButton />} />}
     >
       {data && !list.length ? (

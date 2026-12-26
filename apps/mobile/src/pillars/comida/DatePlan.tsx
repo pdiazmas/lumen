@@ -63,6 +63,7 @@ export default function DatePlan() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('comida.plan.title')} leading={<BackButton />} />}
       footer={
         options.length ? (

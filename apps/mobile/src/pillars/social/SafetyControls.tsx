@@ -244,9 +244,14 @@ function Recommendations() {
 /** Controles de seguridad (m-soc-seguridad, SOC-24, SOC-36). */
 export default function SafetyControls() {
   const { t } = useTranslation();
-  const { data, reload } = useFocusedResource(controlsApi.overview);
+  const { data, failed, reload } = useFocusedResource(controlsApi.overview);
   return (
-    <Screen header={<ScreenHeader title={t('social.safetyTitle')} leading={<BackButton />} />}>
+    <Screen
+      onRefresh={reload}
+      failed={failed && !data}
+      loading={!data && !failed}
+      header={<ScreenHeader title={t('social.safetyTitle')} leading={<BackButton />} />}
+    >
       {data ? <Controls overview={data} onChange={() => void reload()} /> : null}
       <Recommendations />
     </Screen>

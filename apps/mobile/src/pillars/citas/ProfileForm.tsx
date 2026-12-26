@@ -18,23 +18,14 @@ import {
   type Gender,
   type Intention,
 } from '@lumen/contracts';
-import {
-  Button,
-  Checkbox,
-  Chip,
-  EmptyState,
-  IconButton,
-  ListItem,
-  Text,
-  TextField,
-  space,
-} from '@lumen/ui';
+import { Button, Checkbox, Chip, IconButton, ListItem, Text, TextField, space } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
+import { BackButton } from '@/shell/BackButton';
 import { clock } from '@/shell/clock';
 import { ListSection } from '@/shell/ListSection';
 import { goBack } from '@/shell/navigation';
@@ -278,11 +269,16 @@ export default function ProfileForm() {
   const { t } = useTranslation();
   const { intencion } = useLocalSearchParams<{ intencion?: string }>();
   const intention = IntentionSchema.catch('pareja').parse(intencion);
-  const { data, failed } = useResource(citasApi.status);
+  const { data, failed, reload } = useResource(citasApi.status);
   if (data) return <Form status={data} intention={intention} />;
   return (
-    <Screen>
-      {failed ? <EmptyState icon="sin-conexion" title={t('citas.loadFailed')} /> : null}
+    <Screen
+      onRefresh={reload}
+      failed={failed}
+      loading={!failed}
+      header={<ScreenHeader title={t('citas.profileTitle')} leading={<BackButton />} />}
+    >
+      {null}
     </Screen>
   );
 }

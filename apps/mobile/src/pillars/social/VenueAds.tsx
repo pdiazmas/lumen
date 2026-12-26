@@ -188,6 +188,7 @@ export default function VenueAds() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       missing={missing}
       header={<ScreenHeader title={t('social.ads.title')} leading={<BackButton />} />}
       footer={

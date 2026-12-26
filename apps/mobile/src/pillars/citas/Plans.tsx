@@ -88,6 +88,7 @@ export default function Plans() {
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('citas.plans')} leading={<BackButton />} />}
     >

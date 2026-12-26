@@ -35,6 +35,7 @@ export default function Subscriptions() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('banco.subs.title')} leading={<BackButton />} />}
     >
       {data && !list.length ? (

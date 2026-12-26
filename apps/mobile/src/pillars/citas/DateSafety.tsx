@@ -9,6 +9,8 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { MessagingGate } from '@/features/messaging/MessagingGate';
 import { PeopleSearch } from '@/features/messaging/PeopleSearch';
 import type { MessagingRuntime } from '@/messaging/runtime';
+import { LoadError } from '@/shell/LoadError';
+import { Loading } from '@/shell/Loading';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -40,7 +42,7 @@ function Form({ runtime, matchId }: { runtime: MessagingRuntime; matchId: string
     minute: '2-digit',
   });
   const hour = useFormatDate({ hour: '2-digit', minute: '2-digit' });
-  const { data } = useFocusedResource(citasApi.matches);
+  const { data, failed, reload } = useFocusedResource(citasApi.matches);
   const [place, setPlace] = useState('');
   const [day, setDay] = useState('');
   const [time, setTime] = useState('');
@@ -74,7 +76,7 @@ function Form({ runtime, matchId }: { runtime: MessagingRuntime; matchId: string
     );
     router.replace('/citas/cita-en-curso');
   });
-  if (!data) return null;
+  if (!data) return failed ? <LoadError onRetry={reload} /> : <Loading />;
   if (!match) return <EmptyState icon="citas" title={t('citas.matchGone')} />;
   const name = nameOf(match.profile);
   const ready = !!contact && !!startsAt && !!place.trim();

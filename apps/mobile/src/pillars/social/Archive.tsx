@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useResource } from '@/api/useResource';
+import { LoadError } from '@/shell/LoadError';
+import { Loading } from '@/shell/Loading';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -18,9 +20,10 @@ type Tab = 'stories' | 'posts';
 function StoryArchive() {
   const { t } = useTranslation();
   const date = useFormatDate({ day: 'numeric', month: 'short' });
-  const { data } = useResource(storiesApi.mine);
+  const { data, failed, reload } = useResource(storiesApi.mine);
   const past = (data?.stories ?? []).filter((s: Story) => new Date(s.expiresAt) <= new Date());
-  if (data && !past.length) return <EmptyState icon="galeria" title={t('social.noArchive')} />;
+  if (!data) return failed ? <LoadError onRetry={reload} /> : <Loading />;
+  if (!past.length) return <EmptyState icon="galeria" title={t('social.noArchive')} />;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
       {past.map((story) => (

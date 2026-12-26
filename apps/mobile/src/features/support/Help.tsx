@@ -60,6 +60,7 @@ export default function Help() {
   return (
     <Screen
       failed={failed && !cases}
+      loading={!cases && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('support.title')} leading={<BackButton />} />}
       footer={

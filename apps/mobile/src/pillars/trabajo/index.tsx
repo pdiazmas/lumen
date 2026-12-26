@@ -101,6 +101,7 @@ export default function TrabajoPillar() {
           await Promise.all([reload(), recommended.reload()]);
         }}
         failed={failed && !data}
+        loading={!data && !failed}
         header={
           <ScreenHeader
             title={t('nav.trabajo')}

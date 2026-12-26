@@ -106,6 +106,7 @@ export default function MyCompanies() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('trabajo.myCompanies')} leading={<BackButton />} />}
       footer={
         <Button

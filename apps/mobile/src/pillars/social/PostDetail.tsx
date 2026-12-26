@@ -22,6 +22,7 @@ export default function PostDetail() {
   return (
     <Screen
       followEnd={comentarios === '1'}
+      loading={!post && !failed}
       header={<ScreenHeader title={t('social.postTitle')} leading={<BackButton />} />}
       footer={post ? <CommentBox postId={id} onSent={comments.changed} /> : null}
     >

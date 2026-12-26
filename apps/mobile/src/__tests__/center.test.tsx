@@ -49,7 +49,7 @@ describe('Inicio unificado (TRV-02)', () => {
     await renderRouter(routes(), { initialUrl: '/inicio' });
     // La tarjeta de Citas y, debajo, «Para ti» con sus publicaciones dentro de la propia página.
     expect(await screen.findByText('2 matches nuevos')).toBeTruthy();
-    expect(screen.getByText('Laia y Carla y tú os habéis gustado')).toBeTruthy();
+    expect(screen.getByText('También les gustas a Laia y Carla')).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Ver más en Social' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Publicaciones en Seu Vella, Lleida' })).toBeTruthy();
     // Con «Para ti» en la página, el resumen de Social sobra.

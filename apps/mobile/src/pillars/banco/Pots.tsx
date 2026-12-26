@@ -89,6 +89,7 @@ export default function Pots() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('banco.pots')} leading={<BackButton />} />}
       footer={
         <Button label={t('banco.newPot')} icon="anadir" block onPress={() => setCreating(true)} />

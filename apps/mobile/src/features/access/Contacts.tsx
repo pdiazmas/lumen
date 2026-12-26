@@ -38,6 +38,7 @@ export default function Contacts() {
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('contacts.title')} leading={<BackButton />} />}
     >

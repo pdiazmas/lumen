@@ -1,11 +1,13 @@
 import { space } from '@lumen/ui';
 import type { ReactNode } from 'react';
-import { ScrollView, type AccessibilityRole } from 'react-native';
+import { ScrollView, View, type AccessibilityRole } from 'react-native';
 import { useScreenMargin } from './Screen';
+import { useIsDesktop } from './useLayout';
 
 /**
  * Fila que se desplaza de lado (filtros, historias): empieza en la línea del contenido y sale por
- * los dos bordes de la pantalla, en vez de cortarse en el margen.
+ * los dos bordes de la pantalla, en vez de cortarse en el margen. En ordenador, donde la rueda del
+ * ratón no la movería, ocupa las líneas que haga falta.
  */
 export function HorizontalRow({
   children,
@@ -17,6 +19,12 @@ export function HorizontalRow({
   role?: AccessibilityRole;
 }) {
   const margin = useScreenMargin();
+  if (useIsDesktop())
+    return (
+      <View accessibilityRole={role} style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
+        {children}
+      </View>
+    );
   return (
     <ScrollView
       horizontal

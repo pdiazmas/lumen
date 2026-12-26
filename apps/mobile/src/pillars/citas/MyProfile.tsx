@@ -22,8 +22,8 @@ function MyProfile({ profile }: { profile: DatingProfile }) {
           actions={
             <IconButton
               icon="ajustes"
-              label={t('citas.preferencesTitle')}
-              onPress={() => router.push('/citas/preferencias')}
+              label={t('citas.settings')}
+              onPress={() => router.push('/citas/ajustes')}
             />
           }
         />
@@ -57,8 +57,19 @@ function MyProfile({ profile }: { profile: DatingProfile }) {
 
 /** Ruta /citas/mi-perfil: carga el perfil propio y vuelve a cargarlo tras editarlo. */
 export default function MyProfileScreen() {
-  const { data } = useFocusedResource(citasApi.status);
-  if (!data) return null;
+  const { t } = useTranslation();
+  const { data, failed, reload } = useFocusedResource(citasApi.status);
+  if (!data)
+    return (
+      <Screen
+        onRefresh={reload}
+        failed={failed}
+        loading={!failed}
+        header={<ScreenHeader title={t('citas.seeYou')} leading={<BackButton />} />}
+      >
+        {null}
+      </Screen>
+    );
   // Sin perfil no hay nada que enseñar: la portada de Citas invita a crearlo.
   return data.profile ? <MyProfile profile={data.profile} /> : <Redirect href="/citas" />;
 }

@@ -36,6 +36,7 @@ export default function Passkeys() {
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('security.passkeys')} leading={<BackButton />} />}
       footer={

@@ -105,6 +105,8 @@ export function OrderActions({ order, onDone }: { order: ShopOrder; onDone: () =
         <ConfirmSheet
           title={t('tienda.cancel')}
           text={t('tienda.cancelText', { amount: euros(order.totalCents) })}
+          danger
+          cancelLabel={t('tienda.keepOrder')}
           onClose={close}
           onConfirm={async () => {
             await tiendaApi.cancel(order.id);

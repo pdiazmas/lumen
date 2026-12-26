@@ -171,6 +171,7 @@ export default function Reservations() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('comida.reservations')} leading={<BackButton />} />}
     >
       {upcoming.length ? (
@@ -206,6 +207,7 @@ export default function Reservations() {
         <ConfirmSheet
           title={t('comida.cancelReservation')}
           text={t('comida.cancelReservationText', { name: cancelling.restaurantName })}
+          cancelLabel={t('comida.keepReservation')}
           onConfirm={async () => {
             await comidaApi.cancelReservation(cancelling.id);
             setCancelling(null);

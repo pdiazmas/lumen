@@ -1,5 +1,5 @@
 import { MOVEMENT_FILTERS, type Movement, type MovementFilter } from '@lumen/contracts';
-import { Button, Chip, EmptyState, space, StatusText, TextField } from '@lumen/ui';
+import { Button, Chip, EmptyState, StatusText, TextField } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -56,17 +56,15 @@ export default function Movements() {
         autoCorrect={false}
         maxLength={40}
       />
-      <HorizontalRow>
-        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: space[2] }}>
-          {MOVEMENT_FILTERS.map((option) => (
-            <Chip
-              key={option}
-              label={t(`banco.filters.${option}`)}
-              selected={filter === option}
-              onPress={() => setFilter(option)}
-            />
-          ))}
-        </View>
+      <HorizontalRow role="radiogroup">
+        {MOVEMENT_FILTERS.map((option) => (
+          <Chip
+            key={option}
+            label={t(`banco.filters.${option}`)}
+            selected={filter === option}
+            onPress={() => setFilter(option)}
+          />
+        ))}
       </HorizontalRow>
       {loaded && !items.length ? (
         <EmptyState

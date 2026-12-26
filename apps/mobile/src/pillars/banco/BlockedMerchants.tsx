@@ -26,6 +26,7 @@ export default function BlockedMerchants() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('banco.blockedMerchants')} leading={<BackButton />} />}
     >
       {data && !list.length ? (

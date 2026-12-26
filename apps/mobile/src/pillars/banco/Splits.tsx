@@ -70,6 +70,7 @@ export default function Splits() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('banco.splits')} leading={<BackButton />} />}
       footer={
         <Button label={t('banco.splitTitle')} block onPress={() => router.push('/banco/dividir')} />

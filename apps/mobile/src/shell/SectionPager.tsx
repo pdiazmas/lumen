@@ -42,6 +42,9 @@ export function sectionRoute(pages: SectionPages, href: string, options: Options
   return SectionRoute;
 }
 
+/** En ordenador, la sección pedida es la única página. */
+const ONLY_SECTION = { active: true, entry: true, inset: null };
+
 /**
  * Las secciones de un pilar como páginas que se deslizan de lado, con sus pestañas fijas arriba
  * (TRV-01): se pasa de una a otra arrastrando o tocando la pestaña, y la raya sigue al dedo. Las
@@ -87,7 +90,14 @@ export function SectionPager({
   useReselect(() => show(0));
 
   // En ordenador las secciones están en la barra lateral: solo la pantalla pedida.
-  if (desktop || paged.length < 2 || !Initial) return Initial ? <Initial /> : null;
+  if (!Initial) return null;
+  if (desktop)
+    return (
+      <SectionContext.Provider value={ONLY_SECTION}>
+        <Initial />
+      </SectionContext.Provider>
+    );
+  if (paged.length < 2) return <Initial />;
 
   const mountAll = () =>
     setMounted((seen) => (seen.size === paged.length ? seen : new Set(paged.map((_, i) => i))));

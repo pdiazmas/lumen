@@ -1,4 +1,4 @@
-import { Button, EmptyState, IconButton, ListItem, Sheet } from '@lumen/ui';
+import { Button, IconButton, ListItem, Sheet } from '@lumen/ui';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -76,10 +76,13 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
 /** Perfil social propio (m-soc-perfil, SOC-01). */
 export default function OwnProfile() {
   const { t } = useTranslation();
-  const { data: profile, failed } = useFocusedResource(socialApi.own);
+  const { data: profile, failed, reload } = useFocusedResource(socialApi.own);
   const [settings, setSettings] = useState(false);
   return (
     <Screen
+      onRefresh={reload}
+      failed={failed && !profile}
+      loading={!profile && !failed}
       header={
         <ScreenHeader
           title={profile?.username ?? t('nav.social')}
@@ -110,9 +113,6 @@ export default function OwnProfile() {
         />
       }
     >
-      {failed && !profile ? (
-        <EmptyState icon="sin-conexion" title={t('social.loadFailed')} />
-      ) : null}
       {profile ? (
         <>
           <ProfileHeader profile={profile}>

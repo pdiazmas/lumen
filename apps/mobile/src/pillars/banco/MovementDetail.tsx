@@ -173,7 +173,13 @@ export default function MovementDetail() {
   );
   if (!data) {
     return (
-      <Screen header={header()} onRefresh={reload} failed={failed} missing={missing}>
+      <Screen
+        header={header()}
+        onRefresh={reload}
+        failed={failed}
+        loading={!failed}
+        missing={missing}
+      >
         {null}
       </Screen>
     );

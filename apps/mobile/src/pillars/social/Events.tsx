@@ -25,6 +25,7 @@ export default function Events() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('social.events.title')} leading={<BackButton />} />}
     >
       {data && !events.length ? (

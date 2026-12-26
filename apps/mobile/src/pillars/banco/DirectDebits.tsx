@@ -36,6 +36,7 @@ export default function DirectDebits() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('banco.debits.title')} leading={<BackButton />} />}
     >
       {data && !mandates.length ? (

@@ -111,6 +111,7 @@ function Profile({ username }: { username: string }) {
       : t('social.mutualsOne', { name: mutuals.names[0] }));
   return (
     <Screen
+      loading={!profile && !failed}
       header={
         <ScreenHeader
           title={username}

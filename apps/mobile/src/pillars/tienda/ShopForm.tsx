@@ -81,6 +81,7 @@ export default function ShopForm() {
     <Screen
       onRefresh={reload}
       failed={failed}
+      loading={!failed}
       header={<ScreenHeader title={t('tienda.sell.open')} leading={<BackButton />} />}
     >
       {null}

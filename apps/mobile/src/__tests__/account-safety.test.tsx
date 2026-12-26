@@ -435,7 +435,10 @@ describe('Correo y teléfono (USO-03)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/ajustes/contacto' });
     await fireEvent.press(await screen.findByText('Sin añadir'));
-    await fireEvent.changeText(await screen.findByLabelText('Email'), 'marta@example.com');
+    await fireEvent.changeText(
+      await screen.findByLabelText('Correo electrónico'),
+      'marta@example.com',
+    );
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await fireEvent.changeText(await screen.findByLabelText('Código de verificación'), '123456');
     await fireEvent.press(screen.getByRole('button', { name: 'Verificar' }));

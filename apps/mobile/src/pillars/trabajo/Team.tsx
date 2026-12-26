@@ -55,6 +55,7 @@ export default function Team() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       missing={missing}
       header={<ScreenHeader title={t('trabajo.team.title')} leading={<BackButton />} />}
     >

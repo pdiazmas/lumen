@@ -5,7 +5,7 @@ import { chromeScrollTracker, chromeShown, showChrome } from '@/shell/chrome';
 import { useNotificationPrefs } from '@/state/notificationPrefs';
 import { useSession } from '@/state/session';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
-import { mockServer, routes, signedIn } from '@/testing/router';
+import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
 const PREFS = '/v1/notification-preferences';
 const schedule = jest.mocked(Notifications.scheduleNotificationAsync);
@@ -57,9 +57,9 @@ test('en un chat no hay barra de pilares; en la lista de chats, sí', async () =
   expect(screen.queryByTestId('tab-center')).toBeNull();
 });
 
-test('el botón central se marca en lo que se abre desde él', async () => {
+test.each(['/ajustes', '/privacidad'])('el botón central se marca en %s', async (initialUrl) => {
   mockServer({});
-  await renderRouter(routes(), { initialUrl: '/ajustes' });
+  await renderRouter(routes(), { initialUrl });
   const marked = () => !!screen.getByTestId('tab-center').props.accessibilityState.selected;
   expect(marked()).toBe(true);
   await fireEvent.press(screen.getByTestId('tab-comida'));
@@ -155,3 +155,21 @@ describe('recordatorios para volver', () => {
     expect(calls.filter(({ path }) => path === PREFS)).toHaveLength(1);
   });
 });
+
+test.each([
+  ['/social/guardados', '/v1/social/saved', 'Guardados'],
+  ['/citas/mi-perfil', '/v1/citas/status', 'Así te ven'],
+  ['/citas/preferencias', '/v1/citas/status', 'A quién quieres ver'],
+  ['/comida/pedido/p1', '/v1/comida/orders/p1', 'Pedido'],
+])(
+  '%s: si no carga lo dice y deja reintentar, con su cabecera',
+  async (initialUrl, path, title) => {
+    const calls = mockServer({ [path]: [serverFailure(503, 'UNAVAILABLE')] });
+    await renderRouter(routes(), { initialUrl });
+    const retry = await screen.findByRole('button', { name: 'Reintentar' });
+    expect(screen.getByRole('header', { name: title })).toBeTruthy();
+    const asked = calls.length;
+    await fireEvent.press(retry);
+    await waitFor(() => expect(calls.length).toBeGreaterThan(asked));
+  },
+);
