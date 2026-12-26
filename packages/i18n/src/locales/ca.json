@@ -1550,7 +1550,9 @@
     "noFollowingMine": "Encara no segueixes ningú",
     "nobodyLeft": "No queda ningú per convidar dels qui et segueixen",
     "bestFriendsEmpty": "Els millors amics es trien entre les persones que segueixes.",
-    "acceptedYou": "{{name}} ha acceptat la teva sol·licitud"
+    "acceptedYou": "{{name}} ha acceptat la teva sol·licitud",
+    "showVerifiedText": "Només es veu si has verificat la teva identitat",
+    "pickPhoto": "Triar una foto"
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",

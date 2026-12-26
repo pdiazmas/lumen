@@ -1550,7 +1550,9 @@
     "noFollowingMine": "Aún no sigues a nadie",
     "nobodyLeft": "No queda nadie por invitar de quienes te siguen",
     "bestFriendsEmpty": "Los mejores amigos se eligen entre las personas que sigues.",
-    "acceptedYou": "{{name}} ha aceptado tu solicitud"
+    "acceptedYou": "{{name}} ha aceptado tu solicitud",
+    "showVerifiedText": "Solo se ve si has verificado tu identidad",
+    "pickPhoto": "Elegir foto"
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",

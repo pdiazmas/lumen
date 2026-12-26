@@ -2,7 +2,7 @@
 import type { Activity, Comment } from '@lumen/contracts';
 import { markQuieted } from '@/pillars/social/quietedAuthors';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
-import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
+import { mockServer, routes, serverFailure, signedIn, TEST_ACCOUNT } from '@/testing/router';
 import { JORDI, LAIA, photo, post } from '@/testing/socialFixtures';
 
 // Propia de este archivo: lo quitado de las listas se recuerda en toda la app.
@@ -88,6 +88,29 @@ test('al silenciar a alguien desde su perfil, lo suyo sale de Social sin recarga
   expect(await screen.findByRole('button', { name: '128 me gusta' })).toBeTruthy();
   markQuieted(JORDI.accountId);
   await waitFor(() => expect(screen.queryByRole('button', { name: '128 me gusta' })).toBeNull());
+});
+
+test('si guardar falla tras crear la colección, repetir no crea otra igual', async () => {
+  const collection = {
+    id: '01900000-0000-7000-8000-0000000000ec',
+    name: 'Rutas',
+    count: 0,
+    cover: null,
+  };
+  const calls = await openPost(SHOWN, {
+    '/v1/social/saved': [{ all: { count: 0, cover: null }, collections: [] }],
+    '/v1/social/collections': [collection, collection],
+    [`${PATH}/save`]: [serverFailure(500, 'INTERNAL'), null],
+  });
+  await fireEvent.press(screen.getByRole('button', { name: 'Guardar', selected: false }));
+  await fireEvent.changeText(await screen.findByLabelText('Nombre de la colección'), 'Rutas');
+  const create = () => fireEvent.press(screen.getByRole('button', { name: 'Nueva colección' }));
+  const saves = () => calls.filter((c) => c.path === `${PATH}/save`).length;
+  await create();
+  await waitFor(() => expect(saves()).toBe(1));
+  await create();
+  await waitFor(() => expect(saves()).toBe(2));
+  expect(calls.filter((c) => c.path === '/v1/social/collections')).toHaveLength(1);
 });
 
 test('silenciados: se ven y se quitan', async () => {

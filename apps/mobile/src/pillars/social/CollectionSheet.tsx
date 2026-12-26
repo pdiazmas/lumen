@@ -1,6 +1,6 @@
 import { COLLECTION_NAME_MAX } from '@lumen/contracts';
 import { Button, ListItem, Sheet, TextField, space, StatusText } from '@lumen/ui';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -30,10 +30,16 @@ export function CollectionSheet({
       [postId, onSaved, onClose],
     ),
   );
+  // La que se creó y en la que no se llegó a guardar: repetir solo guarda, no crea otra igual.
+  const created = useRef<{ id: string; name: string } | null>(null);
   const create = useAction(
     useCallback(async () => {
-      const collection = await postsApi.createCollection(name.trim());
-      await save.run(collection.id);
+      const wanted = name.trim();
+      if (created.current?.name !== wanted) {
+        const { id } = await postsApi.createCollection(wanted);
+        created.current = { id, name: wanted };
+      }
+      await save.run(created.current.id);
     }, [name, save]),
   );
   const error = save.error ?? create.error;

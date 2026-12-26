@@ -286,7 +286,7 @@ describe('Historias (SOC-08)', () => {
   test('nueva historia con encuesta solo para mejores amigos', async () => {
     const calls = mockServer({ '/v1/social/stories': [story(3, { author: ME, own: true })] });
     await renderRouter(routes(), { initialUrl: '/social/nueva-historia' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir fotos' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir foto' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Encuesta' }));
     await fireEvent.changeText(screen.getByLabelText('Pregunta de la encuesta'), '¿Sushi o pizza?');
     await fireEvent.changeText(screen.getByLabelText('Opción 1'), 'Sushi');
@@ -306,7 +306,7 @@ describe('Historias (SOC-08)', () => {
   test('un enlace que no es https no se puede añadir', async () => {
     mockServer({});
     await renderRouter(routes(), { initialUrl: '/social/nueva-historia' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir fotos' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir foto' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Enlace' }));
     await fireEvent.changeText(screen.getByLabelText('Enlace (https://…)'), 'http://x.test');
     await fireEvent.press(screen.getByRole('button', { name: 'Añadir' }));

@@ -119,7 +119,12 @@ function Form({ profile }: { profile: SocialProfile }) {
           value={isPrivate}
           onChange={setPrivate}
         />
-        <Switch label={t('social.showVerified')} value={showVerified} onChange={setShowVerified} />
+        <Switch
+          label={t('social.showVerified')}
+          description={t('social.showVerifiedText')}
+          value={showVerified}
+          onChange={setShowVerified}
+        />
         <Switch
           label={t('social.aiAccount')}
           description={t('social.aiAccountText')}

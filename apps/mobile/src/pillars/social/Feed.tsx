@@ -110,7 +110,17 @@ export default function Feed() {
               }
             />
           ) : (
-            { title: t('social.emptyFeed'), text: t('social.emptyFeedText') }
+            <EmptyState
+              icon="galeria"
+              title={t('social.emptyFeed')}
+              text={t('social.emptyFeedText')}
+              action={
+                <Button
+                  label={t('social.explore')}
+                  onPress={() => router.navigate('/social/explorar')}
+                />
+              }
+            />
           )
         }
       />

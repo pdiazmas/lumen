@@ -128,7 +128,7 @@ export default function NewStory() {
           title={t('social.pickStoryPhoto')}
           action={
             <Button
-              label={t('social.pickPhotos')}
+              label={t('social.pickPhoto')}
               loading={pick.busy}
               onPress={() => void pick.run()}
             />

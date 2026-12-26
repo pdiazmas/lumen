@@ -112,6 +112,7 @@ export class SocialDiscoveryController {
   }
 
   @Put('posts/:id/collaborators')
+  @LaterFields('removed')
   @Throttle(CHANGE_THROTTLE)
   async collaborators(
     @CurrentPrincipal() me: Principal,

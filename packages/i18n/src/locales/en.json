@@ -1550,7 +1550,9 @@
     "noFollowingMine": "You don’t follow anyone yet",
     "nobodyLeft": "No one left to invite among your followers",
     "bestFriendsEmpty": "You choose best friends from the people you follow.",
-    "acceptedYou": "{{name}} accepted your request"
+    "acceptedYou": "{{name}} accepted your request",
+    "showVerifiedText": "Only shows if you’ve verified your identity",
+    "pickPhoto": "Choose a photo"
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",
