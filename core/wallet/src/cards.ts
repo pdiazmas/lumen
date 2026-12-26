@@ -81,7 +81,7 @@ export class CardService {
       .select({ total: sql<string>`coalesce(sum(${transfers.amountCents}), 0)` })
       .from(transfers)
       .innerJoin(cards, eq(cards.id, transfers.cardId))
-      .where(and(sameLimit, gte(transfers.id, idFrom(from))));
+      .where(and(sameLimit, gte(transfers.createdAt, from)));
     return Number(row!.total);
   }
 

@@ -5,7 +5,9 @@ import {
   type MerchantRefund,
   type Movement,
 } from '@lumen/contracts';
+import { createHash } from 'node:crypto';
 import type { AccountService } from './accounts';
+import type { WalletTx } from './context';
 import type { Ledger } from './ledger';
 import type { MovementService } from './movements';
 
@@ -99,6 +101,19 @@ export class MerchantService {
   }
 
   /**
+   * La clave con la que se escribe una devolución. La que manda el pilar sale de un identificador que
+   * quien paga conoce: si la gastó en otra operación, la devolución usa otra, siempre la misma, y no
+   * se queda sin hacer (R7A-06).
+   */
+  private async refundKey(ownerId: string, key: string, tx: WalletTx): Promise<string> {
+    const used = await this.ledger.find(ownerId, key, tx);
+    if (!used || used.refundOf) return key;
+    const hash = createHash('sha256').update(`devolucion:${key}`).digest('hex');
+    // Con forma de UUID de versión 8, la reservada para los que se calculan.
+    return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+  }
+
+  /**
    * Devuelve un cobro, entero o en parte. Nunca se devuelve más de lo que se cobró. Si quien pagó ya
    * no tiene cuenta, el dinero espera en `sin-titular`.
    */
@@ -108,11 +123,11 @@ export class MerchantService {
       this.accounts.system('comercios'),
       this.accounts.system('sin-titular'),
     ]);
-    const row = await this.ledger.run((tx) =>
+    const row = await this.ledger.run(async (tx) =>
       this.ledger.refund(tx, {
         chargeId: input.movementId,
         kind: 'compra',
-        idempotencyKey: input.idempotencyKey,
+        idempotencyKey: await this.refundKey(ownerId, input.idempotencyKey, tx),
         account,
         from: merchants,
         unclaimed,

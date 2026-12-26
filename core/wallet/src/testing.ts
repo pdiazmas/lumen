@@ -32,7 +32,9 @@ export class FakeIdentity implements IdentityPort {
     this.blocks.add(`${a}:${b}`);
   }
   async profiles(ids: string[]) {
-    return ids.flatMap((id) => (this.restricted.has(id) ? [] : (this.accounts.get(id) ?? [])));
+    return ids.flatMap((id) =>
+      this.restricted.has(id) || this.closed.has(id) ? [] : (this.accounts.get(id) ?? []),
+    );
   }
   async standing(id: string) {
     const own = this.accounts.get(id);

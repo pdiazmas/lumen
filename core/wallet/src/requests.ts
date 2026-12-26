@@ -1,6 +1,7 @@
 import {
   LumenError,
   PENDING_REQUESTS_MAX,
+  REQUESTS_PER_DAY_MAX,
   type MoneyRequest,
   type MoneyRequestCreate,
   type MoneyRequestList,
@@ -9,7 +10,7 @@ import {
   type Movement,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, count, desc, eq, gte, inArray, or } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, ne, or, sql } from 'drizzle-orm';
 import type { AccountService } from './accounts';
 import type { WalletContext, WalletDb, WalletTx } from './context';
 import type { Ledger } from './ledger';
@@ -20,6 +21,7 @@ import { requests, transfers } from './schema';
 type RequestRow = typeof requests.$inferSelect;
 
 const LIST_MAX = 50;
+const DAY_MS = 24 * 3600_000;
 
 /** Peticiones de dinero (BAN-09): quien la recibe decide si paga; nada se cobra solo. */
 export class RequestService {
@@ -85,44 +87,62 @@ export class RequestService {
 
   /**
    * Con la cuenta de quien pide ya bloqueada. Nadie llena la bandeja de otra persona: con unas
-   * cuantas peticiones suyas sin contestar no se le pide más. Las cuentas de quien paga se bloquean
+   * cuantas peticiones suyas sin contestar no se le pide más, y tampoco retirándolas para volver a
+   * pedir: también se cuentan todas las del último día (R7A-04). Las cuentas de quien paga se bloquean
    * también: a quien se está dando de baja no le queda una petición pendiente. Vale igual para las
    * partes de un gasto dividido.
    */
   async assertRoom(tx: WalletTx, requesterId: string, payerIds: string[]): Promise<void> {
     for (const payerId of [...payerIds].sort()) await this.accounts.lock(tx, payerId);
-    const pending = await tx
-      .select({ total: count() })
+    const pending = eq(requests.status, 'pendiente');
+    const today = gte(requests.createdAt, new Date(this.ctx.clock.now().getTime() - DAY_MS));
+    const asked = await tx
+      .select({
+        pending: sql<number>`(count(*) filter (where ${pending}))::int`,
+        today: sql<number>`(count(*) filter (where ${today}))::int`,
+      })
       .from(requests)
       .where(
         and(
           eq(requests.requesterId, requesterId),
           inArray(requests.payerId, payerIds),
-          eq(requests.status, 'pendiente'),
+          or(pending, today),
         ),
       )
       .groupBy(requests.payerId);
-    if (pending.some(({ total }) => total >= PENDING_REQUESTS_MAX)) {
+    if (
+      asked.some((one) => one.pending >= PENDING_REQUESTS_MAX || one.today >= REQUESTS_PER_DAY_MAX)
+    ) {
       throw new LumenError('RATE_LIMITED');
     }
   }
 
-  /** Las peticiones hechas y recibidas, de la más reciente a la más antigua. */
+  /**
+   * Las peticiones hechas y recibidas: primero las que esperan respuesta y luego de la más reciente
+   * a la más antigua. A quien tenía que pagar no se le enseñan las que le retiraron.
+   */
   async list(ownerId: string): Promise<MoneyRequestList> {
-    return { requests: await this.views(ownerId, await this.involving(ownerId).limit(LIST_MAX)) };
-  }
-
-  private involving(ownerId: string) {
-    return this.ctx.db
+    const rows = await this.ctx.db
       .select()
       .from(requests)
-      .where(or(eq(requests.requesterId, ownerId), eq(requests.payerId, ownerId)))
-      .orderBy(desc(requests.id));
+      .where(
+        or(
+          eq(requests.requesterId, ownerId),
+          and(eq(requests.payerId, ownerId), ne(requests.status, 'cancelada')),
+        ),
+      )
+      .orderBy(desc(eq(requests.status, 'pendiente')), desc(requests.id))
+      .limit(LIST_MAX);
+    return { requests: await this.views(ownerId, rows) };
   }
 
   /** Todas, para la copia de los datos; quien ya no tiene cuenta activa sale sin nombre. */
   async export(ownerId: string) {
-    const rows = await this.involving(ownerId);
+    const rows = await this.ctx.db
+      .select()
+      .from(requests)
+      .where(or(eq(requests.requesterId, ownerId), eq(requests.payerId, ownerId)))
+      .orderBy(desc(requests.id));
     const shown = new Map((await this.views(ownerId, rows)).map((view) => [view.id, view]));
     return rows.map((row) => shown.get(row.id) ?? { ...this.view(ownerId, row), person: null });
   }
@@ -257,7 +277,8 @@ export class RequestService {
   ): Promise<void> {
     const changed = await this.ctx.db
       .update(requests)
-      .set({ status, resolvedAt: this.ctx.clock.now() })
+      // Suelta su clave: pedir luego lo mismo es otra petición, no un reintento de esta (R7B-01).
+      .set({ status, resolvedAt: this.ctx.clock.now(), operationKey: null })
       .where(and(eq(requests.id, id), mine, eq(requests.status, 'pendiente')))
       .returning({ id: requests.id });
     if (!changed.length) throw new LumenError('NOT_FOUND');

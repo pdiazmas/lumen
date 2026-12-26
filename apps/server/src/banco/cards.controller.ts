@@ -1,4 +1,5 @@
 import {
+  CARD_LIMIT_DEFAULT_CENTS,
   CardCreateSchema,
   CardPurchaseSchema,
   CardUpdateSchema,
@@ -27,6 +28,17 @@ const ISSUE_THROTTLE = perHour(20);
 /** Ver el número completo es raro: un límite muy bajo frena a quien robe una sesión. */
 const DETAILS_THROTTLE = perHour(10);
 
+/**
+ * Lo que da más margen a una tarjeta: descongelarla, abrirle el cajero o el extranjero, o subirle el
+ * límite por encima del de fábrica. Cerrarla o bajarlo no espera a nada (R7A-01).
+ */
+function opensCard(body: unknown): boolean {
+  const { success, data } = CardUpdateSchema.safeParse(body);
+  if (!success) return false;
+  const { abroad, atm, monthlyLimitCents = 0 } = data.controls ?? {};
+  return data.frozen === false || !!abroad || !!atm || monthlyLimitCents > CARD_LIMIT_DEFAULT_CENTS;
+}
+
 /** Tarjetas y sus controles (BAN-03 a BAN-06, BAN-42, BAN-44). */
 @BancoRoutes('cards')
 export class CardsController extends BancoEndpoints {
@@ -45,7 +57,9 @@ export class CardsController extends BancoEndpoints {
     return this.wallet.cards.create(me.accountId, body);
   }
 
+  /** Llega a la dirección que se diga: una sesión robada no la pide a su casa (R7A-01). */
   @Post('physical')
+  @RecentlyConfirmed()
   @Throttle(ISSUE_THROTTLE)
   orderPhysical(
     @CurrentPrincipal() me: Principal,
@@ -62,6 +76,7 @@ export class CardsController extends BancoEndpoints {
 
   @AllowUnverified()
   @Put(':id')
+  @RecentlyConfirmed(opensCard)
   @Throttle(MONEY_THROTTLE)
   update(
     @CurrentPrincipal() me: Principal,
@@ -82,6 +97,7 @@ export class CardsController extends BancoEndpoints {
   }
 
   @Post(':id/activation')
+  @RecentlyConfirmed()
   @Throttle(ISSUE_THROTTLE)
   activate(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Card> {
     return this.wallet.cards.activate(me.accountId, id);

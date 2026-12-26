@@ -45,6 +45,8 @@ export const AllowUnverified = () => SetMetadata(ALLOW_UNVERIFIED, true);
 
 /**
  * Acción delicada: pide haber confirmado la identidad hace poco (EST-60). Si no, responde
- * CONFIRMATION_REQUIRED y la app pide el código antes de repetirla.
+ * CONFIRMATION_REQUIRED y la app pide el código antes de repetirla. Si solo lo es a veces, `when` lo
+ * decide con el cuerpo tal como llega, todavía sin validar.
  */
-export const RecentlyConfirmed = () => SetMetadata(CONFIRMED, true);
+export const RecentlyConfirmed = (when: ConfirmWhen = () => true) => SetMetadata(CONFIRMED, when);
+export type ConfirmWhen = (body: unknown) => boolean;

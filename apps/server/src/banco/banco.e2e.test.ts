@@ -1,3 +1,4 @@
+import { CONFIRMATION_TTL_SECONDS } from '@lumen/identity';
 import { buildOpenApi } from '../openapi';
 import { citasAppHarness } from '../testing/citas-app';
 
@@ -9,11 +10,11 @@ const madridDay = (at = new Date()) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(at);
 
 describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
-  const { start, http, user, verify } = citasAppHarness();
+  const { start, http, user, verify, clock } = citasAppHarness();
 
   /** Dos personas verificadas con cuenta abierta. */
-  const twoAccounts = async () => {
-    await start('', { banco: true });
+  const twoAccounts = async (options = {}) => {
+    await start('', { banco: true, ...options });
     const marta = await user('martasoler');
     const laia = await user('laiagiro');
     for (const person of [marta, laia]) {
@@ -113,13 +114,13 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     await http().delete(`/v1/banco/requests/${third.body.id}`).set(marta.auth).expect(204);
     await ask();
     await http().post('/v1/blocks').set(laia.auth).send({ accountId: marta.accountId }).expect(204);
-    const list = await http().get('/v1/banco/requests').set(laia.auth).expect(200);
-    expect(list.body.requests.map((r: { status: string }) => r.status)).toEqual([
-      'cancelada',
-      'cancelada',
-      'rechazada',
-      'pagada',
-    ]);
+    const statuses = async (auth: Record<string, string>) =>
+      (await http().get('/v1/banco/requests').set(auth).expect(200)).body.requests.map(
+        (request: { status: string }) => request.status,
+      );
+    // A quien tenía que pagar no le quedan a la vista las retiradas.
+    expect(await statuses(laia.auth)).toEqual(['rechazada', 'pagada']);
+    expect(await statuses(marta.auth)).toEqual(['cancelada', 'cancelada', 'rechazada', 'pagada']);
     const balance = await http().get('/v1/banco/account').set(marta.auth).expect(200);
     expect(balance.body.account.balanceCents).toBe(300);
   });
@@ -292,6 +293,39 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     await http().delete(path).set(marta.auth).expect(204);
     const list = await http().get('/v1/banco/cards').set(marta.auth).expect(200);
     expect(list.body.cards).toMatchObject([{ kind: 'fisica', status: 'activa' }]);
+  });
+
+  test('dar más margen a una tarjeta pide confirmar la identidad; cerrarla, no (R7A-01)', async () => {
+    const { marta } = await twoAccounts({ confirm: true });
+    const send = (method: 'post' | 'put', path: string, body: object = {}) =>
+      http()[method](`/v1/banco/cards${path}`).set(marta.auth).send(body);
+    const order = { nameOnCard: 'Marta Soler', address: 'Carrer Major 1, Lleida' };
+    const { id } = (await send('post', '', { kind: 'virtual' }).expect(201)).body;
+    const physical = (await send('post', '/physical', order).expect(201)).body.id;
+    clock().advance(CONFIRMATION_TTL_SECONDS + 1);
+    await send('put', `/${id}`, { frozen: true }).expect(200);
+    const opening: ['post' | 'put', string, object?][] = [
+      ['post', '/physical', order],
+      ['post', `/${physical}/activation`],
+      ['put', `/${id}`, { frozen: false }],
+      ['put', `/${id}`, { controls: { atm: true } }],
+      ['put', `/${id}`, { controls: { abroad: true } }],
+      ['put', `/${id}`, { controls: { monthlyLimitCents: 300_000 } }],
+    ];
+    for (const [method, path, body] of opening) {
+      const { status, body: answer } = await send(method, path, body);
+      expect([path, body, status, answer.error?.code]).toEqual([
+        path,
+        body,
+        403,
+        'CONFIRMATION_REQUIRED',
+      ]);
+    }
+    const closing = { atm: false, abroad: false, online: false, monthlyLimitCents: 50_000 };
+    const closed = await send('put', `/${id}`, { controls: closing }).expect(200);
+    expect(closed.body).toMatchObject({ status: 'congelada', controls: closing });
+    // Un cuerpo que no se entiende se rechaza igual que antes.
+    await send('put', `/${id}`, { frozen: 'no' }).expect(400);
   });
 
   test('pagos programados, suscripciones, reclamaciones y cashback: cada cual ve solo lo suyo', async () => {

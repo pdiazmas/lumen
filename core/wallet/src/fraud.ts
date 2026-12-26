@@ -3,11 +3,26 @@ import {
   FRAUD_NEW_PAYEES_MAX,
   FRAUD_WINDOW_MINUTES,
   LumenError,
+  NEW_PAYEE_NOTICE_CENTS,
   STAFF_CALL_MINUTES,
   type BankSecurity,
   type MovementKind,
 } from '@lumen/contracts';
-import { and, eq, gt, gte, inArray, isNull, like, lt, not, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  like,
+  lt,
+  not,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { idFrom } from './calendar';
 import type { WalletContext, WalletDb, WalletTx } from './context';
 import {
@@ -101,25 +116,62 @@ export class FraudGuard {
   /** A quién se envía: la cuenta de LUMEN o, si el dinero sale a otro banco, el IBAN. */
   private readonly payeeOf = sql<string>`case when ${accounts.system} is null then ${transfers.creditAccountId}::text else ${sepaTransfers.iban} end`;
 
-  private sendings(tx: WalletTx, accountId: string, extra: ReturnType<typeof and>) {
+  private sentFrom(accountId: string, extra: SQL | undefined) {
+    return and(eq(transfers.debitAccountId, accountId), inArray(transfers.kind, SENDINGS), extra);
+  }
+
+  private sendings(tx: WalletDb | WalletTx, accountId: string, extra: SQL | undefined) {
     return tx
       .selectDistinct({ payee: this.payeeOf })
       .from(transfers)
       .innerJoin(accounts, eq(accounts.id, transfers.creditAccountId))
       .leftJoin(sepaTransfers, eq(sepaTransfers.transferId, transfers.id))
-      .where(
-        and(eq(transfers.debitAccountId, accountId), inArray(transfers.kind, SENDINGS), extra),
-      );
+      .where(this.sentFrom(accountId, extra));
+  }
+
+  /** Lo que no salió de un pago programado. */
+  private readonly byHand = or(
+    isNull(transfers.origin),
+    not(like(transfers.origin, `${SCHEDULED_ORIGIN}%`)),
+  );
+
+  /**
+   * Lo enviado desde una fecha a quien nunca se había enviado nada, si ya suma un importe que
+   * importa: el envío con el que llegó a él y el total hasta entonces. Quien no haya sido se entera
+   * (R7A-02).
+   */
+  async newPayees(accountId: string, since: Date) {
+    const rows = await this.ctx.db
+      .select({
+        id: transfers.id,
+        payee: this.payeeOf,
+        amountCents: transfers.amountCents,
+        at: transfers.createdAt,
+      })
+      .from(transfers)
+      .innerJoin(accounts, eq(accounts.id, transfers.creditAccountId))
+      .leftJoin(sepaTransfers, eq(sepaTransfers.transferId, transfers.id))
+      .where(this.sentFrom(accountId, and(gte(transfers.id, idFrom(since)), this.byHand)))
+      .orderBy(asc(transfers.id));
+    const sent = new Map<string, number>();
+    const reached = rows.flatMap((row) => {
+      const before = sent.get(row.payee) ?? 0;
+      const amountCents = before + row.amountCents;
+      sent.set(row.payee, amountCents);
+      const reaches = before < NEW_PAYEE_NOTICE_CENTS && amountCents >= NEW_PAYEE_NOTICE_CENTS;
+      return reaches ? [{ ...row, amountCents }] : [];
+    });
+    if (!reached.length) return [];
+    const payees = reached.map(({ payee }) => payee);
+    const known = await this.knownBefore(this.ctx.db, accountId, since, payees);
+    return reached.filter(({ payee }) => !known.has(payee));
   }
 
   private async payeesSince(tx: WalletTx, ownerId: string, accountId: string, since: Date) {
     const sent = await this.sendings(
       tx,
       accountId,
-      and(
-        gte(transfers.id, idFrom(since)),
-        or(isNull(transfers.origin), not(like(transfers.origin, `${SCHEDULED_ORIGIN}%`))),
-      ),
+      and(gte(transfers.id, idFrom(since)), this.byHand),
     );
     const planned = await tx
       .selectDistinct({ payee: sql<string>`${accounts.id}::text` })
@@ -129,7 +181,12 @@ export class FraudGuard {
     return new Set([...sent, ...planned].map((row) => row.payee));
   }
 
-  private async knownBefore(tx: WalletTx, accountId: string, since: Date, payees: string[]) {
+  private async knownBefore(
+    tx: WalletDb | WalletTx,
+    accountId: string,
+    since: Date,
+    payees: string[],
+  ) {
     const rows = await this.sendings(
       tx,
       accountId,

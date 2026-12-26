@@ -185,6 +185,8 @@ export type MoneyRequestStatus = z.infer<typeof MoneyRequestStatusSchema>;
 
 /** Peticiones sin contestar que una persona puede tener a la vez con otra. */
 export const PENDING_REQUESTS_MAX = 5;
+/** Y las que puede hacerle en un día, aunque las retire o se las rechacen. */
+export const REQUESTS_PER_DAY_MAX = 10;
 /** Pedir dinero a alguien (BAN-09, m-ban-cobrar). */
 export const MoneyRequestCreateSchema = z
   .object({
@@ -685,6 +687,8 @@ export type CashbackClaim = z.infer<typeof CashbackClaimSchema>;
 export const FRAUD_NEW_PAYEES_MAX = 3;
 export const FRAUD_WINDOW_MINUTES = 10;
 export const FRAUD_HOLD_MINUTES = 30;
+/** Desde cuánto se avisa a quien paga de lo enviado a alguien nuevo. */
+export const NEW_PAYEE_NOTICE_CENTS = 10_000;
 /** Minutos durante los que la app confirma que una llamada es de LUMEN (BAN-31). */
 export const STAFF_CALL_MINUTES = 10;
 

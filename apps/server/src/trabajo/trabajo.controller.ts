@@ -59,6 +59,7 @@ import {
   perHour,
   type Principal,
 } from '../http/pillar';
+import { RecentlyConfirmed } from '../security/decorators';
 import { COMIDA } from '../comida/tokens';
 import { ReportForwarder } from '../moderation/forwarder';
 import { TRABAJO } from './tokens';
@@ -393,7 +394,9 @@ export class TrabajoCompanyController {
     return { contracts: await this.trabajo.contracts.ofCompany(me.accountId, id) };
   }
 
+  /** No tiene tope diario: antes de pagar se confirma la identidad (R7A-05). */
   @Post('contracts/:id/payment')
+  @RecentlyConfirmed()
   @NeedsPillar('banco')
   @HttpCode(200)
   @Throttle(PAY_THROTTLE)

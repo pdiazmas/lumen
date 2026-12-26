@@ -85,7 +85,7 @@ export function createWallet(ctx: WalletContext) {
     /** Lo único que los demás pilares pueden usar de la Cartera: cobrar y devolver (BAN-38). */
     merchants: new MerchantService(accounts, ledger, movements),
     center: walletCenterSource(ctx, accounts, movements, requests, scheduled, cards, insights),
-    securityCenter: walletSecuritySource(fraud),
+    securityCenter: walletSecuritySource(ctx, accounts, fraud, scheduled),
 
     /** Bloqueo global entre dos cuentas (NUC-19): se retira lo que tuvieran pendiente. */
     onBlocked: (a: string, b: string) => requests.cancelBetween(a, b),

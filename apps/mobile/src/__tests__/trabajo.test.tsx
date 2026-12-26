@@ -10,7 +10,7 @@ import * as Sharing from 'expo-sharing';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { dayFromToday } from '@/shell/calendarDay';
 import { withSearch } from '@/pillars/trabajo/recentSearches';
-import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import { confirmationReplies, mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
 const COMPANY = {
@@ -567,13 +567,20 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
         { contracts: [signed] },
         { contracts: [{ ...signed, paidAt: '2026-12-22T11:00:00.000Z' }] },
       ],
-      [`/v1/trabajo/employer/contracts/${signed.id}/payment`]: [signed],
+      [`/v1/trabajo/employer/contracts/${signed.id}/payment`]: [
+        serverFailure(403, 'CONFIRMATION_REQUIRED'),
+        signed,
+      ],
+      ...confirmationReplies(),
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}` });
     await fireEvent.press(await screen.findByRole('button', { name: /^Pagar turno · 55,00\s€$/ }));
     expect(await screen.findByText('Pagar el turno')).toBeTruthy();
     expect(screen.getByText(/^5 horas a 11,00\s€$/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Pagar' }));
+    // El servidor pide confirmar la identidad antes de pagar (R7A-05): después se paga solo.
+    await fireEvent.changeText(await screen.findByLabelText('Código de verificación'), '123456');
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
     expect(await screen.findByText('Pagado')).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/payment'))?.body).toEqual({
       idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),

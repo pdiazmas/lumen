@@ -299,3 +299,16 @@ export function mockServer(responses: Record<string, unknown[]>) {
   }) as unknown as typeof fetch;
   return calls;
 }
+
+/** Lo que contesta el servidor al confirmar la identidad con un código. */
+export const confirmationReplies = () => ({
+  '/v1/account/confirmation': [
+    {
+      challengeId: 'c'.repeat(32),
+      expiresAt: new Date(Date.now() + 600_000).toISOString(),
+      resendAfterSeconds: 45,
+      channel: 'phone',
+    },
+  ],
+  '/v1/account/confirmation/verify': [null],
+});

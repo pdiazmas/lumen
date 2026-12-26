@@ -84,7 +84,8 @@ export function citasAppHarness() {
   return {
     /**
      * Arranca con los pilares de `LUMEN_PILLARS` (vacío = todos) y, si se pide, con moderación y
-     * panel del personal, soporte, analítica, Social y mensajería.
+     * panel del personal, soporte, analítica, Social y mensajería. Con `confirm`, las acciones
+     * delicadas piden haber confirmado la identidad, como en producción.
      */
     async start(
       pillars = '',
@@ -99,6 +100,7 @@ export function citasAppHarness() {
         comida = false,
         tienda = false,
         trabajo = false,
+        confirm = false,
       } = {},
     ) {
       const identityEnv = await setupIdentity();
@@ -150,6 +152,7 @@ export function citasAppHarness() {
         LOG_LEVEL: 'silent',
         RATE_LIMIT_PER_MINUTE: '1000',
         LUMEN_PILLARS: pillars,
+        CONFIRM_SENSITIVE_ACTIONS: String(confirm),
       });
       const app = await createApp({
         config,

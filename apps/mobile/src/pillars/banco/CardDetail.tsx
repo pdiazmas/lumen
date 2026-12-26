@@ -21,7 +21,6 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
 import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
@@ -166,13 +165,14 @@ export default function CardDetail() {
   useEffect(() => setChanged(null), [data]);
   const card = changed ?? data?.card;
   const controls = useCardControls(id, setChanged);
-  const freeze = useAction(async (frozen: boolean) => {
+  // Descongelar, activar y abrir controles también: una sesión robada no basta (R7A-01).
+  const freeze = useConfirmedAction(async (frozen: boolean) => {
     setChanged(await bancoApi.updateCard(id, { frozen }));
     announce(t(frozen ? 'banco.said.frozen' : 'banco.said.unfrozen'));
   });
   // Ver el número completo pide confirmar la identidad (SEG-72).
   const reveal = useConfirmedAction(async () => setDetails(await bancoApi.cardDetails(id)));
-  const activate = useAction(async () => setChanged(await bancoApi.activateCard(id)));
+  const activate = useConfirmedAction(async () => setChanged(await bancoApi.activateCard(id)));
   const cancel = async () => {
     await unlessGone(bancoApi.cancelCard(id));
     router.back();
@@ -263,6 +263,9 @@ export default function CardDetail() {
         </>
       ) : null}
       {reveal.sheet}
+      {freeze.sheet}
+      {activate.sheet}
+      {controls.sheet}
       {sheet === 'purchase' ? (
         <SimulatedPurchase
           cardId={id}

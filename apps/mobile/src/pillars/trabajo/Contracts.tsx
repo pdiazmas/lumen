@@ -11,6 +11,7 @@ import { CardHeading } from '@/shell/CardHeading';
 import { ListSection } from '@/shell/ListSection';
 import { RatingSheet } from '@/shell/RatingSheet';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { trabajoApi } from './api';
 
 function useContractTexts() {
@@ -81,7 +82,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
   const [sheet, setSheet] = useState<'sign' | 'rate' | 'pay' | null>(null);
   // La clave de la operación nace al abrir la hoja de pago y se repite en los reintentos.
   const key = useRef<string | null>(null);
-  const pay = useAction(async () => {
+  const pay = useConfirmedAction(async () => {
     await trabajoApi.payShift(contract.id, { idempotencyKey: key.current! });
     haptic.success();
     setSheet(null);
@@ -192,7 +193,9 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
           onClose={() => setSheet(null)}
           loading={pay.busy}
           error={pay.error}
-        />
+        >
+          {pay.sheet}
+        </PaymentSheet>
       ) : null}
     </Card>
   );

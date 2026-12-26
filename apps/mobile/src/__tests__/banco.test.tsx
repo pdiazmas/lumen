@@ -23,7 +23,14 @@ import {
 import { useCardControls } from '@/pillars/banco/useCardControls';
 import { i18n } from '@/shell/i18n';
 import { dayFromToday } from '@/shell/calendarDay';
-import { mockServer, noAnswer, routes, serverFailure, signedIn } from '@/testing/router';
+import {
+  confirmationReplies,
+  mockServer,
+  noAnswer,
+  routes,
+  serverFailure,
+  signedIn,
+} from '@/testing/router';
 
 const LAIA = {
   accountId: '01900000-0000-7000-8000-000000000002',
@@ -603,6 +610,25 @@ describe('Tarjetas (BAN-03 a BAN-06, BAN-42)', () => {
     expect(screen.getByText('123')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Ocultar' }));
     expect(screen.queryByText('9999 9912 3456 4417')).toBeNull();
+  });
+
+  test('abrir un control pide el código si hace falta, y al acertarlo se guarda (R7A-01)', async () => {
+    const controls = { ...card().controls, atm: true };
+    const calls = mockServer({
+      [CARD_PATH]: [card(), serverFailure(403, 'CONFIRMATION_REQUIRED'), card({ controls })],
+      '/v1/banco/account': [ACCOUNT],
+      [`${CARD_PATH}/declines`]: [{ declines: [] }],
+      ...confirmationReplies(),
+    });
+    await renderRouter(routes(), { initialUrl: `/banco/tarjeta/${card().id}` });
+    const atm = () => screen.getByRole('switch', { name: 'Retirada en cajeros' });
+    await screen.findByText('Gastado este mes: 12,00 € de 1500,00 €');
+    await fireEvent.press(atm());
+    await fireEvent.changeText(await screen.findByLabelText('Código de verificación'), '123456');
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(atm().props.accessibilityState.checked).toBe(true));
+    const sent = calls.filter((c) => c.path === CARD_PATH && c.body).map((c) => c.body);
+    expect(sent).toEqual([{ controls: { atm: true } }, { controls: { atm: true } }]);
   });
 
   test('los datos de la tarjeta no se pueden capturar y se tapan al salir de la app', async () => {
