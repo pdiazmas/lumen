@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from './client';
 import { useRetryWhile } from './useRetryWhile';
 
-/** Respuestas que reintentar no arregla: lo pedido no está para esta cuenta. */
-const GONE: string[] = ['NOT_FOUND', 'FORBIDDEN'];
+/**
+ * Respuestas que reintentar no arregla: lo pedido no está para esta cuenta, o el enlace que llevaba
+ * a ello está cortado.
+ */
+const GONE: string[] = ['NOT_FOUND', 'FORBIDDEN', 'VALIDATION_FAILED'];
 
 /** Carga datos del servidor al montar la pantalla y permite recargarlos tras un cambio. */
 export function useResource<T>(load: () => Promise<T>) {

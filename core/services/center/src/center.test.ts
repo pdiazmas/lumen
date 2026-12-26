@@ -174,4 +174,21 @@ describe('inicio unificado (TRV-02)', () => {
     expect(notices).toHaveLength(100);
     expect(notices.at(-1)?.kind).toBe('seguridad.session');
   });
+
+  test('los de la Tienda llegan siempre: son de un pedido propio y no se pueden apagar', async () => {
+    const shop: CenterSource = {
+      topic: 'tienda',
+      notices: async () => [notice('tienda.shipped', '2026-12-21T10:00:00.000Z')],
+    };
+    const { notices } = await setup([shop]).center.notices(viewer);
+    expect(notices.map((n) => n.kind)).toEqual(['tienda.shipped']);
+  });
+
+  test('lo que una app antigua no entiende ni se le manda ni cuenta como sin ver', async () => {
+    const { notices, unread } = await setup([social, citas]).center.notices(viewer, (n) =>
+      n.kind === 'citas.match' ? null : n,
+    );
+    expect(notices.map((n) => n.kind)).toEqual(['social.like']);
+    expect(unread).toBe(1);
+  });
 });

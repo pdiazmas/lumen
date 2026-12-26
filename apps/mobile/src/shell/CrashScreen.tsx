@@ -1,5 +1,5 @@
 import { Button, EmptyState, space, useTheme } from '@lumen/ui';
-import { router } from 'expo-router';
+import { router, useCanGoBack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { Component, useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -100,12 +100,16 @@ export class Boundary extends Component<BoundaryProps, { failed: boolean }> {
 }
 
 /** Cada pantalla de la pila con su propio límite: si una falla, quedan la barra y las de debajo. */
-export const ScreenBoundary = ({ children }: { children: ReactNode }) => (
-  <Boundary
-    fallback={(retry) => (
-      <CrashScreen retry={retry} leave={router.canGoBack() ? () => router.back() : undefined} />
-    )}
-  >
-    {children}
-  </Boundary>
-);
+export function ScreenBoundary({ children }: { children: ReactNode }) {
+  // El hook y no `router.canGoBack()`: preguntado al pintar, aún no cuenta la pantalla recién abierta.
+  const canGoBack = useCanGoBack();
+  return (
+    <Boundary
+      fallback={(retry) => (
+        <CrashScreen retry={retry} leave={canGoBack ? () => router.back() : undefined} />
+      )}
+    >
+      {children}
+    </Boundary>
+  );
+}

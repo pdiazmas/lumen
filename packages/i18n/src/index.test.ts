@@ -36,3 +36,7 @@ describe('Idiomas (NFR-14)', () => {
     expect(pickLanguage(['en_GB'])).toBe('en');
   });
 });
+
+test('si el primer idioma del móvil no está, vale el siguiente que sí', () => {
+  expect(pickLanguage(['fr-FR', 'ca-ES', 'es-ES'])).toBe('ca');
+});

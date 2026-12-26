@@ -1,8 +1,9 @@
-import { Button, EmptyState } from '@lumen/ui';
+import { EmptyState } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackButton } from '@/shell/BackButton';
+import { LoadError } from '@/shell/LoadError';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { postsApi } from './api';
 import { CommentBox, CommentList, useComments } from './Comments';
@@ -28,13 +29,7 @@ export default function PostDetail() {
         missing ? (
           <EmptyState icon="galeria" title={t('social.postGone')} />
         ) : (
-          <EmptyState
-            icon="sin-conexion"
-            title={t('social.loadFailed')}
-            action={
-              <Button label={t('common.retry')} variant="secondary" onPress={() => void reload()} />
-            }
-          />
+          <LoadError onRetry={reload} />
         )
       ) : null}
       {post ? (

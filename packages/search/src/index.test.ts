@@ -19,3 +19,13 @@ test('los comodines que se escriben se buscan tal cual', () => {
 test('sin palabras no hay condición', () => {
   expect(containsWords(name, '   ')).toBeUndefined();
 });
+
+test('ni tildes ni mayúsculas cuentan, ni en lo guardado ni en lo que se busca', () => {
+  const { sql, params } = new PgDialect().sqlToQuery(containsWords(name, 'giro')!);
+  expect(sql).toMatch(/^translate\(lower\("people"\."name"\), .+ like translate\(lower\(\$\d\), /);
+  const [accented, plain] = params as [string, string];
+  expect(accented).toHaveLength(plain.length);
+  const fold = (value: string) =>
+    [...value.toLowerCase()].map((c) => plain[accented.indexOf(c)] ?? c).join('');
+  expect(fold('Giró, L’Àngel, Muñoz')).toBe("giro, l'angel, munoz");
+});
