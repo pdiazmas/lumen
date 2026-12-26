@@ -30,6 +30,7 @@ import {
   colors,
   IconButton,
 } from './index';
+import { splitLinks } from './components/ChatBubble';
 
 const wrap = (ui: ReactElement, preference: 'dark' | 'light' = 'dark') =>
   render(<ThemeProvider preference={preference}>{ui}</ThemeProvider>);
@@ -205,6 +206,14 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(screen.getByLabelText('Cifrado de extremo a extremo')).toBeTruthy();
     expect(screen.getByLabelText('Tú: ¿Cenamos el viernes?, 20:14')).toBeTruthy();
     expect(screen.getByText('12,50 €')).toBeTruthy();
+  });
+
+  test('una dirección se corta donde acaba, con sus paréntesis (R8B-05)', () => {
+    const wiki = 'https://es.wikipedia.org/wiki/Mercurio_(planeta)';
+    expect(splitLinks(`Mira ${wiki}, vale`)).toEqual(['Mira ', wiki, ', vale']);
+    expect(splitLinks(`(${wiki})`)).toEqual(['(', wiki, ')']);
+    expect(splitLinks('(https://lumen.app)')).toEqual(['(', 'https://lumen.app', ')']);
+    expect(splitLinks('https://lumen.app، نعم')).toEqual(['', 'https://lumen.app', '، نعم']);
   });
 
   test('BalanceCard oculta el saldo', async () => {

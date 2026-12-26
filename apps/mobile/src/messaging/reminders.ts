@@ -18,6 +18,10 @@ export async function cancelEventReminders(eventId: string): Promise<void> {
   );
 }
 
+/** Si el móvil deja avisar: sin permiso no hay recordatorio, y hay que decirlo. */
+export const remindersAllowed = async (): Promise<boolean> =>
+  (await Notifications.getPermissionsAsync()).granted;
+
 /**
  * El texto del aviso es genérico: la notificación se ve con el móvil bloqueado y no debe enseñar
  * el contenido del chat (SEC-05).

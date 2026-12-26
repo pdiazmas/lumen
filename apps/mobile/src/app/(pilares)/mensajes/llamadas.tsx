@@ -31,6 +31,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { clock } from '@/shell/clock';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { dayOf, groupByDay } from '@/shell/days';
+import { useToday } from '@/shell/useToday';
 
 /** El enlace dice de quién es: quien entra solo acepta la clave de esa cuenta. */
 const linkTo = (callId: string, mode: ModeKey, hostId: string) =>
@@ -44,7 +45,7 @@ function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
   // El día ya lo dice el título del grupo: en hoy y ayer basta la hora.
   const time = useFormatDate({ timeStyle: 'short' });
   const date = useFormatDate({ day: 'numeric', month: 'short' });
-  const when = dayOf(call.startedAt, new Date()) === 'earlier' ? date : time;
+  const when = dayOf(call.startedAt, useToday()) === 'earlier' ? date : time;
   const name = usePeerName(call.peerId);
   const { start } = useStartCall();
   // De un grupo del que ya no se es, la llamada se abriría y se cerraría al momento.
@@ -149,6 +150,7 @@ function LinkSheet({
 }
 
 function CallsList({ mode, accountId }: { mode: ModeKey; accountId: string }) {
+  const today = useToday();
   const { t } = useTranslation();
   const { calls } = useCall();
   const history =
@@ -182,7 +184,7 @@ function CallsList({ mode, accountId }: { mode: ModeKey; accountId: string }) {
       </View>
       <StatusText message={create.error} />
       {history.length ? (
-        groupByDay(history, (c) => c.startedAt).map(({ day, list }) => (
+        groupByDay(history, (c) => c.startedAt, today).map(({ day, list }) => (
           <ListSection key={day} title={t(`center.${day}`)}>
             <View>
               {list.map((c, i) => {

@@ -13,6 +13,7 @@ import { PeopleSearch } from '@/features/messaging/PeopleSearch';
 import { RecentChats } from '@/features/messaging/RecentChats';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
+import { NotSentError, sendErrorKey } from '@/messaging/sendFailure';
 import { forwardLimit, isViewOnce } from '@/messaging/store';
 import { useMessaging } from '@/messaging/state';
 import type { StoredMessage } from '@/messaging/store';
@@ -31,23 +32,32 @@ const validId = (value: string | undefined) => {
 function Forward({ runtime, message }: { runtime: MessagingRuntime; message: StoredMessage }) {
   const { t } = useTranslation();
   const [people, setPeople] = useState<Picked[]>([]);
-  // A quien ya le ha llegado no se le repite si se vuelve a intentar.
-  const sentTo = useRef(new Set<string>());
+  // A quien ya le ha llegado, o lo tiene en su chat como «No enviado», no se le repite.
+  const done = useRef(new Set<string>());
+  const [failure, setFailure] = useState<string | null>(null);
   const limit = forwardLimit(message);
   const send = useAction(async () => {
-    for (const { id } of people) {
-      if (sentTo.current.has(id)) continue;
-      await runtime.forward(message, id);
-      sentTo.current.add(id);
+    setFailure(null);
+    const failures: string[] = [];
+    for (const { id, name } of people) {
+      if (done.current.has(id)) continue;
+      try {
+        await runtime.forward(message, id);
+        done.current.add(id);
+      } catch (error) {
+        if (error instanceof NotSentError) done.current.add(id);
+        failures.push(`${name}: ${t(sendErrorKey(error), { name })}`);
+      }
     }
-    router.back();
+    if (failures.length) setFailure(failures.join('\n'));
+    else router.back();
   });
   return (
     <Screen
       header={<ScreenHeader title={t('messages.forwardTo')} leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>
-          <StatusText message={send.error ? t('messages.sendFailed') : null} />
+          <StatusText message={failure} />
           <Button
             label={t('messages.forwardSend')}
             block

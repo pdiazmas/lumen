@@ -142,7 +142,7 @@ export function EventCard({ message, tone, disabled, onLongPress }: CardProps<'e
   const { title, startsAt, place } = message.body.event;
   const answers = Object.values(message.rsvps ?? {});
   const summary = t('messages.eventSummary', {
-    yes: answers.filter((a) => a === 'yes').length,
+    count: answers.filter((a) => a === 'yes').length,
     maybe: answers.filter((a) => a === 'maybe').length,
   });
   return (

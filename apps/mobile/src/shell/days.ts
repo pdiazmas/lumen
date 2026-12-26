@@ -1,14 +1,14 @@
 export const DAYS = ['today', 'yesterday', 'earlier'] as const;
 export type Day = (typeof DAYS)[number];
 
-const DAY_MS = 86_400_000;
-
 /** Hoy, ayer o antes, según el día del móvil. */
 export function dayOf(iso: string, now: Date): Day {
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  // Ayer no siempre empezó 24 horas antes: dos días al año cambia la hora.
+  const start = (days: number) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + days).getTime();
   const at = new Date(iso).getTime();
-  if (at >= startOfToday) return 'today';
-  return at >= startOfToday - DAY_MS ? 'yesterday' : 'earlier';
+  if (at >= start(0)) return 'today';
+  return at >= start(-1) ? 'yesterday' : 'earlier';
 }
 
 /** Una lista con fecha partida en hoy, ayer y antes, sin los grupos vacíos. */

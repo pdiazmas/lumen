@@ -321,7 +321,7 @@ describe('Copia de seguridad (MSG-28)', () => {
     return state;
   };
   const restore = async (code: string) => {
-    await fireEvent.changeText(screen.getByLabelText('Código de recuperación'), code);
+    await fireEvent.changeText(screen.getByLabelText('Código de la copia'), code);
     await fireEvent.press(screen.getByRole('button', { name: 'Recuperar una copia' }));
   };
 
@@ -352,6 +352,7 @@ describe('Copia de seguridad (MSG-28)', () => {
       secureValue(`lumen.messaging.backup.${ME}`),
     );
     await clear();
+    await mine.noteBackup(undefined);
     await open('copia');
     expect(await screen.findByText('Hay una copia de otro móvil')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Hacer copia ahora' }));
@@ -433,4 +434,47 @@ describe('Con el chat debajo de otra pantalla', () => {
     expect(await screen.findByLabelText('Código secreto')).toBeTruthy();
     expect((await mine.message(once!.id))!.body.kind).toBe('attachment');
   });
+});
+
+describe('Cuando algo falla o ya no está', () => {
+  test('reenviar a varios: uno falla, a los demás les llega, y repetir no añade copias (R8B-01)', async () => {
+    await receive('para reenviar');
+    // Biel no ha abierto LUMEN en ningún móvil. Va antes que Aina en la lista.
+    await mine.accept(BIEL, 'social');
+    await mine.sendText(BIEL, 'social', 'x').catch(() => undefined);
+    const [m] = await mine.thread('social', AINA);
+    await open(`nuevo?reenviar=${m!.id}`);
+    await fireEvent.press(await screen.findByRole('button', { name: /^Biel/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: /^Aina/ }));
+    const send = () => fireEvent.press(screen.getByRole('button', { name: /^Reenviar$/ }));
+    await send();
+    expect(await screen.findByText(/^Biel: .*no ha abierto LUMEN/)).toBeTruthy();
+    await send();
+    await waitFor(async () => expect(await mine.pendingIn(BIEL, 'social')).toHaveLength(2));
+    await aina.sync();
+    expect(await aina.thread('social', ME)).toHaveLength(2);
+  });
+
+  test('la bandeja dice que un mensaje rechazado no se ha enviado (R8B-02)', async () => {
+    await mine.accept(BIEL, 'social');
+    await mine.sendText(BIEL, 'social', 'hola').catch(() => undefined);
+    await renderRouter(routes(), { initialUrl: '/mensajes' });
+    expect(await screen.findByText(/^No enviado · /)).toBeTruthy();
+    expect(screen.queryByText(/^Pendiente · /)).toBeNull();
+  });
+
+  test('la ficha de una cuenta que ya no está deja borrar el chat y denunciar (R8B-03)', async () => {
+    await open('contacto/01900000-0000-7000-8000-000000000009?modo=social');
+    expect(await screen.findByText('Cuenta no disponible')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Eliminar el chat' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Denunciar' })).toBeTruthy();
+  });
+
+  test.each(['evento', 'archivo', 'una-vez', 'grupo'])(
+    '%s que ya no está: se dice (R8B-04)',
+    async (kind) => {
+      await open(`${kind}/01900000-0000-7000-8000-000000000009?modo=social`);
+      expect(await screen.findByText('Esto ya no está en tu móvil')).toBeTruthy();
+    },
+  );
 });

@@ -35,11 +35,11 @@ export default function DescargarDatos() {
   const { run, busy, error, sheet } = useConfirmedAction(async () => {
     setReady(false);
     const data = selected.length ? await privacyApi.exportData({ sections: selected }) : null;
-    const messages = runtime && withMessages ? await exportMessages(runtime) : undefined;
+    const chats = runtime && withMessages ? await exportMessages(runtime) : undefined;
     await saveExport({
       generatedAt: data?.generatedAt ?? new Date().toISOString(),
       sections: data?.sections ?? {},
-      messages,
+      ...chats,
     });
     setReady(true);
   });
