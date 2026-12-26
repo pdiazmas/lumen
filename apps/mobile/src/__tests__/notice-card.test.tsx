@@ -2,7 +2,9 @@ import type { Notice, NoticeKind } from '@lumen/contracts';
 import { ThemeProvider } from '@lumen/ui';
 import { AppState, Text, type AppStateStatus } from 'react-native';
 import { centerApi } from '@/center/api';
-import { useFreshResource } from '@/center/fresh';
+import { Notices } from '@/center/Notices';
+import { useFreshNotices, useFreshResource } from '@/center/fresh';
+import { useSession } from '@/state/session';
 import { useMessaging } from '@/messaging/state';
 import { NoticeBanner } from '@/shell/NoticeBanner';
 import { useNotificationPrefs } from '@/state/notificationPrefs';
@@ -10,6 +12,7 @@ import { usePreferences } from '@/state/preferences';
 import { useSystemAccessibility } from '@/state/systemAccessibility';
 import '@/shell/i18n';
 import { act, renderRouter, screen } from '@/testing/render';
+import { signedIn } from '@/testing/router';
 
 const notices = jest.spyOn(centerApi, 'notices');
 const player = jest.spyOn(jest.requireMock('expo-audio'), 'createAudioPlayer');
@@ -147,4 +150,58 @@ test('en segundo plano no se pregunta nada al servidor', async () => {
   AppState.currentState = 'background';
   await look();
   expect(notices).not.toHaveBeenCalled();
+});
+
+test('un segundo aviso con la tarjeta puesta la deja otros 5 s', async () => {
+  await open();
+  reply(notice('tienda.order', 2));
+  await look();
+  await pass(4_000);
+  reply(notice('tienda.return', 3), notice('tienda.order', 2));
+  await look();
+  await pass(3_000);
+  expect(card()).toBeTruthy();
+  await pass(3_000);
+  expect(card()).toBeNull();
+});
+
+test('un pilar que falla y vuelve ni repite sus avisos ni apaga la campana (ROB-07, R6-04)', async () => {
+  const shop = notice('tienda.order', 5);
+  const social = notice('social.like', 2);
+  reply(shop, social);
+  await open();
+  notices.mockResolvedValueOnce({
+    notices: [social],
+    unread: 1,
+    newest: null,
+    failed: ['tienda'],
+  });
+  await look();
+  expect(useFreshNotices.getState().unread).toBe(2);
+  reply(shop, social);
+  await look();
+  expect(card()).toBeNull();
+});
+
+test('ver el centro apaga la marca de sin ver; y al salir, la siguiente cuenta empieza sin ella', async () => {
+  signedIn();
+  const markSeen = jest.spyOn(centerApi, 'markSeen').mockResolvedValue(undefined);
+  const like = notice('social.like', 2);
+  notices.mockResolvedValue({ notices: [like], unread: 1, newest: like.at });
+  useFreshNotices.setState({ unread: 1 });
+  await renderRouter(
+    {
+      inicio: () => (
+        <ThemeProvider>
+          <Notices />
+        </ThemeProvider>
+      ),
+    },
+    { initialUrl: '/inicio' },
+  );
+  expect(markSeen).toHaveBeenCalledWith(like.at);
+  expect(useFreshNotices.getState().unread).toBe(0);
+  useFreshNotices.setState({ unread: 3 });
+  await act(() => useSession.getState().signOut());
+  expect(useFreshNotices.getState().unread).toBe(0);
 });

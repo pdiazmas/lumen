@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { usePaged } from '@/api/usePaged';
+import { LoadMore } from '@/shell/LoadMore';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useSession } from '@/state/session';
@@ -82,7 +83,8 @@ function PeopleTab({
     },
     [accountId, list],
   );
-  const { items: people, next, loaded, failed, reload, more } = usePaged(fetchPage);
+  const paged = usePaged(fetchPage);
+  const { items: people, loaded, failed, reload } = paged;
 
   const q = query.trim().toLowerCase().replace(/^@/, '');
   const shown = people.filter(
@@ -112,7 +114,7 @@ function PeopleTab({
           />
         ))}
       </View>
-      {next ? <Button label={t('social.loadMore')} variant="ghost" onPress={more} /> : null}
+      <LoadMore {...paged} />
     </>
   );
 }

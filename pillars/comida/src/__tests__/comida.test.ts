@@ -1025,6 +1025,35 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
     expect(await comida().reservations.list(MARTA)).toMatchObject([{ id: tableId }]);
   });
 
+  test('lo que cancela quien pide, lo que ya pasó y lo contestado no avisan a nadie (TRV-04)', async () => {
+    const kinds = async (accountId: string) =>
+      (await comida().center.notices!({ accountId, sessionId: 's' })).map(({ kind }) => kind);
+    const { house, stew, order } = await orderStew(1);
+    const book = (time: string) =>
+      comida().reservations.create(MARTA, {
+        restaurantId: house.id,
+        date: '2026-12-23',
+        time,
+        partySize: 2,
+        occasion: 'ninguna',
+        notes: '',
+      });
+    // Lo cancela quien lo pidió: ni el restaurante lo espera ni a quien pide se le dice nada.
+    const regretted = await comida().orders.create(MARTA, stews(house.id, stew.id, 1));
+    await comida().orders.cancel(MARTA, regretted.id);
+    await comida().reservations.cancel(MARTA, (await book('20:00')).id);
+    expect(await kinds(LAIA)).toEqual(['comida.order']);
+    expect(await kinds(MARTA)).toEqual([]);
+    await book('21:00');
+    expect(await kinds(LAIA)).toEqual(['comida.order', 'comida.booking']);
+    later(2 * HOUR);
+    await comida().orders.report(MARTA, order.id, { reason: 'no-llego', items: [], text: '' });
+    expect(await kinds(LAIA)).toEqual(['comida.booking', 'comida.claim']);
+    await comida().owners.answerClaim(LAIA, order.id, true);
+    later(3 * 24 * HOUR);
+    expect(await kinds(LAIA)).toEqual([]);
+  });
+
   test('lo que entra mientras se da de baja quien vende se cancela y se devuelve (R4A-04)', async () => {
     const { order } = await orderStew(2);
     env.wallet.failNextRefund = true;

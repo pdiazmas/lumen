@@ -172,7 +172,9 @@
     "loading": "S’està carregant…",
     "copied": "Copiat",
     "andBeforeI": "i",
-    "stale": "No s’ha pogut actualitzar. Veus l’últim que es va carregar."
+    "stale": "No s’ha pogut actualitzar. Veus l’últim que es va carregar.",
+    "loadMore": "Mostra’n més",
+    "moreFailed": "No se n’ha pogut carregar més. Torna-ho a provar."
   },
   "auth": {
     "createTitle": "Crea un compte",
@@ -1102,7 +1104,6 @@
     "remove": "Elimina",
     "accept": "Accepta",
     "decline": "Rebutja",
-    "loadMore": "Mostra’n més",
     "caughtUp": "Ja ho has vist tot",
     "noFollowers": "Encara no hi ha seguidors",
     "noFollowing": "Encara no segueix ningú",
@@ -1877,7 +1878,11 @@
     "results_one": "{{count}} resultat",
     "results_other": "{{count}} resultats",
     "searchHint": "Troba persones, feines, locals i productes",
-    "places": "A LUMEN"
+    "places": "A LUMEN",
+    "channels": {
+      "volver": "Per tornar a LUMEN",
+      "pedidos": "Recordatoris que has demanat"
+    }
   },
   "moderation": {
     "reportTitle": "Denuncia",
@@ -2502,7 +2507,6 @@
       "ingresos": "Ingressos",
       "personas": "Persones"
     },
-    "loadMore": "Mostra’n més",
     "detail": "Detall",
     "completed": "Completat",
     "date": "Data",
@@ -2902,7 +2906,6 @@
     "hideBalance": "Amaga el saldo",
     "showBalance": "Mostra el saldo",
     "uncertain": "No hem rebut resposta. Mira els teus moviments o torna-ho a provar: no es farà dues vegades.",
-    "moreFailed": "No s’han pogut carregar més moviments.",
     "transferFrom": "Encara no pots transferir a aquest banc. Podràs a partir del {{date}}; a comptes de LUMEN ja pots.",
     "nameMismatch": "El nom no coincideix amb el del titular d’aquest compte. Comprova-ho abans d’enviar: no es pot anul·lar.",
     "ordinary": "Ordinària",
@@ -3805,7 +3808,6 @@
     "results": "Resultats",
     "saved": "Desats",
     "all": "Tot",
-    "more": "Veure’n més",
     "sortBy": "Ordena: {{by}}",
     "sort": {
       "recomendado": "recomanat",

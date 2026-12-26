@@ -85,7 +85,8 @@ export default function Feed() {
     >
       <StoryTray key={round} />
       <PostList
-        key={`${mode}:${round}`}
+        key={mode}
+        round={round}
         load={load}
         refreshOnFocus
         empty={

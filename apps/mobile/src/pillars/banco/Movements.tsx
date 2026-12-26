@@ -1,9 +1,10 @@
 import { MOVEMENT_FILTERS, type Movement, type MovementFilter } from '@lumen/contracts';
-import { Button, Chip, EmptyState, StatusText, TextField } from '@lumen/ui';
+import { Chip, EmptyState, TextField } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
+import { LoadMore } from '@/shell/LoadMore';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -39,12 +40,13 @@ export default function Movements() {
     },
     [filter, search],
   );
-  const { items, next, loaded, failed, moreFailed, busy, reload, more } =
-    usePaged<Movement>(fetchPage);
+  const paged = usePaged<Movement>(fetchPage);
+  const { items, loaded, failed, stale, reload } = paged;
   return (
     <Screen
       onRefresh={async () => reload()}
       failed={failed}
+      stale={stale}
       loading={!loaded && !failed}
       header={<ScreenHeader title={t('banco.movements')} leading={<BackButton />} />}
     >
@@ -81,10 +83,7 @@ export default function Movements() {
           </View>
         </ListSection>
       ))}
-      <StatusText message={moreFailed ? t('banco.moreFailed') : null} />
-      {next ? (
-        <Button label={t('banco.loadMore')} variant="ghost" loading={busy} onPress={more} />
-      ) : null}
+      <LoadMore {...paged} />
     </Screen>
   );
 }

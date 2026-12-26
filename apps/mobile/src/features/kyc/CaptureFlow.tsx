@@ -2,6 +2,7 @@ import { Text } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
+import { useStepBack } from '@/shell/useStepBack';
 import { CaptureScreen } from './CaptureScreen';
 
 export type CaptureStep = 'front' | 'back' | 'selfie';
@@ -30,6 +31,8 @@ export function CaptureFlow({
   const [index, setIndex] = useState(0);
   const { run, busy, error } = useAction(onComplete, messages);
   const step = steps[index]!;
+  const back = index > 0 ? () => setIndex(index - 1) : onBack;
+  useStepBack(!!back, () => back?.());
   const capture = () => (index < steps.length - 1 ? setIndex(index + 1) : void run());
 
   return (
@@ -40,7 +43,7 @@ export function CaptureFlow({
       busy={busy}
       error={error}
       onCapture={capture}
-      onBack={index > 0 ? () => setIndex(index - 1) : onBack}
+      onBack={back}
     >
       {step === 'selfie' ? (
         <Text variant="bodySm" tone="inkMuted" align="center">

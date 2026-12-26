@@ -322,7 +322,7 @@ export function Screen({
       style={{
         flex: 1,
         backgroundColor: colors.surface0,
-        paddingTop: desktop || paged ? 0 : insets.top,
+        paddingTop: paged ? 0 : insets.top,
         overflow: paged ? 'hidden' : undefined,
       }}
     >
@@ -355,10 +355,7 @@ export function Screen({
       </Animated.View>
       {/* El teclado empuja el cuerpo y el pie hacia arriba (no tapa campos ni botones), y el primer
           toque en un botón con el teclado abierto ya pulsa el botón. */}
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={{ flex: 1, flexDirection: 'row' }}>
           <ScrollView
             ref={scroll}

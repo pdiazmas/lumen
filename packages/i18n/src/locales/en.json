@@ -172,7 +172,9 @@
     "loading": "Loading…",
     "copied": "Copied",
     "andBeforeI": "and",
-    "stale": "Couldn’t refresh. You’re seeing the last version that loaded."
+    "stale": "Couldn’t refresh. You’re seeing the last version that loaded.",
+    "loadMore": "Show more",
+    "moreFailed": "Couldn’t load more. Try again."
   },
   "auth": {
     "createTitle": "Create account",
@@ -1102,7 +1104,6 @@
     "remove": "Remove",
     "accept": "Accept",
     "decline": "Decline",
-    "loadMore": "Show more",
     "caughtUp": "You’re all caught up",
     "noFollowers": "No followers yet",
     "noFollowing": "Not following anyone yet",
@@ -1877,7 +1878,11 @@
     "results_one": "{{count}} result",
     "results_other": "{{count}} results",
     "searchHint": "Find people, jobs, places and products",
-    "places": "In LUMEN"
+    "places": "In LUMEN",
+    "channels": {
+      "volver": "Come back to LUMEN",
+      "pedidos": "Reminders you asked for"
+    }
   },
   "moderation": {
     "reportTitle": "Report",
@@ -2502,7 +2507,6 @@
       "ingresos": "Income",
       "personas": "People"
     },
-    "loadMore": "Show more",
     "detail": "Details",
     "completed": "Completed",
     "date": "Date",
@@ -2902,7 +2906,6 @@
     "hideBalance": "Hide balance",
     "showBalance": "Show balance",
     "uncertain": "We got no answer. Check your activity or try again: it won’t be done twice.",
-    "moreFailed": "Couldn’t load more activity.",
     "transferFrom": "You can’t transfer to this bank yet. You can from {{date}}; LUMEN accounts already work.",
     "nameMismatch": "The name doesn’t match this account’s holder. Check it before sending: it can’t be undone.",
     "ordinary": "Standard",
@@ -3805,7 +3808,6 @@
     "results": "Results",
     "saved": "Saved",
     "all": "All",
-    "more": "See more",
     "sortBy": "Sort: {{by}}",
     "sort": {
       "recomendado": "recommended",

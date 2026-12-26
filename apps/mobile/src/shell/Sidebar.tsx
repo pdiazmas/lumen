@@ -11,6 +11,7 @@ import {
   type IconName,
 } from '@lumen/ui';
 import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fragment, useState } from 'react';
 
 export interface NavItem<I extends AnyIconName = IconName> {
@@ -109,6 +110,7 @@ export function Sidebar({
   label: string;
 }) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   return (
     <ScrollView
       accessibilityRole="navigation"
@@ -122,7 +124,8 @@ export function Sidebar({
       }}
       contentContainerStyle={{
         paddingHorizontal: space[4],
-        paddingVertical: space[6],
+        paddingTop: insets.top + space[6],
+        paddingBottom: insets.bottom + space[6],
         gap: space[1],
       }}
     >

@@ -1,9 +1,10 @@
 import type { Repost } from '@lumen/contracts';
-import { Button, EmptyState, Text, space } from '@lumen/ui';
+import { EmptyState, Text, space } from '@lumen/ui';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
+import { LoadMore } from '@/shell/LoadMore';
 import { discoveryApi } from './api';
 import { PostCard } from './PostCard';
 
@@ -17,7 +18,8 @@ export function RepostList({ accountId }: { accountId: string }) {
     },
     [accountId],
   );
-  const { items, next, loaded, failed, more } = usePaged<Repost>(fetchPage);
+  const paged = usePaged<Repost>(fetchPage);
+  const { items, loaded, failed } = paged;
   return (
     <>
       {failed ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
@@ -32,7 +34,7 @@ export function RepostList({ accountId }: { accountId: string }) {
           </View>
         ))}
       </View>
-      {next ? <Button label={t('social.loadMore')} variant="ghost" onPress={more} /> : null}
+      <LoadMore {...paged} />
     </>
   );
 }

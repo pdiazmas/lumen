@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import type { MessagingRuntime } from '@/messaging/runtime';
+import { reminderChannel } from '@/shell/reminderChannel';
 import { secureValue } from '@/state/secureValue';
 import { onSignOut, useSession } from '@/state/session';
 
@@ -56,6 +57,7 @@ export async function startDate(
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: new Date(plan.checkAt),
+        channelId: await reminderChannel('pedidos'),
       },
     });
   }

@@ -1,6 +1,13 @@
 import { Icon, Text, fontFamily, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useRef, useState, type ComponentRef, type ComponentType } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ComponentType,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Animated,
@@ -75,7 +82,6 @@ export function SectionPager({
   const [mounted, setMounted] = useState(() => new Set([start]));
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const x = useRef(new Animated.Value(start * width)).current;
-  const Initial = pages[initial];
 
   const enter = (to: number) => {
     setMounted((seen) => (seen.has(to) ? seen : new Set(seen).add(to)));
@@ -86,18 +92,25 @@ export function SectionPager({
     showChrome();
     scroll.current?.scrollTo({ x: to * width, animated: !reduceMotion });
   };
-  // Tocar el pilar en la barra estando en otra de sus pestañas lleva a su portada, la primera.
-  useReselect(() => show(0));
+  // Tocar el pilar en la barra estando en otra de sus pestañas lleva a su portada, la primera. En
+  // ordenador se toca la sección en la barra lateral: es la de la ruta.
+  useReselect(() => show(desktop ? start : 0));
+  // Al girar o cambiar el ancho, las páginas ya miden lo nuevo: se vuelve a colocar la que se veía.
+  const place = () => scroll.current?.scrollTo({ x: index * width, animated: false });
+  const resized = useEffectEvent(place);
+  useEffect(() => resized(), [width]);
 
-  // En ordenador las secciones están en la barra lateral: solo la pantalla pedida.
-  if (!Initial) return null;
+  const Current = pages[paged[index]?.href ?? initial];
+  if (!Current) return null;
+  // En ordenador las secciones están en la barra lateral: solo la pedida o, si se ha ensanchado la
+  // ventana, la que se estaba viendo.
   if (desktop)
     return (
       <SectionContext.Provider value={ONLY_SECTION}>
-        <Initial />
+        <Current />
       </SectionContext.Provider>
     );
-  if (paged.length < 2) return <Initial />;
+  if (paged.length < 2) return <Current />;
 
   const mountAll = () =>
     setMounted((seen) => (seen.size === paged.length ? seen : new Set(paged.map((_, i) => i))));
@@ -202,7 +215,7 @@ export function SectionPager({
           keyboardShouldPersistTaps="handled"
           contentOffset={{ x: start * width, y: 0 }}
           // Donde `contentOffset` no se aplica al montar (web, Android), se coloca al medirse.
-          onLayout={() => scroll.current?.scrollTo({ x: index * width, animated: false })}
+          onLayout={place}
           scrollEventThrottle={16}
           onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], {
             useNativeDriver: true,
