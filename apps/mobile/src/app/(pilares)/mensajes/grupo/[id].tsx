@@ -1,5 +1,16 @@
 import type { GroupSettings } from '@lumen/contracts';
-import { Avatar, Badge, Button, ListItem, Sheet, Switch, Text, TextField, space } from '@lumen/ui';
+import {
+  Avatar,
+  Badge,
+  Button,
+  ListItem,
+  Sheet,
+  Switch,
+  StatusText,
+  Text,
+  TextField,
+  space,
+} from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -48,6 +59,7 @@ function MemberSheet({
   if (removing)
     return (
       <ConfirmSheet
+        danger
         title={t('messages.removeConfirm', { name })}
         text={t('messages.removeConfirmText')}
         onClose={onClose}
@@ -69,7 +81,7 @@ function MemberSheet({
         />
         <ListItem title={t('messages.removeMember')} last onPress={() => setRemoving(true)} />
       </View>
-      {update.error ? <Text tone="danger">{t('messages.groupFailed')}</Text> : null}
+      <StatusText message={update.error ? t('messages.groupFailed') : null} />
     </Sheet>
   );
 }
@@ -123,7 +135,7 @@ function Members({ runtime, group }: Props) {
       {adding ? (
         <PeopleSearch exclude={ids} onChoose={(p) => void add.run(p.accountId)} autoFocus />
       ) : null}
-      {add.error ? <Text tone="danger">{t('messages.groupFailed')}</Text> : null}
+      <StatusText message={add.error ? t('messages.groupFailed') : null} />
       {selected ? (
         <MemberSheet
           runtime={runtime}
@@ -214,14 +226,17 @@ function Settings({ runtime, group }: Props) {
           </View>
         </ListSection>
       ) : null}
-      {save.error ? <Text tone="danger">{t('messages.groupFailed')}</Text> : null}
+      <StatusText message={save.error ? t('messages.groupFailed') : null} />
     </>
   );
 }
 
 function GroupInfo({ runtime, group }: Props) {
   const { t } = useTranslation();
-  const readChat = useCallback((r: MessagingRuntime) => r.chat(group.id), [group.id]);
+  const readChat = useCallback(
+    (r: MessagingRuntime) => r.chat(group.id, group.mode),
+    [group.id, group.mode],
+  );
   const chat = useMessagingData(readChat);
   // Salir no se deshace: va al final, no fijo al pie, y se confirma.
   const [confirming, setConfirming] = useState<'leave' | 'delete' | null>(null);
@@ -229,7 +244,9 @@ function GroupInfo({ runtime, group }: Props) {
     <Screen header={<ScreenHeader title={t('messages.groupInfo')} leading={<BackButton />} />}>
       <View style={{ alignItems: 'center', gap: space[1] }}>
         <Avatar name={group.name} large />
-        <Text variant="titleMd">{group.name}</Text>
+        <Text variant="titleMd" align="center">
+          {group.name}
+        </Text>
         <Text tone="inkMuted">{t('messages.membersCount', { count: group.members.length })}</Text>
         {group.left ? <Text tone="inkMuted">{t('messages.youLeft')}</Text> : null}
       </View>
@@ -249,6 +266,7 @@ function GroupInfo({ runtime, group }: Props) {
         <HiddenChatSwitch
           runtime={runtime}
           chat={chat}
+          mode={group.mode}
           label={t('messages.hideChat')}
           description={t('messages.hideChatSub')}
           last
@@ -264,6 +282,7 @@ function GroupInfo({ runtime, group }: Props) {
       />
       {confirming ? (
         <ConfirmSheet
+          danger
           title={t(confirming === 'leave' ? 'messages.leaveGroup' : 'messages.deleteChat')}
           text={t(
             confirming === 'leave' ? 'messages.leaveGroupConfirmText' : 'messages.deleteGroupText',
@@ -295,7 +314,7 @@ export default function InfoGrupo() {
   const group = useMessagingData(read);
   if (runtime && group)
     return (
-      <HiddenGate runtime={runtime} peerId={group.id}>
+      <HiddenGate runtime={runtime} peerId={group.id} mode={group.mode}>
         <GroupInfo runtime={runtime} group={group} />
       </HiddenGate>
     );

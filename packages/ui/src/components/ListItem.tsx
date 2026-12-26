@@ -4,6 +4,7 @@ import { useTheme } from '../theme';
 import { size, space, type ColorToken } from '../tokens';
 import { useFocusRing } from './focus';
 import { Icon, type AnyIconName } from './Icon';
+import { useIconFill } from './surface';
 import { Text } from './Text';
 
 export interface ListItemProps {
@@ -80,6 +81,7 @@ export function ListItem({
   const sideRow = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>{side}</View>
   );
+  const iconFill = useIconFill();
   const main = (
     <>
       {leading ??
@@ -89,7 +91,7 @@ export function ListItem({
               width: size.avatarSm,
               height: size.avatarSm,
               borderRadius: 999,
-              backgroundColor: colors.surface1,
+              backgroundColor: iconFill,
               alignItems: 'center',
               justifyContent: 'center',
             }}

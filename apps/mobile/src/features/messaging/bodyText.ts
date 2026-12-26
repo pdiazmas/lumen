@@ -22,6 +22,10 @@ export const REACTION_KEYS: Record<ReactionEmoji, string> = {
 export const systemKey = (body: Extract<MessageBody, { kind: 'system' }>) =>
   body.event === 'timer' && !body.timer ? 'timerOff' : body.event;
 
+/** Sin los caracteres que dan la vuelta al texto: con ellos «…fdp.exe» se leía «…exe.pdf» (ADJ2-16). */
+const plainName = (name?: string) =>
+  name?.replace(/[\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, '');
+
 /** Texto corto de un mensaje: vista previa de la bandeja, citas y lectores de pantalla. */
 export function useBodyText() {
   const { t } = useTranslation();
@@ -33,7 +37,9 @@ export function useBodyText() {
         case 'attachment':
           return body.viewOnce
             ? t('messages.viewOnceLabel', { type: t(ATTACHMENT_KEYS[body.attachment.type]) })
-            : (body.caption ?? body.attachment.name ?? t(ATTACHMENT_KEYS[body.attachment.type]));
+            : (body.caption ??
+                plainName(body.attachment.name) ??
+                t(ATTACHMENT_KEYS[body.attachment.type]));
         case 'opened':
           return `${t(ATTACHMENT_KEYS[body.type])} · ${t('messages.opened', { context: body.type })}`;
         case 'contact':

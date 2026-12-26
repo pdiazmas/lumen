@@ -1,5 +1,5 @@
 import { DISAPPEARING_TIMERS, type DisappearingTimer } from '@lumen/contracts';
-import { ListItem, SecurityAlert, Text } from '@lumen/ui';
+import { ListItem, SecurityAlert, StatusText, Text } from '@lumen/ui';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -16,8 +16,11 @@ const OPTIONS: (DisappearingTimer | null)[] = [null, ...DISAPPEARING_TIMERS];
 function Disappearing({ runtime, peerId, mode }: ChatScope) {
   const { t } = useTranslation();
   const read = useCallback(
-    async (r: MessagingRuntime) => ({ chat: await r.chat(peerId), group: await r.group(peerId) }),
-    [peerId],
+    async (r: MessagingRuntime) => ({
+      chat: await r.chat(peerId, mode),
+      group: await r.group(peerId),
+    }),
+    [peerId, mode],
   );
   const data = useMessagingData(read);
   const setTimer = useAction((seconds: DisappearingTimer | null) =>
@@ -44,11 +47,12 @@ function Disappearing({ runtime, peerId, mode }: ChatScope) {
           ))}
         </View>
       </ListSection>
-      {setTimer.error ? <Text tone="danger">{setTimer.error}</Text> : null}
+      <StatusText message={setTimer.error} />
       <ListSection title={t('messages.secretCode')}>
         <HiddenChatSwitch
           runtime={runtime}
           chat={chat}
+          mode={mode}
           label={t('messages.hideChat')}
           description={t('messages.hideChatSub')}
           last

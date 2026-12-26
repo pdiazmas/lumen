@@ -24,6 +24,7 @@ import {
 import { useUiLabels } from '../labels';
 import { useTheme } from '../theme';
 import { radius, space } from '../tokens';
+import { RaisedContext } from './surface';
 import { Text } from './Text';
 
 export interface SheetProps {
@@ -209,7 +210,7 @@ export function Sheet({ visible, title, onClose: close, busy, children }: SheetP
               // Un respiro al final: el botón de abajo no queda a ras del teclado.
               contentContainerStyle={{ gap: space[4], paddingBottom: space[1] }}
             >
-              {children}
+              <RaisedContext.Provider value={!skin}>{children}</RaisedContext.Provider>
             </ScrollView>
           </Animated.View>
         </View>

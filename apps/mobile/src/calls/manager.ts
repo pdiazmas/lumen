@@ -223,6 +223,9 @@ export class CallManager {
         await initCrypto();
         this.keys.set(callId, toBase64(generateKey()));
       }
+      // En un enlace ajeno solo vale la clave que dé quien lo creó: otra que hubiera de antes la
+      // conoce quien la mandó, y se le estaría hablando sin saberlo (SEC2-05).
+      if (!own) this.keys.delete(callId);
       if (!this.isCurrent(attempt)) return;
       this.update(own ? { direction: 'outgoing', phase: 'active' } : { phase: 'waiting' });
       await this.connect(attempt);
@@ -368,8 +371,10 @@ export class CallManager {
         this.keys.set(call.id, content.key);
         await this.session?.setKey(content.key);
         // Ya dentro es una clave nueva: alguien se ha ido o quien creó el enlace ha vuelto a entrar.
-        if (this.call?.phase === 'waiting')
+        if (this.call?.phase === 'waiting') {
           this.update({ phase: 'active', connectedAt: this.now() });
+          await this.session?.setMicrophone(!this.call.muted);
+        }
         return this.showParticipants();
       case 'decline':
       case 'busy':
@@ -521,7 +526,8 @@ export class CallManager {
     const { url, token } = await this.deps.api.join(call.id);
     if (!this.isCurrent(attempt)) return;
     const wants = () => ({
-      microphone: this.isCurrent(attempt) && !this.call!.muted,
+      // Mientras se espera a que te admitan, el micrófono no se abre.
+      microphone: this.isCurrent(attempt) && !this.call!.muted && this.call!.phase !== 'waiting',
       camera: this.isCurrent(attempt) && this.call!.cameraOn,
     });
     // El motor puede dar la sala por cerrada antes de decir que no ha podido conectar: manda ese error.

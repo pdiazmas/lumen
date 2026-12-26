@@ -38,10 +38,18 @@ export class FakeMessagingServer {
   /** Sobres que una cuenta tiene sin recoger. */
   waitingFor = (accountId: string) => this.queues.get(accountId)?.length ?? 0;
 
+  /** Un servidor malicioso: cambia lo que una cuenta tiene sin recoger. */
+  rewrite(accountId: string, change: (envelope: IncomingEnvelope) => IncomingEnvelope) {
+    this.queues.set(accountId, (this.queues.get(accountId) ?? []).map(change));
+  }
+
   files(): AttachmentFiles {
     return {
       keep: async (uri) => uri,
+      locate: (uri) => uri,
       release: async () => undefined,
+      adopt: async () => undefined,
+      sweep: async () => undefined,
       upload: async (uri) => {
         const plain = this.localFiles.get(uri);
         if (!plain) throw new Error('archivo desconocido');
@@ -56,6 +64,10 @@ export class FakeMessagingServer {
         const uri = `file:///cache/adjuntos/${pointer.id}`;
         this.localFiles.set(uri, await decryptStream(fromBase64(pointer.key), sealed));
         return uri;
+      },
+      opened: (pointer) => {
+        const uri = `file:///cache/adjuntos/${pointer.id}`;
+        return this.localFiles.has(uri) ? uri : null;
       },
       remove: async (pointer) => {
         this.localFiles.delete(`file:///cache/adjuntos/${pointer.id}`);

@@ -63,7 +63,7 @@ beforeEach(async () => {
   laia = await server.runtime(LAIA, PROFILES);
   eva = await server.runtime(EVA, PROFILES);
   await marta.sendText(LAIA, 'social', 'hola Laia');
-  await laia.accept(MARTA);
+  await laia.accept(MARTA, 'social');
   await laia.sync();
   await laia.sendText(MARTA, 'social', 'hola Marta');
   await marta.sync();
@@ -235,7 +235,7 @@ test('un miembro con identidad nueva no hace fallar el envío al grupo ni lo ocu
 
 test('restaurar la copia no enseña los chats ocultos', async () => {
   await marta.setSecretCode('1234');
-  await marta.setHidden(LAIA, true);
+  await marta.setHidden(LAIA, 'social', true);
   expect(await marta.conversations('social')).toHaveLength(0);
   const fresh = await server.runtime(PAU, PROFILES); // móvil nuevo sin ajustes
   await fresh.restore(await marta.history());

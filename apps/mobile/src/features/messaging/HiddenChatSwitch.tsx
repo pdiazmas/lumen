@@ -1,3 +1,4 @@
+import type { ModeKey } from '@lumen/contracts';
 import { Button, StatusText, Sheet, Switch, Text, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +12,7 @@ export const MIN_CODE = 4;
 interface HiddenChatSwitchProps {
   runtime: MessagingRuntime;
   chat: ChatSettings;
+  mode: ModeKey;
   label: string;
   description?: string;
   last?: boolean;
@@ -23,6 +25,7 @@ interface HiddenChatSwitchProps {
 export function HiddenChatSwitch({
   runtime,
   chat,
+  mode,
   label,
   description,
   last,
@@ -32,11 +35,11 @@ export function HiddenChatSwitch({
   const [code, setCode] = useState('');
   const toggle = useAction(async (hidden: boolean) => {
     if (hidden && !(await runtime.preferences()).secretCode) return setCreating(true);
-    await runtime.setHidden(chat.peerId, hidden);
+    await runtime.setHidden(chat.peerId, mode, hidden);
   });
   const create = useAction(async () => {
     await runtime.setSecretCode(code);
-    await runtime.setHidden(chat.peerId, true);
+    await runtime.setHidden(chat.peerId, mode, true);
     setCreating(false);
     setCode('');
   });

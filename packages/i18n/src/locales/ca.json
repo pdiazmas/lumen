@@ -936,7 +936,21 @@
     "deleteGroupText": "S’esborren d’aquest mòbil els seus missatges i fitxers. Els altres membres conserven els seus.",
     "shareWith": "L’envies a {{name}}.",
     "codeChanged": "Codi canviat",
-    "opening": "S’està obrint…"
+    "opening": "S’està obrint…",
+    "leaving": "Enviant…",
+    "fileRefused": "El servidor no admet un fitxer tan gran.",
+    "fileEmpty": "Aquest fitxer és buit o ja no existeix.",
+    "forwardExpired": "El fitxer ha caducat i ja no és en aquest mòbil: no es pot reenviar.",
+    "editUndone": "Un canvi teu no ha arribat a temps",
+    "editUndoneText": "Has editat un missatge sense connexió i han passat més de 15 minuts abans de poder enviar-lo. S’ha quedat com estava.",
+    "reportEvidenceNear": "S’enviarà aquest missatge i els més propers d’aquesta persona, {{count}} com a màxim, per revisar-los. La resta del xat continua xifrat.",
+    "accountGone": "Compte no disponible",
+    "openLink": "Obrir enllaç",
+    "openLinkText": "Porta a {{site}}, fora de LUMEN. No hi escriguis la contrasenya ni cap codi.",
+    "outdated": "Actualitza l’app",
+    "outdatedText": "Els teus xats els va desar una versió més nova de LUMEN. Continuen en aquest mòbil: s’obriran en actualitzar.",
+    "removeBackup": "Esborrar la còpia",
+    "removeBackupText": "S’esborra del servidor i deixa de fer-se sola. Els xats d’aquest mòbil no canvien, però no els podràs recuperar en un altre."
   },
   "calls": {
     "calls": "Trucades",

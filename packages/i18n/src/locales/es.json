@@ -936,7 +936,21 @@
     "deleteGroupText": "Se borran de este móvil sus mensajes y archivos. Los demás miembros conservan los suyos.",
     "shareWith": "Se lo envías a {{name}}.",
     "codeChanged": "Código cambiado",
-    "opening": "Abriendo…"
+    "opening": "Abriendo…",
+    "leaving": "Enviando…",
+    "fileRefused": "El servidor no admite un archivo tan grande.",
+    "fileEmpty": "Ese archivo está vacío o ya no existe.",
+    "forwardExpired": "El archivo ha caducado y ya no está en este móvil: no se puede reenviar.",
+    "editUndone": "Un cambio tuyo no llegó a tiempo",
+    "editUndoneText": "Editaste un mensaje sin conexión y pasaron más de 15 minutos antes de poder enviarlo. Se ha quedado como estaba.",
+    "reportEvidenceNear": "Se enviará este mensaje y los más cercanos de esa persona, {{count}} como máximo, para revisarlos. El resto del chat sigue cifrado.",
+    "accountGone": "Cuenta no disponible",
+    "openLink": "Abrir enlace",
+    "openLinkText": "Lleva a {{site}}, fuera de LUMEN. No escribas ahí tu contraseña ni ningún código.",
+    "outdated": "Actualiza la app",
+    "outdatedText": "Tus chats los guardó una versión más nueva de LUMEN. Siguen en este móvil: se abrirán al actualizar.",
+    "removeBackup": "Borrar la copia",
+    "removeBackupText": "Se borra del servidor y deja de hacerse sola. Los chats de este móvil no cambian, pero no podrás recuperarlos en otro."
   },
   "calls": {
     "calls": "Llamadas",

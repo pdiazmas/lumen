@@ -1,3 +1,4 @@
+import type { GroupChange } from '@lumen/contracts';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
@@ -5,11 +6,11 @@ import { backupIfDue, backupNow } from '@/messaging/backup';
 import { CallManager, RING_WINDOW_MS } from '@/calls/manager';
 import { isOffensive } from '@/messaging/offensive';
 import { usePreventScreenCapture } from 'expo-screen-capture';
-import { allowedChange, allowedCreation, DEFAULT_GROUP_SETTINGS } from '@/messaging/groups';
+import { allowedCreation, DEFAULT_GROUP_SETTINGS, permits, withChange } from '@/messaging/groups';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { createNodeOlmEngine } from '@lumen/crypto/olm';
 import { forwardLimit, MemoryMessagingStore } from '@/messaging/store';
-import type { StoredMessage } from '@/messaging/store';
+import type { GroupRecord, StoredMessage } from '@/messaging/store';
 import { useMessaging } from '@/messaging/state';
 import { FakeCallServer } from '@/testing/calls';
 import { FakeMessagingServer } from '@/testing/messaging';
@@ -47,8 +48,8 @@ beforeEach(async () => {
   marta = await server.runtime(TEST_ACCOUNT.id, PROFILES);
   laia = await server.runtime(LAIA, PROFILES, { now: () => new Date(Date.now() + laiaClock) });
   // Marta y Laia ya se conocen: sus mensajes no llegan como solicitudes (MSG-33).
-  await marta.accept(LAIA);
-  await laia.accept(TEST_ACCOUNT.id);
+  await marta.accept(LAIA, 'social');
+  await laia.accept(TEST_ACCOUNT.id, 'social');
   useMessaging.setState({ status: 'ready', runtime: marta });
 });
 
@@ -56,9 +57,9 @@ describe('Chat cifrado (MSG-01)', () => {
   test('repetir un envío cuya respuesta se perdió no duplica el mensaje (EST-80)', async () => {
     server.loseNextSendReply = true;
     await marta.sendText(LAIA, 'social', 'Llego en diez minutos');
-    expect(await marta.pendingIn(LAIA)).toHaveLength(1);
+    expect(await marta.pendingIn(LAIA, 'social')).toHaveLength(1);
     await marta.flushPending();
-    expect(await marta.pendingIn(LAIA)).toEqual([]);
+    expect(await marta.pendingIn(LAIA, 'social')).toEqual([]);
     await laia.sync();
     const texts = (await laia.thread('social', TEST_ACCOUNT.id)).filter(
       (m) => m.body.kind === 'text',
@@ -113,16 +114,19 @@ describe('Chat cifrado (MSG-01)', () => {
     server.offline = true;
     await jordi.sendText(LAIA, 'social', 'uno');
     await jordi.sendText(LAIA, 'social', 'dos');
-    expect((await jordi.pendingIn(LAIA)).map((p) => p.message.body.kind)).toEqual(['text', 'text']);
+    expect((await jordi.pendingIn(LAIA, 'social')).map((p) => p.message.body.kind)).toEqual([
+      'text',
+      'text',
+    ]);
     expect(await jordi.thread('social', LAIA)).toHaveLength(1);
     // Cerrar y abrir la app no los pierde.
     const reopened = await server.runtime(JORDI, PROFILES, { ...device, sync: false });
-    expect(await reopened.pendingIn(LAIA)).toHaveLength(2);
+    expect(await reopened.pendingIn(LAIA, 'social')).toHaveLength(2);
 
     server.offline = false;
     await reopened.sync();
     await reopened.flushPending();
-    expect(await reopened.pendingIn(LAIA)).toEqual([]);
+    expect(await reopened.pendingIn(LAIA, 'social')).toEqual([]);
     expect(await device.store.listOutgoing()).toEqual([]);
     await laia.sync();
     const texts = (await laia.thread('social', JORDI)).map((m) =>
@@ -137,25 +141,26 @@ describe('Chat cifrado (MSG-01)', () => {
     server.offline = false;
     server.refuses.add(LAIA);
     await marta.flushPending();
-    const [failed] = await marta.pendingIn(LAIA);
+    const [failed] = await marta.pendingIn(LAIA, 'social');
     expect(failed?.failed).toBe(true);
     await marta.flushPending();
-    expect(await marta.pendingIn(LAIA)).toHaveLength(1);
+    expect(await marta.pendingIn(LAIA, 'social')).toHaveLength(1);
     server.refuses.clear();
     await marta.retryPending(failed!.message.id);
-    expect(await marta.pendingIn(LAIA)).toEqual([]);
+    expect(await marta.pendingIn(LAIA, 'social')).toEqual([]);
     await laia.sync();
     expect(await laia.thread('social', TEST_ACCOUNT.id)).toHaveLength(1);
 
     server.offline = true;
     await marta.sendText(LAIA, 'social', 'mejor no');
-    const [unwanted] = await marta.pendingIn(LAIA);
+    const [unwanted] = await marta.pendingIn(LAIA, 'social');
     await marta.discardPending(unwanted!.message.id);
-    expect(await marta.pendingIn(LAIA)).toEqual([]);
+    expect(await marta.pendingIn(LAIA, 'social')).toEqual([]);
     server.offline = false;
   });
 
   test('cada modo tiene su bandeja y el chat se lee y se contesta', async () => {
+    await marta.accept(LAIA, 'dating');
     await laia.sendText(TEST_ACCOUNT.id, 'dating', '¿Cenamos el viernes?');
     await marta.sync();
     await renderRouter(routes(), { initialUrl: '/mensajes' });
@@ -179,8 +184,8 @@ describe('Chat cifrado (MSG-01)', () => {
     ]);
   });
 
-  test('si la otra persona no ha abierto LUMEN en ningún móvil, se dice y el texto no se pierde (AUD-09)', async () => {
-    await marta.accept(JORDI);
+  test('si la otra persona no ha abierto LUMEN en ningún móvil, se dice y el mensaje se queda en el chat (AUD-09)', async () => {
+    await marta.accept(JORDI, 'social');
     await renderRouter(routes(), { initialUrl: `/mensajes/${JORDI}?modo=social` });
     await fireEvent.changeText(await screen.findByLabelText('Mensaje'), 'Hola, Jordi');
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
@@ -190,7 +195,9 @@ describe('Chat cifrado (MSG-01)', () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByText('No se ha enviado. Inténtalo de nuevo.')).toBeNull();
-    expect(screen.getByLabelText('Mensaje').props.value).toBe('Hola, Jordi');
+    expect(screen.getByLabelText('Mensaje').props.value).toBe('');
+    expect(await screen.findByText('Hola, Jordi')).toBeTruthy();
+    expect(screen.getByText('No enviado · toca para decidir')).toBeTruthy();
   });
 
   test('el número de seguridad es el mismo en los dos móviles (SEC-17)', async () => {
@@ -566,23 +573,67 @@ describe('Reglas de los grupos', () => {
     settings: DEFAULT_GROUP_SETTINGS,
     labels: {},
   };
-  const next = (change: Partial<typeof base>) => ({ ...base, revision: 2, ...change });
+  const record: GroupRecord = { ...base, mode: 'social', left: false };
+  const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 9, minute)).toISOString();
+  const signed = (by: string, minute: number, change: Partial<GroupChange>, now = false) => ({
+    change: { set: [], out: [], ...change },
+    by,
+    at: at(minute),
+    id: `01900000-0000-7000-8000-0000000001${String(minute).padStart(2, '0')}`,
+    now,
+  });
+  const boss = (accountId: string) => ({ accountId, role: 'admin' as const });
+  const plain = (accountId: string) => ({ accountId, role: 'member' as const });
 
-  test('un miembro no puede hacerse administrador ni cambiar permisos', () => {
-    const promoted = next({ members: base.members.map((m) => ({ ...m, role: 'admin' as const })) });
-    expect(allowedChange(base, promoted, JORDI)).toBe(false);
-    expect(
-      allowedChange(base, next({ settings: { ...base.settings, onlyAdminsSend: true } }), JORDI),
-    ).toBe(false);
-    expect(allowedChange(base, promoted, TEST_ACCOUNT.id)).toBe(true);
+  test('un miembro no puede hacerse administrador, expulsar ni cambiar permisos', () => {
+    expect(permits(record, signed(JORDI, 1, { set: [boss(JORDI)] }))).toBe(false);
+    expect(permits(record, signed(JORDI, 1, { out: [TEST_ACCOUNT.id] }))).toBe(false);
+    expect(permits(record, signed(JORDI, 1, { set: [plain(TEST_ACCOUNT.id)] }))).toBe(false);
+    expect(permits(record, signed(JORDI, 1, { settings: base.settings }))).toBe(false);
+    expect(permits(record, signed(TEST_ACCOUNT.id, 1, { set: [boss(JORDI)] }))).toBe(true);
   });
 
-  test('un miembro puede añadir personas si se permite, y nunca con una versión vieja', () => {
-    const added = next({ members: [...base.members, { accountId: LAIA, role: 'member' }] });
-    expect(allowedChange(base, added, JORDI)).toBe(true);
-    const closed = { ...base, settings: { ...base.settings, onlyAdminsAdd: true } };
-    expect(allowedChange(closed, { ...added, settings: closed.settings }, JORDI)).toBe(false);
-    expect(allowedChange(base, { ...added, revision: 1 }, TEST_ACCOUNT.id)).toBe(false);
+  test('un miembro puede añadir personas si se permite; quien no está, nada', () => {
+    const adding = signed(JORDI, 1, { set: [plain(LAIA)] });
+    expect(permits(record, adding)).toBe(true);
+    const closed = { ...record, settings: { ...base.settings, onlyAdminsAdd: true } };
+    expect(permits(closed, adding)).toBe(false);
+    expect(permits(record, signed(LAIA, 1, { set: [plain(LAIA)] }))).toBe(false);
+  });
+
+  test('los cambios dan lo mismo lleguen en el orden que lleguen (GRP2-01)', () => {
+    const group = { ...record, members: [...base.members, plain(LAIA)] };
+    const changes = [
+      signed(TEST_ACCOUNT.id, 1, { set: [boss(JORDI)] }),
+      signed(TEST_ACCOUNT.id, 3, { out: [LAIA] }),
+      signed(JORDI, 2, { name: 'Uno' }),
+      signed(JORDI, 4, { name: 'Dos' }),
+    ];
+    const apply = (order: number[]) => {
+      const { name, members } = order.reduce((g, i) => withChange(g, changes[i]!), group);
+      return { name, members };
+    };
+    expect(apply([0, 1, 2, 3])).toEqual(apply([3, 2, 1, 0]));
+    expect(apply([3, 2, 1, 0])).toEqual({
+      name: 'Dos',
+      members: [boss(TEST_ACCOUNT.id), boss(JORDI)],
+    });
+  });
+
+  test('si dos administradores se expulsan a la vez, en todos los móviles queda el primero (GRP2-04)', () => {
+    const group = { ...record, members: [boss(TEST_ACCOUNT.id), boss(JORDI), plain(LAIA)] };
+    const first = signed(TEST_ACCOUNT.id, 1, { out: [JORDI] }, true);
+    const second = signed(JORDI, 2, { out: [TEST_ACCOUNT.id] }, true);
+    const receive = (order: (typeof first)[]) =>
+      order
+        .reduce((g, change) => (permits(g, change) ? withChange(g, change) : g), group)
+        .members.map((m) => m.accountId)
+        .sort();
+    expect(receive([first, second])).toEqual([TEST_ACCOUNT.id, LAIA].sort());
+    expect(receive([second, first])).toEqual([TEST_ACCOUNT.id, LAIA].sort());
+    // Quien ya no manda no puede fingir que lo hizo antes.
+    const expelled = withChange(group, second);
+    expect(permits(expelled, { ...first, now: false })).toBe(false);
   });
 
   test('un grupo desconocido solo vale si estamos dentro y lo manda quien puede añadir (GRP-01)', () => {
@@ -606,7 +657,7 @@ describe('Privacidad del chat (MSG-05, MSG-06, MSG-07, MSG-33, MSG-34, MSG-40, M
     await marta.sendText(LAIA, 'social', 'La clave del wifi es pájaro42');
 
     await laia.sync();
-    expect(await laia.chat(TEST_ACCOUNT.id)).toMatchObject({ timer: 86_400 });
+    expect(await laia.chat(TEST_ACCOUNT.id, 'social')).toMatchObject({ timer: 86_400 });
     const [notice, secret] = await laia.thread('social', TEST_ACCOUNT.id);
     expect(notice!.body).toMatchObject({ kind: 'system', event: 'timer', timer: 86_400 });
     expect(Date.parse(secret!.expiresAt!) - Date.parse(secret!.sentAt)).toBe(DAY_MS);
@@ -725,7 +776,7 @@ describe('Privacidad del chat (MSG-05, MSG-06, MSG-07, MSG-33, MSG-34, MSG-40, M
     );
     await fireEvent.changeText(await screen.findByLabelText('Código secreto'), '2468');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(async () => expect((await marta.chat(LAIA)).hidden).toBe(true));
+    await waitFor(async () => expect((await marta.chat(LAIA, 'social')).hidden).toBe(true));
     expect((await marta.preferences()).secretCode).not.toContain('2468');
 
     await renderRouter(routes(), { initialUrl: '/mensajes' });
@@ -815,7 +866,7 @@ describe('Chat de Citas: aviso de ofensas y contenido oculto (CIT-21, CIT-22)', 
     marta = await server.runtime(TEST_ACCOUNT.id, PROFILES, {
       rules: { dating: { screenOffensive: true, hideMedia: true } },
     });
-    await marta.accept(LAIA);
+    await marta.accept(LAIA, 'social');
     useMessaging.setState({ status: 'ready', runtime: marta });
   });
 
@@ -935,7 +986,7 @@ describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
 
   test('la llamada entrante de un contacto abre su pantalla y se puede rechazar', async () => {
     const jordiCalls = callsOf(jordi, JORDI);
-    await marta.accept(JORDI);
+    await marta.accept(JORDI, 'social');
     await renderRouter(routes(), { initialUrl: '/mensajes' });
     await act(() => jordiCalls.start(TEST_ACCOUNT.id, 'social', true));
     await act(() => marta.sync());
@@ -1024,7 +1075,7 @@ describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
 
   test('en un grupo se invita a todos y la llamada sigue aunque alguien cuelgue', async () => {
     const jordiCalls = callsOf(jordi, JORDI);
-    await jordi.accept(TEST_ACCOUNT.id);
+    await jordi.accept(TEST_ACCOUNT.id, 'social');
     const id = await marta.createGroup('social', 'Piso Lleida', [LAIA, JORDI]);
     await laia.sync();
     await jordi.sync();

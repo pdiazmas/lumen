@@ -4,7 +4,8 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { useMessagingData } from '@/messaging/state';
+import { hiddenKind } from '@/messaging/hiddenKind';
+import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { Conversation } from '@/messaging/store';
 import { dayOf } from '@/shell/days';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -39,8 +40,18 @@ export function ConversationRow({
   const name = usePeerName(conversation.peerId);
   const author = useGroupAuthor(conversation);
   const { last: message, unread, pending } = conversation;
-  const text = useBodyText()(message.body);
-  const said = message.mine ? t('messages.you', { text }) : author ? `${author}: ${text}` : text;
+  const rules = useMessaging((s) => s.runtime)?.rules(message.mode);
+  const bodyText = useBodyText();
+  const text =
+    rules && hiddenKind(rules, message) === 'offensive'
+      ? t('messages.hiddenOffensive')
+      : bodyText(message.body);
+  const said =
+    message.mine && message.body.kind !== 'system'
+      ? t('messages.you', { text })
+      : author
+        ? `${author}: ${text}`
+        : text;
   const preview = draft
     ? t('messages.draftPreview', { text: draft })
     : pending

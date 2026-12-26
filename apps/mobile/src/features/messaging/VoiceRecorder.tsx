@@ -7,7 +7,7 @@ import {
   useAudioRecorderState,
 } from 'expo-audio';
 import { File } from 'expo-file-system';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { OutgoingFile } from '@/messaging/runtime';
@@ -18,6 +18,11 @@ import { clock } from '@/shell/clock';
 const MAX_VOICE_MS = 15 * 60_000;
 /** Si en este tiempo no ha empezado a grabar, el micrófono no está disponible. */
 const START_TIMEOUT_MS = 4000;
+
+function deleteFile(uri: string) {
+  const file = new File(uri);
+  if (file.exists) file.delete();
+}
 
 interface VoiceRecorderProps {
   onCancel: () => void;
@@ -43,6 +48,8 @@ export function VoiceRecorder({
   // En algunos equipos el estado tarda en marcar isRecording aunque la duración ya avance.
   const started = isRecording || durationMillis > 0;
 
+  /** El audio a medias, hasta que se envía o se cancela. */
+  const unfinished = useRef<string | null>(null);
   useEffect(() => {
     let active = true;
     (async () => {
@@ -50,10 +57,15 @@ export function VoiceRecorder({
       if (!granted) return active && setDenied(true);
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
+      unfinished.current = recorder.uri;
       if (active) recorder.record({ forDuration: maxMs / 1000 });
     })().catch(() => active && setDenied(true));
     return () => {
       active = false;
+      // Salir del chat grabando: el móvil vuelve a sonar por el altavoz y el audio no se queda.
+      if (!unfinished.current) return;
+      void setAudioModeAsync({ allowsRecording: false }).catch(() => undefined);
+      deleteFile(unfinished.current);
     };
   }, [recorder, maxMs]);
 
@@ -71,13 +83,15 @@ export function VoiceRecorder({
 
   /** Cierra la barra al momento; el audio se libera después y, si falla, no deja la pantalla atrapada. */
   function cancel() {
+    unfinished.current = null;
     onCancel();
     stop()
-      .then((uri) => uri && new File(uri).delete())
+      .then((uri) => uri && deleteFile(uri))
       .catch(() => undefined);
   }
 
   async function send() {
+    unfinished.current = null;
     const uri = await stop();
     if (uri)
       onSend({ uri, type: 'voice', mime: 'audio/mp4', durationMs: Math.max(1, durationMillis) });

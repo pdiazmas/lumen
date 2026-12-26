@@ -168,10 +168,12 @@ function Search() {
   const { t } = useTranslation();
   const purpose = usePurpose();
   const choose = useAction(purpose.choose);
+  // Donde se habla solo con un match no hay grupos.
+  const groups = useMessaging((s) => !s.runtime?.rules(purpose.mode).allows);
 
   return (
     <Screen header={<ScreenHeader title={t(purpose.title)} leading={<BackButton />} />}>
-      {purpose.title === 'messages.newChat' ? (
+      {purpose.title === 'messages.newChat' && groups ? (
         <ListItem
           icon="anadir"
           title={t('messages.newGroup')}

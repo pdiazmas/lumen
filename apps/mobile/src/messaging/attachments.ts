@@ -1,4 +1,8 @@
-import { AttachmentUploadResponseSchema, type AttachmentPointer } from '@lumen/contracts';
+import {
+  AttachmentUploadResponseSchema,
+  type AttachmentPointer,
+  type ErrorCode,
+} from '@lumen/contracts';
 import {
   generateKey,
   initCrypto,
@@ -14,17 +18,29 @@ import { fromBase64, toBase64 } from '@lumen/messaging/client';
 import { Directory, File, FileMode, Paths, UploadType, type FileHandle } from 'expo-file-system';
 import { API_URL, ApiError } from '@/api/client';
 import { withSession } from '@/state/session';
+import { EmptyFileError } from './sendFailure';
 
 /** Envío y recepción de adjuntos cifrados: en la app con archivos; en las pruebas, en memoria. */
 export interface AttachmentFiles {
   /** Copia el archivo a un sitio que el sistema no vacía, hasta que salga. Devuelve la ruta. */
   keep(uri: string): Promise<string>;
-  /** Borra esa copia: ya se ha subido o se ha descartado. */
+  /** Dónde está ahora esa copia: iOS cambia la carpeta de la app al actualizarla (ADJ2-04). */
+  locate(uri: string): string;
+  /** Borra esa copia: se ha descartado. */
   release(uri: string): Promise<void>;
+  /** Ya se ha subido: la copia pasa a ser el archivo abierto de ese adjunto. */
+  adopt(uri: string, pointer: AttachmentPointer): Promise<void>;
+  /** Al arrancar: borra lo que quedó a medias y las copias que ya no espera nadie. */
+  sweep(waiting: string[]): Promise<void>;
   /** Cifra el archivo en el móvil y sube solo los bytes cifrados. */
   upload(uri: string): Promise<{ id: string; key: string; size: number }>;
-  /** Baja, descifra y guarda en la caché. Devuelve la ruta local. */
-  download(pointer: AttachmentPointer): Promise<string>;
+  /**
+   * Baja, descifra y guarda en la caché. Devuelve la ruta local. Lo de una sola vez va aparte: si la
+   * app se cierra con ello delante, se borra al volver a abrirla.
+   */
+  download(pointer: AttachmentPointer, options?: { once?: boolean }): Promise<string>;
+  /** La ruta local si ya se ha abierto antes; null si habría que bajarlo. */
+  opened(pointer: AttachmentPointer): string | null;
   /** Borra la copia descifrada del móvil (temporales y de una sola vez). */
   remove(pointer: AttachmentPointer): Promise<void>;
 }
@@ -43,15 +59,33 @@ const outgoingDir = () => {
   return dir;
 };
 
+const PICKED = ['Audio', 'Camera', 'DocumentPicker', 'ImageManipulator', 'ImagePicker'];
+
 /** Al cerrar sesión no queda en el móvil ningún archivo de los chats, abierto o por enviar. */
 export function wipeAttachmentFiles(): void {
   for (const dir of [cacheDir(), outgoingDir()]) dir.delete();
+  // Los originales que dejan la grabadora, el selector y el recorte de fotos (PRI2-11).
+  for (const name of PICKED) {
+    const dir = new Directory(Paths.cache, name);
+    if (dir.exists) dir.delete();
+  }
 }
 
-const unauthorized = (status: number) => {
-  if (status === 401) throw new ApiError('UNAUTHENTICATED', 'Sesión caducada', 401);
-  if (status >= 400) throw new ApiError('INTERNAL', 'No se ha podido enviar el archivo', status);
+/** Lo que hay que distinguir de una respuesta sin cuerpo: la sesión, el ritmo y el tamaño. */
+const CODES: Record<number, ErrorCode> = {
+  401: 'UNAUTHENTICATED',
+  404: 'NOT_FOUND',
+  413: 'PAYLOAD_TOO_LARGE',
+  429: 'RATE_LIMITED',
 };
+const statusError = (status: number, message: string) =>
+  new ApiError(CODES[status] ?? 'INTERNAL', message, status);
+
+/** El sistema crea los archivos de la cámara, la galería y la grabadora en la caché. */
+const isTemporary = (uri: string) => uri.startsWith(Paths.cache.uri);
+const keptFile = (uri: string) => new File(outgoingDir(), Paths.basename(uri));
+/** Trabajo a medias en la caché: si la app se cierra, no lo recoge nadie. */
+const WORKING = /^(subida|bajada|abriendo|una-vez)-/;
 
 /**
  * La bajada nativa solo da el código HTTP dentro del mensaje («response has status 401»). Un 401
@@ -60,8 +94,7 @@ const unauthorized = (status: number) => {
 export function downloadError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
   const status = /status:? (\d{3})/.exec(String(error))?.[1];
-  if (status === '401') return new ApiError('UNAUTHENTICATED', 'Sesión caducada', 401);
-  if (status) return new ApiError('INTERNAL', 'No se ha podido bajar el archivo', Number(status));
+  if (status) return statusError(Number(status), 'No se ha podido bajar el archivo');
   return new ApiError('NETWORK', 'Sin conexión');
 }
 
@@ -110,7 +143,7 @@ const DEFAULT_NAMES: Record<AttachmentPointer['type'], string> = {
 export function cacheName(pointer: Pick<AttachmentPointer, 'name' | 'mime' | 'type'>) {
   // Sin puntos al principio: «..» o «.oculto» no pueden salir de la carpeta ni esconderse.
   const clean = (pointer.name ?? '')
-    .replace(/[^\w .-]+/g, '_')
+    .replace(/[^\p{L}\p{M}\p{N} ._-]+/gu, '_')
     .replace(/^[. ]+/, '')
     .slice(-80);
   const name = clean || DEFAULT_NAMES[pointer.type];
@@ -118,23 +151,109 @@ export function cacheName(pointer: Pick<AttachmentPointer, 'name' | 'mime' | 'ty
   return /\.\w{1,5}$/.test(name) || !extension ? name : `${name}.${extension}`;
 }
 
-const plainFile = (pointer: AttachmentPointer) => {
-  const dir = new Directory(cacheDir(), pointer.id);
+/** Lo que ocupa cifrado un archivo de ese tamaño. */
+const sealedSize = (size: number) =>
+  streamHeaderBytes() +
+  size +
+  Math.max(1, Math.ceil(size / STREAM_CHUNK_BYTES)) *
+    (streamCipherChunkBytes() - STREAM_CHUNK_BYTES);
+
+const plainFile = (pointer: AttachmentPointer, once = false) => {
+  const dir = new Directory(cacheDir(), `${once ? 'una-vez-' : ''}${pointer.id}`);
   if (!dir.exists) dir.create();
   return new File(dir, cacheName(pointer));
 };
 
+const downloads = new Map<string, Promise<string>>();
+
+/** Baja un adjunto, lo descifra y devuelve su ruta; si ya estaba, solo la ruta. */
+async function fetchPlain(pointer: AttachmentPointer, once?: boolean): Promise<string> {
+  const plain = plainFile(pointer, once);
+  if (plain.exists) return plain.uri;
+  await initCrypto();
+  const sealed = new File(cacheDir(), `bajada-${pointer.id}`);
+  // El tamaño lo dice quien envía: si llega más de lo anunciado, se corta (SEC2-11).
+  const limit = sealedSize(pointer.size);
+  const abort = new AbortController();
+  await withSession((token) =>
+    File.downloadFileAsync(`${API_URL}${PATH}/${pointer.id}`, sealed, {
+      headers: { Authorization: `Bearer ${token}` },
+      idempotent: true,
+      signal: abort.signal,
+      onProgress: ({ bytesWritten }) => bytesWritten > limit && abort.abort(),
+    }).catch((error: unknown) => {
+      throw abort.signal.aborted ? new Error('Archivo dañado') : downloadError(error);
+    }),
+  );
+  if (sealed.size !== limit) {
+    sealed.delete();
+    throw new Error('Archivo dañado');
+  }
+  const source = sealed.open(FileMode.ReadOnly);
+  // Se descifra aparte y se mueve al final: si la app se cierra a medias no queda un archivo
+  // cortado que la próxima vez pase por bueno (ROB-23).
+  const partial = new File(cacheDir(), `abriendo-${pointer.id}`);
+  partial.create({ overwrite: true });
+  const target = partial.open(FileMode.WriteOnly);
+  let dec: StreamDecryptor | null = null;
+  try {
+    const opened = streamDecryptor(
+      fromBase64(pointer.key),
+      await source.readBytes(streamHeaderBytes()),
+    );
+    dec = opened;
+    let finished = false;
+    await pipeChunks(source, streamCipherChunkBytes(), async (chunk, last) => {
+      const out = opened.pull(chunk);
+      if (out.last !== last) throw new Error('Archivo dañado');
+      finished = out.last;
+      await target.writeBytes(out.data);
+    });
+    if (!finished) throw new Error('Archivo dañado');
+  } catch (error) {
+    target.close();
+    partial.delete();
+    throw error;
+  } finally {
+    dec?.close();
+    source.close();
+    target.close();
+    sealed.delete();
+  }
+  await partial.move(plain);
+  return plain.uri;
+}
+
 export const nativeAttachmentFiles: AttachmentFiles = {
   async keep(uri) {
     const source = new File(uri);
+    const { size } = source;
+    if (!source.exists || !size) throw new EmptyFileError();
     const kept = new File(outgoingDir(), `${uuidv7()}${source.extension}`);
-    source.copy(kept);
+    await source.copy(kept);
+    if (kept.size !== size) {
+      kept.delete();
+      throw new Error('Copia incompleta');
+    }
+    if (isTemporary(uri)) source.delete();
     return kept.uri;
   },
 
+  locate: (uri) => keptFile(uri).uri,
+
   async release(uri) {
-    const kept = new File(uri);
+    const kept = keptFile(uri);
     if (kept.exists) kept.delete();
+  },
+
+  async adopt(uri, pointer) {
+    await keptFile(uri).move(plainFile(pointer), { overwrite: true });
+  },
+
+  async sweep(waiting) {
+    const wanted = new Set(waiting.map((uri) => Paths.basename(uri)));
+    for (const file of outgoingDir().list()) if (!wanted.has(file.name)) file.delete();
+    for (const file of cacheDir().list()) if (WORKING.test(file.name)) file.delete();
   },
 
   async upload(uri) {
@@ -142,7 +261,8 @@ export const nativeAttachmentFiles: AttachmentFiles = {
     const key = generateKey();
     const sealed = new File(cacheDir(), `subida-${uuidv7()}`);
     sealed.create();
-    const source = new File(uri).open(FileMode.ReadOnly);
+    const kept = keptFile(uri);
+    const source = kept.open(FileMode.ReadOnly);
     const target = sealed.open(FileMode.WriteOnly);
     const enc = streamEncryptor(key);
     try {
@@ -150,7 +270,7 @@ export const nativeAttachmentFiles: AttachmentFiles = {
       await pipeChunks(source, STREAM_CHUNK_BYTES, (chunk, last) =>
         target.writeBytes(enc.push(chunk, last)),
       );
-      const size = new File(uri).size;
+      const { size } = kept;
       const result = await withSession(async (token) => {
         const res = await sealed
           .upload(`${API_URL}${PATH}`, {
@@ -165,7 +285,9 @@ export const nativeAttachmentFiles: AttachmentFiles = {
             // La subida nativa solo lanza si no ha habido respuesta: queda pendiente y se repite.
             throw new ApiError('NETWORK', 'Sin conexión');
           });
-        unauthorized(res.status);
+        if (res.status >= 400) {
+          throw statusError(res.status, 'No se ha podido enviar el archivo');
+        }
         return AttachmentUploadResponseSchema.parse(JSON.parse(res.body));
       });
       return { id: result.id, key: toBase64(key), size };
@@ -178,55 +300,23 @@ export const nativeAttachmentFiles: AttachmentFiles = {
   },
 
   async remove(pointer) {
-    const plain = plainFile(pointer);
-    if (plain.exists) plain.delete();
+    for (const once of [false, true]) {
+      const { parentDirectory } = plainFile(pointer, once);
+      if (parentDirectory.exists) parentDirectory.delete();
+    }
   },
 
-  async download(pointer) {
+  opened(pointer) {
     const plain = plainFile(pointer);
-    if (plain.exists) return plain.uri;
-    await initCrypto();
-    const sealed = new File(cacheDir(), `bajada-${pointer.id}`);
-    await withSession((token) =>
-      File.downloadFileAsync(`${API_URL}${PATH}/${pointer.id}`, sealed, {
-        headers: { Authorization: `Bearer ${token}` },
-        idempotent: true,
-      }).catch((error: unknown) => {
-        throw downloadError(error);
-      }),
-    );
-    const source = sealed.open(FileMode.ReadOnly);
-    // Se descifra aparte y se mueve al final: si la app se cierra a medias no queda un archivo
-    // cortado que la próxima vez pase por bueno (ROB-23).
-    const partial = new File(cacheDir(), `abriendo-${pointer.id}`);
-    partial.create({ overwrite: true });
-    const target = partial.open(FileMode.WriteOnly);
-    let dec: StreamDecryptor | null = null;
-    try {
-      const opened = streamDecryptor(
-        fromBase64(pointer.key),
-        await source.readBytes(streamHeaderBytes()),
-      );
-      dec = opened;
-      let finished = false;
-      await pipeChunks(source, streamCipherChunkBytes(), async (chunk, last) => {
-        const out = opened.pull(chunk);
-        if (out.last !== last) throw new Error('Archivo dañado');
-        finished = out.last;
-        await target.writeBytes(out.data);
-      });
-      if (!finished) throw new Error('Archivo dañado');
-    } catch (error) {
-      target.close();
-      partial.delete();
-      throw error;
-    } finally {
-      dec?.close();
-      source.close();
-      target.close();
-      sealed.delete();
-    }
-    partial.move(plain);
-    return plain.uri;
+    return plain.exists ? plain.uri : null;
+  },
+
+  download(pointer, { once } = {}) {
+    // La misma foto pedida desde dos sitios a la vez se baja una vez.
+    const running = downloads.get(pointer.id);
+    if (running) return running;
+    const download = fetchPlain(pointer, once).finally(() => downloads.delete(pointer.id));
+    downloads.set(pointer.id, download);
+    return download;
   },
 };

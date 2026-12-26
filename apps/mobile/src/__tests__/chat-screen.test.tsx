@@ -1,5 +1,5 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Linking } from 'react-native';
 import { backupNow, loadBackupSettings, recoveryCode } from '@/messaging/backup';
 import { THREAD_PAGE, type MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging } from '@/messaging/state';
@@ -32,7 +32,7 @@ beforeEach(async () => {
   mockServer({});
   server = new FakeMessagingServer();
   [mine, aina] = await Promise.all([server.runtime(ME, PROFILES), server.runtime(AINA, PROFILES)]);
-  await Promise.all([mine.accept(AINA), aina.accept(ME)]);
+  await Promise.all([mine.accept(AINA, 'social'), aina.accept(ME, 'social')]);
   useMessaging.setState({ status: 'ready', runtime: mine });
 });
 
@@ -86,7 +86,7 @@ describe('Conversación', () => {
     await open();
     await fireEvent.changeText(await screen.findByLabelText('Mensaje'), 'Mañana te');
     await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
-    await waitFor(async () => expect(await mine.draft(AINA)).toBe('Mañana te'));
+    await waitFor(async () => expect(await mine.draft(AINA, 'social')).toBe('Mañana te'));
     await renderRouter(routes(), { initialUrl: '/mensajes' });
     expect(await screen.findByText('Borrador: Mañana te')).toBeTruthy();
   });
@@ -112,9 +112,40 @@ describe('Conversación', () => {
     await open();
     await fireEvent.press(await screen.findByText('Sin red'));
     await fireEvent.press(await screen.findByRole('button', { name: 'Reintentar' }));
-    await waitFor(async () => expect(await mine.pendingIn(AINA)).toEqual([]));
+    await waitFor(async () => expect(await mine.pendingIn(AINA, 'social')).toEqual([]));
     await aina.sync();
     expect(await aina.thread('social', ME)).toHaveLength(1);
+  });
+
+  test('el campo se vacía al pulsar y lo que se teclea mientras sale no se pierde (REG2-05)', async () => {
+    let answer!: () => void;
+    const gate = new Promise<void>((r) => (answer = r));
+    const send = mine.sendText.bind(mine);
+    jest.spyOn(mine, 'sendText').mockImplementation(async (...args) => {
+      await gate;
+      return send(...args);
+    });
+    await open();
+    await fireEvent.changeText(await screen.findByLabelText('Mensaje'), 'Primero');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
+    expect(writing().props.value).toBe('');
+    await fireEvent.changeText(writing(), 'Segundo a medias');
+    await act(async () => answer());
+    expect(await screen.findByText('Primero')).toBeTruthy();
+    expect(writing().props.value).toBe('Segundo a medias');
+  });
+
+  test('una foto de alguien sin aceptar no se baja sola (SEC2-11)', async () => {
+    const biel = await server.runtime(BIEL, PROFILES);
+    server.localFiles.set('f:1', new Uint8Array(10));
+    await biel.sendFile(ME, 'social', { uri: 'f:1', type: 'image', mime: 'image/jpeg' });
+    await mine.sync();
+    const opening = jest.spyOn(mine, 'openAttachment');
+    await open(BIEL);
+    const photo = await screen.findByRole('button', { name: 'Abrir Foto' });
+    expect(opening).not.toHaveBeenCalled();
+    await fireEvent.press(photo);
+    await waitFor(() => expect(opening).toHaveBeenCalledTimes(1));
   });
 
   test('pasados 15 minutos no se edita y se dice', async () => {
@@ -129,7 +160,7 @@ describe('Chats ocultos (MSG-07)', () => {
   test('piden el código también si se llega por otro camino, y al salir se vuelven a ocultar', async () => {
     await receive('Secreto');
     await mine.setSecretCode('2468');
-    await mine.setHidden(AINA, true);
+    await mine.setHidden(AINA, 'social', true);
     await open();
     expect(await screen.findByText('Este chat está oculto')).toBeTruthy();
     expect(screen.queryByText('Secreto')).toBeNull();
@@ -198,7 +229,7 @@ describe('Grupos', () => {
       kind: 'text',
       text: 'Hola a todos',
     });
-    expect(await mine.pendingIn(id)).toEqual([]);
+    expect(await mine.pendingIn(id, 'social')).toEqual([]);
     expect([...mine.identityChanges]).toEqual([BIEL]);
     const inbox = () => server.waitingFor(BIEL);
     const before = inbox();
@@ -221,6 +252,31 @@ describe('Grupos', () => {
   });
 });
 
+describe('Enlaces de un chat', () => {
+  const url = 'https://aina.example/fotos';
+  const link = () => screen.findByRole('link', { name: url });
+
+  test('una dirección se abre diciendo antes a qué sitio lleva', async () => {
+    const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await receive(`Mira ${url}.`);
+    await open();
+    await fireEvent.press(await link());
+    expect(await screen.findByText(/^Lleva a aina\.example, fuera de LUMEN/)).toBeTruthy();
+    expect(opened).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir enlace' }));
+    expect(opened).toHaveBeenCalledWith(url);
+  });
+
+  test('en una solicitud la dirección se lee, pero no se puede tocar', async () => {
+    const biel = await server.runtime(BIEL, PROFILES);
+    await biel.sendText(ME, 'social', `Mira ${url}`);
+    await mine.sync();
+    await open(BIEL);
+    expect(await screen.findByText(`Mira ${url}`)).toBeTruthy();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+});
+
 describe('Ver una vez (MSG-05)', () => {
   test('si no se ha podido abrir no se da por vista y se puede reintentar', async () => {
     server.localFiles.set('f:1', new Uint8Array([1]));
@@ -230,9 +286,12 @@ describe('Ver una vez (MSG-05)', () => {
     const [message] = await mine.thread('social', AINA);
     jest.spyOn(mine, 'openViewOnce').mockRejectedValueOnce(new Error('sin red'));
     await open(`una-vez/${message!.id}`);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Reintentar' }));
+    const retry = await screen.findByRole('button', { name: 'Reintentar' });
     expect((await mine.message(message!.id))!.body.kind).toBe('attachment');
+    await fireEvent.press(retry);
     expect(await screen.findByText('No se puede capturar')).toBeTruthy();
+    // Cuenta como vista mientras se ve: cerrar la app no da otra oportunidad.
+    expect((await mine.message(message!.id))!.body.kind).toBe('opened');
   });
 });
 
@@ -245,6 +304,7 @@ describe('Copia de seguridad (MSG-28)', () => {
       if (state.offline) throw new TypeError('Network request failed');
       const { pathname } = new URL(url);
       if (init?.method === 'PUT') state.stored = init.body!;
+      if (init?.method === 'DELETE') state.stored = null;
       const backup = state.stored && {
         updatedAt: new Date(state.stored.length).toISOString(),
         size: state.stored.length,
@@ -302,5 +362,30 @@ describe('Copia de seguridad (MSG-28)', () => {
     expect(state.stored).not.toBe(theirs);
     const keys = await Promise.all([ME, AINA].map((id) => loadBackupSettings(id)));
     expect(keys[0]!.key).not.toBe(keys[1]!.key);
+  });
+
+  test('la copia se puede borrar, y deja de hacerse sola (ADJ2-15)', async () => {
+    const state = backupServer();
+    await backupNow(mine);
+    await open('copia');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Borrar la copia' }));
+    await fireEvent.press(
+      (await screen.findAllByRole('button', { name: 'Borrar la copia' })).at(-1)!,
+    );
+    expect(await screen.findByText('Aún no hay copia')).toBeTruthy();
+    expect(state.stored).toBeNull();
+    expect((await loadBackupSettings(ME)).auto).toBe(false);
+  });
+
+  test('la clave de antes solo se la queda la cuenta cuya copia abre (REG2-16)', async () => {
+    backupServer();
+    const { secureValue } = await import('@/state/secureValue');
+    await backupNow(mine);
+    const old = await loadBackupSettings(ME);
+    await secureValue(`lumen.messaging.backup.${ME}`).clear();
+    await secureValue<typeof old>('lumen.messaging.backup').save(old);
+    // Entra primero otra cuenta del mismo móvil: ni la recibe ni la ve.
+    expect((await loadBackupSettings(BIEL)).key).not.toBe(old.key);
+    expect((await loadBackupSettings(ME)).key).toBe(old.key);
   });
 });

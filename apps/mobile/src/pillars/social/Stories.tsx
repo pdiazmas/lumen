@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { Animated, Easing, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
-import { sendErrorKey } from '@/messaging/sendError';
+import { sendErrorKey } from '@/messaging/sendFailure';
 import { useMessaging } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';

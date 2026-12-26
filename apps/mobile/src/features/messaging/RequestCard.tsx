@@ -67,7 +67,7 @@ export function RequestCard({ runtime, peerId, mode }: RequestCardProps) {
             block
             label={t('messages.acceptRequest')}
             small
-            onPress={() => void runtime.accept(peerId)}
+            onPress={() => void runtime.accept(peerId, mode)}
           />
         </View>
         <View style={{ flexGrow: 1 }}>
@@ -95,6 +95,7 @@ export function RequestCard({ runtime, peerId, mode }: RequestCardProps) {
       <StatusText message={decline.error} />
       {blocking && profile ? (
         <ConfirmSheet
+          danger
           title={t('messages.blockName', { name })}
           text={t('messages.blockConfirmText')}
           onClose={() => setBlocking(false)}

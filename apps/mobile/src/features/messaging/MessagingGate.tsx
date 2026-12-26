@@ -26,6 +26,14 @@ export function MessagingGate({
         text={t('messages.unavailableText')}
       />
     );
+  if (status === 'outdated')
+    return (
+      <EmptyState
+        icon="descargar"
+        title={t('messages.outdated')}
+        text={t('messages.outdatedText')}
+      />
+    );
   if (status === 'failed') return <EmptyState icon="sin-conexion" title={t('messages.failed')} />;
   return <Text tone="inkMuted">{t('messages.starting')}</Text>;
 }

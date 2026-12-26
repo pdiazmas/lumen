@@ -1,13 +1,12 @@
 import { MAX_TEXT_LENGTH } from '@lumen/contracts';
 import { Button, StatusText, IconButton, SecurityAlert, Text, TextField, space } from '@lumen/ui';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
 import { isOffensive } from '@/messaging/offensive';
 import type { OutgoingFile } from '@/messaging/runtime';
-import { sendErrorKey } from '@/messaging/sendError';
+import { NotSentError, sendErrorKey } from '@/messaging/sendFailure';
 import { useChangedIdentity, usePeerNotice } from '@/messaging/state';
 import type { StoredMessage } from '@/messaging/store';
 import { takeChatDraft } from '@/shell/chatDraft';
@@ -29,7 +28,7 @@ const DRAFT_SAVE_MS = 1_000;
  * El texto del campo. Se guarda como borrador del chat y se recupera al volver; responder no lo
  * toca, y editar un mensaje lo aparta hasta que se termina.
  */
-function useDraftText({ runtime, peerId }: ChatScope, draft: Draft) {
+function useDraftText({ runtime, peerId, mode }: ChatScope, draft: Draft) {
   const [text, setText] = useState('');
   const latest = useRef('');
   const aside = useRef<string | null>(null);
@@ -43,16 +42,16 @@ function useDraftText({ runtime, peerId }: ChatScope, draft: Draft) {
   // Si se está editando un mensaje, el borrador es lo que se había apartado.
   const save = useCallback(() => {
     if (!loaded.current) return;
-    void runtime.saveDraft(peerId, aside.current ?? latest.current).catch(() => undefined);
-  }, [runtime, peerId]);
+    void runtime.saveDraft(peerId, mode, aside.current ?? latest.current).catch(() => undefined);
+  }, [runtime, peerId, mode]);
 
   useEffect(() => {
-    void runtime.draft(peerId).then((saved) => {
+    void runtime.draft(peerId, mode).then((saved) => {
       loaded.current = true;
       if (saved && !latest.current) write(saved);
     });
     return save;
-  }, [runtime, peerId, write, save]);
+  }, [runtime, peerId, mode, write, save]);
 
   useEffect(() => {
     const timer = setTimeout(save, DRAFT_SAVE_MS);
@@ -76,7 +75,7 @@ function useDraftText({ runtime, peerId }: ChatScope, draft: Draft) {
       if (offered) write(offered);
     }, [peerId, write]),
   );
-  return [text, write] as const;
+  return { text, write, latest };
 }
 
 /**
@@ -86,13 +85,29 @@ function useDraftText({ runtime, peerId }: ChatScope, draft: Draft) {
 function PeerNotices({
   runtime,
   peerId,
+  mode,
   changed,
   onAccept,
-}: Pick<ChatScope, 'runtime' | 'peerId'> & { changed: string | null; onAccept: () => void }) {
+}: ChatScope & { changed: string | null; onAccept: () => void }) {
   const { t } = useTranslation();
   const unreadable = usePeerNotice('unreadableFrom', peerId);
   const newDevice = usePeerNotice('newDeviceOf', peerId);
+  const editUndone = usePeerNotice('editUndoneIn', peerId);
   const name = usePeerName(changed ?? peerId);
+  // Lo primero que ofrece un aviso de seguridad es comprobarlo, no saltárselo (UI2-05).
+  const verify = (
+    <Button
+      label={t('messages.verify')}
+      variant="secondary"
+      small
+      onPress={() =>
+        router.push({
+          pathname: '/mensajes/verificar/[id]',
+          params: { id: changed ?? peerId, modo: mode },
+        })
+      }
+    />
+  );
   if (changed)
     return (
       <SecurityAlert
@@ -100,34 +115,45 @@ function PeerNotices({
         title={t('messages.identityChanged', { name })}
         text={t('messages.identityChangedText')}
         actions={
-          <Button
-            label={t('messages.accept')}
-            small
-            onPress={() => {
-              onAccept();
-              void runtime.acceptIdentity(changed).catch(() => undefined);
-            }}
-          />
+          <>
+            {verify}
+            <Button
+              label={t('messages.accept')}
+              small
+              onPress={() => {
+                onAccept();
+                void runtime.acceptIdentity(changed).catch(() => undefined);
+              }}
+            />
+          </>
         }
       />
     );
   // Un mensaje perdido en este móvil se dice, para pedir que lo reenvíen. Un dispositivo nuevo
   // tampoco bloquea nada: avisa de que alguien más lee la conversación (SEG-44).
-  const notice = unreadable ? 'unreadableFrom' : newDevice ? 'newDeviceOf' : null;
+  const [notice, key] = unreadable
+    ? (['unreadableFrom', 'unreadable'] as const)
+    : editUndone
+      ? (['editUndoneIn', 'editUndone'] as const)
+      : newDevice
+        ? (['newDeviceOf', 'newDevice'] as const)
+        : [null, null];
   if (!notice) return null;
-  const key = unreadable ? 'unreadable' : 'newDevice';
   return (
     <SecurityAlert
       tone="warning"
       title={t(`messages.${key}`, { name })}
       text={t(`messages.${key}Text`)}
       actions={
-        <Button
-          label={t('messages.understood')}
-          variant="secondary"
-          small
-          onPress={() => void runtime.dismissNotice(notice, peerId)}
-        />
+        <>
+          {notice === 'newDeviceOf' ? verify : null}
+          <Button
+            label={t('messages.understood')}
+            variant="secondary"
+            small
+            onPress={() => void runtime.dismissNotice(notice, peerId)}
+          />
+        </>
       }
     />
   );
@@ -161,41 +187,48 @@ export function Composer({
   const bodyText = useBodyText();
   const name = usePeerName(peerId);
   const author = usePeerName(draft.kind === 'reply' ? draft.target.senderId : peerId);
-  const [text, setText] = useDraftText(scope, draft);
+  const { text, write: setText, latest } = useDraftText(scope, draft);
   const [recording, setRecording] = useState(false);
   // iOS no encoge un campo de varias líneas al vaciarlo: tras enviar se monta de nuevo, con el foco.
   const [sent, setSent] = useState(0);
   const [warned, setWarned] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
-  const send = useAction(async (anyway: boolean = false) => {
+  /**
+   * El campo se vacía al pulsar, así se puede seguir escribiendo mientras sale. Lo que el servidor
+   * rechaza se queda en el chat como «No enviado»; lo que no llega ni a guardarse vuelve al campo.
+   */
+  const send = async (anyway = false) => {
     setSendError(null);
-    const value = text.trim();
+    const value = latest.current.trim();
+    if (!value) return;
     if (!anyway && runtime.rules(mode).screenOffensive && isOffensive(value)) {
       setWarned(true);
       return;
     }
     setWarned(false);
+    const done = () => {
+      setSent((n) => n + 1);
+      onDraftDone();
+    };
     try {
-      if (draft.kind === 'edit') await runtime.edit(draft.target, value);
-      else
-        await runtime.sendText(
-          peerId,
-          mode,
-          value,
-          draft.kind === 'reply' ? draft.target.id : undefined,
-        );
-    } catch (error) {
-      // El texto se queda en el campo y se dice por qué no ha salido.
-      setSendError(t(sendErrorKey(error), { name }));
-      return;
-    }
-    if (draft.kind !== 'edit') {
+      if (draft.kind === 'edit') {
+        await runtime.edit(draft.target, value);
+        done();
+        return;
+      }
+      const replyTo = draft.kind === 'reply' ? draft.target.id : undefined;
+      const sending = runtime.sendText(peerId, mode, value, replyTo);
       setText('');
       onSent();
+      done();
+      await sending;
+    } catch (error) {
+      setSendError(t(sendErrorKey(error), { name }));
+      if (draft.kind !== 'edit' && !(error instanceof NotSentError)) {
+        setText([value, latest.current].filter(Boolean).join('\n'));
+      }
     }
-    setSent((n) => n + 1);
-    onDraftDone();
-  });
+  };
   const changed = useChangedIdentity(members ?? [peerId]);
   const blocked = !!changed && !members;
 
@@ -232,6 +265,7 @@ export function Composer({
       <PeerNotices
         runtime={runtime}
         peerId={peerId}
+        mode={mode}
         changed={changed}
         // Aceptada la identidad, el «no se ha enviado» de antes ya no viene a cuento.
         onAccept={() => setSendError(null)}
@@ -263,9 +297,8 @@ export function Composer({
             icon="enviar"
             label={t('messages.send')}
             filled
-            // Mientras sale, el botón se ve apagado: con mala red el envío puede tardar.
-            disabled={send.busy || !text.trim() || blocked}
-            onPress={() => void send.run(false)}
+            disabled={!text.trim() || blocked}
+            onPress={() => void send()}
           />
         ) : (
           <IconButton
@@ -293,7 +326,7 @@ export function Composer({
                 label={t('messages.offensiveSend')}
                 variant="secondary"
                 small
-                onPress={() => void send.run(true)}
+                onPress={() => void send(true)}
               />
             </>
           }

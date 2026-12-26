@@ -26,7 +26,7 @@ export function ChatSettingsScreen({
   const runtime = useMessaging((s) => s.runtime);
   if (!peerId || !runtime) return <MessagingFallback title={title} />;
   return (
-    <HiddenGate runtime={runtime} peerId={peerId}>
+    <HiddenGate runtime={runtime} peerId={peerId} mode={mode}>
       <Screen header={<ScreenHeader title={title} leading={<BackButton />} />}>
         {children({ runtime, peerId, mode })}
       </Screen>

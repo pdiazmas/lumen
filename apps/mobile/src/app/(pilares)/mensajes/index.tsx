@@ -20,6 +20,7 @@ import { ConversationRow } from '@/features/messaging/ConversationRow';
 import { MessagingGate } from '@/features/messaging/MessagingGate';
 import { useNames } from '@/features/messaging/RichContent';
 import type { MessagingRuntime } from '@/messaging/runtime';
+import { chatKey } from '@/messaging/store';
 import { useMessagingData, usePeerNotice } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
@@ -144,7 +145,7 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
             <ConversationRow
               key={c.peerId}
               conversation={c}
-              draft={data?.drafts[c.peerId]}
+              draft={data?.drafts[chatKey(c)]}
               last={i === conversations.length - 1}
             />
           ))}
@@ -177,7 +178,9 @@ export default function Mensajes() {
               <IconButton
                 icon="telefono"
                 label={t('calls.calls')}
-                onPress={() => router.push('/mensajes/llamadas')}
+                onPress={() =>
+                  router.push({ pathname: '/mensajes/llamadas', params: { modo: mode } })
+                }
               />
               <IconButton
                 icon="anadir"

@@ -22,6 +22,7 @@ import {
   NoBackupError,
   ownsServerBackup,
   recoveryCode,
+  removeBackup,
   restoreBackup,
   setAutoBackup,
   WrongBackupCodeError,
@@ -72,9 +73,10 @@ function Restore({ runtime, onRestored }: { runtime: MessagingRuntime; onRestore
           onPress={() => void restore.run()}
         />
         <StatusText message={reason ?? restore.error} />
-        {restored !== null ? (
-          <Text tone="inkMuted">{t('messages.restoreDone', { count: restored })}</Text>
-        ) : null}
+        <StatusText
+          tone="inkMuted"
+          message={restored === null ? null : t('messages.restoreDone', { count: restored })}
+        />
       </View>
     </ListSection>
   );
@@ -95,11 +97,14 @@ function BackupScreen({ runtime }: { runtime: MessagingRuntime }) {
   const info = data?.info;
   const foreign = !!data && !data.owns;
   const [done, setDone] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [replacing, setReplacing] = useState(false);
   const [settings, setSettings] = useState<{ key: string; auto: boolean } | null>(null);
   const [showCode, setShowCode] = useState(false);
   useEffect(() => {
-    void loadBackupSettings(accountId).then(setSettings);
+    void loadBackupSettings(accountId)
+      .then(setSettings)
+      .catch(() => undefined);
   }, [accountId]);
   const save = async () => {
     setDone(false);
@@ -153,12 +158,28 @@ function BackupScreen({ runtime }: { runtime: MessagingRuntime }) {
       <StatusText message={backup.error ? t('messages.backupFailed') : null} />
       {replacing ? (
         <ConfirmSheet
+          danger
           title={t('messages.replaceBackup')}
           text={t('messages.replaceBackupText')}
           onClose={() => setReplacing(false)}
           onConfirm={async () => {
             await save();
             setReplacing(false);
+          }}
+        />
+      ) : null}
+      {removing ? (
+        <ConfirmSheet
+          danger
+          title={t('messages.removeBackup')}
+          text={t('messages.removeBackupText')}
+          onClose={() => setRemoving(false)}
+          onConfirm={async () => {
+            await removeBackup(accountId);
+            setSettings((s) => (s ? { ...s, auto: false } : s));
+            setDone(false);
+            setRemoving(false);
+            await reload();
           }}
         />
       ) : null}
@@ -180,7 +201,14 @@ function BackupScreen({ runtime }: { runtime: MessagingRuntime }) {
             <ListItem
               title={t('messages.size')}
               trailing={<Text tone="inkMuted">{bytes(info.size)}</Text>}
+            />
+          ) : null}
+          {info ? (
+            <ListItem
+              icon="papelera"
+              title={t('messages.removeBackup')}
               last
+              onPress={() => setRemoving(true)}
             />
           ) : null}
         </View>

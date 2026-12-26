@@ -15,7 +15,7 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 
-/** Se abre al entrar y se borra al salir de la pantalla, pase lo que pase. */
+/** Se abre al entrar, cuenta como vista en cuanto se enseña y se borra al salir. */
 function useViewOnce(runtime: MessagingRuntime, id: string) {
   const [state, setState] = useState<{ message: StoredMessage; uri: string } | 'failed' | null>(
     null,
@@ -31,6 +31,7 @@ function useViewOnce(runtime: MessagingRuntime, id: string) {
       const uri = await runtime.openViewOnce(message);
       if (!active) return;
       seen = message;
+      await runtime.markSeenOnce(message);
       setState({ message, uri });
     })().catch(() => active && setState('failed'));
     return () => {

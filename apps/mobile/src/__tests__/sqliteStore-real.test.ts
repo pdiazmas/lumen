@@ -101,7 +101,7 @@ test('lo guardado durante una transacción ajena que falla no se pierde', async 
   await turn();
   await store.saveChat({ peerId: PEER, timer: null, hidden: true, accepted: true });
   expect(await failing).toBe('fallo');
-  expect((await store.getChat(PEER))?.hidden).toBe(true);
+  expect((await store.getChat('social', PEER))?.hidden).toBe(true);
   expect(await store.loadRecords()).toEqual({});
 });
 
@@ -152,4 +152,47 @@ test('la bandeja, la página de un chat y los caducados salen igual que recorrie
   expect(real.page).toHaveLength(10);
   expect(real.read.length).toBeGreaterThan(0);
   expect(real.again).toEqual([]);
+});
+
+test('lo retenido y los archivos compartidos dan lo mismo que en memoria (SEC2-10, SEC2-16)', async () => {
+  const uuid = (n: number) => `01900000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+  const [target, laia, eva, file] = [uuid(1), uuid(2), uuid(3), uuid(4)];
+  const run = async (store: MessagingStore) => {
+    const hold = (n: number, senderId: string) =>
+      store.hold({
+        id: uuid(100 + n),
+        targetId: target,
+        senderId,
+        peerId: senderId,
+        content: {} as never,
+      });
+    await hold(0, laia);
+    for (let n = 1; n <= 60; n++) await hold(n, eva);
+    await store.dropHeld(uuid(160));
+    await store.saveMessages([
+      {
+        id: uuid(5),
+        peerId: laia,
+        senderId: laia,
+        mode: 'social',
+        mine: false,
+        sentAt: '2026-01-01T00:00:00.000Z',
+        read: true,
+        body: {
+          kind: 'attachment',
+          attachment: { id: file, key: 'k', size: 1, type: 'image', mime: 'image/jpeg' },
+        },
+        reactions: {},
+      },
+    ]);
+    const used = [await store.usesAttachment(file), await store.usesAttachment(uuid(6))];
+    await store.deleteMessages([uuid(5)]);
+    return {
+      held: (await store.listHeld(target)).map((h) => h.id),
+      used: [...used, await store.usesAttachment(file)],
+    };
+  };
+  const real = await run(await openMessagingStore(ME));
+  expect(real).toEqual(await run(new MemoryMessagingStore()));
+  expect([real.held.length, real.used]).toEqual([50, [true, false, false]]);
 });

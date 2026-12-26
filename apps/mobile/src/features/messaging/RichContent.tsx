@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
+import { goneName } from './usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { MessageBody, WithBody } from '@/messaging/store';
@@ -22,7 +23,7 @@ export function useNames(ids: string[]): string[] {
           .split(',')
           .filter(Boolean)
           .map((id) =>
-            id === r.accountId ? t('messages.youName') : r.displayName(id).catch(() => ''),
+            id === r.accountId ? t('messages.youName') : r.displayName(id).catch(goneName(t)),
           ),
       ),
     [key, t],

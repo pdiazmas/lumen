@@ -1,5 +1,15 @@
 import type { ModeKey } from '@lumen/contracts';
-import { Avatar, Button, EmptyState, IconButton, ListItem, Sheet, Text, space } from '@lumen/ui';
+import {
+  Avatar,
+  Button,
+  EmptyState,
+  IconButton,
+  ListItem,
+  Sheet,
+  StatusText,
+  Text,
+  space,
+} from '@lumen/ui';
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
@@ -165,7 +175,7 @@ function CallsList({ mode, accountId }: { mode: ModeKey; accountId: string }) {
           </View>
         )}
       </View>
-      {create.error ? <Text tone="danger">{create.error}</Text> : null}
+      <StatusText message={create.error} />
       {history.length ? (
         groupByDay(history, (c) => c.startedAt).map(({ day, list }) => (
           <ListSection key={day} title={t(`center.${day}`)}>

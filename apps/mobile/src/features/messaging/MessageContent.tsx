@@ -15,7 +15,7 @@ import * as Sharing from 'expo-sharing';
 import { memo, useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, View } from 'react-native';
-import { isOffensive } from '@/messaging/offensive';
+import { hiddenKind } from '@/messaging/hiddenKind';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 import { isViewOnce } from '@/messaging/store';
@@ -26,13 +26,22 @@ import { REACTION_KEYS, useBodyText } from './bodyText';
 import { useBubbleWidth } from './useBubbleWidth';
 import { usePeerName } from './usePeerName';
 import { EventCard, PollCard, SystemNotice } from './RichContent';
+import { LinkSheet } from './LinkSheet';
 import { VoiceNote } from './VoiceNote';
 
 type AttachmentMessage = WithBody<'attachment'>;
 type ContactMessage = WithBody<'contact'>;
 
 /** Cita del mensaje al que se responde. */
-function Quote({ quoted, tone }: { quoted: StoredMessage; tone: ColorToken }) {
+function Quote({
+  runtime,
+  quoted,
+  tone,
+}: {
+  runtime: MessagingRuntime;
+  quoted: StoredMessage;
+  tone: ColorToken;
+}) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const bodyText = useBodyText();
@@ -50,17 +59,27 @@ function Quote({ quoted, tone }: { quoted: StoredMessage; tone: ColorToken }) {
         {quoted.mine ? t('messages.youName') : author}
       </Text>
       <Text variant="bodySm" tone={tone} numberOfLines={2}>
-        {bodyText(quoted.body)}
+        {hiddenKind(runtime.rules(quoted.mode), quoted) === 'offensive'
+          ? t('messages.hiddenOffensive')
+          : bodyText(quoted.body)}
       </Text>
     </View>
   );
 }
 
 /** Cita de un mensaje que no está entre los que se han cargado. */
-function OlderQuote({ id, tone }: { id: string; tone: ColorToken }) {
+function OlderQuote({
+  runtime,
+  id,
+  tone,
+}: {
+  runtime: MessagingRuntime;
+  id: string;
+  tone: ColorToken;
+}) {
   const read = useCallback((r: MessagingRuntime) => r.message(id), [id]);
   const quoted = useMessagingData(read);
-  return quoted ? <Quote quoted={quoted} tone={tone} /> : null;
+  return quoted ? <Quote runtime={runtime} quoted={quoted} tone={tone} /> : null;
 }
 
 const PREVIEW_WIDTH = 240;
@@ -76,10 +95,15 @@ function usePhoto(runtime: MessagingRuntime, message: AttachmentMessage, localUr
     failed: false,
   });
   const isImage = attachment.type === 'image';
+  // Una foto muy grande, o de alguien sin aceptar, espera a que se toque (SEC2-11).
+  const [asked, setAsked] = useState(false);
   // Depende del id y no del objeto: cada lectura del chat trae uno nuevo, y una foto caducada se
   // volvía a pedir con cada mensaje (PERF-07).
   const { id } = attachment;
-  const load = useEffectEvent(() => runtime.openAttachment(attachment));
+  const load = useEffectEvent(async () => {
+    if (!asked && !(await runtime.opensAlone(message))) return null;
+    return runtime.openAttachment(attachment);
+  });
   useEffect(() => {
     if (!isImage || localUri) return;
     let active = true;
@@ -89,8 +113,8 @@ function usePhoto(runtime: MessagingRuntime, message: AttachmentMessage, localUr
     return () => {
       active = false;
     };
-  }, [id, isImage, localUri]);
-  return state;
+  }, [id, isImage, localUri, asked]);
+  return { ...state, waits: isImage && !state.uri && !asked, ask: () => setAsked(true) };
 }
 
 /** Foto descifrada dentro de la burbuja, con su proporción. */
@@ -140,6 +164,7 @@ function FileRow({
   const label = bodyText({ kind: 'attachment', attachment });
   const open = async () => {
     setFailed(false);
+    if (photo.waits) return photo.ask();
     const uri = localUri ?? (await runtime.openAttachment(attachment));
     await Sharing.shareAsync(uri, { mimeType: attachment.mime, dialogTitle: label });
   };
@@ -161,7 +186,9 @@ function FileRow({
       {/* Con la foto a la vista, su nombre y su tamaño sobran; vuelven si algo falla. */}
       {photo.uri && !failed ? null : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-          <Icon name={attachment.type === 'file' ? 'documento' : 'galeria'} tone={tone} />
+          <View style={{ flexShrink: 0 }}>
+            <Icon name={attachment.type === 'file' ? 'documento' : 'galeria'} tone={tone} />
+          </View>
           <View style={{ flexShrink: 1 }}>
             <Text variant="bodySm" tone={tone} numberOfLines={1}>
               {label}
@@ -222,6 +249,8 @@ function ContactCard({ message, tone }: { message: ContactMessage; tone: ColorTo
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { contact } = message.body;
+  // El nombre es el de la cuenta que se abre, no el que diga quien la comparte (SEC-24).
+  const name = usePeerName(contact.accountId);
   return (
     <View
       style={{
@@ -236,9 +265,8 @@ function ContactCard({ message, tone }: { message: ContactMessage; tone: ColorTo
         {t('messages.contactCard')}
       </Text>
       <Text variant="label" tone={tone}>
-        {contact.displayName ?? `@${contact.username}`}
+        {name}
       </Text>
-      <Text variant="caption" tone={tone}>{`@${contact.username}`}</Text>
       <Button
         label={t('messages.write')}
         small
@@ -286,7 +314,15 @@ function Reactions({ message }: { message: StoredMessage }) {
   );
 }
 
+const STATUS_KEYS = {
+  leaving: 'messages.leaving',
+  pending: 'messages.pending',
+  failed: 'messages.pendingFailed',
+} as const;
+
 interface MessageContentProps {
+  /** false en una solicitud: votar diría que se ha leído. */
+  canReply?: boolean;
   runtime: MessagingRuntime;
   message: StoredMessage;
   /** Quién lo escribió; en un grupo, con su etiqueta: «Aina · Organiza». */
@@ -295,7 +331,7 @@ interface MessageContentProps {
   showAuthor?: boolean;
   quoted?: StoredMessage;
   /** Aún no ha salido, o el servidor lo ha rechazado. */
-  status?: 'pending' | 'failed';
+  status?: keyof typeof STATUS_KEYS;
   /** Archivo de un mensaje que no se ha enviado todavía. */
   localUri?: string;
   onActions?: (message: StoredMessage) => void;
@@ -342,15 +378,10 @@ function HiddenRow({
  */
 function useHidden(runtime: MessagingRuntime, message: StoredMessage) {
   const [revealed, setRevealed] = useState(false);
-  const rules = runtime.rules(message.mode);
-  const { body } = message;
-  if (revealed || message.mine) return { kind: null, reveal: () => undefined };
-  const reveal = () => setRevealed(true);
-  if (rules.screenOffensive && body.kind === 'text' && isOffensive(body.text)) {
-    return { kind: 'offensive' as const, reveal };
-  }
-  const media = body.kind === 'attachment' && ['image', 'video'].includes(body.attachment.type);
-  return { kind: rules.hideMedia && media ? ('media' as const) : null, reveal };
+  return {
+    kind: revealed ? null : hiddenKind(runtime.rules(message.mode), message),
+    reveal: () => setRevealed(true),
+  };
 }
 
 /** Un mensaje del chat con su cita, adjunto, marca de reenviado o editado y reacciones (MSG-10). */
@@ -362,6 +393,7 @@ export const MessageContent = memo(function MessageContent({
   quoted,
   status,
   localUri,
+  canReply = true,
   onActions,
 }: MessageContentProps) {
   const { t } = useTranslation();
@@ -370,6 +402,7 @@ export const MessageContent = memo(function MessageContent({
   const tone: ColorToken = message.mine ? 'inkInverse' : 'ink';
   const { body } = message;
   const hidden = useHidden(runtime, message);
+  const [link, setLink] = useState<string | null>(null);
   if (body.kind === 'system') return <SystemNotice body={body} />;
   const act = body.kind === 'deleted' || !onActions ? undefined : () => onActions(message);
   const forwarded = message.forwarded
@@ -385,7 +418,7 @@ export const MessageContent = memo(function MessageContent({
         ? body.caption
         : undefined;
   const line = status
-    ? [t(status === 'failed' ? 'messages.pendingFailed' : 'messages.pending')]
+    ? [t(STATUS_KEYS[status])]
     : [
         message.editedAt ? t('messages.edited') : undefined,
         time(message.sentAt),
@@ -393,10 +426,11 @@ export const MessageContent = memo(function MessageContent({
       ];
   return (
     <View style={{ gap: space[1] }}>
+      {link ? <LinkSheet url={link} onClose={() => setLink(null)} /> : null}
       <ChatBubble
         text={text}
         time={line.filter(Boolean).join(' · ')}
-        status={status}
+        status={status === 'leaving' ? 'pending' : status}
         spoken={hidden.kind || text === bodyText(body) ? undefined : bodyText(body)}
         mine={message.mine}
         speaker={message.mine ? t('messages.youName') : author || t('messages.message')}
@@ -405,11 +439,14 @@ export const MessageContent = memo(function MessageContent({
         label={label || undefined}
         onPress={status === 'failed' ? act : undefined}
         onLongPress={act}
+        // De quien no se ha aceptado, la dirección se lee pero no se abre: es como llega el engaño.
+        onLink={canReply ? setLink : undefined}
+        linkLabel={t('messages.openLink')}
       >
         {body.kind === 'deleted' || !message.replyTo ? null : quoted ? (
-          <Quote quoted={quoted} tone={tone} />
+          <Quote runtime={runtime} quoted={quoted} tone={tone} />
         ) : (
-          <OlderQuote id={message.replyTo} tone={tone} />
+          <OlderQuote runtime={runtime} id={message.replyTo} tone={tone} />
         )}
         {hidden.kind ? (
           <HiddenRow
@@ -439,7 +476,7 @@ export const MessageContent = memo(function MessageContent({
             runtime={runtime}
             message={message}
             tone={tone}
-            disabled={!!status}
+            disabled={!!status || !canReply}
             onLongPress={act}
           />
         ) : null}
