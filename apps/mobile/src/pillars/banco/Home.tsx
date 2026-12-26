@@ -75,6 +75,7 @@ export function Home({
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && !!data}
       loading={!data && !failed}
       header={
         <ScreenHeader

@@ -35,10 +35,10 @@ export function useNewNotices(onNew: (notices: Notice[]) => void) {
     const check = async (away: number) => {
       if (AppState.currentState !== 'active') return;
       const request = ++latest;
-      const { unread, notices } = await centerApi.notices();
+      const { unread, notices, failed } = await centerApi.notices();
       // Ya se ha salido de la cuenta, o hay otra consulta más reciente en camino.
       if (!alive || request !== latest) return;
-      noticesUnread(unread);
+      noticesUnread(unread, !!failed?.length);
       const fresh = since === null ? [] : freshNotices(notices, unread, since);
       since = newestOf(notices, since ?? '');
       if (!fresh.length) return;

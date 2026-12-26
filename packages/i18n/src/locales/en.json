@@ -122,7 +122,17 @@
     "modesSub": "What each mode shows about you: Social, Dating and Work",
     "privacySub": "Your data: permissions, export and account deletion",
     "signOut": "Sign out",
-    "signOutText": "Your chats are deleted from this phone. Your account and everything else are still there when you sign back in."
+    "signOutText": "Your chats are deleted from this phone. Your account and everything else are still there when you sign back in.",
+    "keywords": {
+      "modes": "location visibility private profile",
+      "contact": "email phone mobile number",
+      "security": "password passkey sessions two-step 2fa blocked reports",
+      "privacy": "delete remove account data permissions download copy",
+      "notifications": "alerts sound reminders mute",
+      "appearance": "theme dark light mode change font text size",
+      "accessibility": "contrast bold motion captions subtitles",
+      "support": "help support contact problem questions"
+    }
   },
   "common": {
     "back": "Back",
@@ -161,7 +171,8 @@
     },
     "loading": "Loading…",
     "copied": "Copied",
-    "andBeforeI": "and"
+    "andBeforeI": "and",
+    "stale": "Couldn’t refresh. You’re seeing the last version that loaded."
   },
   "auth": {
     "createTitle": "Create account",
@@ -325,7 +336,8 @@
     "underage": "Under 18",
     "underageText": "LUMEN is for adults only.",
     "retry": "Try again",
-    "verified": "Verified"
+    "verified": "Verified",
+    "verify": "Verify"
   },
   "modes": {
     "title": "Turn on your modes",
@@ -1474,7 +1486,9 @@
       "add": "Your story, add",
       "seen": "{{name}}’s story, seen",
       "unseen": "{{name}}’s story, not seen"
-    }
+    },
+    "emptyFriends": "Your best friends show up here",
+    "emptyFriendsText": "Choose who they are and you’ll see their posts here."
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",
@@ -3550,9 +3564,7 @@
     "noOpenJobs": "No open jobs",
     "profile": "Professional profile",
     "profileSaved": "Profile saved",
-    "verifyFirst": "Verify your identity",
     "verifyFirstText": "Work is only for verified adults. It takes a moment and covers the whole app.",
-    "verify": "Verify",
     "openToWork": "Open to work",
     "openToWorkText": "Companies you apply to will see you are looking for a job.",
     "name": "Full name",

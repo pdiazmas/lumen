@@ -100,7 +100,7 @@ function VerifyInvite() {
           label={t('kyc.start')}
           variant="solid"
           small
-          onPress={() => router.push('/verificacion')}
+          onPress={() => router.navigate('/verificacion')}
         />
       }
     />
@@ -150,7 +150,7 @@ export default function Inicio() {
   // La misma cuenta que el botón central: vistos en otro móvil, se apagan los dos a la vez.
   const unread = useFreshNotices((s) => s.unread);
   useEffect(() => {
-    if (data) noticesUnread(data.unread);
+    if (data) noticesUnread(data.unread, !!data.failed?.length);
   }, [data]);
   const unreadChats = useUnreadChats();
   // Con Social en la app, sus publicaciones ya están en el feed: no hace falta el resumen.
@@ -218,6 +218,7 @@ export default function Inicio() {
     <Screen
       onRefresh={refreshVisible}
       failed={failed && !data}
+      stale={failed && !!data}
       loading={!data && !failed}
       header={
         // La marca arriba y el saludo, grande, abriendo el feed.

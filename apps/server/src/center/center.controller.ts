@@ -14,6 +14,7 @@ import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
 import { Controller, Get, Headers, HttpCode, Inject, Logger, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { LaterFields } from '../http/later-fields';
 import { perHour } from '../http/routes';
 import { IDENTITY } from '../identity/tokens';
 import { ADULT_PILLARS } from '../security/adult.guard';
@@ -66,6 +67,7 @@ export class CenterController {
   }
 
   @Get('home')
+  @LaterFields('failed')
   @Throttle(READ_THROTTLE)
   async home(
     @CurrentPrincipal() me: Principal,

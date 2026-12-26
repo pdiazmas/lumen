@@ -194,6 +194,7 @@ export default function Tracking() {
   };
   return (
     <Screen
+      stale={failed}
       header={
         <ScreenHeader
           title={order.restaurantName}

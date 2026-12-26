@@ -2,17 +2,17 @@ import { Button, EmptyState } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-/** Las ofertas solo se sirven con la edad verificada (NUC-06): se dice y se lleva a verificarla. */
-export function VerifyFirst({ back }: { back: string }) {
+/** Lo que pide la identidad verificada (NUC-06): se dice antes y se lleva a verificarla. `back`, adónde volver. */
+export function VerifyFirst({ text, back }: { text: string; back: string }) {
   const { t } = useTranslation();
   return (
     <EmptyState
       icon="verificado"
-      title={t('trabajo.verifyFirst')}
-      text={t('trabajo.verifyFirstText')}
+      title={t('kyc.title')}
+      text={text}
       action={
         <Button
-          label={t('trabajo.verify')}
+          label={t('kyc.verify')}
           onPress={() => router.push({ pathname: '/verificacion', params: { volver: back } })}
         />
       }

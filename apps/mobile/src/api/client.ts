@@ -26,6 +26,10 @@ export class ApiError extends Error {
   }
 }
 
+/** Un fallo que se pasa solo: sin red, o el servidor caído o reiniciándose. Reintentar tiene sentido. */
+export const isPassing = (error: unknown) =>
+  error instanceof ApiError && (error.code === 'NETWORK' || error.status >= 500);
+
 /**
  * Hay red pero el servidor no ha contestado a tiempo. Para casi todo es lo mismo que no tener red;
  * solo cambia lo que se le dice a la persona (ESP9-05).

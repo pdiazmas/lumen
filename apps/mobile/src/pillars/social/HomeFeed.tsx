@@ -48,7 +48,7 @@ export default function SocialHomeFeed({
             label={t('home.moreInSocial')}
             variant="secondary"
             block
-            onPress={() => router.push('/social')}
+            onPress={() => router.navigate('/social')}
           />
         </View>
       ) : data ? (

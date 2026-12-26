@@ -1,7 +1,7 @@
 import { PgDialect, pgTable, text } from 'drizzle-orm/pg-core';
 import { containsWords, escapeLike } from './index';
 
-const { name } = pgTable('people', { name: text('name') });
+const { name, city } = pgTable('people', { name: text('name'), city: text('city') });
 const params = (query: string) =>
   new PgDialect()
     .sqlToQuery(containsWords(name, query)!)
@@ -14,6 +14,12 @@ test('una condición por palabra, sin contar los espacios de más', () => {
 test('los comodines que se escriben se buscan tal cual', () => {
   expect(escapeLike('100%_\\')).toBe('100\\%\\_\\\\');
   expect(params('100%')).toEqual(['%100\\%%']);
+});
+
+test('cada palabra puede estar en una columna distinta', () => {
+  const { sql } = new PgDialect().sqlToQuery(containsWords([name, city], 'Laia Reus')!);
+  expect(sql.match(/ or /g)).toHaveLength(2);
+  expect(sql.match(/ and /g)).toHaveLength(1);
 });
 
 test('sin palabras no hay condición', () => {

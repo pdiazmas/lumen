@@ -102,8 +102,14 @@ export async function changeNotificationPrefs(
   saving = save;
   try {
     await save;
-  } finally {
-    if (turn === version) useNotificationPrefs.setState({ prefs: confirmed });
+  } catch (error) {
+    if (turn !== version) throw error;
+    const wanted = useNotificationPrefs.getState().prefs;
+    useNotificationPrefs.setState({ prefs: confirmed });
+    // Sin respuesta, el cambio puede haberse guardado: lo dice el servidor.
+    await loadNotificationPrefs().catch(() => undefined);
+    const { prefs: now } = useNotificationPrefs.getState();
+    if (JSON.stringify(now) !== JSON.stringify(wanted)) throw error;
   }
 }
 

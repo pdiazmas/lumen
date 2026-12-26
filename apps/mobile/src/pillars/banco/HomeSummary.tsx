@@ -65,14 +65,14 @@ export default function BancoHomeSummary() {
               icon="enviar"
               variant="solid"
               small
-              onPress={() => router.push('/banco/enviar')}
+              onPress={() => router.navigate('/banco/enviar')}
             />
             <Button
               label={t('banco.topup')}
               icon="anadir"
               variant="secondary"
               small
-              onPress={() => router.push('/banco/recargar')}
+              onPress={() => router.navigate('/banco/recargar')}
             />
           </View>
         </>

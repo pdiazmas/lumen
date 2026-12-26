@@ -1,6 +1,7 @@
 import { NOTIFICATION_DEFAULTS } from '@lumen/contracts';
 import { i18n } from '@/shell/i18n';
 import { useNotificationPrefs } from '@/state/notificationPrefs';
+import { finishOnboarding, resumeAt } from '@/state/onboarding';
 import { restorePreferences, usePreferences } from '@/state/preferences';
 import { authedRequest, useSession } from '@/state/session';
 import { accountStorage, tokenStorage } from '@/state/tokenStorage';
@@ -46,6 +47,15 @@ describe('la sesión', () => {
     expect(session()).toMatchObject({ status: 'signedOut', expelled: true });
   });
 
+  test('un 403 que no ha escrito LUMEN no cierra la sesión (R6-06)', async () => {
+    mockServer({
+      '/v1/account': [serverFailure(401, 'UNAUTHENTICATED')],
+      '/v1/auth/refresh': [serverFailure(403, 'INTERNAL')],
+    });
+    await expect(authedRequest('/v1/account')).rejects.toMatchObject({ status: 403 });
+    expect(session().status).toBe('signedIn');
+  });
+
   test('una renovación cuya respuesta se pierde se repite enseguida (ROB-20)', async () => {
     const calls = mockServer({
       '/v1/account': [serverFailure(401, 'UNAUTHENTICATED')],
@@ -55,6 +65,31 @@ describe('la sesión', () => {
     expect(calls.filter(({ path }) => path === '/v1/auth/refresh')).toHaveLength(2);
     expect(session().tokens?.accessToken).toBe('acceso-nuevo-0123456789'); // gitleaks:allow
   });
+});
+
+test('un valor guardado que esta versión no conoce no cuenta; los demás, sí (R6-07)', async () => {
+  const before = usePreferences.getState();
+  const store = require('expo-secure-store');
+  await store.setItemAsync(
+    'lumen.preferences',
+    JSON.stringify({
+      theme: 'sepia',
+      language: 'fr',
+      sounds: false,
+      accessibility: { boldText: 1 },
+    }),
+  );
+  await restorePreferences();
+  expect(usePreferences.getState()).toMatchObject({
+    theme: before.theme,
+    language: before.language,
+    sounds: false,
+    accessibility: before.accessibility,
+  });
+  usePreferences.setState(before, true);
+  await store.setItemAsync('lumen.onboarding', JSON.stringify({ step: '/paso-viejo' }));
+  expect(await resumeAt()).toBe('/inicio');
+  await finishOnboarding();
 });
 
 test('el idioma, el tema y el saldo oculto siguen ahí al volver a abrir la app', async () => {

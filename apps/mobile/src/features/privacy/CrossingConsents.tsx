@@ -22,10 +22,13 @@ export function CrossingConsents() {
   const [asking, setAsking] = useState<Crossing | null>(null);
   const granted = (purpose: Crossing) => !!data?.find((c) => c.purpose === purpose)?.granted;
 
-  const { run: decide, error } = useAction(async (purpose: Crossing, value: boolean) => {
+  const {
+    run: decide,
+    error,
+    busy,
+  } = useAction(async (purpose: Crossing, value: boolean) => {
     setAsking(null);
-    await privacyApi.decide({ decisions: [{ purpose, granted: value }] });
-    await reload();
+    await privacyApi.decide({ decisions: [{ purpose, granted: value }] }).finally(reload);
   });
 
   if (!crossings.length) return null;
@@ -37,7 +40,7 @@ export function CrossingConsents() {
           label={t(`modes.crossing.${purpose}.title`)}
           description={t(`modes.crossing.${purpose}.sub`)}
           value={granted(purpose)}
-          disabled={!data}
+          disabled={!data || busy}
           last={i === crossings.length - 1}
           onChange={(value) => (value ? setAsking(purpose) : void decide(purpose, false))}
         />

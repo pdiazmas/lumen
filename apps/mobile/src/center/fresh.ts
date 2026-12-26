@@ -9,7 +9,9 @@ export const useFreshNotices = create<{ arrivals: number; unread: number }>(() =
   unread: 0,
 }));
 
-export const noticesUnread = (unread: number) => useFreshNotices.setState({ unread });
+/** `partial`: un pilar no ha contestado y sus avisos no están en la cuenta. Entonces no se baja. */
+export const noticesUnread = (unread: number, partial = false) =>
+  useFreshNotices.setState((now) => ({ unread: partial ? Math.max(unread, now.unread) : unread }));
 onSignOut(() => noticesUnread(0));
 
 export const noticesArrived = () =>

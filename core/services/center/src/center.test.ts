@@ -124,6 +124,8 @@ describe('inicio unificado (TRV-02)', () => {
     const { notices } = await center.notices(viewer);
     expect(notices.map((n) => n.kind)).toEqual(['seguridad.session']);
     expect(failed).toEqual(['trabajo']);
+    // Inicio también dice quién falta: su cuenta de avisos no es la de verdad.
+    expect((await center.home(viewer)).failed).toEqual(['trabajo']);
   });
 
   test('Inicio lee las preferencias una sola vez (EST-61)', async () => {

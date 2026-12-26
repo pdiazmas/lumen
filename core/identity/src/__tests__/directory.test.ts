@@ -39,6 +39,15 @@ describe('directorio de personas (NUC-02)', () => {
     expect(await env.identity.directory.isActive(marta.id)).toBe(true);
   });
 
+  test('con muchos homónimos, quien se llama justo así sale el primero (R7-01)', async () => {
+    const marta = await user('marta', '+34600000001');
+    await user('quirze', '+34600000002');
+    await user('quirze_b', '+34600000003');
+    await user('ada', '+34600000004', 'Quirze Vila');
+    const found = await env.identity.directory.search(marta.id, 'Quirze');
+    expect(found.map((p) => p.username)).toEqual(['quirze', 'quirze_b', 'ada']);
+  });
+
   test('busca también por el nombre visible, sin distinguir mayúsculas ni tildes; con @ solo por usuario', async () => {
     const marta = await user('marta', '+34600000001');
     await user('agente_pol', '+34600000002', 'Pol Vidal');

@@ -26,15 +26,25 @@ test('al buscar deprisa, la respuesta vieja que llega tarde no pisa a la nueva',
   expect(result.current.data).toBe('de «ab»');
 });
 
-test('sin conexión se vuelve a pedir sola y se recupera al volver la red', async () => {
+test.each([
+  ['sin conexión', new ApiError('NETWORK', 'Sin conexión')],
+  ['con el servidor reiniciándose (R6-01)', new ApiError('INTERNAL', '', 502)],
+])('%s se vuelve a pedir sola y se recupera', async (_when, failure) => {
   jest.useFakeTimers();
-  const load = jest
-    .fn(async () => 'ya está')
-    .mockRejectedValueOnce(new ApiError('NETWORK', 'Sin conexión'));
+  const load = jest.fn(async () => 'ya está').mockRejectedValueOnce(failure);
   const { result } = await renderHook(() => useResource(load));
   expect(result.current).toMatchObject({ failed: true, missing: false, data: null });
   await act(async () => void (await jest.advanceTimersByTimeAsync(4_000)));
   expect(result.current).toMatchObject({ failed: false, data: 'ya está' });
+  jest.useRealTimers();
+});
+
+test('un «no» del servidor no se repite solo', async () => {
+  jest.useFakeTimers();
+  const load = jest.fn(() => Promise.reject(new ApiError('RATE_LIMITED', '', 429)));
+  await renderHook(() => useResource(load));
+  await act(async () => void (await jest.advanceTimersByTimeAsync(60_000)));
+  expect(load).toHaveBeenCalledTimes(1);
   jest.useRealTimers();
 });
 

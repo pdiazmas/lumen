@@ -10,6 +10,8 @@ import { Choice } from '@/shell/Choice';
 import { EditScreen } from '@/shell/EditScreen';
 import { euroCents, euroText } from '@/shell/euroCents';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { VerifyFirst } from '@/shell/VerifyFirst';
+import { useSession } from '@/state/session';
 import { sellerApi } from './api';
 
 const DISPATCH_DAYS = [1, 2, 3, 4, 5] as const;
@@ -76,15 +78,17 @@ function Form({ shop }: { shop: SellerPanel['shop'] }) {
 export default function ShopForm() {
   const { t } = useTranslation();
   const { data, failed, reload } = useResource(sellerApi.panel);
-  if (data) return <Form shop={data.shop} />;
+  const verified = useSession((s) => s.account?.verified);
+  const refused = !!data && !data.shop && !verified;
+  if (data && !refused) return <Form shop={data.shop} />;
   return (
     <Screen
       onRefresh={reload}
       failed={failed}
-      loading={!failed}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('tienda.sell.open')} leading={<BackButton />} />}
     >
-      {null}
+      {refused ? <VerifyFirst text={t('tienda.sell.needVerified')} back="/tienda/vender" /> : null}
     </Screen>
   );
 }

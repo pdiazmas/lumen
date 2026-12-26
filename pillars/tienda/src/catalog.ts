@@ -13,7 +13,7 @@ import {
   type Shop,
 } from '@lumen/contracts';
 import { containsWords } from '@lumen/search';
-import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import type { TiendaContext, TiendaTx } from './context';
 import { orderItems, orders, products, reviews, saved, shops, variants } from './schema';
 
@@ -96,7 +96,7 @@ export class CatalogService {
           query.category ? eq(products.category, query.category) : undefined,
           query.shopId ? eq(products.shopId, query.shopId) : undefined,
           query.saved ? inArray(products.id, mine) : undefined,
-          q ? or(containsWords(products.name, q), containsWords(shops.name, q)) : undefined,
+          q ? containsWords([products.name, shops.name], q) : undefined,
         ),
       )
       .orderBy(...(await this.order(viewerId, query.sort)), desc(products.id))

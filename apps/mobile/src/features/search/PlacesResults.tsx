@@ -13,6 +13,7 @@ interface Place {
   icon: IconName;
   title: string;
   subtitle?: string;
+  keywords?: string;
   href: Href;
 }
 
@@ -39,8 +40,8 @@ export default function PlacesResults({ query, onFound }: SearchBlockProps) {
   ];
   const words = plain(query).split(/\s+/).filter(Boolean);
   // Por el principio de cada palabra: «sa» no trae «Mensajes».
-  const found = places.filter(({ title }) => {
-    const names = plain(title).split(/\s+/);
+  const found = places.filter(({ title, keywords = '' }) => {
+    const names = plain(`${title} ${keywords}`).split(/\s+/);
     return words.every((word) => names.some((name) => name.startsWith(word)));
   });
   const count = found.length;

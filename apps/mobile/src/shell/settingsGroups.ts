@@ -7,6 +7,8 @@ interface SettingsEntry {
   icon: IconName;
   title: string;
   subtitle?: string;
+  /** Con qué otras palabras se busca, separadas por espacios. */
+  keywords?: string;
   href: Href;
 }
 
@@ -33,24 +35,28 @@ export function useSettingsGroups(): SettingsGroup[] {
           icon: 'social',
           title: t('modes.privacyTitle'),
           subtitle: t('settings.modesSub'),
+          keywords: t('settings.keywords.modes'),
           href: '/ajustes/modos',
         },
         {
           icon: 'movil',
           title: t('contacts.title'),
           subtitle: t('contacts.sub'),
+          keywords: t('settings.keywords.contact'),
           href: '/ajustes/contacto',
         },
         {
           icon: 'escudo-alerta',
           title: t('security.title'),
           subtitle: t('settings.securitySub'),
+          keywords: t('settings.keywords.security'),
           href: '/seguridad',
         },
         {
           icon: 'candado',
           title: t('privacy.centerTitle'),
           subtitle: t('settings.privacySub'),
+          keywords: t('settings.keywords.privacy'),
           href: '/privacidad',
         },
         { icon: 'estrella', title: t('plus.title'), href: '/ajustes/plus' },
@@ -63,16 +69,32 @@ export function useSettingsGroups(): SettingsGroup[] {
         {
           icon: 'notificacion',
           title: t('safety.notifications'),
+          keywords: t('settings.keywords.notifications'),
           href: '/ajustes/notificaciones',
         },
-        { icon: 'luna', title: t('settings.languageTheme'), href: '/ajustes/idioma' },
-        { icon: 'ver', title: t('accessibility.title'), href: '/ajustes/accesibilidad' },
+        {
+          icon: 'luna',
+          title: t('settings.languageTheme'),
+          keywords: t('settings.keywords.appearance'),
+          href: '/ajustes/idioma',
+        },
+        {
+          icon: 'ver',
+          title: t('accessibility.title'),
+          keywords: t('settings.keywords.accessibility'),
+          href: '/ajustes/accesibilidad',
+        },
       ],
     },
     {
       title: t('settings.help'),
       entries: [
-        { icon: 'chat', title: t('support.title'), href: '/ayuda' },
+        {
+          icon: 'chat',
+          title: t('support.title'),
+          keywords: t('settings.keywords.support'),
+          href: '/ayuda',
+        },
         { icon: 'documento', title: t('legal.title'), href: '/legal' },
       ],
     },

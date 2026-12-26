@@ -9,7 +9,7 @@ import {
 import { useSession } from '@/state/session';
 import { notificationPrefsStorage } from '@/state/tokenStorage';
 import { renderHook, waitFor } from '@/testing/render';
-import { mockServer, serverFailure, signedIn } from '@/testing/router';
+import { mockServer, noAnswer, serverFailure, signedIn } from '@/testing/router';
 
 const PATH = '/v1/notification-preferences';
 const now = () => useNotificationPrefs.getState().prefs;
@@ -33,15 +33,21 @@ test('dos interruptores tocados seguidos no se pisan: lo último que se guarda l
 });
 
 test('si no se guarda, vuelve lo último que confirmó el servidor y se avisa', async () => {
-  mockServer({ [PATH]: [serverFailure(500, 'INTERNAL')] });
+  mockServer({ [PATH]: [serverFailure(500, 'INTERNAL'), prefs] });
   await expect(changeNotificationPrefs((p) => ({ ...p, quietHours: true }))).rejects.toMatchObject({
     code: 'INTERNAL',
   });
   expect(now()?.quietHours).toBe(false);
 });
 
+test('si se pierde la respuesta pero se guardó, se queda como está y no se da por fallido (R6-02)', async () => {
+  mockServer({ [PATH]: [noAnswer(), { ...prefs, quietHours: true }] });
+  await changeNotificationPrefs((p) => ({ ...p, quietHours: true }));
+  expect(now()?.quietHours).toBe(true);
+});
+
 test('si falla el primero de dos cambios y el segundo se guarda, se ven los dos como quedaron', async () => {
-  mockServer({ [PATH]: [serverFailure(500, 'INTERNAL')] });
+  mockServer({ [PATH]: [serverFailure(500, 'INTERNAL'), prefs] });
   const [first] = await Promise.allSettled([
     changeNotificationPrefs((p) => ({ ...p, quietHours: true })),
     changeNotificationPrefs((p) => ({ ...p, lockScreenContent: true })),
@@ -58,7 +64,7 @@ test('una lectura que llega después de tocar un interruptor no lo deshace', asy
 });
 
 test('un guardado que falla tras cerrar sesión no deja las preferencias a la cuenta siguiente', async () => {
-  mockServer({ [PATH]: [serverFailure(500, 'INTERNAL')] });
+  mockServer({ [PATH]: [serverFailure(500, 'INTERNAL'), prefs] });
   const saving = changeNotificationPrefs((p) => ({ ...p, quietHours: true })).catch(
     () => undefined,
   );

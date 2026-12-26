@@ -8,7 +8,7 @@ import {
   type RestaurantCard,
   type RestaurantQuery,
 } from '@lumen/contracts';
-import { containsWords } from '@lumen/search';
+import { containsWords, everyWord } from '@lumen/search';
 import {
   and,
   arrayContains,
@@ -104,7 +104,7 @@ export class RestaurantService {
 
   /** Los abiertos primero. La búsqueda mira el restaurante y sus platos: «pizza» encuentra la sección Pizzas. */
   async list(query: RestaurantQuery, viewerId: string): Promise<RestaurantCard[]> {
-    const dishOf = (condition: ReturnType<typeof eq>) =>
+    const dishOf = (condition: SQL | undefined) =>
       exists(
         this.ctx.db
           .select({ id: dishes.id })
@@ -114,11 +114,21 @@ export class RestaurantService {
     const { q } = query;
     // «vegan» también encuentra los locales con platos de la dieta «vegano», y «japonés», los de
     // cocina «japonesa».
-    const wanted = (q ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
-    const starting = <T extends string>(options: readonly T[]) =>
-      wanted.length >= 3 ? options.filter((option) => option.startsWith(wanted)) : [];
-    const diets = starting(DIETS);
-    const cuisines = starting(CUISINES);
+    const starting = <T extends string>(options: readonly T[], word: string) => {
+      const wanted = word.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+      return wanted.length >= 3 ? options.filter((option) => option.startsWith(wanted)) : [];
+    };
+    // Cada palabra, donde sea: «forno margarita» es el local y uno de sus platos.
+    const mentions = (word: string) => {
+      const diets = starting(DIETS, word);
+      const cuisines = starting(CUISINES, word);
+      return or(
+        containsWords([restaurants.name, restaurants.description], word),
+        dishOf(containsWords([dishes.name, dishes.section], word)),
+        diets.length ? dishOf(arrayOverlaps(dishes.diets, diets)) : undefined,
+        cuisines.length ? inArray(restaurants.cuisine, cuisines) : undefined,
+      );
+    };
     const rows = await this.ctx.db
       .select()
       .from(restaurants)
@@ -129,15 +139,7 @@ export class RestaurantService {
           query.mode === 'domicilio' ? restaurants.delivery : undefined,
           query.mode === 'recoger' ? restaurants.pickup : undefined,
           query.diet ? dishOf(arrayContains(dishes.diets, [query.diet])) : undefined,
-          q
-            ? or(
-                containsWords(restaurants.name, q),
-                containsWords(restaurants.description, q),
-                dishOf(or(containsWords(dishes.name, q), containsWords(dishes.section, q))!),
-                diets.length ? dishOf(arrayOverlaps(dishes.diets, diets)) : undefined,
-                cuisines.length ? inArray(restaurants.cuisine, cuisines) : undefined,
-              )
-            : undefined,
+          q ? everyWord(q, mentions) : undefined,
         ),
       )
       .orderBy(asc(restaurants.position));

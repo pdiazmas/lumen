@@ -1,5 +1,5 @@
 import { LumenError, type PublicProfile } from '@lumen/contracts';
-import { and, eq, inArray, isNotNull, like, notExists, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, like, notExists, or, sql } from 'drizzle-orm';
 import { containsWords, escapeLike } from '@lumen/search';
 import type { IdentityContext } from './context';
 import { contactDigest } from './otp';
@@ -39,7 +39,9 @@ export class DirectoryService {
           ),
         ),
       )
-      .orderBy(accounts.username)
+      // Primero quien se llama justo así, y luego los @usuario que empiezan igual: con muchos
+      // homónimos, a quien se busca no lo deja fuera el orden alfabético.
+      .orderBy(desc(eq(accounts.username, term.toLowerCase())), desc(handle), accounts.username)
       .limit(SEARCH_LIMIT);
     return rows.map(toProfile);
   }
