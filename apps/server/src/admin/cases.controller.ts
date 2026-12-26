@@ -25,7 +25,9 @@ import {
 import type { Identity } from '@lumen/identity';
 import type { Moderation } from '@lumen/moderation';
 import type { Staff, StaffPrincipal } from '@lumen/staff';
-import { Get, HttpCode, Inject, Post } from '@nestjs/common';
+import { Get, Header, HttpCode, Inject, Post, Res, type StreamableFile } from '@nestjs/common';
+import type { Response } from 'express';
+import { sendMedia } from '../http/media';
 import { IdParam } from '../http/routes';
 import { IDENTITY } from '../identity/tokens';
 import { MODERATION, STAFF } from '../moderation/tokens';
@@ -114,6 +116,21 @@ export class AdminCasesController {
       mine: queued!.mine,
       secondPerson: { needed: this.staff.proposals.required, proposal },
     };
+  }
+
+  /** La foto o el vídeo denunciado: hace falta verlo para decidir. Queda en el registro, como abrir el caso. */
+  @Get('cases/:id/media/:mediaId')
+  @Header('Cache-Control', 'private, no-store')
+  async media(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+    @IdParam('mediaId') mediaId: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const { case: item, appeals } = await this.moderation.cases.detail(id);
+    const open = item.status === 'abierto' || appeals.some((a) => a.status === 'abierta');
+    await this.access.record(me, 'Foto o vídeo denunciado', await this.accessTo(me, item, open));
+    return sendMedia(await this.moderation.cases.evidenceMedia(id, mediaId), res);
   }
 
   /** Con doble control, cerrar una cuenta se propone; mientras otra persona contesta, queda restringida. */

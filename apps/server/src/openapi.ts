@@ -41,6 +41,7 @@ import {
   CollaboratorsRequestSchema,
   EventContributionSchema,
   EventCreateSchema,
+  EventInviteSchema,
   EventListSchema,
   EventReplySchema,
   ExploreSearchSchema,
@@ -52,7 +53,7 @@ import {
   RestrictedListSchema,
   RestrictRequestSchema,
   SafetyOverviewSchema,
-  SafetySettingsSchema,
+  SafetyUpdateSchema,
   SocialReportSchema,
   BestFriendsRequestSchema,
   BestFriendsSchema,
@@ -922,6 +923,12 @@ const ADMIN_ROUTES: Route[] = (
       response: StaffCaseSchema,
     },
     {
+      method: 'get',
+      path: '/v1/admin/moderation/cases/{id}/media/{mediaId}',
+      bytes: true,
+      summary: 'Ver una foto o un vídeo de las pruebas de un caso (acceso temporal)',
+    },
+    {
       method: 'post',
       path: '/v1/admin/moderation/cases/{id}/decision',
       summary: 'Decisión motivada; con doble control, un cierre de cuenta queda propuesto',
@@ -1627,6 +1634,11 @@ const SOCIAL_ROUTES: Route[] = (
     },
     { method: 'delete', path: '/v1/social/events/{id}', summary: 'Cancelar un evento propio' },
     {
+      method: 'delete',
+      path: '/v1/social/events/{id}/invitation',
+      summary: 'Quitarse de un evento al que se está invitado',
+    },
+    {
       method: 'post',
       path: '/v1/social/events/{id}/contributions',
       summary: 'Aportar al bote: un pago de la Cartera a quien organiza, idempotente',
@@ -1672,6 +1684,11 @@ const SOCIAL_ROUTES: Route[] = (
       body: CollaborationAnswerSchema,
     },
     {
+      method: 'delete',
+      path: '/v1/social/posts/{id}/tag',
+      summary: 'Quitar la etiqueta propia de una publicación ajena',
+    },
+    {
       method: 'put',
       path: '/v1/social/posts/{id}/archive',
       summary: 'Archivar o volver a mostrar una publicación propia',
@@ -1694,7 +1711,7 @@ const SOCIAL_ROUTES: Route[] = (
       method: 'put',
       path: '/v1/social/safety',
       summary: 'Cambiar los controles de seguridad',
-      body: SafetySettingsSchema,
+      body: SafetyUpdateSchema,
       response: SafetyOverviewSchema,
     },
     {
@@ -1720,6 +1737,51 @@ const SOCIAL_ROUTES: Route[] = (
       method: 'delete',
       path: '/v1/social/restricted/{accountId}',
       summary: 'Quitar la restricción',
+    },
+    {
+      method: 'get',
+      path: '/v1/social/muted',
+      summary: 'Cuentas silenciadas',
+      response: RestrictedListSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/social/muted/{accountId}',
+      summary: 'Silenciar una cuenta sin dejar de seguirla',
+    },
+    {
+      method: 'delete',
+      path: '/v1/social/muted/{accountId}',
+      summary: 'Dejar de silenciar',
+    },
+    {
+      method: 'get',
+      path: '/v1/social/posts/{id}/likes',
+      summary: 'Quién ha dado me gusta',
+      response: PeoplePageSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/social/posts/{id}/not-interested',
+      summary: 'No volver a recomendar una publicación',
+    },
+    {
+      method: 'delete',
+      path: '/v1/social/posts/{id}/not-interested',
+      summary: 'Deshacer «No me interesa»',
+    },
+    {
+      method: 'put',
+      path: '/v1/social/collections/{id}',
+      summary: 'Cambiar el nombre de una colección',
+      body: CollectionCreateSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/social/events/{id}/guests',
+      summary: 'Invitar a más gente a un evento',
+      body: EventInviteSchema,
+      response: SocialEventSchema,
     },
     {
       method: 'post',

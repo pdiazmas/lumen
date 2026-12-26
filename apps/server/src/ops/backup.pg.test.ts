@@ -2,6 +2,7 @@ import { generateKey, initCrypto } from '@lumen/crypto';
 import { cp, mkdtemp, readdir, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { Client } from 'pg';
 import { freshDatabase, onServer } from '../testing/postgres';
 import { STAFF_MIGRATIONS, staffSchema } from '@lumen/staff';
@@ -18,6 +19,12 @@ describe('copia y restauración con PostgreSQL real (NFR-16)', () => {
     const client = new Client({ connectionString: url });
     await client.connect();
     await client.query(sql).finally(() => client.end());
+    await released();
+  };
+  /** PostgreSQL tarda un instante en soltar una conexión cerrada, y restaurar exige que no haya. */
+  const released = async () => {
+    const open = 'select from pg_stat_activity where datname = $1';
+    while ((await onServer(open, [NAME])).length) await setTimeout(20);
   };
 
   beforeEach(async () => {

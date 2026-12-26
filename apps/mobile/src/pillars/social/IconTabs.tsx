@@ -2,7 +2,7 @@ import { Icon, useTheme, type AnyIconName } from '@lumen/ui';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useScreenMargin } from '@/shell/Screen';
 
-export interface IconTab<K extends string> {
+interface IconTab<K extends string> {
   key: K;
   icon: AnyIconName;
   label: string;

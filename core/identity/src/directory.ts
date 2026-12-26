@@ -1,5 +1,5 @@
 import { LumenError, type PublicProfile } from '@lumen/contracts';
-import { and, desc, eq, inArray, isNotNull, like, notExists, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, like, not, notExists, or, sql } from 'drizzle-orm';
 import { containsWords, escapeLike } from '@lumen/search';
 import type { IdentityContext } from './context';
 import { contactDigest } from './otp';
@@ -7,7 +7,7 @@ import { accounts, blocks, contacts } from './schema';
 
 const SEARCH_LIMIT = 20;
 /** Cuentas que los demás pueden ver: activas y sin medida de moderación. */
-const visible = and(eq(accounts.status, 'active'), eq(accounts.moderation, 'none'));
+const visible = and(eq(accounts.status, 'active'), eq(accounts.moderation, 'none'))!;
 
 /** Búsqueda de personas por @usuario o por nombre para escribirles. Sin congeladas, moderadas ni bloqueos (NUC-19). */
 export class DirectoryService {
@@ -73,6 +73,12 @@ export class DirectoryService {
       .innerJoin(accounts, eq(accounts.id, contacts.accountId))
       .where(and(inArray(contacts.digest, digests), visible));
     return rows.map((r) => r.id);
+  }
+
+  /** Cuentas que los demás no ven: congeladas, en baja o con una medida de moderación. */
+  async hiddenIds(): Promise<string[]> {
+    const rows = await this.ctx.db.select({ id: accounts.id }).from(accounts).where(not(visible));
+    return rows.map((row) => row.id);
   }
 
   /** De estas cuentas, las activas y sin medida de moderación. */

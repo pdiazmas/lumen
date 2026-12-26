@@ -61,6 +61,15 @@ export class ModeService {
     return (await this.list(accountId)).find((m) => m.mode === mode)!;
   }
 
+  /** Cuentas que han apagado un modo. */
+  async offIds(mode: ModeKey): Promise<string[]> {
+    const rows = await this.ctx.db
+      .select({ id: modes.accountId })
+      .from(modes)
+      .where(and(eq(modes.mode, mode), eq(modes.enabled, false)));
+    return rows.map((row) => row.id);
+  }
+
   /**
    * Los ajustes de un modo que cada cuenta ha elegido, por id. Quien nunca los ha tocado no sale:
    * cada pilar decide qué hacer sin elección (NUC-10).

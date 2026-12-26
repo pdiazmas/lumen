@@ -38,7 +38,9 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
         if (request !== latest.current) return;
         setError(isPassing(reason) ? 'passing' : 'final');
       } finally {
-        if (request === latest.current) setBusy(false);
+        if (request === latest.current) {
+          setBusy(false);
+        }
       }
     },
     [fetchPage],
@@ -75,6 +77,8 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
     moreFailed: error !== null && loaded && !first,
     /** Falló al ponerla al día: lo que se ve es de antes. */
     stale: error !== null && loaded && first,
+    /** Se está pidiendo otra vez desde el principio, no la página siguiente. */
+    refreshing: busy && loaded && first,
     busy,
     reload,
     more,

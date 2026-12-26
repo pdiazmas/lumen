@@ -1,6 +1,6 @@
 import type { Citas } from '@lumen/citas';
 import type { Comida } from '@lumen/comida';
-import type { MessageSender } from '@lumen/contracts';
+import type { MessageSender, ModerationEnforcer } from '@lumen/contracts';
 import { initCrypto } from '@lumen/crypto';
 import type { Identity } from '@lumen/identity';
 import type { Messaging } from '@lumen/messaging';
@@ -53,6 +53,27 @@ export const accountMeasures = (identity: Identity, citas?: Citas) => ({
   },
 });
 
+/**
+ * Una cuenta se denuncia sin decir desde dónde: al equipo le llegan los mensajes adjuntos y, si está
+ * en Social, lo que enseña su perfil, que es donde se suplanta o se insulta.
+ */
+export const withProfile = (
+  chat: ModerationEnforcer,
+  social?: ModerationEnforcer,
+): ModerationEnforcer =>
+  social
+    ? {
+        evidence: async (target, accountId, sourceIds) => {
+          const [said, profile] = await Promise.all([
+            chat.evidence(target, accountId, sourceIds),
+            social.evidence('cuenta', accountId, []),
+          ]);
+          return { ...said, text: profile.text, mediaIds: profile.mediaIds };
+        },
+        openEvidence: (mediaId) => social.openEvidence!(mediaId),
+      }
+    : chat;
+
 /** Moderación con lo que aporta cada módulo activo y, si se configura, el panel del personal. */
 export async function bootstrapModeration(
   config: AppConfig,
@@ -74,7 +95,7 @@ export async function bootstrapModeration(
     webHosts: config.corsOrigins.flatMap((origin) => URL.parse(origin)?.host ?? []),
     sender,
     enforcers: {
-      ...(messaging ? { nucleo: messaging.reports } : {}),
+      ...(messaging ? { nucleo: withProfile(messaging.reports, social?.moderation) } : {}),
       ...(social ? { social: social.moderation } : {}),
       ...(citas ? { citas: citas.moderation } : {}),
       ...(comida ? { comida: comida.moderation } : {}),

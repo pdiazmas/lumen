@@ -36,7 +36,9 @@ export class BestFriendsService {
       if (unique.length) {
         await tx
           .insert(bestFriends)
-          .values(unique.map((friendId) => ({ ownerId, friendId, createdAt: now })));
+          .values(unique.map((friendId) => ({ ownerId, friendId, createdAt: now })))
+          // Dos guardados a la vez no chocan: quedan las de los dos.
+          .onConflictDoNothing();
       }
     });
     return this.get(ownerId);
@@ -47,7 +49,7 @@ export class BestFriendsService {
       .select({ id: bestFriends.friendId })
       .from(bestFriends)
       .where(eq(bestFriends.ownerId, ownerId))
-      .orderBy(asc(bestFriends.createdAt));
+      .orderBy(asc(bestFriends.createdAt), asc(bestFriends.friendId));
     return rows.map((r) => r.id);
   }
 

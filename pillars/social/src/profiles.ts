@@ -108,8 +108,8 @@ export class ProfileService {
     const own = viewerId === account.accountId;
     const [settings, counts, posts, following, followsYou, mutuals, locked] = await Promise.all([
       this.settings(account.accountId),
-      this.follows.counts(account.accountId),
-      this.posts.count(account.accountId),
+      this.follows.counts(viewerId, account.accountId),
+      this.posts.count(viewerId, account.accountId),
       own ? NONE : this.follows.state(viewerId, account.accountId),
       own ? NONE : this.follows.state(account.accountId, viewerId),
       this.follows.mutuals(viewerId, account.accountId),

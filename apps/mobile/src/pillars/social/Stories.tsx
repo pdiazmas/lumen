@@ -5,31 +5,37 @@ import {
   ListItem,
   Sheet,
   Text,
-  TextField,
   onMedia,
+  size,
   space,
   useTheme,
 } from '@lumen/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Easing, View } from 'react-native';
+import { Animated, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { unlessGone } from '@/api/unlessGone';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { useResource } from '@/api/useResource';
 import { sendErrorKey } from '@/messaging/sendFailure';
 import { useMessaging } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
-import { Screen, ScreenHeader } from '@/shell/Screen';
-import { useTimeAgo } from '@/shell/useFormatDate';
-import { PersonAvatar } from './PersonAvatar';
-import { storiesApi } from './api';
-import { leave } from './navigation';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
-import { PillComposer } from './PillComposer';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useAppOpen } from '@/shell/useAppOpen';
+import { useTimeAgo } from '@/shell/useFormatDate';
+import { useScreenReader } from '@/shell/useScreenReader';
+import { storiesApi } from './api';
+import { leave, openProfile } from './navigation';
+import { PersonAvatar } from './PersonAvatar';
+import { PillComposer, rest } from './PillComposer';
 import { nameOf } from './profileName';
+import { ReportSheet } from './ReportSheet';
 import { StickerView } from './Stickers';
 import { StoryInsightsSheet } from './StoryInsightsSheet';
 import { StoryStage } from './StoryStage';
+import { useStoryClock } from './useStoryClock';
 
 type Params = { autor?: string; destacada?: string; historia?: string };
 
@@ -45,23 +51,22 @@ async function loadStories({ autor, destacada, historia }: Params): Promise<Stor
 /** Lo que dura una foto antes de pasar sola a la siguiente; un vídeo dura lo que dure. */
 const STORY_MS = 5000;
 
+/** Parte de la pantalla que pueden ocupar los stickers antes de desplazarse por dentro. */
+const STICKERS_SHARE = 0.45;
+
 /** Barras de arriba: una por historia; la actual se va llenando si avanza sola. */
-function Progress({ index, total, running }: { index: number; total: number; running: boolean }) {
+function Progress({
+  index,
+  total,
+  fill,
+}: {
+  index: number;
+  total: number;
+  /** Lo que lleva la actual; sin él (no avanza sola), se ve llena. */
+  fill?: Animated.Value;
+}) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const fill = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    fill.setValue(running ? 0 : 1);
-    if (!running) return;
-    const timing = Animated.timing(fill, {
-      toValue: 1,
-      duration: STORY_MS,
-      easing: Easing.linear,
-      useNativeDriver: false,
-    });
-    timing.start();
-    return () => timing.stop();
-  }, [fill, index, running]);
   return (
     <View
       accessible
@@ -84,7 +89,8 @@ function Progress({ index, total, running }: { index: number; total: number; run
               style={{
                 height: '100%',
                 backgroundColor: colors.ink,
-                width: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+                transformOrigin: 'left',
+                transform: [{ scaleX: fill ?? 1 }],
               }}
             />
           ) : null}
@@ -108,10 +114,37 @@ function OwnMenu({
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
+  const [choosing, setChoosing] = useState(false);
+  const { accountId } = story.author;
+  const load = useCallback(() => storiesApi.highlights(accountId), [accountId]);
+  const { data } = useResource(load);
+  const existing = data?.highlights ?? [];
   const go = (params: { id?: string; historia?: string }) => {
     onClose();
     router.push({ pathname: '/social/destacada', params });
   };
+  if (choosing) {
+    return (
+      <Sheet visible title={t('social.addToHighlight')} onClose={onClose}>
+        <View>
+          {existing.map((h) => (
+            <ListItem
+              key={h.id}
+              icon="galeria"
+              title={h.title}
+              onPress={() => go({ id: h.id, historia: story.id })}
+            />
+          ))}
+          <ListItem
+            icon="anadir"
+            title={t('social.newHighlightTitle')}
+            last
+            onPress={() => go({ historia: story.id })}
+          />
+        </View>
+      </Sheet>
+    );
+  }
   return (
     <Sheet visible title={t('social.more')} onClose={onClose}>
       <View>
@@ -126,7 +159,7 @@ function OwnMenu({
           <ListItem
             icon="anadir"
             title={t('social.addToHighlight')}
-            onPress={() => go({ historia: story.id })}
+            onPress={() => (existing.length ? setChoosing(true) : go({ historia: story.id }))}
           />
         )}
         <ListItem icon="papelera" title={t('social.deleteStory')} last onPress={onRemove} />
@@ -143,118 +176,123 @@ function ReplyBox({ story, onTyping }: { story: Story; onTyping: (typing: boolea
   const [sent, setSent] = useState(false);
   const [failed, setFailed] = useState<ReturnType<typeof sendErrorKey> | null>(null);
   const name = nameOf(story.author);
-  const { skin } = useTheme();
   const send = useAction(async () => {
     if (!runtime) return;
+    const reply = text.trim();
     setFailed(null);
     try {
       await runtime.sendText(
         story.author.accountId,
         'social',
-        t('social.storyReplyMessage', { text: text.trim() }),
+        t('social.storyReplyMessage', { text: reply }),
       );
     } catch (error) {
       setFailed(sendErrorKey(error));
       return;
     }
-    setText('');
+    setText((now) => rest(now, reply));
     setSent(true);
     onTyping(false);
   });
-  if (!runtime) return <Text tone="inkMuted">{t('social.chatUnavailable')}</Text>;
-  const change = (value: string) => {
-    setText(value);
-    setSent(false);
-    onTyping(value.length > 0);
-  };
-  const submit = text.trim() && !send.busy ? () => void send.run() : undefined;
-  if (skin) {
-    return (
-      <PillComposer
-        media
-        label={t('social.replyTo', { name })}
-        value={text}
-        onChangeText={change}
-        action={t('social.send')}
-        onSubmit={submit}
-        note={failed ? t(failed, { name }) : sent ? t('social.replySent') : undefined}
-        failed={Boolean(failed)}
-      />
-    );
-  }
+  if (!runtime) return <Text style={onMedia}>{t('social.chatUnavailable')}</Text>;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[2] }}>
-      <View style={{ flex: 1 }}>
-        <TextField
-          label={t('social.replyTo', { name })}
-          value={text}
-          onChangeText={change}
-          help={sent ? t('social.replySent') : undefined}
-          error={failed ? t(failed, { name }) : undefined}
-        />
-      </View>
-      <IconButton icon="enviar" label={t('social.send')} onPress={submit} />
-    </View>
+    <PillComposer
+      media
+      label={t('social.replyTo', { name })}
+      value={text}
+      onChangeText={(value) => {
+        setText(value);
+        setSent(false);
+        onTyping(true);
+      }}
+      onFocus={() => onTyping(true)}
+      onBlur={() => onTyping(text.length > 0)}
+      action={t('social.send')}
+      onSubmit={text.trim() && !send.busy ? () => void send.run() : undefined}
+      note={failed ? t(failed, { name }) : sent ? t('social.replySent') : undefined}
+      failed={Boolean(failed)}
+    />
   );
 }
 
-/** Ver historias (m-soc-historia-ver, SOC-08): las fotos pasan solas y se avanza tocando. */
-export default function Stories() {
+type OpenSheet = 'menu' | 'insights' | 'delete' | 'report' | null;
+
+/** Las historias de una cuenta o de una destacada, una tras otra. */
+function Viewer({
+  params,
+  onPreviousAuthor,
+  onNextAuthor,
+}: {
+  params: Params;
+  /** Quien va antes en la fila; sin nadie, la primera historia no retrocede. */
+  onPreviousAuthor?: () => void;
+  /** Vistas las de una cuenta, sigue con la siguiente de la fila; tras la última, se sale. */
+  onNextAuthor: () => void;
+}) {
   const { t } = useTranslation();
+  const { reduceMotion } = useTheme();
+  const { height } = useWindowDimensions();
   const timeAgo = useTimeAgo();
-  const { autor, destacada, historia } = useLocalSearchParams<Params>();
+  const focused = useIsFocused();
+  const open = useAppOpen();
+  const reader = useScreenReader();
+  const { autor, destacada, historia } = params;
   const load = useCallback(
     () => loadStories({ autor, destacada, historia }),
     [autor, destacada, historia],
   );
-  const { data, failed } = useResource(load);
+  // Al volver de editar una destacada o de borrar una historia, lo que se ve es lo que queda.
+  const { data, failed, missing, reload } = useFocusedResource(load);
   const [stories, setStories] = useState<Story[]>([]);
   const [index, setIndex] = useState(0);
-  const [sheet, setSheet] = useState<'menu' | 'insights' | 'delete' | null>(null);
+  const [sheet, setSheet] = useState<OpenSheet>(null);
+  const [paused, setPaused] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const story = stories[index];
+  const storyId = story?.id;
+  const current = useRef(storyId);
+  current.current = storyId;
   useEffect(() => {
     if (!data) return;
     setStories(data);
-    const unseen = data.findIndex((s) => !s.seen);
-    setIndex(autor && unseen > 0 ? unseen : 0);
+    // Puestas al día, se sigue por la que se estaba viendo; al abrir, por la primera sin ver.
+    const at = data.findIndex((s) => s.id === current.current);
+    const unseen = autor ? data.findIndex((s) => !s.seen) : 0;
+    setIndex(Math.max(0, at < 0 ? unseen : at));
   }, [data, autor]);
-  const story = stories[index];
+  const seen = story?.seen;
   useEffect(() => {
-    if (story && !story.seen) void storiesApi.view(story.id).catch(() => undefined);
-  }, [story]);
-  // Vistas las de una cuenta, sigue con la siguiente de la fila; tras la última, se sale.
-  const tray = useResource(autor ? storiesApi.tray : noTray);
-  const nextAuthor = () => {
-    const rings = tray.data?.rings ?? [];
-    const at = rings.findIndex((r) => r.author.accountId === autor);
-    return at < 0 ? undefined : rings[at + 1]?.author.accountId;
-  };
-  const go = (step: number) => {
-    const next = index + step;
-    if (next < 0) return;
-    if (next < stories.length) return setIndex(next);
-    const author = nextAuthor();
-    if (author) router.setParams({ autor: author });
-    else leave();
-  };
-  // Las fotos pasan solas; se para con el botón, al escribir una respuesta o con una hoja abierta.
-  const { reduceMotion, skin } = useTheme();
-  const [paused, setPaused] = useState(false);
-  const [typing, setTyping] = useState(false);
+    if (storyId && !seen) void storiesApi.view(storyId).catch(() => undefined);
+  }, [storyId, seen]);
+  useEffect(() => setTyping(false), [storyId]);
+  const next = () => (index + 1 < stories.length ? setIndex(index + 1) : onNextAuthor());
+  const previous = index > 0 ? () => setIndex(index - 1) : onPreviousAuthor;
+
+  // Pasan solas; se paran con el botón, al mantener pulsado, al escribir, con una hoja abierta o al
+  // salir de la pantalla o de la app. Con «Reducir movimiento» o lector de pantalla se avanza siempre a mano.
+  const byHand = reduceMotion || reader;
+  const playing = Boolean(story) && focused && open && !paused && !held && !typing && !sheet;
   const video = story?.media.kind === 'video';
-  const running = Boolean(story) && !paused && !typing && !sheet && !reduceMotion;
-  const advance = useRef(go);
-  advance.current = go;
-  useEffect(() => {
-    if (!running || video) return;
-    const timer = setTimeout(() => advance.current(1), STORY_MS);
-    return () => clearTimeout(timer);
-  }, [running, video, story?.id]);
+  const fill = useStoryClock(
+    storyId,
+    playing && !byHand,
+    (video && story?.media.durationMs) || STORY_MS,
+    // Un vídeo avisa él mismo al acabar: puede ir por detrás del reloj si la conexión es lenta.
+    () => (video ? undefined : next()),
+  );
   const replace = (updated: Story) =>
     setStories((list) => list.map((s) => (s.id === updated.id ? updated : s)));
   if (!story) {
     return (
-      <Screen header={<ScreenHeader title={t('social.stories')} leading={<BackButton />} />}>
-        {failed || data ? <EmptyState icon="ocultar" title={t('social.storyUnavailable')} /> : null}
+      <Screen
+        failed={failed && !missing}
+        onRefresh={reload}
+        header={<ScreenHeader title={t('social.stories')} leading={<BackButton />} />}
+      >
+        {missing || (data && !data.length) ? (
+          <EmptyState icon="ocultar" title={t('social.storyUnavailable')} />
+        ) : null}
       </Screen>
     );
   }
@@ -265,36 +303,46 @@ export default function Stories() {
   ]
     .filter(Boolean)
     .join(' · ');
+  const close = () => setSheet(null);
   return (
     <StoryStage
       media={story.media}
+      upcoming={stories[index + 1]?.media}
       label={t('social.storyOf', { name })}
-      onPrevious={() => go(-1)}
-      onNext={() => go(1)}
+      playing={playing}
+      onPrevious={previous}
+      onNext={next}
+      onHold={setHeld}
       onClose={leave}
-      onCompleted={running ? () => go(1) : undefined}
+      onCompleted={byHand ? undefined : next}
       header={
         <View style={{ gap: space[2] }}>
-          <Progress index={index} total={stories.length} running={running && !video} />
+          <Progress index={index} total={stories.length} fill={byHand ? undefined : fill} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-            <PersonAvatar person={story.author} />
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={t('social.openProfile', { name })}
+              onPress={() => openProfile(story.author.username)}
+              hitSlop={(size.touch - size.avatarSm) / 2}
+            >
+              <PersonAvatar person={story.author} />
+            </Pressable>
             <View style={{ flex: 1 }}>
               <Text
                 variant="label"
                 accessibilityRole="header"
                 accessibilityLabel={t('social.storyOf', { name })}
+                numberOfLines={1}
                 style={onMedia}
               >
-                {skin ? name : t('social.storyOf', { name })}
+                {name}
               </Text>
-              <Text variant="bodySm" style={onMedia}>
+              <Text variant="bodySm" numberOfLines={1} style={onMedia}>
                 {subtitle}
               </Text>
             </View>
-            {story.own ? (
-              <IconButton icon="mas" label={t('social.more')} onPress={() => setSheet('menu')} />
-            ) : null}
-            {reduceMotion ? null : (
+            <IconButton icon="mas" label={t('social.more')} onPress={() => setSheet('menu')} />
+            {byHand && !video ? null : (
               <IconButton
                 icon={paused ? 'reproducir' : 'pausa'}
                 label={t(paused ? 'social.resumeStory' : 'social.pauseStory')}
@@ -306,38 +354,84 @@ export default function Stories() {
         </View>
       }
     >
-      {story.stickers.map((sticker, i) => (
-        <StickerView key={`${story.id}-${i}`} story={story} sticker={sticker} onChange={replace} />
-      ))}
-      {story.own ? null : <ReplyBox story={story} onTyping={setTyping} />}
-      {sheet === 'menu' ? (
+      {story.stickers.length ? (
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          style={{ flexGrow: 0, maxHeight: height * STICKERS_SHARE }}
+          contentContainerStyle={{ gap: space[3] }}
+        >
+          {story.stickers.map((sticker, i) => (
+            <StickerView
+              key={`${story.id}-${i}`}
+              story={story}
+              sticker={sticker}
+              onChange={replace}
+              onTyping={setTyping}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
+      {story.own ? null : <ReplyBox key={story.id} story={story} onTyping={setTyping} />}
+      {sheet === 'menu' && story.own ? (
         <OwnMenu
           story={story}
           highlightId={destacada}
-          onClose={() => setSheet(null)}
+          onClose={close}
           onInsights={() => setSheet('insights')}
           onRemove={() => setSheet('delete')}
         />
       ) : null}
-      {sheet === 'insights' ? (
-        <StoryInsightsSheet story={story} onClose={() => setSheet(null)} />
+      {sheet === 'menu' && !story.own ? (
+        <Sheet visible title={t('social.more')} onClose={close}>
+          <ListItem
+            icon="escudo-alerta"
+            title={t('social.report.historia')}
+            last
+            onPress={() => setSheet('report')}
+          />
+        </Sheet>
       ) : null}
+      {sheet === 'report' ? (
+        <ReportSheet target={{ kind: 'historia', targetId: story.id }} onClose={close} />
+      ) : null}
+      {sheet === 'insights' ? <StoryInsightsSheet story={story} onClose={close} /> : null}
       {sheet === 'delete' ? (
         <ConfirmSheet
           title={t('social.deleteStory')}
           text={t('social.deleteStoryText')}
           danger
-          onClose={() => setSheet(null)}
+          onClose={close}
           onConfirm={async () => {
-            await storiesApi.remove(story.id);
-            setSheet(null);
-            const rest = stories.filter((s) => s.id !== story.id);
-            if (!rest.length) return leave();
-            setStories(rest);
-            setIndex(Math.min(index, rest.length - 1));
+            await unlessGone(storiesApi.remove(story.id));
+            close();
+            const left = stories.filter((s) => s.id !== story.id);
+            if (!left.length) return leave();
+            setStories(left);
+            setIndex(Math.min(index, left.length - 1));
           }}
         />
       ) : null}
     </StoryStage>
+  );
+}
+
+/** Ver historias (m-soc-historia-ver, SOC-08): las fotos pasan solas y se avanza tocando. */
+export default function Stories() {
+  const params = useLocalSearchParams<Params>();
+  const { autor, destacada, historia } = params;
+  // La fila se pide una vez, al abrir: verla cambia su orden y no hay que perder el sitio.
+  const [fromTray] = useState(Boolean(autor));
+  const { data: tray } = useResource(fromTray ? storiesApi.tray : noTray);
+  const rings = tray?.rings ?? [];
+  const at = rings.findIndex((r) => r.author.accountId === autor);
+  const author = (step: number) => (at < 0 ? undefined : rings[at + step]?.author.accountId);
+  const [before, after] = [author(-1), author(1)];
+  return (
+    <Viewer
+      key={autor ?? destacada ?? historia}
+      params={params}
+      onPreviousAuthor={before ? () => router.setParams({ autor: before }) : undefined}
+      onNextAuthor={() => (after ? router.setParams({ autor: after }) : leave())}
+    />
   );
 }

@@ -1,18 +1,23 @@
 import type { SocialPerson } from '@lumen/contracts';
 import { Button, EmptyState, ModeSwitcher, Text, TextField, space } from '@lumen/ui';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { PersonRow } from './PersonRow';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
-import { usePaged } from '@/api/usePaged';
-import { LoadMore } from '@/shell/LoadMore';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { useNotedAction } from '@/shell/FailureNote';
+import { LoadError } from '@/shell/LoadError';
+import { LoadMore } from '@/shell/LoadMore';
+import { Loading } from '@/shell/Loading';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useSession } from '@/state/session';
 import { socialApi, type PeopleList } from './api';
 import { FollowButton } from './FollowButton';
+import { openProfile } from './navigation';
+import { nameOf } from './profileName';
+import { usePeople } from './usePeople';
 
 const TITLES: Record<PeopleList, string> = {
   seguidores: 'social.followers',
@@ -38,14 +43,17 @@ function RowAction({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
-  const act = useAction(async (run: () => Promise<void>) => {
+  const act = useNotedAction(async (run: () => Promise<void>) => {
     await run();
     onDone();
   });
-  const button = (label: string, run: () => Promise<void>) => (
+  const name = nameOf(person);
+  const [removing, setRemoving] = useState(false);
+  const button = (label: string, run: () => Promise<void>, main = false) => (
     <Button
       label={label}
-      variant="secondary"
+      accessibilityLabel={`${label}, ${name}`}
+      variant={main ? 'solid' : 'secondary'}
       small
       onPress={act.busy ? undefined : () => void act.run(run)}
     />
@@ -53,16 +61,45 @@ function RowAction({
   if (list === 'solicitudes') {
     return (
       <View style={{ flexDirection: 'row', gap: space[1] }}>
-        {button(t('social.accept'), () => socialApi.accept(person.accountId))}
+        {button(t('social.accept'), () => socialApi.accept(person.accountId), true)}
         {button(t('social.decline'), () => socialApi.decline(person.accountId))}
       </View>
     );
   }
   if (own && list === 'seguidores') {
-    return button(t('social.remove'), () => socialApi.removeFollower(person.accountId));
+    return (
+      <>
+        <Button
+          label={t('social.remove')}
+          accessibilityLabel={`${t('social.remove')}, ${name}`}
+          variant="secondary"
+          small
+          onPress={() => setRemoving(true)}
+        />
+        {removing ? (
+          <ConfirmSheet
+            title={t('social.removeFollowerTitle', { name })}
+            text={t('social.removeFollowerText')}
+            confirmLabel={t('social.remove')}
+            onConfirm={async () => {
+              await socialApi.removeFollower(person.accountId);
+              onDone();
+            }}
+            onClose={() => setRemoving(false)}
+          />
+        ) : null}
+      </>
+    );
   }
   if (person.accountId === useSession.getState().account?.id) return null;
-  return <FollowButton accountId={person.accountId} state={person.following} />;
+  return (
+    <FollowButton
+      accountId={person.accountId}
+      state={person.following}
+      name={name}
+      isPrivate={person.private}
+    />
+  );
 }
 
 function PeopleTab({
@@ -76,41 +113,44 @@ function PeopleTab({
 }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
-  const fetchPage = useCallback(
-    async (cursor: string | null) => {
-      const page = await socialApi.people(accountId, list, cursor);
-      return { items: page.people, next: page.next };
-    },
-    [accountId, list],
-  );
-  const paged = usePaged(fetchPage);
-  const { items: people, loaded, failed, reload } = paged;
-
-  const q = query.trim().toLowerCase().replace(/^@/, '');
-  const shown = people.filter(
-    (p) => p.username.includes(q) || (p.displayName ?? '').toLowerCase().includes(q),
-  );
+  const paged = usePeople(accountId, list, query);
+  const { items: people, setItems, loaded, failed, reload } = paged;
+  const removed = (id: string) => setItems((current) => current.filter((p) => p.accountId !== id));
   return (
     <>
-      <TextField
-        label={t('social.search')}
-        search
-        value={query}
-        onChangeText={setQuery}
-        autoCapitalize="none"
-      />
-      {failed ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
-      {loaded && !people.length ? <EmptyState icon="perfil" title={t(EMPTY[list])} /> : null}
+      {/* Las solicitudes se atienden una a una: no se buscan. */}
+      {list === 'solicitudes' ? null : (
+        <TextField
+          label={t('social.search')}
+          search
+          value={query}
+          onChangeText={setQuery}
+          autoCapitalize="none"
+          maxLength={40}
+        />
+      )}
+      {failed ? <LoadError onRetry={reload} /> : null}
+      {!loaded && !failed ? <Loading /> : null}
+      {loaded && !people.length ? (
+        query.trim() ? (
+          <Text tone="inkMuted">{t('social.noResults')}</Text>
+        ) : (
+          <EmptyState
+            icon="perfil"
+            title={t(own && list === 'seguidos' ? 'social.noFollowingMine' : EMPTY[list])}
+          />
+        )
+      ) : null}
       <View>
-        {shown.map((p, i) => (
+        {people.map((p, i) => (
           <PersonRow
             key={p.accountId}
             person={p}
-            last={i === shown.length - 1}
-            onPress={() =>
-              router.push({ pathname: '/social/perfil/[usuario]', params: { usuario: p.username } })
+            last={i === people.length - 1}
+            onPress={() => openProfile(p.username)}
+            trailing={
+              <RowAction person={p} list={list} own={own} onDone={() => removed(p.accountId)} />
             }
-            trailing={<RowAction person={p} list={list} own={own} onDone={reload} />}
           />
         ))}
       </View>

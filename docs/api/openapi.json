@@ -8051,6 +8051,7 @@
                               "social.event",
                               "social.eventCancelled",
                               "social.request",
+                              "social.accepted",
                               "citas.match",
                               "citas.like",
                               "banco.payment",
@@ -12108,6 +12109,16 @@
             "required": false,
             "name": "cursor",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
           }
         ],
         "responses": {
@@ -12153,6 +12164,9 @@
                               "requested",
                               "following"
                             ]
+                          },
+                          "private": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -12161,7 +12175,8 @@
                           "displayName",
                           "verified",
                           "photo",
-                          "following"
+                          "following",
+                          "private"
                         ],
                         "additionalProperties": false
                       }
@@ -12298,6 +12313,16 @@
             "required": false,
             "name": "cursor",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
           }
         ],
         "responses": {
@@ -12343,6 +12368,9 @@
                               "requested",
                               "following"
                             ]
+                          },
+                          "private": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -12351,7 +12379,8 @@
                           "displayName",
                           "verified",
                           "photo",
-                          "following"
+                          "following",
+                          "private"
                         ],
                         "additionalProperties": false
                       }
@@ -12883,6 +12912,9 @@
                               "requested",
                               "following"
                             ]
+                          },
+                          "private": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -12891,7 +12923,8 @@
                           "displayName",
                           "verified",
                           "photo",
-                          "following"
+                          "following",
+                          "private"
                         ],
                         "additionalProperties": false
                       }
@@ -13986,6 +14019,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "alt": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -14338,6 +14374,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "alt": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -14578,6 +14617,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "alt": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -14701,6 +14743,19 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mini",
+                "completa"
+              ],
+              "default": "mini"
+            },
+            "required": false,
+            "name": "tamano",
+            "in": "query"
           }
         ],
         "responses": {
@@ -15237,6 +15292,9 @@
                                     "string",
                                     "null"
                                   ]
+                                },
+                                "alt": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -15344,6 +15402,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -15647,6 +15711,9 @@
                                         "string",
                                         "null"
                                       ]
+                                    },
+                                    "alt": {
+                                      "type": "string"
                                     }
                                   },
                                   "required": [
@@ -15754,6 +15821,12 @@
                               },
                               "archived": {
                                 "type": "boolean"
+                              },
+                              "removed": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
                               },
                               "own": {
                                 "type": "boolean"
@@ -16251,6 +16324,9 @@
                                         "string",
                                         "null"
                                       ]
+                                    },
+                                    "alt": {
+                                      "type": "string"
                                     }
                                   },
                                   "required": [
@@ -16358,6 +16434,12 @@
                               },
                               "archived": {
                                 "type": "boolean"
+                              },
+                              "removed": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
                               },
                               "own": {
                                 "type": "boolean"
@@ -16592,6 +16674,9 @@
                                     "string",
                                     "null"
                                   ]
+                                },
+                                "alt": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -16699,6 +16784,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -17431,6 +17522,9 @@
                                     "string",
                                     "null"
                                   ]
+                                },
+                                "alt": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -17538,6 +17632,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -17738,6 +17838,13 @@
                     ],
                     "additionalProperties": false
                   },
+                  "alts": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
                   "lumenTag": {
                     "type": [
                       "object",
@@ -17923,6 +18030,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "alt": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -18030,6 +18140,12 @@
                     },
                     "archived": {
                       "type": "boolean"
+                    },
+                    "removed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     },
                     "own": {
                       "type": "boolean"
@@ -18317,6 +18433,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "alt": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -18424,6 +18543,12 @@
                     },
                     "archived": {
                       "type": "boolean"
+                    },
+                    "removed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     },
                     "own": {
                       "type": "boolean"
@@ -18614,6 +18739,13 @@
                       "artist"
                     ],
                     "additionalProperties": false
+                  },
+                  "alts": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
                   }
                 },
                 "required": [
@@ -18775,6 +18907,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "alt": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -18882,6 +19017,12 @@
                     },
                     "archived": {
                       "type": "boolean"
+                    },
+                    "removed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     },
                     "own": {
                       "type": "boolean"
@@ -19294,6 +19435,9 @@
                                     "string",
                                     "null"
                                   ]
+                                },
+                                "alt": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -19401,6 +19545,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -19568,6 +19718,17 @@
             "required": false,
             "name": "cursor",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
           }
         ],
         "responses": {
@@ -19722,6 +19883,9 @@
                                     "string",
                                     "null"
                                   ]
+                                },
+                                "alt": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -19829,6 +19993,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -21597,6 +21767,9 @@
                                     "string",
                                     "null"
                                   ]
+                                },
+                                "alt": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -21704,6 +21877,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -22014,6 +22193,137 @@
             "in": "path"
           }
         ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Cambiar el nombre de una colección",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Hecho"
@@ -22438,6 +22748,9 @@
                                     "string",
                                     "null"
                                   ]
+                                },
+                                "alt": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -22545,6 +22858,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -23004,6 +23323,9 @@
                               "requested",
                               "following"
                             ]
+                          },
+                          "private": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -23012,7 +23334,8 @@
                           "displayName",
                           "verified",
                           "photo",
-                          "following"
+                          "following",
+                          "private"
                         ],
                         "additionalProperties": false
                       }
@@ -23111,6 +23434,13 @@
                                 "type": "string",
                                 "format": "uuid"
                               },
+                              "preview": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
                               "actor": {
                                 "type": "object",
                                 "properties": {
@@ -23181,6 +23511,13 @@
                                 "format": "uuid"
                               },
                               "storyId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "preview": {
                                 "type": [
                                   "string",
                                   "null"
@@ -23283,6 +23620,9 @@
                                       "requested",
                                       "following"
                                     ]
+                                  },
+                                  "private": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -23291,7 +23631,8 @@
                                   "displayName",
                                   "verified",
                                   "photo",
-                                  "following"
+                                  "following",
+                                  "private"
                                 ],
                                 "additionalProperties": false
                               },
@@ -23378,6 +23719,72 @@
                             "additionalProperties": false
                           }
                         ]
+                      }
+                    },
+                    "accepted": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "actor": {
+                            "type": "object",
+                            "properties": {
+                              "accountId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "username": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "verified": {
+                                "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "following": {
+                                "type": "string",
+                                "enum": [
+                                  "none",
+                                  "requested",
+                                  "following"
+                                ]
+                              },
+                              "private": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "accountId",
+                              "username",
+                              "displayName",
+                              "verified",
+                              "photo",
+                              "following",
+                              "private"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "actor",
+                          "at"
+                        ],
+                        "additionalProperties": false
                       }
                     }
                   },
@@ -23773,6 +24180,9 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "alt": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -24253,6 +24663,9 @@
                                         "string",
                                         "null"
                                       ]
+                                    },
+                                    "alt": {
+                                      "type": "string"
                                     }
                                   },
                                   "required": [
@@ -24711,6 +25124,9 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "alt": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -25167,6 +25583,9 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "alt": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -25618,6 +26037,9 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "alt": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -26305,6 +26727,9 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "alt": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -27295,6 +27720,9 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "alt": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -27800,6 +28228,9 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "alt": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -28408,6 +28839,9 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "alt": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -28925,6 +29359,9 @@
                                     "string",
                                     "null"
                                   ]
+                                },
+                                "alt": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -29032,6 +29469,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -29556,6 +29999,9 @@
                                     "string",
                                     "null"
                                   ]
+                                },
+                                "alt": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -29663,6 +30109,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -29855,6 +30307,13 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
@@ -29902,6 +30361,13 @@
                                     },
                                     "verified": {
                                       "type": "boolean"
+                                    },
+                                    "photo": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "format": "uuid"
                                     }
                                   },
                                   "required": [
@@ -30171,6 +30637,13 @@
                         },
                         "verified": {
                           "type": "boolean"
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
                         }
                       },
                       "required": [
@@ -30218,6 +30691,13 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
@@ -30442,6 +30922,13 @@
                         },
                         "verified": {
                           "type": "boolean"
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
                         }
                       },
                       "required": [
@@ -30489,6 +30976,13 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
@@ -30846,6 +31340,13 @@
                         },
                         "verified": {
                           "type": "boolean"
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
                         }
                       },
                       "required": [
@@ -30893,6 +31394,13 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
@@ -30964,6 +31472,119 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/social/events/{id}/invitation": {
+      "delete": {
+        "summary": "Quitarse de un evento al que se está invitado",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
           },
           "default": {
             "description": "Error",
@@ -31142,6 +31763,13 @@
                         },
                         "verified": {
                           "type": "boolean"
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
                         }
                       },
                       "required": [
@@ -31189,6 +31817,13 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
@@ -31544,6 +32179,9 @@
                                     "string",
                                     "null"
                                   ]
+                                },
+                                "alt": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -31651,6 +32289,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -32215,6 +32859,9 @@
                                         "string",
                                         "null"
                                       ]
+                                    },
+                                    "alt": {
+                                      "type": "string"
                                     }
                                   },
                                   "required": [
@@ -32322,6 +32969,12 @@
                               },
                               "archived": {
                                 "type": "boolean"
+                              },
+                              "removed": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
                               },
                               "own": {
                                 "type": "boolean"
@@ -32655,6 +33308,9 @@
                                     "string",
                                     "null"
                                   ]
+                                },
+                                "alt": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -32762,6 +33418,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -33086,6 +33748,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "alt": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -33193,6 +33858,12 @@
                     },
                     "archived": {
                       "type": "boolean"
+                    },
+                    "removed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     },
                     "own": {
                       "type": "boolean"
@@ -33351,6 +34022,119 @@
             }
           }
         },
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/social/posts/{id}/tag": {
+      "delete": {
+        "summary": "Quitar la etiqueta propia de una publicación ajena",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "204": {
             "description": "Hecho"
@@ -33629,6 +34413,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "alt": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -33736,6 +34523,12 @@
                     },
                     "archived": {
                       "type": "boolean"
+                    },
+                    "removed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     },
                     "own": {
                       "type": "boolean"
@@ -34029,6 +34822,9 @@
                                     "string",
                                     "null"
                                   ]
+                                },
+                                "alt": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -34136,6 +34932,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -34515,14 +35317,6 @@
                     "type": "boolean"
                   }
                 },
-                "required": [
-                  "hiddenWords",
-                  "comments",
-                  "tags",
-                  "reposts",
-                  "sensitive",
-                  "hideLikeCounts"
-                ],
                 "additionalProperties": false
               }
             }
@@ -35301,6 +36095,1112 @@
         }
       }
     },
+    "/v1/social/muted": {
+      "get": {
+        "summary": "Cuentas silenciadas",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accounts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "accountId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "username": {
+                            "type": "string"
+                          },
+                          "displayName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "verified": {
+                            "type": "boolean"
+                          },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "accountId",
+                          "username",
+                          "displayName",
+                          "verified",
+                          "photo"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "accounts"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/social/muted/{accountId}": {
+      "put": {
+        "summary": "Silenciar una cuenta sin dejar de seguirla",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "accountId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Dejar de silenciar",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "accountId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/social/posts/{id}/likes": {
+      "get": {
+        "summary": "Quién ha dado me gusta",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "people": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "accountId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "username": {
+                            "type": "string"
+                          },
+                          "displayName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "verified": {
+                            "type": "boolean"
+                          },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "following": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "requested",
+                              "following"
+                            ]
+                          },
+                          "private": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "accountId",
+                          "username",
+                          "displayName",
+                          "verified",
+                          "photo",
+                          "following",
+                          "private"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "people",
+                    "next"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/social/posts/{id}/not-interested": {
+      "put": {
+        "summary": "No volver a recomendar una publicación",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Deshacer «No me interesa»",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/social/events/{id}/guests": {
+      "post": {
+        "summary": "Invitar a más gente a un evento",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "guests": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 1,
+                    "maxItems": 50
+                  }
+                },
+                "required": [
+                  "guests"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "place": {
+                      "type": "string"
+                    },
+                    "startsAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "host": {
+                      "type": "object",
+                      "properties": {
+                        "accountId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "username": {
+                          "type": "string"
+                        },
+                        "displayName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "verified": {
+                          "type": "boolean"
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        }
+                      },
+                      "required": [
+                        "accountId",
+                        "username",
+                        "displayName",
+                        "verified"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "hosting": {
+                      "type": "boolean"
+                    },
+                    "answer": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "voy",
+                        "no-voy",
+                        null
+                      ]
+                    },
+                    "guests": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "profile": {
+                            "type": "object",
+                            "properties": {
+                              "accountId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "username": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "verified": {
+                                "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "accountId",
+                              "username",
+                              "displayName",
+                              "verified"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "answer": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "voy",
+                              "no-voy",
+                              null
+                            ]
+                          }
+                        },
+                        "required": [
+                          "profile",
+                          "answer"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "cancelled": {
+                      "type": "boolean"
+                    },
+                    "pot": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "totalCents": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "mineCents": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "totalCents",
+                        "mineCents"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "place",
+                    "startsAt",
+                    "description",
+                    "host",
+                    "hosting",
+                    "answer",
+                    "guests",
+                    "cancelled",
+                    "pot"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/social/reports": {
       "post": {
         "summary": "Denunciar una publicación, comentario, historia o cuenta",
@@ -35321,6 +37221,7 @@
                       "publicacion",
                       "comentario",
                       "historia",
+                      "evento",
                       "cuenta"
                     ]
                   },
@@ -40369,6 +42270,7 @@
                               "publicacion",
                               "comentario",
                               "historia",
+                              "evento",
                               "producto",
                               "oferta",
                               "resena",
@@ -40517,6 +42419,7 @@
                               "publicacion",
                               "comentario",
                               "historia",
+                              "evento",
                               "producto",
                               "oferta",
                               "resena",
@@ -46658,6 +48561,7 @@
                               "publicacion",
                               "comentario",
                               "historia",
+                              "evento",
                               "producto",
                               "oferta",
                               "resena",
@@ -48724,6 +50628,7 @@
                               "publicacion",
                               "comentario",
                               "historia",
+                              "evento",
                               "producto",
                               "oferta",
                               "resena",
@@ -48966,6 +50871,7 @@
                           "publicacion",
                           "comentario",
                           "historia",
+                          "evento",
                           "producto",
                           "oferta",
                           "resena",
@@ -49351,6 +51257,7 @@
                             "publicacion",
                             "comentario",
                             "historia",
+                            "evento",
                             "producto",
                             "oferta",
                             "resena",
@@ -49967,6 +51874,135 @@
         }
       }
     },
+    "/v1/admin/moderation/cases/{id}/media/{mediaId}": {
+      "get": {
+        "summary": "Ver una foto o un vídeo de las pruebas de un caso (acceso temporal)",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mediaId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/moderation/cases/{id}/decision": {
       "post": {
         "summary": "Decisión motivada; con doble control, un cierre de cuenta queda propuesto",
@@ -50320,6 +52356,7 @@
                           "publicacion",
                           "comentario",
                           "historia",
+                          "evento",
                           "producto",
                           "oferta",
                           "resena",
@@ -50826,6 +52863,7 @@
                               "publicacion",
                               "comentario",
                               "historia",
+                              "evento",
                               "producto",
                               "oferta",
                               "resena",

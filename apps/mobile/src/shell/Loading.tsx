@@ -7,7 +7,7 @@ import { ActivityIndicator } from 'react-native';
 const DELAY_MS = 600;
 
 /** La pantalla tarda en llegar: lo dice en vez de quedarse vacía. */
-export function Loading() {
+export function Loading({ color }: { color?: string }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [slow, setSlow] = useState(false);
@@ -19,7 +19,7 @@ export function Loading() {
   useAnnouncement(slow ? t('common.loading') : null);
   return slow ? (
     <ActivityIndicator
-      color={colors.inkMuted}
+      color={color ?? colors.inkMuted}
       accessibilityRole="progressbar"
       accessibilityLabel={t('common.loading')}
       accessibilityLiveRegion="polite"

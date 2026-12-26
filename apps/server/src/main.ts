@@ -159,6 +159,7 @@ async function main() {
       ['copias sueltas', async () => messaging?.backups.purgeLoose()],
       ['móviles sin sesión', async () => messaging?.devices.purgeClosed()],
       ['recomendaciones', async () => social?.recommendations.purgeExpired()],
+      ['visitas de historias', async () => social?.stories.purgeExpired()],
       ['anuncios', async () => social?.ads.purgeExpired()],
       // Lo que se borró después de la copia a la que se ha vuelto (SIM-09).
       ['bajas repetidas', async () => identity && app.get(AccountDeletion).repeat()],

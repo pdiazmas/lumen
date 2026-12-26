@@ -4,7 +4,7 @@ import { radius, size } from '../tokens';
 import { Dot } from './Dot';
 import { useFocusRing } from './focus';
 import { Icon, type AnyIconName } from './Icon';
-import { useIconFill } from './surface';
+import { useControlFill } from './surface';
 
 const LARGE = 64;
 /** El dibujo sobre cada relleno. */
@@ -47,7 +47,7 @@ export function IconButton({
 }) {
   const { colors } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
-  const iconFill = useIconFill();
+  const iconFill = useControlFill();
   const diameter = large ? LARGE : size.touch;
   const fill = tone
     ? { bg: colors[tone], fg: colors[ON_TONE[tone]] }

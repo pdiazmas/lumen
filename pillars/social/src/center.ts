@@ -1,21 +1,23 @@
 import {
+  noticeOf,
   STORY_MENTION,
   type ActivityItem,
   type CenterSource,
   type HomeItem,
   type Notice,
-  type PublicProfile,
 } from '@lumen/contracts';
-import { and, desc, eq, gt, inArray, max, notInArray } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, max } from 'drizzle-orm';
 import { PUBLISHED } from './visibility';
 import type { ActivityService } from './activity';
+import { ACTORS_MAX, socialCards, toPublic } from './cards';
 import type { SocialContext } from './context';
+import { noneOf } from './queries';
 import type { EventService } from './events';
 import type { FollowService } from './follows';
+import type { SafetyService } from './safety';
 import { follows, posts } from './schema';
 
 const RECENT_MS = 24 * 3600_000;
-const ACTORS_MAX = 3;
 /** Lo que se recuerda un evento cancelado al que se iba. */
 const CANCELLED_MS = 7 * 24 * 3600_000;
 const REQUESTS_MAX = 20;
@@ -28,26 +30,17 @@ interface Pending {
   at: Date;
 }
 
-const toPublic = ({ accountId, username, displayName, verified }: PublicProfile) => ({
-  accountId,
-  username,
-  displayName,
-  verified,
-});
-
 /** Un elemento de la actividad de Social como aviso del centro, sin el texto de comentarios. */
 function toNotice(item: ActivityItem): Notice {
   const base = { topic: 'social' as const, detail: null, at: item.at };
   switch (item.kind) {
     case 'like': {
-      const actors = item.actors.slice(0, ACTORS_MAX).map(toPublic);
-      const others = item.others + item.actors.length - actors.length;
       return {
         ...base,
         id: `social.like:${item.postId}`,
         kind: 'social.like',
-        actors,
-        others,
+        actors: item.actors.map(toPublic),
+        others: item.others,
         ref: item.postId,
       };
     }
@@ -91,6 +84,7 @@ export function socialCenterSource(
   ctx: SocialContext,
   activity: ActivityService,
   events: EventService,
+  safety: SafetyService,
   followers: Pick<FollowService, 'pendingRequests'>,
 ): CenterSource {
   return {
@@ -98,23 +92,26 @@ export function socialCenterSource(
 
     async notices({ accountId }): Promise<Notice[]> {
       const week = new Date(ctx.clock.now().getTime() - CANCELLED_MS);
-      const [items, invitations, cancelled, requests] = await Promise.all([
+      const [items, invitations, cancelled, requests, restricted] = await Promise.all([
         activity.get(accountId),
         events.pendingInvitations(accountId),
         events.cancelledFor(accountId, week),
         followers.pendingRequests(accountId, REQUESTS_MAX),
+        safety.restrictedIds(accountId),
       ]);
       const pending: Pending[] = [
         // Invitaciones a eventos sin contestar (SOC-22): el aviso se va al responder.
-        ...invitations.map((i) => ({ kind: 'social.event' as const, ref: i.eventId, ...i })),
+        ...invitations
+          .filter((i) => !restricted.includes(i.actorId))
+          .map((i) => ({ kind: 'social.event' as const, ref: i.eventId, ...i })),
         ...cancelled.map((c) => ({ kind: 'social.eventCancelled' as const, ref: c.eventId, ...c })),
         // Solicitudes para seguir una cuenta privada: el aviso se va al aceptar o rechazar.
-        ...requests.map((r) => ({ kind: 'social.request' as const, ref: r.actorId, ...r })),
+        // La de alguien restringido no avisa: queda en su lista (SOC-24).
+        ...requests
+          .filter((r) => !restricted.includes(r.actorId))
+          .map((r) => ({ kind: 'social.request' as const, ref: r.actorId, ...r })),
       ];
-      const people = await ctx.identity.profiles(
-        [...new Set(pending.map((p) => p.actorId))],
-        accountId,
-      );
+      const people = await socialCards(ctx, [...new Set(pending.map((p) => p.actorId))], accountId);
       const personOf = new Map(people.map((p) => [p.accountId, p]));
       const waiting = pending.flatMap(({ kind, ref, actorId, at }): Notice[] => {
         const actor = personOf.get(actorId);
@@ -132,12 +129,18 @@ export function socialCenterSource(
           },
         ];
       });
-      return [...items.items.map(toNotice), ...waiting];
+      const accepted = (items.accepted ?? []).map(({ actor, at }) => ({
+        ...noticeOf('social.accepted', actor.accountId, { at: new Date(at) }),
+        actors: [toPublic(actor)],
+        ref: actor.accountId,
+      }));
+      return [...items.items.map(toNotice), ...accepted, ...waiting];
     },
 
     async homeItems({ accountId }): Promise<HomeItem[]> {
       const since = new Date(ctx.clock.now().getTime() - RECENT_MS);
-      const blocked = await ctx.identity.blockedIds(accountId);
+      const unseen = await ctx.identity.unseenIds(accountId);
+      const muted = await safety.mutes.ids(accountId);
       const followed = ctx.db
         .select({ id: follows.followeeId })
         .from(follows)
@@ -148,7 +151,7 @@ export function socialCenterSource(
         .where(
           and(
             inArray(posts.authorId, followed),
-            notInArray(posts.authorId, blocked),
+            noneOf(posts.authorId, [...unseen, ...muted]),
             PUBLISHED,
             gt(posts.createdAt, since),
           ),
@@ -157,12 +160,15 @@ export function socialCenterSource(
         .orderBy(desc(max(posts.createdAt)));
       const [latest] = authors;
       if (!latest?.at) return [];
-      const profiles = await ctx.identity.profiles(authors.slice(0, ACTORS_MAX).map((a) => a.id));
+      const people = await socialCards(
+        ctx,
+        authors.slice(0, ACTORS_MAX).map((a) => a.id),
+      );
       return [
         {
           topic: 'social',
           kind: 'social.posts',
-          actors: profiles.map(toPublic),
+          actors: people.map(toPublic),
           count: authors.length,
           at: latest.at.toISOString(),
         },

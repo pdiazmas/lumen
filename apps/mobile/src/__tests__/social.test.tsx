@@ -39,6 +39,7 @@ const person = (accountId: string, username: string, displayName: string, follow
   verified: false,
   photo: null,
   following,
+  private: false,
 });
 
 beforeEach(signedIn);
@@ -57,7 +58,7 @@ describe('Perfil social (SOC-01)', () => {
     await renderRouter(routes(), { initialUrl: '/social/perfil' });
     expect(await screen.findByText('Lleida. Fotos, cocina y montaña.')).toBeTruthy();
     expect(screen.getByText('lumen.app/martasoler')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '842 Seguidores' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '842 seguidores' })).toBeTruthy();
     expect(screen.getByText('Aún no hay publicaciones')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Editar perfil' }));
@@ -86,7 +87,9 @@ describe('Perfil social (SOC-01)', () => {
       [`/v1/social/follows/${JORDI}`]: [{ following: 'following' }],
     });
     await renderRouter(routes(), { initialUrl: '/social/perfil/jordimas' });
-    expect(await screen.findByText('Lo siguen Laia Giró y 12 personas más')).toBeTruthy();
+    expect(
+      await screen.findByText('Entre sus seguidores: Laia Giró y 12 personas más'),
+    ).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Seguir' }));
     expect(await screen.findByRole('button', { name: 'Siguiendo' })).toBeTruthy();
     expect(calls.some((c) => c.path === `/v1/social/follows/${JORDI}`)).toBe(true);
@@ -118,25 +121,50 @@ describe('Seguidores y solicitudes (SOC-02)', () => {
       initialUrl: `/social/personas/${TEST_ACCOUNT.id}?lista=solicitudes`,
     });
     expect(await screen.findByText('Laia Giró')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Aceptar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Aceptar, Laia Giró' }));
     expect(await screen.findByText('No hay solicitudes')).toBeTruthy();
     expect(calls.some((c) => c.path === `/v1/social/follow-requests/${LAIA}`)).toBe(true);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Seguidores' }));
     expect(await screen.findByText('Jordi Mas')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar, Jordi Mas' }));
+    // Un toque suelto no quita a nadie: se confirma.
+    expect(calls.some((c) => c.path === `/v1/social/followers/${JORDI}`)).toBe(false);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Eliminar' }));
     expect(await screen.findByText('Sin seguidores todavía')).toBeTruthy();
     expect(calls.some((c) => c.path === `/v1/social/followers/${JORDI}`)).toBe(true);
   });
 });
 
 describe('Mejores amigos (SOC-03)', () => {
+  test('buscar mira entre toda la gente que sigues, no solo las sugerencias', async () => {
+    mockServer({
+      '/v1/social/best-friends': [{ friends: [], suggestions: [] }],
+      [`/v1/social/profiles/${TEST_ACCOUNT.id}/following`]: [
+        { people: [], next: null },
+        { people: [person(LAIA, 'laiagiro', 'Laia Giró')], next: null },
+        { people: [], next: null },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/social/mejores-amigos' });
+    await fireEvent.changeText(await screen.findByLabelText('Buscar'), 'laia');
+    await fireEvent.press(await screen.findByText('Laia Giró'));
+    await fireEvent.changeText(screen.getByLabelText('Buscar'), 'zzz');
+    expect(await screen.findByText('Sin resultados')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Buscar'), '');
+    expect(await screen.findByText('En la lista · 1')).toBeTruthy();
+  });
+
   test('se añaden desde los sugeridos y se guarda la lista', async () => {
     const calls = mockServer({
       '/v1/social/best-friends': [
         {
-          friends: [person(LAIA, 'laiagiro', 'Laia Giró')].map(({ following: _f, ...p }) => p),
-          suggestions: [person(JORDI, 'jordimas', 'Jordi Mas')].map(({ following: _f, ...p }) => p),
+          friends: [person(LAIA, 'laiagiro', 'Laia Giró')].map(
+            ({ following: _f, private: _p, ...p }) => p,
+          ),
+          suggestions: [person(JORDI, 'jordimas', 'Jordi Mas')].map(
+            ({ following: _f, private: _p, ...p }) => p,
+          ),
         },
         { friends: [], suggestions: [] },
       ],

@@ -177,7 +177,7 @@ export type DataExport = z.infer<typeof DataExportSchema>;
 /** Tope de una lista para la copia de datos: entera, aunque la app enseñe menos. */
 export const WHOLE_COPY = Number.MAX_SAFE_INTEGER;
 
-type ExportRow = Record<string, unknown>;
+export type ExportRow = Record<string, unknown>;
 
 /**
  * Qué tablas de un módulo van en la copia y cuáles no, con el motivo. Una prueba lo compara con el
@@ -192,6 +192,7 @@ export interface CopyCoverage {
 const INTERNAL = new Set([
   'objectKey',
   'posterKey',
+  'thumbKey',
   'idempotencyKey',
   'providerRef',
   'runKey',

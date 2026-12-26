@@ -15,7 +15,7 @@ const event = (change: Partial<SocialEvent> = {}): SocialEvent => ({
   id: id('0e0a1'),
   title: 'Calçotada',
   place: 'Masia de Valls',
-  startsAt: '2027-02-06T13:00:00.000Z',
+  startsAt: '2099-02-07T13:00:00.000Z',
   description: 'Traed babero.',
   host: MARTA,
   hosting: false,
@@ -74,6 +74,26 @@ describe('Eventos con invitados y bote común (SOC-22)', () => {
     });
   });
 
+  test('quien está invitado lo denuncia o se lo quita de encima', async () => {
+    const calls = mockServer({ [EVENT_PATH]: [event()] });
+    await renderRouter(routes(), { initialUrl: `/social/eventos/${event().id}` });
+    expect(await screen.findByRole('button', { name: 'Denunciar evento' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Quitar de mis eventos' }));
+    const buttons = await screen.findAllByRole('button', { name: 'Quitar de mis eventos' });
+    await fireEvent.press(buttons.at(-1)!);
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === `${EVENT_PATH}/invitation`)).toBe(true),
+    );
+  });
+
+  test('ya empezado, se ve pero no se puede responder ni poner dinero', async () => {
+    mockServer({ [EVENT_PATH]: [event({ startsAt: '2026-01-06T13:00:00.000Z' })] });
+    await renderRouter(routes(), { initialUrl: `/social/eventos/${event().id}` });
+    expect(await screen.findByText(/^El evento ya ha empezado/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Voy' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Poner dinero' })).toBeNull();
+  });
+
   test('quien organiza ve lo reunido, no puede aportar y cancelar pide confirmación', async () => {
     const calls = mockServer({ [EVENT_PATH]: [event({ hosting: true }), null] });
     await renderRouter(routes(), { initialUrl: `/social/eventos/${event().id}` });
@@ -83,17 +103,51 @@ describe('Eventos con invitados y bote común (SOC-22)', () => {
     expect(screen.queryByRole('button', { name: 'Poner dinero' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Voy' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Cancelar evento' }));
-    expect(calls).toHaveLength(1);
+    const toEvent = () => calls.filter((c) => c.path === EVENT_PATH);
+    expect(toEvent()).toHaveLength(1);
     await fireEvent.press(
       (await screen.findAllByRole('button', { name: 'Cancelar evento' })).at(-1)!,
     );
-    await waitFor(() => expect(calls).toHaveLength(2));
+    await waitFor(() => expect(toEvent()).toHaveLength(2));
+  });
+
+  test('quien organiza invita a más gente, sin ofrecer a quien ya está', async () => {
+    const JORDI = person('0e003', 'jordimas', 'Jordi Mas');
+    const row = (p: PublicProfile) => ({ ...p, photo: null, following: 'none', private: false });
+    const calls = mockServer({
+      [EVENT_PATH]: [event({ hosting: true })],
+      [`/v1/social/profiles/${TEST_ACCOUNT.id}/followers`]: [
+        { people: [row(LAIA), row(JORDI)], next: null },
+      ],
+      [`${EVENT_PATH}/guests`]: [
+        event({
+          hosting: true,
+          guests: [
+            { profile: LAIA, answer: null },
+            { profile: JORDI, answer: null },
+          ],
+        }),
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: `/social/eventos/${event().id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Invitar a más gente' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Jordi Mas', selected: false }),
+    );
+    expect(screen.queryByRole('button', { name: 'Laia Giró', selected: false })).toBeNull();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Invitar a más gente' }).at(-1)!);
+    await waitFor(() =>
+      expect(calls.find((c) => c.path.endsWith('/guests'))?.body).toEqual({
+        guests: [JORDI.accountId],
+      }),
+    );
+    expect(await screen.findByText('Jordi Mas')).toBeTruthy();
   });
 
   test('crear exige nombre, lugar, fecha e invitados, y envía la fecha completa', async () => {
     const calls = mockServer({
       [`/v1/social/profiles/${TEST_ACCOUNT.id}/followers`]: [
-        { people: [{ ...LAIA, photo: null, following: 'none' }], next: null },
+        { people: [{ ...LAIA, photo: null, following: 'none', private: false }], next: null },
       ],
       '/v1/social/events': [event({ hosting: true })],
       [EVENT_PATH]: [event({ hosting: true })],
@@ -117,5 +171,16 @@ describe('Eventos con invitados y bote común (SOC-22)', () => {
       guests: [LAIA.accountId],
       pot: true,
     });
+  });
+
+  test.each([
+    ['31022099', 'Ese día o esa hora no existen.'],
+    ['01012020', 'Tiene que ser más adelante: esa hora ya ha pasado.'],
+  ])('una fecha que no vale (%s) se dice junto al campo', async (day, message) => {
+    mockServer({});
+    await renderRouter(routes(), { initialUrl: '/social/eventos/nuevo' });
+    await fireEvent.changeText(await screen.findByLabelText('Día'), day);
+    await fireEvent.changeText(screen.getByLabelText('Hora'), '1400');
+    expect(await screen.findByText(message)).toBeTruthy();
   });
 });

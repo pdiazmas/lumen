@@ -104,6 +104,23 @@ describe('Eventos con invitados y bote común (SOC-22)', () => {
     await expect(social().events.potTarget(AINA, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
+  test('quien puso dinero sin decir si iba se entera de la cancelación, y si se va queda el total', async () => {
+    await followers();
+    const { id } = await social().events.create(MARTA, event());
+    const payment = { id: '01900000-0000-7000-8000-0000000000f1', amountCents: 1500 };
+    await social().events.recordContribution(LAIA, id, payment);
+    await social().events.cancel(MARTA, id);
+    const kinds = async (accountId: string) =>
+      (await social().center.notices!({ accountId, sessionId: 's' })).map((n) => n.kind);
+    expect(await kinds(LAIA)).toEqual(['social.eventCancelled']);
+    expect(await kinds(JORDI)).toEqual([]);
+
+    const copy = await social().exportAccount(MARTA);
+    expect(copy.eventGuests!.map((g) => g.accountId).sort()).toEqual([LAIA, JORDI].sort());
+    await social().purgeAccount(LAIA);
+    expect((await social().events.get(MARTA, id)).pot?.totalCents).toBe(1500);
+  });
+
   test('sin bote, cancelado o ya empezado no admite aportaciones ni respuestas', async () => {
     await followers();
     const noPot = await social().events.create(MARTA, event({ pot: false }));
@@ -117,8 +134,11 @@ describe('Eventos con invitados y bote común (SOC-22)', () => {
     await expect(social().events.reply(LAIA, id, 'voy')).rejects.toMatchObject({
       code: 'CONFLICT',
     });
+    // Con bote y sin cancelar: lo que lo cierra es que ya ha pasado.
+    const past = await social().events.create(MARTA, event());
+    expect(await social().events.potTarget(LAIA, past.id)).toMatchObject({ hostId: MARTA });
     later(72 * HOUR);
-    await expect(social().events.potTarget(LAIA, noPot.id)).rejects.toMatchObject({
+    await expect(social().events.potTarget(LAIA, past.id)).rejects.toMatchObject({
       code: 'CONFLICT',
     });
     expect(await social().events.upcoming(MARTA)).toEqual([]);

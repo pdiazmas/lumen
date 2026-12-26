@@ -8,6 +8,8 @@ import { videoQueue } from './queue';
 
 const ACCEPTED_FORMATS = ['mov', 'mp4', 'm4a', '3gp', 'matroska', 'webm'];
 const MAX_WIDTH = 1080;
+/** Más imágenes por segundo doblan el peso sin que se note en un móvil. */
+const MAX_FPS = '30';
 
 /** Filtros de ffmpeg para vídeo, los mismos que `photoFilter` (m-soc-camara). */
 const VIDEO_FILTERS: Record<Filter, string | null> = {
@@ -65,6 +67,7 @@ async function encode(dir: string, input: string, options: VideoOptions): Promis
       ...['-ss', String(trim.start), '-i', input, '-t', String(length)],
       ...['-map', '0:v:0', '-map', '0:a:0?', '-vf', vf],
       ...['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p'],
+      ...['-fpsmax', MAX_FPS],
       ...['-c:a', 'aac', '-b:a', '128k'],
       ...NO_METADATA,
       ...['-movflags', '+faststart', '-y', output],

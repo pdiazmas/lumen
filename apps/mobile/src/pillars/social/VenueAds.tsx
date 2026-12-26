@@ -10,6 +10,7 @@ import {
   radius,
   space,
   useTheme,
+  StatusText,
 } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -97,7 +98,7 @@ function NewAdSheet({
       <Text variant="bodySm" tone="inkMuted">
         {t(repeated ? 'social.ads.repeated' : 'social.ads.newText')}
       </Text>
-      {create.error ? <Text tone="danger">{create.error}</Text> : null}
+      <StatusText message={create.error} />
       <Button
         label={t('social.ads.publish')}
         block
@@ -218,7 +219,7 @@ export default function VenueAds() {
           text={t(ready ? 'social.ads.emptyText' : missingText)}
         />
       ) : null}
-      {toggle.error ? <Text tone="danger">{toggle.error}</Text> : null}
+      <StatusText message={toggle.error} />
       {data?.ads.map((ad, i) => (
         <AdRow
           key={ad.id}

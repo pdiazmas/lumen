@@ -16,12 +16,12 @@ export class SearchService {
   ) {}
 
   async search(viewerId: string, query: string): Promise<ExploreSearch> {
-    const q = query.trim().toLowerCase();
+    const q = query.trim().normalize('NFC').toLowerCase();
     const term = q.replace(/^[@#]/, '');
     const person = DirectorySearchQuerySchema.safeParse({ q });
     const visible = await this.visibility.postFilter(viewerId);
     const [accounts, tags, places] = await Promise.all([
-      person.success ? this.ctx.identity.search(viewerId, person.data.q) : [],
+      person.success && !q.startsWith('#') ? this.ctx.identity.search(viewerId, person.data.q) : [],
       this.ctx.db
         .select({ tag: postTags.tag, posts: count() })
         .from(postTags)

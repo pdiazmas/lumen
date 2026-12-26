@@ -9,13 +9,14 @@ import {
   eachOrFail,
   FILES_AT_ONCE,
   putFiles,
+  type OpenedMedia,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { clampRange, cleanPhoto, thumbnail, transcodeVideo, type OpenedMedia } from '@lumen/media';
+import { clampRange, cleanPhoto, readLimited, thumbnail, transcodeVideo } from '@lumen/media';
 import { and, eq, inArray, isNull, lte, notExists } from 'drizzle-orm';
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
-import type { ByteRange, SocialContext, SocialDb } from './context';
+import type { ByteRange, SocialContext, SocialDb, SocialTx } from './context';
 import { media, profiles } from './schema';
 import type { Visibility } from './visibility';
 
@@ -25,7 +26,12 @@ type MediaRow = typeof media.$inferSelect;
 
 /** Lo que la app ve de una foto o un vídeo. */
 export const toMedia = (
-  row: Pick<MediaRow, 'id' | 'kind' | 'width' | 'height' | 'durationMs' | 'subtitles' | 'overlay'>,
+  row: Pick<
+    MediaRow,
+    'id' | 'kind' | 'width' | 'height' | 'durationMs' | 'subtitles' | 'overlay'
+  > & {
+    alt?: string | null;
+  },
 ): Media => ({
   id: row.id,
   kind: row.kind,
@@ -34,6 +40,7 @@ export const toMedia = (
   durationMs: row.durationMs,
   subtitles: row.subtitles,
   overlay: row.overlay,
+  ...(row.alt ? { alt: row.alt } : {}),
 });
 
 /** Fotos de publicaciones y de perfil (SOC-01, SOC-04). */
@@ -139,7 +146,17 @@ export class MediaService {
    * perfil. Los vídeos se sirven por trozos para poder avanzar sin bajarlos enteros.
    */
   async open(viewerId: string, mediaId: string, range?: ByteRange): Promise<OpenedMedia> {
-    const row = await this.visible(viewerId, mediaId);
+    return this.read(await this.visible(viewerId, mediaId), range);
+  }
+
+  /** Para el equipo de moderación: se abre aunque nadie más pueda verla. Quién y por qué lo decide el panel. */
+  async openAny(mediaId: string): Promise<OpenedMedia> {
+    const [row] = await this.ctx.db.select().from(media).where(eq(media.id, mediaId));
+    if (!row) throw new LumenError('NOT_FOUND');
+    return this.read(row);
+  }
+
+  private async read(row: MediaRow, range?: ByteRange): Promise<OpenedMedia> {
     const part = clampRange(range, row.bytes);
     return {
       stream: await this.ctx.blobs.get(row.objectKey, part ?? undefined),
@@ -149,10 +166,25 @@ export class MediaService {
     };
   }
 
-  /** La portada de un vídeo o la miniatura de una foto; las subidas antes de tenerla salen enteras. */
-  async poster(viewerId: string, mediaId: string): Promise<Readable> {
+  /**
+   * La portada de un vídeo o la propia foto: en pequeño, para cuadrículas y caras, o entera. La
+   * miniatura de una foto se guarda al subirla; la de un vídeo, o la de una foto anterior a eso, la
+   * primera vez que alguien la pide.
+   */
+  async poster(viewerId: string, mediaId: string, full = false): Promise<Readable> {
     const row = await this.visible(viewerId, mediaId);
-    return this.ctx.blobs.get(row.posterKey ?? row.objectKey);
+    const photo = row.kind === 'foto';
+    const source = photo ? row.objectKey : (row.posterKey ?? row.objectKey);
+    if (full) return this.ctx.blobs.get(source);
+    const small = row.thumbKey ?? (photo ? row.posterKey : null);
+    if (small) return this.ctx.blobs.get(small);
+    const thumb = await thumbnail(
+      await readLimited(await this.ctx.blobs.get(source), MAX_PHOTO_BYTES),
+    );
+    const thumbKey = `social/media/${row.id}.mini.jpg`;
+    await this.ctx.blobs.put(thumbKey, Readable.from([thumb]), thumb.length);
+    await this.ctx.db.update(media).set({ thumbKey }).where(eq(media.id, row.id));
+    return Readable.from([thumb]);
   }
 
   /** Fotos propias aún sin usar, para publicarlas o ponerlas de perfil. */
@@ -177,6 +209,33 @@ export class MediaService {
   }
 
   /**
+   * Pone unas fotos propias en una publicación o una historia, en su orden. Si otra petición a la
+   * vez ya las ha usado, no se publica nada: la transacción entera se deshace.
+   */
+  async claim(
+    tx: SocialTx,
+    ownerId: string,
+    ids: string[],
+    place: { postId: string } | { storyId: string },
+  ): Promise<void> {
+    for (const [position, id] of ids.entries()) {
+      const claimed = await tx
+        .update(media)
+        .set({ ...place, position })
+        .where(
+          and(
+            eq(media.id, id),
+            eq(media.ownerId, ownerId),
+            isNull(media.postId),
+            isNull(media.storyId),
+          ),
+        )
+        .returning({ id: media.id });
+      if (!claimed.length) throw new LumenError('VALIDATION_FAILED');
+    }
+  }
+
+  /**
    * La publicación propia que ya lleva exactamente esas fotos, si la hay: publicar otra vez lo
    * mismo (la respuesta se perdió y la app reintenta) devuelve esa en vez de fallar (ROB-61).
    */
@@ -188,6 +247,15 @@ export class MediaService {
     const [postId] = new Set(rows.map((r) => r.postId));
     const same = rows.length === ids.length && rows.every((r) => r.postId === postId);
     return same && postId ? postId : null;
+  }
+
+  /** La historia propia que ya lleva esa foto, si la hay: por lo mismo. */
+  async storyWith(ownerId: string, mediaId: string): Promise<string | null> {
+    const [row] = await this.ctx.db
+      .select({ storyId: media.storyId })
+      .from(media)
+      .where(and(eq(media.id, mediaId), eq(media.ownerId, ownerId)));
+    return row?.storyId ?? null;
   }
 
   /** Borra las fotos que nadie usa desde hace un día. Se llama cada hora desde el servidor. */
@@ -234,8 +302,9 @@ export class MediaService {
 
   /** El archivo antes que su fila: si el almacén falla, aún se sabe cuál es. */
   private async erase(row: MediaRow, db: SocialDb = this.ctx.db): Promise<void> {
-    await this.ctx.blobs.delete(row.objectKey);
-    if (row.posterKey) await this.ctx.blobs.delete(row.posterKey);
+    for (const key of [row.objectKey, row.posterKey, row.thumbKey]) {
+      if (key) await this.ctx.blobs.delete(key);
+    }
     await db.delete(media).where(eq(media.id, row.id));
   }
 

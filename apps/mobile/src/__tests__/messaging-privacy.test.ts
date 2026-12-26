@@ -172,9 +172,10 @@ test('dos cambios de plazo que se cruzan dejan el último en los dos móviles (G
   await laia.accept(MARTA, 'social');
   const now = Date.now();
   const clock = jest.spyOn(Date, 'now');
-  clock.mockReturnValue(now + 1_000);
+  // En el pasado: una hora futura se recorta a la del servidor, y las dos podrían quedar iguales.
+  clock.mockReturnValue(now - 2_000);
   await marta.setTimer(LAIA, 'social', 86_400);
-  clock.mockReturnValue(now + 2_000);
+  clock.mockReturnValue(now - 1_000);
   await laia.setTimer(MARTA, 'social', 604_800);
   clock.mockRestore();
   await marta.sync();

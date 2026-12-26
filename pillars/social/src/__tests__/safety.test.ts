@@ -1,4 +1,4 @@
-import type { PostCreate, SafetySettings } from '@lumen/contracts';
+import { containsWord, type PostCreate, type SafetySettings } from '@lumen/contracts';
 import { PEOPLE, publishPost } from '../testing';
 import { socialHarness } from './harness';
 
@@ -9,13 +9,34 @@ const DAY = 24 * 3600_000;
 const publish = (author: string, change: Partial<PostCreate> = {}) =>
   publishPost(social(), author, change);
 const configure = async (accountId: string, change: Partial<SafetySettings>) => {
-  const { settings } = await social().safety.overview(accountId);
-  return social().safety.update(accountId, { ...settings, ...change });
+  await social().safety.update(accountId, change);
 };
 const bodies = async (viewer: string, postId: string) =>
   (await social().interactions.list(viewer, postId)).comments.map((c) => c.body);
 
 describe('Controles de seguridad (SOC-24)', () => {
+  test('cambiar un ajuste no toca los demás', async () => {
+    await configure(MARTA, { hiddenWords: ['tonta'], tags: 'nadie' });
+    await Promise.all([
+      configure(MARTA, { comments: 'seguidores' }),
+      configure(MARTA, { hideLikeCounts: true }),
+    ]);
+    expect((await social().safety.overview(MARTA)).settings).toMatchObject({
+      hiddenWords: ['tonta'],
+      tags: 'nadie',
+      comments: 'seguidores',
+      hideLikeCounts: true,
+    });
+  });
+
+  test('una palabra oculta no salta dentro de otra, pero sí en plural y con tilde', () => {
+    expect(containsWord('El reputado cocinero', ['puta'])).toBe(false);
+    expect(containsWord('Menudas TONTÁS', ['tonta'])).toBe(true);
+    expect(containsWord('Mira 🤡', ['🤡'])).toBe(true);
+    // Lo escrito por la persona no se lee como una expresión regular.
+    expect(containsWord('hola', ['.*'])).toBe(false);
+  });
+
   test('palabras ocultas y restringidos: el comentario solo lo ven quien lo escribe y la autora', async () => {
     const post = await publish(MARTA);
     await configure(MARTA, { hiddenWords: ['tonta'] });

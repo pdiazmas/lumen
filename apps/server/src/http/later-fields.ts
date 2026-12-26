@@ -14,7 +14,10 @@ class LaterFieldsInterceptor implements NestInterceptor {
   intercept(ctx: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (ctx.switchToHttp().getRequest<Request>().get(APP_CONTRACT_HEADER)) return next.handle();
     const known = (key: string, value: unknown) => (this.fields.includes(key) ? undefined : value);
-    return next.handle().pipe(map((body: unknown) => JSON.parse(JSON.stringify(body, known))));
+    // Una respuesta sin cuerpo (204) no tiene nada que quitar.
+    const trim = (body: unknown) =>
+      body === undefined ? body : JSON.parse(JSON.stringify(body, known));
+    return next.handle().pipe(map(trim));
   }
 }
 

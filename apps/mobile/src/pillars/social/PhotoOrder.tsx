@@ -1,4 +1,4 @@
-import { Text, space, useTheme } from '@lumen/ui';
+import { space, useTheme, StatusText } from '@lumen/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -6,8 +6,8 @@ import { Pressable, View } from 'react-native';
 const THUMB = 96;
 
 /**
- * Orden del carrusel (m-soc-editar-foto): mantener pulsada una foto la coge y tocar otro hueco la
- * mueve allí. Funciona igual con lector de pantalla (pulsación larga = acción por defecto larga).
+ * Orden del carrusel (m-soc-editar-foto): tocar una foto la coge y tocar otro hueco la mueve allí;
+ * tocarla otra vez la suelta.
  */
 export function PhotoOrder<T>({
   items,
@@ -27,7 +27,8 @@ export function PhotoOrder<T>({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const drop = (target: number) => {
-    if (moving === null) return;
+    if (moving === null) return onMoving(target);
+    if (moving === target) return onMoving(null);
     const next = [...items];
     const [picked] = next.splice(moving, 1);
     next.splice(target, 0, picked!);
@@ -58,9 +59,13 @@ export function PhotoOrder<T>({
           </Pressable>
         ))}
       </View>
-      <Text variant="bodySm" tone="inkMuted" accessibilityLiveRegion="polite">
-        {moving === null ? t('social.reorderHint') : t('social.moving', { index: moving + 1 })}
-      </Text>
+      <StatusText
+        variant="bodySm"
+        tone="inkMuted"
+        message={
+          moving === null ? t('social.reorderHint') : t('social.moving', { index: moving + 1 })
+        }
+      />
     </View>
   );
 }

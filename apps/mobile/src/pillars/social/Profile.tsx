@@ -8,10 +8,10 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { socialApi } from './api';
 import { Highlights } from './Highlights';
-import { ProfileHeader, ProfileTabs } from './ProfileHeader';
+import { ProfileHeader, ProfileTabs, useProfileRefresh } from './ProfileHeader';
 import { useFocusedResource } from '@/api/useFocusedResource';
 
-export const profileLink = (username: string) => Linking.createURL(`social/perfil/${username}`);
+const profileLink = (username: string) => Linking.createURL(`social/perfil/${username}`);
 
 /** Ajustes de Social: guardados, archivo, mejores amigos, seguridad y los de la cuenta. */
 function SettingsSheet({ onClose }: { onClose: () => void }) {
@@ -38,13 +38,13 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
           onPress={() => go('/social/guardados')}
         />
         <ListItem
-          icon="ocultar"
+          icon="clock"
           title={t('social.archiveTitle')}
           chevron
           onPress={() => go('/social/archivo')}
         />
         <ListItem
-          icon="perfil"
+          icon="users"
           title={t('social.bestFriends')}
           chevron
           onPress={() => go('/social/mejores-amigos')}
@@ -76,11 +76,12 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
 /** Perfil social propio (m-soc-perfil, SOC-01). */
 export default function OwnProfile() {
   const { t } = useTranslation();
-  const { data: profile, failed, reload } = useFocusedResource(socialApi.own);
+  const { data: profile, failed } = useFocusedResource(socialApi.own);
+  const { round, refresh } = useProfileRefresh();
   const [settings, setSettings] = useState(false);
   return (
     <Screen
-      onRefresh={reload}
+      onRefresh={refresh}
       failed={failed && !profile}
       loading={!profile && !failed}
       header={
@@ -132,7 +133,11 @@ export default function OwnProfile() {
                   variant="secondary"
                   small
                   block
-                  onPress={() => void Share.share({ message: profileLink(profile.username) })}
+                  onPress={() =>
+                    void Share.share({ message: profileLink(profile.username) }).catch(
+                      () => undefined,
+                    )
+                  }
                 />
               </View>
               <View style={{ flex: 1 }}>
@@ -147,7 +152,7 @@ export default function OwnProfile() {
             </View>
           </ProfileHeader>
           <Highlights accountId={profile.accountId} own />
-          <ProfileTabs profile={profile} />
+          <ProfileTabs profile={profile} round={round} />
         </>
       ) : null}
       {settings ? <SettingsSheet onClose={() => setSettings(false)} /> : null}

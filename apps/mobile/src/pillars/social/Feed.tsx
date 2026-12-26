@@ -1,12 +1,12 @@
 import type { FeedMode } from '@lumen/contracts';
 import { Button, EmptyState, IconButton } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HeaderTabs } from '@/shell/HeaderTabs';
 import { useIsDesktop } from '@/shell/useLayout';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { postsApi } from './api';
+import { postsApi, storiesApi } from './api';
 import { PostList } from './PostList';
 import { StoryTray } from './StoryTray';
 
@@ -24,9 +24,15 @@ export default function Feed() {
   const { t } = useTranslation();
   const desktop = useIsDesktop();
   const [mode, setMode] = useState<FeedMode>('para-ti');
-  const load = useCallback((cursor: string | null) => postsApi.feed(mode, cursor), [mode]);
   // Tirar hacia abajo vuelve a pedir el feed y las historias desde el principio.
   const [round, setRound] = useState(0);
+  const load = useCallback((cursor: string | null) => postsApi.feed(mode, cursor), [mode]);
+  // Cambiar de función es lo que vuelve a pedir las historias, sin quitar las que se ven.
+  const loadTray = useMemo(
+    () => () => storiesApi.tray(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [round],
+  );
   const refresh = useCallback(async () => {
     setRound((n) => n + 1);
     await new Promise((done) => setTimeout(done, REFRESH_SHOWN_MS));
@@ -83,12 +89,13 @@ export default function Feed() {
         />
       }
     >
-      <StoryTray key={round} />
+      <StoryTray load={loadTray} />
       <PostList
         key={mode}
         round={round}
         load={load}
         refreshOnFocus
+        mixed
         empty={
           mode === 'amigos' ? (
             <EmptyState
@@ -103,7 +110,17 @@ export default function Feed() {
               }
             />
           ) : (
-            { title: t('social.emptyFeed'), text: t('social.emptyFeedText') }
+            <EmptyState
+              icon="galeria"
+              title={t('social.emptyFeed')}
+              text={t('social.emptyFeedText')}
+              action={
+                <Button
+                  label={t('social.explore')}
+                  onPress={() => router.navigate('/social/explorar')}
+                />
+              }
+            />
           )
         }
       />

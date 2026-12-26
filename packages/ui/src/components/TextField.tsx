@@ -5,6 +5,7 @@ import { radius, size, space, textStyle } from '../tokens';
 import { useFocusRing } from './focus';
 import { Icon } from './Icon';
 import { StatusText } from './StatusText';
+import { useControlFill } from './surface';
 import { Text } from './Text';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
@@ -48,6 +49,7 @@ export function TextField({
 }: TextFieldProps) {
   const { colors, highContrast, skin, allowFontScaling, boldText } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
+  const fill = useControlFill();
   const id = useId();
   const message = error ?? help;
   return (
@@ -92,9 +94,9 @@ export function TextField({
               borderColor: error
                 ? colors.danger
                 : skin && !highContrast
-                  ? colors.surface1
+                  ? fill
                   : colors.borderStrong,
-              backgroundColor: colors.surface1,
+              backgroundColor: skin ? fill : colors.surface1,
               color: colors.ink,
             },
             mono ? { fontSize: 15, letterSpacing: 0.3 } : null,

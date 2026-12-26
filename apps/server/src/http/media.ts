@@ -1,5 +1,4 @@
-import type { ByteRange } from '@lumen/contracts';
-import type { OpenedMedia } from '@lumen/media';
+import type { ByteRange, OpenedMedia } from '@lumen/contracts';
 import { StreamableFile } from '@nestjs/common';
 import type { Request, Response } from 'express';
 

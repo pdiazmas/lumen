@@ -11,6 +11,7 @@ const ROUTES: [StaffPermission, 'get' | 'post' | 'delete', string][] = [
   ['moderation', 'get', 'moderation/cases/numbered'],
   ['moderation', 'get', 'moderation/transparency'],
   ['moderation', 'get', `moderation/cases/${ID}`],
+  ['moderation', 'get', `moderation/cases/${ID}/media/${ID}`],
   ['moderation', 'post', `moderation/cases/${ID}/content`],
   ['moderation', 'post', `moderation/cases/${ID}/decision`],
   ['moderation', 'post', `moderation/cases/${ID}/reopen`],
@@ -75,7 +76,7 @@ describe('permisos de cada rol en el panel (SEC-21)', () => {
     const generic = (path: string) =>
       path
         .replace(/\{[^}]+\}/g, ':id')
-        .replace(ID, ':id')
+        .replaceAll(ID, ':id')
         .replace(/(pillars)\/\w+/, '$1/:id');
     const known = [...OPEN, ...ROUTES.map(([, method, path]) => `${method} ${generic(path)}`)];
     const routes = Object.entries(buildOpenApi().paths ?? {})

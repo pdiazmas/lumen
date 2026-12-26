@@ -1,4 +1,5 @@
 import {
+  containsWord,
   LumenError,
   type LumenTag,
   type Post,
@@ -7,12 +8,13 @@ import {
   type PostUpdate,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, eq, inArray, isNull, not, or, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, not, or, sql, type SQL } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext, SocialTx } from './context';
-import { countPerPost } from './counts';
+import { countComments, countPerPost } from './counts';
 import { toMedia, type MediaService } from './media';
 import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
+import { readableComments, noneOf } from './queries';
 import type { SafetyService } from './safety';
 import { likes, media, mentions, postCollaborators, posts, reposts, saves } from './schema';
 import type { Tagging } from './tagging';
@@ -56,7 +58,8 @@ export class PostService {
     const tags = await this.tagging.captionTags(authorId, input.caption);
     await this.ctx.db.transaction(async (tx) => {
       await tx.insert(posts).values(post);
-      await this.placeMedia(tx, post.id, input.mediaIds);
+      await this.media.claim(tx, authorId, input.mediaIds, { postId: post.id });
+      await this.describe(tx, input);
       await this.tagging.tagPost(tx, post, tags);
     });
     return this.get(authorId, post.id);
@@ -65,6 +68,7 @@ export class PostService {
   /** Editar tras publicar, incluido el orden del carrusel (con las mismas fotos). */
   async update(authorId: string, postId: string, input: PostUpdate): Promise<Post> {
     const post = await this.visibility.ownPost(authorId, postId);
+    if (post.removedAt) throw new LumenError('CONFLICT');
     const current = await this.mediaIds(postId);
     if (!sameSet(current, input.mediaIds)) throw new LumenError('VALIDATION_FAILED');
     const tags = await this.tagging.captionTags(authorId, input.caption);
@@ -79,6 +83,7 @@ export class PostService {
         })
         .where(eq(posts.id, postId));
       await this.placeMedia(tx, postId, input.mediaIds);
+      await this.describe(tx, input);
       await this.tagging.tagPost(tx, post, tags);
     });
     return this.get(authorId, postId);
@@ -130,20 +135,50 @@ export class PostService {
   /** Pestaña «Etiquetas»: publicaciones visibles que mencionan a la cuenta en el pie de foto. */
   async tagged(viewerId: string, accountId: string, cursor?: string): Promise<PostPage> {
     if (!(await this.visibility.canSee(viewerId, accountId))) throw new LumenError('FORBIDDEN');
+    const [restricted, { hiddenWords }] = await Promise.all([
+      this.safety.restrictedIds(accountId),
+      this.safety.settings(accountId),
+    ]);
     const mentioning = this.ctx.db
       .select({ id: mentions.postId })
       .from(mentions)
-      .where(and(eq(mentions.accountId, accountId), isNull(mentions.commentId)));
-    const scope = and(inArray(posts.id, mentioning), await this.visibility.postFilter(viewerId));
-    return this.page(viewerId, scope, cursor);
+      .where(
+        and(
+          eq(mentions.accountId, accountId),
+          isNull(mentions.commentId),
+          eq(mentions.untagged, false),
+          noneOf(mentions.actorId, restricted),
+        ),
+      );
+    // Como lista ya resuelta: si no, recorre las publicaciones por fecha buscando las que mencionan.
+    const named = sql`${posts.id} = any(array(${mentioning}))`;
+    const scope = and(named, await this.visibility.postFilter(viewerId));
+    const page = await this.page(viewerId, scope, cursor);
+    // Las palabras que la dueña del perfil no quiere leer tampoco se enseñan en él.
+    return {
+      ...page,
+      posts: page.posts.filter((post) => !containsWord(post.caption, hiddenWords)),
+    };
   }
 
-  async count(authorId: string): Promise<number> {
-    const [row] = await this.ctx.db
-      .select({ n: count() })
-      .from(posts)
-      .where(this.profileScope(authorId));
-    return row?.n ?? 0;
+  /** Quitarse de una publicación ajena. La marca queda: editar el pie no vuelve a etiquetarla. */
+  async untag(accountId: string, postId: string): Promise<void> {
+    await this.ctx.db
+      .update(mentions)
+      .set({ untagged: true })
+      .where(
+        and(
+          eq(mentions.postId, postId),
+          eq(mentions.accountId, accountId),
+          isNull(mentions.commentId),
+        ),
+      );
+  }
+
+  /** Las del perfil: las propias, y las coautorías solo si quien mira puede verlas. */
+  async count(viewerId: string, authorId: string): Promise<number> {
+    const seen = or(eq(posts.authorId, authorId), await this.visibility.postFilter(viewerId));
+    return this.ctx.db.$count(posts, and(this.profileScope(authorId), seen));
   }
 
   /** Completa las filas con autor, fotos, recuentos y lo que ha hecho quien mira. */
@@ -154,7 +189,11 @@ export class PostService {
       .select({ postId: postCollaborators.postId, accountId: postCollaborators.accountId })
       .from(postCollaborators)
       .where(and(inArray(postCollaborators.postId, ids), eq(postCollaborators.status, 'aceptada')));
-    const people = [...rows.map((r) => r.authorId), ...collaborators.map((c) => c.accountId)];
+    const unseen = await this.ctx.identity.unseenIds(viewerId);
+    const people = [
+      ...rows.map((r) => r.authorId),
+      ...collaborators.map((c) => c.accountId).filter((id) => !unseen.includes(id)),
+    ];
     const [profiles, photos, likeCounts, commentCounts, liked, saved, reposted, safety] =
       await Promise.all([
         socialCards(this.ctx, [...new Set(people)], viewerId),
@@ -164,7 +203,7 @@ export class PostService {
           .where(inArray(media.postId, ids))
           .orderBy(asc(media.position)),
         countPerPost(this.ctx.db, 'likes', ids),
-        countPerPost(this.ctx.db, 'comments', ids),
+        countComments(this.ctx.db, ids, readableComments(this.ctx.db, viewerId, unseen)),
         this.mine(likes, likes.postId, likes.accountId, viewerId, ids),
         this.mine(saves, saves.postId, saves.accountId, viewerId, ids),
         this.mine(reposts, reposts.postId, reposts.accountId, viewerId, ids),
@@ -198,6 +237,7 @@ export class PostService {
           saved: saved.has(row.id),
           reposted: reposted.has(row.id),
           archived: isShelved(row),
+          ...(own && row.removedAt ? { removed: true as const } : {}),
           own,
         },
       ];
@@ -217,7 +257,12 @@ export class PostService {
       .where(
         and(eq(postCollaborators.accountId, accountId), eq(postCollaborators.status, 'aceptada')),
       );
-    return and(PUBLISHED, or(eq(posts.authorId, accountId), inArray(posts.id, collaborating)))!;
+    const own = this.ctx.db
+      .select({ id: posts.id })
+      .from(posts)
+      .where(eq(posts.authorId, accountId));
+    // Una unión, y no un «o», para que Postgres use el índice de cada tabla.
+    return and(PUBLISHED, inArray(posts.id, own.unionAll(collaborating)))!;
   }
 
   private async page(viewerId: string, scope: SQL | undefined, cursor?: string) {
@@ -243,6 +288,21 @@ export class PostService {
   private async placeMedia(tx: SocialTx, postId: string, mediaIds: string[]): Promise<void> {
     for (const [position, id] of mediaIds.entries()) {
       await tx.update(media).set({ postId, position }).where(eq(media.id, id));
+    }
+  }
+
+  /** Descripciones de las fotos; las que no vienen se quedan como estaban. */
+  private async describe(
+    tx: SocialTx,
+    { mediaIds, alts = {} }: Pick<PostCreate, 'mediaIds' | 'alts'>,
+  ): Promise<void> {
+    for (const id of mediaIds) {
+      const alt = alts[id];
+      if (alt !== undefined)
+        await tx
+          .update(media)
+          .set({ alt: alt || null })
+          .where(eq(media.id, id));
     }
   }
 

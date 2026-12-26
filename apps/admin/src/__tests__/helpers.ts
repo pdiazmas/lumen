@@ -21,7 +21,7 @@ export function mockApi(routes: Record<string, Reply | Reply[]>) {
       : planned;
     const { status = 200, body, headers } = reply ?? failure(404, 'NOT_FOUND', 'No encontrado.');
     const answer = { ok: status < 400, status, headers: new Headers(headers) };
-    return { ...answer, json: async () => body } as Response;
+    return { ...answer, json: async () => body, blob: async () => body } as Response;
   }) as unknown as typeof fetch;
   return calls;
 }

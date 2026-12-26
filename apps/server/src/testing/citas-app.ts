@@ -8,6 +8,7 @@ import { closeTestModeration, createTestModeration } from '@lumen/moderation/tes
 import { closeTestStaff, createTestStaff, enrollMember } from '@lumen/staff/testing';
 import { createTestAnalytics } from '@lumen/analytics/testing';
 import { createTestMessaging } from '@lumen/messaging/testing';
+import type { Social } from '@lumen/social';
 import { createTestSocial } from '@lumen/social/testing';
 import { closeTestSupport, createTestSupport } from '@lumen/support/testing';
 import { createTestComida } from '@lumen/comida/testing';
@@ -22,7 +23,7 @@ import { merchantPort } from '../http/ports';
 import { tiendaPorts } from '../tienda/bootstrap';
 import { trabajoIdentityPort, trabajoWalletPort } from '../trabajo/bootstrap';
 import { citasIdentityPort } from '../citas/bootstrap';
-import { accountMeasures } from '../moderation/bootstrap';
+import { accountMeasures, withProfile } from '../moderation/bootstrap';
 import { identityPort as messagingIdentityPort } from '../messaging/bootstrap';
 import { DeliveryHub } from '../messaging/delivery-hub';
 import { socialIdentityPort } from '../social/bootstrap';
@@ -136,6 +137,9 @@ export function citasAppHarness() {
               (await identity.directory.byUsername(username))?.accountId ?? null,
             sender: identityEnv.sender,
             enforcers: {
+              ...(messagingEnv && {
+                nucleo: withProfile(messagingEnv.messaging.reports, socialEnv?.social.moderation),
+              }),
               citas: citasEnv.citas.moderation,
               ...(socialEnv && { social: socialEnv.social.moderation }),
               ...(comidaEnv && { comida: comidaEnv.comida.moderation }),
@@ -188,6 +192,7 @@ export function citasAppHarness() {
     },
     citas: (): Citas => current().citasEnv.citas,
     identity: (): Identity => current().identityEnv.identity,
+    social: (): Social => current().socialEnv!.social,
     staff: (): Staff => current().staffEnv!.staff,
     /** Reloj del personal, para probar plazos. */
     staffClock: () => current().staffEnv!.clock,

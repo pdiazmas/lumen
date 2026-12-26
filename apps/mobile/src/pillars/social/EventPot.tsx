@@ -19,9 +19,12 @@ const POT_ERRORS = { ...PAYMENT_ERRORS, CONFLICT: 'social.events.potClosed' };
  */
 export function EventPot({
   event,
+  open,
   onChanged,
 }: {
   event: SocialEvent;
+  /** Ni cancelado ni empezado: aún se puede aportar. */
+  open: boolean;
   onChanged: (event: SocialEvent) => void;
 }) {
   const { t } = useTranslation();
@@ -47,7 +50,7 @@ export function EventPot({
     onClose: () => setStep(null),
   });
   if (!event.pot) return null;
-  const canPay = !event.hosting && !event.cancelled;
+  const canPay = !event.hosting && open;
   return (
     <Card title={t('social.events.pot')}>
       <KeyValue label={t('social.events.potTotal')} value={euros(event.pot.totalCents)} />

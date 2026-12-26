@@ -34,6 +34,7 @@ export const NOTICE_KINDS = [
   'social.event',
   'social.eventCancelled',
   'social.request',
+  'social.accepted',
   'citas.match',
   'citas.like',
   'banco.payment',

@@ -3,6 +3,7 @@ import { IdSchema, IsoDateTimeSchema, knownOnly, LocaleSchema, visibleText } fro
 import type { DatingReportReason } from './citas';
 import { ReportReasonSchema, type ReportReason } from './messaging';
 import { PillarSchema } from './pillars';
+import type { OpenedMedia } from './storage';
 import type { JobReport } from './trabajo';
 
 /**
@@ -23,6 +24,7 @@ export const MODERATION_TARGETS = [
   'publicacion',
   'comentario',
   'historia',
+  'evento',
   'producto',
   'oferta',
   'resena',
@@ -37,6 +39,7 @@ export const REMOVABLE_TARGETS: readonly ModerationTarget[] = [
   'publicacion',
   'comentario',
   'historia',
+  'evento',
   'producto',
   'oferta',
   'resena',
@@ -258,6 +261,8 @@ export interface ModerationEnforcer {
   ): Promise<{ accountId: string | null } | null>;
   /** Lo que ve el equipo para decidir, a partir de las denuncias del pilar (`sourceIds`). */
   evidence(target: ModerationTarget, targetId: string, sourceIds: string[]): Promise<CaseEvidence>;
+  /** Una foto o un vídeo de esas pruebas, aunque ya no lo vea nadie más. */
+  openEvidence?(mediaId: string): Promise<OpenedMedia>;
 }
 
 export const CaseEvidenceSchema = z

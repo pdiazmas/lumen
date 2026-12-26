@@ -1,5 +1,5 @@
 import { LUMEN_TAG_KINDS, POST_MEDIA_MAX } from '@lumen/contracts';
-import { Button, EmptyState, IconButton, useTheme } from '@lumen/ui';
+import { Button, EmptyState, IconButton } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,28 +7,14 @@ import { Image } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { CreateModes } from './CreateModes';
 import { CloseButton } from '@/shell/CloseButton';
-import { DarkTheme } from '@/shell/DarkTheme';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { setDraftPhotos, setDraftTag, usePostDraft } from './draft';
+import { clearDraft, setDraftPhotos, setDraftTag, usePostDraft } from './draft';
 import { PhotoOrder } from './PhotoOrder';
 import { pickPhotos, type LocalPhoto } from './photos';
 
 /** Nueva publicación: elegir fotos y ordenar el carrusel (m-soc-crear, m-soc-editar-foto, SOC-04). */
 export default function Create() {
-  const { skin } = useTheme();
-  // Con la piel de Social, crear va siempre sobre oscuro, como la cámara.
-  return skin ? (
-    <DarkTheme>
-      <CreateScreen />
-    </DarkTheme>
-  ) : (
-    <CreateScreen />
-  );
-}
-
-function CreateScreen() {
   const { t } = useTranslation();
-  const { skin } = useTheme();
   const photos = usePostDraft((s) => s.photos);
   const { etiqueta, etiquetaId, etiquetaNombre } = useLocalSearchParams<{
     etiqueta?: string;
@@ -45,25 +31,12 @@ function CreateScreen() {
     if (picked.length) setDraftPhotos([...photos, ...picked].slice(0, POST_MEDIA_MAX));
   });
   const removeAt = (index: number) => setDraftPhotos(photos.filter((_, i) => i !== index));
-  // Con la piel, «Siguiente» es el enlace de la cabecera y el pie lo ocupan los modos.
-  const next = (
-    <Button
-      label={t('social.next')}
-      block={!skin}
-      // En la cabecera va centrado en vertical con el título, no pegado arriba.
-      centered={Boolean(skin)}
-      small={Boolean(skin)}
-      variant={skin ? 'ghost' : 'primary'}
-      disabled={!photos.length}
-      onPress={() => router.push('/social/publicar')}
-    />
-  );
   return (
     <Screen
       header={
         <ScreenHeader
           title={t('social.newPost')}
-          leading={<CloseButton to="/social" />}
+          leading={<CloseButton to="/social" onClose={clearDraft} />}
           actions={
             <>
               {photos.length < POST_MEDIA_MAX ? (
@@ -83,14 +56,20 @@ function CreateScreen() {
                   ) : null}
                 </>
               ) : null}
-              {skin ? next : null}
+              <Button
+                label={t('social.next')}
+                centered
+                small
+                variant="ghost"
+                disabled={!photos.length}
+                onPress={() => router.push('/social/publicar')}
+              />
             </>
           }
         />
       }
-      footer={skin ? <CreateModes active="post" /> : next}
+      footer={<CreateModes active="post" />}
     >
-      {skin ? null : <CreateModes active="post" />}
       {photos.length ? (
         <>
           <PhotoOrder<LocalPhoto>
@@ -121,7 +100,6 @@ function CreateScreen() {
           action={
             <Button
               label={t('social.pickPhotos')}
-              variant="secondary"
               loading={add.busy}
               onPress={() => void add.run()}
             />

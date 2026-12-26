@@ -205,6 +205,27 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
     );
   });
 
+  test('la foto denunciada se pide con la sesión y solo cuando se quiere ver', async () => {
+    const media = `GET admin/moderation/cases/${ID}/media/${OTHER}`;
+    URL.createObjectURL = jest.fn(() => 'blob:foto');
+    URL.revokeObjectURL = jest.fn();
+    const calls = mockApi({
+      [`GET admin/moderation/cases/${ID}`]: {
+        body: { ...detail, evidence: { ...detail.evidence, mediaIds: [OTHER] } },
+      },
+      [media]: { body: { type: 'image/jpeg' } },
+    });
+    as('moderacion', <CasePage />);
+    const open = await screen.findByText('Ver foto o vídeo 1 de 1');
+    expect(calls.some((c) => c.route === media)).toBe(false);
+    fireEvent.click(open);
+    const image = await screen.findByAltText('foto o vídeo 1 de 1');
+    expect(image.getAttribute('src')).toBe('blob:foto');
+    expect(calls.find((c) => c.route === media)?.headers).toMatchObject({
+      Authorization: 'Bearer token-de-prueba',
+    });
+  });
+
   test('se lee lo que se denunció aunque después lo hayan cambiado (REP9-04)', async () => {
     const said = 'Vive en la calle Mayor, 3';
     mockApi({

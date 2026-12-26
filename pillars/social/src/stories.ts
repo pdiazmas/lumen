@@ -1,4 +1,5 @@
 import {
+  containsWord,
   LumenError,
   STORY_HOURS,
   type Sticker,
@@ -9,18 +10,32 @@ import {
   type StoryTray,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, desc, eq, gt, inArray, isNull, notInArray, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, lt, notInArray } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
+import { noneOf } from './queries';
 import type { FollowService } from './follows';
 import { toMedia, type MediaService } from './media';
-import { bestFriends, media, pollVotes, stories, storyAnswers, storyViews } from './schema';
+import type { SafetyService } from './safety';
+import {
+  highlights,
+  highlightStories,
+  media,
+  pollVotes,
+  stories,
+  storyAnswers,
+  storyViews,
+} from './schema';
 import type { Tagging } from './tagging';
 import type { StoryRow, Visibility } from './visibility';
 
 const STORY_MS = STORY_HOURS * 3600_000;
 const OWN_STORIES_MAX = 100;
 const FOLLOWED_MAX = 5000;
+/** Respuestas de una misma persona a la pregunta de una historia. */
+const ANSWERS_MAX = 5;
+/** Quién vio una historia deja de guardarse pasado este tiempo, como lo mirado en el feed. */
+const VIEW_RETENTION_MS = 90 * 24 * 3600_000;
 
 const pollOf = (stickers: Sticker[]) => stickers.find((s) => s.kind === 'encuesta');
 
@@ -32,9 +47,13 @@ export class StoryService {
     private readonly follows: FollowService,
     private readonly media: MediaService,
     private readonly tagging: Tagging,
+    private readonly safety: SafetyService,
   ) {}
 
   async create(authorId: string, input: StoryCreate): Promise<Story> {
+    // La respuesta se perdió y la app reintenta: es la misma historia, no otra (ROB-61).
+    const published = await this.media.storyWith(authorId, input.mediaId);
+    if (published) return this.get(authorId, published);
     await this.ctx.identity.assertModeOn(authorId);
     await this.media.unused(authorId, [input.mediaId]);
     const mentioned = await this.mentionedIds(authorId, input.stickers);
@@ -49,7 +68,7 @@ export class StoryService {
     };
     await this.ctx.db.transaction(async (tx) => {
       await tx.insert(stories).values(story);
-      await tx.update(media).set({ storyId: story.id }).where(eq(media.id, input.mediaId));
+      await this.media.claim(tx, authorId, [input.mediaId], { storyId: story.id });
       await this.tagging.insertMentions(tx, { storyId: story.id }, authorId, mentioned);
     });
     return this.get(authorId, story.id);
@@ -63,9 +82,13 @@ export class StoryService {
 
   /** Fila del feed: tú primero y después lo que no has visto de quien sigues (m-soc-feed). */
   async tray(viewerId: string): Promise<StoryTray> {
-    const followed = await this.follows.followingIds(viewerId, FOLLOWED_MAX);
+    const [following, muted] = await Promise.all([
+      this.follows.followingIds(viewerId, FOLLOWED_MAX),
+      this.safety.mutes.ids(viewerId),
+    ]);
+    const followed = following.filter((id) => !muted.includes(id));
     // A quien se sigue ya se le puede ver: no hace falta preguntarlo autora por autora (EST-21).
-    const rows = await this.active(viewerId, [viewerId, ...followed], false);
+    const rows = await this.active(viewerId, [viewerId, ...followed]);
     const list = await this.hydrate(viewerId, rows);
     const byAuthor = new Map<string, Story[]>();
     for (const story of list) {
@@ -132,25 +155,35 @@ export class StoryService {
     if (!story.stickers.some((s) => s.kind === 'pregunta')) {
       throw new LumenError('VALIDATION_FAILED');
     }
+    const sent = await this.ctx.db.$count(
+      storyAnswers,
+      and(eq(storyAnswers.storyId, storyId), eq(storyAnswers.authorId, viewerId)),
+    );
+    if (sent >= ANSWERS_MAX) throw new LumenError('RATE_LIMITED');
     await this.ctx.db
       .insert(storyAnswers)
       .values({ id: uuidv7(), storyId, authorId: viewerId, text, createdAt: this.ctx.clock.now() });
   }
 
-  /** Quién la ha visto, votos y respuestas: solo para la autora. */
+  /**
+   * Quién la ha visto, votos y respuestas: solo para la autora. Sin las respuestas de cuentas
+   * restringidas ni las que llevan una de sus palabras ocultas (SOC-24).
+   */
   async insights(authorId: string, storyId: string): Promise<StoryInsights> {
     const story = await this.own(authorId, storyId);
-    const blocked = await this.ctx.identity.blockedIds(authorId);
+    const unseen = await this.ctx.identity.unseenIds(authorId);
+    const silenced = [...unseen, ...(await this.safety.restrictedIds(authorId))];
+    const { hiddenWords } = await this.safety.settings(authorId);
     const [views, answers, votes] = await Promise.all([
       this.ctx.db
         .select({ id: storyViews.viewerId })
         .from(storyViews)
-        .where(and(eq(storyViews.storyId, storyId), notInArray(storyViews.viewerId, blocked)))
+        .where(and(eq(storyViews.storyId, storyId), noneOf(storyViews.viewerId, unseen)))
         .orderBy(desc(storyViews.createdAt)),
       this.ctx.db
         .select()
         .from(storyAnswers)
-        .where(and(eq(storyAnswers.storyId, storyId), notInArray(storyAnswers.authorId, blocked)))
+        .where(and(eq(storyAnswers.storyId, storyId), noneOf(storyAnswers.authorId, silenced)))
         .orderBy(desc(storyAnswers.createdAt)),
       this.votes([story]),
     ]);
@@ -166,7 +199,9 @@ export class StoryService {
       votes: votes.get(storyId) ?? null,
       answers: answers.flatMap((a) => {
         const author = people.get(a.authorId);
-        return author ? [{ author, text: a.text, at: a.createdAt.toISOString() }] : [];
+        return author && !containsWord(a.text, hiddenWords)
+          ? [{ author, text: a.text, at: a.createdAt.toISOString() }]
+          : [];
       }),
     };
   }
@@ -176,6 +211,27 @@ export class StoryService {
     const rows = await this.ctx.db.select().from(media).where(eq(media.storyId, storyId));
     await this.ctx.db.delete(stories).where(eq(stories.id, storyId));
     await this.media.discard(rows);
+    // Una destacada sin historias no se ve en ningún sitio ni se podría borrar.
+    await this.ctx.db
+      .delete(highlights)
+      .where(
+        and(
+          eq(highlights.ownerId, authorId),
+          notInArray(
+            highlights.id,
+            this.ctx.db.select({ id: highlightStories.highlightId }).from(highlightStories),
+          ),
+        ),
+      );
+  }
+
+  async purgeExpired(): Promise<number> {
+    const before = new Date(this.ctx.clock.now().getTime() - VIEW_RETENTION_MS);
+    const gone = await this.ctx.db
+      .delete(storyViews)
+      .where(lt(storyViews.createdAt, before))
+      .returning({ id: storyViews.storyId });
+    return gone.length;
   }
 
   async purge(accountId: string): Promise<void> {
@@ -231,38 +287,19 @@ export class StoryService {
     });
   }
 
-  /** Activas de unas autoras que quien mira puede ver, sin bloqueos y respetando el público. */
-  private async active(viewerId: string, authorIds: string[], check = true): Promise<StoryRow[]> {
-    const blocked = await this.ctx.identity.blockedIds(viewerId);
-    const closeTo = this.ctx.db
-      .select({ id: bestFriends.ownerId })
-      .from(bestFriends)
-      .where(eq(bestFriends.friendId, viewerId));
-    const rows = await this.ctx.db
+  /** Activas de unas autoras que quien mira puede ver, respetando el público. */
+  private async active(viewerId: string, authorIds: string[]): Promise<StoryRow[]> {
+    return this.ctx.db
       .select()
       .from(stories)
       .where(
         and(
           inArray(stories.authorId, authorIds),
-          notInArray(stories.authorId, blocked),
           gt(stories.expiresAt, this.ctx.clock.now()),
-          or(isNull(stories.removedAt), eq(stories.authorId, viewerId)),
-          or(
-            eq(stories.audience, 'todos'),
-            eq(stories.authorId, viewerId),
-            inArray(stories.authorId, closeTo),
-          ),
+          await this.visibility.storyFilter(viewerId),
         ),
       )
       .orderBy(asc(stories.createdAt));
-    if (!check) return rows;
-    const visible = await Promise.all(
-      [...new Set(rows.map((r) => r.authorId))].map(
-        async (id) => [id, await this.visibility.canSee(viewerId, id)] as const,
-      ),
-    );
-    const allowed = new Set(visible.filter(([, ok]) => ok).map(([id]) => id));
-    return rows.filter((r) => allowed.has(r.authorId));
   }
 
   /** Votos por opción de las historias con encuesta. */

@@ -1,13 +1,13 @@
 import type { Story } from '@lumen/contracts';
-import { EmptyState, ModeSwitcher, Text, space } from '@lumen/ui';
+import { EmptyState, ModeSwitcher, Text, onMedia, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import { useResource } from '@/api/useResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { BackButton } from '@/shell/BackButton';
 import { LoadError } from '@/shell/LoadError';
 import { Loading } from '@/shell/Loading';
-import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { discoveryApi, storiesApi } from './api';
@@ -20,7 +20,7 @@ type Tab = 'stories' | 'posts';
 function StoryArchive() {
   const { t } = useTranslation();
   const date = useFormatDate({ day: 'numeric', month: 'short' });
-  const { data, failed, reload } = useResource(storiesApi.mine);
+  const { data, failed, reload } = useFocusedResource(storiesApi.mine);
   const past = (data?.stories ?? []).filter((s: Story) => new Date(s.expiresAt) <= new Date());
   if (!data) return failed ? <LoadError onRetry={reload} /> : <Loading />;
   if (!past.length) return <EmptyState icon="galeria" title={t('social.noArchive')} />;
@@ -30,7 +30,7 @@ function StoryArchive() {
         <Pressable
           key={story.id}
           accessibilityRole="button"
-          accessibilityLabel={date(story.createdAt)}
+          accessibilityLabel={t('social.storyOfDay', { date: date(story.createdAt) })}
           onPress={() =>
             router.push({ pathname: '/social/historias', params: { historia: story.id } })
           }
@@ -38,7 +38,9 @@ function StoryArchive() {
         >
           <MediaImage id={story.media.id} poster style={{ width: '100%', height: '100%' }} />
           <View style={{ position: 'absolute', left: space[2], bottom: space[2] }}>
-            <Text variant="label">{date(story.createdAt)}</Text>
+            <Text variant="label" style={onMedia}>
+              {date(story.createdAt)}
+            </Text>
           </View>
         </Pressable>
       ))}
@@ -64,7 +66,12 @@ export default function Archive() {
       {tab === 'stories' ? (
         <StoryArchive />
       ) : (
-        <PostList grid load={discoveryApi.archived} empty={{ title: t('social.noArchive') }} />
+        <PostList
+          grid
+          refreshOnFocus
+          load={discoveryApi.archived}
+          empty={{ title: t('social.noArchive') }}
+        />
       )}
     </Screen>
   );

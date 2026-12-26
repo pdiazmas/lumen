@@ -4,9 +4,9 @@ import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, PanResponder, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DarkTheme } from '@/shell/DarkTheme';
 import { HEADER_MIN_HEIGHT } from '@/shell/Screen';
-import { Fade } from './ImmersiveFeed';
+import { Fade } from './Fade';
+import { MediaImage } from './MediaImage';
 import { MediaView } from './MediaView';
 
 /** Cuánto hay que arrastrar hacia abajo para cerrar, y desde cuánto cuenta como arrastre. */
@@ -15,23 +15,37 @@ const DRAG_START = 12;
 /** Alto del oscurecido de abajo, bajo los stickers y la respuesta. */
 const FOOT_FADE = 260;
 
-function Stage({
+/**
+ * Una historia a pantalla completa: la foto o el vídeo llenan la pantalla, y toda ella responde al
+ * toque (el tercio izquierdo vuelve, el resto avanza).
+ */
+export function StoryStage({
   media,
+  upcoming,
   label,
+  playing,
   header,
   children,
   onPrevious,
   onNext,
+  onHold,
   onClose,
   onCompleted,
 }: {
   media: Media;
+  /** La siguiente: se va bajando mientras se mira esta, para que no aparezca en negro. */
+  upcoming?: Media;
   label: string;
+  /** En pausa, el vídeo también se para. */
+  playing: boolean;
   header: ReactNode;
   /** Stickers y respuesta, al pie y sobre la imagen. */
   children: ReactNode;
-  onPrevious: () => void;
+  /** Sin nada antes, el toque de la izquierda queda apagado. */
+  onPrevious?: () => void;
   onNext: () => void;
+  /** Mantener pulsado para mirar con calma, y soltar. */
+  onHold: (held: boolean) => void;
   onClose: () => void;
   /** Un vídeo ha llegado al final. */
   onCompleted?: () => void;
@@ -50,17 +64,26 @@ function Stage({
       },
     }),
   ).current;
+  const hold = { onLongPress: () => onHold(true), onPressOut: () => onHold(false) };
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface0 }}>
       <MediaView
         key={media.id}
         media={media}
+        active={playing}
         muted={false}
         fit="cover"
         onCompleted={onCompleted}
         label={label}
         style={{ position: 'absolute', width: '100%', height: '100%' }}
       />
+      {upcoming ? (
+        <MediaImage
+          id={upcoming.id}
+          poster={upcoming.kind === 'video' ? 'completa' : false}
+          style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}
+        />
+      ) : null}
       <View
         {...drag.panHandlers}
         style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, flexDirection: 'row' }}
@@ -68,13 +91,16 @@ function Stage({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('social.previousStory')}
+          accessibilityState={{ disabled: !onPrevious }}
           onPress={onPrevious}
+          {...hold}
           style={{ flex: 1 }}
         />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('social.nextStory')}
           onPress={onNext}
+          {...hold}
           style={{ flex: 2 }}
         />
       </View>
@@ -100,17 +126,5 @@ function Stage({
         </View>
       </KeyboardAvoidingView>
     </View>
-  );
-}
-
-/**
- * Una historia a pantalla completa y siempre sobre oscuro: la foto o el vídeo llenan la pantalla,
- * y toda ella responde al toque (el tercio izquierdo vuelve, el resto avanza).
- */
-export function StoryStage(props: Parameters<typeof Stage>[0]) {
-  return (
-    <DarkTheme>
-      <Stage {...props} />
-    </DarkTheme>
   );
 }

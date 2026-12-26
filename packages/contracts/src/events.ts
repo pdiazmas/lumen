@@ -32,8 +32,13 @@ export const EventCreateSchema = z
   .strict();
 export type EventCreate = z.infer<typeof EventCreateSchema>;
 
+/** Alguien del evento, con su foto de Social si tiene. */
+const EventPersonSchema = PublicProfileSchema.extend({
+  photo: IdSchema.nullable().optional(),
+}).strict();
+
 export const EventGuestSchema = z
-  .object({ profile: PublicProfileSchema, answer: EventAnswerSchema.nullable() })
+  .object({ profile: EventPersonSchema, answer: EventAnswerSchema.nullable() })
   .strict();
 export type EventGuest = z.infer<typeof EventGuestSchema>;
 
@@ -44,7 +49,7 @@ export const SocialEventSchema = z
     place: z.string(),
     startsAt: IsoDateTimeSchema,
     description: z.string(),
-    host: PublicProfileSchema,
+    host: EventPersonSchema,
     /** Quien mira es quien organiza. */
     hosting: z.boolean(),
     /** Mi respuesta; `null` si aún no he contestado o si organizo. */
@@ -62,6 +67,10 @@ export type SocialEvent = z.infer<typeof SocialEventSchema>;
 
 export const EventListSchema = z.object({ events: z.array(SocialEventSchema) }).strict();
 export type EventList = z.infer<typeof EventListSchema>;
+
+/** Más gente para un evento que ya existe. */
+export const EventInviteSchema = z.object({ guests: EventCreateSchema.shape.guests }).strict();
+export type EventInvite = z.infer<typeof EventInviteSchema>;
 
 export const EventReplySchema = z.object({ answer: EventAnswerSchema }).strict();
 export type EventReply = z.infer<typeof EventReplySchema>;

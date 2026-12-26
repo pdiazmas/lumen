@@ -1,6 +1,7 @@
 import { VIEW_DWELL_MAX_MS, type PostView } from '@lumen/contracts';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef } from 'react';
+import { AppState } from 'react-native';
 import { postsApi } from './api';
 
 /** Se manda por lotes: una petición cada pocas publicaciones, no una por cada una. */
@@ -51,10 +52,19 @@ export function useViewTracker() {
   // Al salir de la pantalla deja de contar y manda lo pendiente; al volver, sigue con la misma.
   useFocusEffect(
     useCallback(() => {
-      if (last.current) show(last.current);
-      return () => {
+      const resume = () => last.current && show(last.current);
+      const stop = () => {
         close();
         flush();
+      };
+      resume();
+      // Con la app en segundo plano nadie está mirando.
+      const app = AppState.addEventListener('change', (state) =>
+        state === 'active' ? resume() : stop(),
+      );
+      return () => {
+        app.remove();
+        stop();
       };
     }, [show, close, flush]),
   );

@@ -17,8 +17,11 @@ export interface IdentityPort {
   isBlockedBetween(a: string, b: string): Promise<boolean>;
   /** Cuentas activas cuyo @usuario empieza por el texto, sin bloqueos (NUC-19). */
   search(viewerId: string, query: string): Promise<PublicProfile[]>;
-  /** Cuentas con bloqueo en cualquier sentido, para quitarlas de las listas. */
-  blockedIds(accountId: string): Promise<string[]>;
+  /**
+   * Cuentas que quien mira no debe ver en listas ni en recuentos: con bloqueo en cualquier sentido,
+   * sin cuenta activa o con el modo Social apagado. La suya nunca está.
+   */
+  unseenIds(viewerId: string): Promise<string[]>;
   /** Cambia el nombre visible de la cuenta. */
   setDisplayName(accountId: string, displayName: string | null): Promise<void>;
 }

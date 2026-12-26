@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, space } from '../tokens';
 import { useFocusRing } from './focus';
+import { RaisedContext } from './surface';
 import { Text } from './Text';
 
 export interface CardProps {
@@ -36,6 +37,9 @@ export function Card({ title, description, media, onPress, footer, children }: C
       {children}
     </>
   );
+  const within = (content: ReactNode) => (
+    <RaisedContext.Provider value>{content}</RaisedContext.Provider>
+  );
   const style = {
     backgroundColor: colors.surface1,
     borderRadius: radius.lg,
@@ -43,11 +47,11 @@ export function Card({ title, description, media, onPress, footer, children }: C
     gap: space[2],
   };
   if (!onPress)
-    return (
+    return within(
       <View style={style}>
         {body}
         {footer}
-      </View>
+      </View>,
     );
   const pressable = (
     <Pressable
@@ -61,11 +65,11 @@ export function Card({ title, description, media, onPress, footer, children }: C
       {body}
     </Pressable>
   );
-  if (!footer) return pressable;
-  return (
+  if (!footer) return within(pressable);
+  return within(
     <View style={style}>
       {pressable}
       {footer}
-    </View>
+    </View>,
   );
 }

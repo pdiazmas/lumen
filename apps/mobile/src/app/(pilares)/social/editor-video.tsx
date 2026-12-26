@@ -1,4 +1,4 @@
 import VideoEditor from '@/pillars/social/VideoEditor';
-import { socialScreen } from '@/shell/SocialTheme';
+import { darkScreen } from '@/shell/SocialTheme';
 
-export default socialScreen(VideoEditor);
+export default darkScreen(VideoEditor);

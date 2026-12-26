@@ -1,0 +1,1 @@
+ALTER TABLE "social"."event_contributions" ALTER COLUMN "account_id" DROP NOT NULL;
