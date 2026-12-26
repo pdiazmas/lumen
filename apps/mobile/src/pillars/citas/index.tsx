@@ -6,6 +6,7 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
 import { Discover } from './Discover';
+import { RemoveProfile } from './RemoveProfile';
 import { Welcome } from './Welcome';
 
 /**
@@ -30,6 +31,7 @@ export default function CitasPillar() {
               />
             }
           />
+          {status.profile ? <RemoveProfile onRemoved={() => void reload()} /> : null}
         </Screen>
       ) : status?.profile && status.verified ? (
         <Discover visibility={status.visibility} onResume={() => void reload()} />

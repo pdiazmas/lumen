@@ -23,6 +23,7 @@ import { useNeedsVerification, VerifyScreen } from '@/shell/VerifyFirst';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { citasApi } from './api';
 import { CitasAvatar } from './CitasMedia';
+import { Comment } from './Comment';
 import { nameOf } from './ProfileView';
 import { sendLike, type LikeOutcome } from './useDiscover';
 import { useLikedText } from './useLikedText';
@@ -68,7 +69,6 @@ function LikeRow({
         leading={<CitasAvatar profile={profile} name={name} />}
         title={t('citas.nameAge', { name, age: profile.age })}
         subtitle={[kind, when].filter(Boolean).join(' · ')}
-        accessibilityLabel={t('citas.seeProfile', { name })}
         last
         onPress={() =>
           router.push({
@@ -96,7 +96,7 @@ function LikeRow({
               {liked}
             </Text>
           ) : null}
-          {like.comment ? <Text>{t('citas.quoted', { text: like.comment })}</Text> : null}
+          {like.comment ? <Comment text={like.comment} /> : null}
           <StatusText message={back.error} />
         </View>
       ) : null}

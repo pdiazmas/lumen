@@ -146,7 +146,10 @@ describe('Likes (CIT-06, CIT-07)', () => {
     });
     await expect(
       env.citas.likes.like(marta, { ...superlike, targetId: await idOf(jordi) }),
-    ).rejects.toEqual(new LumenError('RATE_LIMITED'));
+    ).rejects.toMatchObject({ code: 'RATE_LIMITED', retryAfter: expect.closeTo(7 * 86_400, -2) });
+    // A quien lo recibe se le dice en la tarjeta.
+    const cards = (await env.citas.discovery.discover(laia)).cards;
+    expect(cards.map((c) => c.superlike)).toEqual([true, false]);
     env.clock.offsetMs += 7 * 24 * 3600_000 + 1000;
     expect(await env.citas.likes.superlikesLeft(marta)).toBe(1);
   });

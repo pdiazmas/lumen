@@ -27,7 +27,7 @@ export function DatingReportSheet({
   onClose,
   onDone,
 }: {
-  target: DatingProfile;
+  target: Pick<DatingProfile, 'accountId' | 'displayName' | 'username'>;
   onClose: () => void;
   onDone: () => void;
 }) {

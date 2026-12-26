@@ -73,11 +73,8 @@ function ChatSection({
 
 const loadMatches = async () => {
   // La lista enseña los más recientes; los ids, todos: un chat antiguo sigue saliendo.
-  const [list, { accountIds, suspended }] = await Promise.all([
-    citasApi.matches(),
-    citasApi.matchIds(),
-  ]);
-  return { ...list, ids: new Set([...accountIds, ...suspended]) };
+  const [list, { accountIds }] = await Promise.all([citasApi.matches(), citasApi.matchIds()]);
+  return { ...list, ids: new Set(accountIds) };
 };
 
 /**

@@ -7,20 +7,29 @@ import { citasApi } from './api';
 const REFRESH_MS = 60_000;
 const MIN_REFRESH_MS = 5_000;
 
-let known: { accountId: string; ids: ReadonlySet<string>; at: number } | null = null;
+let known: {
+  accountId: string;
+  ids: ReadonlySet<string>;
+  /** De esos matches, los que ahora no se pueden escribir (perfil retirado): su chat se conserva. */
+  suspended: ReadonlySet<string>;
+  at: number;
+} | null = null;
 
 const currentAccount = () => useSession.getState().account?.id ?? null;
 const age = () => (known ? Date.now() - known.at : Infinity);
 
 /** Guarda los matches de la cuenta abierta (al pedirlos o al deshacer uno). */
-function rememberMatches(ids: Iterable<string>) {
+function rememberMatches(ids: Iterable<string>, suspended: Iterable<string> = []) {
   const accountId = currentAccount();
-  known = accountId ? { accountId, ids: new Set(ids), at: Date.now() } : null;
+  known = accountId
+    ? { accountId, ids: new Set(ids), suspended: new Set(suspended), at: Date.now() }
+    : null;
 }
 
 async function load(): Promise<void> {
   try {
-    rememberMatches((await citasApi.matchIds()).accountIds);
+    const { accountIds, suspended } = await citasApi.matchIds();
+    rememberMatches(accountIds, suspended);
   } catch (e) {
     // Sin perfil de Citas no hay ningún match.
     if (e instanceof ApiError && e.code === 'NOT_FOUND') rememberMatches([]);
@@ -28,8 +37,11 @@ async function load(): Promise<void> {
   }
 }
 
-/** El servidor da como mucho estos: con la lista llena, no salir en ella no quiere decir nada. */
-const LIST_MAX = 100;
+/** En pausa no es ni «sí» (no se le escribe) ni «no» (el chat no se borra): falla. */
+function isKnown(peerId: string): boolean {
+  if (known?.suspended.has(peerId)) throw new Error('En pausa');
+  return !!known?.ids.has(peerId);
+}
 
 /**
  * ¿Hay match con esta persona? Si no lo sabe, vuelve a preguntar al servidor. Un «no» tira el mensaje
@@ -38,12 +50,18 @@ const LIST_MAX = 100;
  */
 async function isMatch(peerId: string): Promise<boolean> {
   if (known?.accountId !== currentAccount() || age() > REFRESH_MS) await load();
-  if (known?.ids.has(peerId)) return true;
+  if (isKnown(peerId)) return true;
   if (age() <= MIN_REFRESH_MS) throw new Error('Aún no se sabe');
   await load();
-  if (known?.ids.has(peerId)) return true;
-  if (!known || known.ids.size >= LIST_MAX) throw new Error('No se sabe');
+  if (isKnown(peerId)) return true;
+  if (!known) throw new Error('No se sabe');
   return false;
+}
+
+/** Sigue habiendo match, pero uno de los dos perfiles está retirado: no se puede escribir. */
+async function isPaused(peerId: string): Promise<boolean> {
+  if (known?.accountId !== currentAccount() || age() > REFRESH_MS) await load();
+  return !!known?.suspended.has(peerId);
 }
 
 /**
@@ -53,6 +71,7 @@ async function isMatch(peerId: string): Promise<boolean> {
 export const chatRules: ModeRulesByMode = {
   dating: {
     allows: isMatch,
+    paused: isPaused,
     screenOffensive: true,
     hideMedia: true,
     // Quien denuncia o bloquea desde el chat deja también de verse en Citas (CIT-24).
@@ -68,7 +87,9 @@ export const chatRules: ModeRulesByMode = {
 
 /** Tras deshacer un match o bloquear: el chat con esa persona ya no se permite. */
 export function forgetMatch(peerId: string) {
-  if (known) rememberMatches([...known.ids].filter((id) => id !== peerId));
+  if (!known) return;
+  const others = (ids: ReadonlySet<string>) => [...ids].filter((id) => id !== peerId);
+  rememberMatches(others(known.ids), others(known.suspended));
 }
 
 /** Con un match recién hecho o abierto, el chat vale ya, aunque la lista guardada sea de antes. */

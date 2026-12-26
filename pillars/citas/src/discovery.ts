@@ -95,7 +95,10 @@ export class DiscoveryService {
       if (rows.length < CANDIDATES) break;
     }
     const chosen = (strict.length ? strict : wide).slice(0, PAGE);
-    return { cards: await this.cards(me, chosen), superlikesLeft };
+    const standouts = new Set(
+      admirers.filter(({ like }) => like.superlike).map(({ like }) => like.likerId),
+    );
+    return { cards: await this.cards(me, chosen, standouts), superlikesLeft };
   }
 
   /** Quien te ha dado like: antes los destacados, luego quien tiene prioridad por su plan. */
@@ -179,13 +182,18 @@ export class DiscoveryService {
     });
   }
 
-  private async cards(me: ProfileRow, people: VisibleProfile[]): Promise<DiscoverCard[]> {
+  private async cards(
+    me: ProfileRow,
+    people: VisibleProfile[],
+    standouts: ReadonlySet<string>,
+  ): Promise<DiscoverCard[]> {
     const shown = await this.profiles.presentMany(people, 'desconocido');
     return people.map(({ account, row }): DiscoverCard => {
       const km = distanceKm(me, row);
       return {
         profile: shown.get(account.accountId)!,
         distanceKm: km === null ? null : distanceBand(km),
+        superlike: standouts.has(account.accountId),
       };
     });
   }

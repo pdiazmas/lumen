@@ -211,7 +211,7 @@ describe('Cambiar de cuenta con peticiones a medias (PRI-01)', () => {
       checkAt: null,
     };
     await startDate({ sendText: jest.fn() } as never, plan, { share: '', check: '' });
-    expect(await activeDate()).toEqual(plan);
+    expect(await activeDate()).toMatchObject(plan);
     const { account } = useSession.getState();
     useSession.setState({ account: { ...account!, id: '01900000-0000-7000-8000-0000000000ff' } });
     expect(await activeDate()).toBeNull();

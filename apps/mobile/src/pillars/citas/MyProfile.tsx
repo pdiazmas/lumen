@@ -72,7 +72,7 @@ export default function MyProfileScreen() {
     );
   }
   // Sin perfil (o sin verificar) no hay nada que enseñar: la portada de Citas invita a crearlo.
-  return data.profile && data.verified ? (
+  return data.profile && data.verified && !data.removed ? (
     <MyProfile profile={data.profile} />
   ) : (
     <Redirect href="/citas" />

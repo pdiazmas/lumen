@@ -1,13 +1,6 @@
 import { LumenError } from '@lumen/contracts';
 import { citasSchema } from '../index';
-import {
-  buyPlan,
-  createDatingProfile,
-  PEOPLE,
-  uploadDatingPhoto,
-  setupDaters,
-  profileIdOf,
-} from '../testing';
+import { buyPlan, createDatingProfile, PEOPLE, uploadDatingPhoto, setupDaters } from '../testing';
 
 const { marta, laia, jordi, aina } = PEOPLE;
 const NOT_FOUND = new LumenError('NOT_FOUND');
@@ -16,7 +9,6 @@ const VALIDATION_FAILED = new LumenError('VALIDATION_FAILED');
 const LLEIDA = { lat: 41.6176, lon: 0.62 };
 
 let env: Awaited<ReturnType<typeof setupDaters>>;
-const idOf = (accountId: string) => profileIdOf(env.citas, accountId);
 beforeEach(async () => {
   env = await setupDaters();
 });
@@ -39,7 +31,7 @@ describe('guardar y borrar el perfil', () => {
 
   test('borrarlo se lleva likes, matches y descartes, pero no a quién se oculta ni el plan', async () => {
     await env.match(marta, laia);
-    await env.citas.likes.pass(laia, await idOf(jordi));
+    await env.citas.likes.pass(laia, await env.idOf(jordi));
     await env.citas.hidden.hidePerson(laia, aina);
     await env.citas.plans.change(laia, buyPlan('plus'));
     await env.citas.profiles.remove(laia);
@@ -64,7 +56,7 @@ describe('guardar y borrar el perfil', () => {
 describe('moderación (TRV-07)', () => {
   const report = async (from: string, details: string | null = null) =>
     env.citas.safety.report(from, {
-      targetId: await idOf(laia),
+      targetId: await env.idOf(laia),
       reason: 'perfil-falso',
       details,
       messages: [],
@@ -79,7 +71,7 @@ describe('moderación (TRV-07)', () => {
   });
 
   test('las pruebas son las del momento de la denuncia, aunque cambie las fotos o borre el perfil', async () => {
-    const { photos } = await env.citas.profiles.view(marta, await idOf(laia));
+    const { photos } = await env.citas.profiles.view(marta, await env.idOf(laia));
     const { id } = await report(marta, 'Fotos de otra persona');
     await createDatingProfile(env.citas, laia, { birthDate: '1998-02-01', job: 'Actriz' });
     await env.citas.profiles.remove(laia);
@@ -162,7 +154,7 @@ describe('matches que ya no lo son (CIT-24, CIT-38)', () => {
     const at = async () => (await env.citas.matches.received(laia)).likes.map((l) => l.likedAt);
     const [first] = await at();
     env.clock.offsetMs += 3600_000;
-    await env.citas.likes.pass(marta, await idOf(laia));
+    await env.citas.likes.pass(marta, await env.idOf(laia));
     await env.like(marta, laia);
     expect(await at()).toEqual([first]);
   });
@@ -186,7 +178,7 @@ describe('copia de los datos (NUC-17)', () => {
     await env.citas.hidden.hideContacts(marta, ['+34600000002']);
     await env.citas.hidden.hidePerson(marta, jordi);
     await env.citas.safety.report(marta, {
-      targetId: await idOf(jordi),
+      targetId: await env.idOf(jordi),
       reason: 'otro',
       details: 'Detalle propio',
       messages: [],
@@ -197,7 +189,7 @@ describe('copia de los datos (NUC-17)', () => {
       preferences: [{ interestedIn: ['hombre'] }],
       hidden: [{ hiddenId: jordi }],
       hiddenContacts: [{ count: 1 }],
-      reports: [{ targetId: await idOf(jordi), details: 'Detalle propio' }],
+      reports: [{ targetId: await env.idOf(jordi), details: 'Detalle propio' }],
     });
     // La denuncia los separa: que lo estén tampoco se dice en la copia de la otra persona.
     expect(await env.citas.exportAccount(jordi)).toMatchObject({ passes: [] });

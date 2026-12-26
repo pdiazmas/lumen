@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { ListSection } from '@/shell/ListSection';
+import { LocationNotice } from './LocationNotice';
 import { Stepper } from './Stepper';
 
 const DISTANCE_STEP = 5;
@@ -110,6 +111,7 @@ export function PreferencesFields({
           format={(km) => t('citas.km', { value: km })}
           onChange={(maxDistanceKm) => set({ maxDistanceKm })}
         />
+        <LocationNotice />
       </ListSection>
       <Switch
         label={t('citas.expandRange')}

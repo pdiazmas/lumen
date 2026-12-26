@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { OffensiveWarning } from '@/features/messaging/OffensiveWarning';
+import { isOffensive } from '@/messaging/offensive';
 import { CitasPhoto } from './CitasMedia';
 import { AnswerCard, nameOf } from './ProfileView';
 import type { LikeChoice } from './useDiscover';
@@ -31,18 +33,25 @@ export function LikeSheet({
 }: {
   liking: Liking;
   visible: boolean;
-  superlikesLeft: number;
+  /** null al contestar a quien ya te ha dado like: un destacado no aportaría nada. */
+  superlikesLeft: number | null;
   onClose: () => void;
   onSend: (choice: LikeChoice) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const [comment, setComment] = useState('');
+  /** Lo que se iba a enviar cuando se avisó de que el mensaje puede ofender. */
+  const [warned, setWarned] = useState<{ superlike: boolean } | null>(null);
   const send = useAction(async (as: { superlike: boolean }) => {
     await onSend({ item, comment: comment.trim() || null, ...as });
     setComment('');
+    setWarned(null);
   });
+  const check = (as: { superlike: boolean }) =>
+    isOffensive(comment) ? setWarned(as) : void send.run(as);
   const answer =
     item?.kind === 'respuesta' ? target.answers.find((a) => a.prompt === item.prompt) : undefined;
+  const name = nameOf(target);
   const simple = (
     <Button
       key="simple"
@@ -51,7 +60,7 @@ export function LikeSheet({
       block
       loading={send.busy && !superlike}
       disabled={send.busy}
-      onPress={() => void send.run({ superlike: false })}
+      onPress={() => check({ superlike: false })}
     />
   );
   const standout = (
@@ -62,36 +71,54 @@ export function LikeSheet({
       block
       loading={send.busy && superlike}
       disabled={superlikesLeft === 0 || send.busy}
-      onPress={() => void send.run({ superlike: true })}
+      onPress={() => check({ superlike: true })}
     />
   );
   return (
     <Sheet
       visible={visible}
-      title={superlike ? t('citas.superlike', { name: nameOf(target) }) : t('citas.likeSheetTitle')}
+      title={t(superlike ? 'citas.superlike' : 'citas.likeSheetTitle', { name })}
       onClose={onClose}
     >
       {answer ? <AnswerCard answer={answer} brief /> : null}
       {item?.kind === 'foto' ? (
         <CitasPhoto
           id={item.mediaId}
+          label={t('citas.photoOf', {
+            n: target.photos.indexOf(item.mediaId) + 1,
+            total: target.photos.length,
+            name,
+          })}
           style={{ width: 96, aspectRatio: 1, borderRadius: radius.md }}
         />
       ) : null}
       <TextField
         label={t('citas.likeMessage')}
         value={comment}
-        onChangeText={setComment}
+        onChangeText={(text) => {
+          setComment(text);
+          setWarned(null);
+        }}
         maxLength={LIKE_COMMENT_MAX}
         multiline
       />
       <View style={{ gap: space[2] }}>
-        {superlike ? [standout, simple] : [simple, standout]}
-        <Text variant="bodySm" tone="inkMuted" align="center">
-          {superlikesLeft > 0
-            ? t('citas.superlikesLeft', { count: superlikesLeft })
-            : t('citas.superlikesNone')}
-        </Text>
+        {warned ? (
+          <OffensiveWarning onEdit={() => setWarned(null)} onSend={() => void send.run(warned)} />
+        ) : superlikesLeft === null ? (
+          simple
+        ) : superlike ? (
+          [standout, simple]
+        ) : (
+          [simple, standout]
+        )}
+        {superlikesLeft === null ? null : (
+          <Text variant="bodySm" tone="inkMuted" align="center">
+            {superlikesLeft > 0
+              ? t('citas.superlikesLeft', { count: superlikesLeft })
+              : t('citas.superlikesNone')}
+          </Text>
+        )}
         <StatusText message={send.error} />
       </View>
     </Sheet>

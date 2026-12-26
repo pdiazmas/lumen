@@ -39558,6 +39558,10 @@
                               "null"
                             ],
                             "minimum": 1
+                          },
+                          "superlike": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [

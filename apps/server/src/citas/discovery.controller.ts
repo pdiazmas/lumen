@@ -46,6 +46,7 @@ export class CitasDiscoveryController extends CitasEndpoints {
 
   @Get('discover')
   @Throttle(DISCOVER_THROTTLE)
+  @LaterFields('superlike')
   discover(@CurrentPrincipal() me: Principal): Promise<Discover> {
     return this.citas.discovery.discover(me.accountId);
   }

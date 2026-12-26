@@ -1,6 +1,6 @@
 import { LumenError, type LikedItem, type LikeRequest, type LikeResult } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, count, eq, gte, lt, or } from 'drizzle-orm';
+import { and, count, desc, eq, gte, lt, or } from 'drizzle-orm';
 import type { CitasContext, CitasDb } from './context';
 import type { PlanService } from './plans';
 import type { ProfileRow, ProfileService } from './profiles';
@@ -50,8 +50,8 @@ export class LikeService {
       const [given] = await tx.select().from(likes).where(mine);
       const now = this.ctx.clock.now();
       if (superlike && !given?.superlike) {
-        if ((await this.usedSuperlikes(tx, likerId)) >= superlikesPerWeek)
-          throw new LumenError('RATE_LIMITED');
+        const wait = await this.superlikeWait(tx, likerId, superlikesPerWeek);
+        if (wait) throw new LumenError('RATE_LIMITED', undefined, undefined, wait);
         await tx.insert(superlikeUses).values({ id: uuidv7(), accountId: likerId, usedAt: now });
       }
       const [taken] = await tx
@@ -147,6 +147,20 @@ export class LikeService {
 
   private weekAgo() {
     return new Date(this.ctx.clock.now().getTime() - WEEK_MS);
+  }
+
+  /** Segundos hasta poder dar otro destacado, o 0 si aún queda alguno. */
+  private async superlikeWait(db: CitasDb, accountId: string, perWeek: number): Promise<number> {
+    const [blocking] = await db
+      .select({ usedAt: superlikeUses.usedAt })
+      .from(superlikeUses)
+      .where(and(eq(superlikeUses.accountId, accountId), gte(superlikeUses.usedAt, this.weekAgo())))
+      .orderBy(desc(superlikeUses.usedAt))
+      .offset(perWeek - 1)
+      .limit(1);
+    if (!blocking) return 0;
+    const until = blocking.usedAt.getTime() + WEEK_MS;
+    return Math.max(1, Math.ceil((until - this.ctx.clock.now().getTime()) / 1000));
   }
 
   private async usedSuperlikes(db: CitasDb, accountId: string): Promise<number> {

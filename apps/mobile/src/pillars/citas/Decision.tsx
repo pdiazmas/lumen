@@ -1,5 +1,5 @@
 import type { DatingProfile } from '@lumen/contracts';
-import { IconButton, space } from '@lumen/ui';
+import { IconButton, Text, space } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { nameOf } from './ProfileView';
@@ -18,13 +18,35 @@ export function Decision({
 }) {
   const { t } = useTranslation();
   const name = nameOf(target);
+  // Debajo, qué hace cada icono: la estrella no la conoce quien llega por primera vez.
+  const choice = (
+    icon: 'cerrar' | 'estrella' | 'me-gusta',
+    key: 'pass' | 'superlike' | 'like',
+    onPress: () => void,
+  ) => (
+    <View style={{ alignItems: 'center', minWidth: 72 }}>
+      <IconButton
+        icon={icon}
+        label={t(`citas.${key}`, { name })}
+        filled={key === 'like'}
+        onPress={onPress}
+      />
+      <Text
+        variant="caption"
+        tone="inkMuted"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        aria-hidden
+      >
+        {t(`citas.decide.${key}`)}
+      </Text>
+    </View>
+  );
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space[6] }}>
-      <IconButton icon="cerrar" label={t('citas.pass', { name })} onPress={onPass} />
-      {onSuperlike ? (
-        <IconButton icon="estrella" label={t('citas.superlike', { name })} onPress={onSuperlike} />
-      ) : null}
-      <IconButton icon="me-gusta" label={t('citas.like', { name })} filled onPress={onLike} />
+    <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space[4] }}>
+      {choice('cerrar', 'pass', onPass)}
+      {onSuperlike ? choice('estrella', 'superlike', onSuperlike) : null}
+      {choice('me-gusta', 'like', onLike)}
     </View>
   );
 }

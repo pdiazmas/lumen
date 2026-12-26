@@ -2,6 +2,7 @@ import type {
   DatingProfile,
   DatingStatus,
   Discover,
+  DiscoverCard,
   Match,
   Matches,
   PublicProfile,
@@ -10,9 +11,10 @@ import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { Linking } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging } from '@/messaging/state';
 import { useSession } from '@/state/session';
-import { activeDate } from '@/pillars/citas/datePlan';
+import { activeDate, endDate, startDate } from '@/pillars/citas/datePlan';
 import { dayFromToday } from '@/shell/calendarDay';
 import { FakeMessagingServer } from '@/testing/messaging';
 import { mockServer, routes, serverFailure, signedIn, TEST_ACCOUNT } from '@/testing/router';
@@ -193,8 +195,12 @@ const JORDI: DatingProfile = {
   displayName: 'Jordi Vidal',
   gender: 'hombre',
 };
-const discoverOf = (cards: Discover['cards'], superlikesLeft = 1): Discover[] =>
-  Array.from({ length: 3 }, () => ({ cards, superlikesLeft }));
+type Card = Omit<DiscoverCard, 'superlike'> & Partial<DiscoverCard>;
+const discoverOf = (cards: Card[], superlikesLeft = 1): Discover[] =>
+  Array.from({ length: 3 }, () => ({
+    cards: cards.map((card) => ({ superlike: false, ...card })),
+    superlikesLeft,
+  }));
 const withProfile = () => [status({ profile: PROFILE }), status({ profile: PROFILE })];
 const LAIA_MATCH: Match = {
   profile: { ...LAIA, opener: '¿Playa o montaña? Justifica tu respuesta.' },
@@ -379,12 +385,17 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
   });
 
   describe('seguridad en la cita', () => {
+    afterEach(async () => {
+      const plan = await activeDate();
+      if (plan) await endDate(useMessaging.getState().runtime!, plan, null);
+    });
     /** Marta con match y chat, y Pere como contacto; la cita es mañana a las 21:00. */
-    async function dateWith() {
+    async function dateWith(before?: (marta: MessagingRuntime) => Promise<void>) {
       const server = new FakeMessagingServer();
       const marta = await server.runtime(TEST_ACCOUNT.id, PEOPLE);
       const pere = await server.runtime(PERE.accountId, PEOPLE);
       useMessaging.setState({ status: 'ready', runtime: marta });
+      await before?.(marta);
       mockServer({
         [LAIA_MATCH_PATH]: [LAIA_MATCH],
         '/v1/directory': [{ profiles: [PERE] }],
@@ -413,7 +424,7 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
       const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue();
       const { texts } = await dateWith();
       await activate('2100');
-      expect(await screen.findByText('Pere Font sabe con quién y dónde estás')).toBeTruthy();
+      expect(await screen.findByText('Se lo hemos enviado a Pere Font')).toBeTruthy();
       expect(screen.getByText('Comprobación de las 23:00')).toBeTruthy();
       expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -433,12 +444,59 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
       expect(sent[1]).toBe('Necesito ayuda en mi cita con Laia en Cafè del Teatre.');
       expect(sent[2]).toContain('https://www.openstreetmap.org/?mlat=41.61763');
 
-      await fireEvent.press(
-        screen.getByRole('button', { name: 'Terminar y avisar de que estoy bien' }),
-      );
+      // Ya en la cita: se puede terminar.
+      const now = jest
+        .spyOn(Date, 'now')
+        .mockReturnValue(new Date(`${dayFromToday(1)}T21:30:00`).getTime());
+      await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar y avisar' }));
       await waitFor(() => expect(screen).toHavePathname('/citas'));
-      expect((await texts())[3]).toBe('Ya ha terminado mi cita con Laia. Estoy bien.');
+      expect((await texts())[3]).toMatch(/^He cancelado el aviso de mi cita con Laia/);
       expect(await activeDate()).toBeNull();
+      now.mockRestore();
+    });
+
+    test('ya empezada se termina diciendo que todo va bien, o sin avisar tras confirmarlo', async () => {
+      const { texts } = await dateWith();
+      const now = jest
+        .spyOn(Date, 'now')
+        .mockReturnValue(new Date(`${dayFromToday(0)}T21:30:00`).getTime());
+      await fireEvent.press(screen.getByRole('button', { name: 'Hoy' }));
+      await activate();
+      expect(
+        await screen.findByRole('button', { name: 'Terminar y avisar de que estoy bien' }),
+      ).toBeTruthy();
+      expect(screen.getByText('Cita en curso')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'Terminar sin avisar' }));
+      expect(screen.getByText(/Pere Font no recibirá nada/)).toBeTruthy();
+      await fireEvent.press(screen.getAllByRole('button', { name: 'Terminar sin avisar' }).at(-1)!);
+      await waitFor(() => expect(screen).toHavePathname('/citas'));
+      expect(await texts()).toHaveLength(1);
+      expect(await activeDate()).toBeNull();
+      now.mockRestore();
+    });
+
+    test('una segunda cita avisa de que sustituye a la primera y se lo dice a su contacto', async () => {
+      const { texts } = await dateWith((marta) =>
+        startDate(
+          marta,
+          {
+            matchId: JORDI.accountId,
+            matchName: 'Jordi',
+            contactId: PERE.accountId,
+            contactName: 'Pere Font',
+            place: 'Bar',
+            startsAt: '2099-01-01T20:00:00.000Z',
+            checkAt: null,
+          },
+          { share: 'Con Jordi', check: '' },
+        ),
+      );
+      expect(await screen.findByText('Ya tienes avisada una cita con Jordi')).toBeTruthy();
+      await activate();
+      await waitFor(async () => expect((await activeDate())?.matchName).toBe('Laia'));
+      const [, cancelled, shared] = await texts();
+      expect(cancelled).toMatch(/^He cancelado el aviso de mi cita con Jordi/);
+      expect(shared).toMatch(/^Tengo una cita con Laia/);
     });
 
     test('la petición de ayuda sale sin esperar al GPS', async () => {
@@ -458,7 +516,7 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
       server.offline = true;
       await activate();
       expect(await screen.findByText('Pere Font aún no lo sabe')).toBeTruthy();
-      expect(screen.queryByText('Pere Font sabe con quién y dónde estás')).toBeNull();
+      expect(screen.queryByText('Se lo hemos enviado a Pere Font')).toBeNull();
       await fireEvent.press(screen.getByRole('button', { name: 'Necesito ayuda' }));
       expect(await screen.findByText('Aún no hemos podido avisar a Pere Font')).toBeTruthy();
       expect(screen.queryByText('Hemos avisado a Pere Font')).toBeNull();
@@ -677,7 +735,7 @@ describe('Lo que falla a medias (auditoría de Citas, ronda 1)', () => {
     expect(
       screen.getByText('A Laia le gustó tu respuesta «Un domingo perfecto es…».'),
     ).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Ver el perfil de Laia' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Laia, 28/ }));
     expect(await screen.findByText('Playa y libro')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Descartar a Laia' }));
     await waitFor(() =>
@@ -823,6 +881,175 @@ describe('Ajustes, ocultarse, planes y likes recibidos (CIT-09, CIT-28, CIT-30, 
       expect(bodiesOf(calls, '/v1/citas/preferences')).toEqual([
         { ...PREFERENCES, intentions: ['amistad'] },
       ]),
+    );
+  });
+});
+
+describe('Seguridad y claridad (auditoría de Citas, ronda 2)', () => {
+  const LIKES_PATH = '/v1/citas/likes/received';
+  const threat = {
+    visible: true,
+    likes: [
+      {
+        profile: LAIA,
+        item: { kind: 'foto', mediaId: LAIA.photos[0]! },
+        comment: 'te voy a matar, zorra',
+        superlike: true,
+        likedAt: '2026-12-20T20:00:00.000Z',
+      },
+    ],
+  };
+
+  test('denuncia a alguien con quien ya no hay match', async () => {
+    const calls = mockServer({
+      '/v1/citas/matches/ended': [
+        { people: [{ ...PERE, endedAt: '2026-12-20T20:00:00.000Z' }] },
+        { people: [] },
+      ],
+      '/v1/citas/reports': [{ id: LAIA.accountId }],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/terminados' });
+    await fireEvent.press(await screen.findByRole('button', { name: /^Pere Font/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Acoso o amenazas' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar denuncia' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Entendido' }));
+    expect(calls.find((c) => c.path === '/v1/citas/reports')?.body).toMatchObject({
+      targetId: PERE.accountId,
+      reason: 'acoso',
+    });
+    expect(
+      await screen.findByText('No has perdido ningún match en los últimos 30 días'),
+    ).toBeTruthy();
+  });
+
+  test('un match que ya no existe lleva a poder denunciar', async () => {
+    mockServer({
+      '/v1/citas/status': withProfile(),
+      [LAIA_MATCH_PATH]: [serverFailure(404, 'NOT_FOUND')],
+      '/v1/citas/matches/ended': [{ people: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: `/citas/match/${LAIA.accountId}` });
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Denunciar a alguien que ya no ves' }),
+    );
+    await waitFor(() => expect(screen).toHavePathname('/citas/terminados'));
+  });
+
+  test('un mensaje ofensivo llega oculto; al contestar se ve qué le gustó y se responde a algo suyo', async () => {
+    const calls = mockServer({
+      [LIKES_PATH]: [threat, threat],
+      [`/v1/citas/profiles/${LAIA.accountId}`]: [LAIA],
+      '/v1/citas/likes': [{ match: false, superlikesLeft: 1 }],
+      '/v1/citas/status': withProfile(),
+    });
+    await renderRouter(routes(), { initialUrl: `/citas/persona/${LAIA.accountId}?responder=1` });
+    expect(await screen.findByText('A Laia le gustó una de tus fotos.')).toBeTruthy();
+    expect(screen.queryByText(/te voy a matar/)).toBeNull();
+    await fireEvent.press(
+      screen.getByRole('button', { name: /^Mensaje que puede resultar ofensivo/ }),
+    );
+    expect(screen.getByText('«te voy a matar, zorra»')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Me gusta la foto 1' }));
+    expect(screen.queryByRole('button', { name: 'Enviar como like destacado' })).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'Hola');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar me gusta' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === '/v1/citas/likes')?.body).toMatchObject({
+        targetId: LAIA.accountId,
+        item: { kind: 'foto', mediaId: LAIA.photos[0] },
+        comment: 'Hola',
+      }),
+    );
+  });
+
+  test('antes de enviar un mensaje ofensivo con el me gusta, avisa', async () => {
+    const calls = mockServer({
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/discover': discoverOf([{ profile: LAIA, distanceKm: null, superlike: true }]),
+      '/v1/citas/likes': [{ match: false, superlikesLeft: 0 }],
+    });
+    const sent = () => calls.filter((c) => c.path === '/v1/citas/likes').length;
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    expect(await screen.findByText('Te ha dado un like destacado')).toBeTruthy();
+    expect(screen.getByText('Distancia desconocida')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Like destacado a Laia' }));
+    await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'zorra');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar como like destacado' }));
+    expect(await screen.findByText('¿Seguro que quieres enviar esto?')).toBeTruthy();
+    expect(sent()).toBe(0);
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar igualmente' }));
+    await waitFor(() => expect(sent()).toBe(1));
+  });
+
+  test('sin destacados lo explica y corrige cuántos quedan', async () => {
+    const spent = serverFailure(429, 'RATE_LIMITED', { 'Retry-After': String(5 * 86_400) });
+    mockServer({
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/discover': discoverOf([{ profile: LAIA, distanceKm: 4 }]),
+      '/v1/citas/likes': [spent],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Like destacado a Laia' }));
+    expect(screen.getByText('Te queda 1 like destacado.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar como like destacado' }));
+    expect((await screen.findAllByText(/^No te quedan likes destacados/)).length).toBe(2);
+    expect(screen.queryByText('Te queda 1 like destacado.')).toBeNull();
+  });
+
+  test('sin más perfiles, cuenta a quien espera respuesta y no encaja', async () => {
+    mockServer({
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/discover': discoverOf([]),
+      '/v1/citas/matches': [{ matches: [], likesReceived: 2 }],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    expect(await screen.findByText('2 personas te han dado like y no salen aquí')).toBeTruthy();
+  });
+
+  test('sin ubicación, las preferencias dicen que la distancia no se aplica', async () => {
+    jest
+      .mocked(Location.getForegroundPermissionsAsync)
+      .mockResolvedValueOnce({ granted: false, canAskAgain: true } as never);
+    mockServer({ '/v1/citas/status': withProfile() });
+    await renderRouter(routes(), { initialUrl: '/citas/preferencias' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Compartir mi ubicación' }));
+    await waitFor(() => expect(screen.queryByText('La distancia no se puede aplicar')).toBeNull());
+  });
+
+  test('con el perfil retirado aún se puede borrar', async () => {
+    const calls = mockServer({
+      '/v1/citas/status': [status({ profile: PROFILE, removed: true }), status({ removed: true })],
+      '/v1/citas/profile': [null],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Borrar mi perfil de Citas' }));
+    await fireEvent.press(
+      screen.getAllByRole('button', { name: 'Borrar mi perfil de Citas' }).at(-1)!,
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Borrar mi perfil de Citas' })).toBeNull(),
+    );
+    expect(calls.some((c) => c.path === '/v1/citas/profile')).toBe(true);
+    expect(screen.getByText('Tu perfil de Citas está retirado')).toBeTruthy();
+  });
+
+  test('al editar se corrige una respuesta y se guarda sin pasar por los tres pasos', async () => {
+    const calls = mockServer({
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/profile': [PROFILE],
+      '/v1/citas/preferences': [status().preferences],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/perfil' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continuar' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Un domingo perfecto es/ }));
+    await fireEvent.changeText(screen.getByLabelText('Tu respuesta'), 'Montaña');
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Guardar' })[0]!);
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === '/v1/citas/profile')?.body).toMatchObject({
+        answers: expect.arrayContaining([{ prompt: 'domingo', kind: 'texto', text: 'Montaña' }]),
+      }),
     );
   });
 });

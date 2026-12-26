@@ -20,16 +20,19 @@ const KINDS: Kind[] = ['texto', 'foto', 'voz'];
 /** Escribe la respuesta, elige una foto o graba una nota de voz de 30 s como máximo. */
 function AnswerInput({
   prompt,
+  before,
   onDone,
   onBack,
 }: {
   prompt: Prompt;
+  /** La respuesta que se está cambiando. */
+  before?: DatingAnswer;
   onDone: (a: DatingAnswer) => void;
   onBack: () => void;
 }) {
   const { t } = useTranslation();
-  const [kind, setKind] = useState<Kind>('texto');
-  const [text, setText] = useState('');
+  const [kind, setKind] = useState<Kind>(before?.kind ?? 'texto');
+  const [text, setText] = useState(before?.text ?? '');
   const [recording, setRecording] = useState(false);
   const photo = useAction(async () => {
     const [media] = await uploadPickedPhotos(1, citasApi.uploadPhoto);
@@ -65,7 +68,7 @@ function AnswerInput({
             multiline
           />
           <Button
-            label={t('citas.addAnswerButton')}
+            label={t(before ? 'common.save' : 'citas.addAnswerButton')}
             block
             onPress={
               text.trim()
@@ -118,16 +121,19 @@ function AnswerInput({
 /** Añadir una respuesta al perfil (CIT-01): primero la pregunta, luego texto, foto o voz. */
 export function AnswerSheet({
   used,
+  editing,
   onAdd,
   onClose,
 }: {
   used: Prompt[];
+  /** Una respuesta ya puesta, para corregirla. */
+  editing?: DatingAnswer;
   onAdd: (answer: DatingAnswer) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [prompt, setPrompt] = useState<Prompt | null>(null);
-  const available = PROMPTS.filter((p) => !used.includes(p));
+  const [prompt, setPrompt] = useState<Prompt | null>(editing?.prompt ?? null);
+  const available = PROMPTS.filter((p) => p === editing?.prompt || !used.includes(p));
   return (
     <Sheet
       visible
@@ -135,7 +141,12 @@ export function AnswerSheet({
       onClose={onClose}
     >
       {prompt ? (
-        <AnswerInput prompt={prompt} onDone={onAdd} onBack={() => setPrompt(null)} />
+        <AnswerInput
+          prompt={prompt}
+          before={editing?.prompt === prompt ? editing : undefined}
+          onDone={onAdd}
+          onBack={() => setPrompt(null)}
+        />
       ) : (
         <View>
           {available.map((p, i) => (

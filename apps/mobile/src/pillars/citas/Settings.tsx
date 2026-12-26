@@ -7,11 +7,11 @@ import { Platform, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
-import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
 import { agendaPhones } from './contacts';
+import { RemoveProfile } from './RemoveProfile';
 
 /** Ocultarse de los contactos de la agenda: se suben solo los teléfonos y no se guardan (CIT-36). */
 function ContactsSheet({
@@ -64,8 +64,6 @@ function ContactsSheet({
   );
 }
 
-type Sheets = 'contacts' | 'remove' | null;
-
 function Options({
   status,
   hidden,
@@ -77,7 +75,7 @@ function Options({
 }) {
   const { t } = useTranslation();
   const [visibility, setVisibility] = useState(status.visibility);
-  const [sheet, setSheet] = useState<Sheets>(null);
+  const [syncing, setSyncing] = useState(false);
   const save = useAction(async (change: Partial<DatingVisibility>) => {
     const next = { ...visibility, ...change };
     setVisibility(next);
@@ -89,7 +87,7 @@ function Options({
       throw error;
     }
   });
-  const close = () => setSheet(null);
+  const close = () => setSyncing(false);
   return (
     <View style={{ gap: space[6] }}>
       <ListSection title={t('citas.visibility')}>
@@ -115,7 +113,7 @@ function Options({
               hidden.contacts ? t('citas.hiddenCount', { count: hidden.contacts }) : undefined
             }
             chevron
-            onPress={() => setSheet('contacts')}
+            onPress={() => setSyncing(true)}
           />
         )}
         <ListItem
@@ -150,13 +148,21 @@ function Options({
           onPress={() => router.push('/citas/preferencias')}
         />
       </ListSection>
-      <Button
-        label={t('citas.removeProfile')}
-        variant="danger"
-        block
-        onPress={() => setSheet('remove')}
-      />
-      {sheet === 'contacts' ? (
+      <ListSection title={t('citas.safetySection')}>
+        <ListItem
+          title={t('citas.endedTitle')}
+          chevron
+          onPress={() => router.push('/citas/terminados')}
+        />
+        <ListItem
+          title={t('citas.tips')}
+          chevron
+          last
+          onPress={() => router.push('/citas/consejos')}
+        />
+      </ListSection>
+      <RemoveProfile onRemoved={() => router.replace('/citas')} />
+      {syncing ? (
         <ContactsSheet
           hidden={hidden.contacts}
           onClose={close}
@@ -164,18 +170,6 @@ function Options({
             close();
             reload();
           }}
-        />
-      ) : null}
-      {sheet === 'remove' ? (
-        <ConfirmSheet
-          title={t('citas.removeProfile')}
-          text={t('citas.removeProfileText')}
-          danger
-          onConfirm={async () => {
-            await citasApi.removeProfile();
-            router.replace('/citas');
-          }}
-          onClose={close}
         />
       ) : null}
     </View>
@@ -192,7 +186,8 @@ export default function Settings() {
   const { t } = useTranslation();
   const { data, failed, missing, reload } = useFocusedResource(loadSettings);
   // Sin perfil, sin verificar o retirado: la portada dice qué hacer.
-  if (missing || (data && !data.status.profile)) return <Redirect href="/citas" />;
+  if (missing || (data && (!data.status.profile || data.status.removed)))
+    return <Redirect href="/citas" />;
   return (
     <Screen
       failed={failed && !data}

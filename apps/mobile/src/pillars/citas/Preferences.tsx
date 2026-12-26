@@ -1,4 +1,5 @@
 import { DatingPreferencesSchema, PLAN_PERKS, type DatingStatus } from '@lumen/contracts';
+import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
@@ -38,7 +39,8 @@ function Form({ status }: { status: DatingStatus }) {
 export default function Preferences() {
   const { t } = useTranslation();
   const { data, failed, reload } = useResource(citasApi.status);
-  if (data) return <Form status={data} />;
+  // Sin perfil no se pueden guardar: la portada invita a crearlo.
+  if (data) return data.profile ? <Form status={data} /> : <Redirect href="/citas" />;
   return (
     <Screen
       onRefresh={reload}

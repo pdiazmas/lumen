@@ -2,7 +2,7 @@ import type { Match, PublicProfile } from '@lumen/contracts';
 import {
   Button,
   Chip,
-  EmptyState,
+  SecurityAlert,
   ListItem,
   Switch,
   Text,
@@ -28,7 +28,8 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { citasApi } from './api';
 import { CitasAvatar } from './CitasMedia';
-import { CHECK_AFTER_MS, startDate } from './datePlan';
+import { activeDate, CHECK_AFTER_MS, endDate, startDate, type DatePlan } from './datePlan';
+import { GoneNotice } from './GoneNotice';
 import { nameOf } from './ProfileView';
 
 /** Días que se ofrecen, desde hoy: la seguridad se activa cuando la cita ya está cerca. */
@@ -43,7 +44,16 @@ const startOf = (day: string, time: string) => {
 
 const contactName = (p: PublicProfile) => p.displayName ?? p.username;
 
-function Form({ runtime, match }: { runtime: MessagingRuntime; match: Match }) {
+function Form({
+  runtime,
+  match,
+  current,
+}: {
+  runtime: MessagingRuntime;
+  match: Match;
+  /** La cita que ya está avisada, si hay una. */
+  current: DatePlan | null;
+}) {
   const { t } = useTranslation();
   const dayLabel = useDayLabel();
   const when = useFormatDate({
@@ -70,6 +80,10 @@ function Form({ runtime, match }: { runtime: MessagingRuntime; match: Match }) {
   const activate = useAction(async () => {
     if (!contact || !startsAt || !checkAt) return;
     const start = startsAt.toISOString();
+    // Solo cabe una: quien esperaba noticias de la otra se entera de que ya no hace falta.
+    const other = await activeDate();
+    if (other)
+      await endDate(runtime, other, t('citas.dateCancelMessage', { name: other.matchName }));
     await startDate(
       runtime,
       {
@@ -109,6 +123,12 @@ function Form({ runtime, match }: { runtime: MessagingRuntime; match: Match }) {
         </View>
       }
     >
+      {current ? (
+        <SecurityAlert
+          title={t('citas.dateReplaces', { name: current.matchName })}
+          text={t('citas.dateReplacesText', { contact: current.contactName })}
+        />
+      ) : null}
       <ListSection title={t('citas.yourDate')}>
         <ListItem
           leading={<CitasAvatar profile={profile} name={name} />}
@@ -179,18 +199,21 @@ export default function DateSafety() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const runtime = useMessaging((s) => s.runtime);
-  const load = useCallback(() => citasApi.match(id), [id]);
-  const { data: match, failed, missing, reload } = useFocusedResource(load);
+  const load = useCallback(async () => {
+    const [match, current] = await Promise.all([citasApi.match(id), activeDate()]);
+    return { match, current };
+  }, [id]);
+  const { data, failed, missing, reload } = useFocusedResource(load);
   if (!runtime) return <MessagingFallback title={t('citas.dateSafety')} />;
-  if (match && !missing) return <Form runtime={runtime} match={match} />;
+  if (data && !missing) return <Form runtime={runtime} {...data} />;
   return (
     <Screen
       failed={failed && !missing}
-      loading={!match && !failed && !missing}
+      loading={!data && !failed && !missing}
       onRefresh={reload}
       header={<ScreenHeader title={t('citas.dateSafety')} leading={<BackButton />} />}
     >
-      {missing ? <EmptyState icon="citas" title={t('citas.matchGone')} /> : null}
+      {missing ? <GoneNotice title={t('citas.matchGone')} /> : null}
     </Screen>
   );
 }

@@ -1,5 +1,6 @@
 import { DATING_PRODUCTS, DatingPlanSchema, PLAN_PERKS, type DatingPlan } from '@lumen/contracts';
 import { Badge, Button, Card, SecurityAlert, Text, space } from '@lumen/ui';
+import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -78,6 +79,7 @@ export default function Plans() {
   const { data, failed, reload } = useFocusedResource(citasApi.status);
   const [buying, setBuying] = useState<Exclude<DatingPlan, 'gratis'> | null>(null);
   const [leaving, setLeaving] = useState(false);
+  if (data && !data.profile) return <Redirect href="/citas" />;
   return (
     <Screen
       failed={failed && !data}
@@ -117,7 +119,7 @@ export default function Plans() {
       {leaving ? (
         <ConfirmSheet
           title={t('citas.downgradeTitle')}
-          text={t('citas.downgradeText')}
+          text={t(data?.plan === 'premium' ? 'citas.downgradePremiumText' : 'citas.downgradeText')}
           onConfirm={async () => {
             await citasApi.setPlan({ plan: 'gratis' });
             await reload();

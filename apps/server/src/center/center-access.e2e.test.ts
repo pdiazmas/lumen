@@ -1,4 +1,4 @@
-import { createDatingProfile, profileIdOf } from '@lumen/citas/testing';
+import { createDatingProfile, matchDaters } from '@lumen/citas/testing';
 import { NOTIFICATION_DEFAULTS, type Notice, type Pillar } from '@lumen/contracts';
 import { citasAppHarness } from '../testing/citas-app';
 import { CenterController, type PillarSource } from './center.controller';
@@ -33,7 +33,6 @@ test('sin la edad verificada, Banco, Citas y Trabajo no asoman en los avisos (NU
 
 describe('Inicio y centro de avisos: lo que no se comprobaba', () => {
   const { start, http, user, verify, citas } = citasAppHarness();
-  const like = { item: null, comment: null, superlike: false };
 
   test('lo que llega mientras se lee el centro sigue sin ver: se marca hasta lo enseñado', async () => {
     await start();
@@ -42,14 +41,7 @@ describe('Inicio y centro de avisos: lo que no se comprobaba', () => {
       await verify(person.auth);
       await createDatingProfile(citas(), person.accountId);
     }
-    await citas().likes.like(laia.accountId, {
-      targetId: await profileIdOf(citas(), marta.accountId),
-      ...like,
-    });
-    await citas().likes.like(marta.accountId, {
-      targetId: await profileIdOf(citas(), laia.accountId),
-      ...like,
-    });
+    await matchDaters(citas(), laia.accountId, marta.accountId);
     const unread = async () =>
       (await http().get('/v1/notices').set(marta.auth).expect(200)).body.unread;
     const [shown] = (await http().get('/v1/notices').set(marta.auth).expect(200)).body.notices;

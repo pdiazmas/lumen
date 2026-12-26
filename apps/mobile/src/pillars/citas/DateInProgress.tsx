@@ -1,4 +1,4 @@
-import { Button, EmptyState, ListItem, SecurityAlert, Text, space, StatusText } from '@lumen/ui';
+import { Button, EmptyState, ListItem, SecurityAlert, space, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,9 +9,10 @@ import { MessagingGate } from '@/features/messaging/MessagingGate';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
-import { activeDate, endDate, helpLocation, type DatePlan } from './datePlan';
+import { activeDate, endDate, hasStarted, helpLocation, type DatePlan } from './datePlan';
 
 /** Número de emergencias de la UE: funciona en toda Europa. */
 const EMERGENCY = 'tel:112';
@@ -46,10 +47,13 @@ function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePl
     setHelped(true);
     void locate.run();
   });
-  const end = useAction(async (text: string | null) => {
+  const started = hasStarted(plan);
+  const [leaving, setLeaving] = useState(false);
+  const finish = async (text: string | null) => {
     await endDate(runtime, plan, text);
     router.replace('/citas');
-  });
+  };
+  const end = useAction(finish);
   const whereText = locate.busy
     ? t('citas.whereSearching')
     : locate.error
@@ -96,11 +100,7 @@ function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePl
           text={t(waiting ? 'citas.helpNotSentText' : 'citas.helpCall')}
         />
       ) : null}
-      {whereText ? (
-        <Text variant="bodySm" tone="inkMuted" accessibilityLiveRegion="polite">
-          {whereText}
-        </Text>
-      ) : null}
+      <StatusText variant="bodySm" tone="inkMuted" message={whereText} />
       <StatusText message={help.error} />
       <Button
         label={t('citas.needHelp')}
@@ -118,22 +118,28 @@ function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePl
         onPress={() => void Linking.openURL(EMERGENCY)}
       />
       <Button
-        label={t('citas.dateEnd')}
+        label={t(started ? 'citas.dateEnd' : 'citas.dateCancel')}
         variant="secondary"
         block
         loading={end.busy}
-        onPress={() => void end.run(t('citas.dateEndMessage', { name }))}
+        onPress={() =>
+          void end.run(t(started ? 'citas.dateEndMessage' : 'citas.dateCancelMessage', { name }))
+        }
       />
-      {end.error ? (
-        <>
-          <StatusText message={end.error} />
-          <Button
-            label={t('citas.dateEndSilent')}
-            variant="ghost"
-            centered
-            onPress={() => void end.run(null)}
-          />
-        </>
+      <StatusText message={end.error} />
+      <Button
+        label={t('citas.dateEndSilent')}
+        variant="ghost"
+        centered
+        onPress={() => setLeaving(true)}
+      />
+      {leaving ? (
+        <ConfirmSheet
+          title={t('citas.dateEndSilent')}
+          text={t('citas.dateEndSilentText', { contact })}
+          onConfirm={() => finish(null)}
+          onClose={() => setLeaving(false)}
+        />
       ) : null}
     </View>
   );
@@ -147,7 +153,14 @@ export default function DateInProgress() {
   const { data } = useFocusedResource(loadPlan);
   const plan = data?.plan;
   return (
-    <Screen header={<ScreenHeader title={t('citas.dateInProgress')} leading={<BackButton />} />}>
+    <Screen
+      header={
+        <ScreenHeader
+          title={t(plan && !hasStarted(plan) ? 'citas.datePlanned' : 'citas.dateInProgress')}
+          leading={<BackButton />}
+        />
+      }
+    >
       {plan ? (
         <MessagingGate>{(runtime) => <InProgress runtime={runtime} plan={plan} />}</MessagingGate>
       ) : null}

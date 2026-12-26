@@ -1,4 +1,4 @@
-import { Text, TextField, space } from '@lumen/ui';
+import { StatusText, Text, TextField, space } from '@lumen/ui';
 import { useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextInput, View } from 'react-native';
@@ -71,14 +71,13 @@ export function BirthDateField({
         {field('month', 2, t('citas.birthMonthHint'))}
         {field('year', 4, t('citas.birthYearHint'))}
       </View>
-      <Text
-        variant="bodySm"
-        tone={error ? 'danger' : 'inkMuted'}
-        accessibilityRole={error ? 'alert' : undefined}
-        accessibilityLiveRegion={error ? 'polite' : 'none'}
-      >
-        {error ?? t('citas.birthDateHelp')}
-      </Text>
+      {error ? (
+        <StatusText variant="bodySm" message={error} />
+      ) : (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('citas.birthDateHelp')}
+        </Text>
+      )}
     </View>
   );
 }

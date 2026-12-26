@@ -20,6 +20,7 @@ import {
   type Intention,
 } from '@lumen/contracts';
 import {
+  useAnnouncement,
   Button,
   Checkbox,
   Chip,
@@ -142,7 +143,9 @@ function AboutStep({
 /** Paso 2 (m-cit-crear-perfil): fotos, respuestas en texto, foto o voz y la pregunta para empezar (CIT-11). */
 function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>) => void }) {
   const { t } = useTranslation();
-  const [adding, setAdding] = useState(false);
+  /** Lo que se escribe en la hoja: una respuesta nueva o el cambio de una puesta. */
+  const [answering, setAnswering] = useState<'nueva' | DatingAnswer | null>(null);
+  const editing = answering === 'nueva' ? undefined : (answering ?? undefined);
   const detail = (answer: DatingAnswer) => {
     if (answer.kind === 'texto') return answer.text ?? undefined;
     if (answer.kind === 'foto') return t('citas.photoAnswer');
@@ -169,10 +172,14 @@ function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>
             key={answer.prompt}
             title={t(`citas.prompts.${answer.prompt}`)}
             subtitle={detail(answer)}
+            onPress={() => setAnswering(answer)}
+            trailingControl
             trailing={
               <IconButton
                 icon="papelera"
-                label={t('citas.removeAnswer')}
+                label={t('citas.removeAnswer', {
+                  prompt: t(`citas.prompts.${answer.prompt}`),
+                })}
                 onPress={() =>
                   set({ answers: draft.answers.filter((a) => a.prompt !== answer.prompt) })
                 }
@@ -185,7 +192,7 @@ function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>
             icon="anadir"
             title={t(draft.answers.length ? 'citas.addAnswer' : 'citas.addFirstAnswer')}
             last
-            onPress={() => setAdding(true)}
+            onPress={() => setAnswering('nueva')}
           />
         ) : null}
       </ListSection>
@@ -198,13 +205,18 @@ function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>
         maxLength={OPENER_MAX}
         multiline
       />
-      {adding ? (
+      {answering ? (
         <AnswerSheet
           used={draft.answers.map((a) => a.prompt)}
-          onClose={() => setAdding(false)}
+          editing={editing}
+          onClose={() => setAnswering(null)}
           onAdd={(answer) => {
-            set({ answers: [...draft.answers, answer] });
-            setAdding(false);
+            set({
+              answers: editing
+                ? draft.answers.map((a) => (a.prompt === editing.prompt ? answer : a))
+                : [...draft.answers, answer],
+            });
+            setAnswering(null);
           }}
         />
       ) : null}
@@ -268,6 +280,8 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
     goBack('/citas');
   });
   const last = step === STEPS;
+  const progress = t('citas.step', { current: step, total: STEPS });
+  useAnnouncement(step > 1 ? progress : null, true);
   const missing = ready
     ? null
     : step === 1
@@ -294,7 +308,7 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
           }
           actions={
             <Text variant="bodySm" tone="inkMuted">
-              {t('citas.step', { current: step, total: STEPS })}
+              {progress}
             </Text>
           }
         />
@@ -321,6 +335,16 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
               ready && !save.busy ? () => (last ? void save.run() : setStep(step + 1)) : undefined
             }
           />
+          {/* Para cambiar una sola cosa no hace falta pasar por los tres pasos. */}
+          {creating || last ? null : (
+            <Button
+              label={t('common.save')}
+              variant="secondary"
+              block
+              disabled={save.busy}
+              onPress={parsed.success ? () => void save.run() : undefined}
+            />
+          )}
         </View>
       }
     >

@@ -28,6 +28,9 @@ const CHECK_ID = 'citas-comprobacion';
 const stored = secureValue<DatePlan & { accountId?: string }>('lumen.citas.cita');
 onSignOut(() => void stored.clear().catch(() => undefined));
 
+/** La cita ya ha empezado; antes de su hora solo está avisada. */
+export const hasStarted = ({ startsAt }: DatePlan) => Date.parse(startsAt) <= Date.now();
+
 /**
  * La cita en curso de quien tiene la sesión abierta. La de otra cuenta que usó este móvil se borra:
  * ni se enseña ni se puede escribir a su contacto de confianza.
@@ -80,7 +83,7 @@ export async function startDate(
     await stored.save({ ...plan, accountId });
 }
 
-/** Termina la cita. Con `text`, antes le dice al contacto que todo va bien; si eso falla, no termina. */
+/** Termina o cancela la cita. Con `text`, antes le dice al contacto cómo ha quedado; si eso falla, no termina. */
 export async function endDate(runtime: MessagingRuntime, plan: DatePlan, text: string | null) {
   if (text) await runtime.sendText(plan.contactId, 'social', text);
   await stored.clear();

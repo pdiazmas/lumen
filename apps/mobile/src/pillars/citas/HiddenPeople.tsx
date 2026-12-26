@@ -1,5 +1,6 @@
 import type { PublicProfile } from '@lumen/contracts';
-import { Button, ListItem, Text, space, StatusText } from '@lumen/ui';
+import { announce, Button, ListItem, Text, space, StatusText } from '@lumen/ui';
+import { Redirect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -15,12 +16,15 @@ const nameOf = (p: PublicProfile) => p.displayName ?? p.username;
 /** Ocultarse de personas concretas (CIT-36): no os veréis en Descubrir. */
 export default function HiddenPeople() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useFocusedResource(citasApi.hidden);
+  const { data, failed, missing, reload } = useFocusedResource(citasApi.hidden);
   const change = useAction(async (person: PublicProfile, hide: boolean) => {
     if (hide) await citasApi.hidePerson(person.accountId);
     else await citasApi.showPerson(person.accountId);
     await reload();
+    announce(t(hide ? 'citas.nowHidden' : 'citas.nowShown', { name: nameOf(person) }));
   });
+  // Sin perfil no hay de quién ocultarse: la portada dice qué hacer.
+  if (missing) return <Redirect href="/citas" />;
   const people = data?.people ?? [];
   return (
     <Screen

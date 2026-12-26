@@ -68,7 +68,17 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
   const readChat = useCallback((r: MessagingRuntime) => r.chat(peerId, mode), [peerId, mode]);
   const chat = useMessagingData(readChat);
   const shortcuts = useChatShortcuts(peerId, group === null, mode);
-  const canReply = !!chat?.accepted && !blocked && (!group || canSend(group, runtime.accountId));
+  const readPaused = useCallback(
+    async (r: MessagingRuntime) =>
+      (await r
+        .rules(mode)
+        .paused?.(peerId)
+        .catch(() => false)) ?? false,
+    [peerId, mode],
+  );
+  const paused = useMessagingData(readPaused) ?? false;
+  const canReply =
+    !!chat?.accepted && !blocked && !paused && (!group || canSend(group, runtime.accountId));
 
   const failed = (error: unknown) =>
     setSendError(
@@ -127,7 +137,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
           leading={<BackButton />}
           actions={
             <>
-              {blocked ? null : <CallButtons peerId={peerId} mode={mode} />}
+              {blocked || paused ? null : <CallButtons peerId={peerId} mode={mode} />}
               <IconButton
                 icon="ajustes"
                 label={t(group ? 'messages.groupInfo' : 'messages.contactInfo')}
@@ -151,6 +161,8 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
                 onPress={() => router.push('/privacidad/bloqueados')}
               />
             </>
+          ) : paused ? (
+            <ClosedFooter text={t('messages.paused')} />
           ) : chat && !chat.accepted ? (
             <RequestCard runtime={runtime} peerId={peerId} mode={mode} />
           ) : group && !canSend(group, runtime.accountId) ? (

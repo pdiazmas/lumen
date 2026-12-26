@@ -1,18 +1,30 @@
 import type { DatingProfile, DatingVisibility } from '@lumen/contracts';
-import { Button, EmptyState, IconButton, SecurityAlert, Toast, space, StatusText } from '@lumen/ui';
+import {
+  Badge,
+  announce,
+  useAnnouncement,
+  Button,
+  EmptyState,
+  IconButton,
+  SecurityAlert,
+  Toast,
+  space,
+  StatusText,
+} from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, View } from 'react-native';
+import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { SwipeCard } from '@/shell/SwipeCard';
 import { citasApi } from './api';
-import { activeDate } from './datePlan';
+import { activeDate, hasStarted } from './datePlan';
 import { DatingReportSheet } from './DatingReportSheet';
 import { Decision } from './Decision';
 import { LikeSheet, type Liking } from './LikeSheet';
+import { PendingLikes } from './PendingLikes';
 import { nameOf, ProfileView } from './ProfileView';
 import { useDiscover, type LikeChoice } from './useDiscover';
 
@@ -38,17 +50,27 @@ export function Discover({
   const { data: date } = useFocusedResource(activeDate);
   const target = discover.card?.profile;
   const targetId = target?.accountId;
-  const spoken = target ? t('citas.nameAge', { name: nameOf(target), age: target.age }) : null;
+  const superliked = !!discover.card?.superlike;
+  const finished = discover.loaded && !target && !paused;
+  const spoken = target
+    ? [
+        t('citas.nameAge', { name: nameOf(target), age: target.age }),
+        superliked ? t('citas.superlikedYou') : null,
+      ]
+        .filter(Boolean)
+        .join('. ')
+    : null;
   const previous = useRef<string | undefined>(undefined);
   const changedAt = useRef(0);
   useEffect(() => {
     // La primera persona ya se lee al abrir la pantalla; las siguientes llegan sin mover el foco.
     if (previous.current && targetId) {
       changedAt.current = Date.now();
-      if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
+      if (spoken) announce(spoken);
     }
     previous.current = targetId;
   }, [targetId, spoken]);
+  useAnnouncement(finished ? t('citas.emptyTitle') : null, true);
   const open = (next: Liking) => {
     setLiking(next);
     setSheetOpen(true);
@@ -110,7 +132,7 @@ export function Discover({
       {date ? (
         <SecurityAlert
           tone="success"
-          title={t('citas.dateInProgress')}
+          title={t(hasStarted(date) ? 'citas.dateInProgress' : 'citas.datePlanned')}
           text={t('citas.dateShared', { contact: date.contactName })}
           actions={
             <Button
@@ -125,6 +147,7 @@ export function Discover({
       {!target && notice ? <Toast message={notice} /> : null}
       {target ? (
         <>
+          {superliked ? <Badge icon="estrella" label={t('citas.superlikedYou')} /> : null}
           <SwipeCard
             resetKey={target.accountId}
             onLeft={() => quick.run('pass')}
@@ -179,9 +202,10 @@ export function Discover({
           <StatusText message={resume.error} />
         </>
       ) : null}
-      {discover.loaded && !target && !paused ? (
+      {finished ? (
         <>
           <EmptyState icon="citas" title={t('citas.emptyTitle')} text={t('citas.emptyText')} />
+          <PendingLikes />
           <Button
             label={t('citas.changePreferences')}
             variant="secondary"

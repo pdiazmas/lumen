@@ -2,11 +2,12 @@ import type { DatingAnswer, DatingProfile, LikedItem } from '@lumen/contracts';
 import { Badge, Button, Chip, IconButton, Text, radius, space, useTheme } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { i18n } from '@/shell/i18n';
 import { CitasPhoto, VoiceAnswer } from './CitasMedia';
 
-/** Nombre visible, o @usuario si no hay. */
+/** Su nombre, o @usuario si no lo tiene. Sin match el usuario no se sabe: «Alguien». */
 export const nameOf = (profile: Pick<DatingProfile, 'displayName' | 'username'>) =>
-  profile.displayName?.split(' ')[0] ?? profile.username;
+  profile.displayName?.split(' ')[0] || profile.username || i18n.t('citas.someone');
 
 export function AnswerCard({
   answer,
@@ -74,6 +75,7 @@ export function ProfileView({
   onLike,
 }: {
   profile: DatingProfile;
+  /** null: no se sabe, porque una de las dos personas no comparte su ubicación. */
   distanceKm?: number | null;
   onLike?: (item: LikedItem) => void;
 }) {
@@ -113,7 +115,11 @@ export function ProfileView({
           <Chip label={t(`citas.intention.${profile.intention}`)} />
           {profile.city ? <Chip label={profile.city} /> : null}
           {profile.job ? <Chip label={profile.job} /> : null}
-          {distanceKm ? <Chip label={t('citas.away', { km: distanceKm })} /> : null}
+          {distanceKm === undefined ? null : (
+            <Chip
+              label={distanceKm ? t('citas.away', { km: distanceKm }) : t('citas.awayUnknown')}
+            />
+          )}
         </View>
       </View>
       {first ? photo(first, 1) : null}

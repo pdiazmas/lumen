@@ -140,6 +140,8 @@ export interface ModeRules {
    * conexión), lanza y el chat llega como solicitud.
    */
   allows?: (peerId: string) => Promise<boolean>;
+  /** El chat se conserva, pero ahora no se puede escribir en él. */
+  paused?: (peerId: string) => Promise<boolean>;
   /**
    * false si has elegido que nadie te escriba en este modo (NUC-10): quien no tiene ya un chat
    * contigo no puede abrir uno ni meterte en un grupo.

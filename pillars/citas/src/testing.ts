@@ -164,6 +164,16 @@ const ANY: DatingPreferences = {
   intentions: [],
 };
 
+/** Dos personas con perfil se gustan: hay match. */
+export async function matchDaters(citas: Citas, first: string, second: string) {
+  const like = { item: null, comment: null, superlike: false };
+  for (const [from, to] of [
+    [first, second],
+    [second, first],
+  ] as const)
+    await citas.likes.like(from, { targetId: await profileIdOf(citas, to), ...like });
+}
+
 /** Marta (27), Laia (28) y Jordi (29) con perfil el 20-12-2026, y lo que hacen en las pruebas. */
 export async function setupDaters() {
   const env = await setupCitasWithPeople();

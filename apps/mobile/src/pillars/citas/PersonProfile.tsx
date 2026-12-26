@@ -1,5 +1,5 @@
-import type { DatingProfile } from '@lumen/contracts';
-import { Button, EmptyState, StatusText } from '@lumen/ui';
+import type { DatingProfile, LikedItem, ReceivedLike } from '@lumen/contracts';
+import { Button, Card, StatusText, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,33 +10,101 @@ import { BackButton } from '@/shell/BackButton';
 import { goBack } from '@/shell/navigation';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
+import { Comment } from './Comment';
 import { DatingReportSheet } from './DatingReportSheet';
 import { Decision } from './Decision';
+import { GoneNotice } from './GoneNotice';
+import { LikeSheet } from './LikeSheet';
 import { nameOf, ProfileView } from './ProfileView';
-import { sendLike, sendPass } from './useDiscover';
+import { sendLike, sendPass, type LikeChoice } from './useDiscover';
+import { useLikedText } from './useLikedText';
 
 const LIKES = '/citas/likes';
 
-/** Contestar a quien te ha dado like, con su perfil delante. */
-function Answer({ profile }: { profile: DatingProfile }) {
-  const back = useAction(async (action: 'like' | 'pass') => {
-    if (action === 'like') {
-      const { outcome } = await sendLike(profile, { item: null, comment: null, superlike: false });
-      if (outcome === 'match') return router.replace(`/citas/match/${profile.accountId}`);
-    } else await sendPass(profile);
+/** Contestar a quien te ha dado like, con su perfil delante; con mensaje, por la hoja de siempre. */
+function Answer({ profile, like }: { profile: DatingProfile; like: ReceivedLike | null }) {
+  const likedText = useLikedText();
+  const [liking, setLiking] = useState<LikedItem | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const name = nameOf(profile);
+  const send = async (choice: LikeChoice) => {
+    const { outcome } = await sendLike(profile, choice);
+    if (outcome === 'match') router.replace(`/citas/match/${profile.accountId}`);
+    else goBack(LIKES);
+  };
+  const quick = useAction(async (action: 'like' | 'pass') => {
+    if (action === 'like') return send({ item: null, comment: null, superlike: false });
+    await sendPass(profile);
     goBack(LIKES);
   });
   return (
-    <View>
-      <StatusText message={back.error} />
-      <Decision
-        target={profile}
-        onPass={() => void back.run('pass')}
-        onLike={() => void back.run('like')}
+    <Screen
+      header={<ScreenHeader title={name} leading={<BackButton />} />}
+      footer={
+        <View style={{ gap: space[2] }}>
+          <StatusText message={quick.error} />
+          <Decision
+            target={profile}
+            onPass={() => void quick.run('pass')}
+            onLike={() => void quick.run('like')}
+          />
+        </View>
+      }
+    >
+      {like?.item || like?.comment ? (
+        <Card>
+          {like.item ? <Text variant="bodySm">{likedText(name, like.item)}</Text> : null}
+          {like.comment ? <Comment text={like.comment} /> : null}
+        </Card>
+      ) : null}
+      <ProfileView
+        profile={profile}
+        onLike={(item) => {
+          setLiking(item);
+          setSheetOpen(true);
+        }}
       />
-    </View>
+      <Report profile={profile} />
+      {liking ? (
+        <LikeSheet
+          liking={{ target: profile, item: liking, superlike: false }}
+          visible={sheetOpen}
+          superlikesLeft={null}
+          onClose={() => setSheetOpen(false)}
+          onSend={send}
+        />
+      ) : null}
+    </Screen>
   );
 }
+
+function Report({ profile }: { profile: DatingProfile }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        label={t('citas.report', { name: nameOf(profile) })}
+        variant="ghost"
+        small
+        onPress={() => setOpen(true)}
+      />
+      {open ? (
+        <DatingReportSheet
+          target={profile}
+          onClose={() => setOpen(false)}
+          onDone={() => router.dismissTo('/citas')}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** El like que se contesta. Sin él se puede contestar igual: el perfil no espera a que cargue bien. */
+const likeOf = async (id: string) => {
+  const received = await citasApi.receivedLikes().catch(() => null);
+  return received?.likes.find(({ profile }) => profile?.accountId === id) ?? null;
+};
 
 /**
  * El perfil de una persona concreta (m-cit-perfil-ajeno): el de un match, para repasarlo antes de
@@ -45,37 +113,31 @@ function Answer({ profile }: { profile: DatingProfile }) {
 export default function PersonProfile() {
   const { t } = useTranslation();
   const { id, responder } = useLocalSearchParams<{ id: string; responder?: string }>();
-  const load = useCallback(() => citasApi.profile(id), [id]);
-  const { data: profile, failed, missing, reload } = useFocusedResource(load);
-  const [reporting, setReporting] = useState(false);
-  const shown = missing ? null : profile;
+  const load = useCallback(async () => {
+    const [profile, like] = await Promise.all([
+      citasApi.profile(id),
+      responder ? likeOf(id) : null,
+    ]);
+    return { profile, like };
+  }, [id, responder]);
+  const { data, failed, missing, reload } = useFocusedResource(load);
+  if (data && !missing && responder) return <Answer {...data} />;
+  const shown = missing ? null : data?.profile;
   return (
     <Screen
-      failed={failed && !missing && !profile}
+      failed={failed && !missing && !data}
+      loading={!data && !failed && !missing}
       onRefresh={reload}
       header={
         <ScreenHeader title={shown ? nameOf(shown) : t('nav.citas')} leading={<BackButton />} />
       }
-      footer={shown && responder ? <Answer profile={shown} /> : undefined}
     >
-      {missing ? <EmptyState icon="citas" title={t('errors.notFound')} /> : null}
+      {missing ? <GoneNotice title={t('citas.personGone')} /> : null}
       {shown ? (
         <>
           <ProfileView profile={shown} />
-          <Button
-            label={t('citas.report', { name: nameOf(shown) })}
-            variant="ghost"
-            small
-            onPress={() => setReporting(true)}
-          />
+          <Report profile={shown} />
         </>
-      ) : null}
-      {shown && reporting ? (
-        <DatingReportSheet
-          target={shown}
-          onClose={() => setReporting(false)}
-          onDone={() => router.dismissTo('/citas')}
-        />
       ) : null}
     </Screen>
   );

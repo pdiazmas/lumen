@@ -1,14 +1,5 @@
 import type { DatingProfile, Match as MatchView, ModeKey } from '@lumen/contracts';
-import {
-  Button,
-  Card,
-  EmptyState,
-  IconButton,
-  Text,
-  TextField,
-  space,
-  StatusText,
-} from '@lumen/ui';
+import { Button, Card, IconButton, Text, TextField, space, StatusText } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +12,8 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
 import { noteMatch } from './chatRules';
 import { CitasAvatar } from './CitasMedia';
+import { Comment } from './Comment';
+import { GoneNotice } from './GoneNotice';
 import { MatchOptions } from './MatchOptions';
 import { nameOf } from './ProfileView';
 import { useLikedText } from './useLikedText';
@@ -94,9 +87,7 @@ function Found({ match, me }: { match: MatchView; me: DatingProfile }) {
           {likedText(name, match.theirItem) ?? t('citas.likedYou', { name })}
         </Text>
         {match.theirComment ? (
-          <Text variant="titleSm" align="center">
-            {t('citas.quoted', { text: match.theirComment })}
-          </Text>
+          <Comment text={match.theirComment} variant="titleSm" align="center" />
         ) : null}
         {match.myComment ? (
           <Text variant="bodySm" tone="inkMuted" align="center">
@@ -155,7 +146,7 @@ export default function MatchScreen() {
       onRefresh={reload}
       header={<ScreenHeader title={t('citas.matchesTitle')} leading={<BackButton />} />}
     >
-      {missing ? <EmptyState icon="citas" title={t('citas.matchGone')} /> : null}
+      {missing ? <GoneNotice title={t('citas.matchGone')} /> : null}
     </Screen>
   );
 }

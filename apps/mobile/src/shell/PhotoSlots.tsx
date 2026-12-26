@@ -77,11 +77,16 @@ export function PhotoSlots({
             cell(
               id,
               <>
-                <AuthedImage
-                  url={url(id)}
-                  label={t('common.photos.one', { n: i + 1 })}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('common.photos.one', { n: i + 1 })}
+                  accessibilityHint={i ? t('common.photos.makeFirst') : undefined}
+                  disabled={!i}
+                  onPress={() => onChange([id, ...photos.filter((p) => p !== id)])}
                   style={FILL}
-                />
+                >
+                  <AuthedImage url={url(id)} style={FILL} />
+                </Pressable>
                 <View style={{ position: 'absolute', top: space[1], right: space[1] }}>
                   <IconButton
                     icon="cerrar"
@@ -123,6 +128,11 @@ export function PhotoSlots({
           ),
         ]}
       </View>
+      {photos.length > 1 ? (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('common.photos.orderHint')}
+        </Text>
+      ) : null}
       <StatusText message={add.error ? t('common.photos.failed') : null} />
     </View>
   );

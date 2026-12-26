@@ -1262,6 +1262,15 @@ Pau, 24-12: diez rondas por ámbito, con lo encontrado arreglado (PR 50). Pendie
 | 9     | hecha  | Regresión: 6 fallos, uno alto (la app anterior dejaba de abrir Actividad), todos arreglados.                                                                                                                                                                                                                                                                                                         |
 | 10    | hecha  | Repaso final: sin fallos altos ni medios; 5 detalles arreglados. Migraciones probadas sobre una copia con datos, 154 respuestas compatibles con la app anterior y el bote de principio a fin sin cobro doble.                                                                                                                                                                                        |
 
+### Auditoría de Citas (D-152 y D-229)
+
+Pau, 24-12: diez rondas por ámbito, con lo encontrado arreglado (PR 52).
+
+| Ronda | Estado    | Qué hay y qué falta                                                                                                                                                                                                                                                                                                                                                 |
+| ----- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | hecha     | Diez enfoques (D-152). Separación permanente, ubicación menos precisa, fecha de nacimiento fija, borrar el perfil de verdad, pantallas de match y de persona, y seguridad en la cita que no promete lo que no ha hecho.                                                                                                                                             |
+| 2     | en marcha | Uso, seguridad, privacidad y accesibilidad, unos 60 hallazgos (D-229). Hecho: perfiles que no dicen su cuenta, denunciar a quien ya no se ve, mensajes de me gusta ofensivos, citas futuras y repetidas, distancia sin ubicación, contestar un me gusta con mensaje, corregir una respuesta sin rehacer el perfil, y resultados que el lector de pantalla no decía. |
+
 ### Auditoría del servidor, el panel interno y el soporte (D-180)
 
 Pau, 24-12: diez rondas por ámbito, una detrás de otra, con lo encontrado arreglado.
