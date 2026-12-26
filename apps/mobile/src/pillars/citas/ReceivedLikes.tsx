@@ -3,6 +3,7 @@ import {
   Avatar,
   Button,
   EmptyState,
+  Icon,
   ListItem,
   SecurityAlert,
   Text,
@@ -15,6 +16,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useStillHere } from '@/shell/useStillHere';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
@@ -27,6 +29,13 @@ import { Comment } from './Comment';
 import { nameOf } from './ProfileView';
 import { sendLike, type LikeOutcome } from './useDiscover';
 import { useLikedText } from './useLikedText';
+
+/** En vez de una cara: con el plan gratis no se sabe de quién es el like. */
+const Unknown = () => (
+  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+    <Icon name="me-gusta" tone="inkMuted" />
+  </View>
+);
 
 /** Un like recibido: con Plus, de quién es y su mensaje, y se puede devolver; si no, oculto. */
 function LikeRow({
@@ -43,18 +52,19 @@ function LikeRow({
   const ago = useTimeAgo();
   const { profile } = like;
   const likedText = useLikedText();
+  const stillHere = useStillHere();
   const back = useAction(async () => {
     if (!profile) return;
     const { outcome } = await sendLike(profile, { item: null, comment: null, superlike: false });
     onLiked(profile, outcome);
-    if (outcome === 'match') router.push(`/citas/match/${profile.accountId}`);
+    if (outcome === 'match' && stillHere()) router.push(`/citas/match/${profile.accountId}`);
   });
   const when = ago(like.likedAt);
   const kind = like.superlike ? t('citas.superlikeTag') : undefined;
   if (!profile) {
     return (
       <ListItem
-        leading={<Avatar name="?" />}
+        leading={<Avatar name={t('citas.someone')} photo={<Unknown />} />}
         title={t('citas.someoneLikedYou')}
         subtitle={[kind, when].filter(Boolean).join(' · ')}
         last={last}
@@ -128,6 +138,7 @@ export default function ReceivedLikes() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && !!data}
       loading={!data && !failed}
       header={<ScreenHeader title={t('citas.likesTitle')} leading={<BackButton />} />}
       footer={

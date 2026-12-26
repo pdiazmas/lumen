@@ -5,6 +5,7 @@ import {
   DATING_CONSENT_VERSION,
   DATING_PHOTOS_MAX,
   LumenError,
+  type AnswerInput,
   type DatingAnswer,
   type DatingProfile,
   type DatingProfileInput,
@@ -17,7 +18,7 @@ import {
 import { and, desc, eq, getTableColumns, inArray, isNull, type SQL } from 'drizzle-orm';
 import { isDeepStrictEqual } from 'node:util';
 import { coarse, fits, widen, withoutIntentions } from './compatibility';
-import type { CitasContext } from './context';
+import type { CitasContext, CitasDb } from './context';
 import type { HiddenService } from './hidden';
 import { toDatingMedia, type CitasMediaService, type MediaRow } from './media';
 import type { PlanService } from './plans';
@@ -36,9 +37,8 @@ import {
 import { sealJson, unsealJson } from './sealing';
 
 type StoredProfile = typeof profiles.$inferSelect;
-type SelectedProfile = StoredProfile & { removedAt: Date | null };
 /** Perfil con el género y la intención ya descifrados, y si lo ha retirado moderación. */
-export type ProfileRow = Omit<SelectedProfile, 'sensitive'> & SensitiveProfile;
+export type ProfileRow = Omit<StoredProfile, 'sensitive'> & SensitiveProfile;
 /** Un perfil con la cuenta de su dueño: lo que hace falta para enseñarlo. */
 export interface VisibleProfile {
   account: PublicProfile;
@@ -64,7 +64,7 @@ const purpose = (accountId: string) => `citas.profile:${accountId}`;
 const OLDEST = 120;
 
 /** Fotos y notas de voz que usa un perfil. */
-const mediaInUse = (row: Pick<ProfileRow, 'photoIds' | 'answers'>) => [
+export const mediaInUse = (row: Pick<ProfileRow, 'photoIds' | 'answers'>) => [
   ...row.photoIds,
   ...row.answers.flatMap((a) => (a.mediaId ? [a.mediaId] : [])),
 ];
@@ -76,6 +76,11 @@ export const reviewable = (row: ProfileRow) => ({
     .join('\n'),
   mediaIds: mediaInUse(row),
 });
+
+const toStored = (a: AnswerInput): StoredAnswer =>
+  a.kind === 'texto'
+    ? { prompt: a.prompt, kind: a.kind, text: a.text, mediaId: null }
+    : { prompt: a.prompt, kind: a.kind, text: null, mediaId: a.mediaId };
 
 const CONTENT = [
   'gender',
@@ -110,7 +115,10 @@ export class ProfileService {
   ) {}
 
   async status(accountId: string): Promise<DatingStatus> {
-    const [account, row] = await Promise.all([this.account(accountId), this.row(accountId)]);
+    const [[account], row] = await Promise.all([
+      this.ctx.identity.profiles([accountId], accountId),
+      this.row(accountId),
+    ]);
     const profile = account && row ? await this.present(account, row, 'propio') : null;
     return {
       verified: account?.verified ?? false,
@@ -118,6 +126,7 @@ export class ProfileService {
       profile,
       preferences: await this.preferences.get(accountId, profile?.age ?? null),
       visibility: { paused: row?.paused ?? false, incognito: row?.incognito ?? false },
+      located: row?.lat != null,
       ...(await this.plans.current(accountId).then(({ plan, fromPlus }) => ({
         plan,
         planFromPlus: fromPlus,
@@ -150,7 +159,8 @@ export class ProfileService {
 
   /**
    * Crea o cambia el perfil propio. Sin identidad verificada no se puede (CIT-03), y para crearlo
-   * hace falta el consentimiento explícito para los datos sensibles (RGPD art. 9.2.a).
+   * hace falta el consentimiento explícito para los datos sensibles (RGPD art. 9.2.a). Con
+   * `preferences`, se guardan a la vez: el perfil nunca se enseña a quien se acaba de excluir.
    */
   async save(accountId: string, input: DatingProfileInput): Promise<DatingProfile> {
     const account = await this.account(accountId);
@@ -158,9 +168,9 @@ export class ProfileService {
     const age = ageOn(input.birthDate, this.ctx.clock.now());
     if (age < DATING_AGE_MIN || age > OLDEST) throw new LumenError('VALIDATION_FAILED');
     await this.assertActive(accountId);
-    const answers = await this.checkMedia(accountId, input);
     const now = this.ctx.clock.now();
     const { photoIds, birthDate, gender, intention, job, city, opener } = input;
+    const answers = input.answers.map(toStored);
     const content = { gender, intention, job, city, photoIds, answers, opener };
     const values = {
       sensitive: sealJson<SensitiveProfile>(this.ctx.keys.field, purpose(accountId), {
@@ -180,6 +190,9 @@ export class ProfileService {
         .from(profiles)
         .where(eq(profiles.accountId, accountId))
         .for('update');
+      // Con el perfil bloqueado: otro cambio a la vez no puede borrar estas fotos.
+      await this.checkMedia(tx, accountId, content, stored);
+      if (input.preferences) await this.preferences.set(accountId, input.preferences, tx);
       if (!stored) {
         if (!input.sensitiveConsent) throw new LumenError('VALIDATION_FAILED');
         const [created] = await tx
@@ -215,24 +228,34 @@ export class ProfileService {
 
   /**
    * La cuenta detrás de un id: el de un perfil, o el de la propia cuenta cuando ya se conoce (es la
-   * suya, hay match o lo hubo hace poco). Con el id de una cuenta cualquiera no se averigua nada.
+   * suya o hay match). Con el id de una cuenta cualquiera no se averigua nada.
    */
   async accountOf(viewerId: string, id: string): Promise<string | null> {
     if (id === viewerId) return id;
     const { db } = this.ctx;
-    const [[profile], [match], [ended]] = await Promise.all([
+    const [[profile], [match]] = await Promise.all([
       db.select({ accountId: profiles.accountId }).from(profiles).where(eq(profiles.id, id)),
       db
         .select({ id: likes.targetId })
         .from(likes)
         .innerJoin(theirs, isMutual)
         .where(and(eq(likes.likerId, viewerId), eq(likes.targetId, id))),
-      db
-        .select({ id: endedMatches.otherId })
-        .from(endedMatches)
-        .where(and(eq(endedMatches.accountId, viewerId), eq(endedMatches.otherId, id))),
     ]);
-    return profile?.accountId ?? match?.id ?? ended?.id ?? null;
+    return profile?.accountId ?? match?.id ?? null;
+  }
+
+  /**
+   * A quién se puede denunciar con un id: además, a quien fue match hace poco (CIT-24). Solo aquí:
+   * para lo demás, ese id diría si quien borró su perfil ha vuelto.
+   */
+  async reportable(viewerId: string, id: string): Promise<string | null> {
+    const known = await this.accountOf(viewerId, id);
+    if (known) return known;
+    const [ended] = await this.ctx.db
+      .select({ id: endedMatches.otherId })
+      .from(endedMatches)
+      .where(and(eq(endedMatches.accountId, viewerId), eq(endedMatches.otherId, id)));
+    return ended?.id ?? null;
   }
 
   /** El id de perfil de cada cuenta que tiene uno. */
@@ -381,20 +404,26 @@ export class ProfileService {
     else await this.ctx.db.delete(removals).where(eq(removals.accountId, accountId));
   }
 
-  /** Comprueba que las fotos y audios son propios y del tipo de cada sitio. */
-  private async checkMedia(accountId: string, input: DatingProfileInput): Promise<StoredAnswer[]> {
-    const answers: StoredAnswer[] = input.answers.map((a) =>
-      a.kind === 'texto'
-        ? { prompt: a.prompt, kind: a.kind, text: a.text, mediaId: null }
-        : { prompt: a.prompt, kind: a.kind, text: null, mediaId: a.mediaId },
-    );
+  /**
+   * Comprueba que las fotos y audios son propios, del tipo de cada sitio y sin repetir. Una quitada que
+   * se guarda por una denuncia ya no existe para su dueña, como cualquier otra que se quita.
+   */
+  private async checkMedia(
+    db: CitasDb,
+    accountId: string,
+    content: Pick<ProfileContent, 'photoIds' | 'answers'>,
+    current: Pick<ProfileContent, 'photoIds' | 'answers'> | undefined,
+  ): Promise<void> {
     const ofKind = (kind: 'foto' | 'voz') =>
-      answers.flatMap((a) => (a.kind === kind && a.mediaId ? [a.mediaId] : []));
-    const ids = mediaInUse({ photoIds: input.photoIds, answers });
-    if (new Set(ids).size !== ids.length) throw new LumenError('VALIDATION_FAILED');
-    await this.media.owned(accountId, [...input.photoIds, ...ofKind('foto')], 'foto');
-    await this.media.owned(accountId, ofKind('voz'), 'voz');
-    return answers;
+      content.answers.flatMap((a) => (a.kind === kind && a.mediaId ? [a.mediaId] : []));
+    const ids = mediaInUse(content);
+    const kept = new Set(current ? mediaInUse(current) : []);
+    const found = [
+      ...(await this.media.owned(db, accountId, [...content.photoIds, ...ofKind('foto')], 'foto')),
+      ...(await this.media.owned(db, accountId, ofKind('voz'), 'voz')),
+    ];
+    if (new Set(ids).size !== ids.length || found.some((m) => m.heldUntil && !kept.has(m.id)))
+      throw new LumenError('VALIDATION_FAILED');
   }
 
   /** Las dos personas tienen perfil y cuenta verificada, y no hay bloqueo entre ellas. */
@@ -452,8 +481,8 @@ export class ProfileService {
     return account ?? null;
   }
 
-  async row(accountId: string): Promise<ProfileRow | null> {
-    const [row] = await this.select().where(eq(profiles.accountId, accountId));
+  async row(accountId: string, db: CitasDb = this.ctx.db): Promise<ProfileRow | null> {
+    const [row] = await this.select(db).where(eq(profiles.accountId, accountId));
     return row ? this.open(row) : null;
   }
 
@@ -472,8 +501,8 @@ export class ProfileService {
   }
 
   /** Perfiles con la retirada de moderación, si la hay. */
-  private select() {
-    return this.ctx.db
+  private select(db: CitasDb = this.ctx.db) {
+    return db
       .select({ ...getTableColumns(profiles), removedAt: removals.removedAt })
       .from(profiles)
       .leftJoin(removals, eq(removals.accountId, profiles.accountId))
@@ -481,14 +510,9 @@ export class ProfileService {
   }
 
   /** Descifra el género y la intención, ligados a la cuenta (SEC-15). */
-  open({
-    sensitive,
-    removedAt = null,
-    ...row
-  }: StoredProfile & Partial<SelectedProfile>): ProfileRow {
+  open({ sensitive, ...row }: StoredProfile): ProfileRow {
     return {
       ...row,
-      removedAt,
       ...unsealJson<SensitiveProfile>(this.ctx.keys.field, purpose(row.accountId), sensitive),
     };
   }

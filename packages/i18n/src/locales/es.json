@@ -170,7 +170,8 @@
       "add": "Añadir foto",
       "failed": "No se ha podido subir. Inténtalo otra vez.",
       "makeFirst": "Ponerla la primera",
-      "orderHint": "La primera es la que más se ve. Toca otra para ponerla en su lugar."
+      "orderHint": "La primera es la que más se ve. Toca otra para ponerla en su lugar.",
+      "someFailed": "Alguna foto no se ha subido. Añade las que faltan."
     },
     "loading": "Cargando…",
     "copied": "Copiado",
@@ -1740,7 +1741,7 @@
     "dateTell": "Avisar a",
     "trustedContact": "Contacto de confianza · toca para cambiarlo",
     "dateCheck": "Preguntarme si todo va bien",
-    "dateCheckAt": "Comprobación de las {{time}}",
+    "dateCheckAt": "Te preguntaremos si todo va bien: {{time}}",
     "dateCheckHint": "Te lo preguntaremos con un aviso en el móvil.",
     "dateSecret": "{{name}} no sabrá que has activado esto.",
     "activate": "Activar",
@@ -1868,7 +1869,7 @@
     "endedTitle": "Denunciar a alguien que ya no ves",
     "endedText": "Si deshizo el match, borró su perfil o os bloqueasteis, puedes denunciarlo durante 30 días.",
     "endedAt": "Dejasteis de tener match {{ago}}",
-    "endedEmpty": "No has perdido ningún match en los últimos 30 días",
+    "endedEmpty": "Aquí no hay nadie a quien denunciar",
     "goneText": "Puede que haya deshecho el match, borrado su perfil o pausado Citas.",
     "personGone": "Esta persona ya no está disponible",
     "noLocation": "La distancia no se puede aplicar",
@@ -1883,7 +1884,14 @@
     "nowHidden": "{{name}} y tú ya no os veréis",
     "nowShown": "Ya no te ocultas de {{name}}",
     "downgradePremiumText": "Dejas de ver quién te ha dado like, tus likes ya no se ven antes y pierdes los filtros y los likes destacados de más.",
-    "safetySection": "Seguridad"
+    "safetySection": "Seguridad",
+    "itemChanged": "Ha cambiado esa parte de su perfil. Cierra esta hoja y elige otra foto o respuesta.",
+    "dateWith": "Con {{name}}, {{when}}",
+    "dateCancelSilent": "Cancelar sin avisar",
+    "endedReported": "Ya enviaste una denuncia",
+    "lastLocation": "La distancia se mide desde tu última zona",
+    "lastLocationText": "Este dispositivo no nos da tu ubicación ahora. Usamos la última zona aproximada que compartiste.",
+    "forgetLocation": "Borrar mi ubicación"
   },
   "center": {
     "topic": {

@@ -10,6 +10,13 @@ export const between = (a: string, b: string) =>
     and(eq(likes.likerId, b), eq(likes.targetId, a)),
   );
 
+/** El match que se acabó entre dos personas, apuntado para cada una. */
+export const endedBetween = (a: string, b: string) =>
+  or(
+    and(eq(endedMatches.accountId, a), eq(endedMatches.otherId, b)),
+    and(eq(endedMatches.accountId, b), eq(endedMatches.otherId, a)),
+  );
+
 /** Los likes dados o recibidos por una persona. */
 export const involving = (accountId: string) =>
   or(eq(likes.likerId, accountId), eq(likes.targetId, accountId));

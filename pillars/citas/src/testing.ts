@@ -38,6 +38,8 @@ export class FakeIdentity implements IdentityPort {
   readonly phones = new Map<string, string>();
   /** Cuenta → nivel de LUMEN Plus. */
   readonly plus = new Map<string, PlusTier>();
+  /** Con una medida de moderación: solo se ven a sí mismas. */
+  readonly restricted = new Set<string>();
 
   add(accountId: string, username: string, displayName: string | null = null, verified = true) {
     this.accounts.set(accountId, { accountId, username, displayName, verified });
@@ -46,8 +48,9 @@ export class FakeIdentity implements IdentityPort {
   block(a: string, b: string) {
     this.blocks.add(pair(a, b));
   }
-  async profiles(ids: string[]) {
-    return ids.flatMap((id) => this.accounts.get(id) ?? []);
+  async profiles(ids: string[], viewerId?: string) {
+    const visible = ids.filter((id) => id === viewerId || !this.restricted.has(id));
+    return visible.flatMap((id) => this.accounts.get(id) ?? []);
   }
   async isBlockedBetween(a: string, b: string) {
     return this.blocks.has(pair(a, b));

@@ -41,7 +41,7 @@ function ContactsSheet({
     <Sheet visible title={t('citas.hideContacts')} onClose={onClose}>
       <View style={{ gap: space[3] }}>
         <Text tone="inkMuted">{t('citas.hideContactsText')}</Text>
-        <StatusText message={problem} />
+        <StatusText message={problem && t(`citas.${problem}`)} />
         <StatusText message={hide.error ?? show.error} />
         <Button
           label={t(hidden ? 'citas.hideContactsUpdate' : 'citas.hideContacts')}

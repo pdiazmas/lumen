@@ -170,7 +170,8 @@
       "add": "Afegeix una foto",
       "failed": "No s’ha pogut pujar. Torna-ho a provar.",
       "makeFirst": "Posar-la la primera",
-      "orderHint": "La primera és la que més es veu. Toca’n una altra per posar-la al seu lloc."
+      "orderHint": "La primera és la que més es veu. Toca’n una altra per posar-la al seu lloc.",
+      "someFailed": "Alguna foto no s’ha pujat. Afegeix les que falten."
     },
     "loading": "S’està carregant…",
     "copied": "Copiat",
@@ -1740,7 +1741,7 @@
     "dateTell": "Avisar",
     "trustedContact": "Contacte de confiança · toca per canviar-lo",
     "dateCheck": "Preguntar-me si tot va bé",
-    "dateCheckAt": "Comprovació de les {{time}}",
+    "dateCheckAt": "Et preguntarem si tot va bé: {{time}}",
     "dateCheckHint": "T’ho preguntarem amb un avís al mòbil.",
     "dateSecret": "{{name}} no sabrà que ho has activat.",
     "activate": "Activar",
@@ -1868,7 +1869,7 @@
     "endedTitle": "Denunciar algú que ja no veus",
     "endedText": "Si va desfer el match, va esborrar el perfil o us vau bloquejar, el pots denunciar durant 30 dies.",
     "endedAt": "Vau deixar de tenir match {{ago}}",
-    "endedEmpty": "No has perdut cap match en els últims 30 dies",
+    "endedEmpty": "Aquí no hi ha ningú a qui denunciar",
     "goneText": "Pot ser que hagi desfet el match, esborrat el perfil o pausat Cites.",
     "personGone": "Aquesta persona ja no està disponible",
     "noLocation": "La distància no es pot aplicar",
@@ -1883,7 +1884,14 @@
     "nowHidden": "{{name}} i tu ja no us veureu",
     "nowShown": "Ja no t’amagues de {{name}}",
     "downgradePremiumText": "Deixes de veure qui t’ha fet like, els teus likes ja no es veuen abans i perds els filtres i els likes destacats de més.",
-    "safetySection": "Seguretat"
+    "safetySection": "Seguretat",
+    "itemChanged": "Ha canviat aquesta part del seu perfil. Tanca aquest full i tria una altra foto o resposta.",
+    "dateWith": "Amb {{name}}, {{when}}",
+    "dateCancelSilent": "Cancel·lar sense avisar",
+    "endedReported": "Ja vas enviar una denúncia",
+    "lastLocation": "La distància es mesura des de la teva última zona",
+    "lastLocationText": "Aquest dispositiu ara no ens dona la teva ubicació. Fem servir l’última zona aproximada que vas compartir.",
+    "forgetLocation": "Esborrar la meva ubicació"
   },
   "center": {
     "topic": {

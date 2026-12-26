@@ -7,11 +7,14 @@ import { nameOf } from './ProfileView';
 /** Descartar, like destacado y me gusta, al pie del perfil (lx-foot de m-cit-descubrir). */
 export function Decision({
   target,
+  busy,
   onPass,
   onLike,
   onSuperlike,
 }: {
   target: DatingProfile;
+  /** Lo que se está enviando: se ve cuál es y las demás esperan. */
+  busy: 'pass' | 'like' | null;
   onPass: () => void;
   onLike: () => void;
   onSuperlike?: () => void;
@@ -29,6 +32,8 @@ export function Decision({
         icon={icon}
         label={t(`citas.${key}`, { name })}
         filled={key === 'like'}
+        loading={busy === key}
+        disabled={busy !== null && busy !== key}
         onPress={onPress}
       />
       <Text

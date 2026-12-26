@@ -170,7 +170,8 @@
       "add": "Add photo",
       "failed": "Couldn’t upload. Try again.",
       "makeFirst": "Make it the first one",
-      "orderHint": "The first photo is the one people see most. Tap another to put it first."
+      "orderHint": "The first photo is the one people see most. Tap another to put it first.",
+      "someFailed": "Some photos didn’t upload. Add the missing ones."
     },
     "loading": "Loading…",
     "copied": "Copied",
@@ -1740,7 +1741,7 @@
     "dateTell": "Let know",
     "trustedContact": "Trusted contact · tap to change",
     "dateCheck": "Ask me if everything is OK",
-    "dateCheckAt": "Check-in at {{time}}",
+    "dateCheckAt": "We’ll ask if everything is OK: {{time}}",
     "dateCheckHint": "We’ll ask you with a notification on your phone.",
     "dateSecret": "{{name}} won’t know you turned this on.",
     "activate": "Turn on",
@@ -1868,7 +1869,7 @@
     "endedTitle": "Report someone you can no longer see",
     "endedText": "If they unmatched you, deleted their profile or one of you blocked the other, you can report them for 30 days.",
     "endedAt": "Your match ended {{ago}}",
-    "endedEmpty": "You haven’t lost any matches in the last 30 days",
+    "endedEmpty": "There’s no one to report here",
     "goneText": "They may have unmatched you, deleted their profile or paused Dating.",
     "personGone": "This person is no longer available",
     "noLocation": "The distance can’t be applied",
@@ -1883,7 +1884,14 @@
     "nowHidden": "You and {{name}} will no longer see each other",
     "nowShown": "You’re no longer hidden from {{name}}",
     "downgradePremiumText": "You’ll stop seeing who liked you, your likes will no longer be seen first, and you’ll lose the filters and extra super likes.",
-    "safetySection": "Safety"
+    "safetySection": "Safety",
+    "itemChanged": "They’ve changed that part of their profile. Close this and choose another photo or answer.",
+    "dateWith": "With {{name}}, {{when}}",
+    "dateCancelSilent": "Cancel without letting them know",
+    "endedReported": "You’ve already sent a report",
+    "lastLocation": "Distance is measured from your last area",
+    "lastLocationText": "This device isn’t sharing your location right now. We’re using the last approximate area you shared.",
+    "forgetLocation": "Delete my location"
   },
   "center": {
     "topic": {

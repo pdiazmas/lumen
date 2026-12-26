@@ -104,6 +104,7 @@ export default function MatchesScreen() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && !!data}
       loading={!data && !failed}
       header={<ScreenHeader title={t('citas.matchesTitle')} leading={<BackButton />} />}
     >

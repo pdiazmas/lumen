@@ -7,17 +7,19 @@ import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { EditScreen } from '@/shell/EditScreen';
 import { goBack } from '@/shell/navigation';
+import { useStillHere } from '@/shell/useStillHere';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
 import { PreferencesFields } from './PreferencesFields';
 
 function Form({ status }: { status: DatingStatus }) {
   const { t } = useTranslation();
+  const stillHere = useStillHere();
   const [value, setValue] = useState(status.preferences);
   const valid = DatingPreferencesSchema.safeParse(value).success;
   const save = useAction(async () => {
     await citasApi.setPreferences(value);
-    goBack('/citas');
+    if (stillHere()) goBack('/citas');
   });
   return (
     <EditScreen
@@ -29,6 +31,7 @@ function Form({ status }: { status: DatingStatus }) {
       <PreferencesFields
         value={value}
         onChange={setValue}
+        located={status.located}
         filters={PLAN_PERKS[status.plan].filters}
       />
     </EditScreen>

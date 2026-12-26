@@ -32,6 +32,7 @@ import {
   StatusText,
 } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
+import { useStillHere } from '@/shell/useStillHere';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -265,19 +266,23 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
     answers: draft.answers.map(toInput),
     opener: draft.opener.trim() || null,
   });
+  const { preferences } = draft;
+  const savable = parsed.success && preferences.interestedIn.length > 0;
   const ready = [
     isAdult(draft.birthDate) && draft.gender !== null,
     parsed.success,
-    parsed.success && draft.preferences.interestedIn.length > 0 && (consent || !creating),
+    savable && (consent || !creating),
   ][step - 1];
   const previous = () => setStep(step - 1);
   const leave = useStepBack(step > 1, previous);
+  const stillHere = useStillHere();
   const save = useAction(async () => {
     if (!parsed.success) return;
-    await citasApi.save(creating ? { ...parsed.data, sensitiveConsent: true } : parsed.data);
-    await citasApi.setPreferences(draft.preferences);
+    // Todo en la misma petición: un corte entre dos dejaría el perfil a la vista de quien no se quiere.
+    const input = { ...parsed.data, preferences };
+    await citasApi.save(creating ? { ...input, sensitiveConsent: true } : input);
     leave();
-    goBack('/citas');
+    if (stillHere()) goBack('/citas');
   });
   const last = step === STEPS;
   const progress = t('citas.step', { current: step, total: STEPS });
@@ -288,11 +293,7 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
       ? t('citas.aboutMissing')
       : step === 2
         ? t('citas.photosStepMissing', { photos: DATING_PHOTOS_MIN })
-        : t(
-            draft.preferences.interestedIn.length
-              ? 'citas.consentMissing'
-              : 'citas.preferencesMissing',
-          );
+        : t(preferences.interestedIn.length ? 'citas.consentMissing' : 'citas.preferencesMissing');
   return (
     <Screen
       resetKey={String(step)}
@@ -342,7 +343,7 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
               variant="secondary"
               block
               disabled={save.busy}
-              onPress={parsed.success ? () => void save.run() : undefined}
+              onPress={savable ? () => void save.run() : undefined}
             />
           )}
         </View>
@@ -352,7 +353,8 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
       {step === 2 ? <PhotosStep draft={draft} set={set} /> : null}
       {step === 3 ? (
         <PreferencesFields
-          value={draft.preferences}
+          value={preferences}
+          located={!!status.located}
           onChange={(preferences) => set({ preferences })}
         />
       ) : null}

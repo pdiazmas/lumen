@@ -237,6 +237,9 @@ describe('Descubrir', () => {
       })),
     );
     expect((await env.discovered(marta)).sort()).toEqual([laia, jordi].sort());
+    // Si todas valen, salen veinte de una vez.
+    for (const { accountId } of ghosts) env.identity.add(accountId, accountId);
+    expect(await env.discovered(marta)).toHaveLength(20);
   });
 });
 

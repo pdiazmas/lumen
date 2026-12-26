@@ -4,7 +4,14 @@ import { and, count, desc, eq, gte, lt, or } from 'drizzle-orm';
 import type { CitasContext, CitasDb } from './context';
 import type { PlanService } from './plans';
 import type { ProfileRow, ProfileService } from './profiles';
-import { between, endLikes, involving, lockProfiles, relationBetween } from './relations';
+import {
+  between,
+  endedBetween,
+  endLikes,
+  involving,
+  lockProfiles,
+  relationBetween,
+} from './relations';
 import { endedMatches, likes, passes, superlikeUses } from './schema';
 
 const WEEK_MS = 7 * 24 * 3600_000;
@@ -58,11 +65,13 @@ export class LikeService {
         .delete(passes)
         .where(and(eq(passes.passerId, likerId), eq(passes.targetId, targetId)))
         .returning();
-      const createdAt = taken?.likedAt ?? now;
+      // Volver a dar un like retirado no es una novedad, salvo que sea justo lo que hace el match.
+      const createdAt = likedBack ? now : (taken?.likedAt ?? now);
       if (!given)
         await tx.insert(likes).values({ likerId, targetId, item, comment, superlike, createdAt });
       else if (superlike && !given.superlike)
         await tx.update(likes).set({ item, comment, superlike }).where(mine);
+      if (likedBack) await tx.delete(endedMatches).where(endedBetween(likerId, targetId));
       const used = await this.usedSuperlikes(tx, likerId);
       return { match: likedBack, superlikesLeft: Math.max(0, superlikesPerWeek - used) };
     });

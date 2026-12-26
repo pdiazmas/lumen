@@ -9,11 +9,13 @@ import type {
 } from '@lumen/contracts';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
+import { router } from 'expo-router';
 import { Linking } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging } from '@/messaging/state';
 import { useSession } from '@/state/session';
+import { citasApi } from '@/pillars/citas/api';
 import { activeDate, endDate, startDate } from '@/pillars/citas/datePlan';
 import { dayFromToday } from '@/shell/calendarDay';
 import { FakeMessagingServer } from '@/testing/messaging';
@@ -67,6 +69,7 @@ const status = (change: Partial<DatingStatus> = {}): DatingStatus => ({
   profile: null,
   preferences: PREFERENCES,
   visibility: { paused: false, incognito: false },
+  located: false,
   plan: 'gratis',
   planFromPlus: false,
   ...change,
@@ -75,6 +78,14 @@ const photoMedia = (id: string) => ({ id, kind: 'foto', durationMs: null });
 
 beforeEach(signedIn);
 afterEach(() => useMessaging.setState({ status: 'idle', runtime: null }));
+
+/** Editar el perfil hasta cambiar lo escrito en una de sus respuestas. */
+const rewriteSunday = async () => {
+  await renderRouter(routes(), { initialUrl: '/citas/perfil' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Continuar' }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Un domingo perfecto es/ }));
+  await fireEvent.changeText(screen.getByLabelText('Tu respuesta'), 'Montaña');
+};
 
 describe('Alta en Citas (CIT-02, CIT-03)', () => {
   test('sin identidad verificada se pide verificarla antes de crear el perfil', async () => {
@@ -90,7 +101,6 @@ describe('Alta en Citas (CIT-02, CIT-03)', () => {
       '/v1/citas/status': [status(), status(), status()],
       '/v1/citas/media/photo': PHOTOS.map(photoMedia),
       '/v1/citas/profile': [PROFILE],
-      '/v1/citas/preferences': [PREFERENCES],
     });
     await renderRouter(routes(), { initialUrl: '/citas' });
     await fireEvent.press(await screen.findByText('Amistad'));
@@ -123,13 +133,10 @@ describe('Alta en Citas (CIT-02, CIT-03)', () => {
       screen.getByRole('button', { name: /^Consiento que LUMEN use mi género/ }),
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() =>
-      expect(calls.find((c) => c.path === '/v1/citas/preferences')?.body).toEqual({
-        ...PREFERENCES,
-        interestedIn: ['mujer', 'no-binario'],
-      }),
-    );
+    // Las preferencias van con el perfil: un corte entre dos peticiones lo enseñaría sin ellas.
+    await waitFor(() => expect(calls.some((c) => c.path === '/v1/citas/profile')).toBe(true));
     expect(calls.find((c) => c.path === '/v1/citas/profile')?.body).toEqual({
+      preferences: { ...PREFERENCES, interestedIn: ['mujer', 'no-binario'] },
       birthDate: '2000-03-02',
       gender: 'mujer',
       intention: 'amistad',
@@ -425,7 +432,7 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
       const { texts } = await dateWith();
       await activate('2100');
       expect(await screen.findByText('Se lo hemos enviado a Pere Font')).toBeTruthy();
-      expect(screen.getByText('Comprobación de las 23:00')).toBeTruthy();
+      expect(screen.getByText(/^Te preguntaremos si todo va bien: .*23:00$/)).toBeTruthy();
       expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
         expect.objectContaining({
           content: { title: 'LUMEN', body: '¿Todo bien? Abre LUMEN para responder.' },
@@ -904,7 +911,7 @@ describe('Seguridad y claridad (auditoría de Citas, ronda 2)', () => {
     const calls = mockServer({
       '/v1/citas/matches/ended': [
         { people: [{ ...PERE, endedAt: '2026-12-20T20:00:00.000Z' }] },
-        { people: [] },
+        { people: [{ ...PERE, endedAt: '2026-12-20T20:00:00.000Z', reported: true }] },
       ],
       '/v1/citas/reports': [{ id: LAIA.accountId }],
     });
@@ -917,9 +924,7 @@ describe('Seguridad y claridad (auditoría de Citas, ronda 2)', () => {
       targetId: PERE.accountId,
       reason: 'acoso',
     });
-    expect(
-      await screen.findByText('No has perdido ningún match en los últimos 30 días'),
-    ).toBeTruthy();
+    expect(await screen.findByText('Ya enviaste una denuncia')).toBeTruthy();
   });
 
   test('un match que ya no existe lleva a poder denunciar', async () => {
@@ -1038,12 +1043,8 @@ describe('Seguridad y claridad (auditoría de Citas, ronda 2)', () => {
     const calls = mockServer({
       '/v1/citas/status': withProfile(),
       '/v1/citas/profile': [PROFILE],
-      '/v1/citas/preferences': [status().preferences],
     });
-    await renderRouter(routes(), { initialUrl: '/citas/perfil' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Continuar' }));
-    await fireEvent.press(screen.getByRole('button', { name: /^Un domingo perfecto es/ }));
-    await fireEvent.changeText(screen.getByLabelText('Tu respuesta'), 'Montaña');
+    await rewriteSunday();
     await fireEvent.press(screen.getAllByRole('button', { name: 'Guardar' })[0]!);
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() =>
@@ -1051,5 +1052,140 @@ describe('Seguridad y claridad (auditoría de Citas, ronda 2)', () => {
         answers: expect.arrayContaining([{ prompt: 'domingo', kind: 'texto', text: 'Montaña' }]),
       }),
     );
+  });
+});
+
+describe('Con la red lenta o cambios de la otra persona (auditoría de Citas, ronda 2)', () => {
+  const [FIRST, SECOND] = [
+    { profile: LAIA, distanceKm: 4 },
+    { profile: JORDI, distanceKm: 4 },
+  ];
+  const PERSON = `/citas/persona/${LAIA.accountId}?responder=1`;
+  const answering = (change: Parameters<typeof mockServer>[0] = {}) =>
+    mockServer({
+      '/v1/citas/likes/received': [
+        { visible: true, likes: [] },
+        { visible: true, likes: [] },
+      ],
+      [`/v1/citas/profiles/${LAIA.accountId}`]: [LAIA, LAIA],
+      '/v1/citas/status': withProfile(),
+      ...change,
+    });
+  /** Una respuesta que no llega hasta que la prueba lo dice. */
+  const later = () => {
+    let answer!: () => void;
+    const wait = new Promise<void>((resolve) => (answer = resolve));
+    return { wait, answer: () => act(async () => answer()) };
+  };
+
+  test('mientras se envía se ve cuál es y no se puede elegir otra cosa', async () => {
+    const { wait, answer } = later();
+    jest.spyOn(citasApi, 'pass').mockReturnValueOnce(wait as never);
+    mockServer({
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/discover': discoverOf([FIRST!, SECOND!]),
+    });
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Descartar a Laia' }));
+    expect(screen.getByRole('button', { name: 'Descartar a Laia' })).toBeBusy();
+    expect(screen.getByRole('button', { name: 'Me gusta Laia' })).toBeDisabled();
+    await answer();
+    expect(await screen.findByRole('button', { name: 'Me gusta Jordi' })).toBeEnabled();
+  });
+
+  test('un match que llega cuando ya se está en otro sitio no saca de él', async () => {
+    const { wait, answer } = later();
+    jest
+      .spyOn(citasApi, 'like')
+      .mockReturnValueOnce(wait.then(() => ({ match: true, superlikesLeft: 1 })) as never);
+    answering();
+    await renderRouter(routes(), { initialUrl: PERSON });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Me gusta Laia' }));
+    await act(async () => router.push('/citas/ajustes'));
+    await answer();
+    expect(screen).toHavePathname('/citas/ajustes');
+  });
+
+  test('si ya no está al contestarle, se dice en vez de volver como si nada', async () => {
+    answering({ '/v1/citas/likes': [serverFailure(404, 'NOT_FOUND')] });
+    await renderRouter(routes(), { initialUrl: PERSON });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Me gusta Laia' }));
+    expect(await screen.findByText('Laia ya no está disponible.')).toBeTruthy();
+  });
+
+  test('si ha cambiado la foto que gustaba, lo explica y conserva el mensaje', async () => {
+    mockServer({
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/discover': discoverOf([FIRST!]),
+      '/v1/citas/likes': [serverFailure(400, 'VALIDATION_FAILED')],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Me gusta la foto 1' }));
+    await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'Qué bien se está ahí');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar me gusta' }));
+    expect(await screen.findByText(/^Ha cambiado esa parte de su perfil/)).toBeTruthy();
+    expect(screen.getByLabelText('Tu mensaje').props.value).toBe('Qué bien se está ahí');
+  });
+
+  test('si le retiran el perfil mientras mira, la portada lo dice', async () => {
+    mockServer({
+      '/v1/citas/status': [
+        status({ profile: PROFILE }),
+        status({ profile: PROFILE, removed: true }),
+      ],
+      '/v1/citas/discover': discoverOf([FIRST!]),
+      '/v1/citas/passes': [serverFailure(403, 'FORBIDDEN')],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Descartar a Laia' }));
+    expect(await screen.findByText('Tu perfil de Citas está retirado')).toBeTruthy();
+  });
+
+  test('sin permiso pero con una zona guardada, no dice que no la tiene y deja borrarla', async () => {
+    jest
+      .mocked(Location.getForegroundPermissionsAsync)
+      .mockResolvedValueOnce({ granted: false, canAskAgain: true } as never);
+    const calls = mockServer({
+      '/v1/citas/status': [status({ profile: PROFILE, located: true })],
+      '/v1/modes/dating': [
+        {
+          mode: 'dating',
+          enabled: true,
+          visibility: 'verified',
+          messages: 'matches',
+          location: 'nobody',
+        },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/preferencias' });
+    expect(await screen.findByText('La distancia se mide desde tu última zona')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Borrar mi ubicación' }));
+    expect(await screen.findByText('La distancia no se puede aplicar')).toBeTruthy();
+    expect(calls.find((c) => c.path === '/v1/modes/dating')?.body).toEqual({ location: 'nobody' });
+  });
+
+  test('si falla una foto de varias, las que ya habían subido se quedan', async () => {
+    mockServer({
+      '/v1/citas/status': [status()],
+      '/v1/citas/media/photo': [photoMedia(PHOTOS[0]!), serverFailure(500, 'INTERNAL')],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/perfil' });
+    await fireEvent.changeText(await screen.findByLabelText('Día'), '2');
+    await fireEvent.changeText(screen.getByLabelText('Mes'), '3');
+    await fireEvent.changeText(screen.getByLabelText('Año'), '2000');
+    await fireEvent.press(screen.getByRole('button', { name: 'Mujer' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Añadir foto' }));
+    expect(await screen.findByText(/^Alguna foto no se ha subido/)).toBeTruthy();
+    expect(screen.getByLabelText('Foto 1')).toBeTruthy();
+    expect(screen.queryByLabelText('Foto 2')).toBeNull();
+  });
+
+  test('cambiar de pregunta no borra lo escrito', async () => {
+    mockServer({ '/v1/citas/status': withProfile() });
+    await rewriteSunday();
+    await fireEvent.press(screen.getByRole('button', { name: 'Elegir otra pregunta' }));
+    await fireEvent.press(screen.getAllByText('Un domingo perfecto es…').at(-1)!);
+    expect(screen.getByLabelText('Tu respuesta').props.value).toBe('Montaña');
   });
 });

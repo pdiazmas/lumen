@@ -1,6 +1,6 @@
-import { useTheme } from '@lumen/ui';
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { Animated, PanResponder, useWindowDimensions } from 'react-native';
+import { space, useTheme } from '@lumen/ui';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Animated, PanResponder, useWindowDimensions, View } from 'react-native';
 
 /** Cuánto hay que arrastrar de lado para que cuente; menos, la tarjeta vuelve a su sitio. */
 const SWIPE_AT = 110;
@@ -26,7 +26,9 @@ export function SwipeCard({
   onLeft: () => Promise<void>;
   onRight: () => Promise<void>;
 }) {
-  const { reduceMotion } = useTheme();
+  const { colors, reduceMotion } = useTheme();
+  /** Ya ha salido y aún no se sabe qué viene: en su hueco, un indicador. */
+  const [waiting, setWaiting] = useState(false);
   const { width } = useWindowDimensions();
   const x = useRef(new Animated.Value(0)).current;
   useEffect(() => x.setValue(0), [resetKey, x]);
@@ -42,7 +44,13 @@ export function SwipeCard({
         toValue: direction * width,
         duration: OUT_MS,
         useNativeDriver: true,
-      }).start(() => void done().finally(center));
+      }).start(() => {
+        setWaiting(true);
+        void done().finally(() => {
+          setWaiting(false);
+          center();
+        });
+      });
     };
     return PanResponder.create({
       onMoveShouldSetPanResponder: (_event, { dx, dy }) =>
@@ -61,8 +69,16 @@ export function SwipeCard({
     outputRange: [`-${TILT}`, '0deg', TILT],
   });
   return (
-    <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: x }, { rotate }] }}>
-      {children}
-    </Animated.View>
+    <View>
+      {waiting ? (
+        <ActivityIndicator
+          color={colors.inkMuted}
+          style={{ position: 'absolute', top: space[12], left: 0, right: 0 }}
+        />
+      ) : null}
+      <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: x }, { rotate }] }}>
+        {children}
+      </Animated.View>
+    </View>
   );
 }

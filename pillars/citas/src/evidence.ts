@@ -65,6 +65,15 @@ export class EvidenceService {
     return rows.map((row) => this.open(row));
   }
 
+  /** A quién ha denunciado una persona. */
+  async reportedBy(reporterId: string): Promise<Set<string>> {
+    const rows = await this.ctx.db
+      .selectDistinct({ id: reports.targetId })
+      .from(reports)
+      .where(eq(reports.reporterId, reporterId));
+    return new Set(rows.map(({ id }) => id));
+  }
+
   /** Denuncias que ha hecho una persona, abiertas, para la copia de sus datos. */
   async by(reporterId: string) {
     const rows = await this.ctx.db.select().from(reports).where(eq(reports.reporterId, reporterId));

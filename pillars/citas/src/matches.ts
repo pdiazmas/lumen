@@ -9,6 +9,7 @@ import {
 } from '@lumen/contracts';
 import { and, desc, eq, isNull, notInArray, sql } from 'drizzle-orm';
 import type { CitasContext } from './context';
+import type { EvidenceService } from './evidence';
 import type { HiddenService } from './hidden';
 import type { LikeService } from './likes';
 import type { PlanService } from './plans';
@@ -43,6 +44,7 @@ export class MatchService {
     private readonly likes: LikeService,
     private readonly plans: PlanService,
     private readonly hidden: HiddenService,
+    private readonly evidence: EvidenceService,
   ) {}
 
   async list(viewerId: string): Promise<Matches> {
@@ -88,11 +90,17 @@ export class MatchService {
       .where(eq(endedMatches.accountId, viewerId))
       .orderBy(desc(endedMatches.endedAt))
       .limit(LIST_MAX);
-    const accounts = await this.ctx.identity.profiles(rows.map(({ otherId }) => otherId));
+    const ids = rows.map(({ otherId }) => otherId);
+    const [accounts, reported] = await Promise.all([
+      this.ctx.identity.profiles(ids),
+      this.evidence.reportedBy(viewerId),
+    ]);
     return {
       people: rows.flatMap(({ otherId, endedAt }) => {
         const account = accounts.find(({ accountId }) => accountId === otherId);
-        return account ? [{ ...account, endedAt: endedAt.toISOString() }] : [];
+        return account
+          ? [{ ...account, endedAt: endedAt.toISOString(), reported: reported.has(otherId) }]
+          : [];
       }),
     };
   }

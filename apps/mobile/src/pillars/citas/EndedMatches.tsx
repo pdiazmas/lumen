@@ -23,6 +23,7 @@ export default function EndedMatches() {
   return (
     <Screen
       failed={failed && !data}
+      stale={failed && !!data}
       loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('citas.endedTitle')} leading={<BackButton />} />}
@@ -35,7 +36,11 @@ export default function EndedMatches() {
               <ListItem
                 key={person.accountId}
                 title={person.displayName ?? person.username}
-                subtitle={t('citas.endedAt', { ago: ago(person.endedAt) })}
+                subtitle={
+                  person.reported
+                    ? t('citas.endedReported')
+                    : t('citas.endedAt', { ago: ago(person.endedAt) })
+                }
                 chevron
                 last={i === people.length - 1}
                 onPress={() => setReporting(person)}

@@ -82,6 +82,22 @@ const unique = <T>(items: T[]) => new Set(items).size === items.length;
 export const OPENER_MAX = 140;
 const OpenerSchema = visibleText(OPENER_MAX);
 
+/** A quién quieres ver (CIT-34, m-cit-preferencias). */
+export const DatingPreferencesSchema = z
+  .object({
+    interestedIn: z.array(GenderSchema).min(1).max(3).refine(unique, 'Géneros repetidos'),
+    ageMin: z.number().int().min(DATING_AGE_MIN).max(DATING_AGE_MAX),
+    ageMax: z.number().int().min(DATING_AGE_MIN).max(DATING_AGE_MAX),
+    maxDistanceKm: z.number().int().min(1).max(DATING_DISTANCE_MAX_KM),
+    /** Mostrar gente algo fuera del rango si se acaban los perfiles. */
+    expandRange: z.boolean(),
+    /** Filtro de Plus por intención (CIT-30); vacío, todas. */
+    intentions: z.array(IntentionSchema).max(4).refine(unique, 'Intenciones repetidas').default([]),
+  })
+  .strict()
+  .refine((p) => p.ageMin <= p.ageMax, { path: ['ageMax'] });
+export type DatingPreferences = z.infer<typeof DatingPreferencesSchema>;
+
 /** Versión del texto del consentimiento de datos sensibles de Citas (NUC-23). */
 export const DATING_CONSENT_VERSION = '2026-12-21';
 
@@ -109,6 +125,8 @@ export const DatingProfileInputSchema = z
      * fotos en Citas (RGPD art. 9.2.a, CUM-01). Obligatorio al crear el perfil; se retira borrándolo.
      */
     sensitiveConsent: z.literal(true).optional(),
+    /** A quién quieres ver, si se guarda a la vez: al crear el perfil, para no enseñarlo sin ellas. */
+    preferences: DatingPreferencesSchema.optional(),
   })
   .strict();
 export type DatingProfileInput = z.infer<typeof DatingProfileInputSchema>;
@@ -155,22 +173,6 @@ export const DatingProfileSchema = PublicProfileSchema.extend({
   own: z.boolean(),
 }).strict();
 export type DatingProfile = z.infer<typeof DatingProfileSchema>;
-
-/** A quién quieres ver (CIT-34, m-cit-preferencias). */
-export const DatingPreferencesSchema = z
-  .object({
-    interestedIn: z.array(GenderSchema).min(1).max(3).refine(unique, 'Géneros repetidos'),
-    ageMin: z.number().int().min(DATING_AGE_MIN).max(DATING_AGE_MAX),
-    ageMax: z.number().int().min(DATING_AGE_MIN).max(DATING_AGE_MAX),
-    maxDistanceKm: z.number().int().min(1).max(DATING_DISTANCE_MAX_KM),
-    /** Mostrar gente algo fuera del rango si se acaban los perfiles. */
-    expandRange: z.boolean(),
-    /** Filtro de Plus por intención (CIT-30); vacío, todas. */
-    intentions: z.array(IntentionSchema).max(4).refine(unique, 'Intenciones repetidas').default([]),
-  })
-  .strict()
-  .refine((p) => p.ageMin <= p.ageMax, { path: ['ageMax'] });
-export type DatingPreferences = z.infer<typeof DatingPreferencesSchema>;
 
 /** Planes de Citas (CIT-30). La compra es simulada: no se cobra nada. */
 export const DatingPlanSchema = z.enum(['gratis', 'plus', 'premium']);
@@ -243,6 +245,8 @@ export const DatingStatusSchema = z
     profile: DatingProfileSchema.nullable(),
     preferences: DatingPreferencesSchema,
     visibility: DatingVisibilitySchema,
+    /** Hay una ubicación aproximada guardada, con la que se miden las distancias. */
+    located: z.boolean().default(false),
     /** Plan con el que cuentan las ventajas: el mejor entre el de Citas y el de LUMEN Plus. */
     plan: DatingPlanSchema,
     /** El plan viene de LUMEN Plus, no de una compra en Citas. */
@@ -332,7 +336,15 @@ export type MatchIds = z.infer<typeof MatchIdsSchema>;
 
 /** Con quién hubo match hace menos de 30 días: se puede denunciar aunque ya no se vea. */
 export const EndedMatchesSchema = z
-  .object({ people: z.array(PublicProfileSchema.extend({ endedAt: IsoDateTimeSchema }).strict()) })
+  .object({
+    people: z.array(
+      PublicProfileSchema.extend({
+        endedAt: IsoDateTimeSchema,
+        /** Quien mira ya la ha denunciado. */
+        reported: z.boolean().default(false),
+      }).strict(),
+    ),
+  })
   .strict();
 export type EndedMatches = z.infer<typeof EndedMatchesSchema>;
 

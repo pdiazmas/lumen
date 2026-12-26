@@ -21,22 +21,27 @@ const KINDS: Kind[] = ['texto', 'foto', 'voz'];
 function AnswerInput({
   prompt,
   before,
+  text,
+  onText,
   onDone,
   onBack,
 }: {
   prompt: Prompt;
   /** La respuesta que se está cambiando. */
   before?: DatingAnswer;
+  /** Lo escrito vive en la hoja: cambiar de pregunta no lo borra. */
+  text: string;
+  onText: (text: string) => void;
   onDone: (a: DatingAnswer) => void;
   onBack: () => void;
 }) {
   const { t } = useTranslation();
   const [kind, setKind] = useState<Kind>(before?.kind ?? 'texto');
-  const [text, setText] = useState(before?.text ?? '');
   const [recording, setRecording] = useState(false);
   const photo = useAction(async () => {
-    const [media] = await uploadPickedPhotos(1, citasApi.uploadPhoto);
-    if (media) onDone({ prompt, kind: 'foto', text: null, media });
+    await uploadPickedPhotos(1, citasApi.uploadPhoto, (media) =>
+      onDone({ prompt, kind: 'foto', text: null, media }),
+    );
   });
   const voice = useAction(async (uri: string) => {
     const media = await citasApi.uploadVoice(await (await fetch(uri)).blob());
@@ -63,7 +68,7 @@ function AnswerInput({
           <TextField
             label={t('citas.answerText')}
             value={text}
-            onChangeText={setText}
+            onChangeText={onText}
             maxLength={ANSWER_TEXT_MAX}
             multiline
           />
@@ -133,6 +138,7 @@ export function AnswerSheet({
 }) {
   const { t } = useTranslation();
   const [prompt, setPrompt] = useState<Prompt | null>(editing?.prompt ?? null);
+  const [text, setText] = useState(editing?.text ?? '');
   const available = PROMPTS.filter((p) => p === editing?.prompt || !used.includes(p));
   return (
     <Sheet
@@ -144,6 +150,8 @@ export function AnswerSheet({
         <AnswerInput
           prompt={prompt}
           before={editing?.prompt === prompt ? editing : undefined}
+          text={text}
+          onText={setText}
           onDone={onAdd}
           onBack={() => setPrompt(null)}
         />

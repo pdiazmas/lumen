@@ -183,7 +183,7 @@ describe('Pausa e incógnito (CIT-28)', () => {
     });
   });
 
-  test('en incógnito solo te ve quien te ha dado like', async () => {
+  test('en incógnito solo te ve a quien tú has dado like', async () => {
     await env.citas.profiles.setVisibility(laia, { paused: false, incognito: true });
     expect(await ids(marta)).toEqual([jordi]);
     await expect(likeFrom(marta, laia)).rejects.toEqual(new LumenError('NOT_FOUND'));

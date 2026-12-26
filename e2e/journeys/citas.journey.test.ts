@@ -53,6 +53,7 @@ describe('recorrido de Citas', () => {
     return person;
   }
 
+  /** El id con el que se ve a la única persona de Descubrir: sin match, no es el de su cuenta. */
   const discoverOne = async (auth: Auth) => {
     const discover = await http().get('/v1/citas/discover').set(auth).expect(200);
     expect(discover.body.cards).toHaveLength(1);
@@ -85,12 +86,12 @@ describe('recorrido de Citas', () => {
     const marta = await datingPerson('martasoler', 41.6176);
     const laia = await datingPerson('laiagiro', 41.62);
 
-    expect(await discoverOne(marta.auth)).toBe(laia.accountId);
-    expect((await like(marta.auth, laia.accountId, 'Yo también soy de vermut')).body.match).toBe(
+    const seenByMarta = await discoverOne(marta.auth);
+    expect(seenByMarta).not.toBe(laia.accountId);
+    expect((await like(marta.auth, seenByMarta, 'Yo también soy de vermut')).body.match).toBe(
       false,
     );
-    expect(await discoverOne(laia.auth)).toBe(marta.accountId);
-    expect((await like(laia.auth, marta.accountId, null)).body.match).toBe(true);
+    expect((await like(laia.auth, await discoverOne(laia.auth), null)).body.match).toBe(true);
 
     const notices = await http().get('/v1/notices').set(marta.auth).expect(200);
     expect(notices.body.notices).toMatchObject([

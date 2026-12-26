@@ -34,7 +34,7 @@ export default function CitasPillar() {
           {status.profile ? <RemoveProfile onRemoved={() => void reload()} /> : null}
         </Screen>
       ) : status?.profile && status.verified ? (
-        <Discover visibility={status.visibility} onResume={() => void reload()} />
+        <Discover visibility={status.visibility} onChanged={() => void reload()} />
       ) : status ? (
         <Welcome verified={status.verified} hasProfile={status.profile !== null} />
       ) : (

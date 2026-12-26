@@ -76,9 +76,9 @@ export class CitasMediaService {
   }
 
   /** Comprueba que los ids son del dueño y del tipo pedido, y los devuelve en el mismo orden. */
-  async owned(ownerId: string, ids: string[], kind: Kind): Promise<MediaRow[]> {
+  async owned(db: CitasDb, ownerId: string, ids: string[], kind: Kind): Promise<MediaRow[]> {
     if (!ids.length) return [];
-    const rows = await this.ctx.db
+    const rows = await db
       .select()
       .from(media)
       .where(and(eq(media.ownerId, ownerId), eq(media.kind, kind), inArray(media.id, ids)));
@@ -97,18 +97,28 @@ export class CitasMediaService {
   }
 
   /**
-   * Borra las fotos y notas de voz del dueño que ya no usa su perfil; con `ids`, solo entre esas. Si el
-   * almacén falla no pasa nada: lo que quede lo borra `purgeOrphans`.
+   * Borra las fotos y notas de voz del dueño que ya no usa su perfil; con `ids`, solo entre esas. Con
+   * el perfil bloqueado, para no borrar una que se esté poniendo a la vez. Si el almacén falla no pasa
+   * nada: lo que quede lo borra `purgeOrphans`.
    */
   async removeUnused(ownerId: string, ids?: string[]): Promise<void> {
     const chosen = ids && inArray(media.id, ids);
-    const rows = await this.unused(and(eq(media.ownerId, ownerId), chosen));
-    await this.remove(rows).catch(() => undefined);
+    await this.ctx.db
+      .transaction(async (tx) => {
+        await tx
+          .select({ id: profiles.accountId })
+          .from(profiles)
+          .where(eq(profiles.accountId, ownerId))
+          .for('update');
+        await this.remove(tx, await this.unused(tx, and(eq(media.ownerId, ownerId), chosen)));
+      })
+      .catch(() => undefined);
   }
 
   /** Al borrar la cuenta se van todas, también las retenidas por una denuncia. */
   async purge(ownerId: string): Promise<void> {
-    await this.remove(await this.ctx.db.select().from(media).where(eq(media.ownerId, ownerId)));
+    const { db } = this.ctx;
+    await this.remove(db, await db.select().from(media).where(eq(media.ownerId, ownerId)));
   }
 
   /** Retiene hasta `until` las fotos y audios de un perfil denunciado, aunque su dueña los quite. */
@@ -119,13 +129,14 @@ export class CitasMediaService {
   /** Subidas de hace más de un día que nadie ha puesto en su perfil. */
   async purgeOrphans(): Promise<number> {
     const before = new Date(this.ctx.clock.now().getTime() - ORPHAN_MS);
-    return this.remove(await this.unused(lte(media.createdAt, before)));
+    const { db } = this.ctx;
+    return this.remove(db, await this.unused(db, lte(media.createdAt, before)));
   }
 
   /** Lo que no sale en el perfil de quien lo subió, en una sola consulta (GRA-02). */
-  private unused(where: SQL | undefined): Promise<MediaRow[]> {
+  private unused(db: CitasDb, where: SQL | undefined): Promise<MediaRow[]> {
     const free = or(isNull(media.heldUntil), lte(media.heldUntil, this.ctx.clock.now()));
-    const using = this.ctx.db
+    const using = db
       .select({ one: sql`1` })
       .from(profiles)
       .where(
@@ -137,7 +148,7 @@ export class CitasMediaService {
           ),
         ),
       );
-    return this.ctx.db
+    return db
       .select()
       .from(media)
       .where(and(where, free, notExists(using)));
@@ -170,13 +181,13 @@ export class CitasMediaService {
     return toDatingMedia(row);
   }
 
-  private remove(rows: MediaRow[]): Promise<number> {
+  private remove(db: CitasDb, rows: MediaRow[]): Promise<number> {
     return eachOrFail(
       rows,
       async (row) => {
         // El archivo antes que su fila: si el almacén falla, aún se sabe cuál es.
         await this.ctx.blobs.delete(row.objectKey);
-        await this.ctx.db.delete(media).where(eq(media.id, row.id));
+        await db.delete(media).where(eq(media.id, row.id));
       },
       FILES_AT_ONCE,
     );

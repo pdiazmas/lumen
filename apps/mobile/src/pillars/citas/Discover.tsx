@@ -15,12 +15,15 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { ApiError } from '@/api/client';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { SwipeCard } from '@/shell/SwipeCard';
+import { useFormatDate } from '@/shell/useFormatDate';
+import { useStillHere } from '@/shell/useStillHere';
 import { citasApi } from './api';
-import { activeDate, hasStarted } from './datePlan';
+import { activeDate, DATE_FORMAT, hasStarted } from './datePlan';
 import { DatingReportSheet } from './DatingReportSheet';
 import { Decision } from './Decision';
 import { LikeSheet, type Liking } from './LikeSheet';
@@ -34,14 +37,17 @@ const SETTLE_MS = 400;
 /** Descubrir (m-cit-descubrir, m-cit-perfil-ajeno): un perfil cada vez, entero, para decidir (CIT-05). */
 export function Discover({
   visibility,
-  onResume,
+  onChanged,
 }: {
   visibility: DatingVisibility;
-  onResume: () => void;
+  /** Ha cambiado su situación en Citas: ha quitado la pausa o le han retirado el perfil. */
+  onChanged: () => void;
 }) {
   const { paused } = visibility;
   const { t } = useTranslation();
   const discover = useDiscover();
+  const stillHere = useStillHere();
+  const when = useFormatDate(DATE_FORMAT);
   const [liking, setLiking] = useState<Liking | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   /** A quién se denuncia: se fija al abrir la hoja, aunque la tarjeta cambie. */
@@ -75,24 +81,35 @@ export function Discover({
     setLiking(next);
     setSheetOpen(true);
   };
+  /** Con el perfil retirado mientras miraba, la portada lo dice; aquí cada toque daría un error. */
+  const retired = (error: unknown): never => {
+    if (error instanceof ApiError && error.code === 'FORBIDDEN') onChanged();
+    throw error;
+  };
   const like = async (profile: DatingProfile, choice: LikeChoice) => {
-    const outcome = await discover.like(profile, choice);
+    const outcome = await discover.like(profile, choice).catch(retired);
     setNotice(outcome === 'gone' ? t('citas.gone', { name: nameOf(profile) }) : null);
-    if (outcome === 'match') router.push(`/citas/match/${profile.accountId}`);
+    if (outcome === 'match' && stillHere()) router.push(`/citas/match/${profile.accountId}`);
   };
   /** Quitar la pausa: incógnito se queda como estaba. */
   const resume = useAction(async () => {
     await citasApi.setVisibility({ ...visibility, paused: false });
-    onResume();
+    onChanged();
     // Los perfiles se pidieron en pausa y llegaron vacíos.
     await discover.reload();
   });
+  const [deciding, setDeciding] = useState<'like' | 'pass'>('like');
   const quick = useAction(async (action: 'like' | 'pass') => {
     if (!target || Date.now() - changedAt.current < SETTLE_MS) return;
     setNotice(null);
-    if (action === 'pass') await discover.pass(target);
+    setDeciding(action);
+    if (action === 'pass') await discover.pass(target).catch(retired);
     else await like(target, { item: null, comment: null, superlike: false });
   });
+
+  // El fallo con una persona no se queda debajo de la siguiente.
+  const { reset } = quick;
+  useEffect(reset, [targetId, reset]);
 
   return (
     <Screen
@@ -121,6 +138,7 @@ export function Discover({
             {(quick.error ?? notice) ? <Toast message={quick.error ?? notice ?? ''} /> : null}
             <Decision
               target={target}
+              busy={quick.busy ? deciding : null}
               onPass={() => void quick.run('pass')}
               onLike={() => void quick.run('like')}
               onSuperlike={() => open({ target, item: null, superlike: true })}
@@ -133,7 +151,7 @@ export function Discover({
         <SecurityAlert
           tone="success"
           title={t(hasStarted(date) ? 'citas.dateInProgress' : 'citas.datePlanned')}
-          text={t('citas.dateShared', { contact: date.contactName })}
+          text={t('citas.dateWith', { name: date.matchName, when: when(date.startsAt) })}
           actions={
             <Button
               label={t('citas.open')}

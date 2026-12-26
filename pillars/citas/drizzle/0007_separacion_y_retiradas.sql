@@ -1,6 +1,7 @@
 -- Retiradas de moderación por cuenta, likes destacados gastados, separaciones con marca propia, id
 -- propio de cada perfil, matches terminados y fotos retenidas por una denuncia.
--- Ninguna de las conversiones pierde datos: lo que había se copia antes de quitar la columna.
+-- Ninguna de las conversiones pierde datos. `profiles.removed_at` se copia y se deja: la versión
+-- anterior del servidor aún la lee (D-185).
 CREATE TABLE "citas"."removals" (
 	"account_id" uuid PRIMARY KEY NOT NULL,
 	"removed_at" timestamp with time zone NOT NULL
@@ -32,5 +33,4 @@ INSERT INTO "citas"."removals" ("account_id", "removed_at") SELECT "account_id",
 INSERT INTO "citas"."superlike_uses" ("id", "account_id", "used_at") SELECT gen_random_uuid(), "liker_id", "created_at" FROM "citas"."likes" WHERE "superlike" AND "created_at" > now() - interval '7 days';--> statement-breakpoint
 UPDATE "citas"."passes" p SET "separated" = true WHERE EXISTS (SELECT 1 FROM "citas"."passes" o WHERE o."passer_id" = p."target_id" AND o."target_id" = p."passer_id");--> statement-breakpoint
 -- Las ubicaciones guardadas a 1 km pasan a la cuadrícula de 5 km.
-UPDATE "citas"."profiles" SET "lat" = round(("lat" / 0.05)::numeric) * 0.05, "lon" = round(("lon" / 0.05)::numeric) * 0.05 WHERE "lat" IS NOT NULL;--> statement-breakpoint
-ALTER TABLE "citas"."profiles" DROP COLUMN "removed_at";
+UPDATE "citas"."profiles" SET "lat" = round(("lat" / 0.05)::numeric) * 0.05, "lon" = round(("lon" / 0.05)::numeric) * 0.05 WHERE "lat" IS NOT NULL;

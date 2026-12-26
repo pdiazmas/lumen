@@ -17,15 +17,16 @@ const EMPTY = {
   borderWidth: 1,
 } as const;
 
-/** Elige fotos en la galería, las limpia en el móvil y las sube (el servidor las limpia otra vez). */
+/**
+ * Elige fotos en la galería, las limpia en el móvil y las sube (el servidor las limpia otra vez). Cada
+ * una se entrega en cuanto sube: si falla la siguiente, no hay que repetir las anteriores.
+ */
 export async function uploadPickedPhotos<T>(
   limit: number,
   upload: (photo: Blob) => Promise<T>,
-): Promise<T[]> {
-  const picked = await pickPhotos(limit);
-  const uploaded = [];
-  for (const photo of picked) uploaded.push(await upload(await encodePhoto(photo)));
-  return uploaded;
+  onUploaded: (uploaded: T) => void,
+): Promise<void> {
+  for (const photo of await pickPhotos(limit)) onUploaded(await upload(await encodePhoto(photo)));
 }
 
 /** Fotos que se suben para algo propio (un perfil, un producto), en orden y con su mínimo y máximo. */
@@ -62,9 +63,15 @@ export function PhotoSlots({
   useEffect(() => {
     latest.current = photos;
   }, [photos]);
+  /** De la última tanda ha subido alguna: si falla, faltan las demás y no todas. */
+  const [some, setSome] = useState(false);
   const add = useAction(async () => {
-    const uploaded = await uploadPickedPhotos(max - photos.length, upload);
-    if (uploaded.length) onChange([...latest.current, ...uploaded.map((m) => m.id)]);
+    setSome(false);
+    await uploadPickedPhotos(max - photos.length, upload, ({ id }) => {
+      latest.current = [...latest.current, id];
+      setSome(true);
+      onChange(latest.current);
+    });
   });
   return (
     <View style={{ gap: space[2] }}>
@@ -133,7 +140,9 @@ export function PhotoSlots({
           {t('common.photos.orderHint')}
         </Text>
       ) : null}
-      <StatusText message={add.error ? t('common.photos.failed') : null} />
+      <StatusText
+        message={add.error ? t(some ? 'common.photos.someFailed' : 'common.photos.failed') : null}
+      />
     </View>
   );
 }

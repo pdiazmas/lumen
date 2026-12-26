@@ -18,6 +18,7 @@ const HOUR_S = 3600;
 /** Sin destacados (gastados en otro móvil) la espera es de días; la de un límite, de minutos. */
 const isSpent = (error: unknown) =>
   error instanceof ApiError && error.code === 'RATE_LIMITED' && error.retryAfter > HOUR_S;
+const NO_SUPERLIKES = 'citas.superlikesNone';
 
 /** Da like y dice cómo ha acabado. */
 export async function sendLike(target: DatingProfile, choice: LikeChoice) {
@@ -28,7 +29,10 @@ export async function sendLike(target: DatingProfile, choice: LikeChoice) {
     return { outcome, superlikesLeft: result.superlikesLeft };
   } catch (error) {
     if (isGone(error)) return { outcome: 'gone' as const, superlikesLeft: null };
-    if (choice.superlike && isSpent(error)) throw new ActionError('citas.superlikesNone');
+    if (choice.superlike && isSpent(error)) throw new ActionError(NO_SUPERLIKES);
+    // Lo que gustaba ya no está en el perfil: repetirlo no sirve, hay que elegir otra cosa.
+    if (choice.item && error instanceof ApiError && error.code === 'VALIDATION_FAILED')
+      throw new ActionError('citas.itemChanged');
     throw error;
   }
 }
@@ -82,7 +86,10 @@ export function useDiscover() {
     superlikesLeft: (left?.of === data ? left?.count : undefined) ?? data?.superlikesLeft ?? 0,
     async like(target: DatingProfile, choice: LikeChoice): Promise<LikeOutcome> {
       const { outcome, superlikesLeft } = await sendLike(target, choice).catch((error: unknown) => {
-        if (error instanceof ActionError) setLeft({ of: data, count: 0 });
+        if (error instanceof ActionError) {
+          if (error.key === NO_SUPERLIKES) setLeft({ of: data, count: 0 });
+          else void reload();
+        }
         throw error;
       });
       if (superlikesLeft !== null) setLeft({ of: data, count: superlikesLeft });

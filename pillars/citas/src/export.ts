@@ -1,10 +1,10 @@
 import { collectExport, type CopyCoverage } from '@lumen/contracts';
-import { and, eq, getTableName, isNull } from 'drizzle-orm';
+import { and, eq, getTableName } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { CitasContext } from './context';
 import type { EvidenceService } from './evidence';
 import type { PreferencesService } from './preferences';
-import type { ProfileService } from './profiles';
+import { mediaInUse, type ProfileService } from './profiles';
 import * as s from './schema';
 
 /** Tablas con datos de la cuenta sin cifrar ni datos de otras personas, y su columna de dueño. */
@@ -51,11 +51,7 @@ export async function exportCitasAccount(
   const [{ profile }, row, media, hidden, passes, stored] = await Promise.all([
     profiles.status(accountId),
     profiles.row(accountId),
-    // Una foto quitada que sigue guardada lo está por una denuncia: eso tampoco se dice.
-    ctx.db
-      .select()
-      .from(s.media)
-      .where(and(eq(s.media.ownerId, accountId), isNull(s.media.heldUntil))),
+    ctx.db.select().from(s.media).where(eq(s.media.ownerId, accountId)),
     ctx.db.select().from(s.hidden).where(eq(s.hidden.ownerId, accountId)),
     // Las separaciones no: dirían quién ha denunciado a esta persona.
     ctx.db
@@ -64,6 +60,9 @@ export async function exportCitasAccount(
       .where(and(eq(s.passes.passerId, accountId), eq(s.passes.separated, false))),
     preferences.stored(accountId),
   ]);
+  const used = new Set(row ? mediaInUse(row) : []);
+  // Una foto quitada que sigue guardada lo está por una denuncia: eso no se dice.
+  const visible = media.filter(({ id, heldUntil }) => !heldUntil || used.has(id));
   const likes = await ctx.db.select().from(s.likes).where(eq(s.likes.likerId, accountId));
   const reports = await evidence.by(accountId);
   const profileIds = await profiles.idsOf([...likes, ...passes, ...reports].map((r) => r.targetId));
@@ -88,7 +87,7 @@ export async function exportCitasAccount(
         ]
       : [],
     preferences: stored ? [{ ...stored }] : [],
-    media: media.map(({ id, kind, bytes, durationMs, createdAt }) => ({
+    media: visible.map(({ id, kind, bytes, durationMs, createdAt }) => ({
       id,
       kind,
       bytes,

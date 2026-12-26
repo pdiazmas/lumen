@@ -88,6 +88,11 @@ export const profiles = citas.table('profiles', {
   consentVersion: text('consent_version').notNull(),
   createdAt: ts('created_at').notNull(),
   updatedAt: ts('updated_at').notNull(),
+  /**
+   * Ya no se usa: la retirada está en `removals`. La lee la versión anterior del servidor, así que se
+   * quita en un despliegue posterior (D-185).
+   */
+  removedAt: ts('removed_at'),
 });
 
 /**

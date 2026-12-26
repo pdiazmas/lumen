@@ -60,6 +60,7 @@ const STATUS = {
     intentions: [],
   },
   visibility: { paused: false, incognito: false },
+  located: false,
   plan: 'gratis',
   planFromPlus: false,
 };

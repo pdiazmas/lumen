@@ -64,10 +64,13 @@ function IntentionFilter({
 export function PreferencesFields({
   value,
   onChange,
+  located,
   filters,
 }: {
   value: DatingPreferences;
   onChange: (value: DatingPreferences) => void;
+  /** LUMEN guarda una ubicación aproximada con la que medir distancias. */
+  located: boolean;
   filters?: boolean;
 }) {
   const { t } = useTranslation();
@@ -111,7 +114,7 @@ export function PreferencesFields({
           format={(km) => t('citas.km', { value: km })}
           onChange={(maxDistanceKm) => set({ maxDistanceKm })}
         />
-        <LocationNotice />
+        <LocationNotice located={located} />
       </ListSection>
       <Switch
         label={t('citas.expandRange')}

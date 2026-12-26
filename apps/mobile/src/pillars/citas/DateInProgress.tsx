@@ -12,7 +12,14 @@ import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
-import { activeDate, endDate, hasStarted, helpLocation, type DatePlan } from './datePlan';
+import {
+  activeDate,
+  DATE_FORMAT,
+  endDate,
+  hasStarted,
+  helpLocation,
+  type DatePlan,
+} from './datePlan';
 
 /** Número de emergencias de la UE: funciona en toda Europa. */
 const EMERGENCY = 'tel:112';
@@ -28,8 +35,7 @@ function useWaiting(contactId: string): boolean {
 
 function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePlan }) {
   const { t } = useTranslation();
-  const when = useFormatDate({ weekday: 'long', hour: '2-digit', minute: '2-digit' });
-  const hour = useFormatDate({ hour: '2-digit', minute: '2-digit' });
+  const when = useFormatDate(DATE_FORMAT);
   const [helped, setHelped] = useState(false);
   const [where, setWhere] = useState<'Sent' | 'Failed' | null>(null);
   const waiting = useWaiting(plan.contactId);
@@ -48,6 +54,7 @@ function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePl
     void locate.run();
   });
   const started = hasStarted(plan);
+  const silent = t(started ? 'citas.dateEndSilent' : 'citas.dateCancelSilent');
   const [leaving, setLeaving] = useState(false);
   const finish = async (text: string | null) => {
     await endDate(runtime, plan, text);
@@ -77,7 +84,7 @@ function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePl
         />
       )}
       {plan.checkAt ? (
-        <ListItem title={t('citas.dateCheckAt', { time: hour(plan.checkAt) })} last />
+        <ListItem title={t('citas.dateCheckAt', { time: when(plan.checkAt) })} last />
       ) : null}
       {plan.checkDenied ? (
         <SecurityAlert
@@ -127,15 +134,10 @@ function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePl
         }
       />
       <StatusText message={end.error} />
-      <Button
-        label={t('citas.dateEndSilent')}
-        variant="ghost"
-        centered
-        onPress={() => setLeaving(true)}
-      />
+      <Button label={silent} variant="ghost" centered onPress={() => setLeaving(true)} />
       {leaving ? (
         <ConfirmSheet
-          title={t('citas.dateEndSilent')}
+          title={silent}
           text={t('citas.dateEndSilentText', { contact })}
           onConfirm={() => finish(null)}
           onClose={() => setLeaving(false)}

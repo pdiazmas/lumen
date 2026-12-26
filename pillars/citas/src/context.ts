@@ -7,8 +7,11 @@ export type CitasDb = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 /** Lo que Citas necesita de la identidad, sin depender de su código (regla 6). */
 export interface IdentityPort {
-  /** Perfiles públicos de cuentas activas, con su insignia de verificado; las demás no se devuelven. */
-  profiles(ids: string[]): Promise<PublicProfile[]>;
+  /**
+   * Perfiles públicos de cuentas activas, con su insignia de verificado; las demás no se devuelven. La
+   * de `viewerId`, si se da, sale siempre: una medida la esconde a los demás, no a sí misma.
+   */
+  profiles(ids: string[], viewerId?: string): Promise<PublicProfile[]>;
   /** Bloqueo global en cualquiera de los dos sentidos (NUC-19). */
   isBlockedBetween(a: string, b: string): Promise<boolean>;
   /** Cuentas con bloqueo en cualquier sentido, para quitarlas de las listas. */

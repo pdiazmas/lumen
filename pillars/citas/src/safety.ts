@@ -27,12 +27,13 @@ export class SafetyService {
     reporterId: string,
     report: DatingReport,
   ): Promise<{ id: string; filed: string | null }> {
-    const targetId = await this.profiles.accountOf(reporterId, report.targetId);
+    const targetId = await this.profiles.reportable(reporterId, report.targetId);
     if (!targetId) return { id: uuidv7(), filed: null };
     if (reporterId === targetId) throw new LumenError('VALIDATION_FAILED');
-    const reported = await this.profiles.row(targetId);
     const id = await this.ctx.db.transaction(async (tx) => {
       await lockProfiles(tx, reporterId, targetId);
+      // Ya bloqueado: lo que se guarda como prueba es lo que hay, no lo que se estaba cambiando.
+      const reported = await this.profiles.row(targetId, tx);
       const stored = await this.evidence.store(
         tx,
         reporterId,

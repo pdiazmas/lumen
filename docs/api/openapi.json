@@ -37627,6 +37627,10 @@
                       ],
                       "additionalProperties": false
                     },
+                    "located": {
+                      "type": "boolean",
+                      "default": false
+                    },
                     "plan": {
                       "type": "string",
                       "enum": [
@@ -37943,6 +37947,64 @@
                     "enum": [
                       true
                     ]
+                  },
+                  "preferences": {
+                    "type": "object",
+                    "properties": {
+                      "interestedIn": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "mujer",
+                            "hombre",
+                            "no-binario"
+                          ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 3
+                      },
+                      "ageMin": {
+                        "type": "integer",
+                        "minimum": 18,
+                        "maximum": 99
+                      },
+                      "ageMax": {
+                        "type": "integer",
+                        "minimum": 18,
+                        "maximum": 99
+                      },
+                      "maxDistanceKm": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 160
+                      },
+                      "expandRange": {
+                        "type": "boolean"
+                      },
+                      "intentions": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "pareja",
+                            "casual",
+                            "nolose",
+                            "amistad"
+                          ]
+                        },
+                        "maxItems": 4,
+                        "default": []
+                      }
+                    },
+                    "required": [
+                      "interestedIn",
+                      "ageMin",
+                      "ageMax",
+                      "maxDistanceKm",
+                      "expandRange"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -40614,6 +40676,10 @@
                           "endedAt": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "reported": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [

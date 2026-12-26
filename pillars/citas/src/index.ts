@@ -30,7 +30,7 @@ export function createCitas(ctx: CitasContext) {
   const evidence = new EvidenceService(ctx, media);
   const profiles = new ProfileService(ctx, media, preferences, plans, hidden);
   const likes = new LikeService(ctx, profiles, plans);
-  const matches = new MatchService(ctx, profiles, likes, plans, hidden);
+  const matches = new MatchService(ctx, profiles, likes, plans, hidden, evidence);
   const safety = new SafetyService(ctx, profiles, likes, evidence);
   const discovery = new DiscoveryService(ctx, profiles, preferences, likes, matches, plans, hidden);
   return {

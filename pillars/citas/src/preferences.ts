@@ -6,7 +6,7 @@ import {
   type DatingPreferences,
 } from '@lumen/contracts';
 import { eq, inArray } from 'drizzle-orm';
-import type { CitasContext } from './context';
+import type { CitasContext, CitasDb } from './context';
 import { preferences, type SensitivePreferences } from './schema';
 import { sealJson, unsealJson } from './sealing';
 
@@ -67,7 +67,11 @@ export class PreferencesService {
     );
   }
 
-  async set(accountId: string, change: DatingPreferences): Promise<DatingPreferences> {
+  async set(
+    accountId: string,
+    change: DatingPreferences,
+    db: CitasDb = this.ctx.db,
+  ): Promise<DatingPreferences> {
     const { interestedIn, intentions, ageMin, ageMax, maxDistanceKm, expandRange } = change;
     const sensitive: SensitivePreferences = { interestedIn, intentions };
     const values = {
@@ -78,7 +82,7 @@ export class PreferencesService {
       expandRange,
       updatedAt: this.ctx.clock.now(),
     };
-    await this.ctx.db
+    await db
       .insert(preferences)
       .values({ accountId, ...values })
       .onConflictDoUpdate({ target: preferences.accountId, set: values });

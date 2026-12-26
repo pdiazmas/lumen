@@ -19,6 +19,15 @@ export interface DatePlan {
   checkDenied?: boolean;
 }
 
+/** Cuándo es la próxima cita: con dos semanas de margen, el día de la semana no basta. */
+export const DATE_FORMAT = {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+} as const;
+
 /** A qué hora se pregunta si todo va bien: dos horas después de empezar. */
 export const CHECK_AFTER_MS = 2 * 3600_000;
 /** Cuánto se espera a la ubicación exacta antes de mandar la última conocida. */
