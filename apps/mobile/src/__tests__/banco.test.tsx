@@ -385,7 +385,11 @@ describe('Enviar y pedir dinero (BAN-09)', () => {
       '/v1/banco/account': [ACCOUNT],
       '/v1/banco/payments': [movement()],
     });
-    await renderRouter(routes(), { initialUrl: `/banco/importe?para=${LAIA.accountId}` });
+    await renderRouter(routes(), {
+      initialUrl: `/banco/importe?para=${LAIA.accountId}&desde=citas`,
+    });
+    // Desde un chat de Citas se avisa de las estafas.
+    expect(await screen.findByText(/^Nunca envíes dinero a quien no conoces/)).toBeTruthy();
     await fireEvent.changeText(await screen.findByLabelText('Importe en euros'), '12,50');
     await fireEvent.changeText(screen.getByLabelText('Concepto'), 'Cena del viernes');
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));

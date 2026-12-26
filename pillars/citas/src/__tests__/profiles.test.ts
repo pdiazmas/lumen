@@ -68,6 +68,8 @@ describe('perfil de Citas', () => {
       located: false,
       plan: 'gratis',
       planFromPlus: false,
+      ownPlan: 'gratis',
+      restricted: false,
     });
   });
 

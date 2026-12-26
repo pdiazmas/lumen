@@ -22,11 +22,13 @@ export function useChatShortcuts(
 ): ChatShortcut[] {
   const { t } = useTranslation();
   if (!enabled) return [];
+  // A quien se conoce por Citas, el dinero va con un aviso (CIT-24).
+  const from = mode === 'dating' ? { desde: 'citas' } : {};
   const banco: ChatShortcut[] = [
     {
       icon: 'enviar',
       label: t('messages.shortcut.send'),
-      run: () => router.push({ pathname: '/banco/importe', params: { para: peerId } }),
+      run: () => router.push({ pathname: '/banco/importe', params: { para: peerId, ...from } }),
     },
     {
       icon: 'descargar',

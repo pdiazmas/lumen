@@ -31,9 +31,13 @@ export function ReportSheet({ runtime, message, onClose, onDone }: ReportSheetPr
   const send = useAction(async (chosen: ReportReason) => {
     const { mode, senderId } = message;
     const messages = await runtime.reportEvidence(message, MAX_REPORT_MESSAGES);
-    // Lo primero es que deje de escribir: si luego falla la denuncia, se repite (PRI2-03).
+    const { report = reportApi.send } = runtime.rules(mode);
+    const filed = report({ accountId: senderId, reason: chosen, messages });
+    // Que deje de escribir no depende de la denuncia: si falla, se bloquea igual y se repite (PRI2-03).
+    // Va después porque a quien ya no se ve en Citas no siempre se le puede denunciar.
+    const [sent] = await Promise.allSettled([filed]);
     if (block) await blockAccount(senderId);
-    await reportApi.send({ accountId: senderId, reason: chosen, messages });
+    if (sent.status === 'rejected') throw sent.reason;
     await runtime.partWays(senderId, mode);
     onDone(block);
   });

@@ -52,6 +52,9 @@ export class FakeIdentity implements IdentityPort {
     const visible = ids.filter((id) => id === viewerId || !this.restricted.has(id));
     return visible.flatMap((id) => this.accounts.get(id) ?? []);
   }
+  async anyProfiles(ids: string[]) {
+    return ids.flatMap((id) => this.accounts.get(id) ?? []);
+  }
   async isBlockedBetween(a: string, b: string) {
     return this.blocks.has(pair(a, b));
   }

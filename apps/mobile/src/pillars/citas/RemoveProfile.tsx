@@ -5,7 +5,14 @@ import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { citasApi } from './api';
 
 /** Borrar el perfil de Citas, con su confirmación. También se puede con el perfil retirado. */
-export function RemoveProfile({ onRemoved }: { onRemoved: () => void }) {
+export function RemoveProfile({
+  pausable,
+  onRemoved,
+}: {
+  /** Aún puede pausarlo, que conserva los matches: se dice antes de borrar. */
+  pausable?: boolean;
+  onRemoved: () => void;
+}) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   return (
@@ -19,7 +26,9 @@ export function RemoveProfile({ onRemoved }: { onRemoved: () => void }) {
       {confirming ? (
         <ConfirmSheet
           title={t('citas.removeProfile')}
-          text={t('citas.removeProfileText')}
+          text={[pausable && t('citas.pauseInstead'), t('citas.removeProfileText')]
+            .filter(Boolean)
+            .join(' ')}
           danger
           onConfirm={async () => {
             await citasApi.removeProfile();

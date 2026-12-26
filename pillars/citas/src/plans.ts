@@ -23,15 +23,17 @@ const best = (a: DatingPlan, b: DatingPlan) => (RANK[b] > RANK[a] ? b : a);
 export class PlanService {
   constructor(private readonly ctx: CitasContext) {}
 
-  /** Plan vigente y si viene de LUMEN Plus. */
-  async current(accountId: string): Promise<{ plan: DatingPlan; fromPlus: boolean }> {
+  /** Plan vigente, si viene de LUMEN Plus y el que se paga en Citas. */
+  async current(
+    accountId: string,
+  ): Promise<{ plan: DatingPlan; fromPlus: boolean; own: DatingPlan }> {
     const [[row], tiers] = await Promise.all([
       this.ctx.db.select().from(plans).where(eq(plans.accountId, accountId)),
       this.ctx.identity.plusTiers([accountId]),
     ]);
     const own = row?.plan ?? 'gratis';
     const fromPlus = PLUS_DATING_PLAN[tiers[accountId] ?? 'gratis'];
-    return { plan: best(own, fromPlus), fromPlus: RANK[fromPlus] > RANK[own] };
+    return { plan: best(own, fromPlus), fromPlus: RANK[fromPlus] > RANK[own], own };
   }
 
   async plan(accountId: string): Promise<DatingPlan> {

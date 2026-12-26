@@ -45,6 +45,8 @@ export function createCitas(ctx: CitasContext) {
     hidden,
     /** Retirar perfiles y enseñar las pruebas de las denuncias al equipo (TRV-07). */
     moderation: new CitasModeration(profiles, evidence, media),
+    /** Guarda como prueba un mensaje que ha abierto un caso solo (TRV-07). */
+    flag: (accountId: string, text: string) => evidence.flag(accountId, text),
     /** Matches y likes para el centro de avisos y el Inicio del Núcleo (TRV-02, TRV-04). */
     center: citasCenterSource(ctx, profiles, matches),
     /** Ubicación aproximada para las distancias, solo con perfil propio. */

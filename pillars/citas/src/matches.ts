@@ -14,7 +14,14 @@ import type { HiddenService } from './hidden';
 import type { LikeService } from './likes';
 import type { PlanService } from './plans';
 import type { ProfileService, VisibleProfile } from './profiles';
-import { answeredBy, isMutual, lockProfiles, relationBetween, theirs } from './relations';
+import {
+  answeredBy,
+  isMutual,
+  lockProfiles,
+  recentlyEnded,
+  relationBetween,
+  theirs,
+} from './relations';
 import { endedMatches, likes, profiles, removals } from './schema';
 
 /**
@@ -26,6 +33,9 @@ const LIST_MAX = 100;
 const ADMIRERS_MAX = 500;
 
 type LikeRow = typeof likes.$inferSelect;
+/** El match se hace con el segundo like. */
+const matchedAt = (a: LikeRow, b: LikeRow) =>
+  a.createdAt > b.createdAt ? a.createdAt : b.createdAt;
 /** Un like recibido sin contestar, con el perfil de quien lo dio. */
 export interface Admirer {
   like: LikeRow;
@@ -77,30 +87,50 @@ export class MatchService {
    */
   async ids(viewerId: string): Promise<MatchIds> {
     const rows = await this.mutual(viewerId);
-    const accountIds = rows.map(({ mine }) => mine.targetId);
-    const visible = await this.profiles.visibleMany(viewerId, accountIds);
-    return { accountIds, suspended: accountIds.filter((id) => !visible.has(id)) };
+    const suspended = await this.suspended(viewerId, rows);
+    return {
+      accountIds: rows.map(({ mine }) => mine.targetId),
+      suspended: suspended.map(({ id }) => id),
+    };
   }
 
-  /** Con quién hubo match hace menos de 30 días, para poder denunciar a quien ya no se ve. */
+  /** Los matches que siguen pero ahora no se pueden enseñar, con la fecha del match. */
+  private async suspended(viewerId: string, rows: { mine: LikeRow; theirs: LikeRow }[]) {
+    const ids = rows.map(({ mine }) => mine.targetId);
+    const visible = await this.profiles.visibleMany(viewerId, ids);
+    return rows
+      .filter(({ mine }) => !visible.has(mine.targetId))
+      .map(({ mine, theirs: their }) => ({
+        id: mine.targetId,
+        at: matchedAt(mine, their),
+        paused: true,
+      }));
+  }
+
+  /**
+   * A quién se puede denunciar aunque ya no se vea: con quien hubo match hace menos de 30 días y con
+   * quien lo hay pero ha congelado su cuenta, la han sancionado o ha perdido la verificación.
+   */
   async ended(viewerId: string): Promise<EndedMatches> {
     const rows = await this.ctx.db
       .select()
       .from(endedMatches)
-      .where(eq(endedMatches.accountId, viewerId))
+      .where(recentlyEnded(viewerId, this.ctx.clock.now()))
       .orderBy(desc(endedMatches.endedAt))
       .limit(LIST_MAX);
-    const ids = rows.map(({ otherId }) => otherId);
+    const ended = rows.map(({ otherId, endedAt }) => ({ id: otherId, at: endedAt, paused: false }));
+    const matches = await this.mutual(viewerId);
+    const people = [...(await this.suspended(viewerId, matches)), ...ended];
     const [accounts, reported] = await Promise.all([
-      this.ctx.identity.profiles(ids),
+      this.ctx.identity.anyProfiles(people.map(({ id }) => id)),
       this.evidence.reportedBy(viewerId),
     ]);
+    const known = new Map(accounts.map((account) => [account.accountId, account]));
     return {
-      people: rows.flatMap(({ otherId, endedAt }) => {
-        const account = accounts.find(({ accountId }) => accountId === otherId);
-        return account
-          ? [{ ...account, endedAt: endedAt.toISOString(), reported: reported.has(otherId) }]
-          : [];
+      people: people.flatMap(({ id, at, paused }) => {
+        const account = known.get(id);
+        const endedAt = at.toISOString();
+        return account ? [{ ...account, endedAt, reported: reported.has(id), paused }] : [];
       }),
     };
   }
@@ -127,11 +157,10 @@ export class MatchService {
     return rows.flatMap(({ mine, theirs: their }): Match[] => {
       const profile = shown.get(mine.targetId);
       if (!profile) return [];
-      const matchedAt = mine.createdAt > their.createdAt ? mine.createdAt : their.createdAt;
       return [
         {
           profile,
-          matchedAt: matchedAt.toISOString(),
+          matchedAt: matchedAt(mine, their).toISOString(),
           theirItem: their.item,
           theirComment: their.comment,
           myItem: mine.item,
@@ -203,16 +232,22 @@ export class MatchService {
   }
 
   /**
-   * Deshacer un match. Si ya no lo hay, está hecho: decir otra cosa contaría que la otra persona lo
-   * deshizo, denunció o borró su perfil.
+   * Deshacer un match. Si ya se había acabado (al bloquear, por ejemplo) también separa para siempre;
+   * si nunca lo hubo, está hecho: decir otra cosa contaría algo de la otra persona.
    */
   async unmatch(viewerId: string, id: string): Promise<void> {
-    const otherId = await this.profiles.accountOf(viewerId, id);
+    const otherId = await this.profiles.reportable(viewerId, id);
     if (!otherId) return;
     await this.ctx.db.transaction(async (tx) => {
       await lockProfiles(tx, viewerId, otherId);
       const { liked, likedBack } = await relationBetween(tx, viewerId, otherId);
-      if (liked && likedBack) await this.likes.separate(tx, viewerId, otherId);
+      const [ended] = await tx
+        .select({ id: endedMatches.otherId })
+        .from(endedMatches)
+        .where(
+          and(recentlyEnded(viewerId, this.ctx.clock.now()), eq(endedMatches.otherId, otherId)),
+        );
+      if ((liked && likedBack) || ended) await this.likes.separate(tx, viewerId, otherId);
     });
   }
 }

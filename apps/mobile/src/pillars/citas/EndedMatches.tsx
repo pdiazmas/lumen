@@ -39,7 +39,9 @@ export default function EndedMatches() {
                 subtitle={
                   person.reported
                     ? t('citas.endedReported')
-                    : t('citas.endedAt', { ago: ago(person.endedAt) })
+                    : person.paused
+                      ? t('citas.matchPaused')
+                      : t('citas.endedAt', { ago: ago(person.endedAt) })
                 }
                 chevron
                 last={i === people.length - 1}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
-import { MODES } from '@lumen/contracts';
+import { MODES, type ModeKey } from '@lumen/contracts';
 import { setCryptoBackend } from '@lumen/crypto';
 import { nativeCryptoCore } from '../../modules/lumen-crypto';
 import type { CallManager } from '@/calls/manager';
@@ -195,12 +195,19 @@ export function usePeerNotice(kind: PeerNotice, peerId: string): boolean {
 /** Los modos cuyos chats cuentan fuera de Mensajes: los de Citas no se asoman a otras pantallas. */
 const COUNTED_MODES = MODES.filter((mode) => mode !== 'dating');
 
-const readUnread = async (runtime: MessagingRuntime) => {
-  const lists = await Promise.all(COUNTED_MODES.map((mode) => runtime.conversations(mode)));
+const unreadIn = (modes: ModeKey[]) => async (runtime: MessagingRuntime) => {
+  const lists = await Promise.all(modes.map((mode) => runtime.conversations(mode)));
   return lists.flat().filter((chat) => chat.unread > 0).length;
 };
+const readUnread = unreadIn(COUNTED_MODES);
+const readDating = unreadIn(['dating']);
 
 /** Cuántas conversaciones tienen algo sin leer, para el punto del acceso a Mensajes. */
 export function useUnreadChats(): number {
   return useMessagingData(readUnread) ?? 0;
+}
+
+/** Las de Citas, que solo se señalan dentro de Citas. */
+export function useUnreadDating(): number {
+  return useMessagingData(readDating) ?? 0;
 }

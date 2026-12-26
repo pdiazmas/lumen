@@ -16,7 +16,7 @@ import {
   activeDate,
   DATE_FORMAT,
   endDate,
-  hasStarted,
+  datePhase,
   helpLocation,
   type DatePlan,
 } from './datePlan';
@@ -49,11 +49,11 @@ function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePl
     setWhere(map ? 'Sent' : 'Failed');
   });
   const help = useAction(async () => {
-    await tell(t('citas.helpMessage', { name, place: plan.place }));
+    await tell(t('citas.helpMessage', { name: plan.matchWho ?? name, place: plan.place }));
     setHelped(true);
     void locate.run();
   });
-  const started = hasStarted(plan);
+  const started = datePhase(plan) !== 'planned';
   const silent = t(started ? 'citas.dateEndSilent' : 'citas.dateCancelSilent');
   const [leaving, setLeaving] = useState(false);
   const finish = async (text: string | null) => {
@@ -158,7 +158,7 @@ export default function DateInProgress() {
     <Screen
       header={
         <ScreenHeader
-          title={t(plan && !hasStarted(plan) ? 'citas.datePlanned' : 'citas.dateInProgress')}
+          title={t(`citas.datePhase.${plan ? datePhase(plan) : 'inProgress'}`)}
           leading={<BackButton />}
         />
       }

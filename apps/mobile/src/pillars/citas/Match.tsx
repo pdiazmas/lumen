@@ -4,8 +4,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { ApiError } from '@/api/client';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { OffensiveWarning } from '@/features/messaging/OffensiveWarning';
+import { isOffensive } from '@/messaging/offensive';
 import { useMessaging } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -31,6 +34,7 @@ function Found({ match, me }: { match: MatchView; me: DatingProfile }) {
   const likedText = useLikedText();
   const [options, setOptions] = useState(false);
   const [answer, setAnswer] = useState('');
+  const [warned, setWarned] = useState(false);
   const { profile } = match;
   const name = nameOf(profile);
   /** La respuesta a su pregunta es el primer mensaje del chat; sin ella, solo se abre. */
@@ -42,6 +46,7 @@ function Found({ match, me }: { match: MatchView; me: DatingProfile }) {
     }
     openDatingChat(profile.accountId);
   });
+  const reply = () => (runtime && isOffensive(answer) ? setWarned(true) : void send.run());
   return (
     <Screen
       header={
@@ -60,12 +65,16 @@ function Found({ match, me }: { match: MatchView; me: DatingProfile }) {
       footer={
         <View style={{ gap: space[2] }}>
           <StatusText message={send.error} />
-          <Button
-            label={t(profile.opener ? 'citas.replyTo' : 'citas.writeTo', { name })}
-            block
-            loading={send.busy}
-            onPress={() => void send.run()}
-          />
+          {warned ? (
+            <OffensiveWarning onEdit={() => setWarned(false)} onSend={() => void send.run()} />
+          ) : (
+            <Button
+              label={t(profile.opener ? 'citas.replyTo' : 'citas.writeTo', { name })}
+              block
+              loading={send.busy}
+              onPress={reply}
+            />
+          )}
           <Button
             label={t('citas.keepDiscovering')}
             variant="ghost"
@@ -114,7 +123,10 @@ function Found({ match, me }: { match: MatchView; me: DatingProfile }) {
         <TextField
           label={t('citas.openerAnswer')}
           value={answer}
-          onChangeText={setAnswer}
+          onChangeText={(text) => {
+            setAnswer(text);
+            setWarned(false);
+          }}
           multiline
         />
       ) : null}
@@ -134,11 +146,19 @@ export default function MatchScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(async () => {
-    const [match, status] = await Promise.all([citasApi.match(id), citasApi.status()]);
+    const [match, status] = await Promise.all([
+      citasApi.match(id).catch(async (error: unknown) => {
+        // Si el match sigue y no se puede enseñar, no se dice que ya no existe.
+        if (!(error instanceof ApiError && error.code === 'NOT_FOUND')) throw error;
+        if ((await citasApi.matchIds()).suspended.includes(id)) return null;
+        throw error;
+      }),
+      citasApi.status(),
+    ]);
     return { match, me: status.profile };
   }, [id]);
   const { data, failed, missing, reload } = useFocusedResource(load);
-  if (data?.me && !missing) return <Found match={data.match} me={data.me} />;
+  if (data?.match && data.me && !missing) return <Found match={data.match} me={data.me} />;
   return (
     <Screen
       failed={failed && !missing}
@@ -147,6 +167,9 @@ export default function MatchScreen() {
       header={<ScreenHeader title={t('citas.matchesTitle')} leading={<BackButton />} />}
     >
       {missing ? <GoneNotice title={t('citas.matchGone')} /> : null}
+      {data && !data.match && !missing ? (
+        <GoneNotice paused title={t('citas.matchPaused')} />
+      ) : null}
     </Screen>
   );
 }

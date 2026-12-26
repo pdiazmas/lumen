@@ -59,7 +59,9 @@ export class CitasDiscoveryController extends CitasEndpoints {
     @ZodBody(LikeRequestSchema) body: LikeRequest,
   ): Promise<LikeResult> {
     const result = await this.citas.likes.like(me.accountId, body);
-    await this.reports.screen(datingProfile(me.accountId), body.comment ?? '');
+    const { comment } = body;
+    if (comment && (await this.reports.screen(datingProfile(me.accountId), comment)))
+      await this.citas.flag(me.accountId, comment);
     return result;
   }
 

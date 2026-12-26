@@ -61,6 +61,13 @@ export class DirectoryService {
     return rows.filter((r) => r.username).map(toProfile);
   }
 
+  /** Perfiles públicos por id en cualquier estado, para quien ya las conoce y necesita nombrarlas. */
+  async anyProfiles(ids: string[]): Promise<PublicProfile[]> {
+    if (!ids.length) return [];
+    const rows = await this.ctx.db.select().from(accounts).where(inArray(accounts.id, ids));
+    return rows.filter((r) => r.username).map(toProfile);
+  }
+
   /** Cuentas activas con alguno de estos teléfonos. Se buscan por su huella con clave (SEC-15). */
   async byPhones(phones: string[]): Promise<string[]> {
     if (!phones.length) return [];

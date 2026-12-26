@@ -1,7 +1,17 @@
+import type { DatingReportReason, ReportReason } from '@lumen/contracts';
 import type { ModeRulesByMode } from '@/messaging/runtime';
 import { ApiError } from '@/api/client';
 import { useSession } from '@/state/session';
 import { citasApi } from './api';
+
+/** Los motivos de denunciar un chat, dichos como los de Citas. */
+const DATING_REASON: Record<ReportReason, DatingReportReason> = {
+  spam: 'otro',
+  harassment: 'mensajes',
+  scam: 'estafa',
+  explicit: 'fotos',
+  other: 'otro',
+};
 
 /** Cada cuánto se vuelven a pedir los matches, y lo mínimo entre dos peticiones. */
 const REFRESH_MS = 60_000;
@@ -10,7 +20,7 @@ const MIN_REFRESH_MS = 5_000;
 let known: {
   accountId: string;
   ids: ReadonlySet<string>;
-  /** De esos matches, los que ahora no se pueden escribir (perfil retirado): su chat se conserva. */
+  /** De esos matches, los que ahora no están disponibles: su chat se conserva. */
   suspended: ReadonlySet<string>;
   at: number;
 } | null = null;
@@ -58,7 +68,7 @@ async function isMatch(peerId: string): Promise<boolean> {
   return false;
 }
 
-/** Sigue habiendo match, pero uno de los dos perfiles está retirado: no se puede escribir. */
+/** Sigue habiendo match, pero uno de los dos no está disponible: no se puede escribir. */
 async function isPaused(peerId: string): Promise<boolean> {
   if (known?.accountId !== currentAccount() || age() > REFRESH_MS) await load();
   return !!known?.suspended.has(peerId);
@@ -74,6 +84,11 @@ export const chatRules: ModeRulesByMode = {
     paused: isPaused,
     screenOffensive: true,
     hideMedia: true,
+    // Llega al equipo como perfil de Citas, que es lo que puede retirar, y ya los separa.
+    report: async ({ accountId, reason, messages }) => {
+      const said = { reason: DATING_REASON[reason], details: null, messages };
+      await citasApi.report({ targetId: accountId, ...said });
+    },
     // Quien denuncia o bloquea desde el chat deja también de verse en Citas (CIT-24).
     onPart: async (peerId) => {
       await citasApi.unmatch(peerId).catch((e: unknown) => {

@@ -45,12 +45,14 @@ import { goBack } from '@/shell/navigation';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { useStepBack } from '@/shell/useStepBack';
+import { useSession } from '@/state/session';
 import { AnswerSheet } from './AnswerSheet';
 import { BirthDateField } from './BirthDateField';
 import { citasApi, citasMediaUrl } from './api';
 import { IntentionList } from './IntentionList';
 import { PhotoSlots } from '@/shell/PhotoSlots';
 import { PreferencesFields } from './PreferencesFields';
+import { nameOf } from './ProfileView';
 
 const STEPS = 3;
 
@@ -97,8 +99,16 @@ function AboutStep({
   const { t } = useTranslation();
   const date = useFormatDate({ day: 'numeric', month: 'long', year: 'numeric' });
   const problem = birthDateProblem(draft.birthDate);
+  const account = useSession((s) => s.account);
   return (
     <View style={{ gap: space[6] }}>
+      {account ? (
+        <Text tone="inkMuted">
+          {t('citas.nameShown', {
+            name: nameOf({ displayName: account.displayName, username: account.username ?? '' }),
+          })}
+        </Text>
+      ) : null}
       <IntentionList value={draft.intention} onChange={(intention) => set({ intention })} />
       <ListSection radiogroup title={t('citas.gender')}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>

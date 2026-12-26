@@ -37641,6 +37641,19 @@
                     },
                     "planFromPlus": {
                       "type": "boolean"
+                    },
+                    "ownPlan": {
+                      "type": "string",
+                      "enum": [
+                        "gratis",
+                        "plus",
+                        "premium"
+                      ],
+                      "default": "gratis"
+                    },
+                    "restricted": {
+                      "type": "boolean",
+                      "default": false
                     }
                   },
                   "required": [
@@ -40678,6 +40691,10 @@
                             "format": "date-time"
                           },
                           "reported": {
+                            "type": "boolean",
+                            "default": false
+                          },
+                          "paused": {
                             "type": "boolean",
                             "default": false
                           }

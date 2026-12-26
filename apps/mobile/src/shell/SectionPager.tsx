@@ -1,4 +1,4 @@
-import { Icon, Text, fontFamily, useTheme } from '@lumen/ui';
+import { Dot, Icon, Text, fontFamily, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
 import {
   useEffect,
@@ -24,6 +24,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AppPillar } from '@/pillars/registry';
 import { showChrome, sliding } from './chrome';
 import { haptic } from './haptics';
+import { useUnreadDating } from '@/messaging/state';
 import { PILLAR_BARS, type BarLink } from './pillarBars';
 import { useReselect } from './reselect';
 import { SectionContext } from './SectionContext';
@@ -100,6 +101,7 @@ export function SectionPager({
   const resized = useEffectEvent(place);
   useEffect(() => resized(), [width]);
 
+  const dating = useUnreadDating();
   const Current = pages[paged[index]?.href ?? initial];
   if (!Current) return null;
   // En ordenador las secciones están en la barra lateral: solo la pedida o, si se ha ensanchado la
@@ -160,7 +162,10 @@ export function SectionPager({
         >
           {links.map((link) => {
             const on = paged[index] === link;
-            const label = t(`nav.bar.${pillar}.${link.key}`);
+            const name = t(`nav.bar.${pillar}.${link.key}`);
+            // Los mensajes de Citas no se asoman fuera de Citas: aquí es donde se señalan.
+            const news = link.href === '/citas/matches' && dating > 0;
+            const label = news ? t('nav.withNews', { name }) : name;
             return (
               <Pressable
                 key={link.href}
@@ -176,7 +181,10 @@ export function SectionPager({
                 onPress={() => open(link)}
                 style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
               >
-                <Icon name={link.icon} size={20} color={on ? colors.ink : colors.inkMuted} />
+                <View>
+                  <Icon name={link.icon} size={20} color={on ? colors.ink : colors.inkMuted} />
+                  {news ? <Dot style={{ top: -2, right: -6 }} /> : null}
+                </View>
                 <Text
                   numberOfLines={1}
                   maxFontSizeMultiplier={1.2}
@@ -187,7 +195,7 @@ export function SectionPager({
                     color: on ? colors.ink : colors.inkMuted,
                   }}
                 >
-                  {label}
+                  {name}
                 </Text>
               </Pressable>
             );

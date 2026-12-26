@@ -17,6 +17,7 @@ import { MessagingFallback } from '@/features/messaging/MessagingGate';
 import { ReportSheet } from '@/features/messaging/ReportSheet';
 import { RequestCard } from '@/features/messaging/RequestCard';
 import { Thread } from '@/features/messaging/Thread';
+import { useChatPaused } from '@/features/messaging/useChatPaused';
 import { useBlocked } from '@/features/messaging/useBlocked';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import { useChatShortcuts } from '@/features/messaging/useChatShortcuts';
@@ -68,15 +69,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
   const readChat = useCallback((r: MessagingRuntime) => r.chat(peerId, mode), [peerId, mode]);
   const chat = useMessagingData(readChat);
   const shortcuts = useChatShortcuts(peerId, group === null, mode);
-  const readPaused = useCallback(
-    async (r: MessagingRuntime) =>
-      (await r
-        .rules(mode)
-        .paused?.(peerId)
-        .catch(() => false)) ?? false,
-    [peerId, mode],
-  );
-  const paused = useMessagingData(readPaused) ?? false;
+  const paused = useChatPaused(peerId, mode);
   const canReply =
     !!chat?.accepted && !blocked && !paused && (!group || canSend(group, runtime.accountId));
 
