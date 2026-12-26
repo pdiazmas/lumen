@@ -1,4 +1,4 @@
-import { ErrorText, Text, size, space, type ColorToken } from '@lumen/ui';
+import { StatusText, Text, size, space, type ColorToken } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -123,7 +123,7 @@ export function PollCard({
       <Text variant="caption" tone={tone}>
         {`${t('messages.votes', { count: voters })} · ${t(multiple ? 'messages.manyChoices' : 'messages.oneChoice')}`}
       </Text>
-      {failed ? <ErrorText variant="caption">{t('messages.actionFailed')}</ErrorText> : null}
+      <StatusText variant="caption" message={failed ? t('messages.actionFailed') : null} />
     </View>
   );
 }

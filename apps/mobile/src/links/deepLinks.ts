@@ -6,6 +6,12 @@ import { compiledPillars } from '@/pillars/registry';
  */
 const PAYMENT_PREFIXES = ['/citas/planes', '/ajustes/plus', '/banco'];
 
+/**
+ * Pantallas que la app abre sola según el estado de la cuenta. Abiertas por un enlace mienten («tu
+ * cuenta está congelada») y sirven de gancho para una estafa; el mapa de rutas es de desarrollo.
+ */
+const INTERNAL = ['/congelada', '/cerrada', '/reactivar', '/_sitemap'];
+
 const HOME = '/inicio';
 
 /**
@@ -32,10 +38,14 @@ const SHORT_LINKS: Record<string, { pillar: 'social'; to: (id: string) => string
   p: { pillar: 'social', to: (id) => `/social/publicacion/${id}` },
 };
 
+// eslint-disable-next-line no-control-regex -- justo lo que hay que rechazar
+const UNSAFE = /[%?#\u0000-\u001F\u007F]/;
+
 /**
  * Deja la ruta como la entenderá el navegador de la app antes de compararla: descodificada, sin
  * grupos «(pilares)» ni barras repetidas. Así no hay otra forma de escribir una pantalla vetada.
- * null si no se puede leer o intenta subir de carpeta.
+ * null si no se puede leer, intenta subir de carpeta o lleva caracteres de control: el navegador
+ * quita tabuladores y saltos de línea, y «ban%09co» acabaría siendo «banco» después del veto.
  */
 function normalize(path: string): string | null {
   let decoded: string;
@@ -45,7 +55,7 @@ function normalize(path: string): string | null {
     return null;
   }
   const segments = decoded.split(/[/\\]+/).filter((s) => s && !/^\(.*\)$/.test(s));
-  if (segments.some((s) => s === '.' || s === '..' || /[%?#]/.test(s))) return null;
+  if (segments.some((s) => s === '.' || s === '..' || UNSAFE.test(s))) return null;
   return `/${segments.join('/')}`;
 }
 
@@ -63,7 +73,7 @@ export function resolveLink(path: string): string {
   // Se compara sin mayúsculas: las rutas de la app no las distinguen.
   const lower = clean.toLowerCase();
   const under = (p: string) => lower === p || lower.startsWith(`${p}/`);
-  if (PAYMENT_PREFIXES.some(under) || ACCESS_STEPS.some(under)) return HOME;
+  if ([...PAYMENT_PREFIXES, ...ACCESS_STEPS, ...INTERNAL].some(under)) return HOME;
   const [, prefix = '', id] = clean.split('/');
   const short = SHORT_LINKS[prefix];
   if (short && id) return compiledPillars().includes(short.pillar) ? short.to(id) : HOME;

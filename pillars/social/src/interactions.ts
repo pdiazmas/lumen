@@ -7,7 +7,7 @@ import { PAGE_SIZE, decodeCursor, encodeCursor } from './pagination';
 import { commentLikes, comments, likes, mentions } from './schema';
 import type { SafetyService } from './safety';
 import type { Tagging } from './tagging';
-import type { Visibility } from './visibility';
+import { SHOWN, type Visibility } from './visibility';
 
 /** Me gusta y comentarios (SOC-17), con menciones en los comentarios (SOC-30). */
 export class InteractionService {
@@ -19,6 +19,7 @@ export class InteractionService {
   ) {}
 
   async like(viewerId: string, postId: string): Promise<LikeResponse> {
+    await this.ctx.identity.assertModeOn(viewerId);
     await this.visibility.post(viewerId, postId);
     await this.ctx.db
       .insert(likes)
@@ -40,6 +41,7 @@ export class InteractionService {
    * restringida o lleva una palabra oculta, se guarda oculto y sin avisar a nadie.
    */
   async comment(viewerId: string, postId: string, body: string): Promise<Comment> {
+    await this.ctx.identity.assertModeOn(viewerId);
     const post = await this.visibility.post(viewerId, postId);
     await this.safety.assertCanComment(post.authorId, viewerId);
     const hidden = await this.safety.hidesComment(post.authorId, viewerId, body);
@@ -91,6 +93,7 @@ export class InteractionService {
       await this.ctx.db.delete(commentLikes).where(mine);
       return;
     }
+    await this.ctx.identity.assertModeOn(viewerId);
     await this.ctx.db
       .insert(commentLikes)
       .values({ commentId, accountId: viewerId, createdAt: this.ctx.clock.now() })
@@ -139,9 +142,7 @@ export class InteractionService {
         and(
           eq(comments.postId, postId),
           notInArray(comments.authorId, blocked),
-          post.authorId === viewerId
-            ? undefined
-            : or(eq(comments.hidden, false), eq(comments.authorId, viewerId)),
+          post.authorId === viewerId ? undefined : or(SHOWN, eq(comments.authorId, viewerId)),
           onlyId ? eq(comments.id, onlyId) : undefined,
           after
             ? or(
@@ -156,7 +157,7 @@ export class InteractionService {
     if (!rows.length) return [];
     const ids = rows.map((r) => r.id);
     const [authors, totals, mine] = await Promise.all([
-      socialCards(this.ctx, [...new Set(rows.map((r) => r.authorId))]),
+      socialCards(this.ctx, [...new Set(rows.map((r) => r.authorId))], viewerId),
       this.ctx.db
         .select({ id: commentLikes.commentId, n: count() })
         .from(commentLikes)
@@ -182,7 +183,7 @@ export class InteractionService {
           likes: likeTotals.get(row.id) ?? 0,
           liked: liked.has(row.id),
           canDelete: row.authorId === viewerId || post.authorId === viewerId,
-          hidden: row.hidden,
+          hidden: row.hidden || row.removedAt !== null,
         },
       ];
     });

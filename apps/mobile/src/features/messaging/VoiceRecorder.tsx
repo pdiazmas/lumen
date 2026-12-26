@@ -1,4 +1,4 @@
-import { IconButton, Text, space, useAnnounce } from '@lumen/ui';
+import { IconButton, Text, space, useAnnouncement } from '@lumen/ui';
 import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
@@ -88,7 +88,7 @@ export function VoiceRecorder({
     : unavailable && !started
       ? t('messages.micUnavailable')
       : t('messages.recording');
-  useAnnounce(state);
+  useAnnouncement(state);
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>

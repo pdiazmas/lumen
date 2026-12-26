@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 import {
   Avatar,
@@ -20,6 +20,7 @@ import {
   OtpField,
   PaymentSheet,
   SecurityAlert,
+  Sheet,
   Switch,
   Checkbox,
   TabBar,
@@ -207,7 +208,19 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
   });
 
   test('BalanceCard oculta el saldo', async () => {
-    await wrap(<BalanceCard label="Cartera" amount="248,60 €" delta="+32,00 € esta semana" />);
+    function Card() {
+      const [hidden, setHidden] = useState(false);
+      return (
+        <BalanceCard
+          label="Cartera"
+          amount="248,60 €"
+          delta="+32,00 € esta semana"
+          hidden={hidden}
+          onHiddenChange={setHidden}
+        />
+      );
+    }
+    await wrap(<Card />);
     expect(screen.getByText('248,60 €')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Ocultar' }));
     expect(screen.queryByText('248,60 €')).toBeNull();
@@ -280,6 +293,26 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Deshacer' }));
     expect(onAction).toHaveBeenCalled();
+  });
+
+  test('OtpField enseña su error y lo une al campo', async () => {
+    await wrap(
+      <OtpField label="Código" value="" onChange={jest.fn()} error="Ese código no vale" />,
+    );
+    expect(screen.getByText('Ese código no vale')).toBeTruthy();
+    expect(screen.getByLabelText('Código').props['aria-invalid']).toBe(true);
+    expect(screen.getByLabelText('Código').props.accessibilityHint).toBe('Ese código no vale');
+  });
+
+  test('la hoja se cierra con su botón (USO8-01)', async () => {
+    const onClose = jest.fn();
+    await wrap(
+      <Sheet visible title="Confirmar" onClose={onClose}>
+        {null}
+      </Sheet>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   test('OtpField acepta pegar el código entero y descarta lo que no son cifras', async () => {

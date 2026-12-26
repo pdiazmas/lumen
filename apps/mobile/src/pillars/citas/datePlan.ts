@@ -2,6 +2,7 @@ import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { secureValue } from '@/state/secureValue';
+import { onSignOut, useSession } from '@/state/session';
 
 /** Cita compartida con un contacto de confianza (CIT-23). Solo vive en este móvil. */
 export interface DatePlan {
@@ -19,9 +20,23 @@ export interface DatePlan {
 export const CHECK_AFTER_MS = 2 * 3600_000;
 const CHECK_ID = 'citas-comprobacion';
 /** Dónde y con quién es la cita: en el llavero, como todo lo sensible del móvil (SEC-05). */
-const stored = secureValue<DatePlan>('lumen.citas.cita');
+const stored = secureValue<DatePlan & { accountId?: string }>('lumen.citas.cita');
+onSignOut(() => void stored.clear().catch(() => undefined));
 
-export const activeDate = () => stored.load();
+/**
+ * La cita en curso de quien tiene la sesión abierta. La de otra cuenta que usó este móvil se borra:
+ * ni se enseña ni se puede escribir a su contacto de confianza.
+ */
+export async function activeDate(): Promise<DatePlan | null> {
+  const saved = await stored.load();
+  const me = useSession.getState().account?.id;
+  // Sin saber todavía de quién es la sesión (abierta sin conexión), ni se enseña ni se borra.
+  if (!saved || !me) return null;
+  const { accountId, ...plan } = saved;
+  if (accountId === me) return plan;
+  await stored.clear();
+  return null;
+}
 
 /**
  * Avisa al contacto por el chat cifrado (nunca por el servidor) y programa la pregunta. El aviso
@@ -44,7 +59,7 @@ export async function startDate(
       },
     });
   }
-  await stored.save(plan);
+  await stored.save({ ...plan, accountId: useSession.getState().account?.id });
 }
 
 /** Termina la cita y le dice al contacto que todo va bien. */

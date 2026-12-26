@@ -3,25 +3,41 @@ import {
   CARD_LIMIT_OPTIONS_CENTS,
   type Card,
   type CardControls,
+  type CardDecline,
   type CardDetails,
-  type CardUpdate,
 } from '@lumen/contracts';
-import { Button, Chip, EmptyState, SecurityAlert, Sheet, Switch, Text, space } from '@lumen/ui';
+import {
+  announce,
+  Button,
+  Chip,
+  ListItem,
+  SecurityAlert,
+  Switch,
+  Text,
+  space,
+  StatusText,
+} from '@lumen/ui';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
 import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
+import { unlessGone } from '@/api/unlessGone';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
 import { bancoApi } from './api';
 import { CardFace } from './CardFace';
-import { Details } from './Details';
+import { CardSecrets } from './CardSecrets';
 import { SimulatedPurchase } from './SimulatedPurchase';
+import { useCardControls } from './useCardControls';
+
+/** Los dos botones van en fila si caben enteros; si no, uno debajo del otro. */
+const ACTION = { flexGrow: 1, flexBasis: 'auto' } as const;
 
 const CHANNEL_CONTROLS = [
   { control: 'online', label: 'banco.controlOnline' },
@@ -30,14 +46,18 @@ const CHANNEL_CONTROLS = [
   { control: 'atm', label: 'banco.controlAtm' },
 ] as const satisfies { control: keyof CardControls; label: string }[];
 
-const PAN_GROUP = /(\d{4})(?=\d)/g;
-
 /** Controles de la tarjeta (BAN-06, BAN-42): cada cambio se guarda al momento. */
-function Controls({ card, onChange }: { card: Card; onChange: (body: CardUpdate) => void }) {
+function Controls({
+  card,
+  controls,
+  onChange,
+}: {
+  card: Card;
+  controls: CardControls;
+  onChange: (change: Partial<CardControls>) => void;
+}) {
   const { t } = useTranslation();
   const euros = useEuros();
-  const { controls } = card;
-  const set = (change: Partial<CardControls>) => onChange({ controls: change });
   return (
     <>
       <ListSection title={t('banco.controls')}>
@@ -47,7 +67,7 @@ function Controls({ card, onChange }: { card: Card; onChange: (body: CardUpdate)
               key={control}
               label={t(label)}
               value={controls[control]}
-              onChange={(value) => set({ [control]: value })}
+              onChange={(value) => onChange({ [control]: value })}
               last={i === CHANNEL_CONTROLS.length - 1}
             />
           ))}
@@ -61,7 +81,7 @@ function Controls({ card, onChange }: { card: Card; onChange: (body: CardUpdate)
                 key={limit}
                 label={euros(limit)}
                 selected={controls.monthlyLimitCents === limit}
-                onPress={() => set({ monthlyLimitCents: limit })}
+                onPress={() => onChange({ monthlyLimitCents: limit })}
               />
             ))}
           </View>
@@ -81,7 +101,7 @@ function Controls({ card, onChange }: { card: Card; onChange: (body: CardUpdate)
               label={t(`banco.categories.${category}`)}
               value={controls.blockedCategories.includes(category)}
               onChange={(blocked) =>
-                set({
+                onChange({
                   blockedCategories: blocked
                     ? [...controls.blockedCategories, category]
                     : controls.blockedCategories.filter((c) => c !== category),
@@ -96,15 +116,44 @@ function Controls({ card, onChange }: { card: Card; onChange: (body: CardUpdate)
   );
 }
 
+/** Las últimas compras que la tarjeta no dejó pasar, con el motivo. */
+function Declines({ declines }: { declines: CardDecline[] }) {
+  const { t } = useTranslation();
+  const euros = useEuros();
+  const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
+  if (!declines.length) return null;
+  return (
+    <ListSection title={t('banco.declined')}>
+      <View>
+        {declines.map((item, i) => (
+          <ListItem
+            key={item.id}
+            icon="tarjeta"
+            title={item.merchant}
+            amount={euros(item.amountCents)}
+            subtitle={`${date(item.at)} · ${t(`banco.declineReason.${item.reason}`)}`}
+            fullText
+            last={i === declines.length - 1}
+          />
+        ))}
+      </View>
+    </ListSection>
+  );
+}
+
 /** Una tarjeta (m-ban-tarjeta): ver datos, congelar, controles y, en pruebas, simular una compra. */
 export default function CardDetail() {
   const { t } = useTranslation();
   const euros = useEuros();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const load = useCallback(
-    async () => ({ card: await bancoApi.card(id), sandbox: (await bancoApi.status()).sandbox }),
-    [id],
-  );
+  const load = useCallback(async () => {
+    const [card, { sandbox }, { declines }] = await Promise.all([
+      bancoApi.card(id),
+      bancoApi.status(),
+      bancoApi.cardDeclines(id),
+    ]);
+    return { card, sandbox, declines };
+  }, [id]);
   const { data, failed, missing, reload } = useResource(load);
   const [changed, setChanged] = useState<Card | null>(null);
   const [details, setDetails] = useState<CardDetails | null>(null);
@@ -112,20 +161,43 @@ export default function CardDetail() {
   const [bought, setBought] = useState<string | null>(null);
   // El número completo no se queda en pantalla al salir de ella.
   useFocusEffect(useCallback(() => () => setDetails(null), []));
+  // Lo cambiado aquí vale hasta que llega la tarjeta de nuevo: si al recargar no hay red, se queda.
+  useEffect(() => setChanged(null), [data]);
   const card = changed ?? data?.card;
-  const update = useAction(async (body: CardUpdate) =>
-    setChanged(await bancoApi.updateCard(id, body)),
+  const controls = useCardControls(card, setChanged);
+  // Descongelar, activar y abrir controles también: una sesión robada no basta (R7A-01).
+  const freeze = useConfirmedAction(
+    async (frozen: boolean) => {
+      setChanged(await bancoApi.updateCard(id, { frozen }));
+      announce(t(frozen ? 'banco.said.frozen' : 'banco.said.unfrozen'));
+    },
+    undefined,
+    { reason: 'banco.confirmFor.unfreeze' },
   );
   // Ver el número completo pide confirmar la identidad (SEG-72).
-  const reveal = useConfirmedAction(async () => setDetails(await bancoApi.cardDetails(id)));
-  const activate = useAction(async () => setChanged(await bancoApi.activateCard(id)));
-  const cancel = useAction(async () => {
-    await bancoApi.cancelCard(id);
+  const reveal = useConfirmedAction(
+    async () => setDetails(await bancoApi.cardDetails(id)),
+    undefined,
+    { reason: 'banco.confirmFor.details' },
+  );
+  const activate = useConfirmedAction(
+    async () => {
+      setChanged(await bancoApi.activateCard(id));
+      announce(t('banco.said.activated'));
+    },
+    undefined,
+    { reason: 'banco.confirmFor.activate' },
+  );
+  const cancel = async () => {
+    await unlessGone(bancoApi.cancelCard(id));
     router.back();
-  });
-  const error = update.error ?? reveal.error ?? activate.error;
+  };
+  const error = controls.error ?? freeze.error ?? reveal.error ?? activate.error;
   return (
     <Screen
+      onRefresh={reload}
+      failed={failed && !data}
+      missing={missing}
       header={
         <ScreenHeader
           title={card ? t(`banco.cardTitle.${card.kind}`) : t('banco.cards')}
@@ -133,7 +205,6 @@ export default function CardDetail() {
         />
       }
     >
-      {failed || missing ? <EmptyState icon="tarjeta" title={t('banco.loadFailed')} /> : null}
       {card ? (
         <>
           <CardFace card={card} />
@@ -153,8 +224,8 @@ export default function CardDetail() {
               }
             />
           ) : (
-            <View style={{ flexDirection: 'row', gap: space[3] }}>
-              <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
+              <View style={ACTION}>
                 <Button
                   label={t(details ? 'banco.hideDetails' : 'banco.showDetails')}
                   variant="secondary"
@@ -164,29 +235,27 @@ export default function CardDetail() {
                   onPress={() => (details ? setDetails(null) : void reveal.run())}
                 />
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={ACTION}>
                 <Button
                   label={t(card.status === 'congelada' ? 'banco.unfreeze' : 'banco.freeze')}
                   variant="secondary"
                   icon="candado"
                   block
-                  loading={update.busy}
-                  onPress={() => void update.run({ frozen: card.status !== 'congelada' })}
+                  loading={freeze.busy}
+                  onPress={() => void freeze.run(card.status !== 'congelada')}
                 />
               </View>
             </View>
           )}
-          {details ? (
-            <Details
-              rows={[
-                { label: t('banco.cardNumber'), value: details.pan.replace(PAN_GROUP, '$1 ') },
-                { label: t('banco.expiry'), value: details.expiry },
-                { label: t('banco.cvv'), value: details.cvv },
-              ]}
-            />
-          ) : null}
-          {error ? <Text tone="danger">{error}</Text> : null}
-          <Controls card={card} onChange={(body) => void update.run(body)} />
+          {details ? <CardSecrets details={details} onHide={() => setDetails(null)} /> : null}
+          <StatusText message={error} />
+          <StatusText message={controls.notice} tone="inkMuted" />
+          <Controls
+            card={card}
+            controls={controls.shown(card.controls)}
+            onChange={controls.change}
+          />
+          <Declines declines={data?.declines ?? []} />
           {data?.sandbox && card.status !== 'pedida' ? (
             <SecurityAlert
               tone="info"
@@ -210,34 +279,34 @@ export default function CardDetail() {
         </>
       ) : null}
       {reveal.sheet}
+      {freeze.sheet}
+      {activate.sheet}
+      {controls.sheet}
       {sheet === 'purchase' ? (
         <SimulatedPurchase
           cardId={id}
-          onClose={() => setSheet(null)}
+          onClose={() => {
+            setSheet(null);
+            // Una compra rechazada queda en la lista de abajo.
+            void reload();
+          }}
           onDone={(movement) => {
             setSheet(null);
             setBought(t('banco.purchaseDone', { amount: euros(-movement.amountCents) }));
-            setChanged(null);
             if (card?.kind === 'desechable') router.back();
             else void reload();
           }}
         />
       ) : null}
-      <Sheet
-        visible={sheet === 'cancel'}
-        title={t('banco.cancelCard')}
-        onClose={() => setSheet(null)}
-      >
-        <Text tone="inkMuted">{t('banco.cancelCardText')}</Text>
-        {cancel.error ? <Text tone="danger">{cancel.error}</Text> : null}
-        <Button
-          label={t('banco.cancelCard')}
-          variant="danger"
-          block
-          loading={cancel.busy}
-          onPress={() => void cancel.run()}
+      {sheet === 'cancel' ? (
+        <ConfirmSheet
+          title={t('banco.cancelCard')}
+          text={t('banco.cancelCardText')}
+          cancelLabel={t('banco.keepCard')}
+          onConfirm={cancel}
+          onClose={() => setSheet(null)}
         />
-      </Sheet>
+      ) : null}
     </Screen>
   );
 }

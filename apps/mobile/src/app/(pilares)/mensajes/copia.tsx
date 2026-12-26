@@ -1,13 +1,13 @@
 import {
   Button,
-  ErrorText,
+  StatusText,
   ListItem,
   SecurityAlert,
   Switch,
   Text,
   TextField,
   space,
-  useAnnounce,
+  useAnnouncement,
 } from '@lumen/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -71,7 +71,7 @@ function Restore({ runtime, onRestored }: { runtime: MessagingRuntime; onRestore
           loading={restore.busy}
           onPress={() => void restore.run()}
         />
-        {(reason ?? restore.error) ? <ErrorText>{(reason ?? restore.error)!}</ErrorText> : null}
+        <StatusText message={reason ?? restore.error} />
         {restored !== null ? (
           <Text tone="inkMuted">{t('messages.restoreDone', { count: restored })}</Text>
         ) : null}
@@ -108,7 +108,7 @@ function BackupScreen({ runtime }: { runtime: MessagingRuntime }) {
     setDone(true);
   };
   const backup = useAction(save);
-  useAnnounce(done ? t('messages.backupDone') : '');
+  useAnnouncement(done ? t('messages.backupDone') : '');
   const toggleAuto = async (auto: boolean) => {
     await setAutoBackup(accountId, auto);
     setSettings((s) => (s ? { ...s, auto } : s));
@@ -150,7 +150,7 @@ function BackupScreen({ runtime }: { runtime: MessagingRuntime }) {
         />
       ) : null}
       {done ? <Text tone="inkMuted">{t('messages.backupDone')}</Text> : null}
-      {backup.error ? <ErrorText>{t('messages.backupFailed')}</ErrorText> : null}
+      <StatusText message={backup.error ? t('messages.backupFailed') : null} />
       {replacing ? (
         <ConfirmSheet
           title={t('messages.replaceBackup')}

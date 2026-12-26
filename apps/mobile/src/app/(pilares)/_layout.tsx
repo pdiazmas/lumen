@@ -1,21 +1,37 @@
-import { Redirect } from 'expo-router';
+import { useTheme } from '@lumen/ui';
+import { Redirect, Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { useIncomingCalls } from '@/calls/useCall';
 import { useMessagingLifecycle } from '@/messaging/state';
 import { AppShell } from '@/shell/AppShell';
+import { CrashScreen } from '@/shell/CrashScreen';
+import { limitedHome, openWhenLimited } from '@/state/limits';
 import { useSession } from '@/state/session';
+
+/** Si una pantalla falla al pintarse, se dice y se puede repetir. */
+export const ErrorBoundary = (props: ErrorBoundaryProps) => <CrashScreen {...props} />;
+
+/** Las pocas pantallas que siguen abiertas en una cuenta limitada, sin las barras de la app. */
+function LimitedStack() {
+  const { colors } = useTheme();
+  return (
+    <Stack
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface0 } }}
+    />
+  );
+}
 
 /**
  * Toda la app tras el acceso exige sesión, haber acabado el alta (NUC-02) y una cuenta sin congelar
- * (NUC-25).
+ * (NUC-25) ni cerrar. Si falta algo, solo quedan la ayuda, las reclamaciones y los datos propios.
  */
 export default function PillarsLayout() {
   const status = useSession((s) => s.status);
-  const frozen = useSession((s) => s.account?.status === 'frozen');
-  const unnamed = useSession((s) => s.account !== null && s.account.username === null);
+  const account = useSession((s) => s.account);
+  const path = usePathname();
+  const home = limitedHome(account);
   useMessagingLifecycle();
   useIncomingCalls();
   if (status !== 'signedIn') return <Redirect href="/" />;
-  if (frozen) return <Redirect href="/congelada" />;
-  if (unnamed) return <Redirect href="/usuario" />;
-  return <AppShell />;
+  if (!home) return <AppShell />;
+  return openWhenLimited(account, path) ? <LimitedStack /> : <Redirect href={home} />;
 }

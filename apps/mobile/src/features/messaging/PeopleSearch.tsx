@@ -1,9 +1,12 @@
 import type { PublicProfile } from '@lumen/contracts';
-import { Avatar, EmptyState, ErrorText, ListItem, TextField } from '@lumen/ui';
+import { Avatar, EmptyState, StatusText, ListItem, TextField } from '@lumen/ui';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { refreshVisible } from '@/api/visible';
 import { ListSection } from '@/shell/ListSection';
+import { LoadError } from '@/shell/LoadError';
+import type { SearchCount } from '@/shell/useSearchResults';
 import { useDirectorySearch } from './useDirectorySearch';
 
 interface PeopleSearchProps {
@@ -16,9 +19,9 @@ interface PeopleSearchProps {
   sectionTitle?: string;
   /**
    * Más resultados para el mismo texto (búsqueda global): con ellos no se dice «nadie»; el vacío
-   * común lo pinta quien los junta, que recibe cuántas personas hay (`null` si no se ha buscado).
+   * común, o el fallo, lo pinta quien los junta, que recibe cuántas personas hay.
    */
-  more?: (query: string, people: number | null) => ReactNode;
+  more?: (query: string, people: SearchCount) => ReactNode;
 }
 
 /** Buscar personas de LUMEN por nombre o @usuario y elegir una. */
@@ -32,9 +35,8 @@ export function PeopleSearch({
 }: PeopleSearchProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
-  const search = useDirectorySearch(query);
-  const failed = search === 'failed';
-  const found = failed ? null : search;
+  const [count, setCount] = useState<SearchCount>(null);
+  const found = useDirectorySearch(query, setCount);
   const results = found?.filter((p) => !exclude.includes(p.accountId));
   return (
     <>
@@ -47,10 +49,8 @@ export function PeopleSearch({
         autoCorrect={false}
         autoFocus={autoFocus}
       />
-      {failed ? <ErrorText>{t('messages.searchFailed')}</ErrorText> : null}
-      {found?.length === 0 && !more ? (
-        <EmptyState icon="buscar" title={t('messages.noResults')} />
-      ) : null}
+      {count === 0 && !more ? <EmptyState icon="buscar" title={t('messages.noResults')} /> : null}
+      {count === 'failed' && !more ? <LoadError onRetry={refreshVisible} /> : null}
       {results?.length ? (
         <ListSection title={sectionTitle ?? t('messages.contacts')}>
           <View>
@@ -71,7 +71,7 @@ export function PeopleSearch({
           </View>
         </ListSection>
       ) : null}
-      {more?.(query, found?.length ?? null)}
+      {more?.(query, count)}
     </>
   );
 }

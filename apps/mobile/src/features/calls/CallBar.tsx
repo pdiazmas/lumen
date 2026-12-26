@@ -1,4 +1,4 @@
-import { Icon, Text, space, useAnnounce, useTheme } from '@lumen/ui';
+import { Icon, Text, space, useAnnouncement, useTheme } from '@lumen/ui';
 import { router, usePathname } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +21,7 @@ function Bar({
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  useAnnounce(text);
+  useAnnouncement(text);
   return (
     // La zona de la hora y la batería conserva el color de la pantalla: sobre la franja no se leerían.
     <View style={{ backgroundColor: colors.surface0, paddingTop: insets.top }}>

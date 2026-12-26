@@ -1,4 +1,4 @@
-import { Button, ErrorText, Text, TextField, space } from '@lumen/ui';
+import { Button, StatusText, Text, TextField, space } from '@lumen/ui';
 import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -47,7 +47,7 @@ export function HiddenGate({
           secureTextEntry
           autoFocus
         />
-        {wrong ? <ErrorText>{t('messages.wrongCode')}</ErrorText> : null}
+        <StatusText message={wrong ? t('messages.wrongCode') : null} />
         <Button
           label={t('messages.show')}
           block

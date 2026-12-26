@@ -25,14 +25,6 @@ export function sandboxIban(account: string): string {
   return `ES${String(check).padStart(2, '0')}${bban}`;
 }
 
-/** Comprueba los dígitos de control de un IBAN (módulo 97). */
-export function isValidIban(iban: string): boolean {
-  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) return false;
-  const moved = `${iban.slice(4)}${iban.slice(0, 4)}`;
-  const digits = [...moved].map((c) => (c >= 'A' ? String(c.charCodeAt(0) - 55) : c)).join('');
-  return BigInt(digits) % 97n === 1n;
-}
-
 /** Prefijo que no pertenece a ninguna red de tarjetas: los números simulados no son de nadie. */
 const CARD_PREFIX = '999999';
 const CARD_BODY_DIGITS = 9n;

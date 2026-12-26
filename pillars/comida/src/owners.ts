@@ -19,10 +19,10 @@ import { and, asc, count, desc, eq, gte, inArray, isNull, max, sum } from 'drizz
 import type { ComidaContext } from './context';
 import { clockMinutes, clockText, localNow } from './localtime';
 import { isOpen, type RestaurantRow } from './restaurants';
-import { rejectable, type OrderService } from './orders';
+import type { OrderService } from './orders';
 import type { ReviewService } from './reviews';
 import { dishes, orderItems, orders, reservations, restaurants, reviews } from './schema';
-import { statusOf } from './timeline';
+import { rejectable, statusOf } from './timeline';
 
 /** Pedidos y reservas que caben en el panel. */
 const PANEL_ROWS = 30;
@@ -283,7 +283,14 @@ export class OwnerService {
       ...(claims.length
         ? {
             claims: claims.map(
-              ({ customerId: _customer, restaurantName: _name, ...claim }) => claim,
+              // Lo demás es para soporte: quién lo pidió, la forma de entrega y las fechas.
+              ({ orderId, items, totalCents, text, createdAt }) => ({
+                orderId,
+                items,
+                totalCents,
+                text,
+                createdAt,
+              }),
             ),
           }
         : {}),
@@ -312,13 +319,13 @@ export class OwnerService {
   /** El restaurante contesta a un «no llegó»: devuelve el pedido o lo deja en manos de soporte. */
   async answerClaim(ownerId: string, orderId: string, refund: boolean): Promise<void> {
     const restaurantId = await this.ownedOrder(ownerId, orderId);
-    await this.orderService.answerClaim('revision', orderId, refund, restaurantId);
+    await this.orderService.answerClaim('revision', orderId, refund, { restaurantId });
   }
 
   /** Respuesta pública a una reseña del restaurante propio; vacía la quita. */
   async reply(ownerId: string, reviewId: string, text: string): Promise<void> {
     const [review] = await this.ctx.db.select().from(reviews).where(eq(reviews.id, reviewId));
-    if (!review) throw new LumenError('NOT_FOUND');
+    if (!review || review.deletedAt) throw new LumenError('NOT_FOUND');
     await this.owned(ownerId, review.restaurantId);
     await this.ctx.db
       .update(reviews)
@@ -328,9 +335,20 @@ export class OwnerService {
 
   /** Baja de la cuenta (NUC-14): sus restaurantes dejan de salir y pierden a su dueño. */
   async purge(ownerId: string): Promise<void> {
-    await this.ctx.db
-      .update(restaurants)
-      .set({ active: false, ownerId: null })
+    const own = this.ctx.db
+      .select({ id: restaurants.id })
+      .from(restaurants)
       .where(eq(restaurants.ownerId, ownerId));
+    await this.ctx.db
+      .update(dishes)
+      .set({ description: '' })
+      .where(inArray(dishes.restaurantId, own));
+    const closed = await this.ctx.db
+      .update(restaurants)
+      // El nombre queda en los pedidos de los demás; lo demás del local ya no le hace falta a nadie.
+      .set({ active: false, ownerId: null, address: '', description: '' })
+      .where(eq(restaurants.ownerId, ownerId))
+      .returning({ id: restaurants.id });
+    await this.orderService.rejectUnsettled(closed.map(({ id }) => id));
   }
 }

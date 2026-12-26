@@ -1,12 +1,8 @@
 import { ACCESS_TTL_SECONDS, REFRESH_RETRY_SECONDS } from '../sessions';
-import { setupIdentity, signUp } from '../testing';
+import { signUp } from '../testing';
+import { freshIdentity } from './env';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
   test('el token de acceso caduca a los 15 minutos', async () => {
@@ -97,9 +93,13 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
 describe('avisos de seguridad para el centro (TRV-04)', () => {
   test('avisa de las sesiones nuevas en otros aparatos, no de la que se está usando', async () => {
     const phone = await signUp(env);
-    await signUp(env, { name: 'MacBook Air', platform: 'desktop' });
+    env.clock.advance(60);
+    const laptop = await signUp(env, { name: 'MacBook Air', platform: 'desktop' });
     const principal = (await env.identity.sessions.authenticate(phone.tokens.accessToken))!;
     const notices = await env.identity.center.notices!(principal);
+    // Quien acaba de entrar no recibe como nuevas las sesiones que ya estaban abiertas.
+    const newest = (await env.identity.sessions.authenticate(laptop.tokens.accessToken))!;
+    expect(await env.identity.center.notices!(newest)).toEqual([]);
     expect(notices.map((n) => [n.kind, n.detail])).toEqual([['seguridad.session', 'MacBook Air']]);
     await env.identity.sessions.closeOthers(principal);
     expect(await env.identity.center.notices!(principal)).toEqual([]);

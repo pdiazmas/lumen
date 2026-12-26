@@ -40,7 +40,13 @@ export const onMedia = {
 } as const;
 
 /** Con «Texto en negrita» (accesibilidad), cada peso sube un escalón. */
-const BOLDER: Record<string, string> = { '400': '600', '500': '600', '600': '700', '700': '700' };
+const BOLDER = { '400': '600', '500': '600', '600': '700', '700': '700' } as const;
+
+export type FontWeight = keyof typeof fontFiles.sans;
+
+/** El peso que toca según «Texto en negrita». */
+export const weightFor = (weight: FontWeight, bold: boolean): FontWeight =>
+  bold ? BOLDER[weight] : weight;
 
 /** Estilo de texto de React Native para una variante tipográfica del sistema. */
 export function textStyle(
@@ -52,16 +58,13 @@ export function textStyle(
     family: 'sans' | 'mono';
     fontSize: number;
     lineHeight: number;
-    fontWeight: string;
+    fontWeight: FontWeight;
     letterSpacingEm?: number;
     tabular?: boolean;
   };
-  const weight = bold ? (BOLDER[t.fontWeight] ?? '700') : t.fontWeight;
+  const weight = weightFor(t.fontWeight, bold);
   return {
-    fontFamily:
-      sans && t.family === 'sans'
-        ? sans[weight as keyof typeof fontFiles.sans]
-        : fontFamily(t.family, weight),
+    fontFamily: sans && t.family === 'sans' ? sans[weight] : fontFamily(t.family, weight),
     fontSize: t.fontSize,
     lineHeight: t.lineHeight,
     ...(t.letterSpacingEm ? { letterSpacing: t.letterSpacingEm * t.fontSize } : {}),

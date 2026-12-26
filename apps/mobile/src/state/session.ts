@@ -15,34 +15,50 @@ interface SessionState {
   /** La cuenta viene del servidor en esta apertura; si no, es la guardada y se vuelve a pedir. */
   accountFresh: boolean;
   tokens: SessionTokens | null;
+  /** La ha cerrado el servidor (desde otro dispositivo, o al recuperar la cuenta): se dice al salir. */
+  expelled: boolean;
   signIn: (tokens: SessionTokens, account: Account) => Promise<void>;
   setAccount: (account: Account) => void;
   signOut: () => Promise<void>;
   restore: () => Promise<void>;
 }
 
+/**
+ * Sube cada vez que alguien entra o sale. Una respuesta que se pidió con otro número es de otra
+ * persona (o de antes de salir) y se tira: ni se enseña ni se guarda.
+ */
+let turn = 0;
+
+const staleSession = () =>
+  new ApiError('UNAUTHENTICATED', 'La sesión ha cambiado mientras se esperaba.', 401);
+
 export const useSession = create<SessionState>((set) => ({
   status: 'loading',
   account: null,
   accountFresh: false,
   tokens: null,
+  expelled: false,
   async signIn(tokens, account) {
-    await tokenStorage.save(tokens);
-    set({ status: 'signedIn', tokens, account, accountFresh: true });
-    await rememberAccount(account);
+    turn += 1;
+    set({ status: 'signedIn', tokens, account, accountFresh: true, expelled: false });
+    await Promise.all([rememberTokens(tokens), rememberAccount(account)]);
   },
   setAccount: (account) => {
     set({ account, accountFresh: true });
     void rememberAccount(account);
   },
   async signOut() {
+    turn += 1;
     await tokenStorage.clear();
     await accountStorage.clear().catch(() => undefined);
     set({ status: 'signedOut', tokens: null, account: null, accountFresh: false });
   },
   async restore() {
     // Si el llavero falla, la app abre sin sesión en vez de quedarse en la pantalla de inicio.
-    const tokens = await tokenStorage.load().catch(() => null);
+    const stored = SessionTokensSchema.safeParse(await tokenStorage.load().catch(() => null));
+    // Unos tokens con otro formato (otra versión de la app) dejarían la app abierta y todo fallando.
+    const tokens = stored.success ? stored.data : null;
+    if (!tokens) await tokenStorage.clear().catch(() => undefined);
     // La cuenta guardada deja abrir la app sin conexión con el nombre y los chats del móvil
     // (ROB-23b); en cuanto hay red se sustituye por la del servidor.
     const saved = tokens ? await accountStorage.load().catch(() => null) : null;
@@ -61,14 +77,18 @@ export const onSignOut = (clear: () => void) =>
     if (before.status === 'signedIn' && now.status === 'signedOut') clear();
   });
 
-/** Guardarla es una comodidad: si el llavero falla, la app sigue igual. */
+/**
+ * Guardar es para la próxima vez que se abra la app: si el llavero falla, esta sesión sigue con lo
+ * que tiene en memoria.
+ */
+const rememberTokens = (tokens: SessionTokens) => tokenStorage.save(tokens).catch(() => undefined);
 const rememberAccount = (account: Account) => accountStorage.save(account).catch(() => undefined);
 
-let refreshing: Promise<SessionTokens> | null = null;
+let refreshing: { turn: number; tokens: Promise<SessionTokens> } | null = null;
 
 /**
- * Renueva los tokens una sola vez aunque varias peticiones caduquen a la vez, y los deja guardados
- * antes de dar la renovación por acabada: quien llegue un instante después ya ve los nuevos.
+ * Renueva los tokens una sola vez aunque varias peticiones caduquen a la vez, y los deja puestos y
+ * guardados antes de darla por acabada: quien llegue un instante después ya ve los nuevos.
  */
 async function refreshTokens(refreshToken: string): Promise<SessionTokens> {
   const renew = () =>
@@ -79,20 +99,24 @@ async function refreshTokens(refreshToken: string): Promise<SessionTokens> {
     });
   // Si la respuesta se pierde por el camino, se repite enseguida: el servidor atiende la
   // repetición durante un minuto; más tarde la tomaría por un robo y cerraría la sesión (ROB-20).
-  refreshing ??= renew()
+  const own = turn;
+  if (refreshing?.turn === own) return refreshing.tokens;
+  const tokens = renew()
     .catch((error: unknown) => {
       if (error instanceof ApiError && error.code === 'NETWORK') return renew();
       throw error;
     })
     .then(async (next) => {
-      await tokenStorage.save(next);
+      if (own !== turn) throw staleSession();
       useSession.setState({ tokens: next });
+      await rememberTokens(next);
       return next;
     })
     .finally(() => {
-      refreshing = null;
+      if (refreshing?.tokens === tokens) refreshing = null;
     });
-  return refreshing;
+  refreshing = { turn: own, tokens };
+  return tokens;
 }
 
 /**
@@ -103,24 +127,36 @@ async function refreshTokens(refreshToken: string): Promise<SessionTokens> {
 export async function withSession<R>(call: (accessToken: string) => Promise<R>): Promise<R> {
   const { tokens, signOut } = useSession.getState();
   if (!tokens) throw new ApiError('UNAUTHENTICATED', 'Inicia sesión para continuar.', 401);
+  const own = turn;
+  /** Lo que llega tras cambiar de cuenta no es para quien está ahora delante. */
+  const mine = async (token: string) => {
+    const result = await call(token);
+    if (own !== turn) throw staleSession();
+    return result;
+  };
   try {
-    return await call(tokens.accessToken);
+    return await mine(tokens.accessToken);
   } catch (error) {
-    if (!(error instanceof ApiError) || error.code !== 'UNAUTHENTICATED') throw error;
+    if (own !== turn || !(error instanceof ApiError) || error.code !== 'UNAUTHENTICATED') {
+      throw error;
+    }
   }
   // Otra petición ya ha renovado mientras esta fallaba: se repite con los tokens nuevos. Renovar
   // otra vez con el token viejo haría que el servidor lo tomara por robado y cerrara la sesión.
   const current = useSession.getState().tokens;
-  if (current && current.refreshToken !== tokens.refreshToken) return call(current.accessToken);
+  if (current && current.refreshToken !== tokens.refreshToken) return mine(current.accessToken);
   let next: SessionTokens;
   try {
     next = await refreshTokens(tokens.refreshToken);
   } catch (refreshError) {
     const rejected = refreshError instanceof ApiError && [401, 403].includes(refreshError.status);
-    if (rejected) await signOut();
+    if (rejected && own === turn) {
+      await signOut();
+      useSession.setState({ expelled: true });
+    }
     throw refreshError;
   }
-  return call(next.accessToken);
+  return mine(next.accessToken);
 }
 
 /** Petición JSON con la sesión actual. */

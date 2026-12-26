@@ -3,12 +3,12 @@ import {
   Button,
   E2eNotice,
   EmptyState,
-  ErrorText,
+  StatusText,
   ListItem,
   Text,
   radius,
   space,
-  useAnnounce,
+  useAnnouncement,
   useTheme,
 } from '@lumen/ui';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -134,7 +134,7 @@ function Waiting({ calls, call }: { calls: CallManager; call: ActiveCall }) {
           </View>
         </View>
       ))}
-      {admit.error ? <ErrorText>{admit.error}</ErrorText> : null}
+      <StatusText message={admit.error} />
     </View>
   );
 }
@@ -165,9 +165,11 @@ function InCall({
   }[call.phase];
   // El contador no se anuncia: el lector hablaría cada segundo.
   const talking = call.phase === 'active' ? t('calls.connected') : status;
-  useAnnounce(call.reconnecting ? t('calls.reconnecting') : talking);
+  useAnnouncement(call.reconnecting ? t('calls.reconnecting') : talking);
   const waitingNames = useNames(call.waiting);
-  useAnnounce(call.waiting.length ? t('calls.wantsToJoin', { name: waitingNames[0] ?? '' }) : null);
+  useAnnouncement(
+    call.waiting.length ? t('calls.wantsToJoin', { name: waitingNames[0] ?? '' }) : null,
+  );
   return (
     <Screen
       header={<ScreenHeader title={call.video ? t('calls.videoCall') : t('calls.voiceCall')} />}
@@ -217,7 +219,7 @@ function Ended({
   const { start } = useStartCall();
   const name = usePeerName(last?.peerId ?? '');
   const title = t(`calls.ending.${ending}`);
-  useAnnounce(title);
+  useAnnouncement(title);
   // De un enlace no hay a quién llamar: solo se puede volver a abrir.
   const again = last && ending !== 'linkEnded' && ending !== 'turnedAway' && !!name;
   return (

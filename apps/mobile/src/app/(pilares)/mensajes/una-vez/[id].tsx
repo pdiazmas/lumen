@@ -1,5 +1,5 @@
 import { IdSchema } from '@lumen/contracts';
-import { Badge, Button, ErrorText, Text, space } from '@lumen/ui';
+import { Badge, Button, StatusText, Text, space } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useEffect, useState } from 'react';
@@ -68,7 +68,7 @@ function ViewOnce({ runtime, id }: { runtime: MessagingRuntime; id: string }) {
       {state === null ? <Text tone="inkMuted">{t('messages.opening')}</Text> : null}
       {state === 'failed' ? (
         <>
-          <ErrorText>{t('messages.openFailed')}</ErrorText>
+          <StatusText message={t('messages.openFailed')} />
           <Button label={t('common.retry')} variant="secondary" onPress={retry} />
         </>
       ) : null}

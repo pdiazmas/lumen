@@ -11,14 +11,16 @@ import {
   type IconName,
 } from '@lumen/ui';
 import { router, type Href } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
+import { usePreferences } from '@/state/preferences';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { bancoApi } from './api';
+import { IbanSheet } from './IbanSheet';
 import { maskIban } from './money';
 import { MovementRow } from './MovementRow';
 import { SecurityNotice } from './SecurityNotice';
@@ -36,10 +38,25 @@ const ACTIONS: { icon: IconName; label: string; href: Href }[] = [
   { icon: 'anadir', label: 'banco.topup', href: '/banco/recargar' },
 ];
 
+/** Lo único que se puede hacer con la cuenta limitada o sin verificar (EST3-03). */
+const CASH_OUT: (typeof ACTIONS)[number] = {
+  icon: 'enviar',
+  label: 'banco.cashOut.title',
+  href: '/banco/sacar',
+};
+
 /** Portada de Banco (m-ban-inicio, BAN-02): saldo, acciones, peticiones pendientes y movimientos. */
-export function Home({ account }: { account: BankAccount }) {
+export function Home({
+  account,
+  limited,
+}: {
+  account: BankAccount;
+  limited: 'restricted' | 'unverified' | null;
+}) {
   const { t } = useTranslation();
   const euros = useEuros();
+  const hideBalance = usePreferences((s) => s.hideBalance);
+  const setHideBalance = usePreferences((s) => s.setHideBalance);
   const load = useCallback(async () => {
     const [page, { requests }] = await Promise.all([
       bancoApi.movements('todo', null),
@@ -51,12 +68,14 @@ export function Home({ account }: { account: BankAccount }) {
     };
   }, []);
   const { data, failed, reload } = useFocusedResource(load);
+  const [showingIban, setShowingIban] = useState(false);
   const pending = data?.pending ?? [];
   const delta = account.weekDeltaCents;
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={
         <ScreenHeader
           title={t('banco.title')}
@@ -64,7 +83,11 @@ export function Home({ account }: { account: BankAccount }) {
           actions={
             <IconButton
               icon="descargar"
-              label={t('banco.requests')}
+              label={
+                pending.length
+                  ? `${t('banco.requests')}. ${t('banco.pendingRequests', { count: pending.length })}`
+                  : t('banco.requests')
+              }
               dot={!!pending.length}
               onPress={() => router.push('/banco/peticiones')}
             />
@@ -76,6 +99,7 @@ export function Home({ account }: { account: BankAccount }) {
       <BalanceCard
         label={t('banco.balance')}
         amount={euros(account.balanceCents)}
+        deltaTone={delta < 0 ? 'inkMuted' : 'success'}
         delta={
           delta
             ? t('banco.thisWeek', { amount: `${delta > 0 ? '+' : '−'}${euros(Math.abs(delta))}` })
@@ -83,11 +107,36 @@ export function Home({ account }: { account: BankAccount }) {
         }
         iban={maskIban(account.iban)}
         ibanLabel={t('banco.ibanEnding', { last: account.iban.slice(-4) })}
+        onIbanPress={() => setShowingIban(true)}
+        hidden={hideBalance}
+        onHiddenChange={setHideBalance}
+        hiddenLabel={t('banco.balanceHidden')}
         hideLabel={t('banco.hide')}
         showLabel={t('banco.show')}
       />
+      {showingIban ? <IbanSheet iban={account.iban} onClose={() => setShowingIban(false)} /> : null}
+      {limited ? (
+        <SecurityAlert
+          tone="warning"
+          icon="candado"
+          title={t(`banco.cashOut.${limited}`)}
+          text={t(`banco.cashOut.${limited}Text`)}
+          actions={
+            limited === 'unverified' ? (
+              <Button
+                label={t('banco.verifyFirst')}
+                small
+                variant="secondary"
+                onPress={() =>
+                  router.push({ pathname: '/verificacion', params: { volver: '/banco' } })
+                }
+              />
+            ) : undefined
+          }
+        />
+      ) : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-        {ACTIONS.map((action) => (
+        {(limited ? [CASH_OUT] : ACTIONS).map((action) => (
           <View key={action.label} style={{ alignItems: 'center', gap: space[1] }}>
             <IconButton
               icon={action.icon}
@@ -113,7 +162,7 @@ export function Home({ account }: { account: BankAccount }) {
                 })
               : t('banco.pendingRequests', { count: pending.length })
           }
-          text={pending[0].concept || t('banco.requestsToPay')}
+          text={(pending.length === 1 && pending[0].concept) || t('banco.requestsText')}
           actions={
             <Button
               label={t('banco.requests')}
@@ -130,7 +179,13 @@ export function Home({ account }: { account: BankAccount }) {
           title={t('banco.noMovements')}
           text={t('banco.noMovementsText')}
           action={
-            <Button label={t('banco.topup')} small onPress={() => router.push('/banco/recargar')} />
+            limited ? undefined : (
+              <Button
+                label={t('banco.topup')}
+                small
+                onPress={() => router.push('/banco/recargar')}
+              />
+            )
           }
         />
       ) : null}

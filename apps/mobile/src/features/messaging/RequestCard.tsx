@@ -1,5 +1,5 @@
 import type { ModeKey } from '@lumen/contracts';
-import { Button, Card, ErrorText, space } from '@lumen/ui';
+import { Button, Card, StatusText, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -92,7 +92,7 @@ export function RequestCard({ runtime, peerId, mode }: RequestCardProps) {
           </View>
         ) : null}
       </View>
-      {decline.error ? <ErrorText>{decline.error}</ErrorText> : null}
+      <StatusText message={decline.error} />
       {blocking && profile ? (
         <ConfirmSheet
           title={t('messages.blockName', { name })}

@@ -1,4 +1,4 @@
-import { Button, ErrorText, Switch, TextField, space } from '@lumen/ui';
+import { Button, StatusText, Switch, TextField, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -40,7 +40,7 @@ function NewGroup({ runtime }: { runtime: MessagingRuntime }) {
       header={<ScreenHeader title={t('messages.newGroup')} leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>
-          {create.error ? <ErrorText>{create.error}</ErrorText> : null}
+          <StatusText message={create.error} />
           <Button
             label={t('messages.createGroup')}
             block

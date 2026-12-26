@@ -1,11 +1,21 @@
-import { SupportWriteSchema } from '@lumen/contracts';
-import { Badge, ChatBubble, IconButton, SecurityAlert, Text, TextField, space } from '@lumen/ui';
+import { SUPPORT_TEXT_MAX, SupportWriteSchema, type SupportWrite } from '@lumen/contracts';
+import {
+  Badge,
+  ChatBubble,
+  IconButton,
+  SecurityAlert,
+  StatusText,
+  Text,
+  TextField,
+  space,
+} from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useSendOnce } from '@/api/useSendOnce';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -21,14 +31,15 @@ const REFRESH_MS = 8_000;
 export default function CaseChat() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, missing, reload } = useFocusedResource(
+  const { data, failed, missing, reload } = useFocusedResource(
     useCallback(() => supportApi.thread(id), [id]),
   );
   const time = useFormatDate({ hour: '2-digit', minute: '2-digit' });
   const day = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const [text, setText] = useState('');
+  const write = useSendOnce(useCallback((body: SupportWrite) => supportApi.write(id, body), [id]));
   const send = useAction(async () => {
-    await supportApi.write(id, { text: text.trim() });
+    await write({ text: text.trim() });
     setText('');
     await reload();
   });
@@ -43,7 +54,9 @@ export default function CaseChat() {
   return (
     <Screen
       followEnd
+      failed={failed && !data}
       missing={missing}
+      onRefresh={reload}
       header={
         <ScreenHeader
           title={kase ? t('support.caseTitle', { ref: kase.ref }) : ''}
@@ -57,13 +70,14 @@ export default function CaseChat() {
               {t('support.reopenHint')}
             </Text>
           ) : null}
-          {send.error ? <Text tone="danger">{send.error}</Text> : null}
+          <StatusText message={send.error} />
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[2] }}>
             <View style={{ flex: 1 }}>
               <TextField
                 label={t('support.compose')}
                 value={text}
                 onChangeText={setText}
+                maxLength={SUPPORT_TEXT_MAX}
                 multiline
                 compact
               />

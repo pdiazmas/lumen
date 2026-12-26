@@ -41,8 +41,6 @@ const MODE_PILLARS: Record<ModeKey, AppPillar[]> = {
   work: ['trabajo'],
 };
 const CROSSING_PILLARS: Record<Crossing, AppPillar[]> = {
-  cross_contacts_dating: ['citas'],
-  cross_reviews_work: ['trabajo', 'comida'],
   cross_orders_food: ['comida'],
 };
 

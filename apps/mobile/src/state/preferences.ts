@@ -32,6 +32,9 @@ interface Preferences {
   /** Sonido de los avisos dentro de la app. */
   sounds: boolean;
   setSounds: (v: boolean) => void;
+  /** Tapar el saldo de Banco en Inicio y en su portada. */
+  hideBalance: boolean;
+  setHideBalance: (v: boolean) => void;
   accessibility: Accessibility;
   setAccessibility: (key: keyof Accessibility, value: boolean) => void;
 }
@@ -52,6 +55,8 @@ export const usePreferences = create<Preferences>((set) => ({
   setComeBack: (comeBack) => set({ comeBack }),
   sounds: true,
   setSounds: (sounds) => set({ sounds }),
+  hideBalance: false,
+  setHideBalance: (hideBalance) => set({ hideBalance }),
   accessibility: {
     highContrast: false,
     reduceMotion: false,
@@ -65,7 +70,14 @@ export const usePreferences = create<Preferences>((set) => ({
 
 type Saved = Pick<
   Preferences,
-  'theme' | 'language' | 'systemTextSize' | 'dataSaver' | 'comeBack' | 'sounds' | 'accessibility'
+  | 'theme'
+  | 'language'
+  | 'systemTextSize'
+  | 'dataSaver'
+  | 'comeBack'
+  | 'sounds'
+  | 'hideBalance'
+  | 'accessibility'
 >;
 
 const stored = secureValue<Saved>('lumen.preferences');
@@ -77,6 +89,7 @@ const pick = (state: Preferences): Saved => ({
   dataSaver: state.dataSaver,
   comeBack: state.comeBack,
   sounds: state.sounds,
+  hideBalance: state.hideBalance,
   accessibility: state.accessibility,
 });
 

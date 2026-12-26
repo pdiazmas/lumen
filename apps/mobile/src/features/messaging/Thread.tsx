@@ -1,7 +1,7 @@
-import { Button, E2eNotice, Sheet, Text, space } from '@lumen/ui';
+import { announce, Button, E2eNotice, Sheet, Text, space } from '@lumen/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, View } from 'react-native';
+import { View } from 'react-native';
 import { THREAD_PAGE, type MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 import type { GroupRecord, StoredMessage } from '@/messaging/store';
@@ -44,7 +44,7 @@ function useAnnounceIncoming(
     if (!last) return;
     // Lo que ya estaba al abrir el chat no se anuncia: se lee recorriéndolo.
     if (seen.current && seen.current !== last.id && spoken) {
-      AccessibilityInfo.announceForAccessibility(spoken);
+      announce(spoken);
     }
     seen.current = last.id;
   }, [last, spoken]);

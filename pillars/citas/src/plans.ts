@@ -1,5 +1,6 @@
 import {
   DATING_PRODUCTS,
+  LumenError,
   PLAN_PERKS,
   PLUS_DATING_PLAN,
   confirmPurchase,
@@ -59,6 +60,9 @@ export class PlanService {
 
   async change(accountId: string, { plan, purchase }: PlanChange): Promise<void> {
     if (plan === 'gratis') return this.purge(accountId);
+    // Lo que LUMEN Plus ya da no se cobra dos veces.
+    const [tier] = Object.values(await this.ctx.identity.plusTiers([accountId]));
+    if (RANK[plan] <= RANK[PLUS_DATING_PLAN[tier ?? 'gratis']]) throw new LumenError('CONFLICT');
     if (!purchase) throw new Error('PlanChangeSchema exige la compra de un plan de pago.');
     await confirmPurchase(this.ctx.billing, purchase, DATING_PRODUCTS[plan]);
     const since = this.ctx.clock.now();

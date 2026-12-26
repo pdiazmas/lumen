@@ -105,6 +105,8 @@ export const orderIntents = comida.table(
     ownerId: uuid('owner_id').notNull(),
     idempotencyKey: uuid('idempotency_key').notNull(),
     createdAt: at('created_at').notNull(),
+    /** Se está devolviendo: ya no puede acabar en pedido. */
+    voidedAt: at('voided_at'),
   },
   (t) => [uniqueIndex('order_intents_key_idx').on(t.ownerId, t.idempotencyKey)],
 );
@@ -135,6 +137,14 @@ export const orders = comida.table(
     /** Lo que toca devolver por la cancelación y el movimiento con el que se devolvió. */
     refundCents: integer('refund_cents').notNull().default(0),
     refundId: uuid('refund_id'),
+    /** Se canceló, pero su envío no se devolvió: lo sigue usando el resto del grupo (COM-14). */
+    feeKept: boolean('fee_kept').notNull().default(false),
+    /**
+     * Al final no quedó nadie en el grupo y ese envío también se devuelve: la clave de la devolución,
+     * que se escribe al decidirlo, y su movimiento.
+     */
+    feeRefundKey: uuid('fee_refund_key'),
+    feeRefundId: uuid('fee_refund_id'),
     /** Liquidación en la que se pagó al restaurante (COM-29). */
     settlementId: uuid('settlement_id'),
     /** Lo canceló el restaurante, no quien pidió (COM-28). */
@@ -181,6 +191,11 @@ export const issues = comida.table('issues', {
   createdAt: at('created_at').notNull(),
   /** Las de antes de SEG-28 y las de platos concretos nacen devueltas. */
   status: text('status').$type<IssueStatus>().notNull().default('devuelta'),
+  /** Cuándo rechazó el restaurante un «no llegó»; sin fecha, pasó a soporte por no contestar. */
+  rejectedAt: at('rejected_at'),
+  /** Cuándo y por qué soporte no lo devolvió. */
+  deniedAt: at('denied_at'),
+  answer: text('answer').notNull().default(''),
 });
 
 /** Liquidaciones al dueño del restaurante (COM-29). Lo calculado no se edita. */
@@ -258,6 +273,13 @@ export const reviews = comida.table(
     /** Respuesta pública del restaurante (EMP-05). */
     reply: text('reply'),
     updatedAt: at('updated_at').notNull(),
+    /** Retirada por moderación: nadie la ve ni cuenta en la media. */
+    removedAt: at('removed_at'),
+    /**
+     * Borrada por quien la escribió, ya sin su texto. La fila se queda para que, si vuelve a escribir,
+     * sea la misma reseña y no se libre de lo que se le denunció.
+     */
+    deletedAt: at('deleted_at'),
   },
   (t) => [
     uniqueIndex('reviews_author_idx').on(t.restaurantId, t.authorId),
@@ -306,6 +328,8 @@ export const waitlist = comida.table(
     id: uuid('id').primaryKey(),
     ...tableSlot(),
     createdAt: at('created_at').notNull(),
+    /** Desde cuándo se sabe que hay sitio; nulo mientras la hora sigue llena. */
+    freeSince: at('free_since'),
   },
   (t) => [
     uniqueIndex('waitlist_owner_slot_idx').on(t.ownerId, t.restaurantId, t.day, t.minutes),

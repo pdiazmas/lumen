@@ -1,11 +1,14 @@
 import {
   ATTACHMENT_QUOTA_BYTES,
   ATTACHMENT_RETENTION_DAYS,
+  eachOrFail,
+  FILES_AT_ONCE,
   LumenError,
   MAX_ATTACHMENT_BYTES,
+  putFiles,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, eq, gt, inArray, lte, sum, type SQL } from 'drizzle-orm';
+import { and, eq, gt, lte, sum, type SQL } from 'drizzle-orm';
 import type { Readable } from 'node:stream';
 import type { MessagingContext } from './context';
 import { attachments } from './schema';
@@ -27,10 +30,14 @@ export class AttachmentService {
     const objectKey = `attachments/${id}`;
     const room = this.quotaBytes - (await this.stored(accountId));
     if (room <= 0) throw new LumenError('PAYLOAD_TOO_LARGE');
-    const size = await this.ctx.blobs.put(objectKey, body, Math.min(MAX_ATTACHMENT_BYTES, room));
-    await this.ctx.db
-      .insert(attachments)
-      .values({ id, uploaderId: accountId, objectKey, size, createdAt: this.ctx.clock.now() });
+    await this.ctx.db.insert(attachments).values({
+      ...{ id, uploaderId: accountId, objectKey, size: 0 },
+      createdAt: this.ctx.clock.now(),
+    });
+    const maxBytes = Math.min(MAX_ATTACHMENT_BYTES, room);
+    await putFiles(this.ctx.blobs, [{ key: objectKey, body, maxBytes }], ([size]) =>
+      this.ctx.db.update(attachments).set({ size }).where(eq(attachments.id, id)).returning(),
+    );
     return id;
   }
 
@@ -67,15 +74,15 @@ export class AttachmentService {
       .select({ id: attachments.id, objectKey: attachments.objectKey })
       .from(attachments)
       .where(condition);
-    if (!rows.length) return 0;
-    await this.ctx.db.delete(attachments).where(
-      inArray(
-        attachments.id,
-        rows.map((r) => r.id),
-      ),
+    // El archivo antes que su fila: si el almacén falla, la siguiente pasada aún sabe cuál es.
+    return eachOrFail(
+      rows,
+      async (row) => {
+        await this.ctx.blobs.delete(row.objectKey);
+        await this.ctx.db.delete(attachments).where(eq(attachments.id, row.id));
+      },
+      FILES_AT_ONCE,
     );
-    for (const row of rows) await this.ctx.blobs.delete(row.objectKey);
-    return rows.length;
   }
 
   private expiredBefore(): Date {

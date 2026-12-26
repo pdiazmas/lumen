@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { useTheme } from '../theme';
 import { size, space, type ColorToken } from '../tokens';
 import { useFocusRing } from './focus';
@@ -24,6 +24,8 @@ export interface ListItemProps {
   trailingControl?: boolean;
   chevron?: boolean;
   last?: boolean;
+  /** Nunca corta el texto: lo que dice no se lee en ningún otro sitio. */
+  fullText?: boolean;
   /** Fila de selección única: se anuncia como opción marcada y muestra la marca. */
   selected?: boolean;
   /** Lo que lee el lector de pantalla si la fila dice algo más que título y subtítulo (una insignia). */
@@ -44,6 +46,7 @@ export function ListItem({
   trailingControl,
   chevron,
   last,
+  fullText,
   selected,
   accessibilityLabel,
   onPress,
@@ -54,16 +57,26 @@ export function ListItem({
   // de una letra: pasan debajo del texto.
   const { fontScale } = useWindowDimensions();
   const stacked = allowFontScaling && fontScale > 1.5 && Boolean(amount || trailing);
-  const side = (
-    <>
-      {amount ? (
-        <Text variant="amount" tone={incoming ? 'success' : 'ink'} align="right">
-          {amount}
-        </Text>
-      ) : null}
-      {trailing}
-    </>
-  );
+  // Dos líneas de letra grande son cuatro palabras: ahí no se corta.
+  const lines = fullText || (allowFontScaling && fontScale > 1.3) ? undefined : 2;
+  const price = amount ? (
+    <Text variant="amount" tone={incoming ? 'success' : 'ink'} align="right">
+      {amount}
+    </Text>
+  ) : null;
+  // Uno al lado del otro dejarían el título sin sitio: la insignia o el botón va bajo el importe.
+  const side =
+    price && trailing && !stacked ? (
+      <View style={{ alignItems: 'flex-end', gap: space[1] }}>
+        {price}
+        {trailing}
+      </View>
+    ) : (
+      <>
+        {price}
+        {trailing}
+      </>
+    );
   const sideRow = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>{side}</View>
   );
@@ -88,12 +101,12 @@ export function ListItem({
         <Text
           variant="body"
           style={{ fontFamily: 'Geist_500Medium', lineHeight: 20 }}
-          numberOfLines={2}
+          numberOfLines={lines}
         >
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="bodySm" tone={subtitleTone} numberOfLines={2}>
+          <Text variant="bodySm" tone={subtitleTone} numberOfLines={lines}>
             {subtitle}
           </Text>
         ) : null}
@@ -157,6 +170,8 @@ export function ListItem({
       // el rasgo de botón de opción lo lee siempre en inglés.
       accessibilityRole="button"
       accessibilityState={selected === undefined ? undefined : { selected }}
+      // La web no pasa ese estado a un botón: allí se dice como botón pulsado.
+      {...(Platform.OS === 'web' && selected !== undefined ? { 'aria-pressed': selected } : null)}
       // Con algo a la derecha (insignia, valor) no se fija etiqueta: el lector lee todo el texto
       // de la fila, también ese dato. Sin nada a la derecha, título y subtítulo con su pausa.
       accessibilityLabel={accessibilityLabel ?? (trailing ? undefined : spoken)}

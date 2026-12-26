@@ -55,7 +55,7 @@ export function SectionPager({
   swipe?: boolean;
 }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, reduceMotion } = useTheme();
   const insets = useSafeAreaInsets();
   const desktop = useIsDesktop();
   const { width } = useWindowDimensions();
@@ -77,11 +77,14 @@ export function SectionPager({
 
   const mountAll = () =>
     setMounted((seen) => (seen.size === paged.length ? seen : new Set(paged.map((_, i) => i))));
-  const show = (to: number) => {
+  const enter = (to: number) => {
     setMounted((seen) => (seen.has(to) ? seen : new Set(seen).add(to)));
     setIndex(to);
+  };
+  const show = (to: number) => {
+    enter(to);
     showChrome();
-    scroll.current?.scrollTo({ x: to * width, animated: true });
+    scroll.current?.scrollTo({ x: to * width, animated: !reduceMotion });
   };
   const open = (link: BarLink) => {
     const to = paged.indexOf(link);
@@ -92,7 +95,8 @@ export function SectionPager({
   };
   const settled = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     showChrome();
-    setIndex(Math.round(event.nativeEvent.contentOffset.x / width));
+    // Con el gesto de tres dedos de VoiceOver se llega sin arrastrar: la página aún no está montada.
+    enter(Math.round(event.nativeEvent.contentOffset.x / width));
   };
 
   const tab = width / links.length;
@@ -135,7 +139,12 @@ export function SectionPager({
                 accessibilityRole="tab"
                 accessibilityLabel={label}
                 accessibilityState={{ selected: on }}
+                aria-selected={on}
                 testID={`section-${link.key}`}
+                accessibilityShowsLargeContentViewer
+                accessibilityLargeContentTitle={label}
+                // Al llegar con el teclado, las pestañas escondidas vuelven a verse.
+                onFocus={showChrome}
                 onPress={() => open(link)}
                 style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
               >

@@ -7,18 +7,21 @@ import {
   type PlusTier,
 } from '@lumen/contracts';
 import { Badge, Button, ListItem, ModeSwitcher, SecurityAlert, Text, space } from '@lumen/ui';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { compiledPillars } from '@/pillars/registry';
 import { PurchaseSheet } from '@/purchases/PurchaseSheet';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { limitedHome } from '@/state/limits';
+import { useSession } from '@/state/session';
 import { plusApi } from './api';
 
 const DAY_MS = 86_400_000;
@@ -43,14 +46,24 @@ export default function Plus() {
   const tier = chosen ?? (data?.tier === 'gratis' ? 'plus' : (data?.tier ?? 'plus'));
   const paid: PaidPlusTier | null = tier === 'gratis' ? null : tier;
   const perks = usePerks(tier);
-  const cancel = useAction(async () => {
+  const [cancelling, setCancelling] = useState(false);
+  const cancel = async () => {
     await plusApi.cancel();
     await reload();
-  });
+    setCancelling(false);
+  };
   const current = data?.tier === tier;
   const trial = !!data?.trialAvailable;
-  const renewal = new Date(Date.now() + (trial ? PLUS_TRIAL_DAYS : 30) * DAY_MS).toISOString();
+  // Con un plan en marcha (o cancelado sin acabar) se cambia de nivel sin tocar el periodo: hoy no se
+  // cobra nada y el precio nuevo empieza en la renovación.
+  const periodEnd = data?.renewsAt ?? data?.endsAt;
+  const renewal =
+    periodEnd ?? new Date(Date.now() + (trial ? PLUS_TRIAL_DAYS : 30) * DAY_MS).toISOString();
 
+  // Todo lo que da es de Citas: a un menor no se le vende, y sin verificar se avisa antes.
+  const verification = useSession((s) => s.account?.verification);
+  // Congelada o cerrada solo se puede cancelar.
+  const limited = useSession((s) => limitedHome(s.account) !== null);
   const footer = (() => {
     if (!data || tier === 'gratis') return undefined;
     if (current && !data.endsAt)
@@ -59,10 +72,10 @@ export default function Plus() {
           label={t('plus.cancel')}
           variant="secondary"
           block
-          loading={cancel.busy}
-          onPress={() => void cancel.run()}
+          onPress={() => setCancelling(true)}
         />
       );
+    if (limited || verification === 'underage') return undefined;
     return (
       <Button
         label={trial ? t('plus.tryFree', { plan: t(`plus.tier.${tier}`) }) : t('plus.subscribe')}
@@ -84,7 +97,7 @@ export default function Plus() {
         onChange={(key) => setChosen(key as PlusTier)}
         modes={PlusTierSchema.options.map((key) => ({ key, label: t(`plus.tier.${key}`) }))}
       />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] }}>
         <Text variant="titleMd">
           {tier === 'gratis'
             ? t('plus.free')
@@ -93,6 +106,25 @@ export default function Plus() {
         {tier !== 'gratis' && trial ? <Badge label={t('plus.trialBadge')} tone="success" /> : null}
         {current ? <Badge label={t('plus.current')} tone="neutral" /> : null}
       </View>
+      {tier !== 'gratis' && verification !== 'approved' ? (
+        <SecurityAlert
+          tone="warning"
+          title={t('plus.needsVerification')}
+          text={t(
+            verification === 'underage' ? 'plus.adultsOnlyText' : 'plus.needsVerificationText',
+          )}
+          actions={
+            verification === 'underage' || limited ? undefined : (
+              <Button
+                label={t('kyc.title')}
+                variant="secondary"
+                small
+                onPress={() => router.push('/verificacion')}
+              />
+            )
+          }
+        />
+      ) : null}
       {current && data?.endsAt ? (
         <SecurityAlert
           tone="info"
@@ -115,6 +147,7 @@ export default function Plus() {
               icon={p.pillar}
               title={t(`nav.${p.pillar}`)}
               subtitle={p.text}
+              fullText
               last={i === perks.length - 1}
             />
           ))}
@@ -122,19 +155,29 @@ export default function Plus() {
       )}
       {tier !== 'gratis' ? (
         <Text variant="bodySm" tone="inkMuted">
+          {perks.length && !current ? `${t('plus.datingPlan')} ` : ''}
           {t('plus.more')}
         </Text>
       ) : null}
-      <Text variant="bodySm" tone="inkMuted">
-        {t('plus.renewNote')}
-      </Text>
-      {cancel.error ? <Text tone="danger">{cancel.error}</Text> : null}
+      {tier === 'gratis' || (current && data?.endsAt) ? null : (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('plus.renewNote')}
+        </Text>
+      )}
+      {cancelling ? (
+        <ConfirmSheet
+          title={t('plus.cancel')}
+          text={t('plus.cancelText')}
+          onConfirm={cancel}
+          onClose={() => setCancelling(false)}
+        />
+      ) : null}
       {buying && paid ? (
         <PurchaseSheet
           title={t('purchase.title')}
           plan={t(`plus.tier.${paid}`)}
           productId={PLUS_PRODUCTS[paid]}
-          todayCents={trial ? 0 : PLUS_PRICE_CENTS[paid]}
+          todayCents={trial || periodEnd ? 0 : PLUS_PRICE_CENTS[paid]}
           monthlyCents={PLUS_PRICE_CENTS[paid]}
           renewal={date(renewal)}
           onBought={async (purchase) => {

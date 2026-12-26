@@ -1,4 +1,4 @@
-import { Button, ErrorText, ListItem, Sheet, Switch, Text, TextField } from '@lumen/ui';
+import { Button, StatusText, ListItem, Sheet, Switch, Text, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -48,8 +48,8 @@ function ChangeCode({ runtime }: { runtime: MessagingRuntime }) {
             secureTextEntry
             help={t('messages.codeTooShort')}
           />
-          {wrong ? <ErrorText>{t('messages.wrongCode')}</ErrorText> : null}
-          {save.error ? <ErrorText>{save.error}</ErrorText> : null}
+          <StatusText message={wrong ? t('messages.wrongCode') : null} />
+          <StatusText message={save.error} />
           <Button
             label={t('messages.save')}
             block

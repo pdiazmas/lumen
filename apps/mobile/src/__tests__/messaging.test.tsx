@@ -413,7 +413,18 @@ describe('Archivos, contactos y notas de voz (MSG-04, MSG-09, MSG-36)', () => {
           firstTime: false,
         },
       ],
-      '/v1/banco/account': [{ verified: true, sandbox: true, account: null }],
+      '/v1/banco/account': [
+        {
+          verified: true,
+          sandbox: true,
+          account: {
+            iban: 'ES1299990001001234564417',
+            balanceCents: 5000,
+            weekDeltaCents: 0,
+            openedAt: '2026-12-01T10:00:00.000Z',
+          },
+        },
+      ],
     });
     await openChat();
     await fireEvent.press(await screen.findByRole('button', { name: 'Adjuntar' }));
@@ -421,7 +432,7 @@ describe('Archivos, contactos y notas de voz (MSG-04, MSG-09, MSG-36)', () => {
     await waitFor(() =>
       expect(calls.some((c) => c.path === `/v1/banco/payees/${LAIA}`)).toBe(true),
     );
-    expect(await screen.findByLabelText('Importe')).toBeTruthy();
+    expect(await screen.findByLabelText('Importe en euros')).toBeTruthy();
   });
 
   test('graba y envía una nota de voz', async () => {

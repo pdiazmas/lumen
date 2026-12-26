@@ -11,12 +11,14 @@ import {
   type SocialEvent,
 } from '@lumen/contracts';
 import type { Social } from '@lumen/social';
+import { FlagService } from '@lumen/flags';
 import type { Wallet } from '@lumen/wallet';
 import { Delete, Get, HttpCode, Inject, Optional, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { WALLET } from '../banco/tokens';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
+import { NeedsPillar } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 import { SocialRoutes } from './routes';
 import { SOCIAL } from './tokens';
@@ -35,6 +37,7 @@ const PAY_THROTTLE = perHour(30);
 export class SocialEventsController {
   constructor(
     @Inject(SOCIAL) private readonly social: Social,
+    private readonly flags: FlagService,
     @Optional() @Inject(WALLET) private readonly wallet?: Wallet,
   ) {}
 
@@ -49,8 +52,9 @@ export class SocialEventsController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(EventCreateSchema) body: EventCreate,
   ): Promise<SocialEvent> {
-    // Sin Cartera no hay bote: mejor decirlo al crear que prometer algo que no se podrá usar.
-    if (body.pot && !this.wallet) throw new LumenError('PILLAR_DISABLED');
+    // Sin Banco no hay bote: mejor decirlo al crear que prometer algo que no se podrá usar.
+    const payable = this.wallet && this.flags.isPillarEnabled('banco');
+    if (body.pot && !payable) throw new LumenError('PILLAR_DISABLED');
     return this.social.events.create(me.accountId, body);
   }
 
@@ -77,6 +81,7 @@ export class SocialEventsController {
   }
 
   @Post('events/:id/contributions')
+  @NeedsPillar('banco')
   @HttpCode(200)
   @Throttle(PAY_THROTTLE)
   async contribute(
@@ -85,16 +90,25 @@ export class SocialEventsController {
     @ZodBody(EventContributionSchema) body: EventContribution,
   ): Promise<SocialEvent> {
     if (!this.wallet) throw new LumenError('PILLAR_DISABLED');
-    const { hostId, title } = await this.social.events.potTarget(me.accountId, id);
-    const payment = await this.wallet.payments.pay(me.accountId, {
-      to: hostId,
-      amountCents: body.amountCents,
-      concept: `Bote: ${title}`.slice(0, CONCEPT_MAX),
-      idempotencyKey: body.idempotencyKey,
-    });
+    const paid = await this.pay(this.wallet, me.accountId, id, body);
     return this.social.events.recordContribution(me.accountId, id, {
-      id: payment.id,
+      id: paid.id,
       amountCents: body.amountCents,
     });
+  }
+
+  /** Lo ya pagado con esa clave se anota aunque el evento haya empezado o se haya cancelado. */
+  private async pay(
+    { payments }: Wallet,
+    guestId: string,
+    eventId: string,
+    { amountCents, idempotencyKey }: EventContribution,
+  ): Promise<{ id: string }> {
+    const origin = `evento:${eventId}`;
+    const done = await payments.findPaid(guestId, idempotencyKey, origin);
+    if (done?.amountCents === amountCents) return done;
+    const { hostId, title } = await this.social.events.potTarget(guestId, eventId);
+    const concept = `Bote: ${title}`.slice(0, CONCEPT_MAX);
+    return payments.pay(guestId, { to: hostId, amountCents, concept, idempotencyKey }, { origin });
   }
 }

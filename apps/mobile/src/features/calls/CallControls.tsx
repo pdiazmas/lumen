@@ -1,4 +1,4 @@
-import { ErrorText, IconButton, Text, size, space, type IconName } from '@lumen/ui';
+import { StatusText, IconButton, Text, size, space, type IconName } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -52,7 +52,7 @@ export function CallControls({ calls, call }: { calls: CallManager; call: Active
   const press = (run: () => Promise<void>) => (act.busy ? undefined : () => void act.run(run));
   return (
     <View style={{ gap: space[2] }}>
-      {act.error ? <ErrorText align="center">{t('calls.controlFailed')}</ErrorText> : null}
+      <StatusText align="center" message={act.error ? t('calls.controlFailed') : null} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly' }}>
         <CallButton
           icon={call.muted ? 'silencio' : 'microfono'}

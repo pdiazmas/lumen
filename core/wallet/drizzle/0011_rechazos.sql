@@ -1,0 +1,2 @@
+ALTER TABLE "wallet"."card_declines" ADD COLUMN "operation_key" uuid;--> statement-breakpoint
+CREATE UNIQUE INDEX "card_declines_operation_idx" ON "wallet"."card_declines" USING btree ("owner_id","operation_key");

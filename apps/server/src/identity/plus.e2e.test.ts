@@ -1,7 +1,7 @@
 import { citasAppHarness } from '../testing/citas-app';
 
 describe('LUMEN Plus e invitaciones (NUC-21, TRV-13)', () => {
-  const { start, http, user, verify } = citasAppHarness();
+  const { start, http, user, verify, clock } = citasAppHarness();
 
   test('Plus Total da Premium en Citas con una compra confirmada en el servidor', async () => {
     await start();
@@ -32,6 +32,7 @@ describe('LUMEN Plus e invitaciones (NUC-21, TRV-13)', () => {
   test('quien se registra con tu código cuenta como invitación al verificarse', async () => {
     await start();
     const marta = await user('martasoler');
+    clock().advance(1);
     const jordi = await user('jordimas');
     await http()
       .post('/v1/invitations/accept')

@@ -23,8 +23,8 @@ export const SecondFactorPasswordSchema = z
   .string()
   .min(12)
   .max(128)
-  .regex(/\p{L}/u, 'Debe tener letras.')
-  .regex(/\d/, 'Debe tener números.');
+  // Una sola expresión: el contrato publicado solo admite una por campo.
+  .regex(/^(?=[^]*\p{L})(?=[^]*\d)/u, 'Debe tener letras y números.');
 
 export const PhoneSchema = z
   .string()
@@ -37,15 +37,46 @@ export const DestinationSchema = z.discriminatedUnion('channel', [
 ]);
 export type Destination = z.infer<typeof DestinationSchema>;
 
+/** Correo y teléfono de la cuenta propia: con ellos se entra. Uno de cada, y siempre al menos uno. */
+export const ContactChannelSchema = z.enum(['phone', 'email']);
+export type ContactChannel = z.infer<typeof ContactChannelSchema>;
+export const AccountContactInfoSchema = z
+  .object({ channel: ContactChannelSchema, destination: z.string() })
+  .strict();
+export type AccountContactInfo = z.infer<typeof AccountContactInfoSchema>;
+export const AccountContactsResponseSchema = z
+  .object({ contacts: z.array(AccountContactInfoSchema) })
+  .strict();
+export const ContactStartRequestSchema = z
+  .object({ contact: DestinationSchema, language: LocaleSchema.optional() })
+  .strict();
+export type ContactStartRequest = z.infer<typeof ContactStartRequestSchema>;
+
 /** Por dónde puede enviar códigos este servidor: la app solo ofrece lo que de verdad llega. */
 export const AccessMethodsSchema = z
   .object({ channels: z.array(z.enum(['phone', 'email'])) })
   .strict();
 export type AccessMethods = z.infer<typeof AccessMethodsSchema>;
 
+/**
+ * El nombre lo escribe quien entra y sale en el aviso de sesión nueva: una sola línea y sin
+ * caracteres que den la vuelta al texto.
+ */
+const DeviceNameSchema = z
+  .string()
+  .max(200)
+  .transform((name) =>
+    name
+      .replace(INVISIBLE, '')
+      .replace(/[\s\p{Cc}]+/gu, ' ')
+      .trim()
+      .slice(0, 40),
+  )
+  .pipe(z.string().min(1));
+
 export const DeviceInfoSchema = z
   .object({
-    name: z.string().trim().min(1).max(60),
+    name: DeviceNameSchema,
     platform: z.enum(['ios', 'android', 'web', 'desktop']),
   })
   .strict();
@@ -85,6 +116,11 @@ export const ConfirmationRequestSchema = z
   .strict();
 export type ConfirmationRequest = z.infer<typeof ConfirmationRequestSchema>;
 
+export const ContactVerifyRequestSchema = ConfirmationRequestSchema.extend({
+  language: LocaleSchema.optional(),
+}).strict();
+export type ContactVerifyRequest = z.infer<typeof ContactVerifyRequestSchema>;
+
 export const OtpVerifyRequestSchema = z
   .object({
     challengeId: z.string().min(16).max(64),
@@ -119,7 +155,8 @@ export const AccountSchema = z
     id: IdSchema,
     username: z.string().nullable(),
     displayName: z.string().nullable(),
-    status: z.enum(['active', 'frozen']),
+    /** `closed`: cerrada por moderación; solo ve el motivo, reclama, y se lleva o borra sus datos. */
+    status: z.enum(['active', 'frozen', 'closed']),
     /** Desde cuándo está congelada por el bloqueo de emergencia (NUC-25). */
     frozenAt: IsoDateTimeSchema.nullable(),
     /** Insignia de verificado (NUC-07): solo con identidad aprobada y mayor de edad. */
@@ -145,6 +182,8 @@ export const AuthResultSchema = z.discriminatedUnion('status', [
       status: z.literal('second_factor_required'),
       pendingId: z.string(),
       hint: z.string().nullable(),
+      /** Un servidor anterior no lo manda. */
+      username: z.string().nullable().optional(),
     })
     .strict(),
 ]);
@@ -159,7 +198,8 @@ export const RefreshRequestSchema = z
   .strict();
 
 export const SetUsernameRequestSchema = z
-  .object({ username: UsernameSchema, displayName: DisplayNameSchema })
+  // Sin nombre visible no se toca el que hay: al cambiar solo el @usuario no se repone uno antiguo.
+  .object({ username: UsernameSchema, displayName: DisplayNameSchema.optional() })
   .strict();
 export type SetUsernameRequest = z.infer<typeof SetUsernameRequestSchema>;
 
@@ -167,7 +207,11 @@ export const UsernameAvailabilitySchema = z.object({ available: z.boolean() }).s
 
 export const EnableSecondFactorRequestSchema = z
   .object({ password: SecondFactorPasswordSchema, hint: z.string().trim().max(60).optional() })
-  .strict();
+  .strict()
+  .refine(({ password, hint }) => !hint?.toLowerCase().includes(password.toLowerCase()), {
+    path: ['hint'],
+    message: 'La pista no puede ser la contraseña.',
+  });
 export type EnableSecondFactorRequest = z.infer<typeof EnableSecondFactorRequestSchema>;
 
 /** Passkeys (NUC-03): las opciones y respuestas siguen el formato JSON de WebAuthn. */

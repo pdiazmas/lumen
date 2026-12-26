@@ -42,7 +42,8 @@ const config: ExpoConfig = {
   locales: { ca: './locales/ca.json', en: './locales/en.json' },
   web: { output: 'single', favicon: './assets/images/favicon.png', bundler: 'metro' },
   plugins: [
-    'expo-router',
+    // Sin mapa de rutas: enseñaría la lista de pantallas de la app a cualquiera (SEG-12).
+    ['expo-router', { sitemap: false }],
     'expo-secure-store',
     'expo-localization',
     // Base de datos local de los chats cifrada con SQLCipher (MSG-01, SEC-16).

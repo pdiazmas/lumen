@@ -1,5 +1,5 @@
 import { MOVEMENT_FILTERS, type Movement, type MovementFilter } from '@lumen/contracts';
-import { Button, Chip, EmptyState, Text, space } from '@lumen/ui';
+import { Button, Chip, EmptyState, space, StatusText, TextField } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -7,6 +7,7 @@ import { usePaged } from '@/api/usePaged';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useDebounced } from '@/shell/useDebounced';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { bancoApi } from './api';
 import { MovementRow } from './MovementRow';
@@ -28,17 +29,33 @@ function byMonth(movements: Movement[], monthOf: (iso: string) => string) {
 export default function Movements() {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<MovementFilter>('todo');
+  const [query, setQuery] = useState('');
+  const search = useDebounced(query.trim());
   const monthOf = useFormatDate({ month: 'long', year: 'numeric' });
   const fetchPage = useCallback(
     async (cursor: string | null) => {
-      const page = await bancoApi.movements(filter, cursor);
+      const page = await bancoApi.movements(filter, cursor, search);
       return { items: page.movements, next: page.next };
     },
-    [filter],
+    [filter, search],
   );
-  const { items, next, loaded, failed, more } = usePaged<Movement>(fetchPage);
+  const { items, next, loaded, failed, moreFailed, busy, reload, more } =
+    usePaged<Movement>(fetchPage);
   return (
-    <Screen header={<ScreenHeader title={t('banco.movements')} leading={<BackButton />} />}>
+    <Screen
+      onRefresh={async () => reload()}
+      failed={failed}
+      loading={!loaded && !failed}
+      header={<ScreenHeader title={t('banco.movements')} leading={<BackButton />} />}
+    >
+      <TextField
+        label={t('banco.searchMovements')}
+        search
+        value={query}
+        onChangeText={setQuery}
+        autoCorrect={false}
+        maxLength={40}
+      />
       <HorizontalRow>
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: space[2] }}>
           {MOVEMENT_FILTERS.map((option) => (
@@ -51,9 +68,11 @@ export default function Movements() {
           ))}
         </View>
       </HorizontalRow>
-      {failed ? <Text tone="danger">{t('banco.loadFailed')}</Text> : null}
       {loaded && !items.length ? (
-        <EmptyState icon="tarjeta" title={t('banco.noMovements')} />
+        <EmptyState
+          icon={search ? 'buscar' : 'tarjeta'}
+          title={t(search ? 'banco.noMovementsFound' : 'banco.noMovements')}
+        />
       ) : null}
       {byMonth(items, monthOf).map(({ month, items: list }) => (
         <ListSection key={month} title={month.charAt(0).toUpperCase() + month.slice(1)}>
@@ -64,7 +83,10 @@ export default function Movements() {
           </View>
         </ListSection>
       ))}
-      {next ? <Button label={t('banco.loadMore')} variant="ghost" onPress={more} /> : null}
+      <StatusText message={moreFailed ? t('banco.moreFailed') : null} />
+      {next ? (
+        <Button label={t('banco.loadMore')} variant="ghost" loading={busy} onPress={more} />
+      ) : null}
     </Screen>
   );
 }

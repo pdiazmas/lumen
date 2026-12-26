@@ -21,7 +21,7 @@ export class FollowService {
 
   /** La cuenta existe, está activa y no hay bloqueo entre las dos: si no, «no encontrado». */
   async visible(viewerId: string, accountId: string): Promise<PublicProfile> {
-    const [profile] = await this.ctx.identity.profiles([accountId]);
+    const [profile] = await this.ctx.identity.profiles([accountId], viewerId);
     if (!profile || (await this.ctx.identity.isBlockedBetween(viewerId, accountId))) {
       throw new LumenError('NOT_FOUND');
     }

@@ -1,6 +1,13 @@
 import { Text as RNText, StyleSheet, type TextProps } from 'react-native';
 import { useTheme } from '../theme';
-import { fontFiles, textStyle, type ColorToken, type TypeVariant } from '../tokens';
+import {
+  fontFiles,
+  textStyle,
+  weightFor,
+  type ColorToken,
+  type FontWeight,
+  type TypeVariant,
+} from '../tokens';
 
 export interface LmTextProps extends TextProps {
   variant?: TypeVariant;
@@ -21,7 +28,7 @@ export function Text({ variant = 'body', tone = 'ink', align, style, ...rest }: 
         { color: colors[tone] },
         align ? { textAlign: align } : null,
         style,
-        skinFont(style, skin?.sans),
+        handWrittenFont(style, boldText, skin?.sans),
         roomForGlyphs(base.lineHeight, style),
       ]}
       {...rest}
@@ -42,13 +49,19 @@ function roomForGlyphs(variantLineHeight: number, style: TextProps['style']) {
   return tight ? { lineHeight: Math.ceil(fontSize * 1.25) } : null;
 }
 
-type Sans = Record<keyof typeof fontFiles.sans, string>;
 const WEIGHT_OF = Object.fromEntries(
   Object.entries(fontFiles.sans).map(([weight, file]) => [file, weight]),
-) as Record<string, keyof Sans>;
+) as Record<string, FontWeight | undefined>;
 
-/** Con piel, una letra de LUMEN puesta a mano en el estilo pasa a la de la piel, con su mismo peso. */
-export function skinFont(style: TextProps['style'], sans?: Sans) {
-  const weight = sans && WEIGHT_OF[StyleSheet.flatten(style)?.fontFamily ?? ''];
-  return weight ? { fontFamily: sans[weight] } : null;
+/**
+ * Una letra de LUMEN puesta a mano en el estilo sigue las mismas reglas que las variantes: con piel
+ * pasa a la de la piel y con «Texto en negrita» sube de peso.
+ */
+function handWrittenFont(
+  style: TextProps['style'],
+  bold: boolean,
+  sans: Record<FontWeight, string> = fontFiles.sans,
+) {
+  const weight = WEIGHT_OF[StyleSheet.flatten(style)?.fontFamily ?? ''];
+  return weight ? { fontFamily: sans[weightFor(weight, bold)] } : null;
 }

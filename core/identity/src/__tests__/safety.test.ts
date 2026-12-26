@@ -1,12 +1,8 @@
 import { RECOVERY_WAIT_SECONDS } from '@lumen/contracts';
-import { DEVICE, setupIdentity, signUp } from '../testing';
+import { DEVICE, PHONE, signUp } from '../testing';
+import { freshIdentity, sessionOf } from './env';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 const principalOf = async (accessToken: string) =>
   (await env.identity.sessions.authenticate(accessToken))!;
@@ -52,7 +48,7 @@ describe('avisos (NUC-16)', () => {
 });
 
 describe('bloqueo de emergencia (NUC-25)', () => {
-  test('congela la cuenta, cierra las demás sesiones e impide entrar', async () => {
+  test('congela la cuenta, cierra las demás sesiones y solo deja entrar para reactivarla', async () => {
     const { account, tokens } = await signUp(env);
     const other = await signUp(env, { name: 'MacBook', platform: 'desktop' });
     const me = await principalOf(tokens.accessToken);
@@ -62,21 +58,30 @@ describe('bloqueo de emergencia (NUC-25)', () => {
     await env.identity.emergency.freeze(me);
     expect((await principalOf(tokens.accessToken)).frozen).toBe(true);
     expect(await env.identity.sessions.authenticate(other.tokens.accessToken)).toBeNull();
-    await expect(signUp(env)).rejects.toMatchObject({ code: 'ACCOUNT_FROZEN' });
+    const { challengeId } = await env.identity.otp.start({ contact: PHONE });
+    const code = env.sender.lastCode();
+    const step = await env.identity.access.verifyCode({ challengeId, code, device: DEVICE });
+    if (step.status !== 'second_factor_required') throw new Error('se esperaban dos pasos');
+    const back = await env.identity.access.completeSecondFactor(
+      step.pendingId,
+      'castillo-gardeny-1',
+    );
+    if (back.status !== 'authenticated') throw new Error('se esperaba sesión');
+    expect(back.account.status).toBe('frozen');
+    expect((await principalOf(back.tokens.accessToken)).frozen).toBe(true);
     expect(account.id).toBe(me.accountId);
   });
 
   test('reactivar exige un selfie posterior al bloqueo y la contraseña de dos pasos', async () => {
     const { account, tokens } = await verifiedUser();
     await env.identity.secondFactor.enable(account.id, { password: 'castillo-gardeny-1' });
+    await env.identity.emergency.freeze(await principalOf(tokens.accessToken));
     const before = await env.identity.verification.start(account.id);
     await env.identity.verification.complete(account.id, before.sessionId);
-    env.clock.advance(60);
-    await env.identity.emergency.freeze(await principalOf(tokens.accessToken));
     const proof = { kind: 'password' as const, password: 'castillo-gardeny-1' };
 
     await expect(
-      env.identity.emergency.unfreeze(account.id, {
+      env.identity.emergency.unfreeze(await principalOf(tokens.accessToken), {
         verificationSessionId: before.sessionId,
         proof,
       }),
@@ -86,16 +91,62 @@ describe('bloqueo de emergencia (NUC-25)', () => {
     const selfie = await env.identity.verification.start(account.id);
     await env.identity.verification.complete(account.id, selfie.sessionId);
     await expect(
-      env.identity.emergency.unfreeze(account.id, {
+      env.identity.emergency.unfreeze(await principalOf(tokens.accessToken), {
         verificationSessionId: selfie.sessionId,
         proof: { kind: 'password', password: 'otra-contrasena-9' },
       }),
     ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
-    await env.identity.emergency.unfreeze(account.id, {
+    await env.identity.emergency.unfreeze(await principalOf(tokens.accessToken), {
       verificationSessionId: selfie.sessionId,
       proof,
     });
     expect((await principalOf(tokens.accessToken)).frozen).toBe(false);
+  });
+});
+
+describe('selfie de reactivar que no es un sí', () => {
+  const PASSWORD = 'castillo-gardeny-1';
+  async function frozen() {
+    const { account, tokens } = await verifiedUser();
+    await env.identity.secondFactor.enable(account.id, { password: PASSWORD });
+    await env.identity.emergency.freeze(await principalOf(tokens.accessToken));
+    env.clock.advance(60);
+    const selfie = async () => {
+      const { sessionId } = await env.identity.verification.start(account.id);
+      const result = await env.identity.verification.complete(account.id, sessionId);
+      return { sessionId, ...result };
+    };
+    const unfreeze = async (verificationSessionId: string) =>
+      env.identity.emergency.unfreeze(await principalOf(tokens.accessToken), {
+        verificationSessionId,
+        proof: { kind: 'password', password: PASSWORD },
+      });
+    return { id: account.id, selfie, unfreeze };
+  }
+
+  test('dudoso: lo dice, espera a una persona y después sirve', async () => {
+    const { id, selfie, unfreeze } = await frozen();
+    env.verifier.outcome = 'needs_review';
+    const { sessionId, verification } = await selfie();
+    expect(verification).toBe('pending');
+    await expect(unfreeze(sessionId)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect(await env.identity.staff.kycQueue()).toMatchObject([{ sessionId }]);
+    env.verifier.outcome = 'approved';
+    await env.identity.staff.decideKyc(sessionId, { outcome: 'aprobar' });
+    await unfreeze(sessionId);
+    expect((await env.identity.staff.account(id)).status).toBe('activa');
+  });
+
+  test('de menor: se reactiva y puede llevarse o borrar sus datos, sin tocar la insignia', async () => {
+    const { id, selfie, unfreeze } = await frozen();
+    env.verifier.outcome = 'underage';
+    expect((await selfie()).verification).toBe('underage');
+    const { sessionId } = await selfie();
+    await unfreeze(sessionId);
+    expect(await env.identity.staff.account(id)).toMatchObject({
+      status: 'activa',
+      verification: 'approved',
+    });
   });
 });
 
@@ -121,7 +172,7 @@ describe('recuperación de la cuenta (NUC-14)', () => {
     const { recoveryId } = await env.identity.recovery.start('martasoler');
     await env.identity.recovery.verify(recoveryId);
     expect((await env.identity.recovery.pending(account.id)).pending).toBe(true);
-    await env.identity.recovery.cancel(account.id);
+    await env.identity.recovery.cancel(await sessionOf(env, account.id));
     env.clock.advance(RECOVERY_WAIT_SECONDS);
     expect((await env.identity.recovery.status(recoveryId)).status).toBe('cancelled');
   });

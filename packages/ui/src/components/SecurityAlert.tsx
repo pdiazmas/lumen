@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { useAnnounce } from '../announce';
+import { useAnnouncement } from './StatusText';
 import { useTheme } from '../theme';
 import { radius, space } from '../tokens';
 import { Icon, type IconName } from './Icon';
@@ -26,7 +26,7 @@ export function SecurityAlert({
 }: SecurityAlertProps) {
   const { colors } = useTheme();
   // Lo que solo informa (o ya estaba bien) no interrumpe a quien escucha la pantalla.
-  useAnnounce(tone === 'warning' || tone === 'danger' ? `${title}. ${text}` : null);
+  useAnnouncement(tone === 'warning' || tone === 'danger' ? `${title}. ${text}` : null);
   const bg = {
     warning: colors.warningSoft,
     danger: colors.dangerSoft,

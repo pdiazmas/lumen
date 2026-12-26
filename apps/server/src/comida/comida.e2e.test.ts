@@ -55,6 +55,12 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     const order = await http().post('/v1/comida/orders').set(me.auth).send(body).expect(201);
     await http().post('/v1/comida/orders').set(me.auth).send(body).expect(201);
     expect(order.body).toMatchObject({ status: 'recibido', totalCents: 1780 });
+    // Tras un corte se pregunta por la clave; la de otra persona no dice nada (R9B-01).
+    const placed = `/v1/comida/purchases/${body.idempotencyKey}`;
+    const mine = await http().get(placed).set(me.auth).expect(200);
+    expect(mine.body).toEqual({ orderIds: [order.body.id] });
+    const theirs = await http().get(placed).set(other.auth).expect(200);
+    expect(theirs.body).toEqual({ orderIds: [] });
     const balance = async () =>
       (await http().get('/v1/banco/account').set(me.auth).expect(200)).body.account.balanceCents;
     expect(await balance()).toBe(3220);
@@ -75,6 +81,13 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
       .set(me.auth)
       .expect(200);
     expect(cancelled.body).toMatchObject({ status: 'cancelado', refundedCents: 1780 });
+    // Desde el movimiento, también el de la devolución, se llega al pedido (R8A-07).
+    const [refund, charge] = (await http().get('/v1/banco/movements').set(me.auth)).body.movements;
+    const place = { pillar: 'comida', kind: 'pedido', id: order.body.id };
+    const originOf = (id: string) => http().get(`/v1/banco/movements/${id}/origin`).set(me.auth);
+    expect((await originOf(charge.id).expect(200)).body).toEqual({ chargeId: null, place });
+    expect((await originOf(refund.id).expect(200)).body).toEqual({ chargeId: charge.id, place });
+    await http().get(`/v1/banco/movements/${charge.id}/origin`).set(other.auth).expect(404);
     expect(await balance()).toBe(5000);
     const list = await http().get('/v1/comida/orders').set(me.auth).expect(200);
     expect(list.body.orders).toHaveLength(1);
@@ -120,7 +133,8 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     expect(saved.body.restaurants).toMatchObject([{ id, favorite: true, reservable: true }]);
     await http().delete(`${base}/favorite`).set(me.auth).expect(204);
 
-    const date = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    // Dos días después del reloj de las pruebas de Comida, no del de verdad.
+    const date = '2026-12-23';
     await http().get(`${base}/availability?date=${date}&party=40`).set(me.auth).expect(400);
     const free = await http().get(`${base}/availability?date=${date}&party=2`).set(me.auth);
     expect(free.body.slots[0]).toEqual({ time: '12:00', free: true });
@@ -291,6 +305,12 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     expect(home.body.friends).toMatchObject([
       { restaurant: { id, recommended: false }, people: [{ username: 'laiagiro' }], others: 0 },
     ]);
+    const social = (enabled: boolean) =>
+      http().put('/v1/modes/social').set(laia.auth).send({ enabled }).expect(200);
+    await social(false);
+    // Con Social apagado no se la nombra aquí tampoco.
+    expect((await http().get('/v1/comida/home').set(me.auth)).body.friends).toEqual([]);
+    await social(true);
     await http().delete(`/v1/comida/restaurants/${id}/recommendation`).set(laia.auth).expect(204);
     const after = await http().get('/v1/comida/home').set(me.auth).expect(200);
     expect(after.body.friends).toEqual([]);

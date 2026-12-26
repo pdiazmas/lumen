@@ -15,6 +15,14 @@ describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
       .expect(201);
     expect(opened.body).toMatchObject({ ref: 'S-1', awaiting: 'equipo' });
     await http().get(`/v1/support/cases/${opened.body.id}`).set(laia.auth).expect(404);
+    // Con la cuenta congelada también se puede pedir ayuda (NUC-25).
+    await http()
+      .put('/v1/account/second-factor')
+      .set(laia.auth)
+      .send({ password: 'castillo-gardeny-1' })
+      .expect(204);
+    await http().post('/v1/account/freeze').set(laia.auth).expect(204);
+    await http().get('/v1/support/cases').set(laia.auth).expect(200, []);
 
     const boss = await enrollMember(staff(), await staff().keys.bootstrapInvite('Rosa F.'));
     const agent = await enrollMember(
@@ -34,13 +42,32 @@ describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
       .set(auth)
       .send({ refund: true })
       .expect(404);
-    expect(queue.body).toMatchObject([{ id: opened.body.id, accountId: marta.accountId }]);
-    await http().get(`/v1/admin/support/cases/${opened.body.id}`).set(auth).expect(200);
+    // Denegar sin decir por qué no se admite (JOR-04).
+    await http()
+      .post(`/v1/admin/support/order-claims/${opened.body.id}`)
+      .set(auth)
+      .send({ refund: false })
+      .expect(400);
+    expect(queue.body).toMatchObject({
+      total: 1,
+      cases: [{ id: opened.body.id, accountId: marta.accountId, username: 'martasoler' }],
+    });
+    const read = await http()
+      .get(`/v1/admin/support/cases/${opened.body.id}`)
+      .set(auth)
+      .expect(200);
+    const seenAt = read.body.case.updatedAt as string;
     await http()
       .post(`/v1/admin/support/cases/${opened.body.id}/messages`)
       .set(auth)
-      .send({ text: 'Hola, Marta. Te lo reenvío ahora.' })
+      .send({ text: 'Hola, Marta. Te lo reenvío ahora.', seenAt })
       .expect(204);
+    // Con lo que se leyó antes de contestar no se puede cerrar: hay algo más nuevo.
+    await http()
+      .post(`/v1/admin/support/cases/${opened.body.id}/resolve`)
+      .set(auth)
+      .send({ seenAt })
+      .expect(409);
 
     const thread = await http()
       .get(`/v1/support/cases/${opened.body.id}`)
@@ -49,7 +76,16 @@ describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
     expect(thread.body.messages.at(-1)).toMatchObject({ from: 'equipo', staffName: 'Núria' });
 
     // Antes de llamarla por teléfono, el equipo lo anuncia y su app lo confirma (BAN-31).
+    // Sin verificar no entra en Banco y no podría comprobarlo (JOR-06).
+    await http().post(`/v1/admin/support/cases/${opened.body.id}/call`).set(auth).expect(403);
     await verify(marta.auth);
+    // El aviso sale en Banco: sin cuenta abierta tampoco lo vería (R9A-02).
+    await http().post(`/v1/admin/support/cases/${opened.body.id}/call`).set(auth).expect(403);
+    await http()
+      .post('/v1/banco/account')
+      .set(marta.auth)
+      .send({ address: 'Carrer Major 1, Lleida', employment: 'estudiante', acceptTerms: true })
+      .expect(201);
     const before = await http().get('/v1/banco/security').set(marta.auth).expect(200);
     expect(before.body).toEqual({ heldUntil: null, staffCallSince: null });
     await http().post(`/v1/admin/support/cases/${opened.body.id}/call`).set(bossAuth).expect(403);
@@ -70,11 +106,52 @@ describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
     expect(copy.body.sections.account.support).toMatchObject([
       { case: { ref: 'S-1' }, messages: [{ from: 'persona' }, { from: 'equipo' }] },
     ]);
-    expect(copy.body.sections.account.moderation).toEqual({ reports: [], decisions: [] });
+    expect(copy.body.sections.account.moderation).toEqual({
+      reports: [],
+      decisions: [],
+      appeals: [],
+    });
+
+    const latest = await http().get(`/v1/admin/support/cases/${opened.body.id}`).set(auth);
+    await http()
+      .post(`/v1/admin/support/cases/${opened.body.id}/resolve`)
+      .set(auth)
+      .send({ seenAt: latest.body.case.updatedAt })
+      .expect(204);
+    const resolved = await http().get('/v1/admin/support/cases/resolved').set(auth).expect(200);
+    expect(resolved.body).toMatchObject([{ id: opened.body.id, status: 'resuelto' }]);
+    await http().post(`/v1/admin/support/cases/${opened.body.id}/reopen`).set(auth).expect(204);
 
     const audit = await http().get('/v1/admin/platform/audit').set(bossAuth).expect(200);
     expect(audit.body.entries.map((e: { action: string }) => e.action)).toContain(
       'Caso de soporte',
     );
+  });
+
+  test('cada ruta que da trabajo al equipo tiene su tope por hora', async () => {
+    await start('', { moderation: true, support: true });
+    const { auth } = await user('martasoler');
+    const id = '00000000-0000-7000-8000-000000000000';
+    // Cuentan también las que no son válidas. Sin sesión, un token inventado no da más intentos.
+    const limits: [path: string, limit: number, headers: (i: number) => Record<string, string>][] =
+      [
+        ['reports', 30, () => auth],
+        [`moderation/${id}/appeals`, 10, () => auth],
+        ['support/cases', 10, () => auth],
+        [`support/cases/${id}/messages`, 60, () => auth],
+        ['illegal-content', 10, (i) => ({ Authorization: `Bearer inventado-0123456789-${i}` })],
+        ['admin/session', 30, (i) => ({ Authorization: `Bearer inventado-0123456789-${i}` })],
+        [
+          'admin/enroll/options',
+          30,
+          (i) => ({ Authorization: `Bearer inventado-0123456789-${i}` }),
+        ],
+      ];
+    for (const [path, limit, headers] of limits) {
+      const send = async (i: number) =>
+        (await http().post(`/v1/${path}`).set(headers(i)).send({})).status;
+      for (let i = 0; i < limit; i++) expect([path, await send(i)]).toEqual([path, 400]);
+      expect([path, await send(limit)]).toEqual([path, 429]);
+    }
   });
 });

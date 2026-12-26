@@ -71,14 +71,14 @@ describe('Conversación', () => {
   });
 
   test('el lector de pantalla dice lo que llega, pero no lo que ya estaba (A11Y-02)', async () => {
-    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
     await receive('Antiguo');
     await open();
     await screen.findByText('Antiguo');
     say.mockClear();
     await act(() => receive('Nuevo'));
     await screen.findByText('Nuevo');
-    expect(say.mock.calls).toEqual([['Aina: Nuevo']]);
+    expect(say.mock.calls).toEqual([['Aina: Nuevo', { queue: true }]]);
   });
 
   test('lo que se deja a medio escribir se guarda, se ve en la bandeja y vuelve', async () => {

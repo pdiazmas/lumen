@@ -24,7 +24,9 @@ describe('Denunciar en todo LUMEN (TRV-07)', () => {
     const calls = mockServer({});
     await renderRouter(routes(), { initialUrl: `/seguridad/denunciar/${ADRIAN}` });
     expect(
-      await screen.findByText('Tu denuncia es anónima. La revisa una persona del equipo.'),
+      await screen.findByText(
+        'No le diremos a esa persona quién la ha denunciado. Lo revisa alguien del equipo.',
+      ),
     ).toBeTruthy();
     await fireEvent.press(screen.getByText('Suplantación de identidad'));
     await fireEvent.press(
@@ -51,8 +53,10 @@ describe('Tus denuncias y reclamaciones (CUM-02)', () => {
         target: 'perfil',
         reason: 'suplantacion',
         reportedAt: daysAgo(3),
-        decision: decision(),
+        closed: true,
+        decision: decision({ statement: '' }),
         appeal: null,
+        appealResolution: null,
       },
     ],
     decisions: [
@@ -63,6 +67,7 @@ describe('Tus denuncias y reclamaciones (CUM-02)', () => {
         reason: 'acoso',
         decision: decision({ action: 'retirar', automatedDetection: true, decidedAt: daysAgo(1) }),
         appeal: null,
+        appealResolution: null,
       },
     ],
   };
@@ -71,8 +76,12 @@ describe('Tus denuncias y reclamaciones (CUM-02)', () => {
     mockServer({ '/v1/moderation': [mine] });
     await renderRouter(routes(), { initialUrl: '/seguridad/denuncias' });
     expect(await screen.findByText('Decisiones sobre tu cuenta')).toBeTruthy();
-    expect(screen.getByText('Decisión sobre tu publicación')).toBeTruthy();
+    expect(screen.getByText('Decisión: Publicación')).toBeTruthy();
+    expect(screen.getByText('Hemos retirado el contenido.')).toBeTruthy();
     expect(screen.getByText(decision().statement)).toBeTruthy();
+    // Dónde más se puede reclamar (DSA, artículos 17 y 21).
+    expect(screen.getByText(/litigios certificado o a los tribunales/)).toBeTruthy();
+    expect(screen.getByText('Se basa en los Términos y condiciones de LUMEN.')).toBeTruthy();
     expect(
       screen.getByText('Se detectó de forma automática y lo decidió una persona del equipo.'),
     ).toBeTruthy();
@@ -85,10 +94,42 @@ describe('Tus denuncias y reclamaciones (CUM-02)', () => {
     ).toBeTruthy();
   });
 
+  test('se lee la respuesta a una reclamación, también si el caso vuelve a revisión', async () => {
+    const appealed = {
+      appeal: 'revocada',
+      appealResolution: 'Tenías razón: lo revisamos otra vez.',
+    };
+    const [report] = mine.reports;
+    mockServer({
+      '/v1/moderation': [
+        { reports: [{ ...report, ...appealed, closed: false, decision: null }], decisions: [] },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/seguridad/denuncias' });
+    await fireEvent.press(await screen.findByText('Perfil en Citas'));
+    expect(screen.getByText('Respuesta a tu reclamación')).toBeTruthy();
+    expect(screen.getByText(appealed.appealResolution)).toBeTruthy();
+  });
+
+  test('si la cuenta denunciada ya no existe, la denuncia no se queda en revisión', async () => {
+    const [report] = mine.reports;
+    mockServer({ '/v1/moderation': [{ reports: [{ ...report, decision: null }], decisions: [] }] });
+    await renderRouter(routes(), { initialUrl: '/seguridad/denuncias' });
+    await fireEvent.press(await screen.findByText('Perfil en Citas'));
+    expect(screen.getByText('Resuelta')).toBeTruthy();
+    expect(screen.getByText(/ya no existe/)).toBeTruthy();
+  });
+
   test('reclamar una decisión manda el texto y se confirma', async () => {
     const calls = mockServer({ '/v1/moderation': [mine, mine] });
     await renderRouter(routes(), { initialUrl: '/seguridad/denuncias' });
     await fireEvent.press(await screen.findByText('Reclamar una decisión'));
+    await fireEvent.changeText(
+      screen.getByLabelText('Cuéntanos por qué no estás de acuerdo'),
+      'No',
+    );
+    await fireEvent.press(screen.getByText('Enviar reclamación'));
+    expect(await screen.findByText('Explícalo con al menos 10 letras.')).toBeTruthy();
     await fireEvent.changeText(
       screen.getByLabelText('Cuéntanos por qué no estás de acuerdo'),
       'Era una foto mía y la publiqué con permiso.',
@@ -102,6 +143,8 @@ describe('Tus denuncias y reclamaciones (CUM-02)', () => {
     await waitFor(() =>
       expect(calls.find((c) => c.path === `/v1/moderation/${CASE_ON_ME}/appeals`)?.body).toEqual({
         text: 'Era una foto mía y la publiqué con permiso.',
+        id: expect.any(String),
+        decidedAt: expect.any(String),
       }),
     );
   });

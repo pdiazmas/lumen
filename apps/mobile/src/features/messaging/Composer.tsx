@@ -1,5 +1,5 @@
 import { MAX_TEXT_LENGTH } from '@lumen/contracts';
-import { Button, ErrorText, IconButton, SecurityAlert, Text, TextField, space } from '@lumen/ui';
+import { Button, StatusText, IconButton, SecurityAlert, Text, TextField, space } from '@lumen/ui';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -299,7 +299,7 @@ export function Composer({
           }
         />
       ) : null}
-      {(sendError ?? error) ? <ErrorText>{(sendError ?? error)!}</ErrorText> : null}
+      <StatusText message={sendError ?? error} />
     </View>
   );
 }

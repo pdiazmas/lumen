@@ -44,13 +44,18 @@ export class DirectoryService {
     return rows.map(toProfile);
   }
 
-  /** Perfiles públicos por id; los que no existen o están congelados no se devuelven. */
-  async profiles(ids: string[]): Promise<PublicProfile[]> {
+  /**
+   * Perfiles públicos por id; los que no existen o están congelados no se devuelven. El de quien mira
+   * sale siempre: una medida lo esconde a los demás, no a sí misma (MED-05).
+   */
+  async profiles(ids: string[], viewerId?: string): Promise<PublicProfile[]> {
     if (!ids.length) return [];
     const rows = await this.ctx.db
       .select()
       .from(accounts)
-      .where(and(inArray(accounts.id, ids), visible));
+      .where(
+        and(inArray(accounts.id, ids), viewerId ? or(eq(accounts.id, viewerId), visible) : visible),
+      );
     return rows.filter((r) => r.username).map(toProfile);
   }
 
@@ -68,12 +73,27 @@ export class DirectoryService {
     return rows.map((r) => r.id);
   }
 
-  async isActive(accountId: string): Promise<boolean> {
-    const [row] = await this.ctx.db
+  /** De estas cuentas, las activas y sin medida de moderación. */
+  async activeAmong(ids: string[]): Promise<Set<string>> {
+    if (!ids.length) return new Set();
+    const rows = await this.ctx.db
       .select({ id: accounts.id })
       .from(accounts)
-      .where(and(eq(accounts.id, accountId), visible));
-    return row !== undefined;
+      .where(and(inArray(accounts.id, ids), visible));
+    return new Set(rows.map((row) => row.id));
+  }
+
+  /** Si la cuenta existe y no está cerrada: una restringida se puede denunciar y cobra lo suyo. */
+  async isOpen(accountId: string): Promise<boolean> {
+    const [row] = await this.ctx.db
+      .select({ moderation: accounts.moderation })
+      .from(accounts)
+      .where(eq(accounts.id, accountId));
+    return !!row && row.moderation !== 'cerrada';
+  }
+
+  async isActive(accountId: string): Promise<boolean> {
+    return (await this.activeAmong([accountId])).has(accountId);
   }
 
   async profile(accountId: string): Promise<PublicProfile> {

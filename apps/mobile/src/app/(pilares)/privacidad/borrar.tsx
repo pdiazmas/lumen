@@ -1,7 +1,8 @@
-import { Button, ListItem, SecurityAlert, TextField } from '@lumen/ui';
+import { Button, ListItem, SecurityAlert, Text, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ApiError } from '@/api/client';
 import { privacyApi } from '@/api/privacy';
 import { compiledPillars } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
@@ -10,16 +11,33 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { useSession } from '@/state/session';
 
+/** Pilares que conservan algo, ya sin datos de quién era (docs/RETENCION.md). */
+const KEEPERS = ['banco', 'comida', 'tienda', 'trabajo'] as const;
+
 /** Borrar mi cuenta (m-nuc-borrar-cuenta, NUC-17): hay que escribir la palabra de confirmación. */
 export default function BorrarCuenta() {
   const { t } = useTranslation();
   const word = t('privacy.confirmWord');
+  const kept = KEEPERS.filter((pillar) => compiledPillars().includes(pillar));
   const [typed, setTyped] = useState('');
-  const { run, busy, error, sheet } = useConfirmedAction(async () => {
-    await privacyApi.deleteAccount();
-    await useSession.getState().signOut();
-    router.replace('/');
-  });
+  /** Se ha pedido ya y no se sabe si llegó. */
+  const unanswered = useRef(false);
+  const closed = useSession((s) => s.account?.status === 'closed');
+  const { run, busy, error, sheet } = useConfirmedAction(
+    async () => {
+      await privacyApi.deleteAccount().catch((error: unknown) => {
+        const code = error instanceof ApiError ? error.code : null;
+        // Se borró a la primera y lo que se perdió fue la respuesta: ya no hay cuenta que valga.
+        if (code !== 'UNAUTHENTICATED' || !unanswered.current) {
+          unanswered.current ||= code === 'NETWORK';
+          throw error;
+        }
+      });
+      await useSession.getState().signOut();
+      router.replace({ pathname: '/', params: { baja: '1' } });
+    },
+    { FORBIDDEN: 'privacy.recoveryOpen' },
+  );
 
   return (
     <Screen
@@ -30,7 +48,7 @@ export default function BorrarCuenta() {
             label={t('privacy.delete')}
             variant="danger"
             block
-            disabled={typed.trim() !== word}
+            disabled={typed.trim().toUpperCase() !== word}
             loading={busy}
             onPress={() => void run()}
           />
@@ -49,14 +67,38 @@ export default function BorrarCuenta() {
         title={t('privacy.deleteWarn')}
         text={t('privacy.deleteWarnText')}
       />
-      {compiledPillars().includes('banco') ? (
+      <Text tone="inkMuted">{t('privacy.deleteSubscriptions')}</Text>
+      {closed ? (
+        <SecurityAlert
+          tone="warning"
+          title={t('closed.deleteTitle')}
+          text={t('closed.deleteText')}
+        />
+      ) : null}
+      {kept.includes('banco') ? (
+        <ListItem
+          icon="banco"
+          title={t('banco.cashOut.title')}
+          subtitle={t('privacy.balanceRemaining')}
+          fullText
+          chevron
+          last
+          onPress={() => router.push('/banco/sacar')}
+        />
+      ) : null}
+      {kept.length ? (
         <ListSection title={t('privacy.beforeDelete')}>
-          <ListItem
-            icon="banco"
-            title={t('privacy.legalKeep')}
-            subtitle={t('privacy.legalKeepSub')}
-            last
-          />
+          {kept.map((pillar, i) => (
+            <ListItem
+              key={pillar}
+              icon={pillar}
+              title={t(`privacy.kept.${pillar}`)}
+              last={i === kept.length - 1}
+            />
+          ))}
+          <Text variant="bodySm" tone="inkMuted">
+            {t('privacy.beforeDeleteNote')}
+          </Text>
         </ListSection>
       ) : null}
       <TextField

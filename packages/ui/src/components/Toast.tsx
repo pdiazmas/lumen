@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
-import { useAnnounce } from '../announce';
 import { useTheme } from '../theme';
 import { radius, size, space } from '../tokens';
+import { useAnnouncement } from './StatusText';
 import { Text } from './Text';
 
 /** Aviso breve en tinta invertida, con acción opcional (deshacer). */
@@ -15,7 +15,7 @@ export function Toast({
   onAction?: () => void;
 }) {
   const { colors } = useTheme();
-  useAnnounce(message);
+  useAnnouncement(message);
   return (
     <View
       accessibilityRole="alert"

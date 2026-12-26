@@ -1,5 +1,6 @@
 import type { Activity, ActivityItem, SocialCard } from '@lumen/contracts';
 import { and, desc, eq, gt, inArray, ne, notInArray } from 'drizzle-orm';
+import { SHOWN } from './visibility';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import type { CollaborationService } from './collaborations';
@@ -53,7 +54,7 @@ export class ActivityService {
             and(
               eq(posts.authorId, me),
               ne(comments.authorId, me),
-              eq(comments.hidden, false),
+              SHOWN,
               notInArray(comments.authorId, blocked),
               gt(comments.createdAt, since),
             ),

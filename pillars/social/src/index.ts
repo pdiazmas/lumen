@@ -25,6 +25,7 @@ import { Visibility } from './visibility';
 
 export type { AdVenue, ProductLookup } from './ads';
 export * from './context';
+export { SOCIAL_COPY } from './export';
 export * as socialSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `social`. */

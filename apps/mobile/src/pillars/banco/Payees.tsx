@@ -1,25 +1,20 @@
 import type { PublicProfile } from '@lumen/contracts';
 import { Avatar, EmptyState, ListItem, TextField } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { AccountGate } from './AccountGate';
-import { bancoApi } from './api';
 import { personName } from './useMovementText';
+import { usePayeeSearch } from './usePayeeSearch';
 
 const TITLES = {
   enviar: 'banco.sendTitle',
   pedir: 'banco.requestTitle',
   programar: 'banco.scheduled.add',
 } as const;
-
-/** El servidor busca por @usuario a partir de dos letras (NUC-19). */
-const QUERY_MIN = 2;
 
 function People({ title, people, mode }: { title: string; people: PublicProfile[]; mode: string }) {
   const { t } = useTranslation();
@@ -62,17 +57,13 @@ export default function Payees() {
   const { t } = useTranslation();
   const { modo } = useLocalSearchParams<{ modo?: string }>();
   const mode = modo === 'pedir' || modo === 'programar' ? modo : 'enviar';
-  const [query, setQuery] = useState('');
-  const term = query.trim().replace(/^@/, '').toLowerCase();
-  const search = term.length >= QUERY_MIN ? term : '';
-  const { data, failed, missing, reload } = useResource(
-    useCallback(() => bancoApi.payees(search), [search]),
-  );
+  const { query, setQuery, results, recent, nobody, empty, failed, missing, reload } =
+    usePayeeSearch();
   if (missing) return <AccountGate onOpened={() => void reload()} />;
   return (
     <Screen
       onRefresh={reload}
-      failed={failed && !data}
+      failed={failed}
       header={<ScreenHeader title={t(TITLES[mode])} leading={<BackButton />} />}
     >
       <TextField
@@ -94,18 +85,10 @@ export default function Payees() {
           onPress={() => router.push('/banco/transferir')}
         />
       ) : null}
-      {data?.results.length ? (
-        <People title={t('banco.results')} people={data.results} mode={mode} />
-      ) : null}
-      {data && search && !data.results.length ? (
-        <EmptyState icon="buscar" title={t('banco.noResults')} />
-      ) : null}
-      {data?.recent.length ? (
-        <People title={t('banco.recent')} people={data.recent} mode={mode} />
-      ) : null}
-      {data && !search && !data.recent.length ? (
-        <EmptyState icon="perfil" title={t('banco.searchHint')} />
-      ) : null}
+      {results.length ? <People title={t('banco.results')} people={results} mode={mode} /> : null}
+      {nobody ? <EmptyState icon="buscar" title={t('banco.noResults')} /> : null}
+      {recent.length ? <People title={t('banco.recent')} people={recent} mode={mode} /> : null}
+      {empty ? <EmptyState icon="perfil" title={t('banco.searchHint')} /> : null}
     </Screen>
   );
 }

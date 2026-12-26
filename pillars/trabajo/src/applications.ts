@@ -71,13 +71,13 @@ export class ApplicationService {
     }));
   }
 
-  async list(candidateId: string): Promise<Application[]> {
+  async list(candidateId: string, limit = APPLICATIONS_SHOWN): Promise<Application[]> {
     const rows = await this.ctx.db
       .select()
       .from(applications)
       .where(eq(applications.candidateId, candidateId))
       .orderBy(desc(applications.id))
-      .limit(APPLICATIONS_SHOWN);
+      .limit(limit);
     return this.views(candidateId, rows);
   }
 
@@ -111,7 +111,8 @@ export class ApplicationService {
    */
   async apply(candidateId: string, jobId: string, input: ApplicationCreate): Promise<Application> {
     const job = await this.jobs.row(jobId);
-    if (job.closedAt || job.hiddenAt) throw new LumenError('CONFLICT');
+    if (job.closedAt || job.hiddenAt || (await this.jobs.isUnattended(candidateId, job.companyId)))
+      throw new LumenError('CONFLICT');
     // Quien gestiona la empresa no se inscribe en sus propias ofertas.
     if (await this.companies.isMember(candidateId, job.companyId))
       throw new LumenError('FORBIDDEN');

@@ -6,7 +6,6 @@ import {
   type CallMedia,
   type IdentityPort,
   type Messaging,
-  type MessagingDb,
 } from '@lumen/messaging';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
@@ -45,8 +44,9 @@ export async function bootstrapMessaging(
     MESSAGING_MIGRATIONS,
   );
   const hub = new DeliveryHub();
+  identity.sessions.onClosed = (accountId) => hub.drop(accountId);
   const messaging = createMessaging({
-    db: db as unknown as MessagingDb,
+    db,
     identity: identityPort(identity),
     notifier: hub,
     blobs: blobStore(config),

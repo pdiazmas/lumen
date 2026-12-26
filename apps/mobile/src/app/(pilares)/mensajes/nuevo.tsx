@@ -1,5 +1,5 @@
 import { IdSchema, type ModeKey, type PublicProfile } from '@lumen/contracts';
-import { Avatar, Button, ErrorText, ListItem, Text, space } from '@lumen/ui';
+import { Avatar, Button, StatusText, ListItem, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -93,7 +93,7 @@ function Forward({ runtime, message }: { runtime: MessagingRuntime; message: Sto
       header={<ScreenHeader title={t('messages.forwardTo')} leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>
-          {send.error ? <ErrorText>{t('messages.sendFailed')}</ErrorText> : null}
+          <StatusText message={send.error ? t('messages.sendFailed') : null} />
           <Button
             label={t('messages.forwardSend')}
             block
@@ -184,7 +184,7 @@ function Search() {
       ) : null}
       {purpose.shareWith ? <ShareTarget peerId={purpose.shareWith} /> : null}
       <PeopleSearch onChoose={(p) => !choose.busy && void choose.run(p)} autoFocus />
-      {choose.error ? <ErrorText>{t('messages.sendFailed')}</ErrorText> : null}
+      <StatusText message={choose.error ? t('messages.sendFailed') : null} />
     </Screen>
   );
 }

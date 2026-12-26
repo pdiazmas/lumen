@@ -1,4 +1,4 @@
-import { Button, ErrorText, Sheet, Switch, Text, TextField } from '@lumen/ui';
+import { Button, StatusText, Sheet, Switch, Text, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
@@ -60,7 +60,7 @@ export function HiddenChatSwitch({
             autoFocus
             help={t('messages.codeTooShort')}
           />
-          {create.error ? <ErrorText>{create.error}</ErrorText> : null}
+          <StatusText message={create.error} />
           <Button
             label={t('messages.save')}
             block

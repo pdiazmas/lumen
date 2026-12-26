@@ -101,8 +101,12 @@ function Steps({ order }: { order: Order }) {
   );
 }
 
-function cancelText({ cancellation, totalCents }: Order) {
+function cancelText({ cancellation, totalCents, subtotalCents, groupId, status }: Order) {
   if (cancellation.refundCents === totalCents) return 'comida.cancelFreeText';
+  // Quien pagó el envío de un grupo lo deja pagado para los demás.
+  if (groupId && status === 'recibido' && cancellation.refundCents === subtotalCents) {
+    return 'comida.cancelGroupText';
+  }
   return cancellation.refundCents ? 'comida.cancelLateText' : 'comida.cancelNoRefundText';
 }
 
@@ -225,6 +229,7 @@ export default function Tracking() {
             })}
           </Text>
         ) : null}
+        {order.issue?.answer ? <Text>{order.issue.answer}</Text> : null}
       </View>
       {order.groupId ? (
         <Button

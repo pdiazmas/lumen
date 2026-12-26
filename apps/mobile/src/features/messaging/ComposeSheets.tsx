@@ -5,7 +5,7 @@ import {
   type ChatEvent,
   type Poll,
 } from '@lumen/contracts';
-import { Button, ErrorText, Sheet, Switch, TextField } from '@lumen/ui';
+import { Button, StatusText, Sheet, Switch, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -54,7 +54,7 @@ export function PollSheet({ onClose, onSend, busy, error }: ComposeProps<Poll>) 
         />
       ) : null}
       <Switch label={t('messages.multiple')} value={multiple} onChange={setMultiple} last />
-      {error ? <ErrorText>{error}</ErrorText> : null}
+      <StatusText message={error} />
       <Button
         label={t('messages.sendPoll')}
         block
@@ -107,14 +107,14 @@ export function EventSheet({ onClose, onSend, busy, error }: ComposeProps<ChatEv
         onChangeText={setDate}
         keyboardType="numbers-and-punctuation"
       />
-      {date && !future ? <ErrorText>{t('messages.invalidDate')}</ErrorText> : null}
+      <StatusText message={date && !future ? t('messages.invalidDate') : null} />
       <TextField
         label={t('messages.eventPlace')}
         value={place}
         onChangeText={setPlace}
         maxLength={200}
       />
-      {error ? <ErrorText>{error}</ErrorText> : null}
+      <StatusText message={error} />
       <Button
         label={t('messages.sendEvent')}
         block

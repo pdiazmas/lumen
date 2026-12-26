@@ -58,6 +58,8 @@ export const TARGET: Record<ModerationTarget, string> = {
   comentario: 'Comentario',
   historia: 'Historia',
   producto: 'Producto',
+  oferta: 'Oferta de trabajo',
+  resena: 'Reseña',
   mensajes: 'Mensajes',
   enlace: 'Enlace',
 };
@@ -112,6 +114,25 @@ export const VERIFICATION: Record<VerificationState, string> = {
   underage: 'Menor de edad',
 };
 
+/** Resultado de cada verificación en el historial de la ficha. */
+export const VERIFICATION_RESULT: Record<string, string> = {
+  pending: 'Sin terminar',
+  needs_review: 'En revisión',
+  approved: 'Aprobada',
+  rejected: 'Rechazada',
+  underage: 'Menor de edad',
+};
+
+export const reports = (count: number) => (count === 1 ? '1 denuncia' : `${count} denuncias`);
+
+/** Cómo se nombra a una persona en el panel. */
+export const personName = (username: string | null, id: string | null) =>
+  username ? `@${username}` : (id ?? 'Sin identificar');
+
+/** Una cuenta dentro de una frase. */
+export const accountName = (username: string | null) =>
+  username ? `la cuenta @${username}` : 'la cuenta';
+
 const dateFormat = new Intl.DateTimeFormat('es-ES', {
   day: 'numeric',
   month: 'short',
@@ -123,16 +144,27 @@ export const formatDate = (iso: string) => dateFormat.format(new Date(iso));
 export const formatDateTime = (iso: string) =>
   `${dateFormat.format(new Date(iso))}, ${timeFormat.format(new Date(iso))}`;
 
-/** «20 min», «5 h» o «3 d», como en las colas del diseño. */
 const euroFormat = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 /** Importe en céntimos como «30,90 €». */
 export const formatEuros = (cents: number) => euroFormat.format(cents / 100);
 
+/** «20 min», «5 h» o «3 d», como en las colas del diseño. */
 export function formatMinutes(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
   if (minutes < 48 * 60) return `${Math.floor(minutes / 60)} h`;
   return `${Math.floor(minutes / (24 * 60))} d`;
 }
 
+/** Una pestaña con lo que hay esperando dentro: «Reclamaciones (2)». */
+export const counted = (name: string, waiting: unknown[] | null) =>
+  waiting?.length ? `${name} (${waiting.length})` : name;
+
 export const minutesSince = (iso: string, now = Date.now()) =>
   Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
+
+/** Alguien ha decidido antes, o ha llegado otra denuncia: el caso ya se ha vuelto a cargar. */
+export const CASE_CHANGED =
+  'El caso ha cambiado mientras lo mirabas: ha llegado otra denuncia o alguien lo ha decidido. Repásalo antes de decidir; lo que has escrito sigue aquí.';
+/** Lo que se dice a quien no puede aprobar algo de otra persona (SEG-52). */
+export const NOT_INDEPENDENT =
+  'Tiene que contestarla otra persona: ni quien invitó a quien la propone, ni alguien recién llegado.';

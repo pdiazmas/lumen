@@ -104,7 +104,7 @@ export function passphraseSalt(): Uint8Array {
   return randomBytes(SIZES.pwhashSalt);
 }
 
-/** Hash de contraseña con Argon2id para guardar en servidor (verificación en dos pasos, NUC-04). */
+/** Hash de contraseña con Argon2id donde no hay Node: el código de los chats ocultos, en el móvil. */
 export function hashPassword(password: string): string {
   return lib().pwhashStr(utf8(password), SIZES.opsModerate, SIZES.memModerate);
 }
@@ -142,11 +142,6 @@ export function keyedDigest(value: string, key: Uint8Array): string {
 /** Comparación en tiempo constante. */
 export function equalConstantTime(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && lib().equal(a, b);
-}
-
-/** Borra una clave de memoria en cuanto deja de hacer falta. */
-export function wipe(buf: Uint8Array): void {
-  buf.fill(0);
 }
 
 function assertKey(key: Uint8Array) {
