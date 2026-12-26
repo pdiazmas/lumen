@@ -107,8 +107,10 @@ export class FeedService {
    * Explorar (m-soc-explorar): lo más interesante de cuentas que aún no sigues, por interés si se
    * elige uno, y con el nivel de contenido sensible de quien mira (SOC-36).
    */
-  explore(viewerId: string, interest?: Interest, cursor?: string): Promise<PostPage> {
-    return this.rankedPage(viewerId, cursor, PAGE_SIZE, () => this.rankExplore(viewerId, interest));
+  async explore(viewerId: string, interest?: Interest, cursor?: string): Promise<PostPage> {
+    const rank = () => this.rankExplore(viewerId, interest);
+    const scope = await this.safety.recommendable(viewerId);
+    return this.rankedPage(viewerId, cursor, PAGE_SIZE, rank, scope);
   }
 
   private async rankExplore(viewerId: string, interest?: Interest): Promise<Ranked[]> {
@@ -178,11 +180,6 @@ export class FeedService {
     this.lists.forget(accountId);
   }
 
-  /** Silenciar o decir «No me interesa» se nota ya: lo ordenado antes no vuelve a salir. */
-  forgetRanking(accountId: string): void {
-    this.lists.forget(accountId);
-  }
-
   async purge(accountId: string): Promise<void> {
     this.lists.forget(accountId);
     await this.ctx.db.delete(hashtagFollows).where(eq(hashtagFollows.accountId, accountId));
@@ -195,21 +192,27 @@ export class FeedService {
     scope?: SQL,
     limit = FEED_PAGE_MAX,
   ): Promise<PostPage> {
-    return this.rankedPage(viewerId, cursor, limit, async () => {
-      const [followedIds, tags, taste] = await Promise.all([
-        this.follows.followingIds(viewerId, FOLLOWED_MAX),
-        this.ctx.db
-          .select({ tag: hashtagFollows.tag })
-          .from(hashtagFollows)
-          .where(eq(hashtagFollows.accountId, viewerId)),
-        this.recommendations.taste(viewerId),
-      ]);
-      return this.rank(viewerId, scope, {
-        taste,
-        followed: new Set([viewerId, ...followedIds]),
-        followedTags: new Set(tags.map((t) => t.tag)),
-      });
-    });
+    return this.rankedPage(
+      viewerId,
+      cursor,
+      limit,
+      async () => {
+        const [followedIds, tags, taste] = await Promise.all([
+          this.follows.followingIds(viewerId, FOLLOWED_MAX),
+          this.ctx.db
+            .select({ tag: hashtagFollows.tag })
+            .from(hashtagFollows)
+            .where(eq(hashtagFollows.accountId, viewerId)),
+          this.recommendations.taste(viewerId),
+        ]);
+        return this.rank(viewerId, scope, {
+          taste,
+          followed: new Set([viewerId, ...followedIds]),
+          followedTags: new Set(tags.map((t) => t.tag)),
+        });
+      },
+      scope,
+    );
   }
 
   private taggedWith(tags: string[]) {
@@ -314,6 +317,7 @@ export class FeedService {
     cursor: string | undefined,
     limit: number,
     rank: () => Promise<Ranked[]>,
+    scope?: SQL,
   ): Promise<PostPage> {
     const now = this.ctx.clock.now().getTime();
     const { list, offset } = decodeRanked(cursor);
@@ -325,16 +329,19 @@ export class FeedService {
     }
     const end = offset + limit;
     const next = end < ids.length ? `${end}_${listId}` : null;
-    return { posts: await this.loadInOrder(viewerId, ids.slice(offset, end)), next };
+    return { posts: await this.loadInOrder(viewerId, ids.slice(offset, end), scope), next };
   }
 
-  /** Vuelve a mirar qué se puede ver: entre página y página alguien puede haber borrado o bloqueado. */
-  private async loadInOrder(viewerId: string, ids: string[]): Promise<Post[]> {
+  /**
+   * Vuelve a mirar qué se puede ver: entre página y página alguien puede haber borrado o bloqueado,
+   * o quien mira haber silenciado a una cuenta o dicho «No me interesa» (`scope`).
+   */
+  private async loadInOrder(viewerId: string, ids: string[], scope?: SQL): Promise<Post[]> {
     if (!ids.length) return [];
     const rows = await this.ctx.db
       .select()
       .from(posts)
-      .where(and(inArray(posts.id, ids), await this.visibility.postFilter(viewerId)));
+      .where(and(inArray(posts.id, ids), scope, await this.visibility.postFilter(viewerId)));
     rows.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
     return this.posts.hydrate(viewerId, rows);
   }

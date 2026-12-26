@@ -147,7 +147,7 @@ export class ActivityService {
                 postId: r.postId,
                 actor,
                 text: snippet(r.text),
-                cover: coverOf.get(r.postId) ?? null,
+                preview: coverOf.get(r.postId) ?? null,
                 at: iso(r.at),
               },
             ]
@@ -169,7 +169,7 @@ export class ActivityService {
                 {
                   kind: 'mention' as const,
                   ...{ postId, storyId, actor, text },
-                  cover: (postId && coverOf.get(postId)) ?? null,
+                  preview: (postId && coverOf.get(postId)) ?? null,
                   at: iso(r.at),
                 },
               ]

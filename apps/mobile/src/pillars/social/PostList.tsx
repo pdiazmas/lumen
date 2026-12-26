@@ -9,6 +9,7 @@ import { LoadMore } from '@/shell/LoadMore';
 import { LoadError } from '@/shell/LoadError';
 import { useOnScreenEnd } from '@/shell/Screen';
 import { useDeletedPosts } from './deletedPosts';
+import { useQuietedAuthor } from './quietedAuthors';
 import { GridSkeleton, PhotoGrid } from './PhotoGrid';
 import { PostCard } from './PostCard';
 import { PostSkeleton } from './PostSkeleton';
@@ -22,12 +23,15 @@ export function PostList({
   grid,
   empty,
   refreshOnFocus,
+  mixed,
   round = 0,
 }: {
   load: (cursor: string | null) => Promise<PostPage>;
   grid?: boolean;
   /** Portadas: al volver a la pantalla se pide lo nuevo, salvo que ya se hayan cargado más páginas. */
   refreshOnFocus?: boolean;
+  /** De muchas cuentas: al silenciar o bloquear a una, lo suyo sale sin esperar a recargar. */
+  mixed?: boolean;
   /** Al subir (tirar para recargar) se pide desde el principio, sin quitar lo que se ve. */
   round?: number;
   /** Qué enseñar sin publicaciones: un título con su texto o un contenido propio. */
@@ -43,6 +47,9 @@ export function PostList({
   );
   const paged = usePaged<Post>(fetchPage);
   const { items: all, setItems, next, loaded, failed, stale, reload, more } = paged;
+  useQuietedAuthor((id) => {
+    if (mixed) setItems((now) => now.filter((p) => p.author.accountId !== id));
+  });
   const deleted = useDeletedPosts();
   const items = useMemo(() => all.filter((post) => !deleted.has(post.id)), [all, deleted]);
   // Con más páginas cargadas no se recarga: se perdería el sitio por el que se iba leyendo.

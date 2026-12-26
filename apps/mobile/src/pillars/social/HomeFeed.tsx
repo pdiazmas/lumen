@@ -8,6 +8,7 @@ import { useVisibleRefresh } from '@/api/visible';
 import { SectionTitle } from '@/shell/ListSection';
 import { postsApi } from './api';
 import { PostCard } from './PostCard';
+import { useQuietedAuthor } from './quietedAuthors';
 import { StoryTray } from './StoryTray';
 
 /** Publicaciones recomendadas que caben en Inicio; el resto se ve en Social. */
@@ -33,6 +34,7 @@ export default function SocialHomeFeed({
   const { t } = useTranslation();
   const { data, reload } = useResource(loadFirst);
   useVisibleRefresh(reload);
+  useQuietedAuthor(() => void reload());
   const posts = data?.posts.slice(0, SHOWN) ?? [];
   return (
     <>

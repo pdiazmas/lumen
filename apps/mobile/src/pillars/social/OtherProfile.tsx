@@ -10,6 +10,7 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { controlsApi, socialApi } from './api';
 import { FollowButton } from './FollowButton';
+import { markQuieted } from './quietedAuthors';
 import { leave } from './navigation';
 import { Highlights } from './Highlights';
 import { ProfileHeader, ProfileTabs, useProfileRefresh } from './ProfileHeader';
@@ -29,6 +30,7 @@ function MoreSheet({
   const { t } = useTranslation();
   const block = useAction(async () => {
     await blockAccount(accountId);
+    markQuieted(accountId);
     onClose();
     leave();
   });
@@ -43,6 +45,7 @@ function MoreSheet({
   const muted = quiet?.accounts.some((a) => a.accountId === accountId) ?? false;
   const mute = useAction(async () => {
     await controlsApi.mute(accountId, !muted);
+    if (!muted) markQuieted(accountId);
     onClose();
   });
   const error = block.error ?? restrict.error ?? mute.error;

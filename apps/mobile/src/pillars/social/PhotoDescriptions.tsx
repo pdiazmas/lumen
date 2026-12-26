@@ -24,6 +24,7 @@ export function PhotoDescriptions({
     <>
       <ListItem
         icon="ver"
+        fullText
         title={t('social.descriptions')}
         subtitle={t('social.descriptionsHelp')}
         trailing={

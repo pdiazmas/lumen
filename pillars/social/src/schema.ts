@@ -550,6 +550,8 @@ export const eventGuests = social.table(
   {
     eventId: eventRef(),
     accountId: uuid('account_id').notNull(),
+    /** Sin fecha, se invitó al crear el evento. */
+    invitedAt: ts('invited_at'),
     answer: text('answer').$type<EventAnswer>(),
     answeredAt: ts('answered_at'),
   },

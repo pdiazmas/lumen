@@ -95,6 +95,7 @@ export default function Feed() {
         round={round}
         load={load}
         refreshOnFocus
+        mixed
         empty={
           mode === 'amigos' ? (
             <EmptyState

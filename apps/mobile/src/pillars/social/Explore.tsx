@@ -147,6 +147,7 @@ export default function Explore() {
         )
       ) : (
         <PostList
+          mixed
           key={interest ?? 'para-ti'}
           grid
           load={load}

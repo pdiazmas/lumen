@@ -4,7 +4,7 @@ import { PEOPLE, publishPost } from '../testing';
 import { HOUR, socialHarness } from './harness';
 
 const { marta: MARTA, laia: LAIA, jordi: JORDI, aina: AINA } = PEOPLE;
-const { env, social } = socialHarness();
+const { env, social, later } = socialHarness();
 
 const makePrivate = (accountId: string) =>
   social().profiles.update(accountId, {
@@ -52,6 +52,22 @@ describe('«No me interesa»', () => {
   });
 });
 
+test('silenciar entre página y página no se salta ninguna publicación', async () => {
+  for (let i = 0; i < 7; i++) await publishPost(social(), i % 2 ? LAIA : JORDI);
+  const first = await social().feed.feed(MARTA, 'para-ti', undefined, 3);
+  await social().safety.mutes.set(MARTA, LAIA, true);
+  const seen = first.posts.map((p) => p.id);
+  let next = first.next;
+  while (next) {
+    const page = await social().feed.feed(MARTA, 'para-ti', next, 3);
+    expect(page.posts.every((p) => p.author.username === 'jordimas')).toBe(true);
+    seen.push(...page.posts.map((p) => p.id));
+    next = page.next;
+  }
+  const jordi = (await social().posts.byAuthor(MARTA, JORDI)).posts.map((p) => p.id);
+  expect(jordi.filter((id) => !seen.includes(id))).toEqual([]);
+});
+
 describe('Quién ha dado me gusta (SOC-17)', () => {
   test('se ve la lista, sin las cuentas bloqueadas', async () => {
     const { id } = await publishPost(social(), MARTA);
@@ -86,6 +102,10 @@ test('la descripción de una foto se guarda y se cambia al editar (NFR-13)', asy
   expect((await social().posts.get(LAIA, post.id)).media[0]).toMatchObject({
     alt: 'La Seu Vella al atardecer',
   });
+  // Quien revisa una denuncia también la lee.
+  expect((await social().moderation.evidence('publicacion', post.id)).text).toBe(
+    'La Seu Vella al atardecer',
+  );
   await edit('');
   expect((await social().posts.get(LAIA, post.id)).media[0]!.alt ?? '').toBe('');
 });
@@ -116,11 +136,15 @@ test('quien organiza invita a más gente que le sigue, y nadie más puede', asyn
   await expect(social().events.invite(MARTA, id, [AINA])).rejects.toMatchObject({
     code: 'FORBIDDEN',
   });
+  later(HOUR);
   const { guests } = await social().events.invite(MARTA, id, [LAIA, JORDI]);
   expect(guests.map((g) => [g.profile.username, g.answer]).sort()).toEqual([
     ['jordimas', null],
     ['laiagiro', 'voy'],
   ]);
+  // El aviso lleva la hora de la invitación, no la del evento: si no, llegaría ya leído.
+  const [notice] = await social().center.notices!({ accountId: JORDI, sessionId: 's' });
+  expect(Date.parse(notice!.at)).toBeGreaterThan(Date.now() + HOUR / 2);
 });
 
 test('una colección cambia de nombre, y solo la suya', async () => {

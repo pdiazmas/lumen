@@ -81,7 +81,7 @@ function ActivityRow({
   const timeAgo = useTimeAgo();
   const actor = item.kind === 'like' ? item.actors[0]! : item.actor;
   const text = item.kind === 'comment' || item.kind === 'mention' ? item.text : '';
-  const cover = 'cover' in item ? item.cover : null;
+  const cover = 'cover' in item ? item.cover : 'preview' in item ? item.preview : null;
   const subtitle = [text, timeAgo(item.at)].filter(Boolean).join(' · ');
   const open = () => {
     if (item.kind === 'mention' && item.storyId) {
@@ -98,6 +98,7 @@ function ActivityRow({
     <ListItem
       leading={<PersonAvatar person={actor} />}
       title={describe(item, t)}
+      fullText
       subtitle={subtitle}
       last={last || item.kind === 'collab'}
       onPress={open}

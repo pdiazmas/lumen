@@ -300,7 +300,8 @@ export const ActivityItemSchema = z.discriminatedUnion('kind', [
     .object({
       kind: z.literal('comment'),
       postId: IdSchema,
-      cover: IdSchema.nullable().optional(),
+      /** Foto de la publicación; se añadió después, y por eso no se llama `cover`. */
+      preview: IdSchema.nullable().optional(),
       actor: SocialCardSchema,
       text: z.string(),
       ...ActivityBase,
@@ -312,7 +313,8 @@ export const ActivityItemSchema = z.discriminatedUnion('kind', [
       kind: z.literal('mention'),
       postId: IdSchema.nullable(),
       storyId: IdSchema.nullable(),
-      cover: IdSchema.nullable().optional(),
+      /** Foto de la publicación; se añadió después, y por eso no se llama `cover`. */
+      preview: IdSchema.nullable().optional(),
       actor: SocialCardSchema,
       text: z.string(),
       ...ActivityBase,

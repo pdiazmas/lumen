@@ -186,9 +186,8 @@ export class SocialPostsController {
   @Put('posts/:id/not-interested')
   @HttpCode(204)
   @Throttle(LIKE_THROTTLE)
-  async notInterested(@CurrentPrincipal() me: Principal, @IdParam('id') id: string) {
-    await this.social.safety.setNotInterested(me.accountId, id, true);
-    this.social.feed.forgetRanking(me.accountId);
+  notInterested(@CurrentPrincipal() me: Principal, @IdParam('id') id: string) {
+    return this.social.safety.setNotInterested(me.accountId, id, true);
   }
 
   @Delete('posts/:id/not-interested')
@@ -325,7 +324,7 @@ export class SocialPostsController {
   }
 
   @Get('activity')
-  @LaterFields('private', 'accepted')
+  @LaterFields('private', 'accepted', 'preview')
   activity(@CurrentPrincipal() me: Principal): Promise<Activity> {
     return this.social.activity.get(me.accountId);
   }

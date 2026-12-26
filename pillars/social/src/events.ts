@@ -60,12 +60,13 @@ export class EventService {
     if (row.hostId !== hostId) throw new LumenError('FORBIDDEN');
     if (row.removedAt) throw new LumenError('CONFLICT');
     await this.assertInvitable(hostId, accountIds);
+    const invitedAt = this.ctx.clock.now();
     await this.ctx.db.transaction(async (tx) => {
       // De una en una: dos tandas a la vez no pasan juntas del tope.
       await tx.select({ id: events.id }).from(events).where(eq(events.id, eventId)).for('update');
       await tx
         .insert(eventGuests)
-        .values(accountIds.map((accountId) => ({ eventId, accountId })))
+        .values(accountIds.map((accountId) => ({ eventId, accountId, invitedAt })))
         .onConflictDoNothing();
       const total = await tx.$count(eventGuests, eq(eventGuests.eventId, eventId));
       if (total > EVENT_GUESTS_MAX) throw new LumenError('VALIDATION_FAILED');
@@ -182,9 +183,14 @@ export class EventService {
   }
 
   /** Invitaciones a eventos por venir que la persona aún no ha contestado, para el centro de avisos. */
-  pendingInvitations(guestId: string): Promise<{ eventId: string; actorId: string; at: Date }[]> {
-    return this.ctx.db
-      .select({ eventId: events.id, actorId: events.hostId, at: events.createdAt })
+  async pendingInvitations(
+    guestId: string,
+  ): Promise<{ eventId: string; actorId: string; at: Date }[]> {
+    const rows = await this.ctx.db
+      .select({
+        ...{ eventId: events.id, actorId: events.hostId },
+        ...{ createdAt: events.createdAt, invitedAt: eventGuests.invitedAt },
+      })
       .from(eventGuests)
       .innerJoin(events, eq(events.id, eventGuests.eventId))
       .where(
@@ -196,6 +202,7 @@ export class EventService {
           gt(events.startsAt, this.ctx.clock.now()),
         ),
       );
+    return rows.map(({ createdAt, invitedAt, ...row }) => ({ ...row, at: invitedAt ?? createdAt }));
   }
 
   /**

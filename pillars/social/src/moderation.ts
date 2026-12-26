@@ -78,17 +78,19 @@ export class SocialModeration implements ModerationEnforcer {
   }
 
   async evidence(target: ModerationTarget, targetId: string): Promise<CaseEvidence> {
-    const mediaOf = async (column: typeof media.postId | typeof media.storyId) =>
-      (
-        await this.ctx.db
-          .select({ id: media.id })
-          .from(media)
-          .where(eq(column, targetId))
-          .orderBy(asc(media.position))
-      ).map((m) => m.id);
+    const mediaOf = (column: typeof media.postId | typeof media.storyId) =>
+      this.ctx.db
+        .select({ id: media.id, alt: media.alt })
+        .from(media)
+        .where(eq(column, targetId))
+        .orderBy(asc(media.position));
     if (target === 'publicacion') {
       const [post] = await this.ctx.db.select().from(posts).where(eq(posts.id, targetId));
-      return post ? { ...none, text: post.caption, mediaIds: await mediaOf(media.postId) } : none;
+      if (!post) return none;
+      const shown = await mediaOf(media.postId);
+      // Las descripciones también pueden ser lo denunciado: las lee el lector de pantalla.
+      const text = lines(post.caption, ...shown.map((m) => m.alt)) ?? '';
+      return { ...none, text, mediaIds: shown.map((m) => m.id) };
     }
     if (target === 'comentario') {
       const [comment] = await this.ctx.db.select().from(comments).where(eq(comments.id, targetId));
@@ -98,7 +100,8 @@ export class SocialModeration implements ModerationEnforcer {
       const [story] = await this.ctx.db.select().from(stories).where(eq(stories.id, targetId));
       if (!story) return none;
       const text = stickerText(story.stickers) || null;
-      return { ...none, text, mediaIds: await mediaOf(media.storyId) };
+      const shown = await mediaOf(media.storyId);
+      return { ...none, text, mediaIds: shown.map((m) => m.id) };
     }
     if (target === 'evento') {
       const [event] = await this.ctx.db.select().from(events).where(eq(events.id, targetId));

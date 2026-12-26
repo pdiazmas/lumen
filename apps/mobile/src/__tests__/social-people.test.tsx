@@ -1,5 +1,6 @@
 /** Lo añadido en la ronda 8 de la auditoría de Social: responder, me gusta, silenciar, describir. */
 import type { Activity, Comment } from '@lumen/contracts';
+import { markQuieted } from '@/pillars/social/quietedAuthors';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 import { JORDI, LAIA, photo, post } from '@/testing/socialFixtures';
@@ -78,6 +79,15 @@ test('la descripción de la foto la lee el lector de pantalla y se cambia al edi
   await waitFor(() =>
     expect(calls.find((c) => c.body)?.body).toMatchObject({ alts: { [id]: 'La catedral vieja' } }),
   );
+});
+
+test('al silenciar a alguien desde su perfil, lo suyo sale de Social sin recargar', async () => {
+  const list = { posts: [SHOWN], next: null };
+  mockServer({ '/v1/social/feed': [list, list], '/v1/social/stories': [{ rings: [] }] });
+  await renderRouter(routes(), { initialUrl: '/social' });
+  expect(await screen.findByRole('button', { name: '128 me gusta' })).toBeTruthy();
+  markQuieted(JORDI.accountId);
+  await waitFor(() => expect(screen.queryByRole('button', { name: '128 me gusta' })).toBeNull());
 });
 
 test('silenciados: se ven y se quitan', async () => {

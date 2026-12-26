@@ -88,12 +88,8 @@ export class SocialSafetyController {
   @Put('muted/:accountId')
   @Throttle(SETTINGS_THROTTLE)
   @HttpCode(204)
-  async mute(
-    @CurrentPrincipal() me: Principal,
-    @IdParam('accountId') accountId: string,
-  ): Promise<void> {
-    await this.social.safety.mutes.set(me.accountId, accountId, true);
-    this.social.feed.forgetRanking(me.accountId);
+  mute(@CurrentPrincipal() me: Principal, @IdParam('accountId') accountId: string): Promise<void> {
+    return this.social.safety.mutes.set(me.accountId, accountId, true);
   }
 
   @Delete('muted/:accountId')

@@ -8,6 +8,7 @@ import { usePaged } from '@/api/usePaged';
 import { Loading } from '@/shell/Loading';
 import { HEADER_MIN_HEIGHT } from '@/shell/Screen';
 import { useDeletedPosts } from './deletedPosts';
+import { useQuietedAuthor } from './quietedAuthors';
 import { Fade } from './Fade';
 import { ImmersiveHeader, type HeaderTabs } from './ImmersiveHeader';
 import { NO_ADS, withAds } from './reelAds';
@@ -82,6 +83,7 @@ export function ImmersiveFeed({
   );
   const paged = usePaged<Post>(fetchPage);
   const { items: all, setItems, loaded, failed, refreshing, reload, more } = paged;
+  useQuietedAuthor((id) => setItems((now) => now.filter((p) => p.author.accountId !== id)));
   const deleted = useDeletedPosts();
   const items = useMemo(() => all.filter((post) => !deleted.has(post.id)), [all, deleted]);
   // Hasta que se mide el hueco se usa la ventana: la primera publicación no espera a la medida.
