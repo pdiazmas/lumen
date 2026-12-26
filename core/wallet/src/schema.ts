@@ -163,10 +163,15 @@ export const pots = wallet.table(
     ownerId: uuid('owner_id').notNull(),
     name: text('name').notNull(),
     goalCents: integer('goal_cents'),
+    /** Clave con la que se creó: repetirla devuelve la misma hucha. */
+    operationKey: uuid('operation_key'),
     createdAt: at('created_at').notNull(),
     closedAt: at('closed_at'),
   },
-  (t) => [index('pots_owner_idx').on(t.ownerId)],
+  (t) => [
+    index('pots_owner_idx').on(t.ownerId),
+    uniqueIndex('pots_operation_idx').on(t.ownerId, t.operationKey),
+  ],
 );
 
 /**

@@ -36,8 +36,9 @@ export class PaymentService {
 
   /** Recarga simulada: el dinero entra desde fuera sin cobrar nada a nadie. */
   async topup(ownerId: string, input: TopupCreate): Promise<Movement> {
+    const done = await this.ledger.find(ownerId, input.idempotencyKey);
     const [account, exterior] = await Promise.all([
-      this.accounts.requireVerified(ownerId),
+      done ? this.accounts.require(ownerId) : this.accounts.requireVerified(ownerId),
       this.accounts.exterior(),
     ]);
     const row = await this.ledger.run((tx) =>
@@ -92,15 +93,15 @@ export class PaymentService {
 
   /**
    * Las cuentas de un pago que ya se hizo con esa clave. Un reintento no vuelve a pasar las reglas:
-   * aunque entre medias haya habido un bloqueo, el dinero ya salió y hay que decirlo.
+   * aunque entre medias haya habido un bloqueo o una baja, el dinero ya salió y hay que decirlo.
    */
   private async doneParties(payerId: string, { to: payeeId, idempotencyKey }: PaymentCreate) {
     if (!(await this.ledger.find(payerId, idempotencyKey))) return null;
     const [from, to] = await Promise.all([
       this.accounts.require(payerId),
-      this.accounts.find(payeeId),
+      this.accounts.everOf(payeeId),
     ]);
-    return to && { from, to };
+    return { from, to };
   }
 
   /** Asiento de un pago entre personas, dentro de la transacción de quien llama. */

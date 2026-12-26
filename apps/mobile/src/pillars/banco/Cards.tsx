@@ -19,8 +19,12 @@ export default function Cards() {
   const { t } = useTranslation();
   const { data, failed, missing, reload } = useFocusedResource(bancoApi.cards);
   const create = useAction(async (kind: CardCreate['kind']) => {
-    openCard(await bancoApi.createCard({ kind }));
-    await reload();
+    try {
+      openCard(await bancoApi.createCard({ kind }));
+    } finally {
+      // También si falla: tras un corte puede haberse creado, y así se ve.
+      await reload();
+    }
   });
   const cards = data?.cards ?? [];
   const has = (kind: Card['kind']) => cards.some((card) => card.kind === kind);

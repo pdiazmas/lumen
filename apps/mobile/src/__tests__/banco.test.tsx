@@ -21,6 +21,7 @@ import {
   parseAmount,
 } from '@/pillars/banco/money';
 import { useCardControls } from '@/pillars/banco/useCardControls';
+import { i18n } from '@/shell/i18n';
 import { dayFromToday } from '@/shell/calendarDay';
 import { mockServer, noAnswer, routes, serverFailure, signedIn } from '@/testing/router';
 
@@ -136,6 +137,11 @@ describe('importes (regla de Banco: céntimos enteros)', () => {
     expect(monthsAgo(2, new Date('2026-01-15T10:00:00Z'))).toBe('2025-11');
     expect(bankDayFromToday(0, new Date('2026-12-31T23:30:00Z'))).toBe('2027-01-01');
     expect(bankDayFromToday(1, new Date('2026-02-28T10:00:00Z'))).toBe('2026-03-01');
+    // «1,500» son mil quinientos solo con la app en inglés.
+    i18n.language = 'en';
+    expect([parseAmount('1,500'), parseAmount('1,250.50')]).toEqual([150_000, 125_050]);
+    i18n.language = 'es';
+    expect(parseAmount('1,500')).toBeNull();
     expect(maskIban('ES1299990001001234564417')).toBe('ES12 •••• 4417');
   });
 });
@@ -159,7 +165,7 @@ describe('Abrir la cuenta (BAN-01)', () => {
       'Carrer Major 1, Lleida',
     );
     await fireEvent.press(screen.getByText('Autónomo'));
-    await fireEvent.press(screen.getByText(/Acepto el contrato/));
+    await fireEvent.press(screen.getByText(/He visto las comisiones/));
     await fireEvent.press(screen.getByRole('button', { name: 'Abrir cuenta' }));
     await waitFor(() =>
       expect(calls.find((c) => c.body)?.body).toEqual({
@@ -410,6 +416,19 @@ describe('Enviar y pedir dinero (BAN-09)', () => {
     expect(keys().length).toBeGreaterThan(1);
   });
 
+  test('un fallo del servidor al pagar avisa de que quizá ha salido', async () => {
+    mockServer({
+      ...payee(),
+      '/v1/banco/account': [ACCOUNT],
+      '/v1/banco/payments': [serverFailure(502, 'INTERNAL')],
+    });
+    await renderRouter(routes(), {
+      initialUrl: `/banco/importe?para=${LAIA.accountId}&importe=9&concepto=Pan`,
+    });
+    await pay();
+    expect(await screen.findByText(/No hemos recibido respuesta/)).toBeTruthy();
+  });
+
   test('un «demasiados intentos» entre medias no olvida el primer envío, y si salió lo dice', async () => {
     const calls = mockServer({
       ...payee(),
@@ -473,17 +492,21 @@ describe('Enviar y pedir dinero (BAN-09)', () => {
     expect(await screen.findByText('Has pedido 3,00 € a Laia')).toBeTruthy();
   });
 
-  test('una petición recibida se paga desde la hoja de pago o se rechaza', async () => {
-    const mine = request({ id: '01900000-0000-7000-8000-0000000003b2', mine: true });
-    const list = { requests: [request(), mine] };
+  const mine = request({ id: '01900000-0000-7000-8000-0000000003b2', mine: true });
+  const openRequests = async () => {
     const calls = mockServer({
       '/v1/banco/account': Array(5).fill(ACCOUNT),
-      '/v1/banco/requests': Array(5).fill(list),
-      [`/v1/banco/requests/${request().id}/pay`]: [movement()],
+      '/v1/banco/requests': Array(5).fill({ requests: [request(), mine] }),
+      [`/v1/banco/requests/${request().id}/pay`]: [movement({ amountCents: -300 })],
     });
     await renderRouter(routes(), { initialUrl: '/banco/peticiones' });
     expect(await screen.findByText('Te piden')).toBeTruthy();
     expect(screen.getByText('Has pedido')).toBeTruthy();
+    return calls;
+  };
+
+  test('una petición recibida se paga desde la hoja de pago y acaba diciendo que se ha enviado', async () => {
+    const calls = await openRequests();
     await fireEvent.press(screen.getByRole('button', { name: /^Pagar 3,00\s€ a Laia Giró$/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
     await waitFor(() =>
@@ -491,6 +514,12 @@ describe('Enviar y pedir dinero (BAN-09)', () => {
         idempotencyKey: expect.stringMatching(UUID),
       }),
     );
+    expect(await screen.findByText(/^3,00\s€ enviados a Laia Giró$/)).toBeTruthy();
+    expect(screen.getByText('LUM-000003A1')).toBeTruthy();
+  });
+
+  test('rechazar una petición o retirar la propia', async () => {
+    const calls = await openRequests();
     // Rechazar y retirar piden confirmación en una hoja.
     const confirm = async (row: string, sheet: string) => {
       await fireEvent.press(screen.getByRole('button', { name: row }));
@@ -710,7 +739,11 @@ describe('Huchas (BAN-13)', () => {
     await fireEvent.changeText(screen.getByLabelText('Objetivo (opcional)'), '600');
     await fireEvent.press(screen.getByRole('button', { name: 'Crear hucha' }));
     await waitFor(() =>
-      expect(calls.find((c) => c.body)?.body).toEqual({ name: 'Piso', goalCents: 60_000 }),
+      expect(calls.find((c) => c.body)?.body).toEqual({
+        name: 'Piso',
+        goalCents: 60_000,
+        idempotencyKey: expect.stringMatching(UUID),
+      }),
     );
   });
 
@@ -860,6 +893,24 @@ describe('Transferir a un IBAN (BAN-10)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Transferir a otro banco' }));
     expect(calls.some((c) => c.path.endsWith(pot().id))).toBe(true);
     expect(await screen.findByDisplayValue('248,60')).toBeTruthy();
+  });
+
+  test('con una hucha vacía se transfiere sin cerrarla, y de una vez solo lo que deja el tope', async () => {
+    mockServer({
+      '/v1/banco/account': Array(3).fill({
+        ...ACCOUNT,
+        account: { ...ACCOUNT.account!, balanceCents: 950_000 },
+      }),
+      '/v1/banco/pots': twice({ pots: [pot({ balanceCents: 0 })], totalCents: 0 }),
+      '/v1/banco/beneficiaries': [{ beneficiaries: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/sacar' });
+    expect(
+      await screen.findByText(/hasta 3000,00\s€ al día y 10\.000,00\s€ en 30 días/),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Pasar las huchas a la cuenta' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Transferir a otro banco' }));
+    expect(await screen.findByDisplayValue('3000')).toBeTruthy();
   });
 
   test.each([

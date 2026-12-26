@@ -4,7 +4,7 @@ import {
   type Dispute,
   type DisputeReason,
 } from '@lumen/contracts';
-import { Button, ListItem, Sheet, Text, TextField, StatusText } from '@lumen/ui';
+import { announce, Button, ListItem, Sheet, Text, TextField, StatusText } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -29,7 +29,9 @@ export function DisputeSheet({
   const send = useAction(
     async () => {
       if (!reason) return;
-      onDone(await bancoApi.dispute(movementId, { reason, details: details.trim() }));
+      const dispute = await bancoApi.dispute(movementId, { reason, details: details.trim() });
+      announce(t('banco.said.disputed'));
+      onDone(dispute);
     },
     { CONFLICT: 'banco.dispute.already', VALIDATION_FAILED: 'banco.dispute.tooLate' },
   );

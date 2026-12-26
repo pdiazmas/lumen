@@ -64,7 +64,9 @@ export function useAction<A extends unknown[]>(
         const code = e instanceof ApiError ? e.code : null;
         setErrorCode(code);
         const minutes = e instanceof ApiError ? Math.ceil(e.retryAfter / 60) : 0;
-        const reference = e instanceof ApiError && code === 'INTERNAL' ? e.reference : '';
+        // Lo que diga la pantalla de un fallo del servidor importa más que su referencia.
+        const reference =
+          e instanceof ApiError && code === 'INTERNAL' && !messages?.INTERNAL ? e.reference : '';
         // Con un límite por hora, «espera un momento» haría volver a probar para nada.
         setError(
           code === 'RATE_LIMITED' && minutes > 1

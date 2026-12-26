@@ -6,7 +6,7 @@ import {
   type ScheduledPaymentCreate,
   type SchedulePeriod,
 } from '@lumen/contracts';
-import { Avatar, Button, ListItem, TextField } from '@lumen/ui';
+import { announce, Avatar, Button, ListItem, TextField } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -64,6 +64,7 @@ export default function SchedulePayment() {
     'programado',
     async (payment: ScheduledPaymentCreate, idempotencyKey) => {
       await bancoApi.schedule({ ...payment, idempotencyKey });
+      announce(t('banco.said.scheduled'));
       router.dismissTo('/banco/programados');
     },
     { CONFLICT: 'banco.scheduled.tooMany', NOT_FOUND: 'banco.payeeGone' },

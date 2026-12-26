@@ -1,10 +1,9 @@
-import { MONEY_MAX_CENTS, POT_NAME_MAX, type Pot } from '@lumen/contracts';
+import { MONEY_MAX_CENTS, POT_NAME_MAX, type Pot, type PotCreate } from '@lumen/contracts';
 import { Button, EmptyState, ListItem, Sheet, Text, TextField, space, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
@@ -13,6 +12,7 @@ import { AccountGate } from './AccountGate';
 import { bancoApi } from './api';
 import { isWrongAmount, parseAmount } from './money';
 import { useBalance } from './useBalance';
+import { useMoneyAction } from './useMoneyAction';
 
 /** Texto bajo el nombre de una hucha: lo que lleva hacia su objetivo, si lo tiene. */
 export function usePotProgress() {
@@ -36,13 +36,16 @@ function NewPot({ onCreated, onClose }: { onCreated: (pot: Pot) => void; onClose
   const [goal, setGoal] = useState('');
   const goalCents = parseAmount(goal);
   const goalOk = !goal.trim() || goalCents !== null;
-  const create = useAction(
-    async () =>
-      onCreated(await bancoApi.createPot({ name, goalCents: goal.trim() ? goalCents : null })),
+  const create = useMoneyAction(
+    'hucha',
+    async (pot: PotCreate, idempotencyKey) =>
+      onCreated(await bancoApi.createPot({ ...pot, idempotencyKey })),
     { CONFLICT: 'banco.tooManyPots' },
   );
+  const submit = () =>
+    void create.run({ name: name.trim(), goalCents: goal.trim() ? goalCents : null });
   return (
-    <Sheet visible title={t('banco.newPot')} onClose={onClose}>
+    <Sheet visible title={t('banco.newPot')} onClose={onClose} busy={create.busy}>
       <TextField
         label={t('banco.potName')}
         value={name}
@@ -67,7 +70,7 @@ function NewPot({ onCreated, onClose }: { onCreated: (pot: Pot) => void; onClose
         label={t('banco.createPot')}
         block
         loading={create.busy}
-        onPress={name.trim() && goalOk ? () => void create.run() : undefined}
+        onPress={name.trim() && goalOk ? submit : undefined}
       />
     </Sheet>
   );

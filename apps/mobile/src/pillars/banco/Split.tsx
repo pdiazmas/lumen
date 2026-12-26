@@ -149,6 +149,9 @@ export default function Split() {
           );
         })}
       </View>
+      {chosen.length >= SPLIT_PEOPLE_MAX ? (
+        <StatusText message={t('banco.splitFull', { count: SPLIT_PEOPLE_MAX })} tone="inkMuted" />
+      ) : null}
       {empty && !people.length ? <EmptyState icon="perfil" title={t('banco.searchHint')} /> : null}
     </Screen>
   );

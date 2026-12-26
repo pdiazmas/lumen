@@ -1,3 +1,4 @@
+import { announce } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { useEuros } from '@/purchases/useEuros';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
@@ -40,6 +41,7 @@ export function ReturnDebitSheet({
       onConfirm={async () => {
         // Un recibo se devuelve una sola vez, sea cual sea la clave: repetirlo da la misma devolución.
         await bancoApi.returnDebit(debit.id, newOperationKey());
+        announce(t('banco.said.debitReturned'));
         onClose();
         await onReturned();
       }}

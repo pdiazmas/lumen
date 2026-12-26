@@ -1,4 +1,4 @@
-import type { MoneyRequest } from '@lumen/contracts';
+import type { MoneyRequest, Movement } from '@lumen/contracts';
 import { Avatar, Badge, Button, EmptyState, ListItem, space, useTheme } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +13,8 @@ import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { AccountPaymentSheet } from './AccountPaymentSheet';
 import { bancoApi } from './api';
+import { Details } from './Details';
+import { Done } from './Done';
 import { useMoneyAction } from './useMoneyAction';
 import { personName } from './useMovementText';
 
@@ -92,12 +94,14 @@ function RequestRow({
  */
 export default function Requests() {
   const { t } = useTranslation();
+  const euros = useEuros();
   const { data, failed, reload } = useFocusedResource(load);
   const [paying, setPaying] = useState<MoneyRequest | null>(null);
+  const [paid, setPaid] = useState<Movement | null>(null);
   // Si ya no está pendiente (la han retirado o se pagó en otro móvil), la lista se pone al día.
-  const reloadIfGone = async (action: () => Promise<unknown>) => {
+  const reloadIfGone = async <T,>(action: () => Promise<T>) => {
     try {
-      await action();
+      return await action();
     } catch (error) {
       if (error instanceof ApiError && error.code in GONE) void reload();
       throw error;
@@ -106,9 +110,9 @@ export default function Requests() {
   const pay = useMoneyAction(
     'pagar-peticion',
     async (id: string, idempotencyKey) => {
-      await reloadIfGone(() => bancoApi.payRequest(id, idempotencyKey));
+      const movement = await reloadIfGone(() => bancoApi.payRequest(id, idempotencyKey));
+      setPaid(movement);
       setPaying(null);
-      await reload();
     },
     GONE,
   );
@@ -121,6 +125,18 @@ export default function Requests() {
     setResolving(null);
     await reload();
   };
+  if (paid) {
+    const name = paid.counterparty ? personName(paid.counterparty) : t('banco.someone');
+    return (
+      <Done
+        title={t('banco.sentTitle')}
+        headline={t('banco.sentHeadline', { amount: euros(-paid.amountCents), name })}
+        text={t('banco.sentText')}
+      >
+        <Details rows={[{ label: t('banco.reference'), value: paid.reference }]} />
+      </Done>
+    );
+  }
   const requests = data?.requests ?? [];
   const sections = [
     { title: t('banco.requestsToPay'), list: requests.filter((r) => !r.mine) },

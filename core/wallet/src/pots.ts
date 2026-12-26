@@ -67,15 +67,38 @@ export class PotService {
     const id = uuidv7(createdAt.getTime());
     const row = await this.ledger.run(async (tx) => {
       await this.accountService.lock(tx, ownerId);
+      const repeated = await this.repeated(tx, ownerId, input);
+      if (repeated) return repeated;
       if ((await this.open(ownerId, tx)).length >= POTS_MAX) throw new LumenError('CONFLICT');
       await tx.insert(accounts).values({ id, providerRef: `pot:${id}`, openedAt: createdAt });
       const [pot] = await tx
         .insert(pots)
-        .values({ id, ownerId, name: input.name, goalCents: input.goalCents, createdAt })
+        .values({
+          id,
+          ownerId,
+          name: input.name,
+          goalCents: input.goalCents,
+          operationKey: input.idempotencyKey,
+          createdAt,
+        })
         .returning();
       return pot!;
     });
     return this.view(row);
+  }
+
+  /** La que ya se creó con esa clave: repetir tras un corte no crea otra. */
+  private async repeated(tx: WalletTx, ownerId: string, input: PotCreate): Promise<PotRow | null> {
+    if (!input.idempotencyKey) return null;
+    const [row] = await tx
+      .select()
+      .from(pots)
+      .where(and(eq(pots.ownerId, ownerId), eq(pots.operationKey, input.idempotencyKey)));
+    if (!row) return null;
+    if (row.name !== input.name || row.goalCents !== input.goalCents) {
+      throw new LumenError('CONFLICT');
+    }
+    return row;
   }
 
   /** La hucha abierta de su dueño, bloqueada hasta que acabe la transacción. */

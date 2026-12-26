@@ -81,6 +81,7 @@ export function OpenAccount({
         <>
           <TextField
             label={t('banco.address')}
+            help={t('banco.addressHelp')}
             value={address}
             onChangeText={setAddress}
             autoComplete="street-address"
@@ -106,6 +107,11 @@ export function OpenAccount({
             icon="candado"
             title={t('banco.custodyTitle')}
             text={t('banco.fees.custodyText')}
+          />
+          <Button
+            label={t('banco.seeFees')}
+            variant="ghost"
+            onPress={() => router.push('/banco/comisiones')}
           />
           <Checkbox label={t('banco.acceptTerms')} value={accepted} onChange={setAccepted} />
           <StatusText message={open.error} />

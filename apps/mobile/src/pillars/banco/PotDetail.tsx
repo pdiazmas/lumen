@@ -1,5 +1,5 @@
 import type { Pot } from '@lumen/contracts';
-import { Button, IconButton, Sheet, Text, space, StatusText } from '@lumen/ui';
+import { announce, Button, IconButton, Sheet, Text, space, StatusText } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -47,6 +47,7 @@ function MoveSheet({
     `hucha:${pot.id}:${direction}`,
     async (amountCents: number, idempotencyKey) => {
       await bancoApi.movePot(pot.id, direction, { amountCents, idempotencyKey });
+      announce(t(adding ? 'banco.said.added' : 'banco.said.taken', { amount: euros(amountCents) }));
       onMoved();
     },
   );
@@ -97,6 +98,7 @@ export default function PotDetail() {
   const pot = data?.pot;
   const close = async () => {
     await unlessGone(bancoApi.closePot(id));
+    announce(t('banco.said.potClosed'));
     router.back();
   };
   return (

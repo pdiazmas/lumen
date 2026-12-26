@@ -33,12 +33,12 @@ const EXPORT_PAGE_SIZE = 1000;
 /** Referencia legible de un movimiento, estable y sin datos de nadie. */
 const referenceOf = (id: string) => `LUM-${id.slice(-8).toUpperCase()}`;
 
-/** Letras con acento y la que les toca sin él, para buscar igual con acentos o sin ellos. */
-const ACCENTS = ['áàâäãéèêëíìîïóòôöõúùûüñç', 'aaaaaeeeeiiiiooooouuuunc'] as const;
+/** Los signos que `nameKey` quita al separar la letra de su acento, y el que da color a un emoji. */
+const MARKS = '[\\u0300-\\u036f\\ufe0e\\ufe0f]';
 
-/** El texto lleva lo buscado (`key`, ya sin mayúsculas ni acentos) en cualquier sitio. */
+/** El texto, normalizado como lo buscado (`key`, de `nameKey`), lo lleva en cualquier sitio. */
 const contains = (text: Column, key: string) =>
-  sql`position(${key} in translate(lower(${text}), ${ACCENTS[0]}, ${ACCENTS[1]})) > 0`;
+  sql`position(${key} in lower(regexp_replace(normalize(${text}, NFKD), ${MARKS}, '', 'g'))) > 0`;
 
 /** Movimientos de una cuenta (BAN-02): cada asiento visto desde uno de sus dos lados. */
 export class MovementService {
