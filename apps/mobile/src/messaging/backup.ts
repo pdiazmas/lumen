@@ -182,21 +182,22 @@ export async function checkBackup(
   if (known?.at === info.updatedAt) return known;
   const { key } = await loadBackupSettings(runtime.accountId);
   const plain = openBackup(await download(info), key, runtime.accountId);
-  const checked = {
-    at: info.updatedAt,
-    opens: !!plain,
-    mine: !!plain && (!!known?.mine || (await isFrom(runtime, plain))),
-  };
+  // Que otro móvil la renueve no la hace de este: eso solo lo hacen recuperarla o subirla (R9A-01).
+  const mine = !!plain && (known ? known.mine : await isFrom(runtime, plain));
+  const checked = { at: info.updatedAt, opens: !!plain, mine };
+  // Mientras se miraba se ha podido hacer o recuperar otra a mano: vale lo que diga esa.
+  const { backup: latest } = await runtime.preferences();
+  if (latest && latest.at !== known?.at) return latest;
   await runtime.noteBackup(checked);
   return checked;
 }
 
-/** La copia sale de este historial si comparte algún mensaje con él, o si no lleva ninguno. */
+/** Al actualizar desde una versión que no lo apuntaba: es de aquí si casi todo lo que lleva está. */
 async function isFrom(runtime: MessagingRuntime, plain: Uint8Array): Promise<boolean> {
   try {
     const { messages: copied } = readBackup(plain).history;
     const here = new Set((await runtime.history()).messages.map((m) => m.id));
-    return !copied.length || copied.some((m) => here.has(m.id));
+    return copied.filter((m) => here.has(m.id)).length * 2 >= copied.length;
   } catch {
     return false;
   }

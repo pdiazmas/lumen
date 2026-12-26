@@ -222,37 +222,46 @@ test('un borrador de antes de separar los modos vuelve a su chat (R3A-10)', asyn
   expect((await store.loadPreferences()).drafts).toEqual({ [`social:${L}`]: 'a medias' });
 });
 
-test('al contestar o rechazar en un móvil, el otro deja de sonar (R3B-10)', async () => {
+/** M con dos móviles y L con uno, que ya se conocen, y las llamadas de cada uno. */
+const withCalls = async () => {
   const media = new FakeCallServer();
-  const [m, l, other] = [await phone(M), await phone(L), await phone(M, 2)];
-  await friends(m, l, other);
+  const phones = [await phone(M), await phone(L), await phone(M, 2)] as const;
+  await friends(...phones);
   // Los móviles de la cuenta se conocen desde que uno escribe.
-  await m.sendText(L, 'social', 'hola');
-  await settle(m, l, other);
-  const manager = (runtime: MessagingRuntime) =>
-    new CallManager({ runtime, api: media.api(runtime.accountId), engine: media.engine });
-  const [mine, theirs, second] = [manager(m), manager(l), manager(other)];
-  const wait = () => new Promise((r) => setTimeout(r, 40));
+  await phones[0].sendText(L, 'social', 'hola');
+  await settle(...phones);
+  const calls = phones.map(
+    (runtime) =>
+      new CallManager({ runtime, api: media.api(runtime.accountId), engine: media.engine }),
+  );
+  return { phones, calls: calls as [CallManager, CallManager, CallManager] };
+};
+const pause = () => new Promise((r) => setTimeout(r, 40));
+
+test('al contestar o rechazar en un móvil, el otro deja de sonar (R3B-10)', async () => {
+  const { phones, calls } = await withCalls();
+  const [m, l, other] = phones;
+  const [mine, theirs, second] = calls;
   const ring = async () => {
     await theirs.start(M, 'social', false);
     await settle(m, other);
-    await wait();
+    await pause();
     expect([mine.call?.phase, second.call?.phase]).toEqual(['ringing', 'ringing']);
   };
   await ring();
   await mine.accept();
   await settle(m, other);
-  await wait();
+  await pause();
   expect([mine.call?.phase, second.call]).toEqual(['active', null]);
   expect((await other.calls())[0]!.outcome).toBe('answered');
   await mine.hangUp();
   await settle(m, l, other);
-  await wait();
+  await pause();
 
   await ring();
   await second.decline();
   await settle(m, l, other);
-  await wait();
+  await pause();
   expect([mine.call, second.call, theirs.call]).toEqual([null, null, null]);
   await Promise.all([mine, theirs, second].map((c) => c.dispose()));
 });
@@ -296,4 +305,36 @@ test('un cambio que confirma lo que ya había también cuenta como el último (R
   });
   const late = withChange(kept, { change: { set: [], out: [L] }, by: M, at: at(2), id: uuidv7() });
   expect(late.members).toHaveLength(2);
+});
+
+test('un rechazo que llega tarde no borra un chat ya aceptado en el otro móvil (R9A-02)', async () => {
+  const [m, l, other] = [await phone(M), await phone(L), await phone(M, 2)];
+  await m.accept(J, 'social');
+  await l.sendText(M, 'social', 'hola');
+  await settle(m, other);
+  expect(await texts(other, L)).toEqual(['hola']);
+  await m.decline(L, 'social');
+  await other.accept(L, 'social');
+  await other.sendText(L, 'social', 'te contesto');
+  await settle(other, l, m);
+  expect(await texts(other, L)).toEqual(['hola', 'te contesto']);
+  expect((await other.chat(L, 'social')).accepted).toBe(true);
+});
+
+test('en una llamada cruzada, el otro móvil de la cuenta deja de sonar (R9A-05)', async () => {
+  const { phones, calls } = await withCalls();
+  const [m, l, other] = phones;
+  const [idle, theirs, calling] = calls;
+  await calling.start(L, 'social', false);
+  await theirs.start(M, 'social', false);
+  await m.sync();
+  await pause();
+  expect(idle.call?.phase).toBe('ringing');
+  await l.sync();
+  await pause();
+  expect([theirs.call?.id, calling.call?.phase]).toEqual([calling.call?.id, 'active']);
+  await settle(other, m);
+  await pause();
+  expect(idle.call).toBeNull();
+  await Promise.all([calling.hangUp(), theirs.hangUp()]);
 });

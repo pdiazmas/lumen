@@ -134,12 +134,12 @@ function Search() {
   const purpose = usePurpose();
   const choose = useAction(purpose.choose);
   const pick = (id: string) => !choose.busy && void choose.run(id);
-  // Donde se habla solo con un match no hay grupos.
-  const groups = useMessaging((s) => !s.runtime?.rules(purpose.mode).allows);
+  // Donde se habla solo con un match no hay grupos ni se escribe a quien no lo es.
+  const anyone = useMessaging((s) => !s.runtime?.rules(purpose.mode).allows);
 
   return (
     <Screen header={<ScreenHeader title={t(purpose.title)} leading={<BackButton />} />}>
-      {purpose.title === 'messages.newChat' && groups ? (
+      {purpose.title === 'messages.newChat' && anyone ? (
         <ListItem
           icon="anadir"
           title={t('messages.newGroup')}
@@ -151,7 +151,9 @@ function Search() {
         />
       ) : null}
       {purpose.shareWith ? <ShareTarget peerId={purpose.shareWith} /> : null}
-      <PeopleSearch onChoose={(p) => pick(p.accountId)} autoFocus />
+      {anyone || purpose.shareWith ? (
+        <PeopleSearch onChoose={(p) => pick(p.accountId)} autoFocus />
+      ) : null}
       <RecentChats
         mode={purpose.mode}
         peopleOnly={!!purpose.shareWith}

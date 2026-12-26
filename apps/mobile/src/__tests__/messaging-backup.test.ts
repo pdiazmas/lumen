@@ -156,3 +156,15 @@ test('«Descargar mis datos» no lleva los temporales (R8A-10)', async () => {
     text: 'temporal',
   });
 });
+
+test('que otro móvil renueve la copia no la hace de este, aunque compartan mensajes (R9A-01)', async () => {
+  const back = await server.runtime(MARTA, TRIO);
+  await backupIfDue(back);
+  const [first] = (await marta.history()).messages;
+  await back.restore({ messages: [first!], groups: [], chats: [] });
+  // La misma, subida otra vez por el móvil que la hace.
+  await inside((copy) => copy);
+  await inTwoDays(back);
+  expect(uploads).toBe(1);
+  expect(await inside()).toHaveLength(3);
+});

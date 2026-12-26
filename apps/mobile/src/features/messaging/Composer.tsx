@@ -189,7 +189,9 @@ interface ComposerProps extends ChatScope {
   onSent: () => void;
   onAttach: () => void;
   sendFile: (pick: () => Promise<OutgoingFile | null>) => Promise<void>;
+  /** Uno para todo lo que se manda desde el chat: enviar otra cosa quita el anterior. */
   error: string | null;
+  onError: (error: string | null) => void;
 }
 
 /** El pie del chat: avisos, respuesta o edición en curso, campo de texto y nota de voz. */
@@ -201,6 +203,7 @@ export function Composer({
   onAttach,
   sendFile,
   error,
+  onError,
   ...scope
 }: ComposerProps) {
   const { runtime, peerId, mode } = scope;
@@ -213,13 +216,12 @@ export function Composer({
   // iOS no encoge un campo de varias líneas al vaciarlo: tras enviar se monta de nuevo, con el foco.
   const [sent, setSent] = useState(0);
   const [warned, setWarned] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
   /**
    * El campo se vacía al pulsar, así se puede seguir escribiendo mientras sale. Lo que el servidor
    * rechaza se queda en el chat como «No enviado»; lo que no llega ni a guardarse vuelve al campo.
    */
   const send = async (anyway = false) => {
-    setSendError(null);
+    onError(null);
     const value = latest.current.trim();
     if (!value) return;
     if (!anyway && runtime.rules(mode).screenOffensive && isOffensive(value)) {
@@ -244,7 +246,7 @@ export function Composer({
       done();
       await sending;
     } catch (error) {
-      setSendError(t(sendErrorKey(error), { name }));
+      onError(t(sendErrorKey(error), { name }));
       if (draft.kind !== 'edit' && !(error instanceof NotSentError)) {
         setText([value, latest.current].filter(Boolean).join('\n'));
       }
@@ -291,7 +293,7 @@ export function Composer({
         mode={mode}
         changed={changed}
         // Aceptada la identidad, el «no se ha enviado» de antes ya no viene a cuento.
-        onAccept={() => setSendError(null)}
+        onAccept={() => onError(null)}
       />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[2] }}>
         {draft.kind === 'edit' ? null : (
@@ -358,7 +360,7 @@ export function Composer({
           }
         />
       ) : null}
-      <StatusText message={sendError ?? error} />
+      <StatusText message={error} />
     </View>
   );
 }

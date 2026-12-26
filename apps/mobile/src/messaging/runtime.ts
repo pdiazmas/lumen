@@ -727,7 +727,10 @@ export class MessagingRuntime {
   /** Lo que ha decidido otro móvil de la cuenta. */
   private async applyOwn({ action, peerId, mode, targetIds = [] }: Content<'own'>): Promise<void> {
     if (action === 'accepted') return this.updateChat(peerId, mode, { accepted: true });
-    if (action === 'declined') return this.dropRequest(peerId, mode);
+    if (action === 'declined') {
+      // Un rechazo que llega tarde no borra un chat que aquí ya se aceptó (R9A-02).
+      return (await this.chat(peerId, mode)).accepted ? undefined : this.dropRequest(peerId, mode);
+    }
     for (const id of targetIds) {
       if (action === 'read') {
         await this.updateMessage(id, (m) => (m.read ? null : { ...m, read: true }));

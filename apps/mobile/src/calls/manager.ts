@@ -461,15 +461,16 @@ export class CallManager {
     const crossed = sameTalk && call?.phase === 'calling';
     // En un grupo, a los demás les suenan las dos: se quedan con la misma.
     const other = sameTalk && !samePerson && call?.phase === 'ringing';
-    if ((crossed || other) && call.id && call.id < callId) {
-      // En los otros móviles de la cuenta, la sala que se deja no tiene que seguir sonando.
-      if (crossed && samePerson) {
-        void this.deps.runtime.tellAnswered({ callId, video, mode }).catch(() => undefined);
-      }
+    // Entre dos, si la suya es de hace rato ya no la espera el otro: gana la más nueva (R9A-04).
+    const gap = samePerson && call.id ? uuidTime(callId) - uuidTime(call.id) : 0;
+    const keepsMine = Math.abs(gap) > CROSSED_MS ? gap < 0 : !!call?.id && call.id < callId;
+    if ((crossed || other) && keepsMine) {
+      if (crossed && samePerson) this.quietOwn(content);
       return;
     }
-    // Llama a un grupo que ya está hablando (se le cortó, o no lo oyó): se le abre esa llamada.
-    if (sameTalk && !samePerson && call?.phase === 'active' && this.present.length) {
+    // Llama a un grupo que ya está hablando (se le cortó, o no lo oyó): se le abre esa llamada,
+    // también si aquí se había quedado uno solo.
+    if (sameTalk && !samePerson && call?.phase === 'active') {
       if (this.speaksForAll(senderId)) void this.tell(peerId, call, 'invite');
       return;
     }
@@ -482,7 +483,7 @@ export class CallManager {
     if (crossed || other || redial) await this.finish();
     else if (call || stale || !known) {
       // La otra mitad de una llamada cruzada que ya se está hablando no es una perdida.
-      if (samePerson) return;
+      if (samePerson) return this.quietOwn(content);
       await this.deps.runtime.saveCall({ ...base, outcome: 'missed', startedAt: this.now() });
       if (call && known && peerId === senderId) void this.tell(senderId, base, 'busy');
       return;
@@ -498,6 +499,11 @@ export class CallManager {
       return;
     }
     this.stopRingingAfterWindow(attempt, () => this.finish({ outcome: 'missed' }));
+  }
+
+  /** En los otros móviles de la cuenta, la sala que se deja no tiene que seguir sonando. */
+  private quietOwn({ callId, video, mode }: CallSignal['content']) {
+    void this.deps.runtime.tellAnswered({ callId, video, mode }).catch(() => undefined);
   }
 
   /** Si la llamada sigue sin contestar al acabar la ventana, deja de sonar aunque no llegue el aviso. */

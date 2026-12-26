@@ -764,9 +764,10 @@ describe('Privacidad del chat (MSG-05, MSG-06, MSG-07, MSG-33, MSG-34, MSG-40, M
     await openChat(JORDI);
     await fireEvent.press(await screen.findByRole('button', { name: 'Bloquear' }));
     // Bloquear vale para toda la app: se confirma antes.
-    expect(calls).toEqual([]);
+    const block = { path: '/v1/blocks', body: { accountId: JORDI } };
+    expect(calls).not.toContainEqual(block);
     await fireEvent.press(await screen.findByRole('button', { name: 'Bloquear a Jordi Puig' }));
-    await waitFor(() => expect(calls.map((c) => c.path)).toContain('/v1/blocks'));
+    await waitFor(() => expect(calls).toContainEqual(block));
     expect(await marta.requests('social')).toEqual([]);
     expect(await marta.thread('social', JORDI)).toEqual([]);
   });
@@ -837,7 +838,7 @@ describe('Privacidad del chat (MSG-05, MSG-06, MSG-07, MSG-33, MSG-34, MSG-40, M
       reason: 'harassment',
       messages: [{ text: 'Mensaje ofensivo' }],
     });
-    expect(calls.find((c) => c.path === '/v1/blocks')?.body).toEqual({ accountId: LAIA });
+    expect(calls).toContainEqual({ path: '/v1/blocks', body: { accountId: LAIA } });
   });
 });
 
