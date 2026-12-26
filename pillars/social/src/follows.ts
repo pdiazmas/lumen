@@ -7,7 +7,7 @@ import {
   type PublicProfile,
   type SocialPerson,
 } from '@lumen/contracts';
-import { and, count, desc, eq, inArray, notInArray, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, notInArray, or } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
@@ -144,7 +144,7 @@ export class FollowService {
         and(
           eq(own, accountId),
           eq(follows.status, 'following'),
-          notInArray(other, await this.ctx.identity.blockedIds(viewerId)),
+          notInArray(other, await this.ctx.identity.unseenIds(viewerId)),
         ),
       )
       .orderBy(desc(follows.createdAt))
@@ -168,14 +168,21 @@ export class FollowService {
     return !!row?.private && (await this.state(viewerId, accountId)) !== 'following';
   }
 
-  async counts(accountId: string): Promise<{ followers: number; following: number }> {
-    const total = async (where: SQL | undefined) =>
-      (await this.ctx.db.select({ n: count() }).from(follows).where(where))[0]?.n ?? 0;
-    const accepted = eq(follows.status, 'following');
-    return {
-      followers: await total(and(eq(follows.followeeId, accountId), accepted)),
-      following: await total(and(eq(follows.followerId, accountId), accepted)),
+  /** Seguidores y seguidos, contando solo a quien saldría en la lista de quien mira. */
+  async counts(
+    viewerId: string,
+    accountId: string,
+  ): Promise<{ followers: number; following: number }> {
+    const unseen = await this.ctx.identity.unseenIds(viewerId);
+    const total = (direction: Direction) => {
+      const { own, other } = columns(direction);
+      return this.ctx.db.$count(
+        follows,
+        and(eq(own, accountId), eq(follows.status, 'following'), notInArray(other, unseen)),
+      );
     };
+    const [followers, following] = await Promise.all([total('followers'), total('following')]);
+    return { followers, following };
   }
 
   /** Gente a la que sigue quien mira que también sigue a la cuenta. */
@@ -189,7 +196,7 @@ export class FollowService {
       eq(follows.followeeId, accountId),
       eq(follows.status, 'following'),
       inArray(follows.followerId, mine),
-      notInArray(follows.followerId, await this.ctx.identity.blockedIds(viewerId)),
+      notInArray(follows.followerId, await this.ctx.identity.unseenIds(viewerId)),
     );
     const [total, rows] = await Promise.all([
       this.ctx.db.$count(follows, shared),
@@ -255,7 +262,7 @@ export class FollowService {
         and(
           eq(own, accountId),
           eq(follows.status, status),
-          notInArray(other, await this.ctx.identity.blockedIds(viewerId)),
+          notInArray(other, await this.ctx.identity.unseenIds(viewerId)),
           order.where,
         ),
       )

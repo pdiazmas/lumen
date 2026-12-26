@@ -170,6 +170,7 @@ describe('Mejores amigos (SOC-03)', () => {
     expect(initial.friends).toEqual([]);
     expect(initial.suggestions.map((p) => p.username).sort()).toEqual(['jordimas', 'laiagiro']);
 
+    await Promise.all([1, 2, 3].map(() => social().bestFriends.set(MARTA, [LAIA, AINA])));
     const saved = await social().bestFriends.set(MARTA, [LAIA, AINA]);
     expect(saved.friends.map((p) => p.username)).toEqual(['laiagiro', 'ainapons']);
     expect(saved.suggestions.map((p) => p.username)).toEqual(['jordimas']);

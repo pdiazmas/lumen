@@ -11,16 +11,18 @@ import {
   useTheme,
 } from '@lumen/ui';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { useResource } from '@/api/useResource';
 import { sendErrorKey } from '@/messaging/sendFailure';
 import { useMessaging } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useAppOpen } from '@/shell/useAppOpen';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { useScreenReader } from '@/shell/useScreenReader';
 import { storiesApi } from './api';
@@ -203,27 +205,33 @@ function Viewer({
   const { height } = useWindowDimensions();
   const timeAgo = useTimeAgo();
   const focused = useIsFocused();
+  const open = useAppOpen();
   const reader = useScreenReader();
   const { autor, destacada, historia } = params;
   const load = useCallback(
     () => loadStories({ autor, destacada, historia }),
     [autor, destacada, historia],
   );
-  const { data, failed, missing, reload } = useResource(load);
+  // Al volver de editar una destacada o de borrar una historia, lo que se ve es lo que queda.
+  const { data, failed, missing, reload } = useFocusedResource(load);
   const [stories, setStories] = useState<Story[]>([]);
   const [index, setIndex] = useState(0);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
   const [typing, setTyping] = useState(false);
+  const story = stories[index];
+  const storyId = story?.id;
+  const current = useRef(storyId);
+  current.current = storyId;
   useEffect(() => {
     if (!data) return;
     setStories(data);
-    const unseen = data.findIndex((s) => !s.seen);
-    setIndex(autor && unseen > 0 ? unseen : 0);
+    // Puestas al día, se sigue por la que se estaba viendo; al abrir, por la primera sin ver.
+    const at = data.findIndex((s) => s.id === current.current);
+    const unseen = autor ? data.findIndex((s) => !s.seen) : 0;
+    setIndex(Math.max(0, at < 0 ? unseen : at));
   }, [data, autor]);
-  const story = stories[index];
-  const storyId = story?.id;
   const seen = story?.seen;
   useEffect(() => {
     if (storyId && !seen) void storiesApi.view(storyId).catch(() => undefined);
@@ -233,9 +241,9 @@ function Viewer({
   const previous = index > 0 ? () => setIndex(index - 1) : onPreviousAuthor;
 
   // Pasan solas; se paran con el botón, al mantener pulsado, al escribir, con una hoja abierta o al
-  // salir de la pantalla. Con «Reducir movimiento» o lector de pantalla se avanza siempre a mano.
+  // salir de la pantalla o de la app. Con «Reducir movimiento» o lector de pantalla se avanza siempre a mano.
   const byHand = reduceMotion || reader;
-  const playing = Boolean(story) && focused && !paused && !held && !typing && !sheet;
+  const playing = Boolean(story) && focused && open && !paused && !held && !typing && !sheet;
   const video = story?.media.kind === 'video';
   const fill = useStoryClock(
     storyId,

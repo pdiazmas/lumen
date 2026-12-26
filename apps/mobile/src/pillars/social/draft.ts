@@ -7,6 +7,7 @@ import {
   type SubtitleCue,
 } from '@lumen/contracts';
 import { create } from 'zustand';
+import { ApiError } from '@/api/client';
 import { onSignOut } from '@/state/session';
 import type { LocalPhoto, LocalVideo } from './photos';
 
@@ -45,7 +46,15 @@ export async function uploadOnce(source: unknown, upload: () => Promise<{ id: st
   return id;
 }
 
-export const forgetUploads = () => uploads.clear();
+const forgetUploads = () => uploads.clear();
+
+/** El servidor ya no tiene lo subido (o ya se usó): el siguiente intento lo sube de nuevo. */
+export const forgetIfGone = (error: unknown): never => {
+  if (error instanceof ApiError && ['NOT_FOUND', 'VALIDATION_FAILED'].includes(error.code)) {
+    forgetUploads();
+  }
+  throw error;
+};
 
 /** Al publicar o al cerrar «Crear»: la siguiente publicación empieza de cero. */
 export const clearDraft = () => {

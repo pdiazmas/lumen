@@ -99,13 +99,13 @@ export class EventService {
   private async hydrate(viewerId: string, rows: EventRow[]): Promise<SocialEvent[]> {
     if (!rows.length) return [];
     const ids = rows.map((row) => row.id);
-    const blocked = await this.ctx.identity.blockedIds(viewerId);
+    const unseen = await this.ctx.identity.unseenIds(viewerId);
     const [guests, totals] = await Promise.all([
       // Dos invitadas bloqueadas entre sí no se ven, aunque compartan evento (NUC-19).
       this.ctx.db
         .select()
         .from(eventGuests)
-        .where(and(inArray(eventGuests.eventId, ids), notInArray(eventGuests.accountId, blocked))),
+        .where(and(inArray(eventGuests.eventId, ids), notInArray(eventGuests.accountId, unseen))),
       this.ctx.db
         .select({
           eventId: eventContributions.eventId,

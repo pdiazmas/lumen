@@ -4,7 +4,6 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, ScrollView, View } from 'react-native';
-import { ApiError } from '@/api/client';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -12,7 +11,7 @@ import { useStillOpen } from '@/shell/useStillOpen';
 import { discoveryApi, postsApi } from './api';
 import {
   clearDraft,
-  forgetUploads,
+  forgetIfGone,
   setDraftTag,
   uploadOnce,
   usePostDraft,
@@ -58,7 +57,7 @@ export default function Publish() {
     const mediaIds: string[] = [];
     if (reel) {
       setProgress(t('social.processingVideo'));
-      mediaIds.push(await uploadReel(video, edit));
+      mediaIds.push(await uploadReel(video, edit).catch(forgetIfGone));
     }
     for (const [i, photo] of photos.entries()) {
       if (!open.current) return;
@@ -74,11 +73,7 @@ export default function Publish() {
         aiGenerated: fields.aiGenerated,
         lumenTag: tag && { kind: tag.kind, id: tag.id },
       })
-      .catch((error: unknown) => {
-        // El servidor ya no tiene lo subido (o ya se usó): el siguiente intento lo sube de nuevo.
-        if (error instanceof ApiError && error.code === 'NOT_FOUND') forgetUploads();
-        throw error;
-      });
+      .catch(forgetIfGone);
     clearDraft();
     // Ya está publicada: si falla invitar, se dice en la publicación en vez de ofrecer repetirla.
     const invited = collaborators.length

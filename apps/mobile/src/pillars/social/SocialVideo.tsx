@@ -5,6 +5,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { useAppOpen } from '@/shell/useAppOpen';
 import { usePreferences } from '@/state/preferences';
 import { MediaImage } from './MediaImage';
 import { useMediaSource } from './mediaUrl';
@@ -98,6 +99,8 @@ function VideoPlayer({
   const { reduceMotion } = useTheme();
   const captions = usePreferences((s) => s.accessibility.captions);
   const focused = useIsFocused();
+  // El sistema para el vídeo al salir de la app; al volver hay que seguirlo.
+  const open = useAppOpen();
   const player = usePlayer(media.id);
   const [cue, setCue] = useState(() => cueAt(media, 0));
   // Hasta el primer fotograma se ve la portada, no un hueco negro.
@@ -106,9 +109,9 @@ function VideoPlayer({
     player.muted = muted;
   }, [muted, player]);
   useEffect(() => {
-    if (active && focused && !reduceMotion) player.play();
+    if (active && focused && open && !reduceMotion) player.play();
     else player.pause();
-  }, [active, focused, reduceMotion, player]);
+  }, [active, focused, open, reduceMotion, player]);
   const completed = useRef(onCompleted);
   completed.current = onCompleted;
   useEffect(() => {

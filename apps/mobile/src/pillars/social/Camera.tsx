@@ -9,6 +9,7 @@ import { askPermission } from '@/shell/permission';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useStillOpen } from '@/shell/useStillOpen';
 import { setDraftPhotos, setDraftVideo, setVideoEdit, usePostDraft } from './draft';
 import { FilterChips, FilterPreview } from './FilterChips';
 import { pickPhotos, pickVideo } from './photos';
@@ -26,6 +27,8 @@ export default function Camera() {
   const [facing, setFacing] = useState<'back' | 'front'>('back');
   const [recording, setRecording] = useState(false);
   const photos = usePostDraft((s) => s.photos);
+  // Salir a mitad de una toma o de elegir es echarse atrás: lo ya preparado no se toca.
+  const open = useStillOpen();
 
   const toEditor = (video: { uri: string; durationMs: number }) => {
     setDraftVideo(video);
@@ -35,7 +38,7 @@ export default function Camera() {
   const capture = useAction(async () => {
     if (mode === 'foto') {
       const shot = await camera.current?.takePictureAsync({ exif: false, quality: 1 });
-      if (!shot) return;
+      if (!shot || !open.current) return;
       setDraftPhotos([
         ...photos,
         { uri: shot.uri, width: shot.width, height: shot.height, filter },
@@ -48,7 +51,7 @@ export default function Camera() {
     const started = Date.now();
     try {
       const clip = await camera.current?.recordAsync({ maxDuration: VIDEO_MAX_SECONDS });
-      if (clip) toEditor({ uri: clip.uri, durationMs: Date.now() - started });
+      if (clip && open.current) toEditor({ uri: clip.uri, durationMs: Date.now() - started });
     } finally {
       setRecording(false);
     }
@@ -56,11 +59,11 @@ export default function Camera() {
   const gallery = useAction(async () => {
     if (mode === 'reel') {
       const video = await pickVideo();
-      if (video) toEditor(video);
+      if (video && open.current) toEditor(video);
       return;
     }
     const picked = await pickPhotos(POST_MEDIA_MAX - photos.length);
-    if (picked.length) {
+    if (picked.length && open.current) {
       setDraftPhotos([...photos, ...picked.map((p) => ({ ...p, filter }))]);
       router.dismissTo('/social/crear');
     }

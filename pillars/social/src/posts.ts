@@ -7,7 +7,7 @@ import {
   type PostUpdate,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, eq, inArray, isNull, not, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, not, or, type SQL } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext, SocialTx } from './context';
 import { countComments, countPerPost } from './counts';
@@ -140,8 +140,10 @@ export class PostService {
     return this.page(viewerId, scope, cursor);
   }
 
-  async count(authorId: string): Promise<number> {
-    return this.ctx.db.$count(posts, this.profileScope(authorId));
+  /** Las del perfil: las propias, y las coautorías solo si quien mira puede verlas. */
+  async count(viewerId: string, authorId: string): Promise<number> {
+    const seen = or(eq(posts.authorId, authorId), await this.visibility.postFilter(viewerId));
+    return this.ctx.db.$count(posts, and(this.profileScope(authorId), seen));
   }
 
   /** Completa las filas con autor, fotos, recuentos y lo que ha hecho quien mira. */
@@ -152,10 +154,10 @@ export class PostService {
       .select({ postId: postCollaborators.postId, accountId: postCollaborators.accountId })
       .from(postCollaborators)
       .where(and(inArray(postCollaborators.postId, ids), eq(postCollaborators.status, 'aceptada')));
-    const blocked = await this.ctx.identity.blockedIds(viewerId);
+    const unseen = await this.ctx.identity.unseenIds(viewerId);
     const people = [
       ...rows.map((r) => r.authorId),
-      ...collaborators.map((c) => c.accountId).filter((id) => !blocked.includes(id)),
+      ...collaborators.map((c) => c.accountId).filter((id) => !unseen.includes(id)),
     ];
     const [profiles, photos, likeCounts, commentCounts, liked, saved, reposted, safety] =
       await Promise.all([
@@ -166,7 +168,7 @@ export class PostService {
           .where(inArray(media.postId, ids))
           .orderBy(asc(media.position)),
         countPerPost(this.ctx.db, 'likes', ids),
-        countComments(this.ctx.db, ids, readableComments(viewerId, blocked)),
+        countComments(this.ctx.db, ids, readableComments(viewerId, unseen)),
         this.mine(likes, likes.postId, likes.accountId, viewerId, ids),
         this.mine(saves, saves.postId, saves.accountId, viewerId, ids),
         this.mine(reposts, reposts.postId, reposts.accountId, viewerId, ids),

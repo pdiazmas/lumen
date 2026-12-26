@@ -164,14 +164,14 @@ export class StoryService {
    */
   async insights(authorId: string, storyId: string): Promise<StoryInsights> {
     const story = await this.own(authorId, storyId);
-    const blocked = await this.ctx.identity.blockedIds(authorId);
-    const silenced = [...blocked, ...(await this.safety.restrictedIds(authorId))];
+    const unseen = await this.ctx.identity.unseenIds(authorId);
+    const silenced = [...unseen, ...(await this.safety.restrictedIds(authorId))];
     const { hiddenWords } = await this.safety.settings(authorId);
     const [views, answers, votes] = await Promise.all([
       this.ctx.db
         .select({ id: storyViews.viewerId })
         .from(storyViews)
-        .where(and(eq(storyViews.storyId, storyId), notInArray(storyViews.viewerId, blocked)))
+        .where(and(eq(storyViews.storyId, storyId), notInArray(storyViews.viewerId, unseen)))
         .orderBy(desc(storyViews.createdAt)),
       this.ctx.db
         .select()
@@ -282,7 +282,7 @@ export class StoryService {
 
   /** Activas de unas autoras que quien mira puede ver, sin bloqueos y respetando el público. */
   private async active(viewerId: string, authorIds: string[], check = true): Promise<StoryRow[]> {
-    const blocked = await this.ctx.identity.blockedIds(viewerId);
+    const unseen = await this.ctx.identity.unseenIds(viewerId);
     const closeTo = this.ctx.db
       .select({ id: bestFriends.ownerId })
       .from(bestFriends)
@@ -293,7 +293,7 @@ export class StoryService {
       .where(
         and(
           inArray(stories.authorId, authorIds),
-          notInArray(stories.authorId, blocked),
+          notInArray(stories.authorId, unseen),
           gt(stories.expiresAt, this.ctx.clock.now()),
           or(isNull(stories.removedAt), eq(stories.authorId, viewerId)),
           or(

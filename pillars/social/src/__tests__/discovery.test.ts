@@ -117,6 +117,27 @@ describe('Colaboraciones (SOC-16)', () => {
     expect(ids(await social().posts.byAuthor(AINA, LAIA))).toEqual([post.id]);
   });
 
+  test('una cuenta privada comparte la publicación con quien invita, y con nadie más', async () => {
+    await social().profiles.update(MARTA, {
+      ...{ displayName: null, bio: '', link: null },
+      ...{ private: true, showVerified: true, aiAccount: false },
+    });
+    const post = await publish(MARTA, { caption: 'Juntas' });
+    const photo = post.media[0]!.id;
+    await social().collaborations.set(MARTA, post.id, [LAIA]);
+    expect((await social().posts.get(LAIA, post.id)).id).toBe(post.id);
+    await expect(social().media.poster(LAIA, photo)).resolves.toBeDefined();
+    await social().collaborations.answer(LAIA, post.id, true);
+    expect(ids(await social().posts.byAuthor(LAIA, LAIA))).toEqual([post.id]);
+    // Quien no sigue a la autora ni la ve ni la encuentra contada en el perfil de la coautora.
+    expect((await social().profiles.byUsername(LAIA, 'laiagiro')).counts.posts).toBe(1);
+    expect((await social().profiles.byUsername(JORDI, 'laiagiro')).counts.posts).toBe(0);
+    await expect(social().media.poster(JORDI, photo)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    await social().collaborations.answer(LAIA, post.id, false);
+    await expect(social().posts.get(LAIA, post.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
   test('solo invita el autor, a otras cuentas, y nadie responde por otra', async () => {
     const post = await publish(MARTA);
     await expect(social().collaborations.set(LAIA, post.id, [JORDI])).rejects.toMatchObject({

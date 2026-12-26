@@ -211,7 +211,8 @@ function Media({
 
 /** Una publicación a pantalla completa: la imagen detrás y, encima, autora, texto y acciones. */
 const FeedItem = memo(function FeedItem({
-  entry: { post: initial, ad },
+  entry: { post: loaded, ad },
+  kept,
   active,
   width,
   height,
@@ -220,6 +221,8 @@ const FeedItem = memo(function FeedItem({
   onAdHidden,
 }: {
   entry: FeedEntry;
+  /** Cómo quedó cada publicación tocada: la lista desmonta las que se alejan. */
+  kept: Map<string, Post>;
   active: boolean;
   width: number;
   height: number;
@@ -230,8 +233,13 @@ const FeedItem = memo(function FeedItem({
   const { t } = useTranslation();
   const { reduceMotion } = useTheme();
   const timeAgo = useTimeAgo();
-  const card = usePostCard(initial, () => (ad ? onAdHidden(ad.id) : onRemoved(initial.id)));
+  const initial = useMemo(() => kept.get(loaded.id) ?? loaded, [kept, loaded]);
+  const card = usePostCard(initial, () => (ad ? onAdHidden(ad.id) : onRemoved(loaded.id)));
   const { post } = card;
+  useEffect(() => {
+    if (post === loaded) kept.delete(post.id);
+    else kept.set(post.id, post);
+  }, [kept, post, loaded]);
   const insets = useSafeAreaInsets();
   const [photo, setPhoto] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -248,7 +256,7 @@ const FeedItem = memo(function FeedItem({
   }, [active]);
   useEffect(() => () => clearTimeout(single.current), []);
   const heart = useRef(new Animated.Value(0)).current;
-  const completed = useCallback(() => onCompleted(initial.id), [onCompleted, initial.id]);
+  const completed = useCallback(() => onCompleted(loaded.id), [onCompleted, loaded.id]);
 
   const video = post.media[photo]?.kind === 'video';
   const onTap = () => {
@@ -401,6 +409,7 @@ export function ImmersiveFeed({
   const root = useIsSectionRoot();
   const [ads, setAds] = useState(NO_ADS);
   const [hiddenAds, setHiddenAds] = useState<ReadonlySet<string>>(new Set());
+  const [kept] = useState(() => new Map<string, Post>());
   const fetchPage = useCallback(
     async (cursor: string | null) => {
       // Llegan con la primera página: si entraran después, moverían lo que ya se está viendo.
@@ -409,9 +418,11 @@ export function ImmersiveFeed({
         cursor ? null : loadAds?.().catch(() => NO_ADS),
       ]);
       if (fresh) setAds(fresh);
+      // Recién pedidas, mandan las del servidor.
+      if (!cursor) kept.clear();
       return { items: page.posts, next: page.next };
     },
-    [load, loadAds],
+    [load, loadAds, kept],
   );
   const { items, setItems, loaded, failed, refreshing, reload, more } = usePaged<Post>(fetchPage);
   // Hasta que se mide el hueco se usa la ventana: la primera publicación no espera a la medida.
@@ -497,6 +508,7 @@ export function ImmersiveFeed({
           renderItem={({ item, index }) => (
             <FeedItem
               entry={item}
+              kept={kept}
               active={index === active}
               width={frame.width}
               height={frame.height}

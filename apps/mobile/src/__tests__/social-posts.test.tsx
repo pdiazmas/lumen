@@ -1,5 +1,6 @@
 import type { Activity, Story } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { AppState, type AppStateStatus } from 'react-native';
+import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { usePreferences } from '@/state/preferences';
 import { mockServer, routes, signedIn } from '@/testing/router';
 import { JORDI, LAIA, page, photo, post, POST_ID } from '@/testing/socialFixtures';
@@ -394,6 +395,26 @@ describe('Reels y editor de vídeo (SOC-05, SOC-06, SOC-31)', () => {
     await fireEvent.press(play);
     expect(await screen.findByText('Hola a todos')).toBeTruthy();
     expect(useVideoPlayer).toHaveBeenCalled();
+  });
+
+  test('al volver a la app, el vídeo que el sistema paró sigue solo', async () => {
+    const { useVideoPlayer } = require('expo-video');
+    const player = { play: jest.fn(), pause: jest.fn(), addListener: () => ({ remove() {} }) };
+    useVideoPlayer.mockReturnValue(player);
+    const listen = jest.spyOn(AppState, 'addEventListener');
+    const go = (state: AppStateStatus) =>
+      act(async () => {
+        AppState.currentState = state;
+        for (const [, tell] of listen.mock.calls) tell(state);
+      });
+    AppState.currentState = 'active';
+    mockServer({ '/v1/social/reels': [page([reel])] });
+    await renderRouter(routes(), { initialUrl: '/social/reels' });
+    await waitFor(() => expect(player.play).toHaveBeenCalled());
+    await go('background');
+    player.play.mockClear();
+    await go('active');
+    expect(player.play).toHaveBeenCalled();
   });
 
   test('recortar, texto, música y filtro, y publicar el reel', async () => {

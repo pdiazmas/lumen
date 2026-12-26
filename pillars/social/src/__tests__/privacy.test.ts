@@ -101,6 +101,26 @@ describe('Bloqueos en Social (NUC-19)', () => {
     expect((await social().activity.get(MARTA)).items).toEqual([]);
   });
 
+  test('lo de una cuenta que ya no se ve tampoco se cuenta', async () => {
+    const viewer = { accountId: MARTA, sessionId: 's' };
+    const post = await publishPost(social(), JORDI);
+    await publishPost(social(), LAIA, { caption: '#lleida' });
+    await social().follows.follow(MARTA, LAIA);
+    await social().follows.follow(LAIA, JORDI);
+    await social().interactions.comment(LAIA, post.id, 'Hola');
+    const seen = async () => ({
+      followers: (await social().profiles.byUsername(MARTA, 'jordimas')).counts.followers,
+      comments: (await social().posts.get(MARTA, post.id)).comments,
+      tagged: (await social().feed.hashtagPosts(MARTA, 'lleida', 'recientes')).posts.length,
+      home: (await social().center.homeItems!(viewer)).length,
+    });
+    expect(await seen()).toEqual({ followers: 1, comments: 1, tagged: 1, home: 1 });
+    env().identity.frozen.add(LAIA);
+    expect(await seen()).toEqual({ followers: 0, comments: 0, tagged: 0, home: 0 });
+    // Ella sí se ve a sí misma.
+    expect((await social().posts.get(LAIA, post.id)).comments).toBe(1);
+  });
+
   test('con la cuenta congelada, su contenido y su foto de perfil no se abren', async () => {
     const face = await uploadPhoto(social(), LAIA);
     await social().profiles.setPhoto(LAIA, face.id);

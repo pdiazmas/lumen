@@ -30,7 +30,7 @@ export class ActivityService {
   async get(me: string): Promise<Activity> {
     const since = new Date(this.ctx.clock.now().getTime() - WINDOW_MS);
     const muted = [
-      ...(await this.ctx.identity.blockedIds(me)),
+      ...(await this.ctx.identity.unseenIds(me)),
       ...(await this.safety.restrictedIds(me)),
     ];
     const visiblePost = await this.visibility.postFilter(me);

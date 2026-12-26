@@ -71,7 +71,7 @@ export class InteractionService {
   /** Comentarios en orden de llegada, sin los de cuentas bloqueadas ni los ocultos de otros. */
   async list(viewerId: string, postId: string, cursor?: string): Promise<CommentPage> {
     const post = await this.visibility.post(viewerId, postId);
-    const blocked = await this.ctx.identity.blockedIds(viewerId);
+    const unseen = await this.ctx.identity.unseenIds(viewerId);
     const after = decodeCursor(cursor);
     const rows = await this.ctx.db
       .select({ comment: comments })
@@ -80,7 +80,7 @@ export class InteractionService {
       .where(
         and(
           eq(comments.postId, postId),
-          readableComments(viewerId, blocked),
+          readableComments(viewerId, unseen),
           after
             ? or(
                 gt(comments.createdAt, after.at),

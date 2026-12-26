@@ -9,13 +9,13 @@ export const postsOf = (db: SocialDb, column: PgColumn, authorId: string) =>
 
 /**
  * Comentarios que ve quien mira, en una consulta unida a su publicación: los suyos siempre; los de
- * otros, sin los de cuentas bloqueadas, y los ocultos o retirados solo quien publicó.
+ * otros, sin los de cuentas que no ve, y los ocultos o retirados solo quien publicó.
  */
-export const readableComments = (viewerId: string, blocked: string[]): SQL =>
+export const readableComments = (viewerId: string, unseen: string[]): SQL =>
   or(
     eq(comments.authorId, viewerId),
     and(
-      notInArray(comments.authorId, blocked),
+      notInArray(comments.authorId, unseen),
       or(and(eq(comments.hidden, false), isNull(comments.removedAt)), eq(posts.authorId, viewerId)),
     ),
   )!;

@@ -238,13 +238,13 @@ export class FeedService {
     { taste = NO_TASTE, followed = NOBODY, followedTags = NOBODY }: Preferences = {},
   ): Promise<Ranked[]> {
     const now = this.ctx.clock.now().getTime();
-    const blocked = await this.ctx.identity.blockedIds(viewerId);
+    const unseen = await this.ctx.identity.unseenIds(viewerId);
     const rows = await this.candidates(viewerId, scope, [...followed]);
     if (!rows.length) return [];
     const ids = rows.map((r) => r.id);
     const [likeTotals, commentTotals, saveTotals, tags] = await Promise.all([
       countPerPost(this.ctx.db, 'likes', ids),
-      countComments(this.ctx.db, ids, readableComments(viewerId, blocked)),
+      countComments(this.ctx.db, ids, readableComments(viewerId, unseen)),
       countPerPost(this.ctx.db, 'saves', ids),
       this.recommendations.tagsOf(ids),
     ]);

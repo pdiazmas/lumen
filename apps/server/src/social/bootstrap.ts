@@ -41,7 +41,14 @@ export const socialIdentityPort = (identity: Identity): IdentityPort => {
     search: async (viewerId, query) =>
       shown(await identity.directory.search(viewerId, query), viewerId),
     isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
-    blockedIds: (id) => identity.blocks.blockedIds(id),
+    unseenIds: async (viewerId) => {
+      const unseen = await Promise.all([
+        identity.blocks.blockedIds(viewerId),
+        identity.directory.hiddenIds(),
+        identity.modes.offIds('social'),
+      ]);
+      return [...new Set(unseen.flat())].filter((id) => id !== viewerId);
+    },
     setDisplayName: (id, name) => identity.usernames.setDisplayName(id, name),
   };
 };

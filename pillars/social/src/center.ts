@@ -132,7 +132,7 @@ export function socialCenterSource(
 
     async homeItems({ accountId }): Promise<HomeItem[]> {
       const since = new Date(ctx.clock.now().getTime() - RECENT_MS);
-      const blocked = await ctx.identity.blockedIds(accountId);
+      const unseen = await ctx.identity.unseenIds(accountId);
       const followed = ctx.db
         .select({ id: follows.followeeId })
         .from(follows)
@@ -143,7 +143,7 @@ export function socialCenterSource(
         .where(
           and(
             inArray(posts.authorId, followed),
-            notInArray(posts.authorId, blocked),
+            notInArray(posts.authorId, unseen),
             PUBLISHED,
             gt(posts.createdAt, since),
           ),

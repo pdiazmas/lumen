@@ -39,23 +39,21 @@ export class FakeIdentity implements IdentityPort {
   }
   async search(viewerId: string, query: string) {
     const prefix = query.replace(/^@/, '');
-    const blocked = await this.blockedIds(viewerId);
+    const unseen = await this.unseenIds(viewerId);
     return [...this.accounts.values()].filter(
       (p) =>
-        p.username.startsWith(prefix) &&
-        p.accountId !== viewerId &&
-        !this.frozen.has(p.accountId) &&
-        !blocked.includes(p.accountId),
+        p.username.startsWith(prefix) && p.accountId !== viewerId && !unseen.includes(p.accountId),
     );
   }
   async isBlockedBetween(a: string, b: string) {
     return this.blocks.has(`${a}:${b}`) || this.blocks.has(`${b}:${a}`);
   }
-  async blockedIds(accountId: string) {
-    return [...this.blocks].flatMap((pair) => {
+  async unseenIds(viewerId: string) {
+    const blocked = [...this.blocks].flatMap((pair) => {
       const [a, b] = pair.split(':') as [string, string];
-      return a === accountId ? [b] : b === accountId ? [a] : [];
+      return a === viewerId ? [b] : b === viewerId ? [a] : [];
     });
+    return [...blocked, ...this.frozen].filter((id) => id !== viewerId);
   }
   async setDisplayName(accountId: string, displayName: string | null) {
     const account = this.accounts.get(accountId);

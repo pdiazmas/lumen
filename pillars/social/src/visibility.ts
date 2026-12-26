@@ -1,5 +1,5 @@
 import { LumenError } from '@lumen/contracts';
-import { and, eq, inArray, isNull, notInArray, or, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, notInArray, or, type SQL } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
 import { readableComments } from './queries';
@@ -8,6 +8,7 @@ import {
   comments,
   follows,
   highlightStories,
+  postCollaborators,
   posts,
   profiles,
   stories,
@@ -36,28 +37,50 @@ export class Visibility {
 
   async canSee(viewerId: string, authorId: string): Promise<boolean> {
     if (viewerId === authorId) return true;
+    return (
+      (await this.reachable(viewerId, authorId)) && !(await this.follows.locked(viewerId, authorId))
+    );
+  }
+
+  /** Cuenta activa y sin bloqueo, sea o no privada. */
+  private async reachable(viewerId: string, authorId: string): Promise<boolean> {
     const [author] = await this.ctx.identity.profiles([authorId]);
-    if (!author || (await this.ctx.identity.isBlockedBetween(viewerId, authorId))) return false;
-    return !(await this.follows.locked(viewerId, authorId));
+    return !!author && !(await this.ctx.identity.isBlockedBetween(viewerId, authorId));
+  }
+
+  /** Publicaciones que una cuenta firma o a las que está invitada, aunque no siga a su autora. */
+  private sharedWith(viewerId: string) {
+    return this.ctx.db
+      .select({ id: postCollaborators.postId })
+      .from(postCollaborators)
+      .where(
+        and(eq(postCollaborators.accountId, viewerId), ne(postCollaborators.status, 'rechazada')),
+      );
+  }
+
+  /** Una publicación ajena: por su autora o porque ella la comparte con quien mira (SOC-16). */
+  private async canSeePost(viewerId: string, row: PostRow): Promise<boolean> {
+    if (row.authorId === viewerId) return true;
+    if (isShelved(row) || !(await this.reachable(viewerId, row.authorId))) return false;
+    if (!(await this.follows.locked(viewerId, row.authorId))) return true;
+    const shared = and(eq(posts.id, row.id), inArray(posts.id, this.sharedWith(viewerId)));
+    return (await this.ctx.db.$count(posts, shared)) > 0;
   }
 
   async post(viewerId: string, postId: string): Promise<PostRow> {
     const [row] = await this.ctx.db.select().from(posts).where(eq(posts.id, postId));
-    const own = row?.authorId === viewerId;
-    if (!row || (isShelved(row) && !own) || !(await this.canSee(viewerId, row.authorId))) {
-      throw new LumenError('NOT_FOUND');
-    }
+    if (!row || !(await this.canSeePost(viewerId, row))) throw new LumenError('NOT_FOUND');
     return row;
   }
 
   /** Un comentario que quien mira tiene a la vista; los ocultos y retirados no existen para ella. */
   async comment(viewerId: string, commentId: string): Promise<CommentRow> {
-    const blocked = await this.ctx.identity.blockedIds(viewerId);
+    const unseen = await this.ctx.identity.unseenIds(viewerId);
     const [row] = await this.ctx.db
       .select({ comment: comments })
       .from(comments)
       .innerJoin(posts, eq(posts.id, comments.postId))
-      .where(and(eq(comments.id, commentId), readableComments(viewerId, blocked)));
+      .where(and(eq(comments.id, commentId), readableComments(viewerId, unseen)));
     if (!row) throw new LumenError('NOT_FOUND');
     await this.post(viewerId, row.comment.postId);
     return row.comment;
@@ -118,7 +141,7 @@ export class Visibility {
 
   /** Condición SQL sobre las publicaciones que puede ver quien mira, sin las archivadas ni las retiradas. */
   async postFilter(viewerId: string): Promise<SQL> {
-    const blocked = await this.ctx.identity.blockedIds(viewerId);
+    const unseen = await this.ctx.identity.unseenIds(viewerId);
     const followed = this.ctx.db
       .select({ id: follows.followeeId })
       .from(follows)
@@ -129,11 +152,12 @@ export class Visibility {
       .where(eq(profiles.private, true));
     return and(
       PUBLISHED,
-      notInArray(posts.authorId, blocked),
+      notInArray(posts.authorId, unseen),
       or(
         eq(posts.authorId, viewerId),
         inArray(posts.authorId, followed),
         notInArray(posts.authorId, privateAccounts),
+        inArray(posts.id, this.sharedWith(viewerId)),
       ),
     )!;
   }
