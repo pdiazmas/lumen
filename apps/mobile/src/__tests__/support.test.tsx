@@ -181,8 +181,8 @@ describe('Ayuda y soporte (TRV-08, TRV-15)', () => {
     await fireEvent.changeText(screen.getByLabelText('Asunto'), 'No puedo entrar');
     await fireEvent.changeText(screen.getByLabelText('Cuéntanos qué pasa'), 'He perdido el móvil.');
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
-    expect(screen.getByText('Revisa el email: parece incompleto.')).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('Tu email'), 'marta@example.test');
+    expect(screen.getByText('Revisa el correo: parece incompleto.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Tu correo'), 'marta@example.test');
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
     expect(await screen.findByText('Lo hemos recibido: S-7')).toBeTruthy();
     expect(calls.at(-1)!.body).toMatchObject({ email: 'marta@example.test', language: 'es' });
@@ -229,7 +229,9 @@ describe('Accesibilidad (TRV-10)', () => {
     await renderRouter(routes(), { initialUrl: '/ajustes/accesibilidad' });
     await fireEvent.press(await screen.findByRole('switch', { name: 'Reducir movimiento' }));
     await fireEvent.press(screen.getByRole('switch', { name: 'Texto en negrita' }));
-    await fireEvent.press(screen.getByRole('switch', { name: 'Subtítulos automáticos en vídeos' }));
+    await fireEvent.press(
+      screen.getByRole('switch', { name: 'Subtítulos en los vídeos que los llevan' }),
+    );
     expect(usePreferences.getState().accessibility).toMatchObject({
       reduceMotion: true,
       boldText: true,

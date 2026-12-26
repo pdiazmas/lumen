@@ -49,6 +49,7 @@ export default function EventDetail() {
     <Screen
       onRefresh={reload}
       failed={failed && !event}
+      loading={!event && !failed}
       missing={missing}
       header={
         <ScreenHeader title={event?.title ?? t('social.events.one')} leading={<BackButton />} />
@@ -108,6 +109,8 @@ export default function EventDetail() {
         <ConfirmSheet
           title={t('social.events.cancel')}
           text={t('social.events.cancelText')}
+          danger
+          cancelLabel={t('social.events.keep')}
           onConfirm={cancel}
           onClose={() => setCancelling(false)}
         />

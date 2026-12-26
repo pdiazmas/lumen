@@ -1,4 +1,13 @@
-import { Button, EmptyState, Text, displayFont, size, useTheme, space } from '@lumen/ui';
+import {
+  Button,
+  EmptyState,
+  Text,
+  columnWidth,
+  displayFont,
+  size,
+  useTheme,
+  space,
+} from '@lumen/ui';
 import { StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
@@ -98,6 +107,7 @@ export function ScreenHeader({
   const large = big || root;
   const lead = root ? visiting ? <BackButton /> : (rootLeading ?? null) : leading;
   const { colors, skin } = useTheme();
+  const desktop = useIsDesktop();
   if (skin) {
     // Cabecera de Órbita: 52 px, línea fina debajo, iconos pegados al borde y título de 18 px.
     const inset = { flex: 1, paddingLeft: lead ? 2 : space[3] };
@@ -146,6 +156,8 @@ export function ScreenHeader({
         minHeight: HEADER_MIN_HEIGHT,
         paddingHorizontal: margin,
         paddingVertical: space[2],
+        // En ordenador, los botones de la cabecera acaban donde acaba la columna sobre la que actúan.
+        maxWidth: desktop ? columnWidth + 2 * margin : undefined,
       }}
     >
       {lead ? <View style={{ marginLeft: hang(lead) }}>{lead}</View> : null}
@@ -253,7 +265,8 @@ export function Screen({
   const desktop = useIsDesktop();
   // Dentro del paginador de secciones, el margen de arriba ya lo ha puesto él.
   const section = useSectionPage();
-  const paged = section !== null;
+  const tabs = section?.inset ?? null;
+  const paged = tabs !== null;
   const margin = useScreenMargin();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -263,7 +276,7 @@ export function Screen({
   const [track] = useState(chromeScrollTracker);
   const [headerHeight, setHeaderHeight] = useState(HEADER_MIN_HEIGHT);
   // En una sección, las pestañas y el título van sobre el cuerpo, que empieza debajo de ellos.
-  const overlay = section ? section.inset + (header ? headerHeight : 0) : 0;
+  const overlay = paged ? tabs + (header ? headerHeight : 0) : 0;
   const atEnd = useRef(true);
   const lastY = useRef(0);
   const onEnd = useRef<EndHandler>(null);
@@ -313,7 +326,7 @@ export function Screen({
       <Animated.View
         onStartShouldSetResponder={() => true}
         onResponderRelease={Keyboard.dismiss}
-        onLayout={section ? (e) => setHeaderHeight(e.nativeEvent.layout.height) : undefined}
+        onLayout={paged ? (e) => setHeaderHeight(e.nativeEvent.layout.height) : undefined}
         style={[
           {
             // La cabecera de Órbita ya trae su línea.
@@ -321,10 +334,10 @@ export function Screen({
             borderBottomColor: scrolled && header ? colors.border : 'transparent',
           },
           // En una sección, el título se esconde con las pestañas al bajar, sin mover el cuerpo.
-          section && header
+          paged && header
             ? {
                 position: 'absolute',
-                top: section.inset,
+                top: tabs,
                 left: 0,
                 right: 0,
                 zIndex: 1,
@@ -415,7 +428,7 @@ export function Screen({
               paddingTop: overlay + (tight ? 0 : space[4]),
               paddingBottom: tight && !followEnd ? 0 : space[4],
               gap: tight ? 0 : skin ? space[4] : space[6],
-              maxWidth: desktop ? 640 + 2 * space[8] : undefined,
+              maxWidth: desktop ? columnWidth + 2 * space[8] : undefined,
               width: '100%',
             }}
           >
@@ -424,8 +437,9 @@ export function Screen({
             ) : (
               <>
                 {failed && onRefresh ? <LoadError onRetry={onRefresh} /> : null}
-                {loading ? <Loading /> : null}
                 <EndContext.Provider value={onEnd}>{children}</EndContext.Provider>
+                {/* Al final: así lo que ya se ve (buscador, filtros) no baja y vuelve a subir. */}
+                {loading ? <Loading /> : null}
               </>
             )}
           </ScrollView>
@@ -481,7 +495,7 @@ export function ScreenFooter({ children }: { children: ReactNode }) {
         borderTopWidth: 1,
         borderTopColor: colors.border,
         backgroundColor: colors.surface0,
-        maxWidth: desktop ? 640 + 2 * space[8] : undefined,
+        maxWidth: desktop ? columnWidth + 2 * space[8] : undefined,
         width: '100%',
       }}
     >

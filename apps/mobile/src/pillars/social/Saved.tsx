@@ -25,7 +25,7 @@ import { HorizontalRow } from '@/shell/HorizontalRow';
 /** Guardado: «Todo» y colecciones, con buscador y colección nueva (m-soc-guardados, SOC-17). */
 export default function Saved() {
   const { t } = useTranslation();
-  const { data, reload } = useFocusedResource(postsApi.saved);
+  const { data, failed, reload } = useFocusedResource(postsApi.saved);
   const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [name, setName] = useState('');
@@ -79,6 +79,9 @@ export default function Saved() {
       </Screen>
     ) : (
       <Screen
+        onRefresh={reload}
+        failed={failed && !data}
+        loading={!data && !failed}
         header={
           <ScreenHeader
             title={t('social.saved')}
@@ -98,7 +101,7 @@ export default function Saved() {
             <View style={{ gap: space[3] }}>{form}</View>
           </Sheet>
         ) : null}
-        {data && !all.count && !data.collections.length ? (
+        {!data ? null : !all.count && !data.collections.length ? (
           <EmptyState icon="guardar" title={t('social.noSaved')} />
         ) : (
           <View

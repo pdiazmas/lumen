@@ -326,6 +326,7 @@ export default function Stories() {
         <ConfirmSheet
           title={t('social.deleteStory')}
           text={t('social.deleteStoryText')}
+          danger
           onClose={() => setSheet(null)}
           onConfirm={async () => {
             await storiesApi.remove(story.id);

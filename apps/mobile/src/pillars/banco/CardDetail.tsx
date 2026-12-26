@@ -197,6 +197,7 @@ export default function CardDetail() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       missing={missing}
       header={
         <ScreenHeader
@@ -302,6 +303,7 @@ export default function CardDetail() {
         <ConfirmSheet
           title={t('banco.cancelCard')}
           text={t('banco.cancelCardText')}
+          danger
           cancelLabel={t('banco.keepCard')}
           onConfirm={cancel}
           onClose={() => setSheet(null)}

@@ -85,7 +85,7 @@
   "errors": {
     "generic": "Algo ha ido mal. Inténtalo de nuevo.",
     "reference": "Algo ha ido mal. Inténtalo de nuevo. Si se repite, dile a soporte el código {{id}}.",
-    "offline": "Sin conexión",
+    "offline": "Sin conexión. Compruébala y vuelve a intentarlo.",
     "notFound": "No hemos encontrado esta página.",
     "loadFailed": "No se ha podido cargar",
     "loadFailedText": "Puede ser la conexión o una pausa nuestra. Vuelve a intentarlo en un momento.",
@@ -166,9 +166,9 @@
   "auth": {
     "createTitle": "Crear cuenta",
     "phone": "Teléfono",
-    "email": "Email",
+    "email": "Correo",
     "phoneLabel": "Número de teléfono",
-    "emailLabel": "Email",
+    "emailLabel": "Correo electrónico",
     "codeHelp": "Te enviaremos un código de un solo uso.",
     "acceptTerms": "Acepto los Términos y la Política de privacidad (versión de diciembre de 2026).",
     "confirmAdult": "Confirmo que tengo 18 años o más.",
@@ -181,7 +181,7 @@
     "neverShareTitle": "LUMEN nunca te pedirá este código",
     "neverShareText": "Ni por teléfono ni por chat. Si alguien te lo pide, es un intento de fraude.",
     "usernameTitle": "Elige tu nombre de usuario",
-    "usernameIntro": "Así te encontrarán sin compartir tu teléfono ni tu email.",
+    "usernameIntro": "Así te encontrarán sin compartir tu teléfono ni tu correo.",
     "usernameLabel": "Nombre de usuario",
     "usernameAvailable": "Disponible. De 3 a 35 caracteres.",
     "usernameTaken": "No disponible. Prueba con otro.",
@@ -214,7 +214,7 @@
     "cantSignIn": "No puedo entrar",
     "signInTitle": "Entrar",
     "invalidCode": "El código no es correcto. Si te han llegado varios, usa el último.",
-    "noAccount": "Este número o email aún no tiene cuenta. Crea una para empezar.",
+    "noAccount": "Este número o correo aún no tiene cuenta. Crea una para empezar.",
     "expired": "Este código ya no vale. Pide uno nuevo.",
     "tooMany": "Demasiados intentos. Espera un momento.",
     "tooManyMinutes_one": "Demasiados intentos. Vuelve a probar dentro de {{count}} minuto.",
@@ -225,10 +225,10 @@
     "checkBoxes": "Marca las dos casillas para seguir.",
     "notDelivered": "No hemos podido enviarte el código. Inténtalo de nuevo en un momento.",
     "phoneInvalid": "Revisa el número: tiene que ser un móvil. Si no es de España, escríbelo con su prefijo, como +33.",
-    "emailInvalid": "Revisa el email: parece incompleto.",
+    "emailInvalid": "Revisa el correo: parece incompleto.",
     "codeSentEmail": "Lo hemos enviado a {{destination}}. Caduca en 10 minutos. Si no lo ves, mira en el correo no deseado.",
     "changePhone": "Cambiar el teléfono",
-    "changeEmail": "Cambiar el email",
+    "changeEmail": "Cambiar el correo",
     "codeResent": "Te hemos enviado un código nuevo. El anterior ya no hace falta.",
     "browser": "Navegador",
     "invalidPassword": "La contraseña no es correcta.",
@@ -305,7 +305,7 @@
     "badge": "Insignia de verificado",
     "badgeSub": "Visible en todos tus modos",
     "dataTitle": "Qué hacemos con tus datos",
-    "dataText": "El proveedor de verificación comprueba tu documento y tu selfie, y LUMEN guarda solo el resultado. Comprobamos que eres mayor de 18 años.",
+    "dataText": "El proveedor de verificación comprueba tu documento y tu selfie, y LUMEN guarda solo el resultado. Comprobamos que tienes 18 años o más.",
     "start": "Empezar",
     "docTitle": "Foto del documento",
     "docFront": "Coloca el anverso del DNI dentro del marco",
@@ -391,7 +391,6 @@
     "consentsWhere": "Puedes cambiarlo en Ajustes › Centro de privacidad.",
     "saveContinue": "Guardar y continuar",
     "rejectAll": "Rechazar todo lo opcional",
-    "save": "Guardar",
     "purpose": {
       "terms": "Términos y privacidad",
       "analytics": "Analítica de uso",
@@ -412,7 +411,6 @@
     "danger": "Zona delicada",
     "delete": "Borrar mi cuenta",
     "deleteSub": "Elimina tus datos, salvo lo que obliga la ley",
-    "permissionsTitle": "Permisos y consentimientos",
     "device": "Permisos del dispositivo",
     "deviceSub": "Se cambian en los ajustes del teléfono",
     "camera": "Cámara",
@@ -1415,7 +1413,8 @@
       "guestCount_other": "{{count}} invitados",
       "cancel": "Cancelar evento",
       "cancelText": "Los invitados verán que está cancelado. Lo que ya hayan puesto en el bote está en tu cuenta de Banco: devuélveselo tú.",
-      "potClosed": "Este bote ya no admite dinero: el evento ha empezado o se ha cancelado."
+      "potClosed": "Este bote ya no admite dinero: el evento ha empezado o se ha cancelado.",
+      "keep": "Mantener evento"
     },
     "pauseStory": "Pausar",
     "resumeStory": "Seguir",
@@ -1559,7 +1558,6 @@
     "expandRange": "Mostrar gente algo fuera de mi rango si se acaban los perfiles",
     "less": "Menos: {{label}}",
     "more": "Más: {{label}}",
-    "loadFailed": "No se ha podido cargar Citas",
     "away": "A menos de {{km}} km",
     "likeAnswer": "Me gusta esta respuesta",
     "pass": "Pasar a {{name}}",
@@ -1813,8 +1811,8 @@
       "moneyRequestsSub_other": "{{names}} esperan tu respuesta",
       "matches_one": "1 match nuevo",
       "matches_other": "{{count}} matches nuevos",
-      "matchesSub_one": "{{names}} y tú os habéis gustado",
-      "matchesSub_other": "{{names}} y tú os habéis gustado",
+      "matchesSub_one": "También le gustas a {{names}}",
+      "matchesSub_other": "También les gustas a {{names}}",
       "likes_one": "1 persona te ha dado like",
       "likes_other": "{{count}} personas te han dado like",
       "likesSub": "Descubre quién en Citas",
@@ -2121,7 +2119,7 @@
     },
     "contactSub": "Si nada de esto te sirve. Te contestamos por correo.",
     "contactIntro": "Cuéntanos qué te impide entrar. Lo lee una persona del equipo y te contesta por correo.",
-    "contactEmail": "Tu email",
+    "contactEmail": "Tu correo",
     "contactEmailHelp": "Uno que puedas abrir ahora. Ahí te contestaremos.",
     "contactTextHelp": "Si lo recuerdas, dinos tu nombre de usuario.",
     "contactSentTitle": "Lo hemos recibido: {{ref}}",
@@ -2139,7 +2137,7 @@
     "textSize": "Tamaño del texto",
     "textSizeFixed": "Tamaño de LUMEN",
     "hear": "Oír y leer",
-    "captions": "Subtítulos automáticos en vídeos",
+    "captions": "Subtítulos en los vídeos que los llevan",
     "autoTranscribe": "Transcribir mensajes de voz"
   },
   "legal": {
@@ -2281,7 +2279,7 @@
           },
           {
             "heading": "Cuéntanos",
-            "text": "Si algo no te resulta accesible, escríbenos desde Ayuda y soporte. Respondemos en menos de 24 horas."
+            "text": "Si algo no te resulta accesible, escríbenos desde Ayuda y soporte. Intentamos responder en menos de 24 horas."
           }
         ]
       },
@@ -2396,7 +2394,8 @@
     "needsVerificationText": "Las ventajas de Plus son de Citas, donde solo entran personas verificadas mayores de edad. Verifícate antes de suscribirte.",
     "adultsOnlyText": "Las ventajas de Plus son de Citas, que es solo para mayores de edad.",
     "manage": "Tu suscripción a LUMEN Plus",
-    "datingPlan": "Si ya pagas un plan de Citas, cancélalo en Citas, Planes: no se cancela solo."
+    "datingPlan": "Si ya pagas un plan de Citas, cancélalo en Citas, Planes: no se cancela solo.",
+    "keep": "Seguir con Plus"
   },
   "invite": {
     "title": "Invita a tus amigos",
@@ -3015,7 +3014,7 @@
     "remove": "Quitar del carrito",
     "otherRestaurant": "Tu carrito es de otro restaurante. Si añades este plato, se vacía.",
     "viewCart": "Ver carrito · {{amount}}",
-    "cart": "Tu pedido",
+    "cart": "Carrito",
     "emptyCart": "Tu carrito está vacío",
     "emptyCartText": "Elige un restaurante y añade lo que te apetezca.",
     "seeRestaurants": "Ver restaurantes",
@@ -3419,7 +3418,8 @@
     },
     "soldOut": "Este plato ya no está a la venta.",
     "loadingDish": "Cargando el plato…",
-    "cancelGroupText": "El restaurante aún no lo ha aceptado: te devolvemos tus platos. El envío no, porque es el del resto del grupo; si al final no queda nadie, también te lo devolvemos."
+    "cancelGroupText": "El restaurante aún no lo ha aceptado: te devolvemos tus platos. El envío no, porque es el del resto del grupo; si al final no queda nadie, también te lo devolvemos.",
+    "keepReservation": "Mantener la reserva"
   },
   "trabajo": {
     "search": "Buscar empleo",
@@ -3948,7 +3948,8 @@
       "addOption": "Añadir una opción",
       "removeOption": "Quitar la opción {{n}}",
       "optionsHelp": "Usa opciones si hay tallas, colores o modelos distintos."
-    }
+    },
+    "keepOrder": "Mantener pedido"
   },
   "contacts": {
     "title": "Correo y teléfono",

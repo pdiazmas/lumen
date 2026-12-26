@@ -30,6 +30,7 @@ export default function FoodList() {
     <Screen
       onRefresh={reload}
       failed={failed && !missing && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={data?.name ?? ''} leading={<BackButton />} />}
     >
       {missing && !data ? (
@@ -90,6 +91,7 @@ export default function FoodList() {
         <ConfirmSheet
           title={t('comida.lists.remove')}
           text={t('comida.lists.removeText', { name: data.name })}
+          danger
           onConfirm={async () => {
             await comidaApi.removeList(id);
             router.back();

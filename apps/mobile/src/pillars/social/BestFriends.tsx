@@ -80,6 +80,7 @@ export default function BestFriends() {
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('social.bestFriends')} leading={<BackButton />} />}
       footer={

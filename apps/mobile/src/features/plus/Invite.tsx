@@ -22,6 +22,7 @@ export default function Invite() {
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('invite.title')} leading={<BackButton />} />}
     >

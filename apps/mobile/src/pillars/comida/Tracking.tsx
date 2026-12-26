@@ -1,7 +1,6 @@
 import type { IssueStatus, Order } from '@lumen/contracts';
 import {
   Button,
-  EmptyState,
   Icon,
   IconButton,
   KeyValue,
@@ -163,6 +162,7 @@ export default function Tracking() {
   const {
     data: order,
     failed,
+    missing,
     reload,
   } = useFocusedResource(useCallback(() => comidaApi.order(id), [id]));
   const [cancelling, setCancelling] = useState(false);
@@ -176,8 +176,14 @@ export default function Tracking() {
 
   if (!order) {
     return (
-      <Screen header={<ScreenHeader title={t('comida.order')} leading={<BackButton />} />}>
-        {failed ? <EmptyState icon="sin-conexion" title={t('comida.loadFailed')} /> : null}
+      <Screen
+        onRefresh={reload}
+        failed={failed}
+        loading={!failed}
+        missing={missing}
+        header={<ScreenHeader title={t('comida.order')} leading={<BackButton />} />}
+      >
+        {null}
       </Screen>
     );
   }

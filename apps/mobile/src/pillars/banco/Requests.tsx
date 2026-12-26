@@ -146,6 +146,7 @@ export default function Requests() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('banco.requests')} leading={<BackButton />} />}
     >
       {data && !requests.length ? (

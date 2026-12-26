@@ -60,6 +60,7 @@ function CommentRow({
         <ConfirmSheet
           title={t('social.deleteComment')}
           text={t('social.deleteCommentText')}
+          danger
           onConfirm={remove}
           onClose={() => setDeleting(false)}
         />

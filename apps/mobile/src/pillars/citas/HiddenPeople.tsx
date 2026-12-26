@@ -15,7 +15,7 @@ const nameOf = (p: PublicProfile) => p.displayName ?? p.username;
 /** Ocultarse de personas concretas (CIT-36): no os veréis en Descubrir. */
 export default function HiddenPeople() {
   const { t } = useTranslation();
-  const { data, reload } = useFocusedResource(citasApi.hidden);
+  const { data, failed, reload } = useFocusedResource(citasApi.hidden);
   const change = useAction(async (person: PublicProfile, hide: boolean) => {
     if (hide) await citasApi.hidePerson(person.accountId);
     else await citasApi.showPerson(person.accountId);
@@ -23,7 +23,12 @@ export default function HiddenPeople() {
   });
   const people = data?.people ?? [];
   return (
-    <Screen header={<ScreenHeader title={t('citas.hidePeople')} leading={<BackButton />} />}>
+    <Screen
+      onRefresh={reload}
+      failed={failed && !data}
+      loading={!data && !failed}
+      header={<ScreenHeader title={t('citas.hidePeople')} leading={<BackButton />} />}
+    >
       <View style={{ gap: space[6] }}>
         <Text tone="inkMuted">{t('citas.hidePeopleText')}</Text>
         <PeopleSearch

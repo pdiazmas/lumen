@@ -94,6 +94,7 @@ export default function Orders() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('comida.orders')} leading={<BackButton />} />}
     >
       <OrderRows title={t('comida.ongoing')} orders={orders.filter(isActive)} cuisines={cuisines} />

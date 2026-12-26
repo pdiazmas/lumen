@@ -225,7 +225,12 @@ export default function JobScreen() {
       </Screen>
     );
   }
-  if (!job) return <Screen header={header}>{null}</Screen>;
+  if (!job)
+    return (
+      <Screen header={header} loading>
+        {null}
+      </Screen>
+    );
   const { company } = job;
   const manages = Boolean(mine.data?.companies.some((own) => own.id === company.id));
   return (

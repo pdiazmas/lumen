@@ -132,6 +132,7 @@ export default function Profile() {
       <Screen
         onRefresh={reload}
         failed={failed}
+        loading={!failed}
         header={<ScreenHeader title={t('trabajo.profile')} leading={<BackButton />} />}
       >
         {null}

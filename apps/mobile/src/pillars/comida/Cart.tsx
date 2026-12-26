@@ -125,14 +125,19 @@ export default function Cart() {
 
   if (placedId) return <AlreadyPlaced header={header} onSee={() => seeOrder(placedId)} />;
   if (!restaurant || !priced?.lines.length) {
-    const waiting = restaurantId && !restaurant && !failed;
+    const pending = !!restaurantId && !restaurant;
     return (
-      <Screen header={header}>
-        {waiting ? null : (
+      <Screen
+        header={header}
+        onRefresh={reloadRestaurant}
+        failed={pending && failed}
+        loading={pending && !failed}
+      >
+        {pending ? null : (
           <EmptyState
-            icon={failed ? 'sin-conexion' : 'carrito'}
-            title={t(failed ? 'comida.loadFailed' : 'comida.emptyCart')}
-            text={failed ? undefined : t('comida.emptyCartText')}
+            icon="carrito"
+            title={t('comida.emptyCart')}
+            text={t('comida.emptyCartText')}
             action={
               <Button
                 label={t('comida.seeRestaurants')}

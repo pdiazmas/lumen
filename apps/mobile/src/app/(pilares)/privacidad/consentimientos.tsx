@@ -28,8 +28,9 @@ export default function EditarConsentimientos() {
   return (
     <Screen
       failed={consent.failed}
+      loading={!consent.loaded && !consent.failed}
       onRefresh={consent.reload}
-      header={<ScreenHeader title={t('privacy.consentsTitle')} leading={<BackButton />} />}
+      header={<ScreenHeader title={t('privacy.consents')} leading={<BackButton />} />}
     >
       {consent.loaded ? <ConsentChoices choices={consent.choices} set={choose} /> : null}
       <StatusText variant="bodySm" message={error} />

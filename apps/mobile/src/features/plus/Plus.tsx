@@ -88,6 +88,7 @@ export default function Plus() {
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('plus.title')} leading={<BackButton />} />}
       footer={footer}
@@ -168,6 +169,7 @@ export default function Plus() {
         <ConfirmSheet
           title={t('plus.cancel')}
           text={t('plus.cancelText')}
+          cancelLabel={t('plus.keep')}
           onConfirm={cancel}
           onClose={() => setCancelling(false)}
         />

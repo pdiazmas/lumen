@@ -38,6 +38,7 @@ export function useDiscover() {
   return {
     loaded: data !== null && !refilling && !(exhausted && !asked.current),
     failed,
+    reload,
     card,
     superlikesLeft: superlikesLeft ?? data?.superlikesLeft ?? 0,
     /** Devuelve si hay match. */

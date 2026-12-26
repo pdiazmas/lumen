@@ -55,6 +55,7 @@ export default function CaseChat() {
     <Screen
       followEnd
       failed={failed && !data}
+      loading={!data && !failed}
       missing={missing}
       onRefresh={reload}
       header={

@@ -24,6 +24,7 @@ export default function Bloqueados() {
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('safety.blocked')} leading={<BackButton />} />}
     >

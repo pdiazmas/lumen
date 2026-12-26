@@ -45,6 +45,7 @@ export default function Seguridad() {
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('security.title')} leading={<BackButton />} />}
     >

@@ -125,6 +125,7 @@ export default function Scheduled() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('banco.scheduled.title')} leading={<BackButton />} />}
       footer={
         <Button

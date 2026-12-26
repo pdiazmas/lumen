@@ -86,6 +86,7 @@ export default function Reviews() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('comida.reviews')} leading={<BackButton />} />}
       footer={
         data?.canReview && !responder ? (

@@ -175,6 +175,7 @@ export default function Product() {
     <Screen
       onRefresh={reload}
       failed={failed && !product}
+      loading={!product && !failed}
       missing={missing}
       resetKey={id}
       header={

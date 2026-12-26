@@ -43,6 +43,7 @@ export function PostMenu({
       <ConfirmSheet
         title={t('social.deletePost')}
         text={t('social.deletePostText')}
+        danger
         onClose={onClose}
         onConfirm={after(() => postsApi.remove(post.id))}
       />

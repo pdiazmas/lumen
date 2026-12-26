@@ -153,6 +153,7 @@ export default function Cart() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={header}
       footer={
         cart && !empty ? (

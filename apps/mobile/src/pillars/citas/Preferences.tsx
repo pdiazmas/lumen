@@ -1,12 +1,12 @@
 import { DatingPreferencesSchema, PLAN_PERKS, type DatingStatus } from '@lumen/contracts';
-import { EmptyState } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
+import { BackButton } from '@/shell/BackButton';
 import { EditScreen } from '@/shell/EditScreen';
 import { goBack } from '@/shell/navigation';
-import { Screen } from '@/shell/Screen';
+import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
 import { PreferencesFields } from './PreferencesFields';
 
@@ -37,11 +37,16 @@ function Form({ status }: { status: DatingStatus }) {
 /** A quién quieres ver (m-cit-preferencias, CIT-34). */
 export default function Preferences() {
   const { t } = useTranslation();
-  const { data, failed } = useResource(citasApi.status);
+  const { data, failed, reload } = useResource(citasApi.status);
   if (data) return <Form status={data} />;
   return (
-    <Screen>
-      {failed ? <EmptyState icon="sin-conexion" title={t('citas.loadFailed')} /> : null}
+    <Screen
+      onRefresh={reload}
+      failed={failed}
+      loading={!failed}
+      header={<ScreenHeader title={t('citas.preferencesTitle')} leading={<BackButton />} />}
+    >
+      {null}
     </Screen>
   );
 }

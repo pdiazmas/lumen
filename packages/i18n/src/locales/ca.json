@@ -85,7 +85,7 @@
   "errors": {
     "generic": "Alguna cosa ha anat malament. Torna-ho a provar.",
     "reference": "Alguna cosa ha anat malament. Torna-ho a provar. Si es repeteix, digues a suport el codi {{id}}.",
-    "offline": "Sense connexió",
+    "offline": "Sense connexió. Comprova-la i torna-ho a provar.",
     "notFound": "No hem trobat aquesta pàgina.",
     "loadFailed": "No s’ha pogut carregar",
     "loadFailedText": "Pot ser la connexió o una pausa nostra. Torna-ho a provar d’aquí a un moment.",
@@ -149,8 +149,8 @@
     "checked": "marcada",
     "unchecked": "sense marcar",
     "stepper": {
-      "less": "Treu-ne un de {{name}}",
-      "more": "Afegeix-ne un de {{name}}",
+      "less": "Treu-ne un: {{name}}",
+      "more": "Afegeix-ne un: {{name}}",
       "quantity": "Quantitat: {{count}}"
     },
     "photos": {
@@ -170,12 +170,12 @@
     "phoneLabel": "Número de telèfon",
     "emailLabel": "Correu electrònic",
     "codeHelp": "T’enviarem un codi d’un sol ús.",
-    "acceptTerms": "Accepto les Condicions i la Política de privadesa (versió de desembre de 2026).",
+    "acceptTerms": "Accepto els Termes i la Política de privadesa (versió de desembre de 2026).",
     "confirmAdult": "Confirmo que tinc 18 anys o més.",
     "codeTitle": "Introdueix el codi",
-    "codeSent": "L’hem enviat al {{destination}}. Caduca en 10 minuts.",
+    "codeSent": "L’hem enviat al {{destination}}. Caduca al cap de 10 minuts.",
     "codeLabel": "Codi de verificació",
-    "resendIn": "No t’arriba? Torna a enviar en {{time}}",
+    "resendIn": "No t’arriba? Torna a enviar d’aquí a {{time}}",
     "resend": "Torna a enviar el codi",
     "verify": "Verifica",
     "neverShareTitle": "LUMEN mai no et demanarà aquest codi",
@@ -221,28 +221,28 @@
     "tooManyMinutes_other": "Massa intents. Torna-ho a provar d’aquí a {{count}} minuts.",
     "tooManyDays_one": "Massa canvis o intents. Torna-ho a provar d’aquí a {{count}} dia.",
     "tooManyDays_other": "Massa canvis o intents. Torna-ho a provar d’aquí a {{count}} dies.",
-    "readTerms": "Llegir les condicions i la privadesa",
+    "readTerms": "Llegeix els termes i la privadesa",
     "checkBoxes": "Marca les dues caselles per continuar.",
     "notDelivered": "No t’hem pogut enviar el codi. Torna-ho a provar d’aquí a un moment.",
     "phoneInvalid": "Revisa el número: ha de ser un mòbil. Si no és d’Espanya, escriu-lo amb el prefix, com +33.",
     "emailInvalid": "Revisa el correu: sembla incomplet.",
-    "codeSentEmail": "L’hem enviat a {{destination}}. Caduca en 10 minuts. Si no el veus, mira al correu brossa.",
+    "codeSentEmail": "L’hem enviat a {{destination}}. Caduca al cap de 10 minuts. Si no el veus, mira al correu brossa.",
     "changePhone": "Canvia el telèfon",
     "changeEmail": "Canvia el correu",
     "codeResent": "T’hem enviat un codi nou. L’anterior ja no cal.",
     "browser": "Navegador",
     "invalidPassword": "La contrasenya no és correcta.",
     "signInExpired": "Cal tornar a començar: torna a entrar.",
-    "startAgain": "Tornar a començar",
+    "startAgain": "Torna a començar",
     "forgotPassword": "He oblidat la contrasenya",
     "usernameUnchecked": "Ara no ho hem pogut comprovar. Ho mirarem en continuar.",
     "displayNameRejected": "Aquest nom està reservat. Prova’n un altre.",
-    "changePassword": "Canviar la contrasenya",
+    "changePassword": "Canvia la contrasenya",
     "newPassword": "Contrasenya nova",
     "hintReveals": "La pista no pot portar la contrasenya.",
     "secondFactorActive": "Està activada",
     "secondFactorActiveText": "Es demana cada vegada que entres amb un codi. Aquí la pots canviar.",
-    "secondFactorRemove": "Treure els dos passos",
+    "secondFactorRemove": "Treu els dos passos",
     "secondFactorRemoveText": "Per entrar n’hi haurà prou amb el codi que t’enviem. No podràs congelar el compte si no tens una passkey.",
     "secondFactorUnverified": "Apunta-la bé: si l’oblides, només pots recuperar el compte si has verificat la teva identitat.",
     "hintHelp": "La veurà qui intenti entrar al teu compte. No hi posis res que ajudi a endevinar-la.",
@@ -273,7 +273,7 @@
     "close": "Tanca",
     "closeOthers": "Tanca totes les altres",
     "inAccount": "En aquest compte",
-    "createdOn": "Creada el {{date}}",
+    "createdOn": "Creada el dia {{date}}",
     "lostDevice": "Si perds un dispositiu, elimina’n aquí la passkey.",
     "addPasskey": "Afegeix una altra passkey",
     "removePasskey": "Elimina la passkey {{name}}",
@@ -285,7 +285,7 @@
     "protectedTextNoPasskey_one": "Verificació en dos passos activa i {{count}} sessió oberta.",
     "protectedTextNoPasskey_other": "Verificació en dos passos activa i {{count}} sessions obertes.",
     "noPasskeys": "Encara no tens cap passkey",
-    "closeOne": "Tancar la sessió de {{name}}",
+    "closeOne": "Tanca la sessió: {{name}}",
     "confirmSending": "T’enviem un codi per comprovar que ets tu.",
     "improvePasskey": "Activa també una passkey.",
     "removePasskeyText": "Ja no servirà per entrar al teu compte.",
@@ -305,7 +305,7 @@
     "badge": "Insígnia de verificat",
     "badgeSub": "Visible en tots els teus modes",
     "dataTitle": "Què fem amb les teves dades",
-    "dataText": "El proveïdor de verificació comprova el teu document i el teu selfie, i LUMEN només desa el resultat. Comprovem que tens més de 18 anys.",
+    "dataText": "El proveïdor de verificació comprova el teu document i el teu selfie, i LUMEN només desa el resultat. Comprovem que tens 18 anys o més.",
     "start": "Comença",
     "docTitle": "Foto del document",
     "docFront": "Col·loca l’anvers del DNI dins del marc",
@@ -339,7 +339,7 @@
     "compartments": "La teva vida, en compartiments",
     "compartmentsText": "Cada mode és un perfil a part: el que mostres en un no es veu als altres.",
     "privacyTitle": "Modes i privadesa",
-    "viewing": "Estàs veient els ajustos del mode {{mode}}.",
+    "viewing": "Estàs veient la configuració del mode {{mode}}.",
     "enabled": "Mode actiu",
     "whoSees": "Qui et veu",
     "visibility": "Perfil",
@@ -361,8 +361,8 @@
     "kvUser": "Qui la fa servir",
     "kvRevoke": "Pots retirar-ho",
     "whenever": "Quan vulguis",
-    "allow": "Permetre",
-    "deny": "No permetre",
+    "allow": "Permet",
+    "deny": "No ho permetis",
     "crossing": {
       "cross_orders_food": {
         "title": "Fer servir les teves comandes per recomanar restaurants",
@@ -389,11 +389,10 @@
     "adsSub": "Desactivada per defecte.",
     "consentsNote": "Guardem la data i la versió de cada resposta.",
     "consentsWhere": "Ho pots canviar a Configuració › Centre de privadesa.",
-    "saveContinue": "Desar i continuar",
-    "rejectAll": "Rebutjar tot l’opcional",
-    "save": "Desar",
+    "saveContinue": "Desa i continua",
+    "rejectAll": "Rebutja tot l’opcional",
     "purpose": {
-      "terms": "Condicions i privadesa",
+      "terms": "Termes i privadesa",
       "analytics": "Analítica d’ús",
       "ads": "Publicitat personalitzada",
       "news": "Avisos de novetats",
@@ -403,16 +402,15 @@
     },
     "centerTitle": "Centre de privadesa",
     "yourData": "Les teves dades",
-    "download": "Descarregar les meves dades",
+    "download": "Descarrega les meves dades",
     "downloadSub": "Tot en un fitxer, menys les fotos i els vídeos",
     "permissions": "Permisos concedits",
     "permissionsSub": "Del mòbil, i l’historial de les teves respostes",
     "consents": "Consentiments",
     "consentsSub": "Analítica i publicitat",
     "danger": "Zona delicada",
-    "delete": "Esborrar el meu compte",
+    "delete": "Esborra el meu compte",
     "deleteSub": "Elimina les teves dades, tret del que obliga la llei",
-    "permissionsTitle": "Permisos i consentiments",
     "device": "Permisos del dispositiu",
     "deviceSub": "Es canvien a la configuració del telèfon",
     "camera": "Càmera",
@@ -421,11 +419,11 @@
     "location": "Ubicació",
     "notifications": "Notificacions",
     "history": "Historial de consentiments",
-    "accepted": "Acceptat el {{date}}",
-    "rejected": "Rebutjat el {{date}}",
+    "accepted": "Acceptat el dia {{date}}",
+    "rejected": "Rebutjat el dia {{date}}",
     "version": "v{{version}}",
     "downloadIntro": "Tria què vols incloure. El fitxer es prepara a l’instant.",
-    "downloadButton": "Demanar el meu fitxer",
+    "downloadButton": "Demana el meu fitxer",
     "downloadReady": "El teu fitxer és a punt.",
     "messagesSection": "Missatges desats en aquest mòbil",
     "messagesSectionHelp": "Estan xifrats d’extrem a extrem: només aquest mòbil els té, així que surten d’aquí i no del servidor. No inclou fotos ni fitxers, missatges temporals, trucades ni xats ocults.",
@@ -450,7 +448,7 @@
     },
     "confirmWord": "ESBORRAR",
     "confirmLabel": "Escriu {{word}} per confirmar",
-    "cancel": "Cancel·lar",
+    "cancel": "Cancel·la",
     "ordersOpen": "Tens comandes de la Botiga o de Menjar amb diners pendents. Cancel·la-les o espera que es resolguin abans d’esborrar el compte.",
     "deleted": "El teu compte està esborrat.",
     "beforeDeleteNote": "Els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar.",
@@ -482,7 +480,7 @@
     "sessionsClosed": "Totes les sessions tancades",
     "sessionsClosedSub": "Menys aquest dispositiu",
     "emergencySubCore": "Tanca totes les sessions i congela el compte",
-    "frozenTextCore": "Des del {{date}}. Ningú pot fer servir el teu compte. Només s’hi pot entrar per reactivar-lo.",
+    "frozenTextCore": "Des del dia {{date}}. Ningú pot fer servir el teu compte. Només s’hi pot entrar per reactivar-lo.",
     "freezeConfirm": "Vols congelar el compte?",
     "freezeNoteNoFactor": "Per reactivar-lo necessitaràs un selfie i la contrasenya de dos passos, que encara no tens.",
     "noFactorTitle": "Sense manera de reactivar-lo",
@@ -493,7 +491,7 @@
     "freezeNoteBoth": "Per reactivar-lo necessitaràs un selfie i la teva passkey o la contrasenya de dos passos.",
     "frozenTitle": "Compte congelat",
     "frozenAlert": "El teu compte està congelat",
-    "frozenText": "Des del {{date}}. Ningú no pot pagar ni enviar diners, i els pagaments programats no surten. Només s’hi pot entrar per reactivar-lo.",
+    "frozenText": "Des del dia {{date}}. Ningú no pot pagar ni enviar diners, i els pagaments programats no surten. Només s’hi pot entrar per reactivar-lo.",
     "state": "Estat",
     "cards": "Targetes",
     "cardsValue": "Congelades",
@@ -502,7 +500,7 @@
     "sessions": "Sessions",
     "sessionsValue_one": "{{count}} activa",
     "sessionsValue_other": "{{count}} actives",
-    "reactivateTitle": "Reactivar el compte",
+    "reactivateTitle": "Reactiva el compte",
     "proofTitle": "Confirma que ets tu",
     "proofText": "Fes servir la teva passkey o la contrasenya de la verificació en dos passos.",
     "usePasskey": "Fes servir la passkey",
@@ -511,7 +509,7 @@
     "blocked": "Bloquejats",
     "people": "Persones",
     "blockedIntro": "No veuen el teu perfil, no t’escriuen i no et poden pagar. El que vens, el teu restaurant i les teves ofertes de feina continuen sent públics.",
-    "blockedOn": "Bloquejat el {{date}}",
+    "blockedOn": "Bloquejat el dia {{date}}",
     "unblock": "Desbloqueja",
     "noBlocked": "No has bloquejat ningú",
     "noBlockedText": "Quan bloquegis algú des del seu perfil, apareixerà aquí.",
@@ -532,7 +530,7 @@
       "citas": "Matches i m’agrada",
       "comida": "Taules que queden lliures i reclamacions"
     },
-    "quietHours": "No molestis de 23:00 a 8:00",
+    "quietHours": "No molestar de 23:00 a 8:00",
     "quietHoursSub": "Sense avisos dins de l’app en aquestes hores. Els de seguretat arriben sempre.",
     "recoverTitle": "Recuperar el compte",
     "recoverIntro": "Tria com vols demostrar que ets tu.",
@@ -544,14 +542,14 @@
     "recoverWaitText": "Avisarem el correu i el telèfon del compte. Si no has estat tu, ho podràs cancel·lar des de Seguretat.",
     "recoverUsername": "El teu nom d’usuari",
     "recoverUsernameHelp": "Només es poden recuperar comptes verificats.",
-    "recoverWaiting": "Hi podràs entrar a partir del {{date}}.",
+    "recoverWaiting": "Hi podràs entrar a partir del dia {{date}}.",
     "recoverReady": "Ja pots entrar al teu compte.",
     "recoverRejected": "No hem pogut comprovar que ets tu.",
     "recoverCheck": "Comprova",
     "recoverEnter": "Entra",
     "recoverNone": "No hi ha cap recuperació en curs en aquest dispositiu.",
     "recoveryPending": "Algú està recuperant el teu compte",
-    "recoveryPendingText": "Hi podrà entrar el {{date}}. Si no has estat tu, cancel·la-ho ara.",
+    "recoveryPendingText": "Hi podrà entrar el dia {{date}}. Si no has estat tu, cancel·la-ho ara.",
     "recoveryCancel": "Cancel·la la recuperació",
     "inApp": "Dins de l’app",
     "comeBack": "Recordatoris per tornar",
@@ -560,26 +558,26 @@
     "soundsSub": "Un so curt quan arriba alguna cosa nova amb l’app oberta.",
     "freezeNotePassword": "El podràs reactivar amb la contrasenya de dos passos i un selfie.",
     "frozenSignOut": "El teu compte continuarà congelat. Podràs tornar a entrar amb el teu codi per reactivar-lo.",
-    "recoverOngoing": "Continuar la recuperació",
+    "recoverOngoing": "Continua la recuperació",
     "recoverOngoingSub": "Ja n’has començat una en aquest dispositiu",
     "recoverClosed": "Aquesta recuperació ja no val. S’ha cancel·lat o ha caducat.",
     "passkeyOnlyTitle": "La teva passkey és al mòbil perdut?",
     "passkeyOnlyText": "Aleshores no podràs reactivar el compte amb ella. Activa abans la contrasenya de dos passos, que serveix en qualsevol dispositiu.",
-    "noProofAction": "Recuperar amb el meu document",
+    "noProofAction": "Recupera amb el meu document",
     "noProofConfirm": "Tancarem aquesta sessió i et demanarem el teu @usuari, el document i un selfie. El teu @usuari és @{{username}}. Hi podràs entrar 24 hores després.",
-    "recoveryLockedText": "Hi podrà entrar el {{date}}. Com que el teu correu o el teu telèfon han canviat fa poc, no es pot cancel·lar des d’aquí. Si no has estat tu, escriu ja a l’equip.",
+    "recoveryLockedText": "Hi podrà entrar el dia {{date}}. Com que el teu correu o el teu telèfon han canviat fa poc, no es pot cancel·lar des d’aquí. Si no has estat tu, escriu ja a l’equip.",
     "recoverReviewTitle": "Ho està mirant una persona",
     "recoverReviewText": "La foto no es veu prou clara per decidir sola. Torna aquí més tard: si està bé, començaran les 24 hores d’espera.",
     "recoverRejectedText": "Prova amb bona llum, sense reflexos i amb el document sencer a la foto. Comprova també el teu @usuari: només es recuperen comptes verificats.",
     "recoveryOldContact": "El codi ha d’arribar a un correu o telèfon que ja tinguessis fa més d’un mes. Si no pots, escriu a l’equip des d’Ajuda.",
     "selfieReviewTitle": "Ho està mirant una persona",
-    "selfieReviewText": "La selfie no ha quedat clara. Quan l’aprovem, torna aquí per acabar de reactivar el compte: no cal repetir-la.",
-    "selfieAgainTitle": "Cal una altra selfie",
+    "selfieReviewText": "El selfie no ha quedat clar. Quan l’aprovem, torna aquí per acabar de reactivar el compte: no cal repetir-lo.",
+    "selfieAgainTitle": "Cal un altre selfie",
     "selfieAgainText": "L’anterior ja no serveix: no s’ha pogut aprovar o s’hi han fallat massa contrasenyes.",
-    "selfieAgain": "Fer una altra selfie",
+    "selfieAgain": "Fes un altre selfie",
     "recoveryTooLate": "Ja no hi ha res per cancel·lar: ha acabat o s’ha cancel·lat. Si algú ha entrat sense ser tu, escriu a suport.",
     "recoverSame": "Comprovat ara mateix: continua igual.",
-    "leaveDating": "Deixar el meu pla de Cites",
+    "leaveDating": "Deixa el meu pla de Cites",
     "leaveDatingText": "Si pagues un pla de Cites, no es renovarà i en perdràs els avantatges ara.",
     "recoverNotTold": "No hem pogut avisar els contactes del compte, i sense això la recuperació no comença. Torna-ho a provar d’aquí a uns minuts.",
     "proofPasskey": "Fes servir la teva passkey.",
@@ -1415,7 +1413,8 @@
       "guestCount_other": "{{count}} convidats",
       "cancel": "Cancel·la l’esdeveniment",
       "cancelText": "Els convidats veuran que està cancel·lat. El que ja hagin posat al pot és al teu compte de Banc: torna’ls-ho tu.",
-      "potClosed": "Aquest pot ja no admet diners: l’esdeveniment ha començat o s’ha cancel·lat."
+      "potClosed": "Aquest pot ja no admet diners: l’esdeveniment ha començat o s’ha cancel·lat.",
+      "keep": "Mantén l’esdeveniment"
     },
     "pauseStory": "Pausa",
     "resumeStory": "Continua",
@@ -1473,8 +1472,8 @@
     "story": {
       "openOwn": "La teva història, veure",
       "add": "La teva història, afegir",
-      "seen": "Història de {{name}}, vista",
-      "unseen": "Història de {{name}}, sense veure"
+      "seen": "Història: {{name}}, vista",
+      "unseen": "Història: {{name}}, sense veure"
     }
   },
   "citas": {
@@ -1559,7 +1558,6 @@
     "expandRange": "Mostrar gent una mica fora del meu rang si s’acaben els perfils",
     "less": "Menys: {{label}}",
     "more": "Més: {{label}}",
-    "loadFailed": "No s’ha pogut carregar Cites",
     "away": "A menys de {{km}} km",
     "likeAnswer": "M’agrada aquesta resposta",
     "pass": "Passar de {{name}}",
@@ -1680,7 +1678,7 @@
     "dateEndMessage": "Ja ha acabat la meva cita amb {{name}}. Estic bé.",
     "noDate": "No tens cap cita en curs",
     "open": "Veure",
-    "settings": "Ajustos de Cites",
+    "settings": "Configuració de Cites",
     "visibility": "Visibilitat",
     "pause": "Pausar el meu perfil",
     "pauseText": "No hi apareixes, però conserves els teus matches",
@@ -1790,7 +1788,7 @@
       "jobStatus": "La teva candidatura ha canviat: {{status}}",
       "orderDenied": "No s’ha tornat la teva comanda",
       "orderDeniedSub": "Suport l’ha revisada. Mira per què.",
-      "tableFree": "Hi ha lloc el {{when}}",
+      "tableFree": "Hi ha lloc el dia {{when}}",
       "tableFreeSub": "Eres a la llista d’espera. Reserva abans que s’ocupi.",
       "shopShipped": "La teva comanda va de camí",
       "shopOrder": "Has venut alguna cosa",
@@ -1813,8 +1811,8 @@
       "moneyRequestsSub_other": "{{names}} esperen la teva resposta",
       "matches_one": "1 match nou",
       "matches_other": "{{count}} matches nous",
-      "matchesSub_one": "{{names}} i tu us heu agradat",
-      "matchesSub_other": "{{names}} i tu us heu agradat",
+      "matchesSub_one": "També agrades a {{names}}",
+      "matchesSub_other": "També agrades a {{names}}",
       "likes_one": "1 persona t’ha fet like",
       "likes_other": "{{count}} persones t’han fet like",
       "likesSub": "Descobreix qui a Cites",
@@ -1864,8 +1862,8 @@
       "spam": "Contingut brossa",
       "otro": "Un altre motiu"
     },
-    "reportReview": "Denunciar la ressenya",
-    "alsoBlock": "Bloquejar també aquesta persona a tot LUMEN",
+    "reportReview": "Denuncia la ressenya",
+    "alsoBlock": "Bloqueja també aquesta persona a tot LUMEN",
     "sent": "Gràcies. Revisarem la teva denúncia i t’explicarem què hem fet.",
     "done": "Fet",
     "mine": "Les teves denúncies",
@@ -1923,7 +1921,7 @@
     "onYouTitle": "Decisió: {{target}}",
     "automated": "Es va detectar de manera automàtica i ho va decidir una persona de l’equip.",
     "appealHint": "Si no hi estàs d’acord, pots reclamar una decisió durant 6 mesos. També pots acudir a un òrgan de resolució de litigis certificat o als tribunals.",
-    "appeal": "Reclamar una decisió",
+    "appeal": "Reclama una decisió",
     "appealLabel": "Explica’ns per què no hi estàs d’acord",
     "appealShort": "Explica-ho amb almenys 10 lletres.",
     "appealChanged": "Hem pres una altra decisió mentre escrivies. Tanca, llegeix-la i reclama si cal.",
@@ -1950,12 +1948,12 @@
     "waitingTeam": "{{status}} · Resposta abans de 24 h",
     "waitingLate": "{{status}} · Anem amb retard, et contestarem",
     "waitingYou": "{{status}} · Tens resposta",
-    "resolvedOn": "Resolt el {{date}}",
+    "resolvedOn": "Resolt el dia {{date}}",
     "caseTitle": "Cas {{ref}}",
     "safeTitle": "Suport mai no et demanarà codis ni contrasenyes",
     "safeText": "Tampoc no els pot veure ni canviar.",
     "staff": "{{name}}, de suport",
-    "openedAt": "Cas obert el {{date}}",
+    "openedAt": "Cas obert el dia {{date}}",
     "compose": "Escriu a suport",
     "send": "Envia",
     "reopenHint": "Si escrius, tornem a obrir el cas.",
@@ -1987,7 +1985,7 @@
         },
         "blocked": {
           "q": "Com bloquejar algú a tot LUMEN",
-          "a": "Obre el seu perfil, toca «Més» (els tres punts) i després Bloquejar. No podrà veure el teu perfil, escriure’t ni pagar-te. El que vens, el teu restaurant i les teves ofertes de feina continuen sent públics."
+          "a": "Obre el seu perfil, toca «Més» (els tres punts) i després Bloqueja. No podrà veure el teu perfil, escriure’t ni pagar-te. El que vens, el teu restaurant i les teves ofertes de feina continuen sent públics."
         },
         "delete": {
           "q": "Com descarregar o esborrar les meves dades",
@@ -1995,13 +1993,13 @@
         },
         "plus": {
           "q": "Com cancel·lar Plus o desistir de la subscripció",
-          "a": "A Configuració › LUMEN Plus, tria el teu pla i toca Cancel·lar la subscripció: no es renovarà. Per desistir en els 14 dies següents a la compra, toca Parlar amb suport aquí a Ajuda i digues-nos que vols desistir de Plus. Et tornarem la part que no hagis fet servir."
+          "a": "A Configuració › LUMEN Plus, tria el teu pla i toca Cancel·la la subscripció: no es renovarà. Per desistir en els 14 dies següents a la compra, toca Parla amb suport aquí a Ajuda i digues-nos que vols desistir de Plus. Et tornarem la part que no hagis fet servir."
         }
       },
       "social": {
         "private": {
           "q": "Com fer privat el meu perfil",
-          "a": "A Social, obre el teu perfil, toca Editar perfil i activa Compte privat: només veuran el que publiques qui et segueix."
+          "a": "A Social, obre el teu perfil, toca Edita el perfil i activa Compte privat: només veuran el que publiques qui et segueix."
         },
         "report": {
           "q": "Com denunciar una publicació",
@@ -2023,17 +2021,17 @@
         },
         "hide": {
           "q": "Com amagar-me d’algú",
-          "a": "Als Ajustos de Cites pots amagar-te dels teus contactes o de persones concretes sense que ho sàpiguen."
+          "a": "A Configuració de Cites pots amagar-te dels teus contactes o de persones concretes sense que ho sàpiguen."
         }
       },
       "banco": {
         "topup": {
           "q": "Com afegir diners",
-          "a": "A Banc toca Recarregar, tria l’import i d’on ve. En aquesta versió de prova els diners són inventats: no es cobra res."
+          "a": "A Banc toca Recarrega, tria l’import i d’on ve. En aquesta versió de prova els diners són inventats: no es cobra res."
         },
         "request": {
           "q": "Com demanar diners a algú",
-          "a": "A Banc toca Demanar, busca la persona pel seu @usuari i posa l’import. Li arriba un avís i decideix si paga o rebutja."
+          "a": "A Banc toca Demana, busca la persona pel seu @usuari i posa l’import. Li arriba un avís i decideix si paga o rebutja."
         },
         "card": {
           "q": "Com gestionar una targeta",
@@ -2119,7 +2117,7 @@
       "subject": "Escriu un assumpte de 3 lletres com a mínim",
       "text": "Explica’ns què passa per poder ajudar-te"
     },
-    "contactSub": "Si res d’això et serveix. Et contestem per correu.",
+    "contactSub": "Si no et serveix res d’això. Et contestem per correu.",
     "contactIntro": "Explica’ns què t’impedeix entrar. Ho llegeix una persona de l’equip i et contesta per correu.",
     "contactEmail": "El teu correu",
     "contactEmailHelp": "Un que puguis obrir ara. T’hi contestarem.",
@@ -2139,7 +2137,7 @@
     "textSize": "Mida del text",
     "textSizeFixed": "Mida de LUMEN",
     "hear": "Sentir i llegir",
-    "captions": "Subtítols automàtics als vídeos",
+    "captions": "Subtítols als vídeos que en porten",
     "autoTranscribe": "Transcriure missatges de veu"
   },
   "legal": {
@@ -2154,7 +2152,7 @@
     "licenses": "Llicències de programari lliure",
     "licensesIntro": "LUMEN fa servir aquestes peces de programari lliure. Les seves llicències permeten fer-les servir en una app el codi de la qual no és públic.",
     "licensesCount": "{{count}} peces, amb el text complet de cada llicència.",
-    "licenseOf": "Llicència de {{name}}",
+    "licenseOf": "Llicència: {{name}}",
     "notice": {
       "title": "Avisar de contingut il·legal",
       "sub": "També sense compte",
@@ -2167,7 +2165,7 @@
       "contactHelp": "Obligatoris tret que avisis d’abús sexual infantil.",
       "childAbuse": "Tracta d’abús sexual infantil",
       "goodFaith": "Crec de bona fe que la informació és correcta i completa",
-      "send": "Enviar l’avís",
+      "send": "Envia l’avís",
       "sentTitle": "Avís rebut",
       "sent": "Gràcies. Ho revisarem i, si ens has deixat el correu, t’explicarem què hem decidit.",
       "missing": {
@@ -2205,7 +2203,7 @@
         "sections": [
           {
             "heading": "Quines dades tractem",
-            "text": "El teu contacte, el teu perfil, el que publiques, els avisos de seguretat del compte i el que escrius a suport. Si verifiques la teva identitat, el proveïdor comprova el document i la selfie, i nosaltres només en desem el resultat. Els missatges van xifrats d’extrem a extrem i no els podem llegir, tret dels que algú adjunti a una denúncia."
+            "text": "El teu contacte, el teu perfil, el que publiques, els avisos de seguretat del compte i el que escrius a suport. Si verifiques la teva identitat, el proveïdor comprova el document i el selfie, i nosaltres només en desem el resultat. Els missatges van xifrats d’extrem a extrem i no els podem llegir, tret dels que algú adjunti a una denúncia."
           },
           {
             "pillar": "social",
@@ -2243,7 +2241,7 @@
           },
           {
             "heading": "Amb qui les compartim",
-            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon i el text del que t’enviem, també les respostes de suport a qui escriu sense entrar al seu compte, i qui comprova el teu document i la teva selfie si verifiques la teva identitat."
+            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon i el text del que t’enviem, també les respostes de suport a qui escriu sense entrar al seu compte, i qui comprova el teu document i el teu selfie si verifiques la teva identitat."
           },
           {
             "heading": "Quant de temps les desem",
@@ -2281,7 +2279,7 @@
           },
           {
             "heading": "Explica’ns-ho",
-            "text": "Si alguna cosa no t’és accessible, escriu-nos des d’Ajuda i suport. Responem en menys de 24 hores."
+            "text": "Si alguna cosa no t’és accessible, escriu-nos des d’Ajuda i suport. Intentem respondre en menys de 24 hores."
           }
         ]
       },
@@ -2345,23 +2343,23 @@
     }
   },
   "purchase": {
-    "title": "Confirmar la subscripció",
+    "title": "Confirma la subscripció",
     "plan": "Pla",
     "today": "Avui",
-    "from": "Des del {{date}}",
+    "from": "Des del dia {{date}}",
     "perMonth": "{{price}} al mes",
     "method": "Pagament",
     "simulated": "Compra simulada, sense cobrament",
-    "confirm": "Confirmar la compra",
+    "confirm": "Confirma la compra",
     "consumerNote": "Preu final amb IVA inclòs. Pots desistir en els 14 dies següents des d’Ajuda i et retornem la part que no hagis fet servir.",
     "noFunds": "No tens prou saldo. Recarrega el compte a Banc i torna-ho a provar.",
     "needsAccount": "Per pagar necessites el teu compte de Banc. Obre’l a l’apartat Banc.",
     "notAllowed": "Ara no pots pagar amb el teu compte. Mira’n el motiu a Banc.",
     "paused": "Els pagaments estan en pausa. No s’ha cobrat res: torna-ho a provar més tard.",
-    "openAccount": "Obrir el meu compte de Banc",
+    "openAccount": "Obre el meu compte de Banc",
     "alreadyPlaced": "La teva compra anterior sí que es va fer",
-    "alreadyPlacedText": "Es va tallar la connexió i no vam veure la resposta. No t’hem cobrat una altra vegada i hem buidat el carret.",
-    "seeOrder": "Veure la comanda"
+    "alreadyPlacedText": "Es va tallar la connexió i no vam veure la resposta. No t’hem cobrat una altra vegada i hem buidat el cistell.",
+    "seeOrder": "Mostra la comanda"
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -2384,19 +2382,20 @@
     },
     "more": "Els avantatges dels altres pilars arribaran amb cada pilar.",
     "renewNote": "Es renova cada mes. Cancel·la quan vulguis des d’aquí.",
-    "tryFree": "Provar {{plan}} gratis",
+    "tryFree": "Prova {{plan}} gratis",
     "subscribe": "Subscriu-m’hi",
     "cancel": "Cancel·la la subscripció",
     "cancelledTitle": "Subscripció cancel·lada",
-    "cancelled": "Continues amb els avantatges fins al {{date}}. No es renovarà.",
-    "trialUntil": "Prova gratis fins al {{date}}.",
-    "renewsOn": "Es renova el {{date}}.",
+    "cancelled": "Continues amb els avantatges fins al dia {{date}}. No es renovarà.",
+    "trialUntil": "Prova gratis fins al dia {{date}}.",
+    "renewsOn": "Es renova el dia {{date}}.",
     "cancelText": "Conserves els avantatges fins que s’acabi el que ja tens. Després no es renova.",
     "needsVerification": "Cal que et verifiquis",
     "needsVerificationText": "Els avantatges de Plus són de Cites, on només entren persones verificades majors d’edat. Verifica’t abans de subscriure-t’hi.",
     "adultsOnlyText": "Els avantatges de Plus són de Cites, que és només per a majors d’edat.",
     "manage": "La teva subscripció a LUMEN Plus",
-    "datingPlan": "Si ja pagues un pla de Cites, cancel·la’l a Cites, Plans: no es cancel·la sol."
+    "datingPlan": "Si ja pagues un pla de Cites, cancel·la’l a Cites, Plans: no es cancel·la sol.",
+    "keep": "Continua amb Plus"
   },
   "invite": {
     "title": "Convida els teus amics",
@@ -3015,7 +3014,7 @@
     "remove": "Treu del cistell",
     "otherRestaurant": "El teu cistell és d’un altre restaurant. Si hi afegeixes aquest plat, es buida.",
     "viewCart": "Veure el cistell · {{amount}}",
-    "cart": "La teva comanda",
+    "cart": "Cistell",
     "emptyCart": "El teu cistell és buit",
     "emptyCartText": "Tria un restaurant i afegeix el que et vingui de gust.",
     "seeRestaurants": "Veure restaurants",
@@ -3419,7 +3418,8 @@
     },
     "soldOut": "Aquest plat ja no està a la venda.",
     "loadingDish": "Carregant el plat…",
-    "cancelGroupText": "El restaurant encara no l’ha acceptat: et tornem els teus plats. L’enviament no, perquè és el de la resta del grup; si al final no hi queda ningú, també te’l tornem."
+    "cancelGroupText": "El restaurant encara no l’ha acceptat: et tornem els teus plats. L’enviament no, perquè és el de la resta del grup; si al final no hi queda ningú, també te’l tornem.",
+    "keepReservation": "Mantén la reserva"
   },
   "trabajo": {
     "search": "Cerca feina",
@@ -3948,7 +3948,8 @@
       "addOption": "Afegir una opció",
       "removeOption": "Treure l’opció {{n}}",
       "optionsHelp": "Fes servir opcions si hi ha talles, colors o models diferents."
-    }
+    },
+    "keepOrder": "Mantén la comanda"
   },
   "contacts": {
     "title": "Correu i telèfon",
@@ -3956,14 +3957,14 @@
     "intro": "Els codis per entrar i els avisos de seguretat arriben aquí. Amb tots dos, perdre’n un no et deixa fora.",
     "yours": "Al teu compte",
     "none": "Sense afegir",
-    "add": "Afegir",
-    "change": "Canviar",
+    "add": "Afegeix",
+    "change": "Canvia",
     "newEmail": "Correu nou",
     "newPhone": "Telèfon nou",
     "changeIntro": "T’enviarem un codi per comprovar que és teu. Fins llavors no canvia res.",
     "taken": "Aquest contacte ja és d’un altre compte de LUMEN.",
-    "removeEmail": "Treure el correu",
-    "removePhone": "Treure el telèfon",
+    "removeEmail": "Treu el correu",
+    "removePhone": "Treu el telèfon",
     "removeText": "Ja no podràs entrar amb {{contact}}. L’avisarem que s’ha tret.",
     "recoveredTitle": "Has recuperat el teu compte",
     "recoveredText": "Hem tornat als contactes que tenies abans dels canvis de l’últim mes, i hem tret les passkeys i la contrasenya de dos passos. Revisa els contactes i torna a activar els dos passos a Seguretat. Si ja no fas servir aquest correu o aquest telèfon, canvia’l ara: passats deu minuts et demanarem un codi que hi arribarà.",

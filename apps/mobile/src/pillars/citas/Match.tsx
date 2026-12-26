@@ -84,17 +84,22 @@ export default function MatchScreen() {
     async () => ({ matches: await citasApi.matches(), status: await citasApi.status() }),
     [],
   );
-  const { data, failed } = useFocusedResource(load);
+  const { data, failed, reload } = useFocusedResource(load);
   const likedText = useLikedText();
   const [options, setOptions] = useState(false);
   const match = data?.matches.matches.find((m) => m.profile.accountId === id);
   const me = data?.status.profile;
   if (!match || !me) {
-    return data || failed ? (
-      <Screen header={<ScreenHeader title={t('citas.matchesTitle')} leading={<BackButton />} />}>
-        <EmptyState icon="citas" title={t('citas.matchGone')} />
+    return (
+      <Screen
+        onRefresh={reload}
+        failed={failed && !data}
+        loading={!data && !failed}
+        header={<ScreenHeader title={t('citas.matchesTitle')} leading={<BackButton />} />}
+      >
+        {data ? <EmptyState icon="citas" title={t('citas.matchGone')} /> : null}
       </Screen>
-    ) : null;
+    );
   }
   const name = nameOf(match.profile);
   return (

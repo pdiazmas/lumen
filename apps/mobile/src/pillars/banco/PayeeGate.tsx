@@ -23,7 +23,12 @@ export function PayeeGate({
     return <OpenAccount status={status} onOpened={() => void reload()} />;
   }
   return (
-    <Screen header={header} onRefresh={reload} failed={failed && !missing}>
+    <Screen
+      header={header}
+      onRefresh={reload}
+      failed={failed && !missing}
+      loading={!data && !failed}
+    >
       {missing ? (
         <EmptyState icon="banco" title={t('banco.payeeNoBank')} text={t('banco.payeeNoBankText')} />
       ) : null}

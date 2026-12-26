@@ -3,7 +3,7 @@ import { Button, EmptyState, SecurityAlert, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Pressable } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { ConversationRow } from '@/features/messaging/ConversationRow';
 import type { ChatRow } from '@/messaging/store';
@@ -21,24 +21,22 @@ import { HorizontalRow } from '@/shell/HorizontalRow';
 function MatchStrip({ matches }: { matches: Match[] }) {
   const { t } = useTranslation();
   return (
-    <HorizontalRow>
-      <View style={{ flexDirection: 'row', gap: space[4] }}>
-        {matches.map(({ profile }) => {
-          const name = nameOf(profile);
-          return (
-            <Pressable
-              key={profile.accountId}
-              accessibilityRole="button"
-              accessibilityLabel={t('citas.openMatch', { name })}
-              onPress={() => router.push(`/citas/match/${profile.accountId}`)}
-              style={{ alignItems: 'center', gap: space[1] }}
-            >
-              <CitasAvatar profile={profile} name={name} large story />
-              <Text variant="bodySm">{name}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+    <HorizontalRow gap={space[4]}>
+      {matches.map(({ profile }) => {
+        const name = nameOf(profile);
+        return (
+          <Pressable
+            key={profile.accountId}
+            accessibilityRole="button"
+            accessibilityLabel={t('citas.openMatch', { name })}
+            onPress={() => router.push(`/citas/match/${profile.accountId}`)}
+            style={{ alignItems: 'center', gap: space[1] }}
+          >
+            <CitasAvatar profile={profile} name={name} large story />
+            <Text variant="bodySm">{name}</Text>
+          </Pressable>
+        );
+      })}
     </HorizontalRow>
   );
 }
@@ -60,7 +58,7 @@ function ChatSection({ title, chats }: { title: string; chats: ChatRow[] }) {
  */
 export default function MatchesScreen() {
   const { t } = useTranslation();
-  const { data, failed } = useFocusedResource(citasApi.matches);
+  const { data, failed, reload } = useFocusedResource(citasApi.matches);
   const chats = useMessagingData((runtime) => runtime.conversations('dating'));
   useEffect(() => {
     if (data) rememberMatches(data.matches.map((m) => m.profile.accountId));
@@ -69,7 +67,12 @@ export default function MatchesScreen() {
   const matchIds = new Set(data?.matches.map((m) => m.profile.accountId));
   const mine = (chats ?? []).filter((c) => matchIds.has(c.peerId));
   return (
-    <Screen header={<ScreenHeader title={t('citas.matchesTitle')} leading={<BackButton />} />}>
+    <Screen
+      onRefresh={reload}
+      failed={failed && !data}
+      loading={!data && !failed}
+      header={<ScreenHeader title={t('citas.matchesTitle')} leading={<BackButton />} />}
+    >
       {data && data.matches.length ? <MatchStrip matches={data.matches} /> : null}
       <ChatSection title={t('citas.yourTurn')} chats={mine.filter((c) => !c.last.mine)} />
       <ChatSection title={t('citas.theirTurn')} chats={mine.filter((c) => c.last.mine)} />
@@ -91,7 +94,6 @@ export default function MatchesScreen() {
       {data && !data.matches.length ? (
         <EmptyState icon="citas" title={t('citas.noMatches')} text={t('citas.noMatchesText')} />
       ) : null}
-      {!data && failed ? <EmptyState icon="sin-conexion" title={t('citas.loadFailed')} /> : null}
     </Screen>
   );
 }

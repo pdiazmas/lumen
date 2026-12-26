@@ -68,10 +68,8 @@ function VerifyScreen({ runtime, peerId }: { runtime: MessagingRuntime; peerId: 
   const header = <ScreenHeader title={t('messages.verify')} leading={<BackButton />} />;
   if (!safety)
     return (
-      <Screen header={header} failed={failed} onRefresh={reload}>
-        {failed ? null : (
-          <Text tone="inkMuted">{t(data ? 'messages.noSession' : 'common.loading')}</Text>
-        )}
+      <Screen header={header} failed={failed} loading={!data && !failed} onRefresh={reload}>
+        {data && !failed ? <Text tone="inkMuted">{t('messages.noSession')}</Text> : null}
       </Screen>
     );
   return (

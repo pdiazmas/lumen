@@ -34,6 +34,7 @@ export default function Applications() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('trabajo.applications')} />}
     >
       <ContractList

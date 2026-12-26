@@ -108,6 +108,7 @@ export default function HighlightEdit() {
         <ConfirmSheet
           title={t('social.deleteHighlight')}
           text={t('social.deleteHighlightText')}
+          danger
           onClose={() => setConfirm(false)}
           onConfirm={async () => {
             await storiesApi.removeHighlight(id);

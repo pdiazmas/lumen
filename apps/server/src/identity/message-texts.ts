@@ -37,12 +37,12 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
     },
     ca: {
       sms: (v) =>
-        `LUMEN: ${v.code} és el teu codi. Caduca en ${v.minutes} min. No el comparteixis.`,
+        `LUMEN: ${v.code} és el teu codi. Caduca al cap de ${v.minutes} min. No el comparteixis.`,
       subject: (v) => `${v.code} és el teu codi de LUMEN`,
       title: 'El teu codi de verificació',
       highlight: (v) => v.code!,
       body: (v) =>
-        `Escriu-lo a l'app. Caduca en ${v.minutes} minuts. LUMEN mai te'l demanarà per telèfon ni per xat. Si no l'has demanat tu, no facis res.`,
+        `Escriu-lo a l'app. Caduca al cap de ${v.minutes} minuts. LUMEN mai te'l demanarà per telèfon ni per xat. Si no l'has demanat tu, no facis res.`,
     },
     en: {
       sms: (v) => `LUMEN: ${v.code} is your code. It expires in ${v.minutes} min. Don't share it.`,
@@ -65,12 +65,12 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
     },
     ca: {
       sms: (v) =>
-        `LUMEN: ${v.code} és el teu codi per confirmar un canvi al compte. Caduca en ${v.minutes} min. No el comparteixis.`,
+        `LUMEN: ${v.code} és el teu codi per confirmar un canvi al compte. Caduca al cap de ${v.minutes} min. No el comparteixis.`,
       subject: (v) => `${v.code} és el teu codi per confirmar un canvi al teu compte`,
       title: 'Confirma que ets tu',
       highlight: (v) => v.code!,
       body: (v) =>
-        `Escriu-lo a l’app per confirmar un canvi al teu compte. Caduca en ${v.minutes} minuts. LUMEN mai te’l demanarà per telèfon ni per xat. Si no l’has demanat tu, algú té obert el teu compte: tanca-li la sessió a Configuració, Seguretat.`,
+        `Escriu-lo a l’app per confirmar un canvi al teu compte. Caduca al cap de ${v.minutes} minuts. LUMEN mai te’l demanarà per telèfon ni per xat. Si no l’has demanat tu, algú té obert el teu compte: tanca-li la sessió a Configuració, Seguretat.`,
     },
     en: {
       sms: (v) =>
@@ -85,7 +85,7 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
   otp_contact: {
     es: {
       sms: (v) =>
-        `LUMEN: ${v.code} es tu codigo para anadir este contacto a tu cuenta. Caduca en ${v.minutes} min. No lo compartas.`,
+        `LUMEN: ${v.code} es tu codigo para añadir este contacto a tu cuenta. Caduca en ${v.minutes} min. No lo compartas.`,
       subject: (v) => `${v.code} es tu código para añadir este contacto a tu cuenta`,
       title: 'Añade este contacto',
       highlight: (v) => v.code!,
@@ -94,12 +94,12 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
     },
     ca: {
       sms: (v) =>
-        `LUMEN: ${v.code} és el teu codi per afegir aquest contacte al compte. Caduca en ${v.minutes} min. No el comparteixis.`,
+        `LUMEN: ${v.code} és el teu codi per afegir aquest contacte al compte. Caduca al cap de ${v.minutes} min. No el comparteixis.`,
       subject: (v) => `${v.code} és el teu codi per afegir aquest contacte al teu compte`,
       title: 'Afegeix aquest contacte',
       highlight: (v) => v.code!,
       body: (v) =>
-        `Escriu-lo a l’app per afegir aquest contacte al teu compte. Caduca en ${v.minutes} minuts. LUMEN mai te’l demanarà per telèfon ni per xat. Si no l’has demanat tu, no facis res.`,
+        `Escriu-lo a l’app per afegir aquest contacte al teu compte. Caduca al cap de ${v.minutes} minuts. LUMEN mai te’l demanarà per telèfon ni per xat. Si no l’has demanat tu, no facis res.`,
     },
     en: {
       sms: (v) =>
@@ -130,11 +130,11 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
     },
     en: {
       sms: () =>
-        'LUMEN: this contact no longer signs in to your account. If it was not you, recover it in the app.',
-      subject: () => 'This contact is no longer on your LUMEN account',
-      title: 'Contact removed',
+        'LUMEN: this email or phone can no longer be used to sign in to your account. If it was not you, recover it in the app.',
+      subject: () => 'This email or phone is no longer on your LUMEN account',
+      title: 'Email or phone removed',
       body: () =>
-        'This contact no longer signs in to your account. If it was not you, recover it from the LUMEN sign-in screen.',
+        'This email or phone can no longer be used to sign in to your account. If it was not you, recover it from the LUMEN sign-in screen.',
     },
   },
   contact_added: {
@@ -148,7 +148,7 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
     },
     ca: {
       sms: () =>
-        'LUMEN: hi ha un contacte nou per entrar al teu compte. Si no has estat tu, treu-lo a Configuració o recupera el compte.',
+        "LUMEN: hi ha un contacte nou per entrar al teu compte. Si no has estat tu, treu-lo a l'app o recupera el compte.",
       subject: () => 'Hi ha un contacte nou al teu compte de LUMEN',
       title: 'Contacte nou',
       body: () =>
@@ -156,11 +156,11 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
     },
     en: {
       sms: () =>
-        'LUMEN: a new contact can sign in to your account. If it was not you, remove it in Settings or recover the account.',
-      subject: () => 'There is a new contact on your LUMEN account',
-      title: 'New contact',
+        'LUMEN: a new email or phone can now be used to sign in to your account. If it was not you, remove it in Settings or recover the account.',
+      subject: () => 'There is a new email or phone on your LUMEN account',
+      title: 'New email or phone',
       body: () =>
-        'Another email or phone that can sign in to your account has been added. If it was not you, remove it in Settings. If you can no longer sign in, recover the account from the LUMEN sign-in screen.',
+        'Another email or phone can now be used to sign in to your account. If it was not you, remove it in Settings. If you can no longer sign in, recover the account from the LUMEN sign-in screen.',
     },
   },
   recovery_started: {
@@ -196,7 +196,7 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
       subject: () => 'Hemos cerrado tus sesiones de LUMEN',
       title: 'Hemos cerrado todas tus sesiones',
       body: () =>
-        'El equipo de soporte ha cerrado la sesión en todos tus dispositivos para proteger tu cuenta. Entra de nuevo y revisa en Ajustes, Seguridad, tus contactos y tus llaves de acceso. Si no lo esperabas, escríbenos desde Ayuda.',
+        'El equipo de soporte ha cerrado la sesión en todos tus dispositivos para proteger tu cuenta. Entra de nuevo y revisa en Ajustes tus contactos (Correo y teléfono) y tus passkeys (Seguridad). Si no lo esperabas, escríbenos desde Ayuda.',
     },
     ca: {
       sms: () =>
@@ -204,7 +204,7 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
       subject: () => 'Hem tancat les teves sessions de LUMEN',
       title: 'Hem tancat totes les teves sessions',
       body: () =>
-        "L'equip de suport ha tancat la sessió a tots els teus dispositius per protegir el teu compte. Torna a entrar i revisa a Configuració, Seguretat, els teus contactes i les teves claus d'accés. Si no t'ho esperaves, escriu-nos des d'Ajuda.",
+        "L'equip de suport ha tancat la sessió a tots els teus dispositius per protegir el teu compte. Torna a entrar i revisa a Configuració els teus contactes (Correu i telèfon) i les teves passkeys (Seguretat). Si no t'ho esperaves, escriu-nos des d'Ajuda.",
     },
     en: {
       sms: () =>
@@ -212,13 +212,13 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
       subject: () => 'We have closed your LUMEN sessions',
       title: 'We have closed all your sessions',
       body: () =>
-        "Our support team has signed you out on all your devices to protect your account. Sign in again and check your contacts and passkeys in Settings, Security. If you weren't expecting this, write to us from Help.",
+        "Our support team has signed you out on all your devices to protect your account. Sign in again and, in Settings, check your contacts (Email and phone) and your passkeys (Security). If you weren't expecting this, write to us from Help.",
     },
   },
   password_guessing: {
     es: {
       sms: () =>
-        'LUMEN: alguien falla una y otra vez tu contrasena de dos pasos. Si no eres tu, revisa tu correo y Seguridad.',
+        'LUMEN: alguien falla una y otra vez tu contraseña de dos pasos. Si no eres tu, revisa tu correo y Seguridad.',
       subject: () => 'Alguien está probando tu contraseña de LUMEN',
       title: 'Demasiados intentos con tu contraseña',
       body: () =>
@@ -226,7 +226,7 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
     },
     ca: {
       sms: () =>
-        'LUMEN: algú falla un cop i un altre la teva contrasenya de dos passos. Si no ets tu, revisa Seguretat.',
+        'LUMEN: fallen un cop i un altre la teva contrasenya de dos passos. Si no ets tu, revisa el teu correu i Seguretat.',
       subject: () => 'Algú està provant la teva contrasenya de LUMEN',
       title: 'Massa intents amb la teva contrasenya',
       body: () =>
@@ -248,7 +248,7 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
       subject: () => 'Ha cambiado cómo se entra en tu cuenta de LUMEN',
       title: 'Ha cambiado cómo se entra en tu cuenta',
       body: () =>
-        'Alguien ha cambiado la verificación en dos pasos o las passkeys de tu cuenta. Si has sido tú, no tienes que hacer nada. Si no, abre Seguridad en LUMEN, cierra las sesiones que no conozcas y revisa esos dos ajustes. Si ya no puedes entrar, recupera la cuenta desde la pantalla de inicio.',
+        'Alguien ha cambiado la verificación en dos pasos o las passkeys de tu cuenta. Si has sido tú, no tienes que hacer nada. Si no, abre Seguridad en LUMEN, cierra las sesiones que no conozcas y revisa esos dos ajustes. Si ya no puedes entrar, recupera la cuenta desde la pantalla de entrar.',
     },
     ca: {
       sms: () =>
@@ -256,7 +256,7 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
       subject: () => "Ha canviat com s'entra al teu compte de LUMEN",
       title: "Ha canviat com s'entra al teu compte",
       body: () =>
-        "Algú ha canviat la verificació en dos passos o les passkeys del teu compte. Si has estat tu, no cal que facis res. Si no, obre Seguretat a LUMEN, tanca les sessions que no coneguis i revisa aquests dos ajustos. Si ja no pots entrar, recupera el compte des de la pantalla d'inici.",
+        "Algú ha canviat la verificació en dos passos o les passkeys del teu compte. Si has estat tu, no cal que facis res. Si no, obre Seguretat a LUMEN, tanca les sessions que no coneguis i revisa aquests dos ajustos. Si ja no pots entrar, recupera el compte des de la pantalla d'entrar.",
     },
     en: {
       sms: () =>
@@ -264,7 +264,7 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
       subject: () => 'How to sign in to your LUMEN account has changed',
       title: 'How to sign in to your account has changed',
       body: () =>
-        "Someone changed the two-step verification or the passkeys on your account. If it was you, there is nothing to do. If not, open Security in LUMEN, close any session you don't recognise and check both settings. If you can no longer get in, recover the account from the welcome screen.",
+        "Someone changed the two-step verification or the passkeys on your account. If it was you, there is nothing to do. If not, open Security in LUMEN, close any session you don't recognise and check both settings. If you can no longer get in, recover the account from the sign-in screen.",
     },
   },
   verification_again: {
@@ -273,21 +273,21 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
       subject: () => 'Puedes volver a verificar tu identidad en LUMEN',
       title: 'Vuelve a verificar tu identidad',
       body: () =>
-        'Hemos revisado tu caso y puedes repetir la verificación. Ten tu documento a mano y ábrela desde Ajustes, en Verificación de identidad.',
+        'Hemos revisado tu caso y puedes repetir la verificación. Ten tu documento a mano y ábrela en Ajustes, Seguridad, Verifica tu identidad.',
     },
     ca: {
-      sms: () => 'LUMEN: ja pots tornar a verificar la teva identitat des de Configuració.',
+      sms: () => "LUMEN: ja pots tornar a verificar la teva identitat a l'app, a Seguretat.",
       subject: () => 'Pots tornar a verificar la teva identitat a LUMEN',
       title: 'Torna a verificar la teva identitat',
       body: () =>
-        'Hem revisat el teu cas i pots repetir la verificació. Tingues el document a mà i obre-la des de Configuració, a Verificació d’identitat.',
+        'Hem revisat el teu cas i pots repetir la verificació. Tingues el document a mà i obre-la a Configuració, Seguretat, Verifica la teva identitat.',
     },
     en: {
       sms: () => 'LUMEN: you can now verify your identity again from Settings.',
       subject: () => 'You can verify your identity on LUMEN again',
       title: 'Verify your identity again',
       body: () =>
-        'We have reviewed your case and you can repeat the verification. Have your document ready and open it from Settings, in Identity verification.',
+        'We have reviewed your case and you can repeat the verification. Have your document ready and open it in Settings, Security, Verify your identity.',
     },
   },
   username_changed: {
@@ -523,6 +523,8 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
     ),
   },
 };
+
+export const MESSAGE_TEMPLATES = Object.keys(TEXTS);
 
 export function messageText(template: string, language: Locale = 'es') {
   const text = TEXTS[template]?.[language];

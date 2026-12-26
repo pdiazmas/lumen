@@ -21,6 +21,7 @@ export default function Restricted() {
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('social.restricted')} leading={<BackButton />} />}
     >
