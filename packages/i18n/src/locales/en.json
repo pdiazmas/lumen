@@ -960,7 +960,9 @@
     "noteCodeText": "Your chats are backed up encrypted every day. If you lose your phone, only that code can restore them.",
     "seeCode": "See my code",
     "notNow": "Not now",
-    "codeReason": "This code opens all your chats."
+    "codeReason": "This code opens all your chats.",
+    "recordingCut": "Recording stopped by the call",
+    "timerRequest": "Accept the request to change this"
   },
   "calls": {
     "calls": "Calls",
@@ -1018,13 +1020,13 @@
       "lost": "Connection lost",
       "failed": "Couldn't connect. Check your connection and the microphone permission.",
       "linkEnded": "Couldn’t join. The link may no longer work: ask for a new one.",
-      "turnedAway": "You weren’t let in"
+      "turnedAway": "You weren’t let in",
+      "removed": "You’re no longer in this group"
     },
     "short": {
       "mute": "Mute",
       "unmute": "Unmute",
       "video": "Video",
-      "flip": "Flip",
       "speaker": "Speaker",
       "voice": "Voice only"
     },
@@ -1037,7 +1039,10 @@
     "connected": "Connected",
     "retry": "Call again",
     "linkExpired": "Expired",
-    "finishFirst": "End the call to play or record a voice note."
+    "finishFirst": "End the call to play or record a voice note.",
+    "peerLost": "{{name}} lost connection. Waiting…",
+    "joined": "{{name}} joined",
+    "left": "{{name}} left"
   },
   "social": {
     "posts": "Posts",

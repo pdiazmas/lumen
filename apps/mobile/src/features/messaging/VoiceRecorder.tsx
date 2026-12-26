@@ -7,9 +7,11 @@ import {
   useAudioRecorderState,
 } from 'expo-audio';
 import { File } from 'expo-file-system';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, View } from 'react-native';
+import { useCall } from '@/calls/useCall';
+import { useMessaging } from '@/messaging/state';
 import type { OutgoingFile } from '@/messaging/runtime';
 import { ProgressBar } from '@/shell/ProgressBar';
 import { clock } from '@/shell/clock';
@@ -18,6 +20,12 @@ import { clock } from '@/shell/clock';
 const MAX_VOICE_MS = 15 * 60_000;
 /** Si en este tiempo no ha empezado a grabar, el micrófono no está disponible. */
 const START_TIMEOUT_MS = 4000;
+
+/** Devuelve el altavoz a su sitio; en una llamada, el audio es suyo y no se toca (R6A-01). */
+async function releaseMicrophone() {
+  if (useMessaging.getState().calls?.call) return;
+  await setAudioModeAsync({ allowsRecording: false });
+}
 
 function deleteFile(uri: string) {
   const file = new File(uri);
@@ -64,7 +72,7 @@ export function VoiceRecorder({
       active = false;
       // Salir del chat grabando: el móvil vuelve a sonar por el altavoz y el audio no se queda.
       if (!unfinished.current) return;
-      void setAudioModeAsync({ allowsRecording: false }).catch(() => undefined);
+      void releaseMicrophone().catch(() => undefined);
       deleteFile(unfinished.current);
     };
   }, [recorder, maxMs]);
@@ -75,9 +83,22 @@ export function VoiceRecorder({
     return () => clearTimeout(timer);
   }, [started, denied]);
 
+  // Entra una llamada: se deja de grabar, y lo que hay se puede enviar igual.
+  const inCall = !!useCall().call;
+  const [cut, setCut] = useState<number | null>(null);
+  const cutShort = useEffectEvent(() => {
+    if (cut !== null) return;
+    setCut(durationMillis);
+    recorder.stop().catch(() => undefined);
+  });
+  useEffect(() => {
+    if (inCall && started) cutShort();
+  }, [inCall, started]);
+  const recorded = cut ?? durationMillis;
+
   async function stop() {
-    if (started) await recorder.stop();
-    await setAudioModeAsync({ allowsRecording: false });
+    if (started && cut === null) await recorder.stop();
+    await releaseMicrophone();
     return recorder.uri;
   }
 
@@ -93,15 +114,14 @@ export function VoiceRecorder({
   async function send() {
     unfinished.current = null;
     const uri = await stop();
-    if (uri)
-      onSend({ uri, type: 'voice', mime: 'audio/mp4', durationMs: Math.max(1, durationMillis) });
+    if (uri) onSend({ uri, type: 'voice', mime: 'audio/mp4', durationMs: Math.max(1, recorded) });
   }
 
   const state = denied
     ? t('messages.micPermission')
     : unavailable && !started
       ? t('messages.micUnavailable')
-      : t('messages.recording');
+      : t(cut === null ? 'messages.recording' : 'messages.recordingCut');
   useAnnouncement(state);
 
   return (
@@ -113,7 +133,7 @@ export function VoiceRecorder({
             {state}
           </Text>
           <Text variant="bodySm" tone="inkMuted">
-            {clock(durationMillis)}
+            {clock(recorded)}
           </Text>
         </View>
         {denied ? (
@@ -125,14 +145,14 @@ export function VoiceRecorder({
             onPress={() => void Linking.openSettings()}
           />
         ) : (
-          <ProgressBar value={durationMillis / maxMs} tone="ink" />
+          <ProgressBar value={recorded / maxMs} tone="ink" />
         )}
       </View>
       <IconButton
         icon="enviar"
         label={sendLabel ?? t('messages.sendVoice')}
         filled
-        disabled={!started}
+        disabled={!started && cut === null}
         onPress={() => void send()}
       />
     </View>

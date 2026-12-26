@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { AccessibilityInfo, Linking } from 'react-native';
 import { backupNow, loadBackupSettings, recoveryCode } from '@/messaging/backup';
@@ -387,5 +388,49 @@ describe('Copia de seguridad (MSG-28)', () => {
     // Entra primero otra cuenta del mismo móvil: ni la recibe ni la ve.
     expect((await loadBackupSettings(BIEL)).key).not.toBe(old.key);
     expect((await loadBackupSettings(ME)).key).toBe(old.key);
+  });
+});
+
+describe('Con el chat debajo de otra pantalla', () => {
+  const settled = () => act(() => new Promise<void>((r) => setTimeout(r, 300)));
+
+  test('lo que llega no cuenta como leído hasta volver (R6B-02)', async () => {
+    await receive('uno');
+    await open();
+    await screen.findByText('uno');
+    await act(async () => router.push(`/mensajes/contacto/${AINA}?modo=social`));
+    await act(() => receive('dos'));
+    await settled();
+    expect((await mine.conversations('social'))[0]?.unread).toBe(1);
+    await act(async () => router.back());
+    await waitFor(async () => expect((await mine.conversations('social'))[0]?.unread).toBe(0));
+  });
+
+  test('al eliminar el chat no vuelve lo que se estaba escribiendo (R6B-03)', async () => {
+    await receive('uno');
+    await open();
+    await screen.findByText('uno');
+    await fireEvent.changeText(writing(), 'a medias');
+    await act(() => mine.saveDraft(AINA, 'social', 'a medias'));
+    await act(() => mine.forget('social', AINA));
+    await settled();
+    expect(writing().props.value).toBe('');
+    await act(async () => screen.unmount());
+    expect(await mine.draft(AINA, 'social')).toBe('');
+  });
+
+  test('una foto de una sola vez de un chat oculto pide el código (R6B-07)', async () => {
+    server.localFiles.set('file:///f.jpg', new Uint8Array([1, 2, 3]));
+    const photo = { uri: 'file:///f.jpg', type: 'image' as const, mime: 'image/jpeg' };
+    await aina.sendFile(ME, 'social', photo, { viewOnce: true });
+    await receive('para reenviar');
+    const [once, text] = await mine.thread('social', AINA);
+    await mine.setSecretCode('1234');
+    await mine.setHidden(AINA, 'social', true);
+    await open(`una-vez/${once!.id}`);
+    expect(await screen.findByLabelText('Código secreto')).toBeTruthy();
+    await act(async () => router.replace(`/mensajes/nuevo?reenviar=${text!.id}`));
+    expect(await screen.findByLabelText('Código secreto')).toBeTruthy();
+    expect((await mine.message(once!.id))!.body.kind).toBe('attachment');
   });
 });

@@ -64,7 +64,7 @@ test('quien ya no está se olvida y no se vuelve a pedir en un rato', async () =
   await expect(expectSettled(people.get(id(2)))).resolves.toBe('NOT_FOUND');
   expect(people.peek(id(2))).toBe('gone');
   expect(fetch).toHaveBeenCalledTimes(2);
-  await people.forget(id(1));
+  await people.keepOnly(new Set());
   expect(await store.listPeople()).toEqual([]);
 });
 

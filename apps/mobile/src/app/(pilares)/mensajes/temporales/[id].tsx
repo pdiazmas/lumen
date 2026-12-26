@@ -28,7 +28,8 @@ function Disappearing({ runtime, peerId, mode }: ChatScope) {
   );
   if (!data) return null;
   const { chat, group } = data;
-  const editable = !group || canRename(group, runtime.accountId);
+  // Cambiarlo en una solicitud le diría a quien escribe que la has abierto (R6B-05).
+  const editable = chat.accepted && (!group || canRename(group, runtime.accountId));
   return (
     <>
       <Text tone="inkMuted">
@@ -38,7 +39,7 @@ function Disappearing({ runtime, peerId, mode }: ChatScope) {
         {editable ? null : (
           <ListItem
             title={t(`messages.timers.${chat.timer ?? 'off'}`)}
-            subtitle={t('messages.timerAdminsOnly')}
+            subtitle={t(chat.accepted ? 'messages.timerAdminsOnly' : 'messages.timerRequest')}
             last
           />
         )}

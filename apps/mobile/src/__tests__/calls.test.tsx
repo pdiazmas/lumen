@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { CallManager, RING_WINDOW_MS } from '@/calls/manager';
 import type { CallEngine, CallSession, ConnectOptions } from '@/calls/engine';
@@ -1025,4 +1026,138 @@ test('mientras se rehace la conexión se dice, y en Llamadas un enlace viejo sal
   });
   await renderRouter(routes(), { initialUrl: '/mensajes/llamadas?modo=social' });
   expect(await screen.findByText(/Caducado/)).toBeTruthy();
+});
+
+/** Los tres se han aceptado en un grupo y Laia ha contestado a la llamada de Marta. */
+const groupTalk = async () => {
+  const group = await marta.createGroup('social', 'Piso', [LAIA, JORDI]);
+  for (const r of [laia, jordi]) {
+    await r.sync();
+    await r.accept(group, 'social');
+  }
+  await M.start(group, 'social', false);
+  await syncAll();
+  await L.accept();
+  await tick();
+  return group;
+};
+test('quien crea un enlace y vuelve no es oído por quien aún pide paso (R6A-02)', async () => {
+  const room = await roomWithJordi();
+  const old = media.keys(room)[JORDI];
+  await M.hangUp();
+  await M.joinLink(room, 'social', ME);
+  await tick();
+  expect(M.call).toMatchObject({ waiting: [JORDI], participants: [] });
+  expect(media.keys(room)[ME]).not.toBe(old);
+  await M.admit(JORDI);
+  await syncAll();
+  expect(media.keys(room)[JORDI]).toBe(media.keys(room)[ME]);
+});
+
+test('si la llamada del grupo ha acabado, a los demás les deja de sonar (R6A-04)', async () => {
+  await groupTalk();
+  expect(J.call?.phase).toBe('ringing');
+  await L.hangUp();
+  await tick();
+  await M.hangUp();
+  await syncAll();
+  expect(J.call).toBeNull();
+});
+
+test('a quien se le corta la llamada del grupo, al volver a llamar entra en la misma (R6A-05)', async () => {
+  const group = await groupTalk();
+  const room = M.call!.id;
+  await J.accept();
+  await tick();
+  await L.hangUp();
+  await tick();
+  await L.start(group, 'social', false);
+  await syncAll();
+  await syncAll();
+  expect(L.call).toMatchObject({ id: room, phase: 'active' });
+  expect(M.call).toMatchObject({ id: room, participants: expect.arrayContaining([LAIA, JORDI]) });
+  expect(new Set(Object.values(media.keys(room))).size).toBe(1);
+  expect((await marta.callHistory('social')).map((c) => c.outcome)).toEqual(['answered']);
+});
+
+test('si la clave nueva no llega por un corte, se insiste (R6A-06)', async () => {
+  const room = await roomWithJordi();
+  await jordi.accept(ME, 'social');
+  await L.joinLink(room, 'social', ME);
+  await tick();
+  await M.admit(LAIA);
+  await syncAll();
+  const share = jest.spyOn(marta, 'shareCallKey').mockResolvedValueOnce([LAIA]);
+  await J.hangUp();
+  await tick();
+  expect(media.keys(room)[LAIA]).not.toBe(media.keys(room)[ME]);
+  await waitFor(() => expect(share).toHaveBeenCalledTimes(2), { timeout: 3000 });
+  await syncAll();
+  expect(media.keys(room)[LAIA]).toBe(media.keys(room)[ME]);
+});
+
+test('si no se le puede decir que no, sigue esperando (R6A-06)', async () => {
+  const room = await M.createLink('social');
+  await M.joinLink(room, 'social', ME);
+  await J.joinLink(room, 'social', ME);
+  jest.spyOn(marta, 'send').mockRejectedValueOnce(new Error('sin red'));
+  await expect(M.turnAway(JORDI)).rejects.toThrow('sin red');
+  expect(M.call?.waiting).toEqual([JORDI]);
+  await M.turnAway(JORDI);
+  await syncAll();
+  expect(J.store.getState()).toMatchObject({ call: null, ending: 'turnedAway' });
+});
+
+test('con los mensajes cerrados también se puede entrar por un enlace (R6A-07)', async () => {
+  const closed = await server.runtime(JORDI, PROFILES, {
+    rules: { social: { open: async () => false } },
+  });
+  const guest = mk(closed, JORDI);
+  const room = await M.createLink('social');
+  await M.joinLink(room, 'social', ME);
+  await guest.joinLink(room, 'social', ME);
+  await M.admit(JORDI);
+  await closed.sync();
+  await tick();
+  expect(guest.call?.phase).toBe('active');
+  expect(media.keys(room)[JORDI]).toBe(media.keys(room)[ME]);
+});
+
+test('un enlace propio lo es en cualquier móvil de la cuenta (R6A-08)', async () => {
+  const room = await M.createLink('social');
+  const tablet = mk(await server.runtime(ME, PROFILES), ME);
+  await tablet.joinLink(room, 'social', ME);
+  await J.joinLink(room, 'social', ME);
+  expect(tablet.call).toMatchObject({ phase: 'active', waiting: [JORDI] });
+});
+
+test('la llamada se cierra diciendo por qué si ya no se es del grupo (R6A-13)', async () => {
+  const group = await groupTalk();
+  await laia.leaveGroup(group);
+  await tick(100);
+  expect(L.store.getState()).toMatchObject({ call: null, ending: 'removed' });
+  await M.hangUp();
+  await marta.leaveGroup(group);
+  await renderRouter(routes(), { initialUrl: '/mensajes/llamadas?modo=social' });
+  expect(await screen.findByText('Piso')).toBeTruthy();
+  await waitFor(() => expect(screen.queryByRole('button', { name: /Volver a llamar/ })).toBeNull());
+});
+
+test('se dice cuando la otra persona se queda sin conexión (R6A-11)', async () => {
+  await talk();
+  await renderRouter(routes(), { initialUrl: '/llamada/actual' });
+  expect(screen.queryByText(/sin conexión/)).toBeNull();
+  const lost = (L as unknown as { session: CallSession }).session;
+  await act(() => lost.leave());
+  expect(await screen.findByText('Laia Giró se ha quedado sin conexión. Esperando…')).toBeTruthy();
+});
+
+test('en plena llamada no se graba una nota de voz (R6A-01)', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  await talk();
+  await renderRouter(routes(), { initialUrl: `/mensajes/${LAIA}?modo=social` });
+  await fireEvent.press(await screen.findByRole('button', { name: /grabar/i }));
+  expect(alert).toHaveBeenCalled();
+  expect(screen.queryByRole('button', { name: 'Enviar nota de voz' })).toBeNull();
+  alert.mockRestore();
 });

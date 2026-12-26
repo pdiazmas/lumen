@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, View } from 'react-native';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { useMessaging } from '@/messaging/state';
+import { useCall } from '@/calls/useCall';
 import type { StoredMessage } from '@/messaging/store';
 import { transcribeOnDevice } from '@/messaging/transcribe';
 import { clock } from '@/shell/clock';
@@ -31,6 +31,10 @@ export function VoiceNote({ runtime, message, tone, localUri }: VoiceNoteProps) 
   const { attachment } = message.body;
   const player = useAudioPlayer(null);
   const status = useAudioPlayerStatus(player);
+  const inCall = !!useCall().call;
+  useEffect(() => {
+    if (inCall) player.pause();
+  }, [inCall, player]);
   const [loaded, setLoaded] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const durationMs = attachment.durationMs ?? status.duration * 1000;
@@ -41,7 +45,7 @@ export function VoiceNote({ runtime, message, tone, localUri }: VoiceNoteProps) 
   async function toggle() {
     if (status.playing) return player.pause();
     // En iOS, reproducir otra cosa le quitaría el audio a la llamada.
-    if (useMessaging.getState().calls?.call) return Alert.alert(t('calls.finishFirst'));
+    if (inCall) return Alert.alert(t('calls.finishFirst'));
     // También con el interruptor de silencio puesto: se ha pedido oírla.
     await setAudioModeAsync({ playsInSilentMode: true });
     if (!loaded) {

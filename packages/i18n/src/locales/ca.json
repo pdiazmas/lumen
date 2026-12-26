@@ -960,7 +960,9 @@
     "noteCodeText": "Els teus xats es desen xifrats cada dia. Si perds el mòbil, només es recuperen amb aquest codi.",
     "seeCode": "Veure el meu codi",
     "notNow": "Ara no",
-    "codeReason": "Amb aquest codi s’obren tots els teus xats."
+    "codeReason": "Amb aquest codi s’obren tots els teus xats.",
+    "recordingCut": "Gravació aturada per la trucada",
+    "timerRequest": "Accepta la sol·licitud per poder canviar-ho"
   },
   "calls": {
     "calls": "Trucades",
@@ -1018,13 +1020,13 @@
       "lost": "S’ha perdut la connexió",
       "failed": "No s’ha pogut connectar. Revisa la connexió i el permís del micròfon.",
       "linkEnded": "No s’hi ha pogut entrar. Potser l’enllaç ja no serveix: demana’n un de nou.",
-      "turnedAway": "No t’han deixat entrar"
+      "turnedAway": "No t’han deixat entrar",
+      "removed": "Ja no formes part del grup"
     },
     "short": {
       "mute": "Silencia",
       "unmute": "Activa",
       "video": "Vídeo",
-      "flip": "Gira",
       "speaker": "Altaveu",
       "voice": "Només veu"
     },
@@ -1037,7 +1039,10 @@
     "connected": "Connectada",
     "retry": "Torna a trucar",
     "linkExpired": "Caducat",
-    "finishFirst": "Acaba la trucada per escoltar o gravar una nota de veu."
+    "finishFirst": "Acaba la trucada per escoltar o gravar una nota de veu.",
+    "peerLost": "{{name}} s’ha quedat sense connexió. Esperant…",
+    "joined": "{{name}} ha entrat",
+    "left": "{{name}} ha sortit"
   },
   "social": {
     "posts": "Publicacions",

@@ -34,6 +34,8 @@ export class People {
   private loading: Promise<void> | null = null;
   private flushing = false;
   private pausedUntil = 0;
+  /** Su chat se ha borrado: si una pantalla abierta aún pide el nombre, no se vuelve a guardar. */
+  private readonly unsaved = new Set<string>();
   /** Falta algún nombre que no se pudo pedir. */
   private missing = false;
 
@@ -70,8 +72,16 @@ export class People {
     this.deps.changed();
   }
 
-  /** Al borrar el chat no queda ni con quién era. */
-  async forget(id: string): Promise<void> {
+  /** Olvida a los demás: al borrar un chat no queda ni con quién era (R6B-04). */
+  async keepOnly(used: ReadonlySet<string>): Promise<void> {
+    await this.load();
+    for (const id of [...this.known.keys()].filter((known) => !used.has(known))) {
+      this.unsaved.add(id);
+      await this.forget(id);
+    }
+  }
+
+  private async forget(id: string): Promise<void> {
     this.known.delete(id);
     await this.deps.store.deletePerson(id);
   }
@@ -95,21 +105,26 @@ export class People {
     if (this.flushing) return;
     this.flushing = true;
     await Promise.resolve();
-    while (this.asked.size) await this.fetchPage([...this.asked.keys()].slice(0, MAX_PROFILES));
-    this.flushing = false;
+    try {
+      while (this.asked.size) await this.fetchPage([...this.asked.keys()].slice(0, MAX_PROFILES));
+    } finally {
+      this.flushing = false;
+    }
   }
 
   private async fetchPage(ids: string[]): Promise<void> {
     const settle = (id: string, act: (entry: Asked) => void) => {
-      const entry = this.asked.get(id)!;
+      const entry = this.asked.get(id);
       this.asked.delete(id);
-      act(entry);
+      if (entry) act(entry);
     };
     try {
       const found = new Map((await this.deps.fetch(ids)).map((p) => [p.accountId, p]));
       const at = this.deps.now();
       await this.deps.store.savePeople(
-        [...found.values()].map((profile) => ({ profile, at: at.toISOString() })),
+        [...found.values()]
+          .filter(({ accountId }) => !this.unsaved.has(accountId))
+          .map((profile) => ({ profile, at: at.toISOString() })),
       );
       let news = false;
       for (const id of ids) {
