@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { HiddenGate } from '@/features/messaging/HiddenGate';
 import { useStartCall } from '@/features/calls/useStartCall';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import { PeoplePicker, type Picked } from '@/features/messaging/PeoplePicker';
@@ -161,6 +162,10 @@ export default function NuevoChat() {
   );
   const message = useMessagingData(read);
   if (runtime && message && !isViewOnce(message))
-    return <Forward runtime={runtime} message={message} />;
+    return (
+      <HiddenGate runtime={runtime} peerId={message.peerId} mode={message.mode}>
+        <Forward runtime={runtime} message={message} />
+      </HiddenGate>
+    );
   return forwardId ? null : <Search />;
 }

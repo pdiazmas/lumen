@@ -354,8 +354,8 @@ export interface ChatStore {
   hold(item: Held): Promise<void>;
   /** Lo que espera a ese mensaje o grupo, en orden de llegada. */
   listHeld(targetId: string): Promise<Held[]>;
-  /** Todo a lo que espera algo. */
-  heldTargets(): Promise<string[]>;
+  /** Todo lo que espera, en orden de llegada. */
+  allHeld(): Promise<Held[]>;
   /** Ya se ha aplicado: se borra después y no antes, por si la app se cierra en medio (REG2-02). */
   dropHeld(id: string): Promise<void>;
   /** Cómo se llama la gente con la que se habla. */
@@ -449,8 +449,8 @@ export class MemoryMessagingStore extends MemoryDeviceStore implements Messaging
     return this.held.filter((h) => h.targetId === targetId);
   }
 
-  async heldTargets() {
-    return [...new Set(this.held.map((h) => h.targetId))];
+  async allHeld() {
+    return this.held;
   }
 
   async dropHeld(id: string) {

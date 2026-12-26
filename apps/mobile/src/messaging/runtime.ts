@@ -61,6 +61,7 @@ import {
   type ChatRow,
   type Conversation,
   type GroupRecord,
+  type Held,
   type History,
   type MessageBody,
   type MessagingStore,
@@ -229,6 +230,7 @@ export class MessagingRuntime {
   readonly newDeviceOf = new Set<string>();
   /** Lo que se ha vuelto a guardar mientras se aplicaba lo retenido. */
   private readonly heldAgain = new Set<string>();
+  private readonly forgotten = new Map<string, number>();
   /** Mensajes y grupos cuyo retenido se está aplicando ahora. */
   private readonly releasing = new Set<string>();
   /** Chats en los que una edición llegó tarde y se ha deshecho (REG2-06). */
@@ -268,6 +270,7 @@ export class MessagingRuntime {
       await this.apply(this.accountId, peerId, content);
     }
     await this.deps.files.sweep(this.outbox.fileUris());
+    await this.prunePeople();
     if (sync) await this.sync();
   }
 
@@ -301,12 +304,29 @@ export class MessagingRuntime {
     return 'social';
   }
 
-  /** Borra del móvil los mensajes temporales caducados y sus archivos (MSG-06). */
+  /**
+   * Borra del móvil los mensajes temporales caducados y sus archivos (MSG-06). También lo que no se ve:
+   * lo que aún esperaba a alguien sin aceptar, y lo retenido que nunca encajó (R6B-01, R6B-08).
+   */
   async purgeExpired(): Promise<void> {
+    const now = this.now().getTime();
+    const over = (content: ChatContent) =>
+      'expiresIn' in content &&
+      !!content.expiresIn &&
+      Date.parse(content.sentAt) + content.expiresIn * 1000 <= now;
+    await this.outbox.dropWhere(({ applied, content }) => !!applied && over(content));
+    await this.dropHeld(
+      ({ content }) => over(content) || now - Date.parse(content.sentAt) > HELD_MS,
+    );
     const expired = await this.deps.store.expiredMessages(this.now().toISOString());
     if (!expired.length) return;
     await this.deleteWithFiles(expired);
     this.notify();
+  }
+
+  private async dropHeld(which: (held: Held) => boolean): Promise<void> {
+    const { store } = this.deps;
+    for (const held of (await store.allHeld()).filter(which)) await store.dropHeld(held.id);
   }
 
   subscribe(listener: () => void): () => void {
@@ -380,6 +400,26 @@ export class MessagingRuntime {
       });
     }
     await this.outbox.add({ peerId, content, file });
+  }
+
+  /**
+   * Reparte la clave nueva de una llamada en curso, a todos o solo a esas personas. Devuelve a quién no
+   * le ha llegado, para insistir.
+   */
+  async shareCallKey(
+    peerId: string,
+    mode: ModeKey,
+    body: ChatBody,
+    only?: string[],
+  ): Promise<string[]> {
+    const group = await this.deps.store.getGroup(peerId);
+    const content = this.envelope(body, group?.mode ?? mode, group?.id);
+    const waiting = group ? (only ?? memberIds(group)) : undefined;
+    const call: Outgoing = { id: content.id, seq: 0, peerId, content, waiting };
+    return this.deliver(call).then(
+      () => [],
+      () => call.waiting ?? [peerId],
+    );
   }
 
   /** Cifra y manda un contenido ya montado, y lo aplica en local como si hubiera llegado. */
@@ -518,8 +558,10 @@ export class MessagingRuntime {
     ChatContentSchema.parse(item.content);
     delete item.file;
     await this.deps.store.saveOutgoing(item);
-    // Quien lo envía ya lo tiene: no hace falta bajarlo para volver a verlo.
-    await this.deps.files.adopt(file.uri, item.content.attachment);
+    // Quien lo envía ya lo tiene: no hace falta bajarlo para volver a verlo. Lo de una sola vez no se
+    // le vuelve a enseñar: guardar una copia sin cifrar sería justo lo que se quería evitar (R6B-06).
+    if (content.viewOnce) await this.deps.files.release(file.uri);
+    else await this.deps.files.adopt(file.uri, item.content.attachment);
   }
 
   /** Lo de un chat que espera a salir, para pintarlo desde que se escribe. */
@@ -774,12 +816,35 @@ export class MessagingRuntime {
     await this.outbox.dropWhere(
       (item) => item.peerId === peerId && item.content.mode === mode && isMessage(item.content),
     );
+    const key = chatKey({ peerId, mode });
+    this.forgotten.set(key, this.timesForgotten(peerId, mode) + 1);
     await this.saveDraft(peerId, mode, '');
     await this.deps.store.deleteCalls(mode, peerId);
-    await this.people.forget(peerId);
+    await this.dropHeld((held) => held.peerId === peerId && held.content.mode === mode);
     const messages = await this.deps.store.listMessages(mode, peerId);
     await this.deleteWithFiles(messages);
+    await this.prunePeople();
     this.notify();
+  }
+
+  /** Cuántas veces se ha borrado este chat: lo que se estaba escribiendo en él ya no se guarda. */
+  timesForgotten = (peerId: string, mode: ModeKey): number =>
+    this.forgotten.get(chatKey({ peerId, mode })) ?? 0;
+
+  /** Quien ya no sale en ningún chat, grupo o llamada de este móvil deja de tener su nombre aquí. */
+  private async prunePeople(): Promise<void> {
+    const { store } = this.deps;
+    const used = new Set(this.outbox.waiting().map(({ peerId }) => peerId));
+    for (const mode of MODES) {
+      for (const { peerId } of await store.listConversations(mode)) used.add(peerId);
+    }
+    for (const { peerId } of await store.listCalls()) used.add(peerId);
+    for (const group of await store.listGroups()) {
+      // También quien se fue: sus mensajes siguen ahí.
+      const people = [...memberIds(group), ...Object.keys(group.stamps ?? {})];
+      if (used.has(group.id)) people.forEach((id) => used.add(id));
+    }
+    await this.people.keepOnly(used);
   }
 
   /**
@@ -1083,7 +1148,10 @@ export class MessagingRuntime {
   openAttachment = (pointer: AttachmentPointer) => this.deps.files.download(pointer);
 
   async saveTranscript(m: StoredMessage, transcript: string): Promise<void> {
-    await this.updateMessage(m.id, (now) => ({ ...now, transcript }));
+    // Pueden haberla borrado para todos mientras se transcribía.
+    await this.updateMessage(m.id, (now) =>
+      now.body.kind === 'attachment' ? { ...now, transcript } : null,
+    );
   }
 
   /** Para descargar los datos: los chats ocultos solo entran tras escribir el código (MSG-07). */
@@ -1148,7 +1216,8 @@ export class MessagingRuntime {
     }
     await store.saveMessages(messages);
     // Un borrado o una corrección que llegó antes que la copia espera a su mensaje (R3B-04).
-    for (const targetId of await store.heldTargets()) await this.releaseHeld(targetId);
+    const targets = new Set((await store.allHeld()).map(({ targetId }) => targetId));
+    for (const targetId of targets) await this.releaseHeld(targetId);
     this.notify();
     // La copia puede ser de antes de que alguien entrase o saliese (R3B-01).
     void this.refreshGroups();
@@ -1378,7 +1447,9 @@ export class MessagingRuntime {
     const allowed = direct ? await this.allowedIn(content.mode, peerId) : null;
     if (allowed === false) return;
     const chat = direct ? await this.deps.store.getChat(content.mode, peerId) : null;
-    if (direct && !chat?.accepted && (await this.closedTo(content.mode))) {
+    // Los avisos de una llamada en curso sí entran: es él quien ha abierto el enlace (R6A-07).
+    const inCall = content.kind === 'call' && content.action !== 'invite';
+    if (direct && !inCall && !chat?.accepted && (await this.closedTo(content.mode))) {
       // Una solicitud que ya estaba sigue; una borrada, o alguien nuevo, no entra.
       if (!(await this.deps.store.recentMessages(content.mode, peerId, 1)).length) return;
     }
@@ -1431,6 +1502,16 @@ export class MessagingRuntime {
           ),
         );
       case 'delete':
+        // A quien aún le esperaba por no estar aceptado ya no le tiene que llegar (R6B-01).
+        if (senderId === this.accountId) {
+          await this.outbox.dropWhere(
+            (item) =>
+              !!item.applied &&
+              item.id !== content.id &&
+              (item.id === content.targetId ||
+                ('targetId' in item.content && item.content.targetId === content.targetId)),
+          );
+        }
         return this.updateTarget(content.targetId, peerId, (m) =>
           m.senderId === senderId
             ? { ...m, body: { kind: 'deleted' }, reactions: {}, transcript: undefined }
@@ -1962,8 +2043,11 @@ function setOrDelete<V>(
   return value === null ? rest : { ...rest, [key]: value };
 }
 
-/** Contestan a un mensaje: dicen que se ha leído. */
-const ANSWERS: ReadonlySet<string> = new Set(['vote', 'rsvp', 'reaction', 'read']);
+/** Dicen a quien ha escrito que se ha abierto su chat. */
+const ANSWERS: ReadonlySet<string> = new Set(['vote', 'rsvp', 'reaction', 'read', 'timer']);
+
+/** Lo que se guarda algo que llegó antes que el mensaje o el grupo al que se refiere. */
+const HELD_MS = 30 * 24 * 3600_000;
 
 /** Quita el medio emoji que deja un corte. */
 const whole = (text: string) => text.replace(/\p{Surrogate}/gu, '');

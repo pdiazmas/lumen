@@ -10,6 +10,7 @@ import {
 import { ConnectionState, Room, RoomEvent, Track, type VideoTrack } from 'livekit-client';
 import { Platform } from 'react-native';
 import { create } from 'zustand';
+import { KeepAwake } from '@/shell/KeepAwake';
 import {
   LOCAL_PARTICIPANT,
   type CallEngine,
@@ -80,12 +81,15 @@ function ParticipantVideo({ participantId, style }: ParticipantVideoProps) {
   // Solo la cámara de delante se ve como en un espejo.
   const front = track.mediaStreamTrack.getSettings().facingMode !== 'environment';
   return (
-    <VideoView
-      videoTrack={track}
-      style={style}
-      mirror={participantId === LOCAL_PARTICIPANT && front}
-      objectFit="cover"
-    />
+    <>
+      <KeepAwake />
+      <VideoView
+        videoTrack={track}
+        style={style}
+        mirror={participantId === LOCAL_PARTICIPANT && front}
+        objectFit="cover"
+      />
+    </>
   );
 }
 

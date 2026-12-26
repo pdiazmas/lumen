@@ -1,4 +1,4 @@
-import { StatusText, IconButton, Text, size, space, type IconName } from '@lumen/ui';
+import { Button, StatusText, IconButton, Text, size, space, type IconName } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -54,7 +54,7 @@ export function CallButton({
   );
 }
 
-/** Botones de la llamada: silenciar, cámara, girar y colgar (m-msg-llamada, m-msg-videollamada). */
+/** Botones de la llamada: silenciar, cámara, altavoz y colgar (m-msg-llamada, m-msg-videollamada). */
 export function CallControls({ calls, call }: { calls: CallManager; call: ActiveCall }) {
   const { t } = useTranslation();
   const act = useAction((run: () => Promise<void>) => run());
@@ -62,6 +62,15 @@ export function CallControls({ calls, call }: { calls: CallManager; call: Active
   return (
     <View style={{ gap: space[2] }}>
       <StatusText align="center" message={act.error ? t('calls.controlFailed') : null} />
+      {call.cameraOn ? (
+        <Button
+          label={t('calls.flipCamera')}
+          variant="secondary"
+          small
+          centered
+          onPress={press(() => calls.switchCamera())}
+        />
+      ) : null}
       <View style={{ flexDirection: 'row' }}>
         <CallButton
           icon={call.muted ? 'silencio' : 'microfono'}
@@ -79,24 +88,15 @@ export function CallControls({ calls, call }: { calls: CallManager; call: Active
           active={call.cameraOn}
           onPress={press(() => calls.toggleCamera())}
         />
-        {call.cameraOn ? (
-          <CallButton
-            icon="girar"
-            label={t('calls.flipCamera')}
-            caption={t('calls.short.flip')}
-            filled
-            onPress={press(() => calls.switchCamera())}
-          />
-        ) : (
-          <CallButton
-            icon="altavoz"
-            label={call.speakerOn ? t('calls.speakerOff') : t('calls.speakerOn')}
-            caption={t('calls.short.speaker')}
-            filled
-            active={call.speakerOn}
-            onPress={press(() => calls.toggleSpeaker())}
-          />
-        )}
+        {/* También con vídeo: al encender la cámara en una llamada de voz se sigue por el auricular. */}
+        <CallButton
+          icon="altavoz"
+          label={call.speakerOn ? t('calls.speakerOff') : t('calls.speakerOn')}
+          caption={t('calls.short.speaker')}
+          filled
+          active={call.speakerOn}
+          onPress={press(() => calls.toggleSpeaker())}
+        />
         {/* Colgar nunca espera a otro botón: la cámara puede estar pidiendo permiso. */}
         <CallButton
           icon="colgar"

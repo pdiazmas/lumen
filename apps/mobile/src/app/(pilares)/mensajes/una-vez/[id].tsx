@@ -1,15 +1,14 @@
-import { IdSchema } from '@lumen/contracts';
 import { Badge, Button, StatusText, Text, space } from '@lumen/ui';
-import { useLocalSearchParams } from 'expo-router';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { HiddenGate } from '@/features/messaging/HiddenGate';
 import { MediaView } from '@/features/messaging/MediaView';
 import { MessagingFallback } from '@/features/messaging/MessagingGate';
 import { usePeerName } from '@/features/messaging/usePeerName';
+import { useRouteMessage } from '@/features/messaging/useRouteMessage';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { useMessaging } from '@/messaging/state';
 import type { StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -85,8 +84,11 @@ function ViewOnce({ runtime, id }: { runtime: MessagingRuntime; id: string }) {
 /** Foto o vídeo de una sola vez (m-msg-ver-una-vez, MSG-05): sin capturas y se borra al cerrar. */
 export default function VerUnaVez() {
   const { t } = useTranslation();
-  const id = IdSchema.safeParse(useLocalSearchParams<{ id?: string }>().id);
-  const runtime = useMessaging((s) => s.runtime);
-  if (!id.success || !runtime) return <MessagingFallback title={t('messages.viewOnce')} />;
-  return <ViewOnce runtime={runtime} id={id.data} />;
+  const { runtime, message } = useRouteMessage();
+  if (!runtime || !message) return <MessagingFallback title={t('messages.viewOnce')} />;
+  return (
+    <HiddenGate runtime={runtime} peerId={message.peerId} mode={message.mode}>
+      <ViewOnce runtime={runtime} id={message.id} />
+    </HiddenGate>
+  );
 }

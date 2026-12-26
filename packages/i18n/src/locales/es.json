@@ -960,7 +960,9 @@
     "noteCodeText": "Tus chats se guardan cifrados cada día. Si pierdes el móvil, solo se recuperan con ese código.",
     "seeCode": "Ver mi código",
     "notNow": "Ahora no",
-    "codeReason": "Con este código se abren todos tus chats."
+    "codeReason": "Con este código se abren todos tus chats.",
+    "recordingCut": "Grabación parada por la llamada",
+    "timerRequest": "Acepta la solicitud para poder cambiarlo"
   },
   "calls": {
     "calls": "Llamadas",
@@ -1018,13 +1020,13 @@
       "lost": "Se ha perdido la conexión",
       "failed": "No se ha podido conectar. Revisa la conexión y el permiso del micrófono.",
       "linkEnded": "No se ha podido entrar. Puede que el enlace ya no sirva: pide uno nuevo.",
-      "turnedAway": "No te han dejado entrar"
+      "turnedAway": "No te han dejado entrar",
+      "removed": "Ya no formas parte del grupo"
     },
     "short": {
       "mute": "Silenciar",
       "unmute": "Activar",
       "video": "Vídeo",
-      "flip": "Girar",
       "speaker": "Altavoz",
       "voice": "Solo voz"
     },
@@ -1037,7 +1039,10 @@
     "connected": "Conectada",
     "retry": "Volver a llamar",
     "linkExpired": "Caducado",
-    "finishFirst": "Termina la llamada para escuchar o grabar una nota de voz."
+    "finishFirst": "Termina la llamada para escuchar o grabar una nota de voz.",
+    "peerLost": "{{name}} se ha quedado sin conexión. Esperando…",
+    "joined": "{{name}} ha entrado",
+    "left": "{{name}} ha salido"
   },
   "social": {
     "posts": "Publicaciones",

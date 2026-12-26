@@ -39,6 +39,8 @@ export interface ActiveCall {
   participants: string[];
   /** Quien ha entrado por el enlace y espera a que se le admita. */
   waiting: string[];
+  /** Entre dos, la otra persona se ha quedado sin conexión: se la espera un momento. */
+  peerLost: boolean;
   connectedAt?: string;
 }
 
@@ -51,7 +53,9 @@ export type CallEnding =
   | 'failed'
   /** En un enlace: no se ha podido entrar o quien lo creó no ha dejado pasar. */
   | 'linkEnded'
-  | 'turnedAway';
+  | 'turnedAway'
+  /** Ya no se está en el grupo de la llamada. */
+  | 'removed';
 
 export interface CallState {
   call: ActiveCall | null;
@@ -68,7 +72,10 @@ interface CallDeps {
 }
 
 type Settled = 'muted' | 'cameraOn' | 'speakerOn';
-type NewCall = Omit<ActiveCall, Settled | 'reconnecting' | 'participants' | 'waiting'> &
+type NewCall = Omit<
+  ActiveCall,
+  Settled | 'reconnecting' | 'peerLost' | 'participants' | 'waiting'
+> &
   Partial<Pick<ActiveCall, Settled>>;
 
 const isLink = (call: ActiveCall) => call.peerId === call.id;
@@ -76,6 +83,9 @@ const isLink = (call: ActiveCall) => call.peerId === call.id;
 const roomTime = (id: string) => parseInt(id.replace('-', '').slice(0, 12), 16);
 /** Dos llamadas cruzadas nacen casi a la vez; pasado esto, es que ha vuelto a llamar. */
 const CROSSED_MS = 5_000;
+/** Cada cuánto se insiste a quien no ha recibido la clave nueva: el doble cada vez, hasta este tope. */
+const KEY_RETRY_MS = 1_000;
+const KEY_RETRY_MAX_MS = 16_000;
 
 /**
  * Llamadas de voz y vídeo (MSG-17, MSG-18). Los avisos (invitar, rechazar, colgar) y la clave de los
@@ -95,8 +105,6 @@ export class CallManager {
   private session: CallSession | null = null;
   /** Claves de las llamadas propias y de las aceptadas, por sala. */
   private readonly keys = new Map<string, string>();
-  /** Salas creadas aquí para un enlace. */
-  private readonly ownLinks = new Set<string>();
   private readonly admitted = new Set<string>();
   /** A quién se ha dejado fuera: no vuelve a pedir paso hasta que salga y entre otra vez. */
   private readonly turnedAway = new Set<string>();
@@ -104,6 +112,8 @@ export class CallManager {
   private readonly refused = new Set<string>();
   /** Cuentas en la sala según el servidor de medios, aunque aún no se enseñen. */
   private present: string[] = [];
+  /** Ya se ha hablado con alguien en esta llamada. */
+  private met = false;
   private ringTimer: ReturnType<typeof setTimeout> | null = null;
   private aloneTimer: ReturnType<typeof setTimeout> | null = null;
   /** Los avisos se atienden en orden: un «colgar» no puede adelantar a su invitación. */
@@ -178,7 +188,6 @@ export class CallManager {
   /** Crea un enlace para unirse (MSG-18). Devuelve la sala. */
   async createLink(mode: ModeKey): Promise<string> {
     const id = await this.createRoom();
-    this.ownLinks.add(id);
     await this.deps.runtime.saveCall({
       id,
       peerId: id,
@@ -191,15 +200,10 @@ export class CallManager {
     return id;
   }
 
-  /** ¿Se creó en este móvil? También tras cerrar la app: queda apuntado en el historial. */
-  private async isOwnLink(callId: string): Promise<boolean> {
-    if (this.ownLinks.has(callId)) return true;
-    return (await this.deps.runtime.calls()).some((c) => c.id === callId && c.outcome === 'link');
-  }
-
   /**
    * Entra en una sala por su enlace, con la cámara apagada: con la clave si es propia; si no, espera
-   * a que le admita quien lo creó (`hostId`), la única cuenta de la que se acepta la clave.
+   * a que le admita quien lo creó (`hostId`), la única cuenta de la que se acepta la clave. Es propio
+   * en cualquier móvil de quien lo creó.
    */
   async joinLink(callId: string, mode: ModeKey, hostId: string): Promise<void> {
     if (this.call?.id === callId) return;
@@ -216,10 +220,10 @@ export class CallManager {
       callerId: hostId,
     });
     try {
-      const own = await this.isOwnLink(callId);
-      if (own && !this.keys.has(callId)) {
-        // La clave no se guarda en disco: al volver tras cerrar la app se estrena otra y se vuelve a
-        // admitir a quien siguiera dentro.
+      const own = hostId === this.deps.runtime.accountId;
+      if (own) {
+        // Al volver se estrena otra y se vuelve a admitir a quien siguiera dentro: con la de antes ya
+        // se le estaría hablando mientras la pantalla dice que espera (R6A-02).
         await initCrypto();
         this.keys.set(callId, toBase64(generateKey()));
       }
@@ -274,16 +278,17 @@ export class CallManager {
 
   /**
    * Colgar: primero se corta el micrófono y después se avisa, que puede tardar. Se avisa a la otra
-   * persona o, si nadie había contestado, a todo el grupo para que deje de sonar.
+   * persona o, si nadie había contestado o ya no queda nadie, a todo el grupo para que deje de sonar.
    */
   async hangUp(ending: CallEnding | null = null): Promise<void> {
     const call = this.call;
     if (!call) return;
+    const alone = !this.present.length;
     await this.finish({ ending });
     if (!call.id || isLink(call)) return;
     if (call.phase === 'ringing') return;
     const group = !!(await this.deps.runtime.group(call.peerId));
-    if (!group || (call.direction === 'outgoing' && call.phase === 'calling')) {
+    if (!group || (call.direction === 'outgoing' && alone)) {
       await this.tell(call.peerId, call, 'end');
     }
   }
@@ -307,7 +312,16 @@ export class CallManager {
   async turnAway(accountId: string): Promise<void> {
     const call = this.call;
     if (!call || !call.waiting.includes(accountId)) return;
-    await this.expel(call, accountId);
+    this.turnedAway.add(accountId);
+    this.showParticipants();
+    try {
+      await this.deps.runtime.send(accountId, call.mode, this.body('decline', call));
+    } catch (error) {
+      // No lo sabe: sigue esperando, y aquí se le tiene que seguir viendo.
+      this.turnedAway.delete(accountId);
+      this.showParticipants();
+      throw error;
+    }
   }
 
   /** La pantalla y el micrófono van juntos: si no se puede cambiar, se queda como estaba y se dice. */
@@ -426,9 +440,14 @@ export class CallManager {
 
   private async onInvite({ senderId, peerId, content }: CallSignal) {
     const { callId, video, key, mode, sentAt } = content;
-    // El id de una sala ya conocida no se puede reutilizar para cambiarle la clave (SEC-09).
-    if (!key || this.keys.has(callId)) return;
-    if ((await this.deps.runtime.calls()).some((c) => c.id === callId)) return;
+    if (!key) return;
+    // El id de una sala ya conocida no se puede reutilizar para cambiarle la clave (SEC-09), salvo
+    // que se esté llamando a ese grupo y le contesten con la llamada que tienen en marcha.
+    const rejoining =
+      this.call?.phase === 'calling' && this.call.peerId === peerId && peerId !== senderId;
+    const seen =
+      this.keys.has(callId) || (await this.deps.runtime.calls()).some((c) => c.id === callId);
+    if (seen && !rejoining) return;
     const base = { id: callId, peerId, video, mode, direction: 'incoming' as const };
     const stale = Date.parse(this.now()) - Date.parse(sentAt) > RING_WINDOW_MS;
     // La llamada de un desconocido no suena, tampoco si llega por un grupo en el que te ha metido:
@@ -443,7 +462,18 @@ export class CallManager {
     const crossed = sameTalk && call?.phase === 'calling';
     // En un grupo, a los demás les suenan las dos: se quedan con la misma.
     const other = sameTalk && !samePerson && call?.phase === 'ringing';
-    if ((crossed || other) && call.id && call.id < callId) return;
+    if ((crossed || other) && call.id && call.id < callId) {
+      // En los otros móviles de la cuenta, la sala que se deja no tiene que seguir sonando.
+      if (crossed && samePerson) {
+        void this.deps.runtime.tellAnswered({ callId, video, mode }).catch(() => undefined);
+      }
+      return;
+    }
+    // Llama a un grupo que ya está hablando (se le cortó, o no lo oyó): se le abre esa llamada.
+    if (sameTalk && !samePerson && call?.phase === 'active' && this.present.length) {
+      if (this.speaksForAll(senderId)) void this.tell(peerId, call, 'invite');
+      return;
+    }
     // Se le cortó la llamada que teníamos y vuelve a llamar: la nueva sustituye a la vieja.
     const redial =
       samePerson &&
@@ -482,21 +512,25 @@ export class CallManager {
 
   /**
    * Entre dos, si no queda nadie al otro lado (se quedó sin red o su aviso de colgar se perdió), la
-   * llamada se cuelga sola pasado un momento. En un grupo o un enlace se puede esperar a solas.
+   * llamada se cuelga sola pasado un momento. En un enlace, o en un grupo al que se ha llamado, se
+   * puede esperar a solas; si se contestó a un grupo y ya no quedaba nadie, no.
    */
   private watchAlone() {
     if (this.aloneTimer) clearTimeout(this.aloneTimer);
     this.aloneTimer = null;
     const call = this.call;
-    if (call?.phase !== 'active' || this.present.length || isLink(call)) return;
+    const alone = call?.phase === 'active' && !this.present.length && !isLink(call);
+    this.update({ peerLost: alone && this.met });
+    if (!alone) return;
     const attempt = this.attempt;
     this.aloneTimer = setTimeout(() => {
-      void this.hangUpIfAlone(attempt, call.peerId).catch(() => undefined);
+      void this.hangUpIfAlone(attempt, call).catch(() => undefined);
     }, ALONE_MS);
   }
 
-  private async hangUpIfAlone(attempt: number, peerId: string) {
-    if (await this.deps.runtime.group(peerId)) return;
+  private async hangUpIfAlone(attempt: number, { peerId, direction }: ActiveCall) {
+    const mayWait = direction === 'outgoing' || this.met;
+    if (mayWait && (await this.deps.runtime.group(peerId))) return;
     if (this.isCurrent(attempt) && !this.present.length) await this.hangUp('lost');
   }
 
@@ -512,6 +546,7 @@ export class CallManager {
     this.turnedAway.clear();
     this.refused.clear();
     this.present = [];
+    this.met = false;
     this.members = [];
     this.attempt += 1;
     this.store.setState({
@@ -520,6 +555,7 @@ export class CallManager {
         speakerOn: call.video,
         muted: false,
         reconnecting: false,
+        peerLost: false,
         ...call,
         participants: [],
         waiting: [],
@@ -581,6 +617,7 @@ export class CallManager {
       this.turnedAway.delete(id);
     }
     this.present = ids;
+    this.met ||= ids.length > 0;
     this.showParticipants();
     if (left) await this.renewKey(call);
     if (call.phase === 'calling' && ids.length > 0) {
@@ -596,7 +633,33 @@ export class CallManager {
     this.keys.set(call.id, key);
     await this.session?.setKey(key);
     const others = isLink(call) ? [...this.admitted] : [call.peerId];
-    await Promise.all(others.map((id) => this.tell(id, call, 'key')));
+    await Promise.all(others.map((id) => this.shareKey(call, id, key)));
+  }
+
+  /**
+   * Reparte la clave nueva y, a quien siga dentro y no le haya llegado, se le insiste sin frenar lo
+   * demás: sin ella no oye ni se le oye, y nadie se entera (R6A-06).
+   */
+  private async shareKey(
+    call: ActiveCall,
+    peerId: string,
+    key: string,
+    only?: string[],
+    wait = KEY_RETRY_MS,
+  ): Promise<void> {
+    if (this.call?.id !== call.id || this.keys.get(call.id) !== key) return;
+    const left = await this.deps.runtime.shareCallKey(
+      peerId,
+      call.mode,
+      this.body('key', call),
+      only,
+    );
+    const missing = left.filter((id) => this.present.includes(id));
+    if (!missing.length) return;
+    setTimeout(() => {
+      const next = Math.min(wait * 2, KEY_RETRY_MAX_MS);
+      void this.shareKey(call, peerId, key, missing, next).catch(() => undefined);
+    }, wait);
   }
 
   /** ¿Puede esta cuenta cambiar la clave de la llamada? */
@@ -616,13 +679,18 @@ export class CallManager {
     if (!group || this.call?.id !== call.id) return;
     const me = this.deps.runtime.accountId;
     const members = group.members.map((m) => m.accountId);
-    if (group.left || !members.includes(me)) return this.hangUp();
+    if (group.left || !members.includes(me)) return this.hangUp('removed');
     const gone = this.members.some((id) => !members.includes(id));
     this.members = members;
     if (!gone) return;
     this.showParticipants();
-    const talking = [me, ...this.present.filter((id) => members.includes(id))].sort();
-    if (this.call.phase === 'active' && talking[0] === me) await this.renewKey(this.call);
+    if (this.call.phase === 'active' && this.speaksForAll()) await this.renewKey(this.call);
+  }
+
+  /** De los que hablan en un grupo, lo común lo hace uno solo: el de la cuenta menor. */
+  private speaksForAll(except?: string): boolean {
+    const others = this.present.filter((id) => id !== except && this.members.includes(id));
+    return others.every((id) => this.deps.runtime.accountId < id);
   }
 
   /** Quien creó el enlace ve a quién espera; quien espera no ve quién hay dentro. */

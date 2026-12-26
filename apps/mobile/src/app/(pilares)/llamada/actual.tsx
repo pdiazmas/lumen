@@ -6,15 +6,15 @@ import {
   StatusText,
   ListItem,
   Text,
+  announce,
   radius,
   space,
   useAnnouncement,
   useTheme,
 } from '@lumen/ui';
-import { useKeepAwake } from 'expo-keep-awake';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { LOCAL_PARTICIPANT, type CallEngine } from '@/calls/engine';
 import { useAction } from '@/api/useAction';
 import type { ActiveCall, CallEnding, CallManager, CallState } from '@/calls/manager';
@@ -22,11 +22,12 @@ import { useCall } from '@/calls/useCall';
 import { CALL_AVATAR, CallControls } from '@/features/calls/CallControls';
 import { useLeaveCall } from '@/features/calls/useLeaveCall';
 import { useStartCall } from '@/features/calls/useStartCall';
-import { useNames } from '@/features/messaging/RichContent';
+import { UNKNOWN_NAME, useNames } from '@/features/messaging/RichContent';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 import { clock } from '@/shell/clock';
+import { KeepAwake } from '@/shell/KeepAwake';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useSession } from '@/state/session';
 
@@ -42,10 +43,25 @@ function useElapsed(since: string | undefined) {
   return clock(now - Date.parse(since));
 }
 
-/** Con vídeo la pantalla no se apaga; de voz sí puede. */
-function KeepAwake() {
-  useKeepAwake();
-  return null;
+/** Dice quién entra y quién sale de una llamada de grupo o por enlace, cuando ya se sabe su nombre. */
+function useAnnounceComings(ids: string[], names: string[], enabled: boolean) {
+  const { t } = useTranslation();
+  const inside = useRef(new Map<string, string>());
+  const known = JSON.stringify(ids.map((id, i) => [id, names[i] ?? UNKNOWN_NAME]));
+  useEffect(() => {
+    if (!enabled) return;
+    const now = new Map(JSON.parse(known) as [string, string][]);
+    for (const [id, name] of inside.current) {
+      if (now.has(id)) continue;
+      inside.current.delete(id);
+      announce(t('calls.left', { name }));
+    }
+    for (const [id, name] of now) {
+      if (name === UNKNOWN_NAME || inside.current.has(id)) continue;
+      inside.current.set(id, name);
+      announce(t('calls.joined', { name }));
+    }
+  }, [known, enabled, t]);
 }
 
 function Tile({
@@ -113,6 +129,7 @@ function Waiting({ calls, call }: { calls: CallManager; call: ActiveCall }) {
   const { t } = useTranslation();
   const names = useNames(call.waiting);
   const admit = useAction((id: string) => calls.admit(id));
+  const turnAway = useAction((id: string) => calls.turnAway(id));
   return (
     <View>
       {call.waiting.map((id, i) => (
@@ -129,12 +146,12 @@ function Waiting({ calls, call }: { calls: CallManager; call: ActiveCall }) {
               label={t('calls.turnAway')}
               small
               variant="secondary"
-              onPress={() => void calls.turnAway(id)}
+              onPress={turnAway.busy ? undefined : () => void turnAway.run(id)}
             />
           </View>
         </View>
       ))}
-      <StatusText message={admit.error} />
+      <StatusText message={admit.error ?? turnAway.error} />
     </View>
   );
 }
@@ -165,11 +182,19 @@ function InCall({
   }[call.phase];
   // El contador no se anuncia: el lector hablaría cada segundo.
   const talking = call.phase === 'active' ? t('calls.connected') : status;
-  useAnnouncement(call.reconnecting ? t('calls.reconnecting') : talking);
-  const waitingNames = useNames(call.waiting);
+  const trouble = call.reconnecting
+    ? t('calls.reconnecting')
+    : call.peerLost && !isGroup
+      ? t('calls.peerLost', { name: title || UNKNOWN_NAME })
+      : null;
+  useAnnouncement(trouble ?? talking, true);
+  // De quien acaba de llegar, y con su nombre: «quiere unirse» a secas no dice nada.
+  const newest = useNames(call.waiting)[call.waiting.length - 1];
   useAnnouncement(
-    call.waiting.length ? t('calls.wantsToJoin', { name: waitingNames[0] ?? '' }) : null,
+    newest && newest !== UNKNOWN_NAME ? t('calls.wantsToJoin', { name: newest }) : null,
+    true,
   );
+  useAnnounceComings(call.participants, names, isGroup);
   return (
     <Screen
       header={<ScreenHeader title={call.video ? t('calls.videoCall') : t('calls.voiceCall')} />}
@@ -181,9 +206,12 @@ function InCall({
             {title}
           </Text>
         )}
-        <Text tone="inkMuted">{call.reconnecting ? t('calls.reconnecting') : status}</Text>
+        <Text tone="inkMuted" align="center">
+          {trouble ?? status}
+        </Text>
       </View>
-      {call.video || call.cameraOn ? <KeepAwake /> : null}
+      {/* De voz, el iPhone puede apagar la pantalla; Android dejaría la llamada sin micrófono (R6A-03). */}
+      {call.video || call.cameraOn || Platform.OS === 'android' ? <KeepAwake /> : null}
       <Waiting calls={calls} call={call} />
       <E2eNotice label={t('messages.e2e')} />
       {solo ? (
@@ -205,6 +233,9 @@ function InCall({
   );
 }
 
+/** Finales tras los que llamar otra vez no lleva a nadie. */
+const NO_RETRY: ReadonlySet<CallEnding> = new Set(['linkEnded', 'turnedAway', 'removed']);
+
 /** Cómo ha acabado una llamada que no llegó a hablarse, con quién era y cómo volver a llamar. */
 function Ended({
   ending,
@@ -221,7 +252,7 @@ function Ended({
   const title = t(`calls.ending.${ending}`);
   useAnnouncement(title);
   // De un enlace no hay a quién llamar: solo se puede volver a abrir.
-  const again = last && ending !== 'linkEnded' && ending !== 'turnedAway' && !!name;
+  const again = last && !NO_RETRY.has(ending) && !!name;
   return (
     <Screen header={<ScreenHeader title={t('calls.calls')} />}>
       <EmptyState

@@ -1,6 +1,4 @@
-import { IdSchema } from '@lumen/contracts';
 import { Button, IconButton, StatusText, Text } from '@lumen/ui';
-import { useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,8 +8,8 @@ import { HiddenGate } from '@/features/messaging/HiddenGate';
 import { MediaView } from '@/features/messaging/MediaView';
 import { MessagingFallback } from '@/features/messaging/MessagingGate';
 import { usePeerName } from '@/features/messaging/usePeerName';
+import { useRouteMessage } from '@/features/messaging/useRouteMessage';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { useMessaging, useMessagingData } from '@/messaging/state';
 import { isViewOnce, type StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -94,11 +92,7 @@ function Viewer({ runtime, message }: { runtime: MessagingRuntime; message: Medi
 /** Foto o vídeo de un chat a pantalla completa (MSG-09), sin salir de LUMEN. */
 export default function Archivo() {
   const { t } = useTranslation();
-  const id = IdSchema.safeParse(useLocalSearchParams<{ id?: string }>().id).data;
-  const runtime = useMessaging((s) => s.runtime);
-  const message = useMessagingData(
-    useCallback((r: MessagingRuntime) => (id ? r.message(id) : Promise.resolve(null)), [id]),
-  );
+  const { runtime, message } = useRouteMessage();
   if (!runtime || !isMedia(message)) return <MessagingFallback title={t('messages.photo')} />;
   return (
     <HiddenGate runtime={runtime} peerId={message.peerId} mode={message.mode}>

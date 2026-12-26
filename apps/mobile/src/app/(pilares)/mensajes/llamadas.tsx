@@ -47,6 +47,10 @@ function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
   const when = dayOf(call.startedAt, new Date()) === 'earlier' ? date : time;
   const name = usePeerName(call.peerId);
   const { start } = useStartCall();
+  // De un grupo del que ya no se es, la llamada se abriría y se cerraría al momento.
+  const canCall = useMessagingData(
+    useCallback((r: MessagingRuntime) => r.canCall(call.peerId, call.mode), [call]),
+  );
   // El rato de timbre no cuenta; las llamadas anteriores a apuntarlo no dicen duración.
   const talked =
     call.connectedAt && call.endedAt
@@ -65,11 +69,13 @@ function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
       subtitleTone={call.outcome === 'missed' ? 'danger' : undefined}
       last={last}
       trailing={
-        <IconButton
-          icon={call.video ? 'video' : 'telefono'}
-          label={t('calls.callBack', { name })}
-          onPress={() => start(call.peerId, call.mode, call.video)}
-        />
+        canCall === false ? undefined : (
+          <IconButton
+            icon={call.video ? 'video' : 'telefono'}
+            label={t('calls.callBack', { name })}
+            onPress={() => start(call.peerId, call.mode, call.video)}
+          />
+        )
       }
     />
   );

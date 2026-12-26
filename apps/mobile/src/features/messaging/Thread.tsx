@@ -1,4 +1,5 @@
 import { announce, Button, E2eNotice, Sheet, Text, space } from '@lumen/ui';
+import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -36,6 +37,7 @@ const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Dat
 function useAnnounceIncoming(
   messages: StoredMessage[] | null,
   authorOf: (m: StoredMessage) => string,
+  onTop: boolean,
 ) {
   const bodyText = useBodyText();
   const last = messages?.at(-1);
@@ -44,11 +46,11 @@ function useAnnounceIncoming(
   useEffect(() => {
     if (!last) return;
     // Lo que ya estaba al abrir el chat no se anuncia: se lee recorriéndolo.
-    if (seen.current && seen.current !== last.id && spoken) {
+    if (onTop && seen.current && seen.current !== last.id && spoken) {
       announce(spoken);
     }
     seen.current = last.id;
-  }, [last, spoken]);
+  }, [last, spoken, onTop]);
 }
 
 /** Lo escrito que el servidor rechazó: se repite o se descarta. */
@@ -109,11 +111,13 @@ export function Thread({ runtime, peerId, mode, group, canReply, onActions }: Th
   // Al salir pasa de una lista a la otra: no se ve dos veces.
   const pending = useMessagingData(readPending)?.filter((p) => !byId.has(p.message.id));
   const authorOf = useAuthors(peerId, group, messages ?? []);
-  useAnnounceIncoming(messages, authorOf);
+  // Debajo de otra pantalla (la ficha, una foto, una llamada) nadie lo está leyendo (R6B-02).
+  const onTop = useIsFocused();
+  useAnnounceIncoming(messages, authorOf, onTop);
   const unread = messages?.some((m) => !m.read);
   useEffect(() => {
-    if (unread) void runtime.markRead(mode, peerId).catch(() => undefined);
-  }, [runtime, mode, peerId, unread]);
+    if (unread && onTop) void runtime.markRead(mode, peerId).catch(() => undefined);
+  }, [runtime, mode, peerId, unread, onTop]);
 
   // Sin un contenedor propio: la pantalla necesita cada mensaje suelto para no saltar al cargar más.
   return (

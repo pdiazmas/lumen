@@ -3,7 +3,8 @@ import { Button, StatusText, IconButton, SecurityAlert, Text, TextField, space }
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { useCall } from '@/calls/useCall';
 import { isOffensive } from '@/messaging/offensive';
 import type { OutgoingFile } from '@/messaging/runtime';
 import { NotSentError, sendErrorKey } from '@/messaging/sendFailure';
@@ -39,11 +40,23 @@ function useDraftText({ runtime, peerId, mode }: ChatScope, draft: Draft) {
     setText(value);
   }, []);
 
+  // Si se borra el chat, lo que se estaba escribiendo se va con él (R6B-03).
+  const forgotten = useRef(runtime.timesForgotten(peerId, mode));
+  const clearIfForgotten = useCallback(() => {
+    const times = runtime.timesForgotten(peerId, mode);
+    if (times === forgotten.current) return;
+    forgotten.current = times;
+    aside.current = null;
+    write('');
+  }, [runtime, peerId, mode, write]);
+  useEffect(() => runtime.subscribe(clearIfForgotten), [runtime, clearIfForgotten]);
+
   // Si se está editando un mensaje, el borrador es lo que se había apartado.
   const save = useCallback(() => {
+    clearIfForgotten();
     if (!loaded.current) return;
     void runtime.saveDraft(peerId, mode, aside.current ?? latest.current).catch(() => undefined);
-  }, [runtime, peerId, mode]);
+  }, [runtime, peerId, mode, clearIfForgotten]);
 
   useEffect(() => {
     void runtime.draft(peerId, mode).then((saved) => {
@@ -232,6 +245,8 @@ export function Composer({
   const changed = useChangedIdentity(members ?? [peerId]);
   const blocked = !!changed && !members;
 
+  const inCall = !!useCall().call;
+
   if (recording) {
     return (
       <VoiceRecorder
@@ -306,7 +321,10 @@ export function Composer({
             label={t('messages.record')}
             filled
             disabled={blocked}
-            onPress={() => setRecording(true)}
+            onPress={() =>
+              // En iOS, grabar otra cosa le quitaría el micrófono a la llamada (R6A-01).
+              inCall ? Alert.alert(t('calls.finishFirst')) : setRecording(true)
+            }
           />
         )}
       </View>
