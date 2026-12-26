@@ -101,8 +101,8 @@ describe('recordatorios programados', () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     await scheduleComeBack(['uno', 'dos'], true, NOW);
     expect(schedule.mock.calls.map(([{ trigger }]) => trigger)).toEqual([
-      { type: 'date', date: new Date(2026, 11, 31, 19, 30) },
-      { type: 'date', date: new Date(2027, 0, 1, 19, 30) },
+      { type: 'date', date: new Date(2026, 11, 31, 19, 30), channelId: 'volver' },
+      { type: 'date', date: new Date(2027, 0, 1, 19, 30), channelId: 'volver' },
     ]);
   });
 });
