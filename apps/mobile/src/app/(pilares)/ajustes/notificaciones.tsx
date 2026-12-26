@@ -13,6 +13,7 @@ import { isCompiled } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { LoadError } from '@/shell/LoadError';
+import { Loading } from '@/shell/Loading';
 import { askPermission } from '@/shell/permission';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import {
@@ -104,7 +105,9 @@ export default function Notificaciones() {
         </>
       ) : failed ? (
         <LoadError onRetry={reload} />
-      ) : null}
+      ) : (
+        <Loading />
+      )}
       {/* Estos dos son del móvil: se pueden cambiar aunque el servidor no conteste. */}
       <ListSection title={t('safety.inApp')}>
         <Switch

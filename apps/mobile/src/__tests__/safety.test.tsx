@@ -9,6 +9,10 @@ import {
   signedOut,
   TEST_ACCOUNT,
 } from '@/testing/router';
+import { finishOnboarding } from '@/state/onboarding';
+
+// Un alta a medias en una prueba no manda a la siguiente a terminarla.
+afterEach(finishOnboarding);
 
 const frozen = { ...TEST_ACCOUNT, status: 'frozen', frozenAt: '2026-12-20T10:02:00Z' };
 

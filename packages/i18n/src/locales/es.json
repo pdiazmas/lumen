@@ -64,7 +64,8 @@
       }
     },
     "tienda": "Tienda",
-    "more": "Más de LUMEN"
+    "more": "Más de LUMEN",
+    "moreNew": "Más de LUMEN, con cosas sin ver"
   },
   "home": {
     "greeting": "Hola, {{name}}",
@@ -1839,7 +1840,8 @@
     "missingText": "Ahora mismo no podemos traerlos. Lo que ves aquí no está completo.",
     "results_one": "{{count}} resultado",
     "results_other": "{{count}} resultados",
-    "searchHint": "Encuentra personas, empleos, locales y productos"
+    "searchHint": "Encuentra personas, empleos, locales y productos",
+    "places": "En LUMEN"
   },
   "moderation": {
     "reportTitle": "Denunciar",
@@ -2976,7 +2978,9 @@
       "blocked": "Ya está bloqueada: no puede escribirte ni pedirte dinero",
       "freezeText": "¿Has dado un código o tu contraseña? Congela tu cuenta para que nadie más entre.",
       "freeze": "Congelar mi cuenta"
-    }
+    },
+    "hide": "Ocultar",
+    "show": "Mostrar"
   },
   "comida": {
     "all": "Todo",

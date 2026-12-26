@@ -6,11 +6,14 @@ import { useTranslation } from 'react-i18next';
 import { refreshVisible } from '@/api/visible';
 import { PeopleSearch } from '@/features/messaging/PeopleSearch';
 import ComidaSearchResults from '@/pillars/comida/SearchResults';
+import { tooShort } from '@/features/messaging/useDirectorySearch';
+import PlacesResults from '@/features/search/PlacesResults';
 import { compiledPillars, isCompiled } from '@/pillars/registry';
 import TiendaSearchResults from '@/pillars/tienda/SearchResults';
 import TrabajoSearchResults from '@/pillars/trabajo/SearchResults';
 import { BackButton } from '@/shell/BackButton';
 import { LoadError } from '@/shell/LoadError';
+import { Loading } from '@/shell/Loading';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import type { SearchCount } from '@/shell/useSearchResults';
 
@@ -25,12 +28,13 @@ function open({ accountId, username }: PublicProfile) {
 
 /**
  * Búsqueda global (m-trv-buscar, TRV-05): personas y, con sus pilares en el binario, ofertas de
- * Trabajo, locales de Comida y productos de la Tienda. Cada pilar pinta sus propios resultados (D-94).
+ * Trabajo, locales de Comida y productos de la Tienda, además de las partes de la app. Cada pilar pinta sus propios resultados (D-94).
  */
 const BLOCKS = [
-  { pillar: 'trabajo', Results: TrabajoSearchResults },
-  { pillar: 'comida', Results: ComidaSearchResults },
-  { pillar: 'tienda', Results: TiendaSearchResults },
+  { block: 'lumen', Results: PlacesResults },
+  { block: 'trabajo', Results: TrabajoSearchResults },
+  { block: 'comida', Results: ComidaSearchResults },
+  { block: 'tienda', Results: TiendaSearchResults },
 ] as const;
 
 /**
@@ -39,9 +43,9 @@ const BLOCKS = [
  */
 function PillarResults({ query, people }: { query: string; people: SearchCount }) {
   const { t } = useTranslation();
-  const blocks = BLOCKS.filter((block) => isCompiled(block.pillar));
+  const blocks = BLOCKS.filter(({ block }) => block === 'lumen' || isCompiled(block));
   const [counts, setCounts] = useState<Record<string, SearchCount>>({});
-  const all = [people, ...blocks.map((block) => counts[block.pillar] ?? null)];
+  const all = [people, ...blocks.map(({ block }) => counts[block] ?? null)];
   const failed = all.includes('failed');
   const done = !failed && !all.includes(null);
   const total = all.reduce<number>((sum, count) => sum + (Number(count) || 0), 0);
@@ -50,23 +54,24 @@ function PillarResults({ query, people }: { query: string; people: SearchCount }
     done ? (total ? t('center.results', { count: total }) : t('center.noResults')) : null,
     true,
   );
-  if (query.trim().length < 2) {
+  if (tooShort(query)) {
     return <EmptyState icon="buscar" title={t('center.searchHint')} />;
   }
   return (
     <>
-      {blocks.map(({ pillar, Results }) => (
+      {blocks.map(({ block, Results }) => (
         <Results
-          key={pillar}
+          key={block}
           query={query}
           onFound={(count) =>
             setCounts((current) =>
-              current[pillar] === count ? current : { ...current, [pillar]: count },
+              current[block] === count ? current : { ...current, [block]: count },
             )
           }
         />
       ))}
       {failed ? <LoadError onRetry={refreshVisible} /> : null}
+      {!failed && !done && !total ? <Loading /> : null}
       {done && !total ? <EmptyState icon="buscar" title={t('center.noResults')} /> : null}
     </>
   );

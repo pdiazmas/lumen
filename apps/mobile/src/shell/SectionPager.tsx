@@ -17,6 +17,7 @@ import type { AppPillar } from '@/pillars/registry';
 import { showChrome, sliding } from './chrome';
 import { haptic } from './haptics';
 import { PILLAR_BARS, type BarLink } from './pillarBars';
+import { useReselect } from './reselect';
 import { SectionContext } from './SectionContext';
 import { useIsDesktop } from './useLayout';
 
@@ -72,11 +73,6 @@ export function SectionPager({
   const x = useRef(new Animated.Value(start * width)).current;
   const Initial = pages[initial];
 
-  // En ordenador las secciones están en la barra lateral: solo la pantalla pedida.
-  if (desktop || paged.length < 2 || !Initial) return Initial ? <Initial /> : null;
-
-  const mountAll = () =>
-    setMounted((seen) => (seen.size === paged.length ? seen : new Set(paged.map((_, i) => i))));
   const enter = (to: number) => {
     setMounted((seen) => (seen.has(to) ? seen : new Set(seen).add(to)));
     setIndex(to);
@@ -86,6 +82,14 @@ export function SectionPager({
     showChrome();
     scroll.current?.scrollTo({ x: to * width, animated: !reduceMotion });
   };
+  // Tocar el pilar en la barra estando en otra de sus pestañas lleva a su portada, la primera.
+  useReselect(() => show(0));
+
+  // En ordenador las secciones están en la barra lateral: solo la pantalla pedida.
+  if (desktop || paged.length < 2 || !Initial) return Initial ? <Initial /> : null;
+
+  const mountAll = () =>
+    setMounted((seen) => (seen.size === paged.length ? seen : new Set(paged.map((_, i) => i))));
   const open = (link: BarLink) => {
     const to = paged.indexOf(link);
     if (to === index) return;
@@ -207,7 +211,9 @@ export function SectionPager({
                 importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}
               >
                 {mounted.has(i) ? (
-                  <SectionContext.Provider value={{ active: i === index, inset: TABS_HEIGHT }}>
+                  <SectionContext.Provider
+                    value={{ active: i === index, entry: i === start, inset: TABS_HEIGHT }}
+                  >
                     <Page />
                   </SectionContext.Provider>
                 ) : null}

@@ -65,6 +65,15 @@ test('el botón central se marca en lo que se abre desde él', async () => {
   expect(marked()).toBe(false);
 });
 
+test('con avisos sin ver, el botón central y su opción lo marcan y lo dicen', async () => {
+  mockServer({ '/v1/notices': [{ notices: [], unread: 3 }] });
+  await renderRouter(routes(), { initialUrl: '/comida' });
+  const more = await screen.findByRole('button', { name: 'Más de LUMEN, con cosas sin ver' });
+  expect(screen.getByTestId('tab-center-dot')).toBeTruthy();
+  await fireEvent.press(more);
+  expect(screen.getByRole('button', { name: 'Notificaciones, 3 sin ver' })).toBeTruthy();
+});
+
 test('una pantalla que falla deja la barra y se puede volver atrás', async () => {
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   mockServer({});

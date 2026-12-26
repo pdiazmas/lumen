@@ -22,14 +22,17 @@ export default function FoodList() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const mode = useCart((cart) => cart.mode);
-  const { data, failed, reload } = useFocusedResource(useCallback(() => comidaApi.list(id), [id]));
+  const { data, failed, missing, reload } = useFocusedResource(
+    useCallback(() => comidaApi.list(id), [id]),
+  );
   const [removing, setRemoving] = useState(false);
   return (
     <Screen
       onRefresh={reload}
+      failed={failed && !missing && !data}
       header={<ScreenHeader title={data?.name ?? ''} leading={<BackButton />} />}
     >
-      {failed && !data ? (
+      {missing && !data ? (
         <EmptyState
           icon="guardar"
           title={t('comida.lists.gone')}

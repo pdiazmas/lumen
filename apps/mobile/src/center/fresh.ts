@@ -1,9 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { onSignOut } from '@/state/session';
 
-/** Sube cada vez que llegan avisos nuevos con la app abierta. */
-const useFreshNotices = create<{ arrivals: number }>(() => ({ arrivals: 0 }));
+/** Los avisos con la app abierta: `arrivals` sube cada vez que llegan y `unread` son los que hay sin ver. */
+export const useFreshNotices = create<{ arrivals: number; unread: number }>(() => ({
+  arrivals: 0,
+  unread: 0,
+}));
+
+export const noticesUnread = (unread: number) => useFreshNotices.setState({ unread });
+onSignOut(() => noticesUnread(0));
 
 export const noticesArrived = () =>
   useFreshNotices.setState(({ arrivals }) => ({ arrivals: arrivals + 1 }));

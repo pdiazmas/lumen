@@ -7,13 +7,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePillarTracking } from '@/analytics/usePillarTracking';
 import { CallBar } from '@/features/calls/CallBar';
 import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
+import { useFreshNotices } from '@/center/fresh';
+import { useUnreadChats } from '@/messaging/state';
 import { useLoadNotificationPrefs } from '@/state/notificationPrefs';
 import { useOpenPendingLink } from '@/links/pendingLink';
+import { ACCOUNT_LINKS } from './accountLinks';
 import { collapsing, showChrome } from './chrome';
 import { ScreenBoundary } from './CrashScreen';
 import { DarkTheme } from './DarkTheme';
 import { haptic } from './haptics';
 import { splitBar } from './mainBar';
+import { reselect } from './reselect';
 import { NoticeBanner } from './NoticeBanner';
 import { OrbitMenu } from './OrbitMenu';
 import { useRefreshOnReturn } from './useRefreshOnReturn';
@@ -21,14 +25,6 @@ import { useComeBackReminders } from './useComeBackReminders';
 import { activeLink, PILLAR_BARS } from './pillarBars';
 import { Sidebar, type NavItem } from './Sidebar';
 import { useIsDesktop } from './useLayout';
-
-/** Lo de la cuenta: en la barra lateral de ordenador y, en el móvil, en el menú en órbita. */
-const ACCOUNT: { key: string; icon: NavItem['icon']; href: string }[] = [
-  { key: 'mensajes', icon: 'chat', href: '/mensajes' },
-  { key: 'notificaciones', icon: 'notificacion', href: '/notificaciones' },
-  { key: 'buscar', icon: 'buscar', href: '/buscar' },
-  { key: 'ajustes', icon: 'ajustes', href: '/ajustes' },
-];
 
 /** Pantallas a pantalla completa (chat, llamada, cámara): sin barra de pilares, como en su diseño. */
 const IMMERSIVE = [
@@ -74,13 +70,26 @@ export function AppShell() {
   const open = (href: string) => {
     tappedBar();
     haptic.select();
-    if (active === 'inicio') router.navigate(href as never);
+    if (pathname === href) reselect();
+    else if (active === 'inicio') router.navigate(href as never);
     else router.dismissTo(href as never);
   };
-  const go = (key: string) => open(ACCOUNT.find((a) => a.key === key)?.href ?? `/${key}`);
+  const go = (key: string) => open(ACCOUNT_LINKS.find((a) => a.key === key)?.href ?? `/${key}`);
   const [moreOpen, setMoreOpen] = useState(false);
   const { bar: shown, more } = splitBar(pillars);
-  const account = ACCOUNT.map((a) => ({ key: a.key, icon: a.icon, label: t(`nav.${a.key}`) }));
+  const notices = useFreshNotices((s) => s.unread);
+  const chats = useUnreadChats();
+  const unseen: Record<string, string | false> = {
+    notificaciones: notices > 0 && t('center.unread', { count: notices }),
+    mensajes: chats > 0 && t('messages.unreadChats', { count: chats }),
+  };
+  const account = ACCOUNT_LINKS.map(({ key, icon }) => ({
+    key,
+    icon,
+    label: t(`nav.${key}`),
+    spoken: unseen[key] || undefined,
+  }));
+  const news = account.some(({ spoken }) => spoken);
   const orbiting = [...more, ...account];
   // Una sola barra en toda la app: cuatro pilares y, en el centro, «Más» con el resto y lo de la
   // cuenta.
@@ -90,7 +99,8 @@ export function AppShell() {
     onSelect: go,
     label: t('nav.pillars'),
     center: {
-      label: t('nav.more'),
+      label: t(news ? 'nav.moreNew' : 'nav.more'),
+      dot: news,
       onPress: () => setMoreOpen(true),
       active: orbiting.some(({ key }) => key === active),
     },

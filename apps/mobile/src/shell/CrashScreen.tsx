@@ -5,6 +5,7 @@ import { Component, useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useOutdated } from '@/api/client';
 import { i18n } from './i18n';
+import { ReselectScope } from './reselect';
 
 /** Un mensaje a pantalla completa y cómo seguir. No usa ningún proveedor: puede faltar. */
 function FullScreenNotice({
@@ -109,7 +110,7 @@ export function ScreenBoundary({ children }: { children: ReactNode }) {
         <CrashScreen retry={retry} leave={canGoBack ? () => router.back() : undefined} />
       )}
     >
-      {children}
+      <ReselectScope>{children}</ReselectScope>
     </Boundary>
   );
 }

@@ -214,6 +214,7 @@ export default function Inicio() {
     <Screen
       onRefresh={refreshVisible}
       failed={failed && !data}
+      loading={!data && !failed}
       header={
         // La marca arriba y el saludo, grande, abriendo el feed.
         <ScreenHeader title="" brand={<Logo height={LOGO_HEIGHT} />} actions={actions} />

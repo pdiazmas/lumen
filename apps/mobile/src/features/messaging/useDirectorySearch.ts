@@ -4,8 +4,8 @@ import { useSearchResults, type SearchCount } from '@/shell/useSearchResults';
 
 const nobody = () => Promise.resolve([]);
 
-/** Un @ con una sola letra detrás: todavía se está escribiendo. */
-const TOO_SHORT = /^\s*@.?\s*$/u;
+/** Nada o una sola letra, con @ o sin él: todavía se está escribiendo. */
+export const tooShort = (query: string) => /^\s*@?.?\s*$/u.test(query);
 
 /**
  * Busca personas por nombre o @usuario. Un texto que no puede ser ni una cosa ni la otra no llega a
@@ -14,7 +14,7 @@ const TOO_SHORT = /^\s*@.?\s*$/u;
 export function useDirectorySearch(query: string, onFound?: (count: SearchCount) => void) {
   const parsed = DirectorySearchQuerySchema.safeParse({ q: query });
   return useSearchResults(
-    TOO_SHORT.test(query) ? '' : parsed.success ? parsed.data.q : query,
+    tooShort(query) ? '' : parsed.success ? parsed.data.q : query,
     parsed.success ? directoryApi.search : nobody,
     onFound,
   );

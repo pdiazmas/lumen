@@ -64,12 +64,13 @@
       }
     },
     "tienda": "Botiga",
-    "more": "Més de LUMEN"
+    "more": "Més de LUMEN",
+    "moreNew": "Més de LUMEN, amb coses sense veure"
   },
   "home": {
     "greeting": "Hola, {{name}}",
     "greetingAnon": "Hola",
-    "searchPlaceholder": "Cercar a LUMEN",
+    "searchPlaceholder": "Cerca a LUMEN",
     "forYou": "Per a tu",
     "start": "Per començar",
     "emptyText": "Quan facis servir els pilars de LUMEN, aquí veuràs el més important de cadascun.",
@@ -533,7 +534,7 @@
     "quietHoursSub": "Sense avisos dins de l’app en aquestes hores. Els de seguretat arriben sempre.",
     "recoverTitle": "Recuperar el compte",
     "recoverIntro": "Tria com vols demostrar que ets tu.",
-    "recoverIdentity": "Verificar la meva identitat",
+    "recoverIdentity": "Verifica la meva identitat",
     "recoverIdentitySub": "Selfie i document. Uns minuts.",
     "recoverPasskey": "Una altra passkey",
     "recoverPasskeySub": "Des d’un altre dispositiu teu",
@@ -1155,12 +1156,12 @@
     "collectionCount": "{{name}} · {{count}}",
     "newCollection": "Nova col·lecció",
     "collectionName": "Nom de la col·lecció",
-    "searchSaved": "Cercar als desats",
+    "searchSaved": "Cerca als desats",
     "noSaved": "Encara no has desat res",
     "saveTo": "Desar en una col·lecció",
     "copyLink": "Copiar l’enllaç",
     "linkCopied": "Enllaç copiat",
-    "searchPeople": "Cercar persones",
+    "searchPeople": "Cerca persones",
     "sentTo_one": "Enviat a 1 persona",
     "sentTo_other": "Enviat a {{count}} persones",
     "chatUnavailable": "Enviar per xat només funciona a l’app del mòbil.",
@@ -1487,7 +1488,7 @@
     },
     "createProfile": "Crear el meu perfil",
     "sensitiveConsent": "Consento que LUMEN faci servir el meu gènere, qui vull veure i les meves fotos només per a Cites. Es desen xifrats i mai surten a altres modes. Puc retirar-ho esborrant el perfil.",
-    "verifyFirst": "Verificar la meva identitat",
+    "verifyFirst": "Verifica la meva identitat",
     "profileTitle": "El teu perfil de Cites",
     "step": "Pas {{current}} de {{total}}",
     "birthDate": "Data de naixement",
@@ -1839,7 +1840,8 @@
     "missingText": "Ara mateix no els podem carregar. El que veus aquí no és complet.",
     "results_one": "{{count}} resultat",
     "results_other": "{{count}} resultats",
-    "searchHint": "Troba persones, feines, locals i productes"
+    "searchHint": "Troba persones, feines, locals i productes",
+    "places": "A LUMEN"
   },
   "moderation": {
     "reportTitle": "Denuncia",
@@ -2976,7 +2978,9 @@
       "blocked": "Ja està bloquejada: no et pot escriure ni demanar diners",
       "freezeText": "Has donat un codi o la contrasenya? Congela el compte perquè no hi entri ningú més.",
       "freeze": "Congelar el meu compte"
-    }
+    },
+    "hide": "Amaga",
+    "show": "Mostra"
   },
   "comida": {
     "all": "Tot",
@@ -3760,13 +3764,13 @@
   },
   "tienda": {
     "loading": "Carregant el producte…",
-    "search": "Cercar productes",
+    "search": "Cerca productes",
     "forYou": "Per a tu",
     "results": "Resultats",
     "saved": "Desats",
     "all": "Tot",
     "more": "Veure’n més",
-    "sortBy": "Ordre: {{by}}",
+    "sortBy": "Ordena: {{by}}",
     "sort": {
       "recomendado": "recomanat",
       "nuevo": "el més nou",

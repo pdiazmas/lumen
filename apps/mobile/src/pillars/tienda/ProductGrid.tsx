@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
 import { LoadError } from '@/shell/LoadError';
+import { Loading } from '@/shell/Loading';
 import { useOnScreenEnd } from '@/shell/Screen';
 import { tiendaApi } from './api';
 import { ProductTile } from './ProductTile';
@@ -30,7 +31,8 @@ export function ProductGrid({ query }: { query: Partial<ProductQuery> }) {
   );
   useOnScreenEnd(next ? more : null);
   if (failed) return <LoadError onRetry={reload} />;
-  if (loaded && !items.length) {
+  if (!loaded) return <Loading />;
+  if (!items.length) {
     return (
       <EmptyState
         icon={query.saved ? 'guardar' : 'buscar'}

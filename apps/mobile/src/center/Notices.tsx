@@ -20,7 +20,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { joinList } from '@/shell/joinList';
 import { centerApi } from './api';
-import { useFreshResource } from './fresh';
+import { noticesUnread, useFreshResource } from './fresh';
 import { noticeTarget, noticeText, TOPIC_ICONS } from './text';
 import { newestOf } from './useNewNotices';
 import { dayOf, groupByDay } from '@/shell/days';
@@ -51,6 +51,8 @@ function NoticeRow({ notice, last }: { notice: Notice; last: boolean }) {
         </Text>
       }
       last={last}
+      // Qué ha pasado va al final de la frase: cortada no se entiende.
+      fullText
       onPress={() => router.navigate(noticeTarget(notice))}
     />
   );
@@ -69,7 +71,10 @@ export function Notices() {
     const until = newestOf(found.notices);
     // Marcarlos es aparte: si eso falla, la lista ya se ha leído y se enseña igual.
     if (found.unread && until && !found.failed?.length) {
-      void centerApi.markSeen(until).catch(() => undefined);
+      void centerApi.markSeen(until).then(
+        () => noticesUnread(0),
+        () => undefined,
+      );
     }
     return found;
   }, []);
@@ -85,6 +90,7 @@ export function Notices() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={
         <ScreenHeader
           big

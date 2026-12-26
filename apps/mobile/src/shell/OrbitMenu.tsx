@@ -1,4 +1,4 @@
-import { Icon, ListItem, Logo, Sheet, Text, fontFamily, space, useTheme } from '@lumen/ui';
+import { Dot, Icon, ListItem, Logo, Sheet, Text, fontFamily, space, useTheme } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef } from 'react';
 import {
@@ -49,7 +49,7 @@ function MenuList({ title, items, onSelect, onClose }: OrbitMenuProps) {
           <ListItem
             key={item.key}
             icon={item.icon}
-            title={item.label}
+            title={item.spoken ?? item.label}
             chevron
             last={i === items.length - 1}
             onPress={() => onSelect(item.key)}
@@ -159,7 +159,7 @@ function Orbit({ title, items, onSelect, onClose }: OrbitMenuProps) {
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={item.label}
+                accessibilityLabel={item.spoken ?? item.label}
                 testID={`orbit-${item.key}`}
                 onPress={() => onSelect(item.key)}
                 style={({ pressed }) => ({
@@ -181,6 +181,9 @@ function Orbit({ title, items, onSelect, onClose }: OrbitMenuProps) {
                   }}
                 >
                   <Icon name={item.icon} size={26} color={colors.ink} />
+                  {item.spoken ? (
+                    <Dot style={{ top: 12, right: 12, width: 10, height: 10 }} />
+                  ) : null}
                 </View>
                 <Text
                   numberOfLines={1}

@@ -64,7 +64,8 @@
       }
     },
     "tienda": "Shop",
-    "more": "More from LUMEN"
+    "more": "More from LUMEN",
+    "moreNew": "More from LUMEN, with something new"
   },
   "home": {
     "greeting": "Hi, {{name}}",
@@ -1839,7 +1840,8 @@
     "missingText": "We can’t load them right now. What you see here is incomplete.",
     "results_one": "{{count}} result",
     "results_other": "{{count}} results",
-    "searchHint": "Find people, jobs, places and products"
+    "searchHint": "Find people, jobs, places and products",
+    "places": "In LUMEN"
   },
   "moderation": {
     "reportTitle": "Report",
@@ -2976,7 +2978,9 @@
       "blocked": "Blocked: they can’t message you or ask you for money",
       "freezeText": "Did you share a code or your password? Freeze your account so nobody else gets in.",
       "freeze": "Freeze my account"
-    }
+    },
+    "hide": "Hide",
+    "show": "Show"
   },
   "comida": {
     "all": "All",

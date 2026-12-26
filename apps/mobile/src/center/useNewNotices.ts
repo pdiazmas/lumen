@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { AWAY_MS, onReturn } from '@/shell/onReturn';
 import { centerApi } from './api';
-import { noticesArrived } from './fresh';
+import { noticesArrived, noticesUnread } from './fresh';
 
 /** Cada cuánto se mira si hay avisos nuevos con la app abierta. */
 const POLL_MS = 45_000;
@@ -38,6 +38,7 @@ export function useNewNotices(onNew: (notices: Notice[]) => void) {
       const { unread, notices } = await centerApi.notices();
       // Ya se ha salido de la cuenta, o hay otra consulta más reciente en camino.
       if (!alive || request !== latest) return;
+      noticesUnread(unread);
       const fresh = since === null ? [] : freshNotices(notices, unread, since);
       since = newestOf(notices, since ?? '');
       if (!fresh.length) return;

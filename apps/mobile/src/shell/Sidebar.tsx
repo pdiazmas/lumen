@@ -1,4 +1,5 @@
 import {
+  Dot,
   Icon,
   Logo,
   Text,
@@ -16,6 +17,8 @@ export interface NavItem<I extends AnyIconName = IconName> {
   key: string;
   label: string;
   icon: I;
+  /** Tiene algo sin ver: se marca con un punto y esto es lo que dice el lector de pantalla. */
+  spoken?: string;
 }
 
 /** Las secciones del pilar abierto, colgadas de él: en ordenador no hay pestañas arriba. */
@@ -42,7 +45,7 @@ function NavLink({
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={item.label}
+      accessibilityLabel={item.spoken ?? item.label}
       aria-current={active ? 'page' : undefined}
       accessibilityState={{ selected: active }}
       onPress={onPress}
@@ -70,7 +73,10 @@ function NavLink({
           : null,
       ]}
     >
-      <Icon name={item.icon} tone={active ? 'ink' : 'inkMuted'} strokeWidth={active ? 2.4 : 2} />
+      <View>
+        <Icon name={item.icon} tone={active ? 'ink' : 'inkMuted'} strokeWidth={active ? 2.4 : 2} />
+        {item.spoken ? <Dot style={{ top: -2, right: -2 }} /> : null}
+      </View>
       <Text
         variant="label"
         style={{

@@ -298,6 +298,22 @@ describe('Búsqueda global (TRV-05)', () => {
     expect(screen).toHavePathname('/social/perfil/laiagiro');
   });
 
+  test('encuentra también las partes de la app, sin tildes', async () => {
+    await search('notifica');
+    expect(await screen.findByText('En LUMEN')).toBeTruthy();
+    expect(screen.queryByText('Sin resultados')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Buscar en LUMEN'), 'camara lenta');
+    expect(screen.queryByText('En LUMEN')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Buscar en LUMEN'), 'accesib');
+    await fireEvent.press(await screen.findByText('Accesibilidad'));
+    expect(screen).toHavePathname('/ajustes/accesibilidad');
+  });
+
+  test('una letra, con @ o sin él, todavía no busca y sigue la pista', async () => {
+    await search('@l');
+    expect(screen.getByText('Encuentra personas, empleos, locales y productos')).toBeTruthy();
+  });
+
   test('un nombre con apellido y tilde se busca entero, y lo imposible cuenta como «nadie»', async () => {
     const calls = await search('Laia Giró', 2, { '/v1/directory': [{ profiles: [LAIA] }] });
     expect(await screen.findByText('@laiagiro')).toBeTruthy();

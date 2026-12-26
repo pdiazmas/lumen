@@ -1,7 +1,13 @@
 import { useTheme } from '@lumen/ui';
-import { Redirect, Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
+import {
+  Redirect,
+  Stack,
+  usePathname,
+  useUnstableGlobalHref,
+  type ErrorBoundaryProps,
+} from 'expo-router';
 import { useIncomingCalls } from '@/calls/useCall';
-import { useRememberLink } from '@/links/pendingLink';
+import { useFinishSignupFirst, useRememberLink } from '@/links/pendingLink';
 import { useMessagingLifecycle } from '@/messaging/state';
 import { AppShell } from '@/shell/AppShell';
 import { CrashScreen } from '@/shell/CrashScreen';
@@ -33,7 +39,10 @@ export default function PillarsLayout() {
   const account = useSession((s) => s.account);
   const path = usePathname();
   const home = limitedHome(account);
-  useRememberLink(path);
+  // Con sus parámetros: el enlace de una llamada dice en ellos con quién es.
+  const href = useUnstableGlobalHref();
+  useRememberLink(href);
+  useFinishSignupFirst(status === 'signedIn' && !home, href);
   useMessagingLifecycle();
   useIncomingCalls();
   if (status !== 'signedIn') return <Redirect href="/" />;

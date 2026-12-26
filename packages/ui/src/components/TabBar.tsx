@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, size, space } from '../tokens';
+import { Dot } from './Dot';
 import { useFocusRing } from './focus';
 import { Icon, type AnyIconName } from './Icon';
 import { Text } from './Text';
@@ -74,6 +75,8 @@ export interface TabBarCenter {
   label: string;
   /** Lo que está abierto vive dentro de este botón, no en una pestaña de la barra. */
   active?: boolean;
+  /** Dentro hay algo sin ver. Se dice también en `label`. */
+  dot?: boolean;
   onPress: () => void;
 }
 
@@ -87,6 +90,7 @@ const RING_SIZE = CENTER_SIZE + 2 * (RING_GAP + RING_WIDTH);
 function CenterButton({
   label,
   active,
+  dot,
   onPress,
   fill,
   ink,
@@ -132,6 +136,15 @@ function CenterButton({
       >
         <Icon name="anadir" size={24} color={ink} strokeWidth={2.4} />
       </Pressable>
+      {dot ? (
+        <View style={{ position: 'absolute', width: CENTER_SIZE, height: CENTER_SIZE }}>
+          {/* El aro del color del fondo lo separa del botón, que es del mismo color. */}
+          <Dot
+            testID="tab-center-dot"
+            style={{ top: -3, right: -3, width: 14, height: 14, borderWidth: 3, borderColor: ink }}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }

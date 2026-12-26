@@ -1,4 +1,4 @@
-import { EVENT_ANSWERS, IdSchema, type SocialEvent } from '@lumen/contracts';
+import { EVENT_ANSWERS, type SocialEvent } from '@lumen/contracts';
 import { Badge, Button, ListItem, Text } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -26,8 +26,8 @@ const REFRESH_MS = 10_000;
 export default function EventDetail() {
   const { t } = useTranslation();
   const texts = useEventTexts();
-  const id = IdSchema.safeParse(useLocalSearchParams<{ id?: string }>().id);
-  const eventId = id.success ? id.data : '';
+  // Un enlace cortado se manda igual: sin nada detrás, la dirección sería la de la lista de eventos.
+  const eventId = useLocalSearchParams<{ id?: string }>().id || 'x';
   const load = useCallback(() => eventsApi.get(eventId), [eventId]);
   const { data, failed, missing, reload } = useResource(load);
   const [event, setEvent] = useState<SocialEvent | null>(null);

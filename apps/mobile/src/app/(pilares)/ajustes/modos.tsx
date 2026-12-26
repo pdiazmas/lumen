@@ -57,6 +57,7 @@ export default function ModosPrivacidad() {
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('modes.privacyTitle')} leading={<BackButton />} />}
     >

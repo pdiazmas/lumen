@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
-import { mockServer, routes, signedIn } from '@/testing/router';
+import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import { finishOnboarding, rememberStep } from '@/state/onboarding';
 import { useSession } from '@/state/session';
 import { usePendingLink } from '@/links/pendingLink';
 
-const LIST = '/comida/lista/01900000-0000-7000-8000-0000000000aa';
+const ID = '01900000-0000-7000-8000-0000000000aa';
+const LIST = `/comida/lista/${ID}`;
 
 beforeEach(() => {
   signedIn();
@@ -26,6 +28,20 @@ describe('abrir un enlace', () => {
     expect(usePendingLink.getState().path).toBeNull();
     await act(async () => router.back());
     expect(screen).toHavePathname('/inicio');
+  });
+
+  test('se recuerda con sus parámetros: el de una llamada dice en ellos con quién es', async () => {
+    useSession.setState({ status: 'signedOut', account: null, tokens: null });
+    await renderRouter(routes(), { initialUrl: `/llamada/${ID}?de=${ID}` });
+    expect(usePendingLink.getState().path).toBe(`/llamada/${ID}?de=${ID}`);
+  });
+
+  test('con el alta a medias se termina antes, y el enlace espera (NUC-02)', async () => {
+    await rememberStep('/modos');
+    await renderRouter(routes(), { initialUrl: LIST });
+    await waitFor(() => expect(screen).toHavePathname('/modos'));
+    expect(usePendingLink.getState().path).toBe(LIST);
+    await finishOnboarding();
   });
 
   test('una pantalla de pago no se recuerda', async () => {
@@ -54,9 +70,33 @@ describe('Inicio queda siempre debajo (TRV-01)', () => {
     expect(screen).toHavePathname('/inicio');
   });
 
+  test('tocar el pilar abierto, en la barra o en la órbita, vuelve a su portada', async () => {
+    await renderRouter(routes(), { initialUrl: '/banco' });
+    const onHome = () => screen.getByTestId('section-account').props.accessibilityState.selected;
+    await fireEvent.press(screen.getByTestId('section-cards'));
+    expect(onHome()).toBe(false);
+    await fireEvent.press(screen.getByTestId('tab-center'));
+    await fireEvent.press(screen.getByTestId('orbit-banco'));
+    expect(onHome()).toBe(true);
+  });
+
   test('desde un enlace, la flecha vuelve a Inicio', async () => {
     await renderRouter(routes(), { initialUrl: LIST });
     await fireEvent.press(screen.getAllByRole('button', { name: 'Atrás' })[0]!);
     expect(screen).toHavePathname('/inicio');
+  });
+});
+
+describe('lo que llega por un enlace', () => {
+  test.each([
+    ['/social/perfil/laiagiro', '/v1/social/profiles/laiagiro', 'Este perfil no está disponible'],
+    [LIST, `/v1/comida/lists/${ID}`, 'Esta lista no está disponible'],
+  ])('%s: sin conexión deja reintentar; si no existe, lo dice', async (url, path, gone) => {
+    mockServer({ [path]: [serverFailure(500, 'INTERNAL'), serverFailure(404, 'NOT_FOUND')] });
+    await renderRouter(routes(), { initialUrl: url });
+    const retry = await screen.findByRole('button', { name: 'Reintentar' });
+    expect(screen.queryByText(gone)).toBeNull();
+    await fireEvent.press(retry);
+    expect(await screen.findByText(gone)).toBeTruthy();
   });
 });
