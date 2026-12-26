@@ -243,6 +243,7 @@ export class CallManager {
     const attempt = this.attempt;
     this.stopTimers();
     this.update({ phase: 'connecting' });
+    void this.deps.runtime.tellAnswered({ ...call, callId: call.id }).catch(() => undefined);
     try {
       await this.connect(attempt);
     } catch (error) {
@@ -359,6 +360,7 @@ export class CallManager {
 
   private async onSignal(signal: CallSignal) {
     const { senderId, peerId, content } = signal;
+    if (senderId === this.deps.runtime.accountId) return this.onOwnSignal(content);
     if (content.action === 'invite') return this.onInvite(signal);
     const call = this.call;
     if (!call || call.id !== content.callId) return;
@@ -390,6 +392,15 @@ export class CallManager {
           await this.finish({ outcome: 'missed', ending: 'lost' });
         }
     }
+  }
+
+  /** Otro móvil propio ha contestado, ha dicho que no o está hablando: este deja de sonar (R3B-10). */
+  private async onOwnSignal({ action, callId }: CallSignal['content']) {
+    const call = this.call;
+    if (call?.phase !== 'ringing' || call.id !== callId) return;
+    if (action === 'answered') await this.finish({ outcome: 'answered' });
+    else if (action === 'decline') await this.finish({ outcome: 'declined' });
+    else if (action === 'busy') await this.finish({ outcome: 'missed' });
   }
 
   /** Alguien no puede o no quiere. En un grupo, la llamada acaba cuando lo han dicho todos. */

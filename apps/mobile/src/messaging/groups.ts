@@ -3,12 +3,13 @@ import {
   MAX_GROUP_REVISION,
   type GroupChange,
   type GroupRole,
+  type GroupStamp,
   type GroupSettings,
   type GroupState,
   type ModeKey,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import type { GroupRecord, GroupStamp, MessageBody } from './store';
+import type { GroupRecord, MessageBody } from './store';
 
 /**
  * Los grupos llevan UUID de versión 8 y las cuentas de versión 7: con el id de una persona no se
@@ -122,17 +123,27 @@ export function withChange(g: GroupRecord, { change, by, at, id }: SignedChange)
     ...change.set.map(({ accountId, role }) => ({ accountId, role })),
   ];
   for (const { accountId, role } of wanted) {
+    if (!newer(accountId)) continue;
     const was = roleOf(members, accountId);
-    if (!newer(accountId) || was === role) continue;
+    // Aunque ya esté así se apunta: si no, algo más antiguo que llegue después lo desharía (R3A-04).
+    if (was === role) {
+      stamps[accountId] = { at, id, by, was };
+      continue;
+    }
     put(accountId, role, { at, id, by, was });
     // Quien pierde el mando había quitado después a quien se lo quita: eso ya no vale.
     const mine = stamps[by];
     if (was === 'admin' && mine?.by === accountId && mine.at > at) put(by, mine.was ?? null);
   }
-  const name = change.name !== undefined && newer('name') ? change.name : g.name;
-  if (name !== g.name) stamps.name = { at, id, by };
-  const settings = change.settings && newer('settings') ? change.settings : g.settings;
-  if (settings !== g.settings) stamps.settings = { at, id, by };
+  let { name, settings } = g;
+  if (change.name !== undefined && newer('name')) {
+    name = change.name;
+    stamps.name = { at, id, by };
+  }
+  if (change.settings && newer('settings')) {
+    settings = change.settings;
+    stamps.settings = { at, id, by };
+  }
   members = withAdmin(members);
   return {
     ...g,
@@ -143,6 +154,24 @@ export function withChange(g: GroupRecord, { change, by, at, id }: SignedChange)
     labels: labelsOf(g.labels, members),
     revision: Math.min(g.revision + 1, MAX_GROUP_REVISION),
   };
+}
+
+type Stamps = NonNullable<GroupRecord['stamps']>;
+
+/** Los cambios que han dejado un grupo como está, del más antiguo al más nuevo. */
+export function changesIn(state: GroupState, stamps: Stamps = {}): SignedChange[] {
+  const changes = new Map<string, SignedChange>();
+  for (const [key, { at, id, by }] of Object.entries(stamps)) {
+    const signed = changes.get(id) ?? { change: { set: [], out: [] }, by, at, id };
+    const { change } = signed;
+    const role = roleOf(state.members, key);
+    if (key === 'name') change.name = state.name;
+    else if (key === 'settings') change.settings = state.settings;
+    else if (role) change.set.push({ accountId: key, role });
+    else change.out.push(key);
+    changes.set(id, signed);
+  }
+  return [...changes.values()].sort((a, b) => a.at.localeCompare(b.at) || (a.id < b.id ? -1 : 1));
 }
 
 const labelsOf = (labels: GroupState['labels'], members: GroupState['members']) =>
@@ -165,8 +194,14 @@ export const allowedCreation = (next: GroupState, senderId: string, me: string, 
  * Un grupo recién conocido, como se guarda. Las etiquetas las pone cada uno en la suya: del estado
  * recibido solo vale la de quien lo manda, que las demás podría inventarlas (SEC2-17).
  */
-export const joined = (group: GroupState, senderId: string, mode: ModeKey): GroupRecord => ({
+export const joined = (
+  group: GroupState,
+  senderId: string,
+  mode: ModeKey,
+  stamps?: Stamps,
+): GroupRecord => ({
   ...group,
+  ...(stamps ? { stamps } : {}),
   mode,
   left: false,
   labels: labelsOf(

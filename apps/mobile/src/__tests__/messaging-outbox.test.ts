@@ -3,7 +3,12 @@ import type { GroupState } from '@lumen/contracts';
 import type { MessagingApi } from '@lumen/messaging/client';
 import { ApiError } from '@/api/client';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { MemoryMessagingStore, type Preferences } from '@/messaging/store';
+import {
+  HELD_MAX,
+  HELD_PER_SENDER,
+  MemoryMessagingStore,
+  type Preferences,
+} from '@/messaging/store';
 import { FakeMessagingServer } from '@/testing/messaging';
 import { TEST_ACCOUNT } from '@/testing/router';
 
@@ -24,8 +29,11 @@ class Faulty extends FakeMessagingServer {
   /** Se llama antes de cada petición: puede lanzar o quedarse esperando. */
   before: (who: string, op: Op, target?: string) => void | Promise<void> = () => undefined;
   after: (who: string, op: Op, target?: string) => void | Promise<void> = () => undefined;
-  override api(who: string): MessagingApi {
-    const real = super.api(who) as unknown as Record<string, (a?: unknown) => Promise<unknown>>;
+  override api(who: string, device?: number): MessagingApi {
+    const real = super.api(who, device) as unknown as Record<
+      string,
+      (a?: unknown) => Promise<unknown>
+    >;
     return new Proxy(real, {
       get: (t, op: string) => async (arg?: unknown) => {
         const target =
@@ -318,7 +326,7 @@ test('un sobre ilegible confirmado antes de un fallo de red sigue avisando', asy
   await m.sendText(L, 'social', 'uno');
   await l.sync();
   await m.sendText(L, 'social', 'roto');
-  const q = (s as unknown as { queues: Map<string, { body: string }[]> }).queues.get(L)!;
+  const q = (s as unknown as { queues: Map<string, { body: string }[]> }).queues.get(`${L}:1`)!;
   q[0]!.body = 'AAAA' + q[0]!.body.slice(4);
   for (let i = 0; i < 100; i++) await m.sendText(L, 'social', `n${i}`);
   let calls = 0;
@@ -357,8 +365,8 @@ test('pendiente de un grupo del que te quitan: no desaparece sin decir nada', as
 test('grupo de 150 con el límite de 120 envíos por minuto', async () => {
   const people = Array.from({ length: 149 }, (_, i) => id(1000 + i));
   // Solo hace falta el paquete público: todos comparten el dispositivo de Laia salvo el id.
-  const devs = (s as unknown as { devices: Map<string, unknown> }).devices;
-  for (const p of people) devs.set(p, { ...(devs.get(L) as object), oneTimeKeys: [] });
+  const devs = (s as unknown as { devices: Map<string, object[]> }).devices;
+  for (const p of people) devs.set(p, [{ ...devs.get(L)![0], oneTimeKeys: [] }]);
   let sent = 0;
   s.before = (who, op) => {
     if (who === M && op === 'send' && ++sent > 120) throw new ApiError('RATE_LIMITED', 'x', 429);
@@ -510,9 +518,9 @@ test('una desconocida no echa fuera lo que espera de los demás (SEC2-16)', asyn
     content: {} as never,
   });
   await store.hold(held(0, L));
-  for (let n = 1; n <= 600; n++) await store.hold(held(n, X));
+  for (let n = 1; n <= HELD_MAX + 100; n++) await store.hold(held(n, X));
   const kept = await store.listHeld(id(9000));
-  expect([kept.length, kept[0]!.senderId]).toEqual([51, L]);
+  expect([kept.length, kept[0]!.senderId]).toEqual([HELD_PER_SENDER + 1, L]);
 });
 
 /** Grupo de Marta (administradora) con Laia, Jordi y Xavi, y todos al día. */

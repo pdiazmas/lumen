@@ -59,8 +59,18 @@ export class Outbox {
   /** Los archivos que todavía hacen falta para enviar. */
   fileUris = (): string[] => this.items.flatMap(({ file }) => (file ? [file.uri] : []));
 
-  /** Guarda el contenido antes de enviarlo y espera a que salga o a que se quede pendiente. */
+  /** Los cambios de grupo hechos aquí que aún no han salido. */
+  groupChanges = (): Outgoing[] => this.items.filter(({ content }) => content.kind === 'group');
+
+  /** Guarda el contenido y espera a que salga o a que se quede pendiente. */
   async add(entry: Omit<Outgoing, 'id' | 'seq'>): Promise<void> {
+    const { sent } = await this.save(entry);
+    void this.flush();
+    return sent;
+  }
+
+  /** Lo guarda sin mandarlo todavía. `sent` acaba cuando sale o se queda pendiente. */
+  async save(entry: Omit<Outgoing, 'id' | 'seq'>): Promise<{ sent: Promise<void> }> {
     if (this.items.filter((item) => !isHeldForUntrusted(item)).length >= OUTBOX_MAX) {
       throw new Error('Demasiados mensajes sin enviar');
     }
@@ -72,17 +82,18 @@ export class Outbox {
     const sent = new Promise<void>((resolve, reject) =>
       this.waiters.set(item.id, { resolve, reject }),
     );
+    // Quien no la espera no deja un error sin atender.
+    sent.catch(() => undefined);
     this.items.push(item);
     try {
       await this.work.store.saveOutgoing(item);
     } catch (error) {
       this.items = this.items.filter((other) => other !== item);
-      this.settle(item.id, error);
-      return sent;
+      this.waiters.delete(item.id);
+      throw error;
     }
     this.work.changed();
-    void this.flush();
-    return sent;
+    return { sent };
   }
 
   /** Manda lo pendiente. Cada fila va por su cuenta y en orden; una sola a la vez por fila. */

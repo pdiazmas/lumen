@@ -2,7 +2,7 @@ import {
   AttachmentPointerSchema,
   EventSchema,
   FREQUENTLY_FORWARDED,
-  GroupRoleSchema,
+  GroupStampsSchema,
   GroupStateSchema,
   MAX_POLL_OPTIONS,
   PollSchema,
@@ -108,6 +108,11 @@ export const StoredMessageSchema = z
       .optional(),
     /** Asistencia a un evento por cuenta (MSG-14). */
     rsvps: z.record(IdSchema, RsvpSchema).optional(),
+    /**
+     * El último cambio aplicado de cada cosa (`edit`, `vote:<cuenta>`…). Su id lleva la hora: con dos
+     * móviles gana lo último que se hizo y no lo último que llegó (R3B-07).
+     */
+    marks: z.record(z.string(), IdSchema).optional(),
   })
   .strict();
 export type StoredMessage = z.infer<typeof StoredMessageSchema>;
@@ -121,25 +126,11 @@ export const hasBody = <K extends MessageBody['kind']>(
   kind: K,
 ): m is WithBody<K> => m.body.kind === kind;
 
-/** Quién dejó así una parte del grupo y cuándo: el cambio más nuevo de cada parte es el que queda. */
-export const GroupStampSchema = z
-  .object({
-    at: IsoDateTimeSchema,
-    /** El mensaje que lo cambió: desempata dos a la misma hora. */
-    id: IdSchema,
-    by: IdSchema,
-    /** De un miembro, qué era antes; null si no estaba. */
-    was: GroupRoleSchema.nullable().optional(),
-  })
-  .strict();
-export type GroupStamp = z.infer<typeof GroupStampSchema>;
-
 /** Grupo guardado en el móvil; `left` si ya no somos miembros (solo lectura). */
 export const GroupRecordSchema = GroupStateSchema.extend({
   mode: ModeKeySchema,
   left: z.boolean(),
-  /** Por miembro (su id), nombre (`name`) y permisos (`settings`). Solo en este móvil. */
-  stamps: z.record(z.string(), GroupStampSchema).optional(),
+  stamps: GroupStampsSchema.optional(),
   /** Lo guardaban las versiones anteriores. */
   changeId: IdSchema.optional(),
 }).strict();
@@ -233,9 +224,9 @@ export interface Held {
   peerId: string;
   content: ChatContent;
 }
-export const HELD_MAX = 500;
+export const HELD_MAX = 2000;
 /** De cada persona: una desconocida no puede echar fuera lo que espera de las demás (SEC2-16). */
-export const HELD_PER_SENDER = 50;
+export const HELD_PER_SENDER = 400;
 
 /**
  * Lo que va en la copia cifrada. Los grupos solo existen en los móviles: sin ellos, tras reinstalar
@@ -345,6 +336,8 @@ export interface ChatStore {
   hold(item: Held): Promise<void>;
   /** Lo que espera a ese mensaje o grupo, en orden de llegada. */
   listHeld(targetId: string): Promise<Held[]>;
+  /** Todo a lo que espera algo. */
+  heldTargets(): Promise<string[]>;
   /** Ya se ha aplicado: se borra después y no antes, por si la app se cierra en medio (REG2-02). */
   dropHeld(id: string): Promise<void>;
   loadPreferences(): Promise<Preferences>;
@@ -419,6 +412,10 @@ export class MemoryMessagingStore extends MemoryDeviceStore implements Messaging
 
   async listHeld(targetId: string) {
     return this.held.filter((h) => h.targetId === targetId);
+  }
+
+  async heldTargets() {
+    return [...new Set(this.held.map((h) => h.targetId))];
   }
 
   async dropHeld(id: string) {

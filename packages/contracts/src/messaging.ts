@@ -245,6 +245,24 @@ export const GroupChangeSchema = z
 export type GroupChange = z.infer<typeof GroupChangeSchema>;
 export type GroupSettings = z.infer<typeof GroupSettingsSchema>;
 
+/** Quién dejó así una parte del grupo y cuándo: el cambio más nuevo de cada parte es el que queda. */
+export const GroupStampSchema = z
+  .object({
+    at: IsoDateTimeSchema,
+    /** El mensaje que lo cambió: desempata dos a la misma hora. */
+    id: IdSchema,
+    by: IdSchema,
+    /** De un miembro, qué era antes; null si no estaba. */
+    was: GroupRoleSchema.nullable().optional(),
+  })
+  .strict();
+export type GroupStamp = z.infer<typeof GroupStampSchema>;
+/** Por miembro (su id), nombre (`name`) y permisos (`settings`). */
+export const GroupStampsSchema = z.record(
+  z.union([IdSchema, z.literal('name'), z.literal('settings')]),
+  GroupStampSchema,
+);
+
 /** Encuestas (MSG-13) y eventos con asistencia (MSG-14). */
 export const MAX_POLL_OPTIONS = 12;
 export const PollSchema = z
@@ -292,7 +310,15 @@ export type DisappearingTimer = (typeof DISAPPEARING_TIMERS)[number];
 export const FREQUENTLY_FORWARDED = 5;
 export const MAX_FORWARD_SCORE = 1000;
 
-export const CallActionSchema = z.enum(['invite', 'key', 'decline', 'busy', 'end']);
+export const CallActionSchema = z.enum([
+  'invite',
+  'key',
+  'decline',
+  'busy',
+  'end',
+  /** Solo a los otros móviles de quien contesta: dejan de sonar. */
+  'answered',
+]);
 export type CallAction = z.infer<typeof CallActionSchema>;
 /** Clave de 32 bytes en base64 con la que los móviles cifran audio y vídeo de una llamada. */
 export const CallKeySchema = z.base64().length(44);
@@ -373,6 +399,10 @@ export const ChatContentSchema = z.discriminatedUnion('kind', [
       group: GroupStateSchema,
       change: GroupChangeSchema.optional(),
       timer: TimerSchema.optional(),
+      /** De cuándo es ese plazo, o su ausencia. */
+      timerAt: IsoDateTimeSchema.optional(),
+      /** De cuándo es cada parte: quien tiene un grupo viejo se pone al día con ellas (R3B-01). */
+      stamps: GroupStampsSchema.optional(),
     })
     .strict(),
   /** Un miembro cambia su propia etiqueta; null la quita. */
@@ -399,6 +429,16 @@ export const ChatContentSchema = z.discriminatedUnion('kind', [
       action: CallActionSchema,
       video: z.boolean(),
       key: CallKeySchema.optional(),
+    })
+    .strict(),
+  /** Lo decidido en un móvil, para los otros de la misma cuenta. De otra persona no vale (R3B-06). */
+  z
+    .object({
+      ...envelope,
+      kind: z.literal('own'),
+      action: z.enum(['read', 'accepted', 'declined', 'opened']),
+      peerId: IdSchema,
+      targetIds: z.array(IdSchema).max(500).optional(),
     })
     .strict(),
   /** Confirmación de lectura, solo si los dos la tienen activada (MSG-34). */

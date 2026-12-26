@@ -412,6 +412,12 @@ export async function openMessagingStore(
       );
       return rows.map((r) => JSON.parse(r.data) as Held);
     },
+    async heldTargets() {
+      const rows = await db.getAllAsync<{ target_id: string }>(
+        'SELECT DISTINCT target_id FROM held',
+      );
+      return rows.map((r) => r.target_id);
+    },
     async dropHeld(id) {
       await write('DELETE FROM held WHERE id = ?', id);
     },

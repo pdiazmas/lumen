@@ -6,7 +6,7 @@ import {
   type SendMessageRequest,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, count, eq, gt, inArray, lt, or } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, lt, or } from 'drizzle-orm';
 import type { Caller, MessagingContext } from './context';
 import type { DeviceService } from './devices';
 import { devices, envelopes } from './schema';
@@ -39,7 +39,11 @@ export class MessageService {
       (d) => d.sessionId !== caller.sessionId,
     );
     this.assertCoversExactly(targets, req);
-    await this.keepRoom(caller.accountId, req.recipientId);
+    await this.keepRoom(
+      caller.accountId,
+      req.recipientId,
+      targets.map((d) => d.deviceId),
+    );
 
     const now = this.ctx.clock.now();
     await this.ctx.db.transaction(async (tx) => {
@@ -108,27 +112,26 @@ export class MessageService {
   }
 
   /**
-   * Lo que una cuenta tiene esperando a otra no crece sin fin (DAT-01): a un móvil apagado se le
-   * podía llenar la bandeja, y con ella la base de todos. De lo propio, que es la copia para otro
-   * móvil, sale lo más antiguo: no puede impedir que se escriba.
+   * Lo que una cuenta tiene esperando en un móvil de otra no crece sin fin (DAT-01): a uno apagado se
+   * le podía llenar la bandeja, y con ella la base de todos. Sale lo más antiguo de quien escribe. No
+   * se rechaza: un móvil olvidado dejaba a esa persona, y a sus grupos, sin poder recibir (R3A-01).
    */
-  private async keepRoom(senderId: string, recipientId: string): Promise<void> {
-    const pair = and(eq(envelopes.senderId, senderId), eq(envelopes.recipientId, recipientId));
-    const [row] = await this.ctx.db.select({ n: count() }).from(envelopes).where(pair);
-    const waiting = row?.n ?? 0;
-    if (senderId !== recipientId) {
-      if (waiting >= this.maxWaiting) throw new LumenError('RATE_LIMITED');
-      return;
+  private async keepRoom(senderId: string, recipientId: string, deviceIds: number[]) {
+    const room = this.maxWaiting * (senderId === recipientId ? OWN_WAITING_FACTOR : 1);
+    for (const deviceId of deviceIds) {
+      const waiting = and(
+        eq(envelopes.senderId, senderId),
+        eq(envelopes.recipientId, recipientId),
+        eq(envelopes.recipientDeviceId, deviceId),
+      );
+      const spare = this.ctx.db
+        .select({ id: envelopes.id })
+        .from(envelopes)
+        .where(waiting)
+        .orderBy(desc(envelopes.id))
+        .offset(room - 1);
+      await this.ctx.db.delete(envelopes).where(inArray(envelopes.id, spare));
     }
-    const spare = waiting - this.maxWaiting * OWN_WAITING_FACTOR;
-    if (spare < 0) return;
-    const oldest = this.ctx.db
-      .select({ id: envelopes.id })
-      .from(envelopes)
-      .where(pair)
-      .orderBy(envelopes.id)
-      .limit(spare + 1);
-    await this.ctx.db.delete(envelopes).where(inArray(envelopes.id, oldest));
   }
 
   /** Tras un bloqueo, lo que uno tenía esperando al otro ya no se entrega (SRV2-06). */

@@ -18,7 +18,7 @@ interface FakeDevice extends RegisterDeviceRequest {
 
 /**
  * Servidor de mensajería en memoria para las pruebas de la app: guarda claves públicas y sobres
- * opacos, igual que el real (core/messaging). Un dispositivo por cuenta.
+ * opacos, igual que el real (core/messaging). Cada cuenta tiene un móvil o los que se pidan.
  */
 export class FakeMessagingServer {
   /** El próximo envío llega, pero quien lo manda no recibe la respuesta. */
@@ -28,7 +28,8 @@ export class FakeMessagingServer {
   /** Sin red: el servidor no contesta a quien pregunta por su dispositivo. */
   offline = false;
   now = () => new Date();
-  private readonly devices = new Map<string, FakeDevice>();
+  private readonly devices = new Map<string, FakeDevice[]>();
+  /** Lo que espera cada móvil (`cuenta:móvil`). */
   private readonly queues = new Map<string, IncomingEnvelope[]>();
   /** Adjuntos tal como los guarda el servidor: solo bytes cifrados. */
   readonly blobs = new Map<string, Uint8Array>();
@@ -36,11 +37,13 @@ export class FakeMessagingServer {
   readonly localFiles = new Map<string, Uint8Array>();
 
   /** Sobres que una cuenta tiene sin recoger. */
-  waitingFor = (accountId: string) => this.queues.get(accountId)?.length ?? 0;
+  waitingFor = (accountId: string, device = 1) =>
+    this.queues.get(`${accountId}:${device}`)?.length ?? 0;
 
   /** Un servidor malicioso: cambia lo que una cuenta tiene sin recoger. */
   rewrite(accountId: string, change: (envelope: IncomingEnvelope) => IncomingEnvelope) {
-    this.queues.set(accountId, (this.queues.get(accountId) ?? []).map(change));
+    const own = `${accountId}:1`;
+    this.queues.set(own, (this.queues.get(own) ?? []).map(change));
   }
 
   files(): AttachmentFiles {
@@ -75,57 +78,69 @@ export class FakeMessagingServer {
     };
   }
 
-  api(accountId: string): MessagingApi {
-    const queue = () => this.queues.get(accountId) ?? [];
+  api(accountId: string, deviceId = 1): MessagingApi {
+    const own = `${accountId}:${deviceId}`;
+    const queue = () => this.queues.get(own) ?? [];
+    const mine = () => this.devices.get(accountId)!.find((d) => d.deviceId === deviceId)!;
+    /** A los que puede cifrar: todos menos el que pregunta. */
+    const reachable = (target: string) =>
+      (this.devices.get(target) ?? []).filter(
+        (d) => target !== accountId || d.deviceId !== deviceId,
+      );
     return {
       register: async (req) => {
-        this.devices.set(accountId, { ...req, deviceId: 1 });
-        return { deviceId: 1 };
+        const others = (this.devices.get(accountId) ?? []).filter((d) => d.deviceId !== deviceId);
+        this.devices.set(accountId, [...others, { ...req, deviceId }]);
+        return { deviceId };
       },
       uploadKeys: async ({ oneTimeKeys, fallbackKey }) => {
-        const d = this.devices.get(accountId)!;
+        const d = mine();
         d.oneTimeKeys.push(...oneTimeKeys);
         if (fallbackKey) d.fallbackKey = fallbackKey;
       },
       keyCount: async () => {
         if (this.offline) throw new ApiError('NETWORK', 'Sin conexión');
-        return { oneTimeKeys: this.devices.get(accountId)!.oneTimeKeys.length };
+        return { oneTimeKeys: mine().oneTimeKeys.length };
       },
       devices: async (target) => {
-        const d = target === accountId ? undefined : this.devices.get(target);
-        const found = d ? [{ deviceId: d.deviceId, identityKey: d.identityKey }] : [];
-        return { accountId: target, devices: found };
-      },
-      bundles: async (target): Promise<AccountBundles> => {
-        const d = target === accountId ? undefined : this.devices.get(target);
-        if (!d) return { accountId: target, devices: [] };
-        const oneTimeKey = d.oneTimeKeys.shift();
+        if (this.offline) throw new ApiError('NETWORK', 'Sin conexión');
         return {
           accountId: target,
-          devices: [
-            {
-              deviceId: d.deviceId,
-              identityKey: d.identityKey,
-              signingKey: d.signingKey,
-              fallbackKey: d.fallbackKey,
-              ...(oneTimeKey ? { oneTimeKey } : {}),
-            },
-          ],
+          devices: reachable(target).map((d) => ({
+            deviceId: d.deviceId,
+            identityKey: d.identityKey,
+          })),
         };
+      },
+      bundles: async (target): Promise<AccountBundles> => {
+        const devices = reachable(target).map((d) => {
+          const oneTimeKey = d.oneTimeKeys.shift();
+          return {
+            deviceId: d.deviceId,
+            identityKey: d.identityKey,
+            signingKey: d.signingKey,
+            fallbackKey: d.fallbackKey,
+            ...(oneTimeKey ? { oneTimeKey } : {}),
+          };
+        });
+        return { accountId: target, devices };
       },
       send: async ({ recipientId, envelopes }) => {
         if (this.offline) throw new ApiError('NETWORK', 'Sin conexión');
         if (this.refuses.has(recipientId)) throw new ApiError('NOT_FOUND', 'No existe', 404);
         const serverTimestamp = this.now().toISOString();
-        const incoming = envelopes.map(({ type, body }) => ({
-          id: uuidv7(),
-          senderId: accountId,
-          senderDeviceId: 1,
-          type,
-          body,
-          serverTimestamp,
-        }));
-        this.queues.set(recipientId, [...(this.queues.get(recipientId) ?? []), ...incoming]);
+        for (const { deviceId: to, type, body } of envelopes) {
+          const key = `${recipientId}:${to}`;
+          const incoming = {
+            id: uuidv7(),
+            senderId: accountId,
+            senderDeviceId: deviceId,
+            type,
+            body,
+            serverTimestamp,
+          };
+          this.queues.set(key, [...(this.queues.get(key) ?? []), incoming]);
+        }
         if (this.loseNextSendReply) {
           this.loseNextSendReply = false;
           throw new ApiError('NETWORK', 'Sin respuesta');
@@ -139,7 +154,7 @@ export class FakeMessagingServer {
       },
       ack: async (ids) => {
         this.queues.set(
-          accountId,
+          own,
           queue().filter((e) => !ids.includes(e.id)),
         );
       },
@@ -152,12 +167,17 @@ export class FakeMessagingServer {
     profiles: PublicProfile[],
     {
       sync,
+      device,
       ...options
-    }: Partial<Pick<RuntimeDeps, 'now' | 'rules' | 'engine' | 'store'>> & { sync?: boolean } = {},
+    }: Partial<Pick<RuntimeDeps, 'now' | 'rules' | 'engine' | 'store'>> & {
+      sync?: boolean;
+      /** Un segundo móvil de la misma cuenta. */
+      device?: number;
+    } = {},
   ): Promise<MessagingRuntime> {
     const runtime = new MessagingRuntime({
       accountId,
-      api: this.api(accountId),
+      api: this.api(accountId, device),
       files: this.files(),
       ...options,
       engine: options.engine ?? createNodeOlmEngine(),

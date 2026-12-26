@@ -81,8 +81,12 @@ const CODES: Record<number, ErrorCode> = {
 const statusError = (status: number, message: string) =>
   new ApiError(CODES[status] ?? 'INTERNAL', message, status);
 
-/** El sistema crea los archivos de la cámara, la galería y la grabadora en la caché. */
-const isTemporary = (uri: string) => uri.startsWith(Paths.cache.uri);
+/**
+ * La cámara, la galería y la grabadora dejan sus archivos en la caché. Los adjuntos abiertos también
+ * viven en ella, pero son de su mensaje: reenviarlos no los borra (R3A-03).
+ */
+const isTemporary = (uri: string) =>
+  PICKED.some((name) => uri.startsWith(new Directory(Paths.cache, name).uri));
 const keptFile = (uri: string) => new File(outgoingDir(), Paths.basename(uri));
 /** Trabajo a medias en la caché: si la app se cierra, no lo recoge nadie. */
 const WORKING = /^(subida|bajada|abriendo|una-vez)-/;
@@ -165,6 +169,23 @@ const plainFile = (pointer: AttachmentPointer, once = false) => {
 };
 
 const downloads = new Map<string, Promise<string>>();
+/** Un chat con muchas fotos no las pide todas a la vez: el servidor corta a partir de veinte. */
+const MAX_DOWNLOADS = 5;
+let downloading = 0;
+const queued: (() => void)[] = [];
+
+async function inTurn<T>(run: () => Promise<T>): Promise<T> {
+  if (downloading >= MAX_DOWNLOADS) await new Promise<void>((go) => queued.push(go));
+  else downloading += 1;
+  try {
+    return await run();
+  } finally {
+    // El hueco pasa al siguiente sin soltarlo.
+    const next = queued.shift();
+    if (next) next();
+    else downloading -= 1;
+  }
+}
 
 /** Baja un adjunto, lo descifra y devuelve su ruta; si ya estaba, solo la ruta. */
 async function fetchPlain(pointer: AttachmentPointer, once?: boolean): Promise<string> {
@@ -315,7 +336,9 @@ export const nativeAttachmentFiles: AttachmentFiles = {
     // La misma foto pedida desde dos sitios a la vez se baja una vez.
     const running = downloads.get(pointer.id);
     if (running) return running;
-    const download = fetchPlain(pointer, once).finally(() => downloads.delete(pointer.id));
+    const download = inTurn(() => fetchPlain(pointer, once)).finally(() =>
+      downloads.delete(pointer.id),
+    );
     downloads.set(pointer.id, download);
     return download;
   },

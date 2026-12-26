@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { MODES } from '@lumen/contracts';
 import { setCryptoBackend } from '@lumen/crypto';
@@ -110,6 +110,9 @@ function acquire(accountId: string): () => void {
 export function useMessagingLifecycle() {
   const accountId = useSession((s) => s.account?.id);
   const signedOut = useSession((s) => s.status === 'signedOut');
+  const expelled = useSession((s) => s.expelled);
+  /** Se han dejado los chats de una sesión que cerró el servidor. */
+  const kept = useRef(false);
 
   useEffect(() => {
     if (!accountId) return;
@@ -117,12 +120,15 @@ export function useMessagingLifecycle() {
   }, [accountId]);
 
   useEffect(() => {
-    if (!signedOut || useMessaging.getState().status === 'idle') return;
+    const running = useMessaging.getState().status !== 'idle';
+    if (!signedOut || !(running || kept.current)) return void (kept.current = false);
     useMessaging.setState({ status: 'idle', runtime: null, calls: null });
-    if (useSession.getState().expelled) return;
+    // Si después de cerrarla el servidor la persona sale a propósito, se borran igual (R3A-12).
+    kept.current = expelled;
+    if (expelled) return;
     void import('./sqliteStore').then(({ wipeMessagingStore }) => wipeMessagingStore());
     void import('./attachments').then(({ wipeAttachmentFiles }) => wipeAttachmentFiles());
-  }, [signedOut]);
+  }, [signedOut, expelled]);
 }
 
 /**

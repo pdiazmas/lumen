@@ -130,6 +130,7 @@ export class MessagingClient {
   /** Identidad nueva de un contacto que se ha enseñado para comprobarla, antes de aceptarla. */
   private readonly shownIdentity = new Map<string, string>();
   private ownDevices: string | null = null;
+  private renewed = false;
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
@@ -138,6 +139,18 @@ export class MessagingClient {
     private readonly api: MessagingApi,
     private readonly store: DeviceStore,
   ) {}
+
+  /** ¿Tiene o ha tenido la cuenta otros móviles? Si aún no se sabe, se da por hecho. */
+  get hasSiblings(): boolean {
+    return this.ownDevices !== '[]';
+  }
+
+  /** true una vez si este móvil se ha dado de alta otra vez: lo que esperaba para él se perdió. */
+  takeRenewed(): boolean {
+    const { renewed } = this;
+    this.renewed = false;
+    return renewed;
+  }
 
   get deviceId(): number | null {
     return this.state?.deviceId ?? null;
@@ -203,15 +216,26 @@ export class MessagingClient {
     return Object.fromEntries(Object.entries(records).filter(([key]) => !own(key)));
   }
 
-  /** Cifra y envía a todos los dispositivos del destinatario y a nuestros otros dispositivos. */
-  send(recipientId: string, content: ChatContent): Promise<string> {
-    return this.exclusive(() => this.sendNow(recipientId, content));
+  /**
+   * Cifra y envía a todos los dispositivos del destinatario y a nuestros otros dispositivos.
+   * `wanted` dice, justo antes de mandarlo, si sigue haciendo falta.
+   */
+  send(recipientId: string, content: ChatContent, wanted?: () => boolean): Promise<string> {
+    return this.exclusive(() => this.sendNow(recipientId, content, wanted));
   }
 
-  private async sendNow(recipientId: string, content: ChatContent): Promise<string> {
-    const { serverTimestamp } = await this.sendTo(recipientId, content);
+  private async sendNow(
+    recipientId: string,
+    content: ChatContent,
+    wanted?: () => boolean,
+  ): Promise<string> {
+    const { serverTimestamp } = await this.sendTo(recipientId, content, { wanted });
     if (recipientId !== this.accountId) {
-      await this.sendTo(this.accountId, { ...content, conversationWith: recipientId }, true);
+      await this.sendTo(
+        this.accountId,
+        { ...content, conversationWith: recipientId },
+        { optional: true },
+      );
     }
     return serverTimestamp;
   }
@@ -221,11 +245,19 @@ export class MessagingClient {
    * que es un grupo) y una copia para nuestros otros dispositivos. Un miembro al que no se llega no
    * frena al resto: se devuelve qué ha pasado con cada uno en vez de dar el envío por fallido.
    */
-  sendToMany(recipientIds: string[], content: ChatContent): Promise<GroupDelivery> {
-    return this.exclusive(() => this.sendToManyNow(recipientIds, content));
+  sendToMany(
+    recipientIds: string[],
+    content: ChatContent,
+    wanted?: () => boolean,
+  ): Promise<GroupDelivery> {
+    return this.exclusive(() => this.sendToManyNow(recipientIds, content, wanted));
   }
 
-  private async sendToManyNow(ids: string[], content: ChatContent): Promise<GroupDelivery> {
+  private async sendToManyNow(
+    ids: string[],
+    content: ChatContent,
+    wanted?: () => boolean,
+  ): Promise<GroupDelivery> {
     const report: GroupDelivery = {
       unreachable: [],
       untrusted: [],
@@ -235,7 +267,7 @@ export class MessagingClient {
     const targets = [...new Set([...ids.filter((id) => id !== this.accountId), this.accountId])];
     for (const [i, id] of targets.entries()) {
       try {
-        const { serverTimestamp } = await this.sendTo(id, content, true);
+        const { serverTimestamp } = await this.sendTo(id, content, { optional: true, wanted });
         // La copia para los demás móviles propios no es una entrega: sin ella contaba como enviado
         // lo que no le había llegado a nadie (OFF2-12).
         if (id !== this.accountId || targets.length === 1) report.serverTimestamp = serverTimestamp;
@@ -349,7 +381,11 @@ export class MessagingClient {
     }
   }
 
-  private async sendTo(recipientId: string, content: ChatContent, optional = false) {
+  private async sendTo(
+    recipientId: string,
+    content: ChatContent,
+    { optional = false, wanted = () => true }: { optional?: boolean; wanted?: () => boolean } = {},
+  ) {
     const addressed = { ...content, from: this.accountId, to: recipientId };
     const plaintext = toBase64(pad(utf8Encode(JSON.stringify(addressed))));
     for (let attempt = 0; ; attempt++) {
@@ -359,6 +395,7 @@ export class MessagingClient {
         if (optional) return { serverTimestamp: content.sentAt };
         throw new E2eError('NO_DEVICES', 'El destinatario no tiene dispositivos.');
       }
+      if (!wanted()) throw new Error('Descartado');
       const envelopes = [];
       let stale = false;
       // Con una sesión ya abierta también se mira la identidad que publica ahora: si ha cambiado
@@ -433,7 +470,12 @@ export class MessagingClient {
     try {
       await this.noteNewDevice(from);
       const { result: plaintext, changes, previous } = await this.engine.decrypt(from, envelope);
-      const trusted = await this.isOwnOrPeer(from, changes);
+      const trusted = await this.isOwnOrPeer(from, changes).catch(() => null);
+      if (trusted === null) {
+        // No se ha podido preguntar si es nuestro: se queda en el servidor para la próxima (R3A-05).
+        this.engine.restore(previous);
+        return false;
+      }
       const content = trusted ? this.read(plaintext, envelope.senderId) : null;
       const message: ReceivedMessage | null = content && {
         id: envelope.id,
@@ -507,16 +549,16 @@ export class MessagingClient {
    * entrara en ella recibiría copia de todo lo que se envía. La primera lista es la de partida.
    */
   private async noteOwnDevices(devices: AccountDevices['devices']): Promise<void> {
-    const now = devices.map((d) => d.identityKey).sort();
     this.ownDevices ??= (await this.store.loadRecords())[OWN_DEVICES] ?? null;
     const before = this.ownDevices;
-    const current = JSON.stringify(now);
+    const known = new Set(before ? (JSON.parse(before) as string[]) : []);
+    const added = devices.map((d) => d.identityKey).filter((key) => !known.has(key));
+    // Los que ya no están se recuerdan: lo último que escribieron puede estar por llegar (R3A-06).
+    const current = JSON.stringify([...known, ...added].sort());
     if (before === current) return;
     await this.store.applyChanges({ [OWN_DEVICES]: current });
     this.ownDevices = current;
-    if (before === null) return;
-    const known = new Set(JSON.parse(before) as string[]);
-    if (now.some((key) => !known.has(key))) this.newDevices.add(this.accountId);
+    if (before !== null && added.length) this.newDevices.add(this.accountId);
   }
 
   /**
@@ -564,6 +606,7 @@ export class MessagingClient {
   private async registerDevice(replacing: boolean): Promise<DeviceState> {
     const { result: identity, changes } = await this.engine.createIdentity();
     if (replacing) {
+      this.renewed = true;
       for (const key of Object.keys(await this.store.loadRecords())) {
         if (key.startsWith('session:') || key === OWN_DEVICES) changes[key] = null;
       }

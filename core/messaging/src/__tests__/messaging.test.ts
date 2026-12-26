@@ -597,27 +597,26 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect(env.blobs.objects.size).toBe(1);
   });
 
-  test('a un móvil apagado no se le llena la bandeja sin fin (DAT-01)', async () => {
-    const marta = await phone(env);
+  test('a un móvil apagado no se le llena la bandeja sin fin (DAT-01, R3A-01)', async () => {
+    const [marta, laia] = [await phone(env), await phone(env)];
     const jordi = await phone(env);
     const { devices } = env.messaging;
     const messages = new MessageService(env.ctx, devices, 2);
     const [device] = (await devices.list(marta.caller, jordi.accountId)).devices;
-    const body = Buffer.from('sobre').toString('base64');
-    const post = () =>
-      messages.send(marta.caller, {
+    const post = (from: typeof marta, text: string) =>
+      messages.send(from.caller, {
         recipientId: jordi.accountId,
-        envelopes: [{ ...device!, type: 'message', body }],
+        envelopes: [{ ...device!, type: 'message', body: Buffer.from(text).toString('base64') }],
       });
-    await post();
-    await post();
-    await expect(post()).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+    await post(laia, 'de Laia');
+    for (const text of ['uno', 'dos', 'tres']) await post(marta, text);
+    // Sale lo más antiguo de quien escribe, y nadie se queda sin poder escribirle.
     const { envelopes } = await messages.inbox(jordi.caller);
-    await messages.ack(
-      jordi.caller,
-      envelopes.map((e) => e.id),
-    );
-    await expect(post()).resolves.toBeInstanceOf(Date);
+    expect(envelopes.map((e) => Buffer.from(e.body, 'base64').toString())).toEqual([
+      'de Laia',
+      'dos',
+      'tres',
+    ]);
   });
 
   test('tras bloquear, lo que esperaba no se entrega, y lo de los demás sí (SRV2-06)', async () => {

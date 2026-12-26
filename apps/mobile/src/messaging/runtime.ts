@@ -6,6 +6,7 @@ import {
   MAX_GROUP_REVISION,
   MAX_REPORT_TEXT,
   MAX_FORWARD_SCORE,
+  MODES,
   type DisappearingTimer,
   type AttachmentPointer,
   type ChatBody,
@@ -25,7 +26,9 @@ import {
   canRename,
   canSend,
   changeBetween,
+  changesIn,
   DEFAULT_GROUP_SETTINGS,
+  isAdmin,
   isMember,
   joined,
   memberIds,
@@ -98,14 +101,16 @@ const madeAt = (sentAt: string, serverTimestamp: string) =>
     : utc(sentAt);
 /** Una llamada retenida por el camino no suena como si fuera de ahora: vale la hora más antigua. */
 const timeOf = ({ kind, sentAt }: ChatContent, serverTimestamp: string) =>
-  kind === 'group' || kind === 'groupLeave'
+  kind === 'group' || kind === 'groupLeave' || kind === 'timer'
     ? madeAt(sentAt, serverTimestamp)
     : kind === 'call' && Date.parse(sentAt) < Date.parse(serverTimestamp)
       ? utc(sentAt)
       : trustedTime(sentAt, serverTimestamp);
 /** Dos administradores que se quitan «a la vez»: lo que tarda en llegar un mensaje con red. */
 const SAME_TIME_MS = 60_000;
-/** Se vuelve a decir cómo es un grupo a quien lo pide otra vez pasado este tiempo. */
+/** A cuántos se pregunta cómo está un grupo. */
+const ASKED_MEMBERS = 3;
+/** Se vuelve a pedir un grupo, y a decir cómo es a quien lo pide otra vez, pasado este tiempo. */
 const ANSWER_AGAIN_MS = 10 * 60_000;
 
 /** Lo que se manda de un grupo: sin lo que solo es de este móvil. */
@@ -190,8 +195,8 @@ export class MessagingRuntime {
   /** Han pedido otra descarga con una en marcha: se repite al terminar. */
   private syncAgain = false;
   private readonly outbox: Outbox;
-  /** Grupos desconocidos cuyo estado se ha pedido, y a quién. */
-  private readonly requestedGroups = new Map<string, string>();
+  /** Grupos cuyo estado se ha pedido, a quién y cuándo. */
+  private readonly requestedGroups = new Map<string, { who: Set<string>; at: number }>();
   /** Cuándo se contestó por última vez a cada petición. */
   private readonly answeredRequests = new Map<string, number>();
   /** Los cambios de un grupo van de uno en uno: dos seguidos no parten del mismo estado (GRP2-03). */
@@ -236,6 +241,10 @@ export class MessagingRuntime {
     for (const kind of PEER_NOTICES) for (const id of saved[kind] ?? []) this[kind].add(id);
     await this.adoptOldPending();
     await this.outbox.load();
+    // Se cerró la app entre apuntar el cambio y hacerlo aquí: repetirlo no cambia nada más (R3B-05).
+    for (const { peerId, content } of this.outbox.groupChanges()) {
+      await this.apply(this.accountId, peerId, content);
+    }
     await this.deps.files.sweep(this.outbox.fileUris());
     if (sync) await this.sync();
   }
@@ -254,7 +263,20 @@ export class MessagingRuntime {
     for (const [seq, { peerId, content }] of (pending ?? []).entries()) {
       await store.saveOutgoing({ id: content.id, seq, peerId, content });
     }
-    if (pending) await store.savePreferences(preferences);
+    const drafts: Record<string, string> = {};
+    let renamed = false;
+    for (const [key, text] of Object.entries(preferences.drafts ?? {})) {
+      // Antes no decían de qué modo eran: el del chat que haya con esa persona (R3A-10).
+      renamed ||= !key.includes(':');
+      drafts[key.includes(':') ? key : `${await this.modeOf(key)}:${key}`] = text;
+    }
+    if (pending || renamed) await store.savePreferences({ ...preferences, drafts });
+  }
+
+  private async modeOf(peerId: string): Promise<ModeKey> {
+    for (const mode of MODES)
+      if ((await this.deps.store.recentMessages(mode, peerId, 1)).length) return mode;
+    return 'social';
   }
 
   /** Borra del móvil los mensajes temporales caducados y sus archivos (MSG-06). */
@@ -398,15 +420,22 @@ export class MessagingRuntime {
       ? item.waiting.filter((id) => isMember(group, id))
       : memberIds(group);
 
-  private async deliverToPeer({ peerId, content }: Outgoing): Promise<string> {
-    const serverTimestamp = await this.client.send(peerId, content).catch((error: unknown) => {
-      // La identidad del contacto ha cambiado: sale el aviso para aceptarla antes de escribirle.
-      if (isUntrusted(error)) {
-        this.identityChanges.add(peerId);
-        this.notify();
-      }
-      throw error;
-    });
+  /** Se ha descartado (o borrado su chat) mientras salía: ni se manda ni se enseña (R3A-11). */
+  private discarded = (item: Outgoing) => item.content.kind !== 'call' && !this.outbox.has(item);
+
+  private async deliverToPeer(item: Outgoing): Promise<string> {
+    const { peerId, content } = item;
+    const wanted = () => !this.discarded(item);
+    const serverTimestamp = await this.client
+      .send(peerId, content, wanted)
+      .catch((error: unknown) => {
+        // La identidad del contacto ha cambiado: sale el aviso para aceptarla antes de escribirle.
+        if (isUntrusted(error)) {
+          this.identityChanges.add(peerId);
+          this.notify();
+        }
+        throw error;
+      });
     if (await this.noteNewDevices()) this.notify();
     // A quien escribes o llamas ya le conoces: si te contesta o te devuelve la llamada, no es extraño.
     if (speaks(content)) await this.updateChat(peerId, content.mode, { accepted: true });
@@ -419,10 +448,11 @@ export class MessagingRuntime {
    */
   private async deliverToGroup(item: Outgoing, waiting: string[]): Promise<string> {
     const group = await this.deps.store.getGroup(item.peerId);
-    if (group && !item.applied && !this.mayPost(group, this.accountId, item.content)) {
-      throw new Error('Sin permiso en el grupo');
-    }
-    const report = await this.client.sendToMany(waiting, item.content);
+    // Lo escrito antes de salir del grupo por voluntad propia sale igual, delante de la salida (R3B-09).
+    const leftByChoice = !!group?.left && group.stamps?.[this.accountId]?.by === this.accountId;
+    const may = !group || leftByChoice || this.mayPost(group, this.accountId, item.content);
+    if (!item.applied && !may) throw new Error('Sin permiso en el grupo');
+    const report = await this.client.sendToMany(waiting, item.content, () => !this.discarded(item));
     report.untrusted.forEach((id) => this.identityChanges.add(id));
     if ((await this.noteNewDevices()) || report.untrusted.length) this.notify();
     const { failed, untrusted, serverTimestamp } = report;
@@ -440,16 +470,16 @@ export class MessagingRuntime {
   }
 
   private async applyOutgoing(item: Outgoing, serverTimestamp?: string): Promise<void> {
-    if (item.applied) return;
+    if (item.applied || this.discarded(item)) return;
+    // Lo que se cuenta a los otros móviles ya está hecho en este.
+    if (item.content.kind === 'own') return void (item.applied = true);
     if (item.content.kind === 'edit') {
       const before = await this.deps.store.getMessage(item.content.targetId);
       if (before?.body.kind === 'text') {
         item.previous = { text: before.body.text, editedAt: before.editedAt };
       }
     }
-    const sentAt = serverTimestamp
-      ? trustedTime(item.content.sentAt, serverTimestamp)
-      : item.content.sentAt;
+    const sentAt = serverTimestamp ? timeOf(item.content, serverTimestamp) : item.content.sentAt;
     await this.apply(this.accountId, item.peerId, { ...item.content, sentAt });
     item.applied = true;
   }
@@ -604,7 +634,43 @@ export class MessagingRuntime {
     return [...rows.values()].sort((a, b) => b.last.sentAt.localeCompare(a.last.sentAt));
   }
 
-  accept = (peerId: string, mode: ModeKey) => this.updateChat(peerId, mode, { accepted: true });
+  async accept(peerId: string, mode: ModeKey): Promise<void> {
+    await this.updateChat(peerId, mode, { accepted: true });
+    this.tellOwn({ action: 'accepted', peerId }, mode);
+  }
+
+  /**
+   * Lo decidido aquí, para los otros móviles de la cuenta (R3B-06). Leer es continuo y no pregunta
+   * cada vez si los hay; lo demás sí, que el otro móvil puede ser de hace un momento.
+   */
+  private tellOwn(what: Pick<Content<'own'>, 'action' | 'peerId' | 'targetIds'>, mode: ModeKey) {
+    if (what.action === 'read' && !this.client.hasSiblings) return;
+    const content = this.envelope({ kind: 'own', ...what }, mode);
+    // Sin destinatarios: solo la copia para los móviles propios.
+    void this.outbox.add({ peerId: this.accountId, content, waiting: [] }).catch(() => undefined);
+  }
+
+  /** Ha contestado este móvil: los otros de la cuenta dejan de sonar (R3B-10). */
+  async tellAnswered({ callId, video, mode }: Pick<Content<'call'>, 'callId' | 'video' | 'mode'>) {
+    const body = { kind: 'call' as const, action: 'answered' as const, callId, video };
+    await this.client.sendToMany([], this.envelope(body, mode));
+  }
+
+  /** Lo que ha decidido otro móvil de la cuenta. */
+  private async applyOwn({ action, peerId, mode, targetIds = [] }: Content<'own'>): Promise<void> {
+    if (action === 'accepted') return this.updateChat(peerId, mode, { accepted: true });
+    if (action === 'declined') return this.dropRequest(peerId, mode);
+    for (const id of targetIds) {
+      if (action === 'read') {
+        await this.updateMessage(id, (m) => (m.read ? null : { ...m, read: true }));
+        continue;
+      }
+      const seen = await this.deps.store.getMessage(id);
+      if (!seen) continue;
+      await this.showOpened(seen);
+      await this.closeViewOnce(seen);
+    }
+  }
 
   /** Lo que se estaba escribiendo en un chat, para seguir al volver (también tras cerrar la app). */
   draft = async (peerId: string, mode: ModeKey): Promise<string> =>
@@ -647,6 +713,11 @@ export class MessagingRuntime {
    * además, se deja de formar parte en este móvil sin decírselo a nadie.
    */
   async decline(peerId: string, mode: ModeKey): Promise<void> {
+    await this.dropRequest(peerId, mode);
+    this.tellOwn({ action: 'declined', peerId }, mode);
+  }
+
+  private async dropRequest(peerId: string, mode: ModeKey): Promise<void> {
     await this.forget(mode, peerId);
     await this.updateGroupRecord(peerId, (group) => ({ ...group, left: true }));
     await this.updateChat(peerId, mode, { accepted: false });
@@ -747,7 +818,9 @@ export class MessagingRuntime {
       settings: DEFAULT_GROUP_SETTINGS,
       labels: {},
     };
-    await this.outbox.add(await this.changeLocally(null, group, mode));
+    const { sent } = await this.changeLocally(null, group, mode);
+    void this.flushPending();
+    await sent;
     return id;
   }
 
@@ -762,7 +835,26 @@ export class MessagingRuntime {
       return this.changeLocally(current, next, current.mode);
     });
     this.groupChanges = local.catch(() => undefined);
-    await this.outbox.add(await local);
+    const { sent } = await local;
+    void this.flushPending();
+    await sent;
+  }
+
+  /**
+   * Antes de borrar la cuenta: donde solo mandaba esta persona pasa a mandar también otra. Nadie más
+   * se entera de que alguien se ha ido, y el grupo se quedaba sin quien lo llevase (R3B-11).
+   */
+  async handOverGroups(): Promise<void> {
+    for (const group of await this.deps.store.listGroups()) {
+      const others = memberIds(group).filter((id) => id !== this.accountId);
+      if (group.left || !others.length || !isAdmin(group, this.accountId)) continue;
+      if (others.some((id) => isAdmin(group, id))) continue;
+      const [heir] = others.sort();
+      await this.updateGroup(group.id, (g) => ({
+        ...g,
+        members: g.members.map((m) => (m.accountId === heir ? { ...m, role: 'admin' } : m)),
+      }));
+    }
   }
 
   /** El modo lo pone el grupo: `send` usa siempre el suyo. */
@@ -861,9 +953,16 @@ export class MessagingRuntime {
   /** Ya se está viendo: queda como «Abierta» desde ahora, aunque se cierre la app (PRI2-10). */
   async markSeenOnce(m: StoredMessage): Promise<void> {
     if (m.body.kind !== 'attachment' || !m.body.viewOnce) return;
-    const { type } = m.body.attachment;
-    await this.updateMessage(m.id, (now) => ({ ...now, body: { kind: 'opened', type } }));
+    await this.showOpened(m);
+    this.tellOwn({ action: 'opened', peerId: m.peerId, targetIds: [m.id] }, m.mode);
   }
+
+  private showOpened = ({ id }: StoredMessage) =>
+    this.updateMessage(id, (m) =>
+      m.body.kind === 'attachment' && m.body.viewOnce
+        ? { ...m, body: { kind: 'opened', type: m.body.attachment.type } }
+        : null,
+    );
 
   /** Al salir se borra el archivo. `m` es el mensaje tal como estaba antes de abrirlo. */
   async closeViewOnce(m: StoredMessage): Promise<void> {
@@ -908,11 +1007,13 @@ export class MessagingRuntime {
       this.preferences(),
       this.group(peerId),
     ]);
-    if (!unread.length || group || !chat.accepted || !prefs.readReceipts) return;
+    const told = !group && chat.accepted && prefs.readReceipts;
     // El contrato admite hasta 500 por aviso: si hay más, van en varios (PERF-09).
     for (let from = 0; from < unread.length; from += READ_BATCH) {
       const targetIds = unread.slice(from, from + READ_BATCH).map((m) => m.id);
-      await this.send(peerId, mode, { kind: 'read', targetIds });
+      // La confirmación también llega a los otros móviles propios; sin ella, se les dice aparte.
+      if (told) await this.send(peerId, mode, { kind: 'read', targetIds });
+      else this.tellOwn({ action: 'read', peerId, targetIds }, mode);
     }
   }
 
@@ -977,14 +1078,29 @@ export class MessagingRuntime {
     for (const group of groups) {
       if (!(await store.getGroup(group.id))) await store.saveGroup(group);
     }
+    const here = await store.listChats();
     for (const chat of chats) {
-      const current = await store.getChat(chat.mode ?? 'social', chat.peerId);
+      // Una copia antigua no dice el modo: lo suyo vale en todos (R3A-08).
+      const same = here.filter(
+        (c) => c.peerId === chat.peerId && (!chat.mode || c.mode === chat.mode),
+      );
+      if (!same.some((c) => c.mode === chat.mode)) await store.saveChat(chat);
       // Quien haya escrito antes de restaurar está como solicitud: si ya se le conocía, deja de serlo.
-      if (!current?.accepted) await store.saveChat(chat);
+      for (const c of same) {
+        await store.saveChat({
+          ...c,
+          accepted: c.accepted || chat.accepted,
+          hidden: c.hidden || chat.hidden,
+          timer: c.timerAt ? c.timer : chat.timer,
+        });
+      }
     }
     await store.saveMessages(messages);
-    for (const group of groups) await this.releaseHeld(group.id);
+    // Un borrado o una corrección que llegó antes que la copia espera a su mensaje (R3B-04).
+    for (const targetId of await store.heldTargets()) await this.releaseHeld(targetId);
     this.notify();
+    // La copia puede ser de antes de que alguien entrase o saliese (R3B-01).
+    void this.refreshGroups();
   }
 
   profile(accountId: string): Promise<PublicProfile> {
@@ -1074,12 +1190,13 @@ export class MessagingRuntime {
   }
 
   /**
-   * Cambia el grupo en este móvil y devuelve lo que hay que mandar a los miembros de antes y de
-   * después: así los quitados se enteran. Primero aquí: si el envío se queda a medias, este móvil no
-   * va por detrás del resto y lo que falta sale de la bandeja de salida (ROB-03).
+   * Cambia el grupo en este móvil y deja apuntado lo que hay que mandar a los miembros de antes y de
+   * después: así los quitados se enteran. Se apunta antes de hacerlo: si la app se cierra en medio,
+   * al abrirla se hace aquí y sale para los demás (R3B-05).
    */
   private async changeLocally(current: GroupRecord | null, next: GroupState, mode: ModeKey) {
     const change = current && changeBetween(current, next);
+    const enters = !!change?.set.some((m) => !isMember(current!, m.accountId));
     const content = this.envelope(
       {
         kind: 'group',
@@ -1093,18 +1210,22 @@ export class MessagingRuntime {
     if (current && change) {
       const signed = { change, by: this.accountId, at: content.sentAt, id: content.id };
       if (current.left || !permits(current, signed)) throw new Error('Sin permiso en el grupo');
+      // Quien entra parte de lo mismo que los demás, también de cuándo se hizo cada cosa.
+      const { stamps } = withChange(current, signed);
+      if (enters && content.kind === 'group') Object.assign(content, { stamps });
     }
     const waiting = [
       ...new Set([...(current ? memberIds(current) : []), ...memberIds(next), this.accountId]),
     ];
+    const saved = await this.outbox.save({ peerId: next.id, content, waiting, applied: true });
     await this.apply(this.accountId, next.id, content);
-    return { peerId: next.id, content, waiting, applied: true as const };
+    return saved;
   }
 
   /** El plazo de los temporales, para quien entra en el grupo (GRP2-09). */
   private async timerOf(groupId: string) {
-    const { timer } = await this.chat(groupId, 'social');
-    return timer ? { timer } : {};
+    const { timer, timerAt } = await this.chat(groupId, 'social');
+    return { ...(timer ? { timer } : {}), ...(timerAt ? { timerAt } : {}) };
   }
 
   /** En un grupo escribe y llama quien es miembro y, si solo escriben los administradores, quien lo es. */
@@ -1128,6 +1249,8 @@ export class MessagingRuntime {
     if (identityChanges.length || unreadableFrom.length || added) this.notify();
     await this.purgeExpired();
     await this.enforcePolicies();
+    // Tras darse de alta otra vez, lo que se mandó entretanto no ha llegado (R3B-01).
+    if (this.client.takeRenewed()) void this.refreshGroups();
   }
 
   /** Aplica lo descargado y lo da por recibido uno a uno. */
@@ -1140,7 +1263,11 @@ export class MessagingRuntime {
         // Un cambio de grupo conserva la hora a la que se hizo: con ella se ordenan todos igual.
         const sentAt = timeOf(content, serverTimestamp);
         const age = Date.parse(serverTimestamp) - Date.parse(content.sentAt);
-        await this.apply(senderId, peerId, { ...content, sentAt }, age < SAME_TIME_MS);
+        const dated = { ...content, sentAt };
+        await this.apply(senderId, peerId, dated, age < SAME_TIME_MS);
+        // Otro móvil de esta cuenta ha contestado, rechazado o está hablando.
+        if (dated.kind === 'call' && senderId === this.accountId)
+          this.callListeners.forEach((l) => l({ senderId, peerId, content: dated }));
       } catch (error) {
         // Un contenido que no se entiende se suelta y no frena lo que viene detrás (SEC-01). Un
         // fallo del almacén, en cambio, corta: lo no confirmado sale otra vez en la próxima.
@@ -1183,13 +1310,23 @@ export class MessagingRuntime {
     now = false,
   ): Promise<void> {
     if (received.kind === 'group') return this.applyGroup(senderId, received, now);
+    if (received.kind === 'own') {
+      return senderId === this.accountId ? this.applyOwn(received) : undefined;
+    }
     if (received.kind === 'groupRequest') return this.answerGroupRequest(senderId, received);
     const group = received.groupId ? await this.deps.store.getGroup(received.groupId) : null;
     if (received.groupId && !group) return this.awaitGroup(senderId, peerId, received);
     if (group && !this.mayPost(group, senderId, received)) {
       // Su entrada o su ascenso pueden venir detrás: se guarda por si acaso (GRP2-06).
-      const wait = !group.left && received.kind !== 'call';
-      return wait ? this.holdFor(peerId, senderId, received) : undefined;
+      if (group.left || received.kind === 'call') return;
+      await this.holdFor(peerId, senderId, received);
+      // O pasó mientras este móvil no estaba: se pregunta cómo está el grupo.
+      if (!isMember(group, senderId)) {
+        void this.refreshGroup(group);
+        // O es quien escribe quien no se ha enterado de que está fuera.
+        await this.answerGroupRequest(senderId, { groupId: group.id }).catch(() => undefined);
+      }
+      return;
     }
     // El modo de un grupo es el suyo, diga lo que diga el mensaje: así no se cuela en otra bandeja.
     const content = group ? { ...received, mode: group.mode } : received;
@@ -1202,7 +1339,9 @@ export class MessagingRuntime {
       if (!(await this.deps.store.recentMessages(content.mode, peerId, 1)).length) return;
     }
     // Escribir a alguien desde otro móvil también es aceptarle en este (OFF2-15).
-    if (!group && !direct && speaks(content)) await this.accept(peerId, content.mode);
+    if (!group && !direct && speaks(content)) {
+      await this.updateChat(peerId, content.mode, { accepted: true });
+    }
     if (allowed === null && direct && !chat && opensChat(content)) {
       await this.updateChat(peerId, content.mode, { accepted: false });
     }
@@ -1213,19 +1352,34 @@ export class MessagingRuntime {
     ) {
       return this.holdFor(content.targetId, senderId, content, peerId);
     }
+    /** Solo lo último que hizo esa persona con esa cosa. */
+    const latest =
+      (key: string, change: (m: StoredMessage) => StoredMessage | null) => (m: StoredMessage) => {
+        if ((m.marks?.[key] ?? '') >= content.id) return null;
+        const next = change(m);
+        return next && { ...next, marks: { ...m.marks, [key]: content.id } };
+      };
     switch (content.kind) {
       case 'reaction':
-        return this.updateTarget(content.targetId, peerId, (m) => ({
-          ...m,
-          reactions: setOrDelete(m.reactions, senderId, content.emoji),
-        }));
+        return this.updateTarget(
+          content.targetId,
+          peerId,
+          latest(`reaction:${senderId}`, (m) => ({
+            ...m,
+            reactions: setOrDelete(m.reactions, senderId, content.emoji),
+          })),
+        );
       case 'edit':
-        return this.updateTarget(content.targetId, peerId, (m) =>
-          m.senderId === senderId &&
-          m.body.kind === 'text' &&
-          Date.parse(content.sentAt) - Date.parse(m.sentAt) <= EDIT_WINDOW_MS
-            ? { ...m, body: { kind: 'text', text: content.text }, editedAt: content.sentAt }
-            : null,
+        return this.updateTarget(
+          content.targetId,
+          peerId,
+          latest('edit', (m) =>
+            m.senderId === senderId &&
+            m.body.kind === 'text' &&
+            Date.parse(content.sentAt) - Date.parse(m.sentAt) <= EDIT_WINDOW_MS
+              ? { ...m, body: { kind: 'text', text: content.text }, editedAt: content.sentAt }
+              : null,
+          ),
         );
       case 'delete':
         return this.updateTarget(content.targetId, peerId, (m) =>
@@ -1234,24 +1388,32 @@ export class MessagingRuntime {
             : null,
         );
       case 'vote':
-        return this.updateTarget(content.targetId, peerId, (m) =>
-          m.body.kind === 'poll' &&
-          validChoices(content.choices, m.body.poll.options.length, m.body.poll.multiple)
-            ? {
-                ...m,
-                votes: setOrDelete(
-                  m.votes ?? {},
-                  senderId,
-                  content.choices.length ? content.choices : null,
-                ),
-              }
-            : null,
+        return this.updateTarget(
+          content.targetId,
+          peerId,
+          latest(`vote:${senderId}`, (m) =>
+            m.body.kind === 'poll' &&
+            validChoices(content.choices, m.body.poll.options.length, m.body.poll.multiple)
+              ? {
+                  ...m,
+                  votes: setOrDelete(
+                    m.votes ?? {},
+                    senderId,
+                    content.choices.length ? content.choices : null,
+                  ),
+                }
+              : null,
+          ),
         );
       case 'rsvp':
-        return this.updateTarget(content.targetId, peerId, (m) =>
-          m.body.kind === 'event'
-            ? { ...m, rsvps: { ...m.rsvps, [senderId]: content.answer } }
-            : null,
+        return this.updateTarget(
+          content.targetId,
+          peerId,
+          latest(`rsvp:${senderId}`, (m) =>
+            m.body.kind === 'event'
+              ? { ...m, rsvps: { ...m.rsvps, [senderId]: content.answer } }
+              : null,
+          ),
         );
       case 'groupLabel':
         return this.updateGroupRecord(peerId, (g) => ({
@@ -1415,32 +1577,72 @@ export class MessagingRuntime {
    */
   private async awaitGroup(senderId: string, groupId: string, content: ChatContent) {
     await this.holdFor(groupId, senderId, content);
-    if (senderId === this.accountId || this.requestedGroups.has(groupId)) return;
-    if (!(await this.knows(senderId, content.mode))) return;
-    this.requestedGroups.set(groupId, senderId);
-    const request = this.envelope({ kind: 'groupRequest' }, content.mode, groupId);
-    const { failed, untrusted } = await this.client.sendToMany([senderId], request);
+    const known = senderId !== this.accountId && (await this.knows(senderId, content.mode));
+    // Otro móvil propio también sabe cómo es, y preguntárselo no le dice nada a nadie (R3B-03).
+    if (known || this.client.hasSiblings) {
+      await this.askGroup(groupId, content.mode, known ? [senderId] : []);
+    }
+  }
+
+  /** Pide cómo está un grupo a esas personas y a los otros móviles de la cuenta. */
+  private async askGroup(groupId: string, mode: ModeKey, ids: string[]) {
+    const now = this.now().getTime();
+    const last = this.requestedGroups.get(groupId);
+    const who = new Set([...ids, this.accountId]);
+    if (last && now - last.at < ANSWER_AGAIN_MS && [...who].every((id) => last.who.has(id))) return;
+    this.requestedGroups.set(groupId, { who, at: now });
+    const request = this.envelope({ kind: 'groupRequest' }, mode, groupId);
+    const { failed, untrusted } = await this.client.sendToMany(ids, request);
     // No ha salido: el próximo mensaje del grupo lo vuelve a intentar (GRP2-12).
     if (failed.length || untrusted.length) this.requestedGroups.delete(groupId);
   }
 
+  /** Este móvil ha estado fuera: pregunta cómo está el grupo a quien lo lleva (R3B-01). */
+  private async refreshGroup(group: GroupRecord): Promise<void> {
+    if (group.left) return;
+    const others = memberIds(group).filter((id) => id !== this.accountId);
+    const admins = others.filter((id) => isAdmin(group, id));
+    const asked = (admins.length ? admins : others).slice(0, ASKED_MEMBERS);
+    await this.askGroup(group.id, group.mode, asked).catch(() => undefined);
+  }
+
+  private async refreshGroups(): Promise<void> {
+    const groups = await this.deps.store.listGroups().catch(() => []);
+    for (const group of groups) await this.refreshGroup(group);
+  }
+
   /** Solo se le dice cómo es el grupo a quien ya consta como miembro, y no a cada petición. */
-  private async answerGroupRequest(senderId: string, { groupId }: Content<'groupRequest'>) {
+  private async answerGroupRequest(
+    senderId: string,
+    { groupId }: Pick<Content<'groupRequest'>, 'groupId'>,
+  ) {
     const group = await this.deps.store.getGroup(groupId);
+    if (!group || group.left) return;
+    const state = stateOf(group);
+    const inside = isMember(group, senderId);
+    // A quien ya no está no se le cuenta el grupo: solo que está fuera, si lo dice quien puede.
+    const expelled = !inside && !!group.stamps?.[senderId] && isAdmin(group, this.accountId);
+    if (!inside && !expelled) return;
+    // Un grupo sin aceptar en este móvil no entra aceptado en los otros.
+    if (senderId === this.accountId && !(await this.chat(groupId, group.mode)).accepted) return;
     const key = `${groupId}:${senderId}`;
-    if (!group || group.left || senderId === this.accountId || !isMember(group, senderId)) return;
     const now = this.now().getTime();
     if (now - (this.answeredRequests.get(key) ?? 0) < ANSWER_AGAIN_MS) return;
     this.answeredRequests.set(key, now);
-    const body = {
-      kind: 'group' as const,
-      group: stateOf(group),
-      ...(await this.timerOf(groupId)),
-    };
-    const { failed } = await this.client.sendToMany(
-      [senderId],
-      this.envelope(body, group.mode, groupId),
-    );
+    const body = inside
+      ? { group: state, stamps: group.stamps, ...(await this.timerOf(groupId)) }
+      : {
+          group: {
+            ...state,
+            members: state.members.filter((m) => m.accountId === this.accountId),
+            labels: {},
+          },
+          change: { set: [], out: [senderId] },
+        };
+    const content = this.envelope({ kind: 'group', ...body }, group.mode, groupId);
+    // Con la hora de cuando se le quitó: si otra persona le ha vuelto a añadir después, vale eso.
+    if (expelled) content.sentAt = group.stamps![senderId]!.at;
+    const { failed } = await this.client.sendToMany([senderId], content);
     if (failed.length) this.answeredRequests.delete(key);
   }
 
@@ -1449,8 +1651,7 @@ export class MessagingRuntime {
     if (content.groupId !== content.group.id) return;
     const known = await this.deps.store.getGroup(content.groupId);
     if (!known || known.left) return this.enterGroup(senderId, content, known);
-    // El estado entero solo sirve a quien no conocía el grupo: a los demás, lo que cambia.
-    if (!content.change) return;
+    if (!content.change) return this.catchUp(senderId, content, known);
     const { change, sentAt: at, id } = content;
     const signed = { change, by: senderId, at, id, now };
     if (!permits(known, signed)) return this.holdFor(known.id, senderId, content);
@@ -1461,31 +1662,104 @@ export class MessagingRuntime {
       return next;
     });
     await this.tellChanges(senderId, content, systemEvents(known, next, senderId, this.accountId));
+    await this.tellNewcomers(senderId, content, known, next);
+    await this.releaseHeld(known.id);
+  }
+
+  /**
+   * Alguien ha añadido a otra persona sin saber aún lo que este móvil había cambiado: a quien entra
+   * no se lo dirá nadie más (R3B-02).
+   */
+  private async tellNewcomers(
+    senderId: string,
+    { change, stamps, timerAt = '' }: Content<'group'>,
+    before: GroupRecord,
+    after: GroupRecord,
+  ) {
+    if (senderId === this.accountId || !stamps) return;
+    const waiting = change!.set
+      .map((m) => m.accountId)
+      .filter((id) => !isMember(before, id) && isMember(after, id));
+    if (!waiting.length) return;
+    const tell = (body: ChatBody, sentAt: string) => {
+      const content = { ...this.envelope(body, after.mode, after.id), sentAt };
+      void this.outbox
+        .add({ peerId: after.id, content, waiting, applied: true })
+        .catch(() => undefined);
+    };
+    const chat = await this.chat(after.id, after.mode);
+    if (isAdmin(after, this.accountId) && (chat.timerAt ?? '') > timerAt) {
+      tell({ kind: 'timer', seconds: chat.timer }, chat.timerAt!);
+    }
+    const theirs = new Set(Object.values(stamps).map(({ id }) => id));
+    for (const mine of changesIn(after, after.stamps)) {
+      if (mine.by !== this.accountId || theirs.has(mine.id)) continue;
+      tell({ kind: 'group', group: stateOf(after), change: mine.change }, mine.at);
+    }
+  }
+
+  /**
+   * El estado entero de un grupo que ya se conocía: se suma lo que falte. Solo vale de quien manda, de
+   * otro móvil propio o, si no manda nadie más, de a quien se ha preguntado: otro miembro podría
+   * contar cambios que nadie hizo (R3B-01).
+   */
+  private async catchUp(
+    senderId: string,
+    { group, stamps, sentAt, mode, timer, timerAt }: Content<'group'>,
+    known: GroupRecord,
+  ) {
+    const led = memberIds(known).some((id) => id !== this.accountId && isAdmin(known, id));
+    const asked = !led && this.requestedGroups.get(known.id)?.who.has(senderId);
+    if (!stamps || !(asked || senderId === this.accountId || isAdmin(known, senderId))) return;
+    const limit = Date.parse(sentAt) + CLOCK_TOLERANCE_MS;
+    for (const signed of changesIn(group, stamps)) {
+      // Una hora inventada por delante de la del servidor ganaría para siempre.
+      if (Date.parse(signed.at) > limit) continue;
+      let before = known;
+      let after = known;
+      await this.updateGroupRecord(known.id, (g) => {
+        before = g;
+        const changed = withChange(g, signed);
+        after = { ...changed, left: !isMember(changed, this.accountId) };
+        return after;
+      });
+      const events = systemEvents(before, after, signed.by, this.accountId);
+      await this.tellChanges(signed.by, { groupId: known.id, sentAt: signed.at, mode }, events);
+    }
+    const { timerAt: mine = '' } = await this.chat(known.id, known.mode);
+    if (timerAt && timerAt > mine && Date.parse(timerAt) <= limit) {
+      await this.updateChat(known.id, known.mode, { timer: timer ?? null, timerAt });
+    }
     await this.releaseHeld(known.id);
   }
 
   /** Un grupo nuevo en este móvil, o uno del que ya no se era miembro. */
   private async enterGroup(
     senderId: string,
-    { group, change, timer, ...content }: Content<'group'>,
+    { group, change, timer, timerAt, stamps, ...content }: Content<'group'>,
     known: GroupRecord | null,
   ) {
     // De un grupo del que se ha salido solo se vuelve si alguien te añade a propósito (GRP2-02).
     if (known && !change?.set.some((m) => m.accountId === this.accountId)) return;
-    const answer = this.requestedGroups.get(group.id) === senderId;
+    const answer = !!this.requestedGroups.get(group.id)?.who.has(senderId);
     if (!allowedCreation(group, senderId, this.accountId, answer)) return;
     if (!(await this.mayInvite(senderId, content.mode))) return;
     const mine = senderId === this.accountId;
     // Que te meta en un grupo alguien a quien no conoces también es una solicitud (SEC-03).
     const accepted = mine || (await this.knows(senderId, content.mode));
-    if (!accepted || timer) {
+    const limit = Date.parse(content.sentAt) + CLOCK_TOLERANCE_MS;
+    const past = (at: string) => Date.parse(at) <= limit;
+    if (!accepted || timer || timerAt) {
       const mode = known?.mode ?? content.mode;
       await this.updateChat(group.id, mode, {
         ...(accepted ? {} : { accepted }),
         timer: timer ?? null,
+        ...(timerAt && past(timerAt) ? { timerAt } : {}),
       });
     }
-    await this.deps.store.saveGroup(joined(group, senderId, known?.mode ?? content.mode));
+    // Una hora inventada por delante de la del servidor ganaría a todo lo que venga después.
+    const trusted = Object.fromEntries(Object.entries(stamps ?? {}).filter(([, s]) => past(s.at)));
+    await this.deps.store.saveGroup(joined(group, senderId, known?.mode ?? content.mode, trusted));
     this.requestedGroups.delete(group.id);
     if (!answer) {
       await this.tellChanges(
