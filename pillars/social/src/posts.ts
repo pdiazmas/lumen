@@ -1,4 +1,5 @@
 import {
+  containsWord,
   LumenError,
   type LumenTag,
   type Post,
@@ -13,7 +14,7 @@ import type { SocialContext, SocialTx } from './context';
 import { countComments, countPerPost } from './counts';
 import { toMedia, type MediaService } from './media';
 import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
-import { readableComments } from './queries';
+import { readableComments, noneOf } from './queries';
 import type { SafetyService } from './safety';
 import { likes, media, mentions, postCollaborators, posts, reposts, saves } from './schema';
 import type { Tagging } from './tagging';
@@ -132,14 +133,44 @@ export class PostService {
   /** Pestaña «Etiquetas»: publicaciones visibles que mencionan a la cuenta en el pie de foto. */
   async tagged(viewerId: string, accountId: string, cursor?: string): Promise<PostPage> {
     if (!(await this.visibility.canSee(viewerId, accountId))) throw new LumenError('FORBIDDEN');
+    const [restricted, { hiddenWords }] = await Promise.all([
+      this.safety.restrictedIds(accountId),
+      this.safety.settings(accountId),
+    ]);
     const mentioning = this.ctx.db
       .select({ id: mentions.postId })
       .from(mentions)
-      .where(and(eq(mentions.accountId, accountId), isNull(mentions.commentId)));
+      .where(
+        and(
+          eq(mentions.accountId, accountId),
+          isNull(mentions.commentId),
+          eq(mentions.untagged, false),
+          noneOf(mentions.actorId, restricted),
+        ),
+      );
     // Como lista ya resuelta: si no, recorre las publicaciones por fecha buscando las que mencionan.
     const named = sql`${posts.id} = any(array(${mentioning}))`;
     const scope = and(named, await this.visibility.postFilter(viewerId));
-    return this.page(viewerId, scope, cursor);
+    const page = await this.page(viewerId, scope, cursor);
+    // Las palabras que la dueña del perfil no quiere leer tampoco se enseñan en él.
+    return {
+      ...page,
+      posts: page.posts.filter((post) => !containsWord(post.caption, hiddenWords)),
+    };
+  }
+
+  /** Quitarse de una publicación ajena. La marca queda: editar el pie no vuelve a etiquetarla. */
+  async untag(accountId: string, postId: string): Promise<void> {
+    await this.ctx.db
+      .update(mentions)
+      .set({ untagged: true })
+      .where(
+        and(
+          eq(mentions.postId, postId),
+          eq(mentions.accountId, accountId),
+          isNull(mentions.commentId),
+        ),
+      );
   }
 
   /** Las del perfil: las propias, y las coautorías solo si quien mira puede verlas. */
@@ -204,6 +235,7 @@ export class PostService {
           saved: saved.has(row.id),
           reposted: reposted.has(row.id),
           archived: isShelved(row),
+          ...(own && row.removedAt ? { removed: true as const } : {}),
           own,
         },
       ];

@@ -922,6 +922,12 @@ const ADMIN_ROUTES: Route[] = (
       response: StaffCaseSchema,
     },
     {
+      method: 'get',
+      path: '/v1/admin/moderation/cases/{id}/media/{mediaId}',
+      bytes: true,
+      summary: 'Ver una foto o un vídeo de las pruebas de un caso (acceso temporal)',
+    },
+    {
       method: 'post',
       path: '/v1/admin/moderation/cases/{id}/decision',
       summary: 'Decisión motivada; con doble control, un cierre de cuenta queda propuesto',
@@ -1627,6 +1633,11 @@ const SOCIAL_ROUTES: Route[] = (
     },
     { method: 'delete', path: '/v1/social/events/{id}', summary: 'Cancelar un evento propio' },
     {
+      method: 'delete',
+      path: '/v1/social/events/{id}/invitation',
+      summary: 'Quitarse de un evento al que se está invitado',
+    },
+    {
       method: 'post',
       path: '/v1/social/events/{id}/contributions',
       summary: 'Aportar al bote: un pago de la Cartera a quien organiza, idempotente',
@@ -1670,6 +1681,11 @@ const SOCIAL_ROUTES: Route[] = (
       path: '/v1/social/posts/{id}/collaboration',
       summary: 'Aceptar o rechazar ser coautora',
       body: CollaborationAnswerSchema,
+    },
+    {
+      method: 'delete',
+      path: '/v1/social/posts/{id}/tag',
+      summary: 'Quitar la etiqueta propia de una publicación ajena',
     },
     {
       method: 'put',

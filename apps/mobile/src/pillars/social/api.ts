@@ -285,6 +285,7 @@ export const discoveryApi = {
       method: 'PUT',
       body: { accept },
     }),
+  untag: (postId: string) => authedRequest(`${BASE}/posts/${id(postId)}/tag`, { method: 'DELETE' }),
   archive: (postId: string, archived: boolean) =>
     authedRequest(`${BASE}/posts/${id(postId)}/archive`, {
       method: 'PUT',

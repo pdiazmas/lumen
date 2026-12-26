@@ -51,6 +51,9 @@ export class StoryService {
   ) {}
 
   async create(authorId: string, input: StoryCreate): Promise<Story> {
+    // La respuesta se perdió y la app reintenta: es la misma historia, no otra (ROB-61).
+    const published = await this.media.storyWith(authorId, input.mediaId);
+    if (published) return this.get(authorId, published);
     await this.ctx.identity.assertModeOn(authorId);
     await this.media.unused(authorId, [input.mediaId]);
     const mentioned = await this.mentionedIds(authorId, input.stickers);

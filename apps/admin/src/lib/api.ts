@@ -54,6 +54,7 @@ export async function request<T>(
   path: string,
   init?: RequestInit,
   reading = (init?.method ?? 'GET') === 'GET',
+  read: (response: Response) => Promise<unknown> = (response) => response.json(),
 ): Promise<T> {
   let response: Response;
   try {
@@ -74,7 +75,7 @@ export async function request<T>(
       (error?.message ?? UNEXPECTED) + waitFor(response) + reference(error),
     );
   }
-  return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
+  return response.status === 204 ? (undefined as T) : ((await read(response)) as T);
 }
 
 /** Llamada con la sesión del personal. Si ha caducado, pide entrar y después vuelve a esta página. */
@@ -83,6 +84,7 @@ export async function api<T = void>(
   path: string,
   body?: unknown,
   reading?: boolean,
+  read?: (response: Response) => Promise<unknown>,
 ): Promise<T> {
   const token = staffToken.get();
   try {
@@ -96,7 +98,7 @@ export async function api<T = void>(
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'omit',
     };
-    const answer = await request<T>(`admin/${path}`, init, reading);
+    const answer = await request<T>(`admin/${path}`, init, reading, read);
     activity.at = Date.now();
     return answer;
   } catch (error) {
@@ -110,3 +112,7 @@ export async function api<T = void>(
 
 /** Valida en el navegador lo mismo que valida el servidor antes de enviar un formulario. */
 export const isValid = (schema: z.ZodType, value: unknown) => schema.safeParse(value).success;
+
+/** Una foto o un vídeo del servidor: van con la sesión, así que no vale con poner su dirección. */
+export const file = (path: string) =>
+  api<Blob>('GET', path, undefined, true, (response) => response.blob());

@@ -1,7 +1,10 @@
+import { LumenError } from '@lumen/contracts';
 import { and, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import type { SocialDb } from './context';
 import { comments, posts } from './schema';
+
+const FOREIGN_KEY_VIOLATION = '23503';
 
 /**
  * `column` no es ninguna de estas cuentas. La lista viaja como un solo valor: con un parámetro por
@@ -30,3 +33,10 @@ export const readableComments = (db: SocialDb, viewerId: string, unseen: string[
       ),
     ),
   )!;
+
+/** Se borró justo mientras se guardaba algo sobre ella: es lo mismo que no encontrarla. */
+export const orGone = (error: unknown): never => {
+  const { code, cause } = error as { code?: string; cause?: { code?: string } };
+  if ((cause?.code ?? code) === FOREIGN_KEY_VIOLATION) throw new LumenError('NOT_FOUND');
+  throw error;
+};

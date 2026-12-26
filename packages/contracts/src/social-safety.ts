@@ -20,10 +20,13 @@ export type AudienceSetting = z.infer<typeof AudienceSettingSchema>;
 export const SensitiveLevelSchema = z.enum(['menos', 'estandar', 'mas']);
 export type SensitiveLevel = z.infer<typeof SensitiveLevelSchema>;
 
-/** Quita acentos y mayúsculas («Tonto» y «tontó» ocultan lo mismo), pero la ñ es otra letra. */
+/**
+ * Quita acentos, mayúsculas y letras de adorno («Tonto», «tontó» y «ｔｏｎｔｏ» ocultan lo mismo), pero
+ * la ñ es otra letra.
+ */
 export const normalizeWord = (text: string) =>
   text
-    .normalize('NFD')
+    .normalize('NFKD')
     .replace(/([nN]\u0303)|\p{M}/gu, '$1')
     .normalize('NFC')
     .toLowerCase();
@@ -102,10 +105,10 @@ export type RestrictRequest = z.infer<typeof RestrictRequestSchema>;
 export const RestrictedListSchema = z.object({ accounts: z.array(SocialCardSchema) }).strict();
 export type RestrictedList = z.infer<typeof RestrictedListSchema>;
 
-/** Denunciar una publicación, un comentario, una historia o una cuenta (SOC-24). */
+/** Denunciar una publicación, un comentario, una historia, un evento o una cuenta (SOC-24). */
 export const SocialReportSchema = z
   .object({
-    kind: z.enum(['publicacion', 'comentario', 'historia', 'cuenta']),
+    kind: z.enum(['publicacion', 'comentario', 'historia', 'evento', 'cuenta']),
     targetId: IdSchema,
     reason: ReportReasonSchema,
   })

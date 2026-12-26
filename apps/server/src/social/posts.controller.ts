@@ -80,6 +80,7 @@ export class SocialPostsController {
   }
 
   @Get('posts/:id')
+  @LaterFields('removed')
   post(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<PostView> {
     return this.social.posts.get(me.accountId, id);
   }
@@ -234,6 +235,7 @@ export class SocialPostsController {
   }
 
   @Get('saved/posts')
+  @LaterFields('removed')
   saved(
     @CurrentPrincipal() me: Principal,
     @ZodQuery(SavedQuerySchema) query: SavedQuery,

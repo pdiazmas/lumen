@@ -143,6 +143,8 @@ export const PostSchema = z
     reposted: z.boolean(),
     /** Solo lo ve su autor, en el archivo (SOC-33). */
     archived: z.boolean(),
+    /** La retiró moderación: solo viene, y solo a su autora, cuando es así. */
+    removed: z.literal(true).optional(),
     own: z.boolean(),
   })
   .strict();

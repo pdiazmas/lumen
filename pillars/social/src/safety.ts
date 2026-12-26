@@ -16,7 +16,7 @@ import { and, count, desc, eq, gte, isNull, lt, notInArray, or, type SQL } from 
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
-import { follows, posts, reports, restricted, safety } from './schema';
+import { eventGuests, events, follows, posts, reports, restricted, safety } from './schema';
 import type { Visibility } from './visibility';
 
 const DAY_MS = 24 * 3600_000;
@@ -258,9 +258,28 @@ export class SafetyService {
         return (await this.visibility.post(reporterId, input.targetId)).authorId;
       case 'historia':
         return (await this.visibility.story(reporterId, input.targetId)).authorId;
+      case 'evento':
+        return this.invitedBy(reporterId, input.targetId);
       case 'comentario':
         return (await this.visibility.comment(reporterId, input.targetId)).authorId;
     }
+  }
+
+  /** Quién organiza un evento al que está invitada; de otro no se sabe ni que existe. */
+  private async invitedBy(guestId: string, eventId: string): Promise<string> {
+    const [event] = await this.ctx.db
+      .select({ hostId: events.hostId })
+      .from(eventGuests)
+      .innerJoin(events, eq(events.id, eventGuests.eventId))
+      .where(
+        and(
+          eq(eventGuests.eventId, eventId),
+          eq(eventGuests.accountId, guestId),
+          isNull(events.removedAt),
+        ),
+      );
+    if (!event) throw new LumenError('NOT_FOUND');
+    return event.hostId;
   }
 
   private async upsert(

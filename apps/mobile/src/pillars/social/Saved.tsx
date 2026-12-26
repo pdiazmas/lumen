@@ -16,6 +16,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { unlessGone } from '@/api/unlessGone';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
@@ -182,7 +183,7 @@ function CollectionPosts({ id }: { id: string | null }) {
           text={t('social.deleteCollectionText')}
           danger
           onConfirm={async () => {
-            await postsApi.deleteCollection(id);
+            await unlessGone(postsApi.deleteCollection(id));
             leave();
           }}
           onClose={() => setDeleting(false)}

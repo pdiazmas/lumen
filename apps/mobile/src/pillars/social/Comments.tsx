@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { unlessGone } from '@/api/unlessGone';
 import { usePaged } from '@/api/usePaged';
 import { LoadMore } from '@/shell/LoadMore';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
@@ -14,7 +15,7 @@ import { useSession } from '@/state/session';
 import { postsApi } from './api';
 import { openProfile } from './navigation';
 import { PersonAvatar } from './PersonAvatar';
-import { PillComposer } from './PillComposer';
+import { PillComposer, rest } from './PillComposer';
 import { nameOf } from './profileName';
 import { ReportSheet } from './ReportSheet';
 import { RichText } from './RichText';
@@ -103,7 +104,7 @@ function CommentRowView({ comment, onDeleted }: { comment: Comment; onDeleted: (
           text={t('social.deleteCommentText')}
           danger
           onConfirm={async () => {
-            await postsApi.deleteComment(comment.id);
+            await unlessGone(postsApi.deleteComment(comment.id));
             onDeleted();
           }}
           onClose={close}
@@ -214,8 +215,9 @@ export function CommentBox({
   const { t } = useTranslation();
   const [body, setBody] = useState('');
   const send = useAction(async () => {
-    const comment = await postsApi.comment(postId, body.trim());
-    setBody('');
+    const written = body.trim();
+    const comment = await postsApi.comment(postId, written);
+    setBody((now) => rest(now, written));
     onSent(comment);
   });
   return (

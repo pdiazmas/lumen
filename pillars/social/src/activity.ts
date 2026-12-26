@@ -1,4 +1,4 @@
-import type { Activity, ActivityItem, SocialCard } from '@lumen/contracts';
+import { containsWord, type Activity, type ActivityItem, type SocialCard } from '@lumen/contracts';
 import { and, desc, eq, gt, inArray, isNull, ne, or } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
@@ -34,9 +34,10 @@ export class ActivityService {
       ...(await this.ctx.identity.unseenIds(me)),
       ...(await this.safety.restrictedIds(me)),
     ];
-    const [visiblePost, visibleStory] = await Promise.all([
+    const [visiblePost, visibleStory, { hiddenWords }] = await Promise.all([
       this.visibility.postFilter(me),
       this.visibility.openStoryFilter(me),
+      this.safety.settings(me),
     ]);
     const [requests, likeRows, commentRows, mentionRows, followRows, collabRows] =
       await Promise.all([
@@ -93,6 +94,7 @@ export class ActivityService {
           .where(
             and(
               eq(mentions.accountId, me),
+              eq(mentions.untagged, false),
               noneOf(mentions.actorId, muted),
               or(isNull(mentions.postId), visiblePost),
               or(isNull(mentions.commentId), SHOWN),
@@ -149,7 +151,11 @@ export class ActivityService {
       }),
       // Una mención dentro de un comentario a mi publicación ya sale como comentario.
       ...mentionRows
-        .filter((r) => !(r.commentId && r.postAuthorId === me))
+        .filter(
+          (r) =>
+            !(r.commentId && r.postAuthorId === me) &&
+            !containsWord(r.comment ?? r.caption ?? '', hiddenWords),
+        )
         .flatMap((r) => {
           const actor = actors.get(r.actorId);
           const text = snippet(r.comment ?? r.caption ?? '');

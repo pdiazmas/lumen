@@ -8,6 +8,7 @@ import { COMIDA } from '../comida/tokens';
 import { IDENTITY } from '../identity/tokens';
 import { MODERATION } from '../moderation/tokens';
 import { citasAppHarness } from '../testing/citas-app';
+import { PIXEL } from '../testing/e2e';
 
 const REMOVAL = {
   action: 'retirar',
@@ -170,6 +171,45 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     await http().get(url).set(marta.auth).expect(404);
     const letters = sent().filter(({ address }) => address === 'rosa@example.com');
     expect(letters.map(({ template }) => template)).toEqual(['notice_received', 'notice_upheld']);
+  });
+
+  test('una cuenta denunciada llega con su perfil, y la foto solo la abre el equipo desde su caso', async () => {
+    await start('', { moderation: true, social: true, messaging: true });
+    const [marta, laia] = [await user('martasoler'), await user('laiagiro')];
+    const photo = await http()
+      .put('/v1/social/media')
+      .set(laia.auth)
+      .set('Content-Type', 'application/octet-stream')
+      .send(PIXEL)
+      .expect(200);
+    const mediaId = photo.body.id as string;
+    await http().put('/v1/social/profile/photo').set(laia.auth).send({ mediaId }).expect(200);
+    await http()
+      .post('/v1/reports')
+      .set(marta.auth)
+      .send({ accountId: laia.accountId, reason: 'suplantacion', block: false })
+      .expect(201);
+    const { modAuth } = await team();
+    const { cases } = (await http().get('/v1/admin/moderation/cases').set(modAuth).expect(200))
+      .body;
+    const path = `/v1/admin/moderation/cases/${cases[0].id}`;
+    const { evidence } = (await http().get(path).set(modAuth).expect(200)).body;
+    expect(evidence).toMatchObject({ mediaIds: [mediaId] });
+    expect(evidence.text).toContain('@laiagiro');
+    const opened = await http().get(`${path}/media/${mediaId}`).set(modAuth).expect(200);
+    expect(opened.headers).toMatchObject({
+      'content-type': 'image/jpeg',
+      'cache-control': 'private, no-store',
+    });
+    // Ni otra foto que no sea de las pruebas, ni sin ser del equipo.
+    const other = await http()
+      .put('/v1/social/media')
+      .set(laia.auth)
+      .set('Content-Type', 'application/octet-stream')
+      .send(PIXEL)
+      .expect(200);
+    await http().get(`${path}/media/${other.body.id}`).set(modAuth).expect(404);
+    await http().get(`${path}/media/${mediaId}`).set(marta.auth).expect(401);
   });
 
   test('la denuncia llega a la cola; decidir retira el perfil y la persona puede reclamar', async () => {

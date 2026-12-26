@@ -1,5 +1,5 @@
-import type { Post } from '@lumen/contracts';
-import { ListItem, Sheet, StatusText } from '@lumen/ui';
+import { extractTags, type Post } from '@lumen/contracts';
+import { ListItem, Sheet, StatusText, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,7 @@ import { useSession } from '@/state/session';
 import { markDeleted } from './deletedPosts';
 import { discoveryApi, postsApi } from './api';
 import { useAction } from '@/api/useAction';
+import { unlessGone } from '@/api/unlessGone';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ReportSheet } from './ReportSheet';
 
@@ -27,7 +28,10 @@ export function PostMenu({
   onRemoved?: () => void;
 }) {
   const { t } = useTranslation();
-  const me = useSession((s) => s.account?.id ?? '');
+  const account = useSession((s) => s.account);
+  const me = account?.id ?? '';
+  const tagged =
+    !!account?.username && extractTags(post.caption).mentions.includes(account.username);
   const [confirm, setConfirm] = useState(false);
   const [report, setReport] = useState(false);
   const collaborator = post.collaborators.some((c) => c.accountId === me);
@@ -49,16 +53,37 @@ export function PostMenu({
         danger
         onClose={onClose}
         onConfirm={after(async () => {
-          await postsApi.remove(post.id);
+          await unlessGone(postsApi.remove(post.id));
           markDeleted(post.id);
         })}
       />
     );
   }
+  const remove = (
+    <ListItem
+      icon="papelera"
+      title={t('social.deletePost')}
+      last
+      onPress={() => setConfirm(true)}
+    />
+  );
   return (
     <Sheet visible title={t('social.more')} onClose={onClose}>
       <View>
-        {post.own ? (
+        {post.removed ? (
+          <>
+            <Text tone="inkMuted">{t('social.removedText')}</Text>
+            <ListItem
+              icon="escudo-alerta"
+              title={t('social.removedWhy')}
+              onPress={() => {
+                onClose();
+                router.push('/seguridad/denuncias');
+              }}
+            />
+            {remove}
+          </>
+        ) : post.own ? (
           <>
             <ListItem
               icon="editar"
@@ -76,12 +101,7 @@ export function PostMenu({
               title={t(post.archived ? 'social.unarchive' : 'social.archive')}
               onPress={() => run(() => discoveryApi.archive(post.id, !post.archived))}
             />
-            <ListItem
-              icon="papelera"
-              title={t('social.deletePost')}
-              last
-              onPress={() => setConfirm(true)}
-            />
+            {remove}
           </>
         ) : (
           <>
@@ -91,6 +111,13 @@ export function PostMenu({
                 icon="cerrar"
                 title={t('social.leaveCollab')}
                 onPress={() => run(() => discoveryApi.answerCollab(post.id, false))}
+              />
+            ) : null}
+            {tagged ? (
+              <ListItem
+                icon="cerrar"
+                title={t('social.untag')}
+                onPress={() => run(() => discoveryApi.untag(post.id))}
               />
             ) : null}
             <ListItem

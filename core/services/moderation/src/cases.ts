@@ -5,6 +5,7 @@ import type {
   Decision,
   ModerationCase,
   ModerationQueue,
+  OpenedMedia,
   StaffAppeal,
 } from '@lumen/contracts';
 import { APPEAL_WINDOW_DAYS, LumenError } from '@lumen/contracts';
@@ -344,6 +345,16 @@ export class CaseService {
       // Se reabrió y se unió a este: lo que se decida aquí sustituye a lo suyo.
       joined: joinedTo === row.id,
     }));
+  }
+
+  /** Una foto o un vídeo de las pruebas de este caso, y de ningún otro sitio. */
+  async evidenceMedia(caseId: string, mediaId: string): Promise<OpenedMedia> {
+    const row = await this.find(caseId);
+    const { mediaIds } = await this.evidence(row);
+    const opened =
+      mediaIds.includes(mediaId) && this.ctx.enforcers[row.origin]?.openEvidence?.(mediaId);
+    if (!opened) throw new LumenError('NOT_FOUND');
+    return opened;
   }
 
   /** Lo denunciado, con los mensajes o fotos concretos que señaló quien denunció. */

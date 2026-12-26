@@ -4,9 +4,10 @@ import {
   LumenError,
   putFiles,
   type ProductPhoto,
+  type OpenedMedia,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { cleanPhoto, type OpenedMedia } from '@lumen/media';
+import { cleanPhoto } from '@lumen/media';
 import { and, arrayContains, eq, inArray, lt, sql } from 'drizzle-orm';
 import { Readable } from 'node:stream';
 import type { TiendaContext } from './context';

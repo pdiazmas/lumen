@@ -17,6 +17,7 @@ import { Delete, Get, HttpCode, Inject, Optional, Post, Put } from '@nestjs/comm
 import { Throttle } from '@nestjs/throttler';
 import { WALLET } from '../banco/tokens';
 import { IdParam, perHour } from '../http/routes';
+import { ReportForwarder } from '../moderation/forwarder';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { NeedsPillar } from '../security/decorators';
 import { ZodBody } from '../security/validation';
@@ -38,6 +39,7 @@ export class SocialEventsController {
   constructor(
     @Inject(SOCIAL) private readonly social: Social,
     private readonly flags: FlagService,
+    private readonly reports: ReportForwarder,
     @Optional() @Inject(WALLET) private readonly wallet?: Wallet,
   ) {}
 
@@ -48,14 +50,19 @@ export class SocialEventsController {
 
   @Post('events')
   @Throttle(CREATE_THROTTLE)
-  create(
+  async create(
     @CurrentPrincipal() me: Principal,
     @ZodBody(EventCreateSchema) body: EventCreate,
   ): Promise<SocialEvent> {
     // Sin Banco no hay bote: mejor decirlo al crear que prometer algo que no se podrá usar.
     const payable = this.wallet && this.flags.isPillarEnabled('banco');
     if (body.pot && !payable) throw new LumenError('PILLAR_DISABLED');
-    return this.social.events.create(me.accountId, body);
+    const event = await this.social.events.create(me.accountId, body);
+    await this.reports.screen(
+      { origin: 'social', target: 'evento', targetId: event.id, accountId: me.accountId },
+      [body.title, body.place, body.description].join('\n'),
+    );
+    return event;
   }
 
   @Get('events/:id')
@@ -78,6 +85,14 @@ export class SocialEventsController {
   @Throttle(REPLY_THROTTLE)
   cancel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
     return this.social.events.cancel(me.accountId, id);
+  }
+
+  /** Quitarse de un evento al que me han invitado. */
+  @Delete('events/:id/invitation')
+  @HttpCode(204)
+  @Throttle(REPLY_THROTTLE)
+  leave(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.social.events.leave(me.accountId, id);
   }
 
   @Post('events/:id/contributions')

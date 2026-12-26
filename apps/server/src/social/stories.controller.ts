@@ -14,9 +14,10 @@ import {
   type StoryList,
   type StoryTray,
 } from '@lumen/contracts';
-import type { Social } from '@lumen/social';
+import { stickerText, type Social } from '@lumen/social';
 import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { ReportForwarder } from '../moderation/forwarder';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { PillarRoute } from '../security/decorators';
 import { ZodBody } from '../security/validation';
@@ -32,15 +33,23 @@ const HIGHLIGHT_THROTTLE = perHour(100);
 @Controller('v1/social')
 @PillarRoute('social')
 export class SocialStoriesController {
-  constructor(@Inject(SOCIAL) private readonly social: Social) {}
+  constructor(
+    @Inject(SOCIAL) private readonly social: Social,
+    private readonly reports: ReportForwarder,
+  ) {}
 
   @Post('stories')
   @Throttle(STORY_THROTTLE)
-  create(
+  async create(
     @CurrentPrincipal() me: Principal,
     @ZodBody(StoryCreateSchema) body: StoryCreate,
   ): Promise<Story> {
-    return this.social.stories.create(me.accountId, body);
+    const story = await this.social.stories.create(me.accountId, body);
+    await this.reports.screen(
+      { origin: 'social', target: 'historia', targetId: story.id, accountId: me.accountId },
+      stickerText(body.stickers),
+    );
+    return story;
   }
 
   @Get('stories/tray')

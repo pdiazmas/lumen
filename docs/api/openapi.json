@@ -15390,6 +15390,12 @@
                           "archived": {
                             "type": "boolean"
                           },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
                           "own": {
                             "type": "boolean"
                           }
@@ -15799,6 +15805,12 @@
                               },
                               "archived": {
                                 "type": "boolean"
+                              },
+                              "removed": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
                               },
                               "own": {
                                 "type": "boolean"
@@ -16404,6 +16416,12 @@
                               "archived": {
                                 "type": "boolean"
                               },
+                              "removed": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              },
                               "own": {
                                 "type": "boolean"
                               }
@@ -16744,6 +16762,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -17584,6 +17608,12 @@
                           "archived": {
                             "type": "boolean"
                           },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
                           "own": {
                             "type": "boolean"
                           }
@@ -18076,6 +18106,12 @@
                     "archived": {
                       "type": "boolean"
                     },
+                    "removed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "own": {
                       "type": "boolean"
                     }
@@ -18469,6 +18505,12 @@
                     },
                     "archived": {
                       "type": "boolean"
+                    },
+                    "removed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     },
                     "own": {
                       "type": "boolean"
@@ -18927,6 +18969,12 @@
                     },
                     "archived": {
                       "type": "boolean"
+                    },
+                    "removed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     },
                     "own": {
                       "type": "boolean"
@@ -19447,6 +19495,12 @@
                           "archived": {
                             "type": "boolean"
                           },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
                           "own": {
                             "type": "boolean"
                           }
@@ -19885,6 +19939,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -21761,6 +21821,12 @@
                           "archived": {
                             "type": "boolean"
                           },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
                           "own": {
                             "type": "boolean"
                           }
@@ -22601,6 +22667,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -29097,6 +29169,12 @@
                           "archived": {
                             "type": "boolean"
                           },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
                           "own": {
                             "type": "boolean"
                           }
@@ -29727,6 +29805,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -31120,6 +31204,119 @@
         }
       }
     },
+    "/v1/social/events/{id}/invitation": {
+      "delete": {
+        "summary": "Quitarse de un evento al que se está invitado",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/social/events/{id}/contributions": {
       "post": {
         "summary": "Aportar al bote: un pago de la Cartera a quien organiza, idempotente",
@@ -31715,6 +31912,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -32387,6 +32590,12 @@
                               "archived": {
                                 "type": "boolean"
                               },
+                              "removed": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              },
                               "own": {
                                 "type": "boolean"
                               }
@@ -32827,6 +33036,12 @@
                           "archived": {
                             "type": "boolean"
                           },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
                           "own": {
                             "type": "boolean"
                           }
@@ -33258,6 +33473,12 @@
                     "archived": {
                       "type": "boolean"
                     },
+                    "removed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "own": {
                       "type": "boolean"
                     }
@@ -33415,6 +33636,119 @@
             }
           }
         },
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/social/posts/{id}/tag": {
+      "delete": {
+        "summary": "Quitar la etiqueta propia de una publicación ajena",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "204": {
             "description": "Hecho"
@@ -33800,6 +34134,12 @@
                     },
                     "archived": {
                       "type": "boolean"
+                    },
+                    "removed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     },
                     "own": {
                       "type": "boolean"
@@ -34200,6 +34540,12 @@
                           },
                           "archived": {
                             "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "own": {
                             "type": "boolean"
@@ -35377,6 +35723,7 @@
                       "publicacion",
                       "comentario",
                       "historia",
+                      "evento",
                       "cuenta"
                     ]
                   },
@@ -40425,6 +40772,7 @@
                               "publicacion",
                               "comentario",
                               "historia",
+                              "evento",
                               "producto",
                               "oferta",
                               "resena",
@@ -40573,6 +40921,7 @@
                               "publicacion",
                               "comentario",
                               "historia",
+                              "evento",
                               "producto",
                               "oferta",
                               "resena",
@@ -46714,6 +47063,7 @@
                               "publicacion",
                               "comentario",
                               "historia",
+                              "evento",
                               "producto",
                               "oferta",
                               "resena",
@@ -48780,6 +49130,7 @@
                               "publicacion",
                               "comentario",
                               "historia",
+                              "evento",
                               "producto",
                               "oferta",
                               "resena",
@@ -49022,6 +49373,7 @@
                           "publicacion",
                           "comentario",
                           "historia",
+                          "evento",
                           "producto",
                           "oferta",
                           "resena",
@@ -49407,6 +49759,7 @@
                             "publicacion",
                             "comentario",
                             "historia",
+                            "evento",
                             "producto",
                             "oferta",
                             "resena",
@@ -50023,6 +50376,135 @@
         }
       }
     },
+    "/v1/admin/moderation/cases/{id}/media/{mediaId}": {
+      "get": {
+        "summary": "Ver una foto o un vídeo de las pruebas de un caso (acceso temporal)",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mediaId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/moderation/cases/{id}/decision": {
       "post": {
         "summary": "Decisión motivada; con doble control, un cierre de cuenta queda propuesto",
@@ -50376,6 +50858,7 @@
                           "publicacion",
                           "comentario",
                           "historia",
+                          "evento",
                           "producto",
                           "oferta",
                           "resena",
@@ -50882,6 +51365,7 @@
                               "publicacion",
                               "comentario",
                               "historia",
+                              "evento",
                               "producto",
                               "oferta",
                               "resena",

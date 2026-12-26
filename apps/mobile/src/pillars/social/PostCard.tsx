@@ -241,6 +241,11 @@ export function usePostCard(initial: Post, onRemoved?: () => void) {
   const [failed, setFailed] = useState(false);
   // Con toques seguidos hay varias peticiones a la vez: manda la última, no la que llega después.
   const latest = useRef({ like: 0, save: 0 });
+  /** Lo último que dijo el servidor: ahí se vuelve si falla, no a lo que puso otro toque sin red. */
+  const confirmed = useRef({ liked: initial.liked, likes: initial.likes });
+  useEffect(() => {
+    confirmed.current = { liked: initial.liked, likes: initial.likes };
+  }, [initial]);
   /** El corazón cambia al instante; si el servidor no lo acepta, vuelve a como estaba. */
   const like = async () => {
     const { liked, likes } = post;
@@ -254,10 +259,11 @@ export function usePostCard(initial: Post, onRemoved?: () => void) {
     }));
     try {
       const result = await postsApi.like(post.id, !liked);
+      confirmed.current = result;
       if (turn === latest.current.like) setPost((p) => ({ ...p, ...result }));
     } catch {
       if (turn !== latest.current.like) return;
-      setPost((p) => ({ ...p, liked, likes }));
+      setPost((p) => ({ ...p, ...confirmed.current }));
       setFailed(true);
     }
   };

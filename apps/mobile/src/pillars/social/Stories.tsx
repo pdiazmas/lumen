@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { unlessGone } from '@/api/unlessGone';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useResource } from '@/api/useResource';
 import { sendErrorKey } from '@/messaging/sendFailure';
@@ -30,6 +31,7 @@ import { leave } from './navigation';
 import { PersonAvatar } from './PersonAvatar';
 import { PillComposer } from './PillComposer';
 import { nameOf } from './profileName';
+import { rest } from './PillComposer';
 import { ReportSheet } from './ReportSheet';
 import { StickerView } from './Stickers';
 import { StoryInsightsSheet } from './StoryInsightsSheet';
@@ -150,18 +152,19 @@ function ReplyBox({ story, onTyping }: { story: Story; onTyping: (typing: boolea
   const name = nameOf(story.author);
   const send = useAction(async () => {
     if (!runtime) return;
+    const reply = text.trim();
     setFailed(null);
     try {
       await runtime.sendText(
         story.author.accountId,
         'social',
-        t('social.storyReplyMessage', { text: text.trim() }),
+        t('social.storyReplyMessage', { text: reply }),
       );
     } catch (error) {
       setFailed(sendErrorKey(error));
       return;
     }
-    setText('');
+    setText((now) => rest(now, reply));
     setSent(true);
     onTyping(false);
   });
@@ -378,7 +381,7 @@ function Viewer({
           danger
           onClose={close}
           onConfirm={async () => {
-            await storiesApi.remove(story.id);
+            await unlessGone(storiesApi.remove(story.id));
             close();
             const rest = stories.filter((s) => s.id !== story.id);
             if (!rest.length) return leave();

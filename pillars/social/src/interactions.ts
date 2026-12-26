@@ -4,7 +4,7 @@ import { and, asc, count, eq, gt, inArray, or } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import { decodeCursor, PAGE_SIZE, pageOf } from './pagination';
-import { postsOf, readableComments } from './queries';
+import { postsOf, readableComments, orGone } from './queries';
 import { commentLikes, comments, likes, mentions } from './schema';
 import type { SafetyService } from './safety';
 import type { Tagging } from './tagging';
@@ -31,7 +31,8 @@ export class InteractionService {
     await this.ctx.db
       .insert(likes)
       .values({ postId, accountId: viewerId, createdAt: this.ctx.clock.now() })
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .catch(orGone);
     return this.likeState(viewerId, post);
   }
 
@@ -55,12 +56,15 @@ export class InteractionService {
     const hidden = await this.safety.hidesComment(post.authorId, viewerId, body);
     const id = uuidv7();
     const mentioned = hidden ? [] : await this.tagging.mentionedIds(viewerId, body);
-    await this.ctx.db.transaction(async (tx) => {
-      await tx
-        .insert(comments)
-        .values({ id, postId, authorId: viewerId, body, hidden, createdAt: this.ctx.clock.now() });
-      await this.tagging.insertMentions(tx, { postId, commentId: id }, viewerId, mentioned);
-    });
+    const createdAt = this.ctx.clock.now();
+    await this.ctx.db
+      .transaction(async (tx) => {
+        await tx
+          .insert(comments)
+          .values({ id, postId, authorId: viewerId, body, hidden, createdAt });
+        await this.tagging.insertMentions(tx, { postId, commentId: id }, viewerId, mentioned);
+      })
+      .catch(orGone);
     const [created] = await this.hydrate(viewerId, post, [
       await this.visibility.comment(viewerId, id),
     ]);

@@ -1345,7 +1345,8 @@
       "publicacion": "Denunciar publicación",
       "comentario": "Denunciar comentario",
       "historia": "Denunciar historia",
-      "cuenta": "Denunciar cuenta"
+      "cuenta": "Denunciar cuenta",
+      "evento": "Denunciar evento"
     },
     "interests": {
       "comida": "Comida",
@@ -1431,7 +1432,9 @@
       "keep": "Mantener evento",
       "badDate": "Ese día o esa hora no existen.",
       "pastDate": "Tiene que ser más adelante: esa hora ya ha pasado.",
-      "startedText": "El evento ya ha empezado: no se puede responder ni poner dinero."
+      "startedText": "El evento ya ha empezado: no se puede responder ni poner dinero.",
+      "leave": "Quitar de mis eventos",
+      "leaveText": "Dejarás de verlo y quien organiza ya no te verá en la lista."
     },
     "pauseStory": "Pausar",
     "resumeStory": "Reanudar",
@@ -1522,7 +1525,10 @@
       "following_other": "seguidos"
     },
     "noSavedText": "Toca el marcador de una publicación para encontrarla aquí.",
-    "noActivityText": "Aquí verás quién te sigue y lo que dicen de tus publicaciones."
+    "noActivityText": "Aquí verás quién te sigue y lo que dicen de tus publicaciones.",
+    "removedText": "LUMEN ha retirado esta publicación. Solo la ves tú.",
+    "removedWhy": "Ver el motivo y reclamar",
+    "untag": "Quitar mi etiqueta"
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",
@@ -1947,7 +1953,8 @@
       "enlace": "Enlace",
       "producto": "Producto",
       "oferta": "Oferta de trabajo",
-      "resena": "Reseña"
+      "resena": "Reseña",
+      "evento": "Evento"
     },
     "origin": {
       "nucleo": "LUMEN",

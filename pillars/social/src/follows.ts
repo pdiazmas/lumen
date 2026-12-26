@@ -68,6 +68,11 @@ export class FollowService {
         createdAt: this.ctx.clock.now(),
       })
       .onConflictDoNothing();
+    // Si la han bloqueado entretanto, el bloqueo ya borró lo que había y esto habría llegado después.
+    await this.visible(viewerId, accountId).catch(async (error: unknown) => {
+      await this.unfollow(viewerId, accountId);
+      throw error;
+    });
     return this.state(viewerId, accountId);
   }
 

@@ -28,6 +28,7 @@ import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { ZodBody, ZodQuery } from '../security/validation';
 import { IdParam, perHour } from '../http/routes';
+import { LaterFields } from '../http/later-fields';
 import { SocialRoutes } from './routes';
 import { SOCIAL } from './tokens';
 import { ProfileReads } from '../security/throttling';
@@ -141,7 +142,15 @@ export class SocialDiscoveryController {
     return this.social.posts.setArchived(me.accountId, id, body.archived);
   }
 
+  /** Quitar mi etiqueta de la publicación de otra persona. */
+  @Delete('posts/:id/tag')
+  @HttpCode(204)
+  untag(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.social.posts.untag(me.accountId, id);
+  }
+
   @Get('archive/posts')
+  @LaterFields('removed')
   archived(
     @CurrentPrincipal() me: Principal,
     @ZodQuery(PageQuerySchema) query: PageQuery,

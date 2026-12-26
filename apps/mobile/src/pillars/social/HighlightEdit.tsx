@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { unlessGone } from '@/api/unlessGone';
 import { useResource } from '@/api/useResource';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { storiesApi } from './api';
@@ -124,7 +125,7 @@ export default function HighlightEdit() {
           danger
           onClose={() => setConfirm(false)}
           onConfirm={async () => {
-            await storiesApi.removeHighlight(id);
+            await unlessGone(storiesApi.removeHighlight(id));
             leave();
           }}
         />

@@ -1345,7 +1345,8 @@
       "publicacion": "Report post",
       "comentario": "Report comment",
       "historia": "Report story",
-      "cuenta": "Report account"
+      "cuenta": "Report account",
+      "evento": "Report event"
     },
     "interests": {
       "comida": "Food",
@@ -1431,7 +1432,9 @@
       "keep": "Keep event",
       "badDate": "That day or time does not exist.",
       "pastDate": "Pick a later time: that one has already passed.",
-      "startedText": "The event has started: you can no longer reply or add money."
+      "startedText": "The event has started: you can no longer reply or add money.",
+      "leave": "Remove from my events",
+      "leaveText": "You won’t see it anymore and the host won’t see you on the list."
     },
     "pauseStory": "Pause",
     "resumeStory": "Resume",
@@ -1522,7 +1525,10 @@
       "following_other": "following"
     },
     "noSavedText": "Tap the bookmark on a post to find it here.",
-    "noActivityText": "You’ll see who follows you and what they say about your posts."
+    "noActivityText": "You’ll see who follows you and what they say about your posts.",
+    "removedText": "LUMEN removed this post. Only you can see it.",
+    "removedWhy": "See why and appeal",
+    "untag": "Remove my tag"
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",
@@ -1947,7 +1953,8 @@
       "enlace": "Link",
       "producto": "Product",
       "oferta": "Job offer",
-      "resena": "Review"
+      "resena": "Review",
+      "evento": "Event"
     },
     "origin": {
       "nucleo": "LUMEN",

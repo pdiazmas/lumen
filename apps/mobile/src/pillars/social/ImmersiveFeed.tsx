@@ -440,7 +440,8 @@ export function ImmersiveFeed({
     },
     [load, loadAds, kept],
   );
-  const { items, setItems, loaded, failed, refreshing, reload, more } = usePaged<Post>(fetchPage);
+  const paged = usePaged<Post>(fetchPage);
+  const { items, setItems, loaded, failed, refreshing, reload, more } = paged;
   // Hasta que se mide el hueco se usa la ventana: la primera publicación no espera a la medida.
   const window = useWindowDimensions();
   const [frame, setFrame] = useState({ width: window.width, height: window.height });
@@ -536,6 +537,28 @@ export function ImmersiveFeed({
         />
       ) : null}
       <Fade edge="top" height={insets.top + HEADER_MIN_HEIGHT} />
+      {paged.stale || (paged.moreFailed && active === entries.length - 1) ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: insets.top + HEADER_MIN_HEIGHT,
+            left: space[4],
+            right: space[4],
+            alignItems: 'center',
+          }}
+        >
+          <StatusText
+            style={onMedia}
+            message={t(paged.stale ? 'common.stale' : 'common.moreFailed')}
+          />
+          <Button
+            label={t('common.retry')}
+            variant="secondary"
+            small
+            onPress={paged.stale ? reload : more}
+          />
+        </View>
+      ) : null}
       <View
         pointerEvents="box-none"
         style={{

@@ -1345,7 +1345,8 @@
       "publicacion": "Denunciar la publicació",
       "comentario": "Denunciar el comentari",
       "historia": "Denunciar la història",
-      "cuenta": "Denunciar el compte"
+      "cuenta": "Denunciar el compte",
+      "evento": "Denunciar esdeveniment"
     },
     "interests": {
       "comida": "Menjar",
@@ -1431,7 +1432,9 @@
       "keep": "Mantén l’esdeveniment",
       "badDate": "Aquest dia o aquesta hora no existeixen.",
       "pastDate": "Ha de ser més endavant: aquesta hora ja ha passat.",
-      "startedText": "L’esdeveniment ja ha començat: no es pot respondre ni posar-hi diners."
+      "startedText": "L’esdeveniment ja ha començat: no es pot respondre ni posar-hi diners.",
+      "leave": "Treure dels meus esdeveniments",
+      "leaveText": "Deixaràs de veure’l i qui organitza ja no et veurà a la llista."
     },
     "pauseStory": "Pausa",
     "resumeStory": "Reprèn",
@@ -1522,7 +1525,10 @@
       "following_other": "seguits"
     },
     "noSavedText": "Toca el marcador d’una publicació per trobar-la aquí.",
-    "noActivityText": "Aquí veuràs qui et segueix i què diuen de les teves publicacions."
+    "noActivityText": "Aquí veuràs qui et segueix i què diuen de les teves publicacions.",
+    "removedText": "LUMEN ha retirat aquesta publicació. Només la veus tu.",
+    "removedWhy": "Veure el motiu i reclamar",
+    "untag": "Treure la meva etiqueta"
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",
@@ -1947,7 +1953,8 @@
       "enlace": "Enllaç",
       "producto": "Producte",
       "oferta": "Oferta de feina",
-      "resena": "Ressenya"
+      "resena": "Ressenya",
+      "evento": "Esdeveniment"
     },
     "origin": {
       "nucleo": "LUMEN",

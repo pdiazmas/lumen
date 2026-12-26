@@ -74,6 +74,18 @@ describe('Eventos con invitados y bote común (SOC-22)', () => {
     });
   });
 
+  test('quien está invitado lo denuncia o se lo quita de encima', async () => {
+    const calls = mockServer({ [EVENT_PATH]: [event()] });
+    await renderRouter(routes(), { initialUrl: `/social/eventos/${event().id}` });
+    expect(await screen.findByRole('button', { name: 'Denunciar evento' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Quitar de mis eventos' }));
+    const buttons = await screen.findAllByRole('button', { name: 'Quitar de mis eventos' });
+    await fireEvent.press(buttons.at(-1)!);
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === `${EVENT_PATH}/invitation`)).toBe(true),
+    );
+  });
+
   test('ya empezado, se ve pero no se puede responder ni poner dinero', async () => {
     mockServer({ [EVENT_PATH]: [event({ startsAt: '2026-01-06T13:00:00.000Z' })] });
     await renderRouter(routes(), { initialUrl: `/social/eventos/${event().id}` });

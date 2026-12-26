@@ -13,6 +13,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { CaseLoaded, NextCase, useReopen } from '@/components/CaseLookup';
 import { AppealForm, DecisionForm } from '@/components/DecisionForm';
+import { EvidenceMedia } from '@/components/EvidenceMedia';
 import { ProposalCard } from '@/components/ProposalCard';
 import { useStaffSession } from '@/components/Shell';
 import {
@@ -106,9 +107,14 @@ function Evidence({
           {text ? (
             <Quote by={changedFrom.length > 0 ? 'Lo que dice ahora' : null}>{text}</Quote>
           ) : null}
-          {mediaIds.length > 0 ? (
-            <span className="mut">Fotos o vídeos adjuntos: {mediaIds.length}</span>
-          ) : null}
+          {mediaIds.map((id, i) => (
+            <EvidenceMedia
+              key={id}
+              caseId={item.id}
+              mediaId={id}
+              label={`foto o vídeo ${i + 1} de ${mediaIds.length}`}
+            />
+          ))}
           {messages.map((m, i) => (
             <Quote key={i} by={formatDateTime(m.sentAt)}>
               {m.text}

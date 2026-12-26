@@ -26,6 +26,7 @@ import { Visibility } from './visibility';
 export type { AdVenue, ProductLookup } from './ads';
 export * from './context';
 export { SOCIAL_COPY } from './export';
+export { stickerText } from './moderation';
 export * as socialSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `social`. */
@@ -81,7 +82,7 @@ export function createSocial(ctx: SocialContext) {
     reposts,
     search,
     /** Retirar, devolver y enseñar contenido denunciado (TRV-07). */
-    moderation: new SocialModeration(ctx),
+    moderation: new SocialModeration(ctx, media),
     /** Actividad y publicaciones nuevas para el centro de avisos y el Inicio (TRV-02, TRV-04). */
     center: socialCenterSource(ctx, activity, events, safety, follows),
     /**

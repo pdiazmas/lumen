@@ -18,6 +18,7 @@ import { useEventTexts } from './eventTexts';
 import { leave, openProfile } from './navigation';
 import { PersonAvatar } from './PersonAvatar';
 import { nameOf } from './profileName';
+import { ReportSheet } from './ReportSheet';
 
 const REFRESH_MS = 10_000;
 
@@ -41,7 +42,8 @@ export default function EventDetail() {
     const timer = setInterval(() => void reload(), REFRESH_MS);
     return () => clearInterval(timer);
   }, [reload, watched]);
-  const [cancelling, setCancelling] = useState(false);
+  const [sheet, setSheet] = useState<'cancel' | 'leave' | 'report' | null>(null);
+  const close = () => setSheet(null);
   const reply = useAction(async (answer: (typeof EVENT_ANSWERS)[number]) => {
     setEvent(await eventsApi.reply(eventId, answer));
   });
@@ -115,24 +117,54 @@ export default function EventDetail() {
               />
             ))}
           </ListSection>
+          {event.hosting ? null : (
+            <View>
+              <ListItem
+                icon="cerrar"
+                title={t('social.events.leave')}
+                onPress={() => setSheet('leave')}
+              />
+              <ListItem
+                icon="escudo-alerta"
+                title={t('social.report.evento')}
+                last
+                onPress={() => setSheet('report')}
+              />
+            </View>
+          )}
           {event.hosting && open ? (
             <Button
               label={t('social.events.cancel')}
               variant="danger"
-              onPress={() => setCancelling(true)}
+              onPress={() => setSheet('cancel')}
             />
           ) : null}
         </>
       ) : null}
-      {cancelling ? (
+      {sheet === 'cancel' ? (
         <ConfirmSheet
           title={t('social.events.cancel')}
           text={t('social.events.cancelText')}
           danger
           cancelLabel={t('social.events.keep')}
           onConfirm={cancel}
-          onClose={() => setCancelling(false)}
+          onClose={close}
         />
+      ) : null}
+      {sheet === 'leave' ? (
+        <ConfirmSheet
+          title={t('social.events.leave')}
+          text={t('social.events.leaveText')}
+          danger
+          onConfirm={async () => {
+            await eventsApi.leave(eventId);
+            leave();
+          }}
+          onClose={close}
+        />
+      ) : null}
+      {sheet === 'report' ? (
+        <ReportSheet target={{ kind: 'evento', targetId: eventId }} onClose={close} />
       ) : null}
     </Screen>
   );

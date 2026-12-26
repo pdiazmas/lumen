@@ -132,3 +132,6 @@ function usePalette(media?: boolean) {
       };
   return { colors, palette, font };
 }
+
+/** Lo que queda en la caja cuando llega la respuesta: lo enviado se va, lo escrito mientras tanto no. */
+export const rest = (now: string, sent: string) => (now.trim() === sent ? '' : now);

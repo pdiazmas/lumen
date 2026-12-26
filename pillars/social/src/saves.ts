@@ -4,6 +4,7 @@ import { and, asc, count, desc, eq, inArray, isNotNull, type SQL } from 'drizzle
 import type { SocialContext } from './context';
 import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
 import type { PostService } from './posts';
+import { orGone } from './queries';
 import { collections, media, posts, saves } from './schema';
 import type { Visibility } from './visibility';
 
@@ -24,7 +25,8 @@ export class SaveService {
     await this.ctx.db
       .insert(saves)
       .values(values)
-      .onConflictDoUpdate({ target: [saves.accountId, saves.postId], set: { collectionId } });
+      .onConflictDoUpdate({ target: [saves.accountId, saves.postId], set: { collectionId } })
+      .catch(orGone);
   }
 
   async unsave(accountId: string, postId: string): Promise<void> {

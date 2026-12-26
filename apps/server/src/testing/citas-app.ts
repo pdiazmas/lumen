@@ -23,7 +23,7 @@ import { merchantPort } from '../http/ports';
 import { tiendaPorts } from '../tienda/bootstrap';
 import { trabajoIdentityPort, trabajoWalletPort } from '../trabajo/bootstrap';
 import { citasIdentityPort } from '../citas/bootstrap';
-import { accountMeasures } from '../moderation/bootstrap';
+import { accountMeasures, withProfile } from '../moderation/bootstrap';
 import { identityPort as messagingIdentityPort } from '../messaging/bootstrap';
 import { DeliveryHub } from '../messaging/delivery-hub';
 import { socialIdentityPort } from '../social/bootstrap';
@@ -137,6 +137,9 @@ export function citasAppHarness() {
               (await identity.directory.byUsername(username))?.accountId ?? null,
             sender: identityEnv.sender,
             enforcers: {
+              ...(messagingEnv && {
+                nucleo: withProfile(messagingEnv.messaging.reports, socialEnv?.social.moderation),
+              }),
               citas: citasEnv.citas.moderation,
               ...(socialEnv && { social: socialEnv.social.moderation }),
               ...(comidaEnv && { comida: comidaEnv.comida.moderation }),

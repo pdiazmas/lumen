@@ -206,6 +206,8 @@ export const mentions = social.table(
     accountId: uuid('account_id').notNull(),
     actorId: uuid('actor_id').notNull(),
     createdAt: ts('created_at').notNull(),
+    /** La persona se ha quitado de la publicación: ya no sale en sus etiquetas ni en su actividad. */
+    untagged: boolean('untagged').notNull().default(false),
   },
   (t) => [
     index('mentions_account').on(t.accountId, t.createdAt),
@@ -476,7 +478,9 @@ export const reports = social.table(
   {
     id: uuid('id').primaryKey(),
     reporterId: uuid('reporter_id').notNull(),
-    kind: text('kind', { enum: ['publicacion', 'comentario', 'historia', 'cuenta'] }).notNull(),
+    kind: text('kind', {
+      enum: ['publicacion', 'comentario', 'historia', 'evento', 'cuenta'],
+    }).notNull(),
     targetId: uuid('target_id').notNull(),
     /** Cuenta denunciada: autora del contenido o la propia cuenta. */
     accountId: uuid('account_id').notNull(),
@@ -504,6 +508,8 @@ export const events = social.table(
     startsAt: ts('starts_at').notNull(),
     pot: boolean('pot').notNull(),
     cancelledAt: ts('cancelled_at'),
+    /** Lo retiró moderación: ya solo lo ve quien lo organiza. */
+    removedAt: ts('removed_at'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('events_host').on(t.hostId, t.startsAt)],

@@ -64,6 +64,7 @@ export class EventService {
     const [row] = await this.ctx.db.select().from(events).where(eq(events.id, eventId));
     if (!row) throw new LumenError('NOT_FOUND');
     if (row.hostId === viewerId) return row;
+    if (row.removedAt) throw new LumenError('NOT_FOUND');
     const invited = await this.ctx.db.$count(
       eventGuests,
       and(eq(eventGuests.eventId, eventId), eq(eventGuests.accountId, viewerId)),
@@ -90,7 +91,10 @@ export class EventService {
       .where(
         and(
           gt(events.startsAt, new Date(this.ctx.clock.now().getTime() - LISTED_AFTER_MS)),
-          or(eq(events.hostId, viewerId), inArray(events.id, invitedTo)),
+          or(
+            eq(events.hostId, viewerId),
+            and(inArray(events.id, invitedTo), isNull(events.removedAt)),
+          ),
         ),
       )
       .orderBy(asc(events.startsAt));
@@ -164,6 +168,7 @@ export class EventService {
           eq(eventGuests.accountId, guestId),
           isNull(eventGuests.answer),
           isNull(events.cancelledAt),
+          isNull(events.removedAt),
           gt(events.startsAt, this.ctx.clock.now()),
         ),
       );
@@ -190,6 +195,7 @@ export class EventService {
           eq(eventGuests.accountId, guestId),
           or(eq(eventGuests.answer, 'voy'), inArray(events.id, paidInto)),
           gt(events.cancelledAt, since),
+          isNull(events.removedAt),
         ),
       );
     return rows.flatMap(({ at, ...row }) => (at ? [{ ...row, at }] : []));
@@ -214,6 +220,13 @@ export class EventService {
       .set({ answer, answeredAt: this.ctx.clock.now() })
       .where(and(eq(eventGuests.eventId, eventId), eq(eventGuests.accountId, guestId)));
     return this.get(guestId, eventId);
+  }
+
+  /** Quitarse de un evento: deja de verlo y quien organiza deja de verla en la lista. */
+  async leave(guestId: string, eventId: string): Promise<void> {
+    await this.ctx.db
+      .delete(eventGuests)
+      .where(and(eq(eventGuests.eventId, eventId), eq(eventGuests.accountId, guestId)));
   }
 
   /** Solo quien organiza cancela. Lo ya puesto en el bote lo devuelve ella desde su Cartera. */

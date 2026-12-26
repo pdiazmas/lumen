@@ -9,16 +9,10 @@ import {
   eachOrFail,
   FILES_AT_ONCE,
   putFiles,
+  type OpenedMedia,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import {
-  clampRange,
-  cleanPhoto,
-  readLimited,
-  thumbnail,
-  transcodeVideo,
-  type OpenedMedia,
-} from '@lumen/media';
+import { clampRange, cleanPhoto, readLimited, thumbnail, transcodeVideo } from '@lumen/media';
 import { and, eq, inArray, isNull, lte, notExists } from 'drizzle-orm';
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
@@ -146,7 +140,17 @@ export class MediaService {
    * perfil. Los vídeos se sirven por trozos para poder avanzar sin bajarlos enteros.
    */
   async open(viewerId: string, mediaId: string, range?: ByteRange): Promise<OpenedMedia> {
-    const row = await this.visible(viewerId, mediaId);
+    return this.read(await this.visible(viewerId, mediaId), range);
+  }
+
+  /** Para el equipo de moderación: se abre aunque nadie más pueda verla. Quién y por qué lo decide el panel. */
+  async openAny(mediaId: string): Promise<OpenedMedia> {
+    const [row] = await this.ctx.db.select().from(media).where(eq(media.id, mediaId));
+    if (!row) throw new LumenError('NOT_FOUND');
+    return this.read(row);
+  }
+
+  private async read(row: MediaRow, range?: ByteRange): Promise<OpenedMedia> {
     const part = clampRange(range, row.bytes);
     return {
       stream: await this.ctx.blobs.get(row.objectKey, part ?? undefined),
@@ -237,6 +241,15 @@ export class MediaService {
     const [postId] = new Set(rows.map((r) => r.postId));
     const same = rows.length === ids.length && rows.every((r) => r.postId === postId);
     return same && postId ? postId : null;
+  }
+
+  /** La historia propia que ya lleva esa foto, si la hay: por lo mismo. */
+  async storyWith(ownerId: string, mediaId: string): Promise<string | null> {
+    const [row] = await this.ctx.db
+      .select({ storyId: media.storyId })
+      .from(media)
+      .where(and(eq(media.id, mediaId), eq(media.ownerId, ownerId)));
+    return row?.storyId ?? null;
   }
 
   /** Borra las fotos que nadie usa desde hace un día. Se llama cada hora desde el servidor. */
