@@ -1,6 +1,6 @@
-import { and, count, eq, inArray, type SQL } from 'drizzle-orm';
+import { and, count, inArray, type SQL } from 'drizzle-orm';
 import type { SocialDb } from './context';
-import { comments, likes, posts, saves } from './schema';
+import { comments, likes, saves } from './schema';
 
 const toMap = (rows: { id: string; n: number }[]) => new Map(rows.map((r) => [r.id, r.n]));
 
@@ -30,7 +30,6 @@ export async function countComments(
     await db
       .select({ id: comments.postId, n: count() })
       .from(comments)
-      .innerJoin(posts, eq(posts.id, comments.postId))
       .where(and(inArray(comments.postId, postIds), readable))
       .groupBy(comments.postId),
   );

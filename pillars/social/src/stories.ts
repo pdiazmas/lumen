@@ -10,7 +10,7 @@ import {
   type StoryTray,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, desc, eq, gt, inArray, isNull, lt, notInArray, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, lt, notInArray } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import { noneOf } from './queries';
@@ -18,7 +18,6 @@ import type { FollowService } from './follows';
 import { toMedia, type MediaService } from './media';
 import type { SafetyService } from './safety';
 import {
-  bestFriends,
   highlights,
   highlightStories,
   media,
@@ -82,7 +81,7 @@ export class StoryService {
   async tray(viewerId: string): Promise<StoryTray> {
     const followed = await this.follows.followingIds(viewerId, FOLLOWED_MAX);
     // A quien se sigue ya se le puede ver: no hace falta preguntarlo autora por autora (EST-21).
-    const rows = await this.active(viewerId, [viewerId, ...followed], false);
+    const rows = await this.active(viewerId, [viewerId, ...followed]);
     const list = await this.hydrate(viewerId, rows);
     const byAuthor = new Map<string, Story[]>();
     for (const story of list) {
@@ -177,7 +176,7 @@ export class StoryService {
       this.ctx.db
         .select()
         .from(storyAnswers)
-        .where(and(eq(storyAnswers.storyId, storyId), notInArray(storyAnswers.authorId, silenced)))
+        .where(and(eq(storyAnswers.storyId, storyId), noneOf(storyAnswers.authorId, silenced)))
         .orderBy(desc(storyAnswers.createdAt)),
       this.votes([story]),
     ]);
@@ -281,38 +280,19 @@ export class StoryService {
     });
   }
 
-  /** Activas de unas autoras que quien mira puede ver, sin bloqueos y respetando el público. */
-  private async active(viewerId: string, authorIds: string[], check = true): Promise<StoryRow[]> {
-    const unseen = await this.ctx.identity.unseenIds(viewerId);
-    const closeTo = this.ctx.db
-      .select({ id: bestFriends.ownerId })
-      .from(bestFriends)
-      .where(eq(bestFriends.friendId, viewerId));
-    const rows = await this.ctx.db
+  /** Activas de unas autoras que quien mira puede ver, respetando el público. */
+  private async active(viewerId: string, authorIds: string[]): Promise<StoryRow[]> {
+    return this.ctx.db
       .select()
       .from(stories)
       .where(
         and(
           inArray(stories.authorId, authorIds),
-          noneOf(stories.authorId, unseen),
           gt(stories.expiresAt, this.ctx.clock.now()),
-          or(isNull(stories.removedAt), eq(stories.authorId, viewerId)),
-          or(
-            eq(stories.audience, 'todos'),
-            eq(stories.authorId, viewerId),
-            inArray(stories.authorId, closeTo),
-          ),
+          await this.visibility.storyFilter(viewerId),
         ),
       )
       .orderBy(asc(stories.createdAt));
-    if (!check) return rows;
-    const visible = await Promise.all(
-      [...new Set(rows.map((r) => r.authorId))].map(
-        async (id) => [id, await this.visibility.canSee(viewerId, id)] as const,
-      ),
-    );
-    const allowed = new Set(visible.filter(([, ok]) => ok).map(([id]) => id));
-    return rows.filter((r) => allowed.has(r.authorId));
   }
 
   /** Votos por opción de las historias con encuesta. */

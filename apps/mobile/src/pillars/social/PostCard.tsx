@@ -44,10 +44,12 @@ const PORTRAIT_RATIO = 5 / 4;
 /** Fotos del carrusel, deslizables (SOC-04). */
 function Carousel({
   post,
+  lazy,
   index,
   onIndex,
 }: {
   post: Post;
+  lazy?: boolean;
   index: number;
   onIndex: (index: number) => void;
 }) {
@@ -60,7 +62,13 @@ function Carousel({
   // Solo se reproduce el vídeo que está a la vista, no todos los de la lista.
   const frame = useRef<ComponentRef<typeof View>>(null);
   const current = post.media[index];
-  const visible = useOnScreen(frame, current?.kind === 'video');
+  const video = current?.kind === 'video';
+  // Lo que queda lejos no se descarga hasta acercarse; ya cargado, no se quita.
+  const [loaded, setLoaded] = useState(!lazy);
+  const place = useOnScreen(frame, video || !loaded);
+  useEffect(() => {
+    if (place !== 'far') setLoaded(true);
+  }, [place]);
   const sound = useVideoSound('feed');
   // Las fotos verticales se enseñan en 4:5 para no cortarlas en cuadrado; el resto, cuadradas.
   const first = post.media[0];
@@ -87,18 +95,24 @@ function Carousel({
           width && onIndex(Math.round(e.nativeEvent.contentOffset.x / width))
         }
       >
-        {post.media.map((media, i) => (
-          <MediaView
-            key={media.id}
-            media={media}
-            active={visible && i === index}
-            muted={!sound.on}
-            label={mediaLabel(t, post, i)}
-            style={{ width, height: width * ratio }}
-          />
-        ))}
+        {post.media.map((media, i) => {
+          const style = { width, height: width * ratio };
+          // De un carrusel, la que se ve y sus vecinas.
+          if (!loaded || Math.abs(i - index) > 1) return <View key={media.id} style={style} />;
+          return (
+            <MediaView
+              key={media.id}
+              media={media}
+              active={place === 'visible' && i === index}
+              waiting={place === 'far' || i !== index}
+              muted={!sound.on}
+              label={mediaLabel(t, post, i)}
+              style={style}
+            />
+          );
+        })}
       </ScrollView>
-      {current?.kind === 'video' ? (
+      {video ? (
         <View style={{ position: 'absolute', right: space[2], bottom: space[2] }}>
           <SoundButton sound={sound} />
         </View>
@@ -485,8 +499,11 @@ function PostCardView({
   post: initial,
   onRemoved,
   inDetail,
+  lazy,
 }: {
   post: Post;
+  /** Más abajo en una lista: sus fotos esperan a que se acerque. */
+  lazy?: boolean;
   onRemoved?: () => void;
   /** En el detalle los comentarios ya están debajo: no se repite el enlace. */
   inDetail?: boolean;
@@ -509,7 +526,7 @@ function PostCardView({
   return (
     <View style={skin ? { gap: space[1], paddingBottom: space[4] } : { gap: space[2] }}>
       <PostAuthor card={card} meta={meta} location={post.location} />
-      <Carousel post={post} index={photo} onIndex={setPhoto} />
+      <Carousel post={post} lazy={lazy} index={photo} onIndex={setPhoto} />
       <PostActions card={card} photo={photo} />
       <StatusText variant="bodySm" message={card.failed ? t('errors.generic') : null} />
       {post.aiGenerated ? <Badge label={t('social.aiBadge')} /> : null}

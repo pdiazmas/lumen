@@ -88,8 +88,8 @@ function Progress({
               style={{
                 height: '100%',
                 backgroundColor: colors.ink,
-                width:
-                  fill?.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) ?? '100%',
+                transformOrigin: 'left',
+                transform: [{ scaleX: fill ?? 1 }],
               }}
             />
           ) : null}

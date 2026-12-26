@@ -1,5 +1,6 @@
 import { LumenError } from '@lumen/contracts';
-import { and, eq, inArray, isNull, ne, notInArray, or, type SQL } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, ne, notInArray, or, type SQL } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
 import { noneOf, readableComments } from './queries';
@@ -77,13 +78,12 @@ export class Visibility {
   async comment(viewerId: string, commentId: string): Promise<CommentRow> {
     const unseen = await this.ctx.identity.unseenIds(viewerId);
     const [row] = await this.ctx.db
-      .select({ comment: comments })
+      .select()
       .from(comments)
-      .innerJoin(posts, eq(posts.id, comments.postId))
-      .where(and(eq(comments.id, commentId), readableComments(viewerId, unseen)));
+      .where(and(eq(comments.id, commentId), readableComments(this.ctx.db, viewerId, unseen)));
     if (!row) throw new LumenError('NOT_FOUND');
-    await this.post(viewerId, row.comment.postId);
-    return row.comment;
+    await this.post(viewerId, row.postId);
+    return row;
   }
 
   async ownPost(authorId: string, postId: string): Promise<PostRow> {
@@ -139,9 +139,8 @@ export class Visibility {
     return !!row;
   }
 
-  /** Condición SQL sobre las publicaciones que puede ver quien mira, sin las archivadas ni las retiradas. */
-  async postFilter(viewerId: string): Promise<SQL> {
-    const unseen = await this.ctx.identity.unseenIds(viewerId);
+  /** Condición SQL: la cuenta de `author` es la de quien mira, es pública o la sigue. */
+  private openTo(viewerId: string, author: PgColumn): SQL {
     const followed = this.ctx.db
       .select({ id: follows.followeeId })
       .from(follows)
@@ -150,15 +149,47 @@ export class Visibility {
       .select({ id: profiles.accountId })
       .from(profiles)
       .where(eq(profiles.private, true));
+    return or(
+      eq(author, viewerId),
+      inArray(author, followed),
+      notInArray(author, privateAccounts),
+    )!;
+  }
+
+  /** Condición SQL sobre las historias que puede ver quien mira, sin mirar si han caducado. */
+  async storyFilter(viewerId: string): Promise<SQL> {
+    const unseen = await this.ctx.identity.unseenIds(viewerId);
+    const closeTo = this.ctx.db
+      .select({ id: bestFriends.ownerId })
+      .from(bestFriends)
+      .where(eq(bestFriends.friendId, viewerId));
+    return or(
+      eq(stories.authorId, viewerId),
+      and(
+        isNull(stories.removedAt),
+        noneOf(stories.authorId, unseen),
+        this.openTo(viewerId, stories.authorId),
+        or(eq(stories.audience, 'todos'), inArray(stories.authorId, closeTo)),
+      ),
+    )!;
+  }
+
+  /** Como `storyFilter`, solo las que aún se abren: de hoy o guardadas en una destacada. */
+  async openStoryFilter(viewerId: string): Promise<SQL> {
+    const kept = this.ctx.db.select({ id: highlightStories.storyId }).from(highlightStories);
+    return and(
+      await this.storyFilter(viewerId),
+      or(gt(stories.expiresAt, this.ctx.clock.now()), inArray(stories.id, kept)),
+    )!;
+  }
+
+  /** Condición SQL sobre las publicaciones que puede ver quien mira, sin las archivadas ni las retiradas. */
+  async postFilter(viewerId: string): Promise<SQL> {
+    const unseen = await this.ctx.identity.unseenIds(viewerId);
     return and(
       PUBLISHED,
       noneOf(posts.authorId, unseen),
-      or(
-        eq(posts.authorId, viewerId),
-        inArray(posts.authorId, followed),
-        notInArray(posts.authorId, privateAccounts),
-        inArray(posts.id, this.sharedWith(viewerId)),
-      ),
+      or(this.openTo(viewerId, posts.authorId), inArray(posts.id, this.sharedWith(viewerId))),
     )!;
   }
 }

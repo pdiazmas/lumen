@@ -27,7 +27,7 @@ export function useStoryClock(
       toValue: 1,
       duration: left,
       easing: Easing.linear,
-      useNativeDriver: false,
+      useNativeDriver: true,
     });
     bar.start();
     const timer = setTimeout(() => end.current(), left);

@@ -9,15 +9,24 @@ export function MediaView({
   label,
   fit,
   style,
+  waiting,
   ...video
 }: VideoProps & {
+  /** Un vídeo que aún no toca ver: solo su portada, sin reproductor ni descarga. */
+  waiting?: boolean;
   media: Media;
   label: string;
   style?: StyleProp<ImageStyle>;
 }) {
-  return media.kind === 'video' ? (
+  return media.kind === 'video' && !waiting ? (
     <SocialVideo media={media} label={label} fit={fit} style={style} {...video} />
   ) : (
-    <MediaImage id={media.id} label={label} fit={fit} style={style} />
+    <MediaImage
+      id={media.id}
+      poster={media.kind === 'video' ? 'completa' : undefined}
+      label={label}
+      fit={fit}
+      style={style}
+    />
   );
 }

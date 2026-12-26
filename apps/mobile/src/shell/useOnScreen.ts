@@ -1,35 +1,35 @@
+import { useIsFocused } from 'expo-router';
 import { useEffect, useState, type ComponentRef, type RefObject } from 'react';
 import { useWindowDimensions, type View } from 'react-native';
 
 /** Cada cuánto se mira dónde está: basta para arrancar o parar un vídeo al desplazarse. */
 const CHECK_MS = 300;
 
-/** El centro de la vista está dentro de la ventana. Solo se mide mientras `enabled`. */
+/** `visible`: su centro se ve. `near`: a menos de una pantalla, para ir preparándola. */
+export type Place = 'visible' | 'near' | 'far';
+
+/** Dónde está la vista respecto a la ventana. Solo se mide mientras `enabled` y sin nada encima. */
 export function useOnScreen(
   view: RefObject<ComponentRef<typeof View> | null>,
   enabled: boolean,
-): boolean {
+): Place {
   const window = useWindowDimensions();
-  const [visible, setVisible] = useState(false);
+  const focused = useIsFocused();
+  const [place, setPlace] = useState<Place>('far');
   useEffect(() => {
-    if (!enabled) {
-      setVisible(false);
-      return undefined;
-    }
+    if (!enabled || !focused) return undefined;
     const check = () =>
       view.current?.measureInWindow((x, y, width, height) => {
-        const [middleX, middleY] = [x + width / 2, y + height / 2];
-        setVisible(
-          height > 0 &&
-            middleX > 0 &&
-            middleX < window.width &&
-            middleY > 0 &&
-            middleY < window.height,
-        );
+        const middleX = x + width / 2;
+        const middleY = y + height / 2;
+        if (!height || middleX <= 0 || middleX >= window.width) return setPlace('far');
+        if (middleY > 0 && middleY < window.height) return setPlace('visible');
+        const near = y < 2 * window.height && y + height > -window.height;
+        setPlace(near ? 'near' : 'far');
       });
     check();
     const timer = setInterval(check, CHECK_MS);
     return () => clearInterval(timer);
-  }, [view, enabled, window.width, window.height]);
-  return visible;
+  }, [view, enabled, focused, window.width, window.height]);
+  return place;
 }

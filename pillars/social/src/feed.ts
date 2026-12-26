@@ -244,7 +244,7 @@ export class FeedService {
     const ids = rows.map((r) => r.id);
     const [likeTotals, commentTotals, saveTotals, tags] = await Promise.all([
       countPerPost(this.ctx.db, 'likes', ids),
-      countComments(this.ctx.db, ids, readableComments(viewerId, unseen)),
+      countComments(this.ctx.db, ids, readableComments(this.ctx.db, viewerId, unseen)),
       countPerPost(this.ctx.db, 'saves', ids),
       this.recommendations.tagsOf(ids),
     ]);

@@ -5,7 +5,7 @@ import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import { decodeCursor, PAGE_SIZE, pageOf } from './pagination';
 import { postsOf, readableComments } from './queries';
-import { commentLikes, comments, likes, mentions, posts } from './schema';
+import { commentLikes, comments, likes, mentions } from './schema';
 import type { SafetyService } from './safety';
 import type { Tagging } from './tagging';
 import type { CommentRow, PostRow, Visibility } from './visibility';
@@ -74,13 +74,12 @@ export class InteractionService {
     const unseen = await this.ctx.identity.unseenIds(viewerId);
     const after = decodeCursor(cursor);
     const rows = await this.ctx.db
-      .select({ comment: comments })
+      .select()
       .from(comments)
-      .innerJoin(posts, eq(posts.id, comments.postId))
       .where(
         and(
           eq(comments.postId, postId),
-          readableComments(viewerId, unseen),
+          readableComments(this.ctx.db, viewerId, unseen),
           after
             ? or(
                 gt(comments.createdAt, after.at),
@@ -91,13 +90,9 @@ export class InteractionService {
       )
       .orderBy(asc(comments.createdAt), asc(comments.id))
       .limit(PAGE_SIZE + 1);
-    const page = pageOf(rows, (row) => row.comment);
+    const page = pageOf(rows, (row) => row);
     return {
-      comments: await this.hydrate(
-        viewerId,
-        post,
-        page.rows.map((row) => row.comment),
-      ),
+      comments: await this.hydrate(viewerId, post, page.rows),
       next: page.next,
     };
   }

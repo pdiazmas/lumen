@@ -15,14 +15,18 @@ export const postsOf = (db: SocialDb, column: PgColumn, authorId: string) =>
   inArray(column, db.select({ id: posts.id }).from(posts).where(eq(posts.authorId, authorId)));
 
 /**
- * Comentarios que ve quien mira, en una consulta unida a su publicación: los suyos siempre; los de
- * otros, sin los de cuentas que no ve, y los ocultos o retirados solo quien publicó.
+ * Comentarios que ve quien mira: los suyos siempre; los de otros, sin los de cuentas que no ve, y
+ * los ocultos o retirados solo quien publicó. Sin unir con las publicaciones: contarlos en el feed
+ * recorría las dos tablas enteras.
  */
-export const readableComments = (viewerId: string, unseen: string[]): SQL =>
+export const readableComments = (db: SocialDb, viewerId: string, unseen: string[]): SQL =>
   or(
     eq(comments.authorId, viewerId),
     and(
       noneOf(comments.authorId, unseen),
-      or(and(eq(comments.hidden, false), isNull(comments.removedAt)), eq(posts.authorId, viewerId)),
+      or(
+        and(eq(comments.hidden, false), isNull(comments.removedAt)),
+        postsOf(db, comments.postId, viewerId),
+      ),
     ),
   )!;

@@ -7,7 +7,7 @@ import {
   type PostUpdate,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, eq, inArray, isNull, not, or, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, not, or, sql, type SQL } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext, SocialTx } from './context';
 import { countComments, countPerPost } from './counts';
@@ -136,7 +136,9 @@ export class PostService {
       .select({ id: mentions.postId })
       .from(mentions)
       .where(and(eq(mentions.accountId, accountId), isNull(mentions.commentId)));
-    const scope = and(inArray(posts.id, mentioning), await this.visibility.postFilter(viewerId));
+    // Como lista ya resuelta: si no, recorre las publicaciones por fecha buscando las que mencionan.
+    const named = sql`${posts.id} = any(array(${mentioning}))`;
+    const scope = and(named, await this.visibility.postFilter(viewerId));
     return this.page(viewerId, scope, cursor);
   }
 
@@ -168,7 +170,7 @@ export class PostService {
           .where(inArray(media.postId, ids))
           .orderBy(asc(media.position)),
         countPerPost(this.ctx.db, 'likes', ids),
-        countComments(this.ctx.db, ids, readableComments(viewerId, unseen)),
+        countComments(this.ctx.db, ids, readableComments(this.ctx.db, viewerId, unseen)),
         this.mine(likes, likes.postId, likes.accountId, viewerId, ids),
         this.mine(saves, saves.postId, saves.accountId, viewerId, ids),
         this.mine(reposts, reposts.postId, reposts.accountId, viewerId, ids),

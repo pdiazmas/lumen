@@ -24,6 +24,9 @@ import { PostSkeleton } from './PostSkeleton';
 /** Cada cuántas publicaciones se intercala una tarjeta de `between`. */
 const BETWEEN_EVERY = 2;
 
+/** Las primeras se cargan sin esperar a medir dónde están. */
+const EAGER = 2;
+
 /** Lista paginada de publicaciones, en tarjetas o en cuadrícula. */
 export function PostList({
   load,
@@ -98,7 +101,7 @@ export function PostList({
         <View style={{ gap: skin ? 0 : space[6] }}>
           {items.map((post, i) => (
             <Fragment key={post.id}>
-              <PostCard post={post} onRemoved={() => removed(post.id)} />
+              <PostCard post={post} lazy={i >= EAGER} onRemoved={() => removed(post.id)} />
               {i % BETWEEN_EVERY === 0 ? between[i / BETWEEN_EVERY] : null}
             </Fragment>
           ))}

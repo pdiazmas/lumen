@@ -1,12 +1,13 @@
 import type { Activity, ActivityItem, SocialCard } from '@lumen/contracts';
-import { and, desc, eq, gt, inArray, isNull, ne, notInArray, or } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, ne, or } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import type { CollaborationService } from './collaborations';
 import type { FollowService } from './follows';
+import { noneOf } from './queries';
 import type { SafetyService } from './safety';
 import { comments, follows, likes, media, mentions, posts, stories } from './schema';
-import { SHOWN, type StoryRow, type Visibility } from './visibility';
+import { SHOWN, type Visibility } from './visibility';
 
 const WINDOW_MS = 30 * 24 * 3600_000;
 const ITEMS_MAX = 100;
@@ -33,7 +34,10 @@ export class ActivityService {
       ...(await this.ctx.identity.unseenIds(me)),
       ...(await this.safety.restrictedIds(me)),
     ];
-    const visiblePost = await this.visibility.postFilter(me);
+    const [visiblePost, visibleStory] = await Promise.all([
+      this.visibility.postFilter(me),
+      this.visibility.openStoryFilter(me),
+    ]);
     const [requests, likeRows, commentRows, mentionRows, followRows, collabRows] =
       await Promise.all([
         this.follows.requests(me),
@@ -45,7 +49,7 @@ export class ActivityService {
             and(
               eq(posts.authorId, me),
               ne(likes.accountId, me),
-              notInArray(likes.accountId, muted),
+              noneOf(likes.accountId, muted),
               gt(likes.createdAt, since),
             ),
           )
@@ -65,7 +69,7 @@ export class ActivityService {
               eq(posts.authorId, me),
               ne(comments.authorId, me),
               SHOWN,
-              notInArray(comments.authorId, muted),
+              noneOf(comments.authorId, muted),
               gt(comments.createdAt, since),
             ),
           )
@@ -74,7 +78,7 @@ export class ActivityService {
         this.ctx.db
           .select({
             postId: mentions.postId,
-            story: stories,
+            storyId: mentions.storyId,
             actorId: mentions.actorId,
             caption: posts.caption,
             comment: comments.body,
@@ -89,9 +93,11 @@ export class ActivityService {
           .where(
             and(
               eq(mentions.accountId, me),
-              notInArray(mentions.actorId, muted),
+              noneOf(mentions.actorId, muted),
               or(isNull(mentions.postId), visiblePost),
               or(isNull(mentions.commentId), SHOWN),
+              // Solo las que llevan a algo que aún se abre: las de historias caducan con ellas.
+              or(isNull(mentions.storyId), visibleStory),
               gt(mentions.createdAt, since),
             ),
           )
@@ -104,7 +110,7 @@ export class ActivityService {
             and(
               eq(follows.followeeId, me),
               eq(follows.status, 'following'),
-              notInArray(follows.followerId, muted),
+              noneOf(follows.followerId, muted),
               gt(follows.createdAt, since),
             ),
           )
@@ -113,9 +119,8 @@ export class ActivityService {
         this.collaborations.pending(me, since),
       ]);
     const invites = collabRows.filter((r) => !muted.includes(r.actorId));
-    const mentioned = await this.reachable(me, mentionRows);
     const actorIds = [
-      ...new Set([...likeRows, ...commentRows, ...mentioned, ...invites].map((r) => r.actorId)),
+      ...new Set([...likeRows, ...commentRows, ...mentionRows, ...invites].map((r) => r.actorId)),
     ];
     const actors = new Map((await socialCards(this.ctx, actorIds)).map((p) => [p.accountId, p]));
     const people = new Map(
@@ -143,13 +148,12 @@ export class ActivityService {
           : [];
       }),
       // Una mención dentro de un comentario a mi publicación ya sale como comentario.
-      ...mentioned
+      ...mentionRows
         .filter((r) => !(r.commentId && r.postAuthorId === me))
         .flatMap((r) => {
           const actor = actors.get(r.actorId);
           const text = snippet(r.comment ?? r.caption ?? '');
-          const { postId } = r;
-          const storyId = r.story?.id ?? null;
+          const { postId, storyId } = r;
           return actor
             ? [{ kind: 'mention' as const, postId, storyId, actor, text, at: iso(r.at) }]
             : [];
@@ -162,14 +166,6 @@ export class ActivityService {
     ];
     items.sort((a, b) => b.at.localeCompare(a.at));
     return { requests: requests.people, items: items.slice(0, ITEMS_MAX) };
-  }
-
-  /** Menciones que llevan a algo que quien mira aún puede abrir: las de historias caducan con ellas. */
-  private async reachable<T extends { story: StoryRow | null }>(me: string, rows: T[]) {
-    const open = await Promise.all(
-      rows.map(({ story }) => !story || this.visibility.canSeeStory(me, story)),
-    );
-    return rows.filter((_, i) => open[i]);
   }
 
   /** Los me gusta se agrupan por publicación: «A Laia y 12 más les gusta tu foto». */

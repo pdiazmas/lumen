@@ -1,6 +1,6 @@
 import { COMMENT_MAX, type Comment } from '@lumen/contracts';
 import { IconButton, Text, fontFamily, space, useTheme } from '@lumen/ui';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -23,7 +23,10 @@ import { RichText } from './RichText';
 const JUMP_MAX = 500;
 const STRONG = { fontFamily: fontFamily('sans', '600') };
 
-function CommentRow({ comment, onDeleted }: { comment: Comment; onDeleted: () => void }) {
+/** Cargar otra página no repinta los que ya estaban: `onDeleted` solo depende de su comentario. */
+const CommentRow = memo(CommentRowView, (before, after) => before.comment === after.comment);
+
+function CommentRowView({ comment, onDeleted }: { comment: Comment; onDeleted: () => void }) {
   const { t } = useTranslation();
   const { skin } = useTheme();
   const me = useSession((s) => s.account?.id ?? '');

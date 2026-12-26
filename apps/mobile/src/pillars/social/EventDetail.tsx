@@ -1,16 +1,17 @@
 import { EVENT_ANSWERS, type SocialEvent } from '@lumen/contracts';
 import { Badge, Button, ListItem, Text, StatusText } from '@lumen/ui';
-import { useLocalSearchParams } from 'expo-router';
+import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
-import { useResource } from '@/api/useResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { Choice } from '@/shell/Choice';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useAppOpen } from '@/shell/useAppOpen';
 import { EventPot } from './EventPot';
 import { eventsApi } from './eventsApi';
 import { useEventTexts } from './eventTexts';
@@ -30,14 +31,16 @@ export default function EventDetail() {
   // Un enlace cortado se manda igual: sin nada detrás, la dirección sería la de la lista de eventos.
   const eventId = useLocalSearchParams<{ id?: string }>().id || 'x';
   const load = useCallback(() => eventsApi.get(eventId), [eventId]);
-  const { data, failed, missing, reload } = useResource(load);
+  const { data, failed, missing, reload } = useFocusedResource(load);
   const [event, setEvent] = useState<SocialEvent | null>(null);
   useEffect(() => setEvent(data), [data]);
   // Las respuestas y el bote cambian mientras se mira: se vuelve a pedir cada pocos segundos.
+  const watched = [useIsFocused(), useAppOpen()].every(Boolean);
   useEffect(() => {
+    if (!watched) return undefined;
     const timer = setInterval(() => void reload(), REFRESH_MS);
     return () => clearInterval(timer);
-  }, [reload]);
+  }, [reload, watched]);
   const [cancelling, setCancelling] = useState(false);
   const reply = useAction(async (answer: (typeof EVENT_ANSWERS)[number]) => {
     setEvent(await eventsApi.reply(eventId, answer));
