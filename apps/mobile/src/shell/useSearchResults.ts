@@ -32,7 +32,15 @@ export function useSearchResults<T>(
     const show = (results: T[] | null, error?: unknown) =>
       request === latest.current && setFound({ q, results, error });
     if (q.length < MIN_LENGTH) return void show(null);
-    await search(q).then(show, (error: unknown) => show(null, error));
+    await search(q).then(
+      show,
+      // Con ese mismo texto ya había algo: ponerlo al día ha fallado, pero sigue valiendo.
+      (error: unknown) =>
+        request === latest.current &&
+        setFound((before) =>
+          before.q === q && before.results ? before : { q, results: null, error },
+        ),
+    );
   }, [q, search]);
   useEffect(() => {
     if (q.length < MIN_LENGTH) {

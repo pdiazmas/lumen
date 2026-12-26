@@ -149,10 +149,7 @@ export function Sheet({ visible, title, onClose: close, busy, children }: SheetP
       accessibilityViewIsModal
       accessibilityLabel={title}
     >
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {/* Este hueco es lo que deja libre el teclado: la hoja nunca ocupa más. */}
         <View style={{ flex: 1 }}>
           {/* Tocar fuera cierra; con lector de pantalla se cierra con el gesto de escape. */}

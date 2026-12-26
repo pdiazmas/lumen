@@ -399,6 +399,31 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     });
   });
 
+  it('una invitación no da avisos de la empresa hasta aceptarla, ni los recibe quien no gestiona', async () => {
+    const company = await laiaCompany();
+    const job = await trabajo().jobs.publish(LAIA, company.id, offer({ questions: [] }));
+    await trabajo().profiles.save(MARTA, profile({ name: 'Marta Soler' }));
+    await trabajo().profiles.save(POL, profile({ name: 'Pol' }));
+    identity.usernames.set('martasoler', MARTA);
+    const kinds = async (accountId: string) =>
+      (await trabajo().center.notices!({ accountId, sessionId: 's' })).map(({ kind }) => kind);
+    await trabajo().applications.apply(POL, job.id, { coverLetter: '', answers: [] });
+    await trabajo().companies.addMember(LAIA, company.id, {
+      username: 'martasoler',
+      role: 'gestor',
+    });
+    expect(await kinds(MARTA)).toEqual(['trabajo.invite']);
+    await trabajo().companies.answerInvitation(MARTA, company.id, true);
+    expect(await kinds(MARTA)).toEqual(['trabajo.applicants']);
+    await trabajo().companies.removeMember(LAIA, company.id, MARTA);
+    await trabajo().companies.addMember(LAIA, company.id, {
+      username: 'martasoler',
+      role: 'empleado',
+    });
+    await trabajo().companies.answerInvitation(MARTA, company.id, true);
+    expect(await kinds(MARTA)).toEqual([]);
+  });
+
   it('el propietario suma y quita gente del equipo, y un gestor publica (EMP-01)', async () => {
     const company = await laiaCompany();
     identity.usernames.set('martasoler', MARTA);
@@ -703,6 +728,8 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     });
     await trabajo().companies.answerInvitation(MARTA, company.id, true);
     expect(await trabajo().contracts.ofCompany(MARTA, company.id)).toEqual([]);
+    const told = await trabajo().center.notices!({ accountId: MARTA, sessionId: 's' });
+    expect(told.map(({ kind }) => kind)).not.toContain('trabajo.signed');
     expect(await trabajo().contracts.ofCompany(LAIA, company.id)).toHaveLength(1);
     // Firmado el contrato, la candidatura consta como contratación y ya no se retira.
     const [application] = await trabajo().applications.list(MARTA);

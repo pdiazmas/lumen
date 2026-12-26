@@ -133,6 +133,8 @@ describe('Alta en Citas (CIT-02, CIT-03)', () => {
       opener: null,
       sensitiveConsent: true,
     });
+    // Guardado, se sale del todo: ya no hay paso al que volver.
+    expect(screen).toHavePathname('/citas');
   });
 });
 

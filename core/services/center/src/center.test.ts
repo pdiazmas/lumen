@@ -153,6 +153,15 @@ describe('inicio unificado (TRV-02)', () => {
     expect((await center.notices(viewer)).unread).toBe(1);
   });
 
+  test('Inicio dice también quién no ha podido dar su tarjeta', async () => {
+    const broken: CenterSource = {
+      topic: 'banco',
+      homeItems: () => Promise.reject(new Error('caído')),
+    };
+    const { center } = setup([broken, social]);
+    expect(await center.home(viewer)).toMatchObject({ failed: ['banco'], unread: 1 });
+  });
+
   test('dice qué tema no ha contestado y enseña el resto', async () => {
     const broken: CenterSource = {
       topic: 'banco',

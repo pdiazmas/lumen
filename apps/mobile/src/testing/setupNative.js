@@ -58,6 +58,8 @@ jest.mock('expo-notifications', () => ({
   SchedulableTriggerInputTypes: { DATE: 'date', CALENDAR: 'calendar' },
   requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
   getPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  AndroidImportance: { DEFAULT: 5, HIGH: 6 },
+  setNotificationChannelAsync: jest.fn(async () => null),
   scheduleNotificationAsync: jest.fn(async () => 'id'),
   cancelScheduledNotificationAsync: jest.fn(async () => undefined),
   cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),

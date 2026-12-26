@@ -45,6 +45,13 @@ describe('Avisos', () => {
       startsOn: addDays(dayOf(env.clock.now()), 1),
     });
 
+  test('el dinero de quien ya no tiene cuenta también avisa, sin decir de quién es', async () => {
+    await topup(MARTA, 5000);
+    await pay(MARTA, LAIA, 1250);
+    env.identity.remove(MARTA);
+    expect(await notices(LAIA, 'banco.income')).toMatchObject([{ detail: '1250', actors: [] }]);
+  });
+
   test('un programado que sale avisa a quien paga, y un envío hecho a mano no', async () => {
     await topup(MARTA, 5000);
     await plan('una-vez');

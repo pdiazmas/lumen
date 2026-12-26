@@ -16,6 +16,7 @@ import { Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useStepBack } from '@/shell/useStepBack';
 import { postsApi } from './api';
 import { MediaImage } from './MediaImage';
 import { PostList } from './PostList';
@@ -42,6 +43,8 @@ export default function Saved() {
   const q = query.trim().toLowerCase();
   const { skin } = useTheme();
   const [opened, setOpened] = useState(false);
+  const close = () => setOpened(false);
+  useStepBack(opened, close);
   const [adding, setAdding] = useState(false);
   const collections = (data?.collections ?? []).filter((c) => c.name.toLowerCase().includes(q));
   const form = (
@@ -71,9 +74,7 @@ export default function Saved() {
     return opened ? (
       <Screen
         tight
-        header={
-          <ScreenHeader title={current} leading={<BackButton onPress={() => setOpened(false)} />} />
-        }
+        header={<ScreenHeader title={current} leading={<BackButton onPress={close} />} />}
       >
         {posts}
       </Screen>

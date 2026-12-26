@@ -55,6 +55,29 @@ describe('Renovar la sesión', () => {
     expect(useSession.getState().status).toBe('signedOut');
   });
 
+  const reply = (status: number, body: unknown) => ({
+    ok: status < 400,
+    status,
+    json: async () => body,
+  });
+
+  test('dos peticiones que caducan a la vez renuevan una sola vez, y las dos siguen', async () => {
+    let renewals = 0;
+    global.fetch = jest.fn(async (url: string, init: { headers: Record<string, string> }) => {
+      if (url.endsWith('/v1/auth/refresh')) {
+        renewals += 1;
+        return reply(200, fresh);
+      }
+      return init.headers.Authorization === `Bearer ${fresh.accessToken}`
+        ? reply(204, null)
+        : reply(401, { error: { code: 'UNAUTHENTICATED', message: '' } });
+    }) as unknown as typeof fetch;
+    await Promise.all([authedRequest('/v1/uno'), authedRequest('/v1/dos')]);
+    // Repetir un refresco ya usado es lo que hace un ladrón: el servidor cerraría la sesión.
+    expect(renewals).toBe(1);
+    expect(useSession.getState().status).toBe('signedIn');
+  });
+
   test('una petición que caduca justo después de renovar no renueva otra vez', async () => {
     const refreshes: unknown[] = [];
     let release: () => void = () => undefined;
@@ -62,11 +85,6 @@ describe('Renovar la sesión', () => {
       release = resolve;
     });
     global.fetch = jest.fn(async (url: string, init: { headers: Record<string, string> }) => {
-      const reply = (status: number, body: unknown) => ({
-        ok: status < 400,
-        status,
-        json: async () => body,
-      });
       if (url.endsWith('/v1/auth/refresh')) {
         refreshes.push(url);
         return reply(200, fresh);

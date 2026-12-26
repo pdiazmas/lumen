@@ -359,6 +359,20 @@ describe('Centro de avisos e Inicio (TRV-02, TRV-04)', () => {
     expect(JSON.stringify(notices)).not.toContain('Comentario privado');
   });
 
+  test('una cuenta privada que aún no ha aceptado no cuenta en Inicio que ha publicado', async () => {
+    await social().profiles.update(JORDI, {
+      displayName: null,
+      bio: '',
+      link: null,
+      private: true,
+      showVerified: true,
+      aiAccount: false,
+    });
+    await social().follows.follow(MARTA, JORDI);
+    await publish(JORDI);
+    expect(await social().center.homeItems!(viewer(MARTA))).toEqual([]);
+  });
+
   test('en Inicio, quién de la gente que sigues ha publicado en el último día', async () => {
     await social().follows.follow(MARTA, JORDI);
     await social().follows.follow(MARTA, LAIA);

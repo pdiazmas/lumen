@@ -172,7 +172,9 @@
     "loading": "Cargando…",
     "copied": "Copiado",
     "andBeforeI": "e",
-    "stale": "No se ha podido actualizar. Ves lo último que cargó."
+    "stale": "No se ha podido actualizar. Ves lo último que cargó.",
+    "loadMore": "Ver más",
+    "moreFailed": "No se ha podido cargar más. Inténtalo de nuevo."
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -1102,7 +1104,6 @@
     "remove": "Eliminar",
     "accept": "Aceptar",
     "decline": "Rechazar",
-    "loadMore": "Ver más",
     "caughtUp": "Ya lo has visto todo",
     "noFollowers": "Sin seguidores todavía",
     "noFollowing": "Aún no sigue a nadie",
@@ -1877,7 +1878,11 @@
     "results_one": "{{count}} resultado",
     "results_other": "{{count}} resultados",
     "searchHint": "Encuentra personas, empleos, locales y productos",
-    "places": "En LUMEN"
+    "places": "En LUMEN",
+    "channels": {
+      "volver": "Para volver a LUMEN",
+      "pedidos": "Recordatorios que has pedido"
+    }
   },
   "moderation": {
     "reportTitle": "Denunciar",
@@ -2502,7 +2507,6 @@
       "ingresos": "Ingresos",
       "personas": "Personas"
     },
-    "loadMore": "Ver más",
     "detail": "Detalle",
     "completed": "Completado",
     "date": "Fecha",
@@ -2902,7 +2906,6 @@
     "hideBalance": "Ocultar el saldo",
     "showBalance": "Mostrar el saldo",
     "uncertain": "No hemos recibido respuesta. Mira tus movimientos o vuelve a intentarlo: no se hará dos veces.",
-    "moreFailed": "No se han podido cargar más movimientos.",
     "transferFrom": "Aún no puedes transferir a este banco. Podrás a partir del {{date}}; a cuentas de LUMEN ya puedes.",
     "nameMismatch": "El nombre no coincide con el del titular de esta cuenta. Compruébalo antes de enviar: no se puede anular.",
     "ordinary": "Ordinaria",
@@ -3805,7 +3808,6 @@
     "results": "Resultados",
     "saved": "Guardados",
     "all": "Todo",
-    "more": "Ver más",
     "sortBy": "Orden: {{by}}",
     "sort": {
       "recomendado": "recomendado",

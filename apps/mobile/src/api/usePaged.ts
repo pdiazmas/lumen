@@ -16,6 +16,8 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
   const [next, setNext] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** Lo último pedido era la primera página: si falla, lo que se ve es de antes. */
+  const [first, setFirst] = useState(true);
   const [error, setError] = useState<'passing' | 'final' | null>(null);
   // Cada petición lleva su número: si se pide otra (cambia el filtro a mitad de carga), la respuesta
   // de la anterior se descarta en vez de bloquear la nueva.
@@ -24,6 +26,7 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
     async (cursor: string | null) => {
       const request = ++latest.current;
       setBusy(true);
+      setFirst(!cursor);
       setError(null);
       try {
         const page = await fetchPage(cursor);
@@ -69,7 +72,9 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
     loaded,
     failed: error !== null && !loaded,
     /** Falló al pedir más: lo que ya había sigue a la vista. */
-    moreFailed: error !== null && loaded,
+    moreFailed: error !== null && loaded && !first,
+    /** Falló al ponerla al día: lo que se ve es de antes. */
+    stale: error !== null && loaded && first,
     busy,
     reload,
     more,

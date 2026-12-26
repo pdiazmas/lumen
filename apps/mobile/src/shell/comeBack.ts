@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { reminderChannel } from './reminderChannel';
 
 /** Hora local del recordatorio: por la tarde, nunca de noche. */
 const HOUR = 19;
@@ -22,9 +23,12 @@ function reminderDate(now: Date, day: number): Date {
  * En iOS se programa por el calendario y no por un instante: de viaje suena a las 19:30 de donde se
  * esté. Android solo admite el instante; se corrige al volver a abrir la app.
  */
-function triggerFor(date: Date): Notifications.SchedulableNotificationTriggerInput {
+function triggerFor(
+  date: Date,
+  channelId: string,
+): Notifications.SchedulableNotificationTriggerInput {
   if (Platform.OS !== 'ios') {
-    return { type: Notifications.SchedulableTriggerInputTypes.DATE, date };
+    return { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId };
   }
   return {
     type: Notifications.SchedulableTriggerInputTypes.CALENDAR,
@@ -66,11 +70,12 @@ export const scheduleComeBack = (texts: string[], enabled: boolean, now = new Da
     if (!enabled) return;
     const { granted } = await Notifications.getPermissionsAsync();
     if (!granted) return;
+    const channelId = await reminderChannel('volver');
     for (const [day, body] of texts.slice(0, MAX_DAYS).entries()) {
       await Notifications.scheduleNotificationAsync({
         identifier: identifier(day),
         content: { title: 'LUMEN', body, sound: true },
-        trigger: triggerFor(reminderDate(now, day + 1)),
+        trigger: triggerFor(reminderDate(now, day + 1), channelId),
       });
     }
   });

@@ -1,19 +1,11 @@
 import { COMMENT_MAX, type Comment } from '@lumen/contracts';
-import {
-  Button,
-  IconButton,
-  ListItem,
-  Text,
-  TextField,
-  fontFamily,
-  space,
-  useTheme,
-} from '@lumen/ui';
+import { IconButton, ListItem, Text, TextField, fontFamily, space, useTheme } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { usePaged } from '@/api/usePaged';
+import { LoadMore } from '@/shell/LoadMore';
 import { useSession } from '@/state/session';
 import { PersonAvatar } from './PersonAvatar';
 import { postsApi } from './api';
@@ -210,9 +202,7 @@ export function CommentList({
           />
         ))}
       </View>
-      {comments.next ? (
-        <Button label={t('social.loadMore')} variant="ghost" onPress={comments.more} />
-      ) : null}
+      <LoadMore {...comments} />
     </>
   );
 }

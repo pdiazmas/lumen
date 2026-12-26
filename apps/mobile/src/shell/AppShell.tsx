@@ -133,11 +133,20 @@ export function AppShell() {
     </Stack>
   );
 
-  if (desktop) {
-    const pillar = compiledPillars().find((p) => p === active);
-    const links = (pillar && PILLAR_BARS[pillar]) ?? [];
-    return (
-      <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.surface0 }}>
+  const pillar = compiledPillars().find((p) => p === active);
+  const links = (pillar && PILLAR_BARS[pillar]) ?? [];
+  const barHidden = desktop || IMMERSIVE.some((r) => r.test(pathname));
+  // Las pantallas cuelgan siempre del mismo sitio: al girar una tableta o estrechar la ventana
+  // cambian los menús, y lo que se estaba escribiendo sigue ahí.
+  return (
+    <View
+      style={{
+        flex: 1,
+        flexDirection: desktop ? 'row' : 'column',
+        backgroundColor: colors.surface0,
+      }}
+    >
+      {desktop ? (
         <Sidebar
           label={t('nav.main')}
           pillars={pillars}
@@ -155,19 +164,14 @@ export function AppShell() {
           active={marked}
           onSelect={go}
         />
-        <View style={{ flex: 1 }}>
-          <CallBar>{screens}</CallBar>
-        </View>
+      ) : null}
+      <View style={{ flex: 1 }}>
+        <CallBar>
+          <View style={{ flex: 1 }}>{screens}</View>
+          {desktop ? null : <NoticeBanner />}
+        </CallBar>
       </View>
-    );
-  }
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.surface0 }}>
-      <CallBar>
-        <View style={{ flex: 1 }}>{screens}</View>
-        <NoticeBanner />
-      </CallBar>
-      {IMMERSIVE.some((r) => r.test(pathname)) ? null : (
+      {barHidden ? null : (
         // La barra se pliega al bajar por una pantalla y vuelve al subir.
         <Animated.View style={barHeight ? collapsing(barHeight) : undefined}>
           <View
@@ -194,7 +198,7 @@ export function AppShell() {
           </View>
         </Animated.View>
       )}
-      {moreOpen ? (
+      {moreOpen && !desktop ? (
         <OrbitMenu
           title={t('nav.more')}
           items={orbiting}

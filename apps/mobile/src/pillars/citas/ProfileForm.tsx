@@ -30,6 +30,7 @@ import { clock } from '@/shell/clock';
 import { ListSection } from '@/shell/ListSection';
 import { goBack } from '@/shell/navigation';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useStepBack } from '@/shell/useStepBack';
 import { AnswerSheet } from './AnswerSheet';
 import { BirthDateField } from './BirthDateField';
 import { citasApi, citasMediaUrl } from './api';
@@ -204,10 +205,13 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
     parsed.success,
     parsed.success && draft.preferences.interestedIn.length > 0 && (consent || !creating),
   ][step - 1];
+  const previous = () => setStep(step - 1);
+  const leave = useStepBack(step > 1, previous);
   const save = useAction(async () => {
     if (!parsed.success) return;
     await citasApi.save(creating ? { ...parsed.data, sensitiveConsent: true } : parsed.data);
     await citasApi.setPreferences(draft.preferences);
+    leave();
     goBack('/citas');
   });
   const last = step === STEPS;
@@ -220,7 +224,7 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
             <IconButton
               icon="atras"
               label={t('common.back')}
-              onPress={() => (step > 1 ? setStep(step - 1) : goBack('/citas'))}
+              onPress={() => (step > 1 ? previous() : goBack('/citas'))}
             />
           }
           actions={
