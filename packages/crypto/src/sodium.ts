@@ -152,7 +152,7 @@ function assertKey(key: Uint8Array) {
 const encoder = new TextEncoder();
 const utf8 = (text: string) => encoder.encode(text);
 
-function toHex(bytes: Uint8Array): string {
+export function toHex(bytes: Uint8Array): string {
   let out = '';
   for (const b of bytes) out += b.toString(16).padStart(2, '0');
   return out;

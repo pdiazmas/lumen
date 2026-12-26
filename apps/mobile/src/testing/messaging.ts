@@ -10,7 +10,15 @@ import { fromBase64, toBase64, type MessagingApi } from '@lumen/messaging/client
 import { ApiError } from '@/api/client';
 import type { AttachmentFiles } from '@/messaging/attachments';
 import { MessagingRuntime, type RuntimeDeps } from '@/messaging/runtime';
-import { MemoryMessagingStore } from '@/messaging/store';
+import { MemoryMessagingStore } from '@/testing/memoryStore';
+
+/** Tres personas para las pruebas de chats y grupos. */
+export const TRIO: PublicProfile[] = ['Marta', 'Laia', 'Jordi'].map((displayName, i) => ({
+  accountId: `01900000-0000-7000-8000-00000000000${i + 1}`,
+  username: displayName.toLowerCase(),
+  displayName,
+  verified: false,
+}));
 
 interface FakeDevice extends RegisterDeviceRequest {
   deviceId: number;
@@ -113,6 +121,7 @@ export class FakeMessagingServer {
         };
       },
       bundles: async (target): Promise<AccountBundles> => {
+        if (this.offline) throw new ApiError('NETWORK', 'Sin conexión');
         const devices = reachable(target).map((d) => {
           const oneTimeKey = d.oneTimeKeys.shift();
           return {

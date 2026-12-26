@@ -1,14 +1,16 @@
-import { Button, SecurityAlert, Text, space } from '@lumen/ui';
+import { Button, SecurityAlert, StatusText, Text, space } from '@lumen/ui';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
 import { MessagingFallback } from '@/features/messaging/MessagingGate';
 import { QrCode } from '@/features/messaging/QrCode';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { useMessaging, useMessagingData } from '@/messaging/state';
+import { useChangedIdentity, useMessaging } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
 import { askPermission } from '@/shell/permission';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -45,21 +47,31 @@ function Scanner({ onScanned }: { onScanned: (data: string) => void }) {
 function VerifyScreen({ runtime, peerId }: { runtime: MessagingRuntime; peerId: string }) {
   const { t } = useTranslation();
   const name = usePeerName(peerId);
-  const read = useCallback((r: MessagingRuntime) => r.safetyNumber(peerId), [peerId]);
-  const safety = useMessagingData(read);
+  // Si cambia de identidad con la pantalla abierta, el código es otro.
+  const changed = useChangedIdentity([peerId]);
+  const { data, failed, reload } = useResource(
+    useCallback(
+      async () => ({ changed, safety: await runtime.safetyNumber(peerId) }),
+      [runtime, peerId, changed],
+    ),
+  );
+  const safety = data?.changed === changed ? data.safety : null;
   const [scanning, setScanning] = useState(false);
   const [match, setMatch] = useState<boolean | null>(null);
 
-  const check = async (scanned: string) => {
+  const check = useAction(async (scanned: string) => {
     setScanning(false);
+    setMatch(null);
     setMatch(await runtime.matchesScanned(peerId, scanned));
-  };
+  });
 
   const header = <ScreenHeader title={t('messages.verify')} leading={<BackButton />} />;
   if (!safety)
     return (
-      <Screen header={header}>
-        <Text tone="inkMuted">{t('messages.noSession')}</Text>
+      <Screen header={header} failed={failed} onRefresh={reload}>
+        {failed ? null : (
+          <Text tone="inkMuted">{t(data ? 'messages.noSession' : 'common.loading')}</Text>
+        )}
       </Screen>
     );
   return (
@@ -73,7 +85,7 @@ function VerifyScreen({ runtime, peerId }: { runtime: MessagingRuntime; peerId: 
     >
       <Text tone="inkMuted">{t('messages.verifyIntro', { name })}</Text>
       {scanning ? (
-        <Scanner onScanned={(data) => void check(data)} />
+        <Scanner onScanned={(code) => void check.run(code)} />
       ) : (
         <QrCode value={safety.scannable} size={QR_SIZE} label={t('messages.qr')} />
       )}
@@ -86,6 +98,7 @@ function VerifyScreen({ runtime, peerId }: { runtime: MessagingRuntime; peerId: 
       >
         {formatDigits(safety.displayable)}
       </Text>
+      <StatusText message={check.error} />
       {match === true ? (
         <SecurityAlert
           tone="success"

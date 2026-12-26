@@ -962,7 +962,8 @@
     "notNow": "Not now",
     "codeReason": "This code opens all your chats.",
     "recordingCut": "Recording stopped by the call",
-    "timerRequest": "Accept the request to change this"
+    "timerRequest": "Accept the request to change this",
+    "identityChangedAgain": "It has changed again. Verify it once more before continuing."
   },
   "calls": {
     "calls": "Calls",

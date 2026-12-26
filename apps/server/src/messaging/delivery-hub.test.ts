@@ -107,4 +107,35 @@ describe('Canal de avisos', () => {
     verify.mockRestore();
     warned.mockRestore();
   });
+
+  test.each(['frozen', 'closed'])('una cuenta %s no abre canal', async (state) => {
+    const verify = jest
+      .spyOn(verifier, 'verify')
+      .mockResolvedValueOnce({ accountId: 'a', sessionId: 's', [state]: true } as never);
+    const socket = await connect();
+    socket.send(TOKEN);
+    const got = await Promise.race([
+      once(socket, 'close').then(([c]) => c),
+      once(socket, 'message').then(() => 'ready'),
+    ]);
+    expect(got).toBe(4401);
+    verify.mockRestore();
+  });
+  test('un canal que se cierra mientras se comprueba no queda apuntado', async () => {
+    let go!: () => void;
+    const gate = new Promise<void>((r) => (go = r));
+    const verify = jest.spyOn(verifier, 'verify').mockImplementationOnce(async () => {
+      await gate;
+      return { accountId: 'a', sessionId: 's' } as never;
+    });
+    const socket = await connect();
+    socket.send(TOKEN);
+    await new Promise((r) => setTimeout(r, 50));
+    socket.terminate();
+    await new Promise((r) => setTimeout(r, 50));
+    go();
+    await new Promise((r) => setTimeout(r, 50));
+    expect((hub as unknown as { sockets: Map<string, unknown> }).sockets.size).toBe(0);
+    verify.mockRestore();
+  });
 });

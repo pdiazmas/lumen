@@ -180,7 +180,7 @@ export function useChangedIdentity(accountIds: string[]): string | null {
 
 /**
  * Si hay un aviso pendiente sobre ese contacto: un mensaje suyo que no se pudo descifrar
- * (`unreadableFrom`) o un dispositivo nuevo (`newDeviceOf`).
+ * (`unreadableFrom`), un dispositivo nuevo (`newDeviceOf`) o una edición deshecha (`editUndoneIn`).
  */
 export function usePeerNotice(kind: PeerNotice, peerId: string): boolean {
   const read = useCallback(

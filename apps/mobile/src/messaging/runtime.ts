@@ -41,6 +41,7 @@ import {
   withChange,
   withoutMember,
 } from './groups';
+import { changeMessage, setOrDelete } from './changes';
 import { Outbox } from './outbox';
 import { People } from './people';
 import {
@@ -71,6 +72,7 @@ import {
   type Preferences,
   type StoredMessage,
 } from './store';
+import { CLOCK_TOLERANCE_MS, timeOf } from './times';
 
 export type { OutgoingFile };
 
@@ -94,30 +96,6 @@ const REUPLOAD_AFTER_MS = (ATTACHMENT_RETENTION_DAYS - 7) * 86_400_000;
 /** Las fotos que envía la app no llegan a esto. */
 const AUTO_OPEN_BYTES = 16 * 1024 * 1024;
 
-/** Un reloj mal puesto no ordena los mensajes ni alarga el plazo de edición: manda el del servidor. */
-const CLOCK_TOLERANCE_MS = 5 * 60_000;
-/** Siempre igual escrita: las horas se ordenan como texto (SEC2-13). */
-const utc = (time: string) => new Date(time).toISOString();
-const trustedTime = (sentAt: string, serverTimestamp: string) =>
-  Math.abs(Date.parse(sentAt) - Date.parse(serverTimestamp)) <= CLOCK_TOLERANCE_MS
-    ? utc(sentAt)
-    : serverTimestamp;
-
-/** La hora que lleva dentro un id (UUIDv7). */
-const uuidTime = (id: string) => parseInt(id.replace('-', '').slice(0, 12), 16);
-
-/** La hora que dice quien lo hizo, sin adelantarse a la del servidor. */
-const madeAt = (sentAt: string, serverTimestamp: string) =>
-  Date.parse(sentAt) > Date.parse(serverTimestamp) + CLOCK_TOLERANCE_MS
-    ? serverTimestamp
-    : utc(sentAt);
-/** Una llamada retenida por el camino no suena como si fuera de ahora: vale la hora más antigua. */
-const timeOf = ({ kind, sentAt }: ChatContent, serverTimestamp: string) =>
-  kind === 'group' || kind === 'groupLeave' || kind === 'timer'
-    ? madeAt(sentAt, serverTimestamp)
-    : kind === 'call' && Date.parse(sentAt) < Date.parse(serverTimestamp)
-      ? utc(sentAt)
-      : trustedTime(sentAt, serverTimestamp);
 /** A cuántos se pregunta cómo está un grupo. */
 const ASKED_MEMBERS = 3;
 /** Se vuelve a pedir un grupo, y a decir cómo es a quien lo pide otra vez, pasado este tiempo. */
@@ -991,12 +969,10 @@ export class MessagingRuntime {
     this.send(m.peerId, m.mode, { kind: 'rsvp', targetId: m.id, answer });
 
   async sendText(peerId: string, mode: ModeKey, text: string, replyTo?: string): Promise<void> {
-    const mentions = await this.mentionsIn(peerId, text);
     await this.send(peerId, mode, {
       kind: 'text',
       text,
       ...(replyTo ? { replyTo } : {}),
-      ...(mentions.length ? { mentions } : {}),
     });
   }
 
@@ -1287,20 +1263,6 @@ export class MessagingRuntime {
     return content;
   }
 
-  /** Miembros del grupo nombrados con @usuario en el texto (MSG-02). */
-  private async mentionsIn(peerId: string, text: string): Promise<string[]> {
-    const group = await this.group(peerId);
-    const tokens = text.match(/@[\w.]+/g) ?? [];
-    const named = new Set(tokens.map((t) => t.slice(1).replace(/\.+$/, '').toLowerCase()));
-    if (!group || !named.size) return [];
-    const profiles = await Promise.all(
-      memberIds(group).map((id) => this.profile(id).catch(() => null)),
-    );
-    return profiles
-      .filter((p): p is PublicProfile => !!p && named.has(p.username.toLowerCase()))
-      .map((p) => p.accountId);
-  }
-
   /**
    * Cambia el grupo en este móvil y deja apuntado lo que hay que mandar a los miembros de antes y de
    * después: así los quitados se enteran. Se apunta antes de hacerlo: si la app se cierra en medio,
@@ -1467,39 +1429,13 @@ export class MessagingRuntime {
     ) {
       return this.holdFor(content.targetId, senderId, content, peerId);
     }
-    /**
-     * Solo lo último que hizo esa persona con esa cosa. El id lleva cuándo se hizo aunque haya esperado;
-     * con el reloj adelantado vale la hora del servidor, o no se podría volver a cambiar (R4A-09).
-     */
-    const made = Math.min(uuidTime(content.id), Date.parse(content.sentAt));
-    const mark = `${new Date(made).toISOString()} ${content.id}`;
-    const latest =
-      (key: string, change: (m: StoredMessage) => StoredMessage | null) => (m: StoredMessage) => {
-        if ((m.marks?.[key] ?? '') >= mark) return null;
-        const next = change(m);
-        return next && { ...next, marks: { ...m.marks, [key]: mark } };
-      };
     switch (content.kind) {
       case 'reaction':
-        return this.updateTarget(
-          content.targetId,
-          peerId,
-          latest(`reaction:${senderId}`, (m) => ({
-            ...m,
-            reactions: setOrDelete(m.reactions, senderId, content.emoji),
-          })),
-        );
       case 'edit':
-        return this.updateTarget(
-          content.targetId,
-          peerId,
-          latest('edit', (m) =>
-            m.senderId === senderId &&
-            m.body.kind === 'text' &&
-            Date.parse(content.sentAt) - Date.parse(m.sentAt) <= EDIT_WINDOW_MS
-              ? { ...m, body: { kind: 'text', text: content.text }, editedAt: content.sentAt }
-              : null,
-          ),
+      case 'vote':
+      case 'rsvp':
+        return this.updateTarget(content.targetId, peerId, (m) =>
+          changeMessage(m, senderId, content),
         );
       case 'delete':
         // A quien aún le esperaba por no estar aceptado ya no le tiene que llegar (R6B-01).
@@ -1513,37 +1449,7 @@ export class MessagingRuntime {
           );
         }
         return this.updateTarget(content.targetId, peerId, (m) =>
-          m.senderId === senderId
-            ? { ...m, body: { kind: 'deleted' }, reactions: {}, transcript: undefined }
-            : null,
-        );
-      case 'vote':
-        return this.updateTarget(
-          content.targetId,
-          peerId,
-          latest(`vote:${senderId}`, (m) =>
-            m.body.kind === 'poll' &&
-            validChoices(content.choices, m.body.poll.options.length, m.body.poll.multiple)
-              ? {
-                  ...m,
-                  votes: setOrDelete(
-                    m.votes ?? {},
-                    senderId,
-                    content.choices.length ? content.choices : null,
-                  ),
-                }
-              : null,
-          ),
-        );
-      case 'rsvp':
-        return this.updateTarget(
-          content.targetId,
-          peerId,
-          latest(`rsvp:${senderId}`, (m) =>
-            m.body.kind === 'event'
-              ? { ...m, rsvps: { ...m.rsvps, [senderId]: content.answer } }
-              : null,
-          ),
+          changeMessage(m, senderId, content),
         );
       case 'groupLabel':
         return this.updateGroupRecord(peerId, (g) => ({
@@ -2033,16 +1939,6 @@ export class MessagingRuntime {
   }
 }
 
-/** Pone o quita la entrada de una cuenta (reacciones, votos, etiquetas). */
-function setOrDelete<V>(
-  record: Record<string, V>,
-  key: string,
-  value: V | null,
-): Record<string, V> {
-  const { [key]: _old, ...rest } = record;
-  return value === null ? rest : { ...rest, [key]: value };
-}
-
 /** Dicen a quien ha escrito que se ha abierto su chat. */
 const ANSWERS: ReadonlySet<string> = new Set(['vote', 'rsvp', 'reaction', 'read', 'timer']);
 
@@ -2059,8 +1955,3 @@ const textOf = ({ body }: StoredMessage) =>
     .replace(/\0/g, '');
 
 const isUnopened = (m: StoredMessage) => m.body.kind === 'attachment' && isViewOnce(m);
-
-const validChoices = (choices: number[], options: number, multiple: boolean) =>
-  new Set(choices).size === choices.length &&
-  choices.every((c) => c < options) &&
-  (multiple || choices.length <= 1);

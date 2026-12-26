@@ -2,7 +2,6 @@ import { ChatContentSchema, type GroupStamp } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { ApiError } from '@/api/client';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { MemoryMessagingStore } from '@/messaging/store';
 import {
   add,
   friends,
@@ -20,6 +19,7 @@ import {
   wait,
   X,
 } from '@/testing/phones';
+import { MemoryMessagingStore } from '@/testing/memoryStore';
 
 /** Miembros con una app modificada que intentan mandar más de lo que les toca (ronda 4). */
 beforeEach(restart);

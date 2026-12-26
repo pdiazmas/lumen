@@ -5,6 +5,7 @@ import {
   initCrypto,
   KEY_BYTES,
   packSealed,
+  toHex,
   unpackSealed,
 } from '@lumen/crypto';
 import { utf8Decode, utf8Encode } from '@lumen/messaging/client';
@@ -72,7 +73,6 @@ function historyOf(backup: z.infer<typeof BackupSchema>): History {
   return { messages: backup.messages, groups: [], chats };
 }
 
-const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 const fromHex = (hex: string) => Uint8Array.from(hex.match(/../g) ?? [], (h) => parseInt(h, 16));
 
 /** El contexto ata la copia a la cuenta: no se puede restaurar en otra. */
@@ -93,16 +93,18 @@ export async function loadBackupSettings(accountId: string): Promise<BackupSetti
   await initCrypto();
   const old = await legacy.load();
   // La clave de antes era de una sola cuenta: se la queda la que abre su copia con ella (REG2-16).
-  const mine = !!old && (await opensBackup(accountId, old.key));
+  const mine = !!old && !!(await backupApi.info()) && (await opensBackup(accountId, old.key));
   const created = mine ? old : { key: toHex(generateKey()), auto: true };
   await settings.save(created);
   if (mine) await legacy.clear();
   return created;
 }
 
-/** ¿Se abre con esta clave la copia de la cuenta? Un fallo de red se lanza: no dice nada de ella. */
+/**
+ * ¿Se abre con esta clave la copia de la cuenta? Un fallo de red o una respuesta vacía o cortada se
+ * lanza: no dice nada de la clave.
+ */
 async function opensBackup(accountId: string, key: string): Promise<boolean> {
-  if (!(await backupApi.info())) return false;
   const sealed = unpackSealed(utf8Decode(await backupApi.download()));
   try {
     decrypt(fromHex(key), sealed, context(accountId));
@@ -154,15 +156,8 @@ const rememberOwned = async (accountId: string, extra: Partial<BackupSettings> =
 export async function ownsServerBackup(accountId: string, updatedAt: string): Promise<boolean> {
   const current = await loadBackupSettings(accountId);
   if (current.owns !== undefined && current.ownedUpdatedAt === updatedAt) return current.owns;
-  // Un fallo de red al bajarla no dice nada de la clave, ni una respuesta vacía o cortada: se lanza
-  // y se comprueba otro día. Solo se recuerda «no es mía» cuando la copia llega y no se abre.
-  const sealed = unpackSealed(utf8Decode(await backupApi.download()));
-  let owns = true;
-  try {
-    decrypt(fromHex(current.key), sealed, context(accountId));
-  } catch {
-    owns = false;
-  }
+  // Solo se recuerda «no es mía» cuando la copia llega y no se abre; si falla, se mira otro día.
+  const owns = await opensBackup(accountId, current.key);
   await update(accountId, { owns, ownedUpdatedAt: updatedAt });
   return owns;
 }

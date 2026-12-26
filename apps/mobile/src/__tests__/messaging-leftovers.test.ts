@@ -1,18 +1,11 @@
 import type { ChatBody, ChatContent, ModeKey } from '@lumen/contracts';
 import type { MessagingClient } from '@lumen/messaging/client';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { MemoryMessagingStore } from '@/messaging/store';
-import { FakeMessagingServer } from '@/testing/messaging';
+import { FakeMessagingServer, TRIO } from '@/testing/messaging';
+import { MemoryMessagingStore } from '@/testing/memoryStore';
 
 /** Lo que tiene que desaparecer del móvil aunque no se vea en ninguna pantalla (auditoría, ronda 6). */
-const id = (n: number) => `01900000-0000-7000-8000-00000000000${n}`;
-const [MARTA, LAIA, JORDI] = [id(1), id(2), id(3)];
-const PROFILES = [MARTA, LAIA, JORDI].map((accountId, i) => ({
-  accountId,
-  username: ['marta', 'laia', 'jordi'][i]!,
-  displayName: ['Marta', 'Laia', 'Jordi'][i]!,
-  verified: false,
-}));
+const [MARTA, LAIA, JORDI] = TRIO.map((p) => p.accountId) as [string, string, string];
 const DAY_S = 86_400;
 let server: FakeMessagingServer;
 let store: MemoryMessagingStore;
@@ -32,9 +25,9 @@ beforeEach(async () => {
   store = new MemoryMessagingStore();
   server = new FakeMessagingServer();
   server.now = now;
-  marta = await server.runtime(MARTA, PROFILES, { store, now });
-  laia = await server.runtime(LAIA, PROFILES, { now });
-  jordi = await server.runtime(JORDI, PROFILES, { now });
+  marta = await server.runtime(MARTA, TRIO, { store, now });
+  laia = await server.runtime(LAIA, TRIO, { now });
+  jordi = await server.runtime(JORDI, TRIO, { now });
   await marta.accept(LAIA, 'social');
   await laia.accept(MARTA, 'social');
 });
@@ -43,7 +36,7 @@ beforeEach(async () => {
 const groupWaitingForJordi = async () => {
   const group = await marta.createGroup('social', 'Piso', [LAIA, JORDI]);
   await marta.setTimer(group, 'social', DAY_S);
-  jordi = await server.runtime(JORDI, PROFILES, { now });
+  jordi = await server.runtime(JORDI, TRIO, { now });
   await marta.sendText(group, 'social', 'secreto').catch(() => undefined);
   await settle();
   expect(await waitingTexts()).toContain('secreto');

@@ -268,6 +268,7 @@ test('una clave colada antes de entrar en un enlace ajeno no se usa (SEC2-05)', 
   const room = await M.createLink('social');
   await M.joinLink(room, 'social', ME);
   // Laia conoce el enlace y llama con el id de esa sala y su propia clave.
+  await jordi.accept(LAIA, 'social');
   await laia.send(JORDI, 'social', {
     kind: 'call',
     callId: room,
@@ -277,7 +278,8 @@ test('una clave colada antes de entrar en un enlace ajeno no se usa (SEC2-05)', 
   });
   await jordi.sync();
   await tick();
-  await J.decline().catch(() => undefined);
+  expect(J.call?.phase).toBe('ringing');
+  await J.decline();
   await J.joinLink(room, 'social', ME);
   expect({ fase: J.call?.phase, clave: media.keys(room)[JORDI] }).toEqual({
     fase: 'waiting',

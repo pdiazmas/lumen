@@ -2,8 +2,8 @@ import type { ChatContent } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import type { MessagingClient } from '@lumen/messaging/client';
 import type { MessagingRuntime, ModeRules } from '@/messaging/runtime';
-import { MemoryMessagingStore } from '@/messaging/store';
 import { FakeMessagingServer } from '@/testing/messaging';
+import { MemoryMessagingStore } from '@/testing/memoryStore';
 
 /** Privacidad del chat (auditoría, ronda 2): cada modo por separado y lo que se manda sin querer. */
 const id = (n: number) => `01900000-0000-7000-8000-00000000000${n}`;
@@ -123,7 +123,7 @@ test('en Citas no hay grupos: ni se crean ni te meten en uno (PRI2-08)', async (
   expect(await marta.conversations('dating')).toEqual([]);
 });
 
-test('sin confirmaciones no sale un «leído» pendiente ni se ven los de los demás (PRI2-14)', async () => {
+test('sin confirmaciones no se ven las de los demás, y la copia lo recuerda (PRI2-14)', async () => {
   await marta.sendText(LAIA, 'social', 'hola');
   await laia.accept(MARTA, 'social');
   await laia.sync();

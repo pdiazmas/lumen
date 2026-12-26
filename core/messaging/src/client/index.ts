@@ -67,7 +67,6 @@ export interface ReceivedMessage {
   /** El sobre del que salió: con él se confirma que la app ya lo ha guardado (`settle`). */
   id: string;
   senderId: string;
-  senderDeviceId: number;
   serverTimestamp: string;
   content: ChatContent;
 }
@@ -76,9 +75,10 @@ export interface FetchResult {
   messages: ReceivedMessage[];
   /** Contactos cuya identidad ha cambiado: hay que avisar antes de aceptarla. */
   identityChanges: string[];
-  /** Sobres que no se han podido abrir (dañados o repetidos). Se descartan. */
-  undecryptable: number;
-  /** De quién eran: la app avisa de que un mensaje suyo no se ha podido leer, para pedirlo otra vez. */
+  /**
+   * De quién eran los sobres que no se han podido abrir (dañados o repetidos). Se descartan, y la app
+   * avisa de que un mensaje suyo no se ha podido leer, para pedirlo otra vez.
+   */
   unreadableFrom: string[];
 }
 
@@ -122,7 +122,6 @@ const unknownIfOffline = (error: unknown): null => {
 
 export class MessagingClient {
   private state: DeviceState | null = null;
-  /** Enviar, recibir y aceptar identidades avanzan las mismas sesiones: van de una en una. */
   private readonly newDevices = new Set<string>();
   /** Arrancó sin red: falta comprobar con el servidor que este dispositivo sigue dado de alta. */
   private unconfirmed = false;
@@ -132,6 +131,7 @@ export class MessagingClient {
   private readonly shownIdentity = new Map<string, string>();
   private ownDevices: string | null = null;
   private renewed = false;
+  /** Enviar, recibir y aceptar identidades avanzan las mismas sesiones: van de una en una. */
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
@@ -321,7 +321,6 @@ export class MessagingClient {
     const result: FetchResult = {
       messages: await this.pending(),
       identityChanges: [],
-      undecryptable: 0,
       unreadableFrom: [],
     };
     // Lo que llega de un contacto cuya identidad ha cambiado no se confirma: se queda en el
@@ -372,7 +371,6 @@ export class MessagingClient {
     const bundles = await this.api.bundles(accountId);
     // Se acepta la que se ha enseñado: si el servidor da ya otra, hay que volver a mirarla.
     const seen = this.shownIdentity.get(accountId);
-    this.shownIdentity.delete(accountId);
     if (seen && !bundles.devices.some((d) => d.identityKey === seen))
       throw new E2eError('UNTRUSTED_IDENTITY', 'La identidad del contacto ha vuelto a cambiar.');
     for (const bundle of bundles.devices) {
@@ -380,6 +378,7 @@ export class MessagingClient {
       await this.persist(this.engine.trustIdentity(address, bundle.identityKey));
       await this.persist(this.engine.processBundle(address, bundle));
     }
+    this.shownIdentity.delete(accountId);
   }
 
   private async sendTo(
@@ -484,7 +483,6 @@ export class MessagingClient {
       const message: ReceivedMessage | null = content && {
         id: envelope.id,
         senderId: envelope.senderId,
-        senderDeviceId: envelope.senderDeviceId,
         serverTimestamp: envelope.serverTimestamp,
         content,
       };
@@ -505,7 +503,7 @@ export class MessagingClient {
         return false;
       }
       if (message) result.messages.push(message);
-      else this.lost(envelope, result);
+      else this.lost(envelope);
     } catch (error) {
       const { code } = error as { code?: unknown };
       if (code === 'UNTRUSTED_IDENTITY') {
@@ -515,7 +513,7 @@ export class MessagingClient {
       }
       // Ya se abrió y se guardó; solo se perdió la confirmación. No falta ningún mensaje (ROB-21).
       if (code === 'DUPLICATE_MESSAGE') return true;
-      this.lost(envelope, result);
+      this.lost(envelope);
     }
     return true;
   }
@@ -591,8 +589,7 @@ export class MessagingClient {
   }
 
   /** Un sobre que no se abre se descarta (volver a bajarlo no lo arregla), pero queda dicho de quién. */
-  private lost(envelope: IncomingEnvelope, result: FetchResult): void {
-    result.undecryptable++;
+  private lost(envelope: IncomingEnvelope): void {
     if (envelope.senderId !== this.accountId) this.unreadable.add(envelope.senderId);
   }
 

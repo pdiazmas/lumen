@@ -4,6 +4,7 @@ import { toBase64 } from '@lumen/messaging/client';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { CallSignal, MessagingRuntime } from '@/messaging/runtime';
 import type { CallRecord } from '@/messaging/store';
+import { uuidTime } from '@/messaging/times';
 import type { CallsApi } from './api';
 import type { CallEngine, CallSession } from './engine';
 
@@ -79,8 +80,6 @@ type NewCall = Omit<
   Partial<Pick<ActiveCall, Settled>>;
 
 const isLink = (call: ActiveCall) => call.peerId === call.id;
-/** Cuándo creó la sala el servidor (UUIDv7): no depende del reloj de ningún móvil. */
-const roomTime = (id: string) => parseInt(id.replace('-', '').slice(0, 12), 16);
 /** Dos llamadas cruzadas nacen casi a la vez; pasado esto, es que ha vuelto a llamar. */
 const CROSSED_MS = 5_000;
 /** Cada cuánto se insiste a quien no ha recibido la clave nueva: el doble cada vez, hasta este tope. */
@@ -479,7 +478,7 @@ export class CallManager {
       samePerson &&
       (call.phase === 'ringing' ||
         (call.phase === 'active' &&
-          (!this.present.includes(senderId) || roomTime(callId) - roomTime(call.id) > CROSSED_MS)));
+          (!this.present.includes(senderId) || uuidTime(callId) - uuidTime(call.id) > CROSSED_MS)));
     if (crossed || other || redial) await this.finish();
     else if (call || stale || !known) {
       // La otra mitad de una llamada cruzada que ya se está hablando no es una perdida.

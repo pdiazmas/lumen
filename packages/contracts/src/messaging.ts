@@ -190,7 +190,6 @@ export const SharedContactSchema = z
     displayName: z.string().max(100).nullable(),
   })
   .strict();
-export type SharedContact = z.infer<typeof SharedContactSchema>;
 
 /**
  * Grupos privados (MSG-02): el servidor no sabe que existen. Cada miembro guarda el estado del
@@ -216,7 +215,7 @@ export const GroupStateSchema = z
   .object({
     id: IdSchema,
     name: z.string().trim().min(1).max(100),
-    /** Sube con cada cambio: una actualización vieja no pisa una nueva. */
+    /** 0 es un grupo recién creado. Qué cambio vale lo dice la marca de cada parte (`stamps`). */
     revision: z.number().int().min(0).max(MAX_GROUP_REVISION),
     members: z
       .array(GroupMemberSchema)

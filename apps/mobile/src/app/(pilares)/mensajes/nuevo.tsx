@@ -1,11 +1,11 @@
 import { IdSchema } from '@lumen/contracts';
 import { Button, StatusText, ListItem, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
-import { HiddenGate } from '@/features/messaging/HiddenGate';
+import { MessageRoute } from '@/features/messaging/MessageRoute';
 import { useStartCall } from '@/features/calls/useStartCall';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import { PeoplePicker, type Picked } from '@/features/messaging/PeoplePicker';
@@ -14,7 +14,7 @@ import { RecentChats } from '@/features/messaging/RecentChats';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { forwardLimit, isViewOnce } from '@/messaging/store';
-import { useMessaging, useMessagingData } from '@/messaging/state';
+import { useMessaging } from '@/messaging/state';
 import type { StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -152,20 +152,16 @@ function Search() {
   );
 }
 
-/** Nuevo mensaje (m-msg-nuevo-chat, MSG-01): buscar a alguien en LUMEN y abrir el chat. */
+const forwardable = (m: StoredMessage): m is StoredMessage => !isViewOnce(m);
+
+/** Nuevo mensaje (m-msg-nuevo-chat, MSG-01): buscar a alguien en LUMEN y abrir el chat, o reenviar. */
 export default function NuevoChat() {
-  const forwardId = validId(useLocalSearchParams<{ reenviar?: string }>().reenviar);
-  const runtime = useMessaging((s) => s.runtime);
-  const read = useCallback(
-    (r: MessagingRuntime) => (forwardId ? r.message(forwardId) : Promise.resolve(null)),
-    [forwardId],
+  const { t } = useTranslation();
+  const { reenviar } = useLocalSearchParams<{ reenviar?: string }>();
+  if (!reenviar) return <Search />;
+  return (
+    <MessageRoute title={t('messages.forwardTo')} param="reenviar" accepts={forwardable}>
+      {(runtime, message) => <Forward runtime={runtime} message={message} />}
+    </MessageRoute>
   );
-  const message = useMessagingData(read);
-  if (runtime && message && !isViewOnce(message))
-    return (
-      <HiddenGate runtime={runtime} peerId={message.peerId} mode={message.mode}>
-        <Forward runtime={runtime} message={message} />
-      </HiddenGate>
-    );
-  return forwardId ? null : <Search />;
 }

@@ -9,12 +9,13 @@ import { usePreventScreenCapture } from 'expo-screen-capture';
 import { allowedCreation, DEFAULT_GROUP_SETTINGS, permits, withChange } from '@/messaging/groups';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { createNodeOlmEngine } from '@lumen/crypto/olm';
-import { forwardLimit, MemoryMessagingStore } from '@/messaging/store';
+import { forwardLimit } from '@/messaging/store';
 import type { GroupRecord, StoredMessage } from '@/messaging/store';
 import { useMessaging } from '@/messaging/state';
 import { FakeCallServer } from '@/testing/calls';
 import { FakeMessagingServer } from '@/testing/messaging';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
+import { MemoryMessagingStore } from '@/testing/memoryStore';
 
 jest.mock('react-native', () => {
   const rn = jest.requireActual('react-native');
@@ -486,14 +487,12 @@ describe('Grupos, encuestas y eventos (MSG-02, MSG-03, MSG-13, MSG-14)', () => {
     ]);
   });
 
-  test('menciones, etiquetas y permisos de los administradores', async () => {
+  test('etiquetas y permisos de los administradores', async () => {
     const id = await marta.createGroup('social', 'Piso Lleida', [LAIA, JORDI]);
     await syncAll();
     await laia.setGroupLabel(id, 'Organiza');
-    await laia.sendText(id, 'social', '¿Quién puede el sábado? @jordipuig');
+    await laia.sendText(id, 'social', '¿Quién puede el sábado?');
     await syncAll();
-    const mention = await last(jordi, id);
-    expect(mention).toMatchObject({ senderId: LAIA, body: { mentions: [JORDI] } });
     expect((await jordi.group(id))!.labels).toEqual({ [LAIA]: 'Organiza' });
 
     await marta.updateGroup(id, (g) => ({

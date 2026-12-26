@@ -3,13 +3,11 @@ import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { HiddenGate } from '@/features/messaging/HiddenGate';
 import { MediaView } from '@/features/messaging/MediaView';
-import { MessagingFallback } from '@/features/messaging/MessagingGate';
+import { MessageRoute } from '@/features/messaging/MessageRoute';
 import { usePeerName } from '@/features/messaging/usePeerName';
-import { useRouteMessage } from '@/features/messaging/useRouteMessage';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import type { StoredMessage } from '@/messaging/store';
+import { isViewOnce, type StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -81,14 +79,14 @@ function ViewOnce({ runtime, id }: { runtime: MessagingRuntime; id: string }) {
   );
 }
 
+const viewOnce = (m: StoredMessage): m is StoredMessage => isViewOnce(m);
+
 /** Foto o vídeo de una sola vez (m-msg-ver-una-vez, MSG-05): sin capturas y se borra al cerrar. */
 export default function VerUnaVez() {
   const { t } = useTranslation();
-  const { runtime, message } = useRouteMessage();
-  if (!runtime || !message) return <MessagingFallback title={t('messages.viewOnce')} />;
   return (
-    <HiddenGate runtime={runtime} peerId={message.peerId} mode={message.mode}>
-      <ViewOnce runtime={runtime} id={message.id} />
-    </HiddenGate>
+    <MessageRoute title={t('messages.viewOnce')} accepts={viewOnce}>
+      {(runtime, message) => <ViewOnce runtime={runtime} id={message.id} />}
+    </MessageRoute>
   );
 }

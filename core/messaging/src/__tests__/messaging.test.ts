@@ -790,4 +790,49 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     await env.messaging.purgeAccount(marta);
     await expect(env.messaging.calls.join(other, jordi)).rejects.toBeInstanceOf(LumenError);
   });
+
+  test('un móvil no confirma los sobres de otro de su cuenta', async () => {
+    const [marta, jordi] = [await phone(env), await phone(env)];
+    const tablet = await phone(env, jordi.accountId);
+    await send(marta, jordi, 'x');
+    const { envelopes } = await env.messaging.messages.inbox(jordi.caller);
+    await env.messaging.messages.ack(
+      tablet.caller,
+      envelopes.map((e) => e.id),
+    );
+    expect((await env.messaging.messages.inbox(jordi.caller)).envelopes).toHaveLength(1);
+  });
+  const envelope = (to: Phone) => ({
+    recipientId: to.accountId,
+    envelopes: [
+      {
+        deviceId: to.deviceId,
+        identityKey: to.store.state!.identity.identityKey,
+        type: 'message' as const,
+        body: 'AA==',
+      },
+    ],
+  });
+  test('un sobre para una identidad sustituida se rechaza', async () => {
+    const [marta, jordi] = [await phone(env), await phone(env)];
+    const old = envelope(jordi);
+    await reinstall(jordi, marta);
+    await expect(env.messaging.messages.send(marta.caller, old)).rejects.toMatchObject({
+      code: 'DEVICES_CHANGED',
+    });
+  });
+  test('si la identidad cambia mientras se envía, tampoco se guarda', async () => {
+    const [marta, jordi] = [await phone(env), await phone(env)];
+    const old = envelope(jordi);
+    const db = env.ctx.db as unknown as { transaction: (...a: unknown[]) => Promise<unknown> };
+    const real = db.transaction.bind(db);
+    db.transaction = async (...a) => {
+      db.transaction = real;
+      await reinstall(jordi, marta);
+      return real(...a);
+    };
+    await expect(env.messaging.messages.send(marta.caller, old)).rejects.toMatchObject({
+      code: 'DEVICES_CHANGED',
+    });
+  });
 });

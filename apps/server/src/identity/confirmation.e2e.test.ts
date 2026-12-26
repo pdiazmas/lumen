@@ -1,9 +1,11 @@
 import { CURRENT_TERMS_VERSION } from '@lumen/contracts';
 import { CONFIRMATION_TTL_SECONDS } from '@lumen/identity';
 import { setupIdentity } from '@lumen/identity/testing';
+import { createTestMessaging } from '@lumen/messaging/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { loadConfig } from '../config';
+import { identityPort, openHub } from '../messaging/bootstrap';
 import { watchContract } from '../testing/contract';
 import { createApp } from '../create-app';
 
@@ -11,6 +13,7 @@ describe('confirmar la identidad antes de una acción delicada (EST-60, SEG-03)'
   let app: NestExpressApplication;
   let mismatches: ReadonlySet<string>;
   let env: Awaited<ReturnType<typeof setupIdentity>>;
+  let chat: Awaited<ReturnType<typeof createTestMessaging>>;
   const http = () => request(app.getHttpServer());
 
   async function start(confirm: 'true' | 'false') {
@@ -21,7 +24,8 @@ describe('confirmar la identidad antes de una acción delicada (EST-60, SEG-03)'
       RATE_LIMIT_PER_MINUTE: '1000',
       CONFIRM_SENSITIVE_ACTIONS: confirm,
     });
-    app = await createApp({ config, identity: env.identity });
+    chat = await createTestMessaging(identityPort(env.identity), openHub(env.identity));
+    app = await createApp({ config, identity: env.identity, messaging: chat.messaging });
     mismatches = watchContract(app);
     const started = await http()
       .post('/v1/auth/otp/start')
@@ -53,6 +57,7 @@ describe('confirmar la identidad antes de una acción delicada (EST-60, SEG-03)'
 
   afterEach(async () => {
     await app.close();
+    await chat.close();
     await env.close();
     expect([...mismatches]).toEqual([]);
   });
@@ -114,6 +119,15 @@ describe('confirmar la identidad antes de una acción delicada (EST-60, SEG-03)'
     expect((await rename('otra.marta').expect(403)).body.error.code).toBe('CONFIRMATION_REQUIRED');
     const refused = await http().delete('/v1/account/recovery').set(auth).expect(403);
     expect(refused.body.error.code).toBe('CONFIRMATION_REQUIRED');
+  });
+
+  test('borrar la copia de los chats lo pide: no se recupera (MSG-28)', async () => {
+    const auth = await start('true');
+    env.clock.advance(CONFIRMATION_TTL_SECONDS + 1);
+    const remove = () => http().delete('/v1/messaging/backup').set(auth);
+    expect((await remove().expect(403)).body.error.code).toBe('CONFIRMATION_REQUIRED');
+    await confirm(auth);
+    await remove().expect(204);
   });
 
   test('con la cuenta congelada se puede confirmar, y sin recuperación en marcha cancelarla lo dice', async () => {

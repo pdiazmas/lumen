@@ -3,7 +3,6 @@ import { createNodeOlmEngine } from '@lumen/crypto/olm';
 import { CallManager } from '@/calls/manager';
 import { FakeCallServer } from '@/testing/calls';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { MemoryMessagingStore } from '@/messaging/store';
 import {
   add,
   DAY,
@@ -23,6 +22,7 @@ import {
   wait,
   X,
 } from '@/testing/phones';
+import { MemoryMessagingStore } from '@/testing/memoryStore';
 
 /** Una cuenta con dos móviles, móviles que han estado fuera y copias viejas (ronda 3). */
 beforeEach(restart);
