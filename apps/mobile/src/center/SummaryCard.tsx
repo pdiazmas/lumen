@@ -79,6 +79,9 @@ export function SummaryCard({
       <Pressable
         accessible={false}
         accessibilityRole="none"
+        // Con teclado basta con pararse en la cabecera, que lleva al mismo sitio.
+        focusable={false}
+        tabIndex={-1}
         accessibilityLabel={spoken}
         onPress={open}
         style={({ pressed }) => ({

@@ -1,10 +1,14 @@
 import { NOTIFICATION_DEFAULTS as prefs } from '@lumen/contracts';
+import { AppState } from 'react-native';
 import {
   changeNotificationPrefs,
   loadNotificationPrefs,
+  useLoadNotificationPrefs,
   useNotificationPrefs,
 } from '@/state/notificationPrefs';
 import { useSession } from '@/state/session';
+import { notificationPrefsStorage } from '@/state/tokenStorage';
+import { renderHook, waitFor } from '@/testing/render';
 import { mockServer, serverFailure, signedIn } from '@/testing/router';
 
 const PATH = '/v1/notification-preferences';
@@ -61,4 +65,31 @@ test('un guardado que falla tras cerrar sesión no deja las preferencias a la cu
   await useSession.getState().signOut();
   await saving;
   expect(now()).toBeNull();
+});
+
+test('sin conexión al abrir valen las últimas guardadas, y se insiste hasta tener las del servidor (S3-05)', async () => {
+  jest.useFakeTimers();
+  AppState.currentState = 'active';
+  useNotificationPrefs.setState({ prefs: null, fresh: false });
+  await notificationPrefsStorage.save({ ...prefs, quietHours: true });
+  const calls = mockServer({
+    [PATH]: [serverFailure(503, 'UNAVAILABLE'), serverFailure(503, 'UNAVAILABLE'), prefs],
+  });
+  const { unmount } = await renderHook(() => useLoadNotificationPrefs());
+  await waitFor(() => expect(now()?.quietHours).toBe(true));
+  await jest.advanceTimersByTimeAsync(20_000);
+  expect(useNotificationPrefs.getState()).toEqual({ prefs, fresh: true });
+  const asked = calls.length;
+  await jest.advanceTimersByTimeAsync(60_000);
+  expect(calls).toHaveLength(asked);
+  await unmount();
+  jest.useRealTimers();
+});
+
+test('al cerrar sesión no queda en el móvil ninguna preferencia', async () => {
+  mockServer({ [PATH]: [prefs] });
+  await loadNotificationPrefs();
+  expect(await notificationPrefsStorage.load()).toEqual(prefs);
+  await useSession.getState().signOut();
+  expect(await notificationPrefsStorage.load()).toBeNull();
 });

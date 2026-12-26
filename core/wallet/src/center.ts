@@ -9,6 +9,8 @@ import type { RequestService } from './requests';
 import type { ScheduledPaymentService } from './scheduled';
 
 const RECENT_MS = 7 * 24 * 3600_000;
+/** Los de seguridad esperan a quien ha estado fuera: tanto como los de sesiones nuevas. */
+const SECURITY_MS = 30 * 24 * 3600_000;
 const ACTORS_MAX = 3;
 /** Los que caben en el centro: más no se enseñarían. */
 const MOVEMENTS_MAX = 100;
@@ -71,7 +73,8 @@ export function walletCenterSource(
       const paidRequests = new Set(answered.map((request) => request.transferId));
       const kindOf = (m: Movement): Notice['kind'] | null => {
         if (m.kind === 'pago' && m.amountCents > 0) {
-          if (!m.counterparty) return null;
+          // Quien pagó ya no tiene cuenta: el dinero ha llegado igual.
+          if (!m.counterparty) return 'banco.income';
           return paidRequests.has(m.id) ? 'banco.requestPaid' : 'banco.payment';
         }
         // De lo que uno paga a otra persona solo se avisa si salió solo, en su fecha.
@@ -166,7 +169,7 @@ export function walletSecuritySource(
     async notices({ accountId }): Promise<Notice[]> {
       const account = await accounts.find(accountId);
       if (!account) return [];
-      const since = new Date(ctx.clock.now().getTime() - RECENT_MS);
+      const since = new Date(ctx.clock.now().getTime() - SECURITY_MS);
       const [hold, sent, planned] = await Promise.all([
         fraud.activeHold(accountId),
         fraud.newPayees(account.id, since),

@@ -608,7 +608,14 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
       workerSignedAt: null,
       paidAt: null,
     });
+    const waiting = async () =>
+      (await trabajo().center.notices!({ accountId: MARTA, sessionId: '' })).filter(
+        ({ kind }) => kind === 'trabajo.contract',
+      );
+    expect(await waiting()).toMatchObject([{ ref: contract.id }]);
     await expect(send(LAIA)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await trabajo().contracts.sign(MARTA, contract.id);
+    expect(await waiting()).toEqual([]);
     const [applicant] = await trabajo().applications.applicants(LAIA, (await finalist2()).jobId);
     expect(applicant).toMatchObject({ contracted: true, rating: null });
   });

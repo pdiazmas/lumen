@@ -91,6 +91,16 @@ export class FollowService {
       .where(and(eq(follows.followeeId, me), eq(follows.status, 'requested')));
   }
 
+  /** Quién ha pedido seguir a la persona y cuándo, lo último primero, para el centro de avisos. */
+  pendingRequests(me: string, max: number): Promise<{ actorId: string; at: Date }[]> {
+    return this.ctx.db
+      .select({ actorId: follows.followerId, at: follows.createdAt })
+      .from(follows)
+      .where(and(eq(follows.followeeId, me), eq(follows.status, 'requested')))
+      .orderBy(desc(follows.createdAt))
+      .limit(max);
+  }
+
   requests(me: string, cursor?: string): Promise<PeoplePage> {
     return this.page(me, 'followers', me, 'requested', cursor);
   }

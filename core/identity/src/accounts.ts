@@ -98,3 +98,10 @@ export async function tellOwner(
 ): Promise<void> {
   await tellContacts(ctx, await accountContacts(ctx, accountId), template, vars, language);
 }
+
+/**
+ * Ha cambiado cómo se entra en la cuenta (dos pasos, passkeys). El cambio ya está hecho: que el
+ * aviso no salga no lo deshace.
+ */
+export const tellAccessChanged = (ctx: IdentityContext, accountId: string): Promise<void> =>
+  tellOwner(ctx, accountId, 'access_changed').catch(() => {});

@@ -32,12 +32,13 @@ export function RatingSheet({
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={t('common.rating.stars')}
-        style={{ flexDirection: 'row', gap: space[2] }}
+        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}
       >
         {STARS.map((value) => (
           <Chip
             key={value}
             label={String(value)}
+            accessibilityLabel={t('common.rating.value', { count: value })}
             icon="estrella"
             selected={stars === value}
             onPress={() => setStars(value)}

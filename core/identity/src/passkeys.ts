@@ -3,7 +3,7 @@ import { randomToken } from '@lumen/crypto';
 import { assertionCredentialId, verifyAssertion, verifyRegistration } from '@lumen/crypto/webauthn';
 import { generateAuthenticationOptions, generateRegistrationOptions } from '@simplewebauthn/server';
 import { and, eq, gt } from 'drizzle-orm';
-import { assertActive, findAccount } from './accounts';
+import { assertActive, findAccount, tellAccessChanged } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
 import { isUniqueViolation, lockAccount } from './db';
 import { passkeys, webauthnChallenges } from './schema';
@@ -68,6 +68,7 @@ export class PasskeyService {
       if (isUniqueViolation(error)) throw new LumenError('CONFLICT');
       throw error;
     }
+    await tellAccessChanged(this.ctx, accountId);
     return { id: credential.id, name, createdAt: now.toISOString(), lastUsedAt: null };
   }
 
@@ -123,6 +124,7 @@ export class PasskeyService {
         .returning({ id: passkeys.id });
       if (removed.length === 0) throw new LumenError('NOT_FOUND');
     });
+    await tellAccessChanged(this.ctx, accountId);
   }
 
   private async saveChallenge(kind: ChallengeKind, challenge: string, accountId: string | null) {

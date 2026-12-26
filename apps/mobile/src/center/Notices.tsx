@@ -8,9 +8,10 @@ import {
   ListItem,
   SecurityAlert,
   Text,
+  useUiLabels,
 } from '@lumen/ui';
-import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router, useIsFocused } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
@@ -34,6 +35,7 @@ function NoticeRow({ notice, last }: { notice: Notice; last: boolean }) {
   const day = useFormatDate({ day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
   const { title, subtitle } = noticeText(notice, t, { euros: useEuros(), date: day });
   const [actor] = notice.actors;
+  const { verified } = useUiLabels();
   const when = dayOf(notice.at, useToday()) === 'earlier' ? date(notice.at) : time(notice.at);
   return (
     <ListItem
@@ -50,6 +52,9 @@ function NoticeRow({ notice, last }: { notice: Notice; last: boolean }) {
           {when}
         </Text>
       }
+      accessibilityLabel={[actor?.verified ? `${title}, ${verified}` : title, subtitle, when].join(
+        '. ',
+      )}
       last={last}
       // Qué ha pasado va al final de la frase: cortada no se entiende.
       fullText
@@ -60,25 +65,25 @@ function NoticeRow({ notice, last }: { notice: Notice; last: boolean }) {
 
 /**
  * Centro de avisos (m-trv-notificaciones, TRV-04): avisos de todos los pilares por día, con filtro
- * por pilar. Al abrirlo quedan vistos los que se enseñan; si un pilar no contesta, se dice cuál y
- * no se marca nada, para que los suyos no se den por vistos sin haberse enseñado.
+ * por pilar. Quedan vistos los que se enseñan mientras está delante: debajo de otra pantalla, o si se
+ * sale antes de que carguen, no. Si un pilar no contesta, se dice cuál y no se marca nada, para que
+ * los suyos no se den por vistos sin haberse enseñado.
  */
 export function Notices() {
   const { t } = useTranslation();
   const [topic, setTopic] = useState<NoticeTopic | null>(null);
-  const load = useCallback(async () => {
-    const found = await centerApi.notices();
-    const until = newestOf(found.notices);
-    // Marcarlos es aparte: si eso falla, la lista ya se ha leído y se enseña igual.
-    if (found.unread && until && !found.failed?.length) {
-      void centerApi.markSeen(until).then(
-        () => noticesUnread(0),
-        () => undefined,
-      );
-    }
-    return found;
-  }, []);
-  const { data, failed, reload } = useFreshResource(load);
+  const { data, failed, reload } = useFreshResource(centerApi.notices);
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!focused || !data?.unread || data.failed?.length) return;
+    const until = newestOf(data.notices);
+    if (!until) return;
+    // Si no se puede marcar, la lista ya se ha leído y se enseña igual.
+    void centerApi.markSeen(until).then(
+      () => noticesUnread(0),
+      () => undefined,
+    );
+  }, [data, focused]);
   const today = useToday();
   const topics = [...new Set(data?.notices.map((n) => n.topic))];
   // Si ya no queda ningún aviso del pilar filtrado, vuelven todos: el filtro vacío no se podría quitar.

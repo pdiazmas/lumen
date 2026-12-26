@@ -142,9 +142,9 @@ export class EventService {
   }
 
   /** Invitaciones a eventos por venir que la persona aún no ha contestado, para el centro de avisos. */
-  pendingInvitations(guestId: string): Promise<{ eventId: string; hostId: string; at: Date }[]> {
+  pendingInvitations(guestId: string): Promise<{ eventId: string; actorId: string; at: Date }[]> {
     return this.ctx.db
-      .select({ eventId: events.id, hostId: events.hostId, at: events.createdAt })
+      .select({ eventId: events.id, actorId: events.hostId, at: events.createdAt })
       .from(eventGuests)
       .innerJoin(events, eq(events.id, eventGuests.eventId))
       .where(
@@ -155,6 +155,25 @@ export class EventService {
           gt(events.startsAt, this.ctx.clock.now()),
         ),
       );
+  }
+
+  /** Eventos cancelados hace poco a los que la persona había dicho que iba, para el centro de avisos. */
+  async cancelledFor(
+    guestId: string,
+    since: Date,
+  ): Promise<{ eventId: string; actorId: string; at: Date }[]> {
+    const rows = await this.ctx.db
+      .select({ eventId: events.id, actorId: events.hostId, at: events.cancelledAt })
+      .from(eventGuests)
+      .innerJoin(events, eq(events.id, eventGuests.eventId))
+      .where(
+        and(
+          eq(eventGuests.accountId, guestId),
+          eq(eventGuests.answer, 'voy'),
+          gt(events.cancelledAt, since),
+        ),
+      );
+    return rows.flatMap(({ at, ...row }) => (at ? [{ ...row, at }] : []));
   }
 
   /** Un evento al que aún se puede responder o aportar: ni cancelado ni pasado. */

@@ -2,7 +2,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import {
+  Avatar,
   Button,
+  Card,
+  KeyValue,
   ListItem,
   Sheet,
   SheetCoverContext,
@@ -148,4 +151,36 @@ test('un botón cargando y un interruptor apagado no responden al toque', async 
   await fireEvent.press(screen.getByRole('button', { name: 'Pagar' }));
   await fireEvent.press(screen.getByRole('switch', { name: 'Avisos' }));
   expect(onPress).not.toHaveBeenCalled();
+});
+
+test('la fila de una cuenta verificada lo dice, no solo lo enseña', async () => {
+  await wrap(
+    <ListItem
+      title="Clara"
+      subtitle="@clara"
+      leading={<Avatar name="Clara" verified />}
+      onPress={jest.fn()}
+    />,
+  );
+  expect(screen.getByRole('button', { name: 'Clara, verificado. @clara' })).toBeTruthy();
+});
+
+test('Card dice su descripción y deja sus botones fuera de lo que se toca', async () => {
+  const open = jest.fn();
+  await wrap(
+    <Card
+      title="Tu pedido"
+      description="En camino"
+      onPress={open}
+      footer={<Button label="Cancelar" />}
+    />,
+  );
+  const card = screen.getByRole('button', { name: 'Tu pedido. En camino' });
+  expect(card.queryAll((n: Node) => n.props.accessibilityLabel === 'Cancelar')).toEqual([]);
+  expect(screen.getByRole('button', { name: 'Cancelar' })).toBeTruthy();
+});
+
+test('KeyValue se lee de una vez', async () => {
+  await wrap(<KeyValue label="Total" value="12 €" />);
+  expect(screen.getByLabelText('Total: 12 €')).toBeTruthy();
 });

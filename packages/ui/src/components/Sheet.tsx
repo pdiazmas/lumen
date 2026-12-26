@@ -114,10 +114,11 @@ export function Sheet({ visible, title, onClose: close, busy, children }: SheetP
     if (!keyboard) return undefined;
     const timer = setTimeout(() => {
       const hidden = overflow.current.content - overflow.current.frame;
-      if (hidden > 0 && hidden <= SMALL_OVERFLOW) body.current?.scrollToEnd();
+      if (hidden > 0 && hidden <= SMALL_OVERFLOW)
+        body.current?.scrollToEnd({ animated: !reduceMotion });
     }, KEYBOARD_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [keyboard]);
+  }, [keyboard, reduceMotion]);
   const drag = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (visible) drag.setValue(0);
@@ -133,10 +134,11 @@ export function Sheet({ visible, title, onClose: close, busy, children }: SheetP
           if (!busy && (gesture.dy > CLOSE_DRAG || gesture.vy > CLOSE_VELOCITY)) return onClose();
           // Un toque sin arrastre baja el teclado; un arrastre corto devuelve la hoja a su sitio.
           Keyboard.dismiss();
-          Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
+          if (reduceMotion) drag.setValue(0);
+          else Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
         },
       }),
-    [busy, drag, onClose],
+    [busy, drag, onClose, reduceMotion],
   );
   return (
     <Modal
@@ -242,6 +244,9 @@ export function KeyValue({
   const { colors } = useTheme();
   return (
     <View
+      // Un solo elemento: «Total: 12 €», y no «Total» por un lado y el importe por otro.
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
       style={{
         flexDirection: 'row',
         justifyContent: 'space-between',

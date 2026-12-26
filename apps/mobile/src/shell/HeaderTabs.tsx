@@ -34,6 +34,9 @@ export function HeaderTabs<K extends string>({
             accessibilityLabel={item.label}
             accessibilityState={{ selected }}
             aria-selected={selected}
+            // Con letra grande, mantener pulsado enseña la pestaña en grande (iOS).
+            accessibilityShowsLargeContentViewer
+            accessibilityLargeContentTitle={item.label}
             onPress={() => {
               if (selected) return;
               haptic.select();

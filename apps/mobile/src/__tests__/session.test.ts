@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import * as Notifications from 'expo-notifications';
+import { AppState } from 'react-native';
 import { z } from 'zod';
 import { request } from '@/api/client';
 import { activeDate, startDate } from '@/pillars/citas/datePlan';
@@ -26,6 +27,13 @@ const fresh = {
   refreshToken: 'refresco-nuevo-0123456789', // gitleaks:allow (token sintético de pruebas)
   refreshExpiresAt: '2099-01-01T00:00:00Z',
 };
+
+/** Lo que la sesión hace al volver a la app; se engancha al cargarse, antes que ninguna prueba. */
+const listeners = jest.mocked(AppState.addEventListener).mock.calls.map(([, run]) => run);
+async function comeBack() {
+  listeners.forEach((run) => (run as (state: string) => void)('active'));
+  await new Promise((done) => setTimeout(done, 0));
+}
 
 describe('Renovar la sesión', () => {
   beforeEach(signedIn);
@@ -143,6 +151,20 @@ describe('Cambiar de cuenta con peticiones a medias (PRI-01)', () => {
     );
     await authedRequest('/v1/account');
     expect(useSession.getState().tokens?.accessToken).toBe(fresh.accessToken);
+    // Al volver a la app se guardan: si no, la próxima vez se abriría con los ya gastados.
+    expect(await tokenStorage.load()).not.toEqual(fresh);
+    await comeBack();
+    expect(await tokenStorage.load()).toEqual(fresh);
+  });
+
+  test('si el llavero no se deja leer, no se borra nada y se lee al volver a la app (S3-04)', async () => {
+    await tokenStorage.save(fresh);
+    useSession.setState({ status: 'loading', tokens: null, account: null });
+    jest.spyOn(tokenStorage, 'load').mockRejectedValueOnce(new Error('bloqueado'));
+    await useSession.getState().restore();
+    expect(useSession.getState().status).toBe('signedOut');
+    await comeBack();
+    expect(useSession.getState()).toMatchObject({ status: 'signedIn', tokens: fresh });
   });
 
   test('unos tokens guardados con otro formato no abren una sesión rota', async () => {

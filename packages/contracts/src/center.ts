@@ -32,6 +32,8 @@ export const NOTICE_KINDS = [
   'social.follow',
   'social.collab',
   'social.event',
+  'social.eventCancelled',
+  'social.request',
   'citas.match',
   'citas.like',
   'banco.payment',
@@ -48,6 +50,7 @@ export const NOTICE_KINDS = [
   'banco.newPayee',
   'banco.scheduled',
   'trabajo.status',
+  'trabajo.contract',
   'comida.table',
   'comida.denied',
   'tienda.shipped',
@@ -104,6 +107,9 @@ export const LATER_NOTICE_KINDS: ReadonlySet<NoticeKind> = new Set<NoticeKind>([
   'banco.cardDeclined',
   'banco.newPayee',
   'banco.scheduled',
+  'social.eventCancelled',
+  'social.request',
+  'trabajo.contract',
 ]);
 
 /** Un aviso como lo entiende una app que no tolera los nuevos; `null` si no se le puede dar. */

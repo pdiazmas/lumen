@@ -50,8 +50,12 @@ describe('Avisos de seguridad (R7A-02)', () => {
     expect(await security('banco.newPayee')).toMatchObject([
       { topic: 'seguridad', ref: second.id, detail: '12000', at: second.at },
     ]);
-    // Pasada la semana, Laia ya es conocida.
+    // Quien vuelve de vacaciones aún lo ve, y sigue siendo uno solo.
     env.clock.offsetMs += 8 * DAY;
+    await pay(MARTA, LAIA, 20_000);
+    expect(await security('banco.newPayee')).toMatchObject([{ ref: second.id }]);
+    // Pasado el mes, Laia ya es conocida.
+    env.clock.offsetMs += 31 * DAY;
     await pay(MARTA, LAIA, 20_000);
     expect(await security('banco.newPayee')).toEqual([]);
   });

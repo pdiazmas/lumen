@@ -1,7 +1,7 @@
 export * from './tokens';
 export * from './contrast';
 export * from './theme';
-export { UiLabelsProvider, type UiLabels } from './labels';
+export { UiLabelsProvider, useUiLabels, type UiLabels } from './labels';
 export { orbitaSkin, skinExtraIcons, type ActiveSkin, type Skin, type SkinIconName } from './skin';
 export { Text, type LmTextProps } from './components/Text';
 export { announce } from './components/announce';
