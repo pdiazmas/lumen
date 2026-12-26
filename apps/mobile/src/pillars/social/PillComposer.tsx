@@ -1,5 +1,5 @@
 import { Text, fontFamily, onMedia, space, useTheme, StatusText } from '@lumen/ui';
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 const HEIGHT = 44;
@@ -21,6 +21,7 @@ export function PillComposer({
   note,
   failed,
   media,
+  inputRef,
 }: {
   label: string;
   value: string;
@@ -38,6 +39,7 @@ export function PillComposer({
   failed?: boolean;
   /** Va sobre una foto o un vídeo. */
   media?: boolean;
+  inputRef?: Ref<ComponentRef<typeof TextInput>>;
 }) {
   const { colors, palette, font } = usePalette(media);
   return (
@@ -77,6 +79,7 @@ export function PillComposer({
             </Text>
           )}
           <TextInput
+            ref={inputRef}
             accessibilityLabel={label}
             value={value}
             onChangeText={onChangeText}

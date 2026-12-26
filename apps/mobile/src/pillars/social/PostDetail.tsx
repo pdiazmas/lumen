@@ -1,6 +1,6 @@
 import { EmptyState, StatusText } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackButton } from '@/shell/BackButton';
 import { LoadError } from '@/shell/LoadError';
@@ -24,12 +24,14 @@ export default function PostDetail() {
   const { data: post, failed, missing, reload } = useFocusedResource(load);
   const reloadPost = useCallback(() => void reload(), [reload]);
   const comments = useComments(id, { toEnd: comentarios === '1', onChange: reloadPost });
+  const [replyTo, setReplyTo] = useState<{ username: string } | null>(null);
+  const reply = useCallback((username: string) => setReplyTo({ username }), []);
   return (
     <Screen
       followEnd={comentarios === '1'}
       loading={!post && !failed}
       header={<ScreenHeader title={t('social.postTitle')} leading={<BackButton />} />}
-      footer={post ? <CommentBox postId={id} onSent={comments.added} /> : null}
+      footer={post ? <CommentBox postId={id} replyTo={replyTo} onSent={comments.added} /> : null}
     >
       {failed && !post ? (
         missing ? (
@@ -42,7 +44,7 @@ export default function PostDetail() {
         <>
           <StatusText message={sinInvitar ? t('social.inviteFailed') : null} />
           <PostCard post={post} inDetail onRemoved={leave} />
-          <CommentList count={post.comments} comments={comments} />
+          <CommentList count={post.comments} comments={comments} onReply={reply} />
         </>
       ) : null}
     </Screen>

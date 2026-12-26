@@ -1,4 +1,5 @@
 import {
+  noticeOf,
   STORY_MENTION,
   type ActivityItem,
   type CenterSource,
@@ -128,12 +129,18 @@ export function socialCenterSource(
           },
         ];
       });
-      return [...items.items.map(toNotice), ...waiting];
+      const accepted = (items.accepted ?? []).map(({ actor, at }) => ({
+        ...noticeOf('social.accepted', actor.accountId, { at: new Date(at) }),
+        actors: [toPublic(actor)],
+        ref: actor.accountId,
+      }));
+      return [...items.items.map(toNotice), ...accepted, ...waiting];
     },
 
     async homeItems({ accountId }): Promise<HomeItem[]> {
       const since = new Date(ctx.clock.now().getTime() - RECENT_MS);
       const unseen = await ctx.identity.unseenIds(accountId);
+      const muted = await safety.mutes.ids(accountId);
       const followed = ctx.db
         .select({ id: follows.followeeId })
         .from(follows)
@@ -144,7 +151,7 @@ export function socialCenterSource(
         .where(
           and(
             inArray(posts.authorId, followed),
-            noneOf(posts.authorId, unseen),
+            noneOf(posts.authorId, [...unseen, ...muted]),
             PUBLISHED,
             gt(posts.createdAt, since),
           ),

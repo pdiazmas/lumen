@@ -2,7 +2,6 @@ import {
   containsWord,
   LumenError,
   OLD_FOLLOWER_DAYS,
-  RESTRICTED_MAX,
   SAFETY_DEFAULTS,
   type AudienceSetting,
   type RestrictedList,
@@ -12,11 +11,22 @@ import {
   type SocialReport,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, count, desc, eq, gte, isNull, lt, notInArray, or, type SQL } from 'drizzle-orm';
-import { socialCards } from './cards';
+import { and, count, eq, gte, isNull, lt, notInArray, type SQL } from 'drizzle-orm';
+import { AccountList } from './account-list';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
-import { eventGuests, events, follows, posts, reports, restricted, safety } from './schema';
+import { noneOf, orGone } from './queries';
+import {
+  eventGuests,
+  events,
+  follows,
+  mutes,
+  notInterested,
+  posts,
+  reports,
+  restricted,
+  safety,
+} from './schema';
 import type { Visibility } from './visibility';
 
 const DAY_MS = 24 * 3600_000;
@@ -38,11 +48,18 @@ type AudienceField = 'comments' | 'tags' | 'reposts';
  * puede comentar, etiquetarte o repostear, denuncias y contenido sensible (SOC-36).
  */
 export class SafetyService {
+  private readonly restrictions: AccountList;
+  /** Cuentas silenciadas: se siguen sin que lo suyo salga en el feed ni en las historias. */
+  readonly mutes: AccountList;
+
   constructor(
     private readonly ctx: SocialContext,
     private readonly follows: FollowService,
     private readonly visibility: Visibility,
-  ) {}
+  ) {
+    this.restrictions = new AccountList(ctx, follows, restricted);
+    this.mutes = new AccountList(ctx, follows, mutes);
+  }
 
   async overview(accountId: string): Promise<SafetyOverview> {
     const row = await this.row(accountId);
@@ -99,37 +116,16 @@ export class SafetyService {
     return containsWord(body, hiddenWords);
   }
 
-  async restrict(ownerId: string, accountId: string, on: boolean): Promise<void> {
-    if (ownerId === accountId) throw new LumenError('VALIDATION_FAILED');
-    const mine = and(eq(restricted.ownerId, ownerId), eq(restricted.accountId, accountId));
-    if (!on) {
-      await this.ctx.db.delete(restricted).where(mine);
-      return;
-    }
-    await this.follows.visible(ownerId, accountId);
-    const [total] = await this.ctx.db
-      .select({ n: count() })
-      .from(restricted)
-      .where(eq(restricted.ownerId, ownerId));
-    if ((total?.n ?? 0) >= RESTRICTED_MAX) throw new LumenError('VALIDATION_FAILED');
-    await this.ctx.db
-      .insert(restricted)
-      .values({ ownerId, accountId, createdAt: this.ctx.clock.now() })
-      .onConflictDoNothing();
+  restrict(ownerId: string, accountId: string, on: boolean): Promise<void> {
+    return this.restrictions.set(ownerId, accountId, on);
   }
 
-  async restrictedList(ownerId: string): Promise<RestrictedList> {
-    const rows = await this.ctx.db
-      .select({ id: restricted.accountId })
-      .from(restricted)
-      .where(eq(restricted.ownerId, ownerId))
-      .orderBy(desc(restricted.createdAt));
-    return {
-      accounts: await socialCards(
-        this.ctx,
-        rows.map((r) => r.id),
-      ),
-    };
+  restrictedList(ownerId: string): Promise<RestrictedList> {
+    return this.restrictions.list(ownerId);
+  }
+
+  restrictedIds(ownerId: string): Promise<string[]> {
+    return this.restrictions.ids(ownerId);
   }
 
   /**
@@ -162,15 +158,49 @@ export class SafetyService {
     return { id: existing!.id, accountId };
   }
 
-  /** Publicaciones que quien mira no ha denunciado: lo denunciado no le vuelve a salir. */
-  notReportedBy(viewerId: string): SQL {
-    return notInArray(
-      posts.id,
-      this.ctx.db
-        .select({ id: reports.targetId })
-        .from(reports)
-        .where(and(eq(reports.kind, 'publicacion'), eq(reports.reporterId, viewerId))),
-    );
+  /**
+   * Lo que se le puede recomendar a quien mira: ni lo que ha denunciado, ni lo que ha dicho que no
+   * le interesa, ni lo de quien ha silenciado.
+   */
+  async recommendable(viewerId: string): Promise<SQL> {
+    const reported = this.ctx.db
+      .select({ id: reports.targetId })
+      .from(reports)
+      .where(and(eq(reports.kind, 'publicacion'), eq(reports.reporterId, viewerId)));
+    const dismissed = this.ctx.db
+      .select({ id: notInterested.postId })
+      .from(notInterested)
+      .where(eq(notInterested.accountId, viewerId));
+    return and(
+      notInArray(posts.id, reported),
+      notInArray(posts.id, dismissed),
+      await this.unmuted(viewerId),
+    )!;
+  }
+
+  /** Publicaciones de cuentas que quien mira no ha silenciado. */
+  async unmuted(viewerId: string): Promise<SQL> {
+    return noneOf(posts.authorId, await this.mutes.ids(viewerId));
+  }
+
+  async forgetNotInterested(accountId: string): Promise<void> {
+    await this.ctx.db.delete(notInterested).where(eq(notInterested.accountId, accountId));
+  }
+
+  /** «No me interesa»: esa publicación no se le vuelve a recomendar. Se puede deshacer. */
+  async setNotInterested(accountId: string, postId: string, on: boolean): Promise<void> {
+    if (!on) {
+      await this.ctx.db
+        .delete(notInterested)
+        .where(and(eq(notInterested.accountId, accountId), eq(notInterested.postId, postId)));
+      return;
+    }
+    await this.visibility.post(accountId, postId);
+    await this.ctx.db
+      .insert(notInterested)
+      .values({ accountId, postId, createdAt: this.ctx.clock.now() })
+      .onConflictDoNothing()
+      .catch(orGone);
   }
 
   /**
@@ -180,7 +210,7 @@ export class SafetyService {
    */
   async sensitiveFilter(viewerId: string): Promise<SQL> {
     const { sensitive } = await this.settings(viewerId);
-    const mine = this.notReportedBy(viewerId);
+    const mine = await this.recommendable(viewerId);
     if (sensitive === 'mas') return mine;
     const reported = this.ctx.db
       .select({ id: reports.targetId })
@@ -193,15 +223,16 @@ export class SafetyService {
 
   async purge(accountId: string): Promise<void> {
     await this.ctx.db.delete(safety).where(eq(safety.accountId, accountId));
-    await this.removeRestrictions(accountId);
+    await this.restrictions.remove(accountId);
+    await this.mutes.remove(accountId);
+    await this.forgetNotInterested(accountId);
     await this.ctx.db.delete(reports).where(eq(reports.reporterId, accountId));
   }
 
-  async removeRestrictions(a: string, b?: string): Promise<void> {
-    const pair = (x: string, y?: string) =>
-      and(eq(restricted.ownerId, x), y ? eq(restricted.accountId, y) : undefined);
-    const where = b ? or(pair(a, b), pair(b, a)) : or(pair(a), eq(restricted.accountId, a));
-    await this.ctx.db.delete(restricted).where(where);
+  /** Al bloquear: ninguna de las dos sigue en las listas de la otra (NUC-19). */
+  async removeBetween(a: string, b: string): Promise<void> {
+    await this.restrictions.remove(a, b);
+    await this.mutes.remove(a, b);
   }
 
   private async audienceIncludes(
@@ -248,14 +279,6 @@ export class SafetyService {
   }
 
   /** Cuentas que la dueña ha restringido: ni comentan a la vista ni le llegan sus avisos. */
-  async restrictedIds(ownerId: string): Promise<string[]> {
-    const rows = await this.ctx.db
-      .select({ id: restricted.accountId })
-      .from(restricted)
-      .where(eq(restricted.ownerId, ownerId));
-    return rows.map((r) => r.id);
-  }
-
   private async reportedAccount(reporterId: string, input: SocialReport): Promise<string> {
     switch (input.kind) {
       case 'cuenta':

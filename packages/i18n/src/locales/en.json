@@ -1433,7 +1433,8 @@
       "pastDate": "Pick a later time: that one has already passed.",
       "startedText": "The event has started: you can no longer reply or add money.",
       "leave": "Remove from my events",
-      "leaveText": "You won’t see it anymore and the host won’t see you on the list."
+      "leaveText": "You won’t see it anymore and the host won’t see you on the list.",
+      "invite": "Invite more people"
     },
     "pauseStory": "Pause",
     "resumeStory": "Resume",
@@ -1527,7 +1528,29 @@
     "noActivityText": "You’ll see who follows you and what they say about your posts.",
     "removedText": "LUMEN removed this post. Only you can see it.",
     "removedWhy": "See why and appeal",
-    "untag": "Remove my tag"
+    "untag": "Remove my tag",
+    "muted": "Muted",
+    "mutedText": "No posts or stories from them; they won’t know",
+    "mutedHelp": "You still follow them, but their posts and stories don’t show up. You can see everything on their profile. They aren’t told.",
+    "noMuted": "You haven’t muted anyone",
+    "muteName": "Mute {{name}}",
+    "unmuteName": "Unmute {{name}}",
+    "blocked": "Blocked",
+    "blockedText": "See who you’ve blocked and unblock them",
+    "notInterested": "Not interested",
+    "notInterestedText": "We won’t recommend it again",
+    "moveToCollection": "Move to a collection",
+    "renameCollection": "Rename",
+    "emptyCollectionText": "To add something you’ve already saved, open it and choose “Move to a collection” in the three-dot menu.",
+    "likers": "Liked by",
+    "reply": "Reply",
+    "descriptions": "Photo descriptions",
+    "descriptionsHelp": "For people who can’t see them: screen readers read them out",
+    "descriptionOf": "What’s in number {{index}}",
+    "noFollowingMine": "You don’t follow anyone yet",
+    "nobodyLeft": "No one left to invite among your followers",
+    "bestFriendsEmpty": "You choose best friends from the people you follow.",
+    "acceptedYou": "{{name}} accepted your request"
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",
@@ -1873,7 +1896,8 @@
       "booking_other": "{{count}} new bookings",
       "bookingSub": "At your restaurant",
       "claim": "A customer says their order never arrived",
-      "claimSub": "Reply before it goes to support"
+      "claimSub": "Reply before it goes to support",
+      "accepted": "{{name}} accepted your request"
     },
     "home": {
       "moneyRequests_one": "1 money request",

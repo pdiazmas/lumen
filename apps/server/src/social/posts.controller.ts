@@ -21,6 +21,7 @@ import {
   type HashtagQuery,
   type LikeResponse,
   type PageQuery,
+  type PeoplePage,
   type ReelsQuery,
   type Post as PostView,
   type PostCreate,
@@ -50,6 +51,7 @@ const VIEWS_THROTTLE = perHour(600);
 
 /** Publicaciones, feed, interacción, guardados, etiquetas y actividad (SOC-04, 11, 17, 30). */
 @SocialRoutes()
+@LaterFields('alt')
 export class SocialPostsController {
   constructor(
     @Inject(SOCIAL) private readonly social: Social,
@@ -57,11 +59,15 @@ export class SocialPostsController {
     private readonly lumenTags: LumenTagResolver,
   ) {}
 
-  /** El filtro automático mira el pie al publicar y también al editar (TRV-07). */
-  private screenPost(accountId: string, targetId: string, caption: string): Promise<void> {
+  /** El filtro automático mira el pie y las descripciones al publicar y también al editar (TRV-07). */
+  private screenPost(
+    accountId: string,
+    targetId: string,
+    { caption, alts = {} }: Pick<PostCreate, 'caption' | 'alts'>,
+  ): Promise<void> {
     return this.reports.screen(
       { origin: 'social', target: 'publicacion', targetId, accountId },
-      caption,
+      [caption, ...Object.values(alts)].filter(Boolean).join('\n'),
     );
   }
 
@@ -73,7 +79,7 @@ export class SocialPostsController {
   ): Promise<PostView> {
     const tag = body.lumenTag ? await this.lumenTags.resolve(me.accountId, body.lumenTag) : null;
     const post = await this.social.posts.create(me.accountId, body, tag);
-    await this.screenPost(me.accountId, post.id, body.caption);
+    await this.screenPost(me.accountId, post.id, body);
     return post;
   }
 
@@ -91,7 +97,7 @@ export class SocialPostsController {
     @ZodBody(PostUpdateSchema) body: PostUpdate,
   ): Promise<PostView> {
     const post = await this.social.posts.update(me.accountId, id, body);
-    await this.screenPost(me.accountId, id, body.caption);
+    await this.screenPost(me.accountId, id, body);
     return post;
   }
 
@@ -164,6 +170,32 @@ export class SocialPostsController {
   @Throttle(LIKE_THROTTLE)
   unlike(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<LikeResponse> {
     return this.social.interactions.unlike(me.accountId, id);
+  }
+
+  @Get('posts/:id/likes')
+  @LaterFields('private')
+  likers(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodQuery(PageQuerySchema) query: PageQuery,
+  ): Promise<PeoplePage> {
+    return this.social.interactions.likers(me.accountId, id, query.cursor);
+  }
+
+  /** «No me interesa»: no se vuelve a recomendar (SOC-11). */
+  @Put('posts/:id/not-interested')
+  @HttpCode(204)
+  @Throttle(LIKE_THROTTLE)
+  async notInterested(@CurrentPrincipal() me: Principal, @IdParam('id') id: string) {
+    await this.social.safety.setNotInterested(me.accountId, id, true);
+    this.social.feed.forgetRanking(me.accountId);
+  }
+
+  @Delete('posts/:id/not-interested')
+  @HttpCode(204)
+  @Throttle(LIKE_THROTTLE)
+  interested(@CurrentPrincipal() me: Principal, @IdParam('id') id: string) {
+    return this.social.safety.setNotInterested(me.accountId, id, false);
   }
 
   @Get('posts/:id/comments')
@@ -249,6 +281,16 @@ export class SocialPostsController {
     return this.social.saves.createCollection(me.accountId, body.name);
   }
 
+  @Put('collections/:id')
+  @HttpCode(204)
+  renameCollection(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(CollectionCreateSchema) body: CollectionCreate,
+  ) {
+    return this.social.saves.renameCollection(me.accountId, id, body.name);
+  }
+
   @Delete('collections/:id')
   @HttpCode(204)
   deleteCollection(@CurrentPrincipal() me: Principal, @IdParam('id') id: string) {
@@ -283,7 +325,7 @@ export class SocialPostsController {
   }
 
   @Get('activity')
-  @LaterFields('private')
+  @LaterFields('private', 'accepted')
   activity(@CurrentPrincipal() me: Principal): Promise<Activity> {
     return this.social.activity.get(me.accountId);
   }

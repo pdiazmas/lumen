@@ -1,11 +1,18 @@
-import { LumenError, type Comment, type CommentPage, type LikeResponse } from '@lumen/contracts';
+import {
+  LumenError,
+  type Comment,
+  type CommentPage,
+  type LikeResponse,
+  type PeoplePage,
+} from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, count, eq, gt, inArray, or } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
-import { decodeCursor, PAGE_SIZE, pageOf } from './pagination';
-import { postsOf, readableComments, orGone } from './queries';
+import { decodeCursor, newestFirst, PAGE_SIZE, pageOf } from './pagination';
+import { noneOf, postsOf, readableComments, orGone } from './queries';
 import { commentLikes, comments, likes, mentions } from './schema';
+import type { FollowService } from './follows';
 import type { SafetyService } from './safety';
 import type { Tagging } from './tagging';
 import type { CommentRow, PostRow, Visibility } from './visibility';
@@ -23,6 +30,7 @@ export class InteractionService {
     private readonly visibility: Visibility,
     private readonly tagging: Tagging,
     private readonly safety: SafetyService,
+    private readonly follows: FollowService,
   ) {}
 
   async like(viewerId: string, postId: string): Promise<LikeResponse> {
@@ -43,6 +51,33 @@ export class InteractionService {
       .where(and(eq(likes.postId, postId), eq(likes.accountId, viewerId)));
     const post = await this.visibility.post(viewerId, postId).catch(unlessMissing);
     return post ? this.likeState(viewerId, post) : { liked: false, likes: null };
+  }
+
+  /** Quién ha dado me gusta, lo último primero; con el recuento oculto, solo quien publicó. */
+  async likers(viewerId: string, postId: string, cursor?: string): Promise<PeoplePage> {
+    const post = await this.visibility.post(viewerId, postId);
+    if (await this.likesHidden(viewerId, post)) throw new LumenError('FORBIDDEN');
+    const order = newestFirst(likes.createdAt, likes.accountId, cursor);
+    const rows = await this.ctx.db
+      .select({ id: likes.accountId, createdAt: likes.createdAt })
+      .from(likes)
+      .where(
+        and(
+          eq(likes.postId, postId),
+          noneOf(likes.accountId, await this.ctx.identity.unseenIds(viewerId)),
+          order.where,
+        ),
+      )
+      .orderBy(...order.orderBy)
+      .limit(PAGE_SIZE + 1);
+    const page = pageOf(rows, (r) => r);
+    const ids = page.rows.map((r) => r.id);
+    return { people: await this.follows.people(viewerId, ids), next: page.next };
+  }
+
+  private async likesHidden(viewerId: string, post: PostRow): Promise<boolean> {
+    if (post.authorId === viewerId) return false;
+    return post.hideLikes || (await this.safety.settings(viewerId)).hideLikeCounts;
   }
 
   /**
@@ -175,9 +210,7 @@ export class InteractionService {
       .select({ id: likes.accountId })
       .from(likes)
       .where(and(eq(likes.postId, post.id), eq(likes.accountId, viewerId)));
-    const own = post.authorId === viewerId;
-    const hidden =
-      !own && (post.hideLikes || (await this.safety.settings(viewerId)).hideLikeCounts);
+    const hidden = await this.likesHidden(viewerId, post);
     return { liked: !!mine, likes: hidden ? null : (total?.n ?? 0) };
   }
 

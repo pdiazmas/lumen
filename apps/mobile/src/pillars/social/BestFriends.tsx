@@ -1,5 +1,6 @@
 import type { PublicProfile } from '@lumen/contracts';
-import { Button, ListItem, Text, TextField, space, StatusText } from '@lumen/ui';
+import { Button, EmptyState, ListItem, Text, TextField, space, StatusText } from '@lumen/ui';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -123,6 +124,20 @@ export default function BestFriends() {
         </>
       ) : (
         <>
+          {data && !known.length ? (
+            <EmptyState
+              icon="perfil"
+              title={t('social.noFollowingMine')}
+              text={t('social.bestFriendsEmpty')}
+              action={
+                <Button
+                  label={t('social.explore')}
+                  variant="secondary"
+                  onPress={() => router.push('/social/explorar')}
+                />
+              }
+            />
+          ) : null}
           <People
             title={t('social.inList', { count: list.length })}
             people={list}

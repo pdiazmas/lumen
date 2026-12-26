@@ -82,7 +82,11 @@ export class StoryService {
 
   /** Fila del feed: tú primero y después lo que no has visto de quien sigues (m-soc-feed). */
   async tray(viewerId: string): Promise<StoryTray> {
-    const followed = await this.follows.followingIds(viewerId, FOLLOWED_MAX);
+    const [following, muted] = await Promise.all([
+      this.follows.followingIds(viewerId, FOLLOWED_MAX),
+      this.safety.mutes.ids(viewerId),
+    ]);
+    const followed = following.filter((id) => !muted.includes(id));
     // A quien se sigue ya se le puede ver: no hace falta preguntarlo autora por autora (EST-21).
     const rows = await this.active(viewerId, [viewerId, ...followed]);
     const list = await this.hydrate(viewerId, rows);

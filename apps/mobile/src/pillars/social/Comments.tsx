@@ -1,8 +1,8 @@
 import { COMMENT_MAX, type Comment } from '@lumen/contracts';
 import { IconButton, Text, fontFamily, space, useTheme } from '@lumen/ui';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, type TextInput } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { unlessGone } from '@/api/unlessGone';
 import { usePaged } from '@/api/usePaged';
@@ -25,9 +25,20 @@ const JUMP_MAX = 500;
 const STRONG = { fontFamily: fontFamily('sans', '600') };
 
 /** Cargar otra página no repinta los que ya estaban: `onDeleted` solo depende de su comentario. */
-const CommentRow = memo(CommentRowView, (before, after) => before.comment === after.comment);
+const CommentRow = memo(
+  CommentRowView,
+  (before, after) => before.comment === after.comment && before.onReply === after.onReply,
+);
 
-function CommentRowView({ comment, onDeleted }: { comment: Comment; onDeleted: () => void }) {
+function CommentRowView({
+  comment,
+  onDeleted,
+  onReply,
+}: {
+  comment: Comment;
+  onDeleted: () => void;
+  onReply: (username: string) => void;
+}) {
   const { t } = useTranslation();
   const { skin } = useTheme();
   const me = useSession((s) => s.account?.id ?? '');
@@ -72,11 +83,18 @@ function CommentRowView({ comment, onDeleted }: { comment: Comment; onDeleted: (
             </Text>
           ) : null}
           {comment.author.accountId === me ? null : (
-            <RowAction
-              label={`${t('social.report.comentario')}, ${name}`}
-              text={t('social.reportShort')}
-              onPress={() => setSheet('report')}
-            />
+            <>
+              <RowAction
+                label={t('social.replyTo', { name })}
+                text={t('social.reply')}
+                onPress={() => onReply(comment.author.username)}
+              />
+              <RowAction
+                label={`${t('social.report.comentario')}, ${name}`}
+                text={t('social.reportShort')}
+                onPress={() => setSheet('report')}
+              />
+            </>
           )}
           {comment.canDelete ? (
             <RowAction
@@ -114,7 +132,7 @@ function CommentRowView({ comment, onDeleted }: { comment: Comment; onDeleted: (
   );
 }
 
-/** Acción pequeña bajo un comentario (denunciar, eliminar). */
+/** Acción pequeña bajo un comentario (responder, denunciar, eliminar). */
 function RowAction({
   label,
   text,
@@ -183,8 +201,11 @@ export function useComments(
 export function CommentList({
   count,
   comments,
+  onReply,
 }: {
   count: number;
+  /** Tiene que ser estable: cada fila solo se repinta si cambia lo suyo. */
+  onReply: (username: string) => void;
   comments: ReturnType<typeof useComments>;
 }) {
   const { t } = useTranslation();
@@ -196,7 +217,12 @@ export function CommentList({
         </Text>
         {comments.failed ? <LoadError onRetry={comments.reload} /> : null}
         {comments.items.map((c) => (
-          <CommentRow key={c.id} comment={c} onDeleted={() => comments.removed(c.id)} />
+          <CommentRow
+            key={c.id}
+            comment={c}
+            onDeleted={() => comments.removed(c.id)}
+            onReply={onReply}
+          />
         ))}
       </View>
       <LoadMore {...comments} />
@@ -207,13 +233,24 @@ export function CommentList({
 /** Caja para escribir un comentario, fija al pie. */
 export function CommentBox({
   postId,
+  replyTo,
   onSent,
 }: {
   postId: string;
+  /** A quién se responde: su @usuario va delante. Un objeto nuevo en cada toque en «Responder». */
+  replyTo: { username: string } | null;
   onSent: (comment: Comment) => void;
 }) {
   const { t } = useTranslation();
   const [body, setBody] = useState('');
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (!replyTo) return;
+    const mention = `@${replyTo.username} `;
+    // Al cambiar de persona se cambia la mención de delante; lo escrito se queda.
+    setBody((now) => `${mention}${now.replace(/^@\S+ /, '')}`.slice(0, COMMENT_MAX));
+    input.current?.focus();
+  }, [replyTo]);
   const send = useAction(async () => {
     const written = body.trim();
     const comment = await postsApi.comment(postId, written);
@@ -222,6 +259,7 @@ export function CommentBox({
   });
   return (
     <PillComposer
+      inputRef={input}
       label={t('social.addComment')}
       value={body}
       onChangeText={setBody}

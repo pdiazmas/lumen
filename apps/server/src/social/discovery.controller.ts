@@ -38,6 +38,7 @@ const CHANGE_THROTTLE = perHour(200);
 
 /** Explorar, lugares, reposts, colaboraciones y archivo (SOC-12, 14, 16, 33). */
 @SocialRoutes()
+@LaterFields('alt')
 export class SocialDiscoveryController {
   constructor(@Inject(SOCIAL) private readonly social: Social) {}
 

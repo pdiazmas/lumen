@@ -41,22 +41,26 @@ export default function Saved() {
   );
 }
 
-function NewCollectionSheet({
+/** Nombre de una colección, nueva o ya creada. */
+function CollectionNameSheet({
+  title,
+  initial = '',
+  save,
   onClose,
-  onCreated,
 }: {
+  title: string;
+  initial?: string;
+  save: (name: string) => Promise<unknown>;
   onClose: () => void;
-  onCreated: () => Promise<void>;
 }) {
   const { t } = useTranslation();
-  const [name, setName] = useState('');
-  const create = useAction(async () => {
-    await postsApi.createCollection(name.trim());
+  const [name, setName] = useState(initial);
+  const saving = useAction(async () => {
+    await save(name.trim());
     onClose();
-    await onCreated();
   });
   return (
-    <Sheet visible title={t('social.newCollection')} onClose={onClose}>
+    <Sheet visible title={title} onClose={onClose}>
       <View style={{ gap: space[3] }}>
         <TextField
           label={t('social.collectionName')}
@@ -64,13 +68,13 @@ function NewCollectionSheet({
           onChangeText={setName}
           maxLength={COLLECTION_NAME_MAX}
         />
-        <StatusText message={create.error} />
+        <StatusText message={saving.error} />
         <Button
-          label={t('social.newCollection')}
+          label={initial ? t('social.save') : title}
           block
-          disabled={!name.trim()}
-          loading={create.busy}
-          onPress={() => void create.run()}
+          disabled={!name.trim() || name.trim() === initial}
+          loading={saving.busy}
+          onPress={() => void saving.run()}
         />
       </View>
     </Sheet>
@@ -108,7 +112,16 @@ function Collections() {
         />
       }
     >
-      {adding ? <NewCollectionSheet onClose={() => setAdding(false)} onCreated={reload} /> : null}
+      {adding ? (
+        <CollectionNameSheet
+          title={t('social.newCollection')}
+          onClose={() => setAdding(false)}
+          save={async (name) => {
+            await postsApi.createCollection(name);
+            await reload();
+          }}
+        />
+      ) : null}
       {collections.length >= SEARCH_FROM ? (
         <TextField label={t('social.searchSaved')} search value={query} onChangeText={setQuery} />
       ) : null}
@@ -153,7 +166,8 @@ function Collections() {
 /** Lo guardado en una colección, o todo. */
 function CollectionPosts({ id }: { id: string | null }) {
   const { t } = useTranslation();
-  const { data } = useFocusedResource(postsApi.saved);
+  const { data, reload } = useFocusedResource(postsApi.saved);
+  const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const load = useCallback((cursor: string | null) => postsApi.savedPosts(id, cursor), [id]);
   const name = id ? data?.collections.find((c) => c.id === id)?.name : t('social.all');
@@ -166,17 +180,43 @@ function CollectionPosts({ id }: { id: string | null }) {
           leading={<BackButton />}
           actions={
             id && name ? (
-              <IconButton
-                icon="papelera"
-                label={t('social.deleteCollection')}
-                onPress={() => setDeleting(true)}
-              />
+              <>
+                <IconButton
+                  icon="editar"
+                  label={t('social.renameCollection')}
+                  onPress={() => setRenaming(true)}
+                />
+                <IconButton
+                  icon="papelera"
+                  label={t('social.deleteCollection')}
+                  onPress={() => setDeleting(true)}
+                />
+              </>
             ) : null
           }
         />
       }
     >
-      <PostList grid refreshOnFocus load={load} empty={{ title: t('social.noSaved') }} />
+      <PostList
+        grid
+        refreshOnFocus
+        load={load}
+        empty={{
+          title: t('social.noSaved'),
+          text: t(id ? 'social.emptyCollectionText' : 'social.noSavedText'),
+        }}
+      />
+      {renaming && id && name ? (
+        <CollectionNameSheet
+          title={t('social.renameCollection')}
+          initial={name}
+          onClose={() => setRenaming(false)}
+          save={async (next) => {
+            await postsApi.renameCollection(id, next);
+            await reload();
+          }}
+        />
+      ) : null}
       {deleting && id ? (
         <ConfirmSheet
           title={t('social.deleteCollection')}

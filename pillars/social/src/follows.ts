@@ -7,7 +7,7 @@ import {
   type PublicProfile,
   type SocialPerson,
 } from '@lumen/contracts';
-import { and, desc, eq, inArray, or } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, or, type SQL } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import { noneOf } from './queries';
@@ -86,11 +86,7 @@ export class FollowService {
   }
 
   async accept(me: string, requesterId: string): Promise<void> {
-    const updated = await this.ctx.db
-      .update(follows)
-      .set({ status: 'following', createdAt: this.ctx.clock.now() })
-      .where(and(this.edge(requesterId, me), eq(follows.status, 'requested')))
-      .returning({ id: follows.followerId });
+    const updated = await this.approve(this.edge(requesterId, me));
     if (!updated.length) throw new LumenError('NOT_FOUND');
   }
 
@@ -102,10 +98,26 @@ export class FollowService {
 
   /** Al pasar a cuenta pública se aceptan las solicitudes pendientes. */
   async acceptAll(me: string): Promise<void> {
-    await this.ctx.db
+    await this.approve(eq(follows.followeeId, me));
+  }
+
+  private approve(requests: SQL | undefined) {
+    const now = this.ctx.clock.now();
+    return this.ctx.db
       .update(follows)
-      .set({ status: 'following', createdAt: this.ctx.clock.now() })
-      .where(and(eq(follows.followeeId, me), eq(follows.status, 'requested')));
+      .set({ status: 'following', createdAt: now, acceptedAt: now })
+      .where(and(requests, eq(follows.status, 'requested')))
+      .returning({ id: follows.followerId });
+  }
+
+  /** Cuentas privadas que han aceptado la solicitud de la persona, lo último primero. */
+  acceptedRequests(me: string, since: Date, max: number): Promise<{ actorId: string; at: Date }[]> {
+    return this.ctx.db
+      .select({ actorId: follows.followeeId, at: follows.createdAt })
+      .from(follows)
+      .where(and(eq(follows.followerId, me), gt(follows.acceptedAt, since)))
+      .orderBy(desc(follows.acceptedAt))
+      .limit(max);
   }
 
   /** Quién ha pedido seguir a la persona y cuándo, lo último primero, para el centro de avisos. */

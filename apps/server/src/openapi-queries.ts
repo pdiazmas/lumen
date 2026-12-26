@@ -58,6 +58,7 @@ export const QUERIES: Record<string, z.ZodObject> = {
   'get /v1/social/media/{id}/poster': MediaPosterQuerySchema,
   'get /v1/social/places': PlaceQuerySchema,
   'get /v1/social/posts/{id}/comments': PageQuerySchema,
+  'get /v1/social/posts/{id}/likes': PageQuerySchema,
   'get /v1/social/profiles/{accountId}/followers': PeopleQuerySchema,
   'get /v1/social/profiles/{accountId}/following': PeopleQuerySchema,
   'get /v1/social/profiles/{accountId}/posts': PageQuerySchema,

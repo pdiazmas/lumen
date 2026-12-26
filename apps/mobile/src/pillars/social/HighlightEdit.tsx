@@ -67,8 +67,10 @@ export default function HighlightEdit() {
   useEffect(() => {
     if (!data?.current) return;
     setTitle(data.current.title);
-    setSelected(data.current.stories.map((s) => s.id));
-  }, [data]);
+    const saved = data.current.stories.map((s) => s.id);
+    // Se llega desde una historia para añadirla a esta destacada.
+    setSelected(historia && !saved.includes(historia) ? [...saved, historia] : saved);
+  }, [data, historia]);
   const save = useAction(async () => {
     await storiesApi.saveHighlight(id ?? null, { title: title.trim(), storyIds: selected });
     leave();

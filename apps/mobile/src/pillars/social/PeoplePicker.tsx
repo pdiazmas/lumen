@@ -17,18 +17,22 @@ export function PeoplePicker({
   onChange,
   max,
   list = 'seguidos',
+  except = [],
 }: {
   selected: string[];
   onChange: (selected: string[]) => void;
   max?: number;
   /** De qué lista se elige; para invitar a un evento, de quienes te siguen. */
   list?: PeopleList;
+  /** Quienes ya están: no se ofrecen. */
+  except?: string[];
 }) {
   const { t } = useTranslation();
   const me = useSession((s) => s.account?.id ?? '');
   const [query, setQuery] = useState('');
   const paged = usePeople(me, list, query);
-  const { items: people, loaded, failed, reload } = paged;
+  const { items, loaded, failed, reload } = paged;
+  const people = items.filter((p) => !except.includes(p.accountId));
   const { colors } = useTheme();
   const toggle = (id: string) => {
     if (selected.includes(id)) return onChange(selected.filter((x) => x !== id));
@@ -52,8 +56,10 @@ export function PeoplePicker({
             query.trim()
               ? 'social.noResults'
               : list === 'seguidos'
-                ? 'social.noFollowing'
-                : 'social.noFollowers',
+                ? 'social.noFollowingMine'
+                : except.length
+                  ? 'social.nobodyLeft'
+                  : 'social.noFollowers',
           )}
         </Text>
       ) : null}

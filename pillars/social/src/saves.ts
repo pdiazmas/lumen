@@ -109,6 +109,11 @@ export class SaveService {
     return { id, name, count: 0, cover: null };
   }
 
+  async renameCollection(accountId: string, collectionId: string, name: string): Promise<void> {
+    await this.ownCollection(accountId, collectionId);
+    await this.ctx.db.update(collections).set({ name }).where(eq(collections.id, collectionId));
+  }
+
   /** Borrar una colección deja sus publicaciones en «Todo». */
   async deleteCollection(accountId: string, collectionId: string): Promise<void> {
     await this.ownCollection(accountId, collectionId);

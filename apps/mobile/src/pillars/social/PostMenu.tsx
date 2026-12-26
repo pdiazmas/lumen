@@ -20,11 +20,13 @@ export function PostMenu({
   post,
   onClose,
   onShare,
+  onSaveTo,
   onRemoved,
 }: {
   post: Post;
   onClose: () => void;
   onShare: () => void;
+  onSaveTo: () => void;
   onRemoved?: () => void;
 }) {
   const { t } = useTranslation();
@@ -67,6 +69,10 @@ export function PostMenu({
       onPress={() => setConfirm(true)}
     />
   );
+  // Lo ya guardado se pasa a otra colección desde aquí: el marcador lo quita de guardados.
+  const move = post.saved ? (
+    <ListItem icon="guardar" title={t('social.moveToCollection')} onPress={onSaveTo} />
+  ) : null;
   return (
     <Sheet visible title={t('social.more')} onClose={onClose}>
       <View>
@@ -101,11 +107,13 @@ export function PostMenu({
               title={t(post.archived ? 'social.unarchive' : 'social.archive')}
               onPress={() => run(() => discoveryApi.archive(post.id, !post.archived))}
             />
+            {move}
             {remove}
           </>
         ) : (
           <>
             <ListItem icon="compartir" title={t('social.share')} onPress={onShare} />
+            {move}
             {collaborator ? (
               <ListItem
                 icon="cerrar"
@@ -120,6 +128,14 @@ export function PostMenu({
                 onPress={() => run(() => discoveryApi.untag(post.id))}
               />
             ) : null}
+            {collaborator ? null : (
+              <ListItem
+                icon="ocultar"
+                title={t('social.notInterested')}
+                subtitle={t('social.notInterestedText')}
+                onPress={() => run(() => postsApi.notInterested(post.id))}
+              />
+            )}
             <ListItem
               icon="escudo-alerta"
               title={t('social.report.publicacion')}

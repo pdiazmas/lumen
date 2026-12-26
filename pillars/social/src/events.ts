@@ -1,4 +1,5 @@
 import {
+  EVENT_GUESTS_MAX,
   EVENTS_OPEN_MAX,
   LumenError,
   type EventAnswer,
@@ -7,7 +8,7 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
-import { socialCards, toPublic } from './cards';
+import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import { noneOf } from './queries';
 import type { FollowService } from './follows';
@@ -36,13 +37,7 @@ export class EventService {
     const startsAt = new Date(input.startsAt);
     if (startsAt <= now) throw new LumenError('VALIDATION_FAILED');
     const guests = [...new Set(input.guests)];
-    for (const guestId of guests) {
-      if (guestId === hostId) throw new LumenError('VALIDATION_FAILED');
-      await this.follows.visible(hostId, guestId);
-      if ((await this.follows.state(guestId, hostId)) !== 'following') {
-        throw new LumenError('FORBIDDEN');
-      }
-    }
+    await this.assertInvitable(hostId, guests);
     const open = await this.ctx.db.$count(
       events,
       and(eq(events.hostId, hostId), isNull(events.cancelledAt), gt(events.startsAt, now)),
@@ -57,6 +52,35 @@ export class EventService {
       await tx.insert(eventGuests).values(guests.map((accountId) => ({ eventId: id, accountId })));
     });
     return this.get(hostId, id);
+  }
+
+  /** Invitar a más gente a un evento ya creado, con las mismas reglas que al crearlo. */
+  async invite(hostId: string, eventId: string, accountIds: string[]): Promise<SocialEvent> {
+    const row = await this.open(hostId, eventId);
+    if (row.hostId !== hostId) throw new LumenError('FORBIDDEN');
+    if (row.removedAt) throw new LumenError('CONFLICT');
+    await this.assertInvitable(hostId, accountIds);
+    await this.ctx.db.transaction(async (tx) => {
+      // De una en una: dos tandas a la vez no pasan juntas del tope.
+      await tx.select({ id: events.id }).from(events).where(eq(events.id, eventId)).for('update');
+      await tx
+        .insert(eventGuests)
+        .values(accountIds.map((accountId) => ({ eventId, accountId })))
+        .onConflictDoNothing();
+      const total = await tx.$count(eventGuests, eq(eventGuests.eventId, eventId));
+      if (total > EVENT_GUESTS_MAX) throw new LumenError('VALIDATION_FAILED');
+    });
+    return this.get(hostId, eventId);
+  }
+
+  private async assertInvitable(hostId: string, accountIds: string[]): Promise<void> {
+    for (const guestId of accountIds) {
+      if (guestId === hostId) throw new LumenError('VALIDATION_FAILED');
+      await this.follows.visible(hostId, guestId);
+      if ((await this.follows.state(guestId, hostId)) !== 'following') {
+        throw new LumenError('FORBIDDEN');
+      }
+    }
   }
 
   /** El evento, si quien mira organiza o está invitado; para el resto no existe. */
@@ -128,7 +152,7 @@ export class EventService {
           [...new Set([...rows.map((row) => row.hostId), ...guests.map((g) => g.accountId)])],
           viewerId,
         )
-      ).map((card) => [card.accountId, toPublic(card)]),
+      ).map((card) => [card.accountId, card]),
     );
     const potOf = new Map(totals.map(({ eventId, ...pot }) => [eventId, pot]));
     // Un evento cuya anfitriona ya no tiene cuenta activa no se enseña.

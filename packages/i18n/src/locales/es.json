@@ -1433,7 +1433,8 @@
       "pastDate": "Tiene que ser más adelante: esa hora ya ha pasado.",
       "startedText": "El evento ya ha empezado: no se puede responder ni poner dinero.",
       "leave": "Quitar de mis eventos",
-      "leaveText": "Dejarás de verlo y quien organiza ya no te verá en la lista."
+      "leaveText": "Dejarás de verlo y quien organiza ya no te verá en la lista.",
+      "invite": "Invitar a más gente"
     },
     "pauseStory": "Pausar",
     "resumeStory": "Reanudar",
@@ -1527,7 +1528,29 @@
     "noActivityText": "Aquí verás quién te sigue y lo que dicen de tus publicaciones.",
     "removedText": "LUMEN ha retirado esta publicación. Solo la ves tú.",
     "removedWhy": "Ver el motivo y reclamar",
-    "untag": "Quitar mi etiqueta"
+    "untag": "Quitar mi etiqueta",
+    "muted": "Silenciados",
+    "mutedText": "Sin sus publicaciones ni historias; no lo sabrá",
+    "mutedHelp": "Les sigues, pero sus publicaciones e historias no te salen. En su perfil lo ves todo. No se les avisa.",
+    "noMuted": "No has silenciado a nadie",
+    "muteName": "Silenciar a {{name}}",
+    "unmuteName": "Dejar de silenciar a {{name}}",
+    "blocked": "Bloqueados",
+    "blockedText": "Ver a quién has bloqueado y desbloquear",
+    "notInterested": "No me interesa",
+    "notInterestedText": "No te la volveremos a recomendar",
+    "moveToCollection": "Mover a una colección",
+    "renameCollection": "Cambiar el nombre",
+    "emptyCollectionText": "Para añadir algo ya guardado, ábrelo y elige «Mover a una colección» en el menú de los tres puntos.",
+    "likers": "A quién le gusta",
+    "reply": "Responder",
+    "descriptions": "Descripción de las fotos",
+    "descriptionsHelp": "Para quien no las ve: las lee el lector de pantalla",
+    "descriptionOf": "Qué se ve en la {{index}}",
+    "noFollowingMine": "Aún no sigues a nadie",
+    "nobodyLeft": "No queda nadie por invitar de quienes te siguen",
+    "bestFriendsEmpty": "Los mejores amigos se eligen entre las personas que sigues.",
+    "acceptedYou": "{{name}} ha aceptado tu solicitud"
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",
@@ -1873,7 +1896,8 @@
       "booking_other": "{{count}} reservas nuevas",
       "bookingSub": "En tu restaurante",
       "claim": "Un cliente dice que su pedido no llegó",
-      "claimSub": "Contesta antes de que pase a soporte"
+      "claimSub": "Contesta antes de que pase a soporte",
+      "accepted": "{{name}} ha aceptado tu solicitud"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",

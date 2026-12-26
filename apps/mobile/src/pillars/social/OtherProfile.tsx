@@ -39,7 +39,13 @@ function MoreSheet({
     await controlsApi.restrict(accountId, !restricted);
     onClose();
   });
-  const error = block.error ?? restrict.error;
+  const { data: quiet } = useResource(controlsApi.muted);
+  const muted = quiet?.accounts.some((a) => a.accountId === accountId) ?? false;
+  const mute = useAction(async () => {
+    await controlsApi.mute(accountId, !muted);
+    onClose();
+  });
+  const error = block.error ?? restrict.error ?? mute.error;
   // Bloquear deja de seguiros y no se recupera al desbloquear: se confirma.
   const [confirmingBlock, setConfirmingBlock] = useState(false);
   if (confirmingBlock) {
@@ -61,6 +67,12 @@ function MoreSheet({
   return (
     <Sheet visible title={name} onClose={onClose}>
       <View>
+        <ListItem
+          icon="silencio"
+          title={t(muted ? 'social.unmuteName' : 'social.muteName', { name })}
+          subtitle={t('social.mutedText')}
+          onPress={mute.busy || !quiet ? undefined : () => void mute.run()}
+        />
         <ListItem
           icon="candado"
           title={t(restricted ? 'social.unrestrictName' : 'social.restrictName', { name })}

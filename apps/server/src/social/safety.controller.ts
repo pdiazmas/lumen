@@ -79,6 +79,32 @@ export class SocialSafetyController {
     return this.social.safety.restrict(me.accountId, accountId, false);
   }
 
+  @Get('muted')
+  muted(@CurrentPrincipal() me: Principal): Promise<RestrictedList> {
+    return this.social.safety.mutes.list(me.accountId);
+  }
+
+  /** Silenciar: se sigue a la cuenta sin que lo suyo salga en el feed ni en las historias. */
+  @Put('muted/:accountId')
+  @Throttle(SETTINGS_THROTTLE)
+  @HttpCode(204)
+  async mute(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('accountId') accountId: string,
+  ): Promise<void> {
+    await this.social.safety.mutes.set(me.accountId, accountId, true);
+    this.social.feed.forgetRanking(me.accountId);
+  }
+
+  @Delete('muted/:accountId')
+  @HttpCode(204)
+  unmute(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('accountId') accountId: string,
+  ): Promise<void> {
+    return this.social.safety.mutes.set(me.accountId, accountId, false);
+  }
+
   @Post('reports')
   @Throttle(REPORT_THROTTLE)
   async report(

@@ -150,6 +150,13 @@ export const postsApi = {
       method: liked ? 'POST' : 'DELETE',
       schema: LikeResponseSchema,
     }),
+  likers: (postId: string, cursor?: string | null) =>
+    authedRequest(`${BASE}/posts/${id(postId)}/likes${query({ cursor })}`, {
+      schema: PeoplePageSchema,
+    }),
+  /** «No me interesa»: no se vuelve a recomendar. */
+  notInterested: (postId: string) =>
+    authedRequest(`${BASE}/posts/${id(postId)}/not-interested`, { method: 'PUT' }),
   comments: (postId: string, cursor?: string | null) =>
     authedRequest(`${BASE}/posts/${id(postId)}/comments${query({ cursor })}`, {
       schema: CommentPageSchema,
@@ -181,6 +188,8 @@ export const postsApi = {
       body: { name },
       schema: CollectionSchema,
     }),
+  renameCollection: (collectionId: string, name: string) =>
+    authedRequest(`${BASE}/collections/${id(collectionId)}`, { method: 'PUT', body: { name } }),
   deleteCollection: (collectionId: string) =>
     authedRequest(`${BASE}/collections/${id(collectionId)}`, { method: 'DELETE' }),
   hashtag: (tag: string) =>
@@ -313,5 +322,8 @@ export const controlsApi = {
     on
       ? authedRequest(`${BASE}/restricted`, { method: 'POST', body: { accountId } })
       : authedRequest(`${BASE}/restricted/${id(accountId)}`, { method: 'DELETE' }),
+  muted: () => authedRequest(`${BASE}/muted`, { schema: RestrictedListSchema }),
+  mute: (accountId: string, on: boolean) =>
+    authedRequest(`${BASE}/muted/${id(accountId)}`, { method: on ? 'PUT' : 'DELETE' }),
   report: (body: SocialReport) => authedRequest(`${BASE}/reports`, { method: 'POST', body }),
 };

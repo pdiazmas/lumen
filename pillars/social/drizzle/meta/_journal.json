@@ -113,6 +113,13 @@
       "when": 1798305365379,
       "tag": "0015_etiquetas_y_eventos",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798311654882,
+      "tag": "0016_silenciar-y-descripciones",
+      "breakpoints": true
     }
   ]
 }

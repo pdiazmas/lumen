@@ -135,7 +135,10 @@ function PeopleTab({
         query.trim() ? (
           <Text tone="inkMuted">{t('social.noResults')}</Text>
         ) : (
-          <EmptyState icon="perfil" title={t(EMPTY[list])} />
+          <EmptyState
+            icon="perfil"
+            title={t(own && list === 'seguidos' ? 'social.noFollowingMine' : EMPTY[list])}
+          />
         )
       ) : null}
       <View>

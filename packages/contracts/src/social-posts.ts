@@ -10,6 +10,8 @@ export const COMMENT_MAX = 500;
 /** Fotos de un carrusel (SOC-04). */
 export const POST_MEDIA_MAX = 10;
 export const LOCATION_MAX = 60;
+/** Descripción de una foto para quien no la ve. */
+export const ALT_MAX = 500;
 export const COLLECTION_NAME_MAX = 40;
 export const HASHTAG_MAX = 50;
 /** Menciones y etiquetas que cuentan en un texto; las que pasen de ahí se quedan en texto (EST-20). */
@@ -85,6 +87,8 @@ export const MediaSchema = z
     durationMs: z.number().int().nullable(),
     subtitles: z.array(SubtitleCueSchema),
     overlay: z.string().nullable(),
+    /** Descripción escrita por quien publica; solo viene si la hay. */
+    alt: z.string().optional(),
   })
   .strict();
 export type Media = z.infer<typeof MediaSchema>;
@@ -106,6 +110,8 @@ export const PostCreateSchema = z
     /** Etiqueta visible de contenido creado con IA. */
     aiGenerated: z.boolean(),
     music: MusicSchema.nullable(),
+    /** Descripción de cada foto, por su id; vacía la borra y la que no viene no cambia. */
+    alts: z.record(IdSchema, z.string().trim().max(ALT_MAX)).optional(),
     /** Restaurante de Comida u oferta de Trabajo que se etiqueta; no se cambia al editar. */
     lumenTag: LumenTagRefSchema.nullable().optional(),
   })
@@ -294,6 +300,7 @@ export const ActivityItemSchema = z.discriminatedUnion('kind', [
     .object({
       kind: z.literal('comment'),
       postId: IdSchema,
+      cover: IdSchema.nullable().optional(),
       actor: SocialCardSchema,
       text: z.string(),
       ...ActivityBase,
@@ -305,6 +312,7 @@ export const ActivityItemSchema = z.discriminatedUnion('kind', [
       kind: z.literal('mention'),
       postId: IdSchema.nullable(),
       storyId: IdSchema.nullable(),
+      cover: IdSchema.nullable().optional(),
       actor: SocialCardSchema,
       text: z.string(),
       ...ActivityBase,
@@ -325,6 +333,11 @@ export const ActivityItemSchema = z.discriminatedUnion('kind', [
 export type ActivityItem = z.infer<typeof ActivityItemSchema>;
 
 export const ActivitySchema = z
-  .object({ requests: z.array(SocialPersonSchema), items: z.array(ActivityItemSchema) })
+  .object({
+    requests: z.array(SocialPersonSchema),
+    items: z.array(ActivityItemSchema),
+    /** Cuentas privadas que han aceptado tu solicitud. */
+    accepted: z.array(z.object({ actor: SocialPersonSchema, ...ActivityBase }).strict()).optional(),
+  })
   .strict();
 export type Activity = z.infer<typeof ActivitySchema>;

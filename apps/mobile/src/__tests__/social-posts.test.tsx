@@ -116,6 +116,7 @@ describe('Nueva publicación (SOC-04)', () => {
     await waitFor(() =>
       expect(calls.find((c) => c.path === '/v1/social/posts')?.body).toEqual({
         mediaIds: ['01900000-0000-7000-8000-0000000000a2', '01900000-0000-7000-8000-0000000000a1'],
+        alts: {},
         caption: 'Lleida #Nadal',
         location: 'Seu Vella',
         hideLikes: false,

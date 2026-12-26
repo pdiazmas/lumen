@@ -35,6 +35,8 @@ const OWN: Record<string, [PgTable, PgColumn]> = {
   eventInvitations: [s.eventGuests, s.eventGuests.accountId],
   eventContributions: [s.eventContributions, s.eventContributions.accountId],
   restricted: [s.restricted, s.restricted.ownerId],
+  muted: [s.mutes, s.mutes.ownerId],
+  notInterested: [s.notInterested, s.notInterested.accountId],
   settings: [s.safety, s.safety.accountId],
   reports: [s.reports, s.reports.reporterId],
 };

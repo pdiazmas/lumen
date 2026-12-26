@@ -171,6 +171,20 @@ function Controls({ initial }: { initial: SafetyOverview }) {
           chevron
           onPress={() => router.push('/social/restringidos')}
         />
+        <ListItem
+          icon="silencio"
+          title={t('social.muted')}
+          subtitle={t('social.mutedText')}
+          chevron
+          onPress={() => router.push('/social/silenciados')}
+        />
+        <ListItem
+          icon="block"
+          title={t('social.blocked')}
+          subtitle={t('social.blockedText')}
+          chevron
+          onPress={() => router.push('/privacidad/bloqueados')}
+        />
         <Switch
           label={t('social.limitInteractions')}
           description={t('social.limitText', { count: OLD_FOLLOWER_DAYS })}

@@ -76,13 +76,15 @@ export class FeedService {
     limit = FEED_PAGE_MAX,
   ): Promise<PostPage> {
     if (mode === 'para-ti') {
-      return this.forYou(viewerId, cursor, this.safety.notReportedBy(viewerId), limit);
+      return this.forYou(viewerId, cursor, await this.safety.recommendable(viewerId), limit);
     }
+    const unmuted = await this.safety.unmuted(viewerId);
     const authors =
       mode === 'siguiendo'
         ? [viewerId, ...(await this.follows.followingIds(viewerId, FOLLOWED_MAX))]
         : await this.bestFriends.ids(viewerId);
-    return this.chronological(viewerId, inArray(posts.authorId, authors), cursor, limit);
+    const scope = and(inArray(posts.authorId, authors), unmuted)!;
+    return this.chronological(viewerId, scope, cursor, limit);
   }
 
   /**
@@ -171,7 +173,13 @@ export class FeedService {
 
   /** Olvida lo aprendido de alguien y lo que tenía ya ordenado: «Para ti» vuelve a empezar. */
   async resetTaste(accountId: string): Promise<void> {
+    await this.safety.forgetNotInterested(accountId);
     await this.recommendations.reset(accountId);
+    this.lists.forget(accountId);
+  }
+
+  /** Silenciar o decir «No me interesa» se nota ya: lo ordenado antes no vuelve a salir. */
+  forgetRanking(accountId: string): void {
     this.lists.forget(accountId);
   }
 

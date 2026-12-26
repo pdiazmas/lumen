@@ -41,7 +41,7 @@ export function createSocial(ctx: SocialContext) {
   const posts = new PostService(ctx, visibility, media, tagging, safety);
   const profiles = new ProfileService(ctx, follows, posts, media);
   const bestFriends = new BestFriendsService(ctx, follows);
-  const interactions = new InteractionService(ctx, visibility, tagging, safety);
+  const interactions = new InteractionService(ctx, visibility, tagging, safety, follows);
   const saves = new SaveService(ctx, visibility, posts);
   const recommendations = new RecommendationService(ctx, visibility);
   const feed = new FeedService(
@@ -95,7 +95,7 @@ export function createSocial(ctx: SocialContext) {
       await events.removeBetween(a, b);
       await reposts.removeBetween(a, b);
       await interactions.removeBetween(a, b);
-      await safety.removeRestrictions(a, b);
+      await safety.removeBetween(a, b);
     },
     /** Copia de los datos de la cuenta (NUC-17). */
     exportAccount: (accountId: string) => exportSocialAccount(ctx, accountId),

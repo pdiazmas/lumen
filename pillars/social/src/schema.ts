@@ -54,6 +54,8 @@ export const follows = social.table(
     followeeId: uuid('followee_id').notNull(),
     status: text('status', { enum: ['requested', 'following'] }).notNull(),
     createdAt: ts('created_at').notNull(),
+    /** Cuándo aceptó una cuenta privada la solicitud, para decírselo a quien la envió. */
+    acceptedAt: ts('accepted_at'),
   },
   (t) => [
     primaryKey({ columns: [t.followerId, t.followeeId] }),
@@ -99,6 +101,8 @@ export const media = social.table(
     thumbKey: text('thumb_key'),
     subtitles: jsonb('subtitles').$type<SubtitleCue[]>().notNull().default([]),
     overlay: text('overlay'),
+    /** Descripción que escribe quien publica, para quien no ve la foto (SOC-04, NFR-13). */
+    alt: text('alt'),
     postId: uuid('post_id').references((): AnyPgColumn => posts.id, { onDelete: 'set null' }),
     storyId: uuid('story_id').references((): AnyPgColumn => stories.id, { onDelete: 'set null' }),
     position: integer('position').notNull().default(0),
@@ -461,15 +465,36 @@ export const safety = social.table('safety', {
   updatedAt: ts('updated_at').notNull(),
 });
 
+/** Lista privada de cuentas que lleva cada persona. */
+const accountList = <Name extends string>(name: Name) =>
+  social.table(
+    name,
+    {
+      ownerId: uuid('owner_id').notNull(),
+      accountId: uuid('account_id').notNull(),
+      createdAt: ts('created_at').notNull(),
+    },
+    (t) => [primaryKey({ columns: [t.ownerId, t.accountId] })],
+  );
+
 /** Cuentas restringidas: sus comentarios solo los ven ellas (SOC-24). */
-export const restricted = social.table(
-  'restricted',
+export const restricted = accountList('restricted');
+
+/** Cuentas silenciadas: se siguen, pero lo suyo no sale en el feed ni en la fila de historias. */
+export const mutes = accountList('mutes');
+
+/** «No me interesa»: publicaciones que no se le vuelven a recomendar a esa persona (SOC-11). */
+export const notInterested = social.table(
+  'not_interested',
   {
-    ownerId: uuid('owner_id').notNull(),
     accountId: uuid('account_id').notNull(),
+    postId: postRef(),
     createdAt: ts('created_at').notNull(),
   },
-  (t) => [primaryKey({ columns: [t.ownerId, t.accountId] })],
+  (t) => [
+    primaryKey({ columns: [t.accountId, t.postId] }),
+    index('not_interested_post').on(t.postId),
+  ],
 );
 
 /** Denuncias para la cola de moderación (SOC-24, TRV-22). */

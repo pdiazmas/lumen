@@ -2,11 +2,13 @@ import {
   CONCEPT_MAX,
   EventContributionSchema,
   EventCreateSchema,
+  EventInviteSchema,
   EventReplySchema,
   LumenError,
   type EventContribution,
   type EventCreate,
   type EventList,
+  type EventInvite,
   type EventReply,
   type SocialEvent,
 } from '@lumen/contracts';
@@ -21,6 +23,7 @@ import { ReportForwarder } from '../moderation/forwarder';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { NeedsPillar } from '../security/decorators';
 import { ZodBody } from '../security/validation';
+import { LaterFields } from '../http/later-fields';
 import { SocialRoutes } from './routes';
 import { SOCIAL } from './tokens';
 
@@ -35,6 +38,7 @@ const PAY_THROTTLE = perHour(30);
  * dice a quién va la aportación, la Cartera hace el pago entre personas y Social lo anota.
  */
 @SocialRoutes()
+@LaterFields('photo')
 export class SocialEventsController {
   constructor(
     @Inject(SOCIAL) private readonly social: Social,
@@ -68,6 +72,17 @@ export class SocialEventsController {
   @Get('events/:id')
   get(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<SocialEvent> {
     return this.social.events.get(me.accountId, id);
+  }
+
+  @Post('events/:id/guests')
+  @HttpCode(200)
+  @Throttle(CREATE_THROTTLE)
+  invite(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(EventInviteSchema) body: EventInvite,
+  ): Promise<SocialEvent> {
+    return this.social.events.invite(me.accountId, id, [...new Set(body.guests)]);
   }
 
   @Put('events/:id/reply')

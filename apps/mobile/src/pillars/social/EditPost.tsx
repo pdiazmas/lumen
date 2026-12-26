@@ -19,6 +19,7 @@ const initialFields = (post: Post): PostFields => ({
   hideLikes: post.hideLikes,
   aiGenerated: post.aiGenerated,
   music: post.music,
+  alts: Object.fromEntries(post.media.map((m) => [m.id, m.alt ?? ''])),
 });
 const snapshot = (media: Media[], fields: PostFields) =>
   JSON.stringify([media.map((m) => m.id), fields]);
@@ -31,7 +32,11 @@ function Form({ post }: { post: Post }) {
   // Lo que había al abrir, para apagar «Guardar» mientras no cambie nada.
   const [opened] = useState(() => snapshot(post.media, initialFields(post)));
   const save = useAction(async () => {
-    await postsApi.update(post.id, { mediaIds: media.map((m) => m.id), ...toBody(fields) });
+    await postsApi.update(post.id, {
+      mediaIds: media.map((m) => m.id),
+      alts: fields.alts,
+      ...toBody(fields),
+    });
     leave();
   });
   return (
@@ -50,7 +55,15 @@ function Form({ post }: { post: Post }) {
           onChange={setMedia}
         />
       ) : null}
-      <PostForm fields={fields} onChange={setFields} editing />
+      <PostForm
+        fields={fields}
+        onChange={setFields}
+        media={media.map((m) => ({
+          key: m.id,
+          preview: <MediaImage id={m.id} poster style={{ flex: 1 }} />,
+        }))}
+        editing
+      />
     </EditScreen>
   );
 }

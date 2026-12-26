@@ -51,24 +51,36 @@ export default function Publish() {
   const [collaborators, setCollaborators] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const reel = video && edit;
+  const described = reel
+    ? [{ key: video.uri }]
+    : photos.map(({ uri }) => ({
+        key: uri,
+        preview: <Image source={{ uri }} style={{ flex: 1 }} />,
+      }));
   // Si se vuelve atrás mientras sube, no se publica a espaldas de quien lo ha dejado.
   const open = useStillOpen();
   const publish = useAction(async () => {
     const mediaIds: string[] = [];
+    const alts: Record<string, string> = {};
+    const add = (id: string, uri: string) => {
+      mediaIds.push(id);
+      if (fields.alts[uri]?.trim()) alts[id] = fields.alts[uri];
+    };
     if (reel) {
       setProgress(t('social.processingVideo'));
-      mediaIds.push(await uploadReel(video, edit).catch(forgetIfGone));
+      add(await uploadReel(video, edit).catch(forgetIfGone), video.uri);
     }
     for (const [i, photo] of photos.entries()) {
       if (!open.current) return;
       setProgress(t('social.uploading', { index: i + 1, total: photos.length }));
-      mediaIds.push(await uploadOnce(photo, () => uploadPhoto(photo)));
+      add(await uploadOnce(photo, () => uploadPhoto(photo)), photo.uri);
     }
     if (!open.current) return;
     setProgress(t('social.publishing'));
     const post = await postsApi
       .create({
         mediaIds,
+        alts,
         ...toBody({ ...fields, music: reel ? validMusic(edit.music) : null }),
         aiGenerated: fields.aiGenerated,
         lumenTag: tag && { kind: tag.kind, id: tag.id },
@@ -118,7 +130,7 @@ export default function Publish() {
           />
         ))}
       </ScrollView>
-      <PostForm fields={fields} onChange={setFields} />
+      <PostForm fields={fields} onChange={setFields} media={described} />
       {tag ? (
         <ListItem
           icon={TAG_TARGETS[tag.kind].icon}

@@ -26,7 +26,12 @@ type MediaRow = typeof media.$inferSelect;
 
 /** Lo que la app ve de una foto o un vídeo. */
 export const toMedia = (
-  row: Pick<MediaRow, 'id' | 'kind' | 'width' | 'height' | 'durationMs' | 'subtitles' | 'overlay'>,
+  row: Pick<
+    MediaRow,
+    'id' | 'kind' | 'width' | 'height' | 'durationMs' | 'subtitles' | 'overlay'
+  > & {
+    alt?: string | null;
+  },
 ): Media => ({
   id: row.id,
   kind: row.kind,
@@ -35,6 +40,7 @@ export const toMedia = (
   durationMs: row.durationMs,
   subtitles: row.subtitles,
   overlay: row.overlay,
+  ...(row.alt ? { alt: row.alt } : {}),
 });
 
 /** Fotos de publicaciones y de perfil (SOC-01, SOC-04). */

@@ -59,6 +59,7 @@ export class PostService {
     await this.ctx.db.transaction(async (tx) => {
       await tx.insert(posts).values(post);
       await this.media.claim(tx, authorId, input.mediaIds, { postId: post.id });
+      await this.describe(tx, input);
       await this.tagging.tagPost(tx, post, tags);
     });
     return this.get(authorId, post.id);
@@ -82,6 +83,7 @@ export class PostService {
         })
         .where(eq(posts.id, postId));
       await this.placeMedia(tx, postId, input.mediaIds);
+      await this.describe(tx, input);
       await this.tagging.tagPost(tx, post, tags);
     });
     return this.get(authorId, postId);
@@ -286,6 +288,21 @@ export class PostService {
   private async placeMedia(tx: SocialTx, postId: string, mediaIds: string[]): Promise<void> {
     for (const [position, id] of mediaIds.entries()) {
       await tx.update(media).set({ postId, position }).where(eq(media.id, id));
+    }
+  }
+
+  /** Descripciones de las fotos; las que no vienen se quedan como estaban. */
+  private async describe(
+    tx: SocialTx,
+    { mediaIds, alts = {} }: Pick<PostCreate, 'mediaIds' | 'alts'>,
+  ): Promise<void> {
+    for (const id of mediaIds) {
+      const alt = alts[id];
+      if (alt !== undefined)
+        await tx
+          .update(media)
+          .set({ alt: alt || null })
+          .where(eq(media.id, id));
     }
   }
 

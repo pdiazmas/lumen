@@ -2,7 +2,7 @@
 // halló la auditoría de Social del 24-12-2026.
 import { PEOPLE, publishPost, uploadPhoto } from '../testing';
 import { HOUR, socialHarness } from './harness';
-const { marta: MARTA, laia: LAIA, jordi: JORDI, aina: AINA } = PEOPLE;
+const { marta: MARTA, laia: LAIA, jordi: JORDI } = PEOPLE;
 const { env, social, later } = socialHarness();
 const base = {
   displayName: null,

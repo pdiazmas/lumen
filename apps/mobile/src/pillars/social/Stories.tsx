@@ -114,10 +114,37 @@ function OwnMenu({
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
+  const [choosing, setChoosing] = useState(false);
+  const { accountId } = story.author;
+  const load = useCallback(() => storiesApi.highlights(accountId), [accountId]);
+  const { data } = useResource(load);
+  const existing = data?.highlights ?? [];
   const go = (params: { id?: string; historia?: string }) => {
     onClose();
     router.push({ pathname: '/social/destacada', params });
   };
+  if (choosing) {
+    return (
+      <Sheet visible title={t('social.addToHighlight')} onClose={onClose}>
+        <View>
+          {existing.map((h) => (
+            <ListItem
+              key={h.id}
+              icon="galeria"
+              title={h.title}
+              onPress={() => go({ id: h.id, historia: story.id })}
+            />
+          ))}
+          <ListItem
+            icon="anadir"
+            title={t('social.newHighlightTitle')}
+            last
+            onPress={() => go({ historia: story.id })}
+          />
+        </View>
+      </Sheet>
+    );
+  }
   return (
     <Sheet visible title={t('social.more')} onClose={onClose}>
       <View>
@@ -132,7 +159,7 @@ function OwnMenu({
           <ListItem
             icon="anadir"
             title={t('social.addToHighlight')}
-            onPress={() => go({ historia: story.id })}
+            onPress={() => (existing.length ? setChoosing(true) : go({ historia: story.id }))}
           />
         )}
         <ListItem icon="papelera" title={t('social.deleteStory')} last onPress={onRemove} />

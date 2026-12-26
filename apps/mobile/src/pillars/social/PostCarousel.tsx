@@ -20,10 +20,14 @@ const PORTRAIT_RATIO = 5 / 4;
 /** Qué se ve en cada foto o vídeo de una publicación, para el lector de pantalla. */
 export const mediaLabel = (t: TFunction, post: Post, index: number) => {
   const name = nameOf(post.author);
-  if (post.media[index]?.kind === 'video') return t('social.reelOf', { name });
-  return post.media.length > 1
-    ? t('social.photoOfBy', { index: index + 1, total: post.media.length, name })
-    : t('social.photoBy', { name });
+  const media = post.media[index];
+  const what =
+    media?.kind === 'video'
+      ? t('social.reelOf', { name })
+      : post.media.length > 1
+        ? t('social.photoOfBy', { index: index + 1, total: post.media.length, name })
+        : t('social.photoBy', { name });
+  return media?.alt ? `${what}. ${media.alt}` : what;
 };
 
 /** Con muchas fotos, los puntos alrededor de la que se ve: todos pisaban los botones. */

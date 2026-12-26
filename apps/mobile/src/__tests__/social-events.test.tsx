@@ -111,6 +111,39 @@ describe('Eventos con invitados y bote común (SOC-22)', () => {
     await waitFor(() => expect(toEvent()).toHaveLength(2));
   });
 
+  test('quien organiza invita a más gente, sin ofrecer a quien ya está', async () => {
+    const JORDI = person('0e003', 'jordimas', 'Jordi Mas');
+    const row = (p: PublicProfile) => ({ ...p, photo: null, following: 'none', private: false });
+    const calls = mockServer({
+      [EVENT_PATH]: [event({ hosting: true })],
+      [`/v1/social/profiles/${TEST_ACCOUNT.id}/followers`]: [
+        { people: [row(LAIA), row(JORDI)], next: null },
+      ],
+      [`${EVENT_PATH}/guests`]: [
+        event({
+          hosting: true,
+          guests: [
+            { profile: LAIA, answer: null },
+            { profile: JORDI, answer: null },
+          ],
+        }),
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: `/social/eventos/${event().id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Invitar a más gente' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Jordi Mas', selected: false }),
+    );
+    expect(screen.queryByRole('button', { name: 'Laia Giró', selected: false })).toBeNull();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Invitar a más gente' }).at(-1)!);
+    await waitFor(() =>
+      expect(calls.find((c) => c.path.endsWith('/guests'))?.body).toEqual({
+        guests: [JORDI.accountId],
+      }),
+    );
+    expect(await screen.findByText('Jordi Mas')).toBeTruthy();
+  });
+
   test('crear exige nombre, lugar, fecha e invitados, y envía la fecha completa', async () => {
     const calls = mockServer({
       [`/v1/social/profiles/${TEST_ACCOUNT.id}/followers`]: [

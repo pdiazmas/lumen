@@ -20,7 +20,7 @@ export const TOPIC_ICONS: Record<Notice['topic'], IconName> = {
 };
 
 type SocialKind =
-  'comment' | 'mention' | 'follow' | 'collab' | 'event' | 'eventCancelled' | 'request';
+  'comment' | 'mention' | 'follow' | 'collab' | 'event' | 'eventCancelled' | 'request' | 'accepted';
 
 /** Cómo se escriben los importes y las fechas en el idioma de la persona. */
 interface Formats {
@@ -262,6 +262,7 @@ export function noticeTarget(notice: Notice): Href {
     case 'tienda.return':
       return section('/tienda/vender');
     case 'social.follow':
+    case 'social.accepted':
       return first
         ? { pathname: '/social/perfil/[usuario]', params: { usuario: first.username } }
         : '/social/actividad';

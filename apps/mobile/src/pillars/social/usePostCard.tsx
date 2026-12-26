@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { haptic } from '@/shell/haptics';
 import { postsApi } from './api';
 import { CollectionSheet } from './CollectionSheet';
+import { LikersSheet } from './LikersSheet';
 import { PostMenu } from './PostMenu';
 import { ShareSheet } from './ShareSheet';
 
-type Sheet = 'share' | 'collection' | 'menu' | null;
+type Sheet = 'share' | 'collection' | 'menu' | 'likers' | null;
 
 /** Estado de una publicación en pantalla: me gusta, guardado y las hojas de compartir y más. */
 export function usePostCard(initial: Post, onRemoved?: () => void) {
@@ -79,11 +80,13 @@ export function usePostCard(initial: Post, onRemoved?: () => void) {
           }}
         />
       ) : null}
+      {sheet === 'likers' ? <LikersSheet postId={post.id} onClose={close} /> : null}
       {sheet === 'menu' ? (
         <PostMenu
           post={post}
           onClose={close}
           onShare={() => setSheet('share')}
+          onSaveTo={() => setSheet('collection')}
           onRemoved={onRemoved}
         />
       ) : null}

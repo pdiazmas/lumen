@@ -1,4 +1,4 @@
-import { EVENT_ANSWERS, type SocialEvent } from '@lumen/contracts';
+import { EVENT_ANSWERS, EVENT_GUESTS_MAX, type SocialEvent } from '@lumen/contracts';
 import { Badge, Button, ListItem, Text, StatusText } from '@lumen/ui';
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -15,6 +15,7 @@ import { useAppOpen } from '@/shell/useAppOpen';
 import { EventPot } from './EventPot';
 import { eventsApi } from './eventsApi';
 import { useEventTexts } from './eventTexts';
+import { InviteSheet } from './InviteSheet';
 import { leave, openProfile } from './navigation';
 import { PersonAvatar } from './PersonAvatar';
 import { nameOf } from './profileName';
@@ -42,7 +43,7 @@ export default function EventDetail() {
     const timer = setInterval(() => void reload(), REFRESH_MS);
     return () => clearInterval(timer);
   }, [reload, watched]);
-  const [sheet, setSheet] = useState<'cancel' | 'leave' | 'report' | null>(null);
+  const [sheet, setSheet] = useState<'cancel' | 'leave' | 'report' | 'invite' | null>(null);
   const close = () => setSheet(null);
   const reply = useAction(async (answer: (typeof EVENT_ANSWERS)[number]) => {
     setEvent(await eventsApi.reply(eventId, answer));
@@ -107,6 +108,7 @@ export default function EventDetail() {
                 key={profile.accountId}
                 leading={<PersonAvatar person={profile} />}
                 title={nameOf(profile)}
+                onPress={() => openProfile(profile.username)}
                 trailing={
                   <Badge
                     label={t(`social.events.answer.${answer ?? 'pending'}`)}
@@ -117,6 +119,13 @@ export default function EventDetail() {
               />
             ))}
           </ListSection>
+          {event.hosting && open && event.guests.length < EVENT_GUESTS_MAX ? (
+            <Button
+              label={t('social.events.invite')}
+              variant="secondary"
+              onPress={() => setSheet('invite')}
+            />
+          ) : null}
           {event.hosting ? null : (
             <View>
               <ListItem
@@ -150,6 +159,9 @@ export default function EventDetail() {
           onConfirm={cancel}
           onClose={close}
         />
+      ) : null}
+      {sheet === 'invite' && event ? (
+        <InviteSheet event={event} onInvited={setEvent} onClose={close} />
       ) : null}
       {sheet === 'leave' ? (
         <ConfirmSheet

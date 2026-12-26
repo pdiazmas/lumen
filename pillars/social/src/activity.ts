@@ -39,7 +39,7 @@ export class ActivityService {
       this.visibility.openStoryFilter(me),
       this.safety.settings(me),
     ]);
-    const [requests, likeRows, commentRows, mentionRows, followRows, collabRows] =
+    const [requests, likeRows, commentRows, mentionRows, followRows, collabRows, acceptedRows] =
       await Promise.all([
         this.follows.requests(me),
         this.ctx.db
@@ -119,6 +119,7 @@ export class ActivityService {
           .orderBy(desc(follows.createdAt))
           .limit(ITEMS_MAX),
         this.collaborations.pending(me, since),
+        this.follows.acceptedRequests(me, since, ITEMS_MAX),
       ]);
     const invites = collabRows.filter((r) => !muted.includes(r.actorId));
     const actorIds = [
@@ -127,12 +128,14 @@ export class ActivityService {
     const actors = new Map((await socialCards(this.ctx, actorIds)).map((p) => [p.accountId, p]));
     const people = new Map(
       (
-        await this.follows.people(
-          me,
-          followRows.map((r) => r.actorId),
-        )
+        await this.follows.people(me, [
+          ...new Set([...followRows, ...acceptedRows].map((r) => r.actorId)),
+        ])
       ).map((p) => [p.accountId, p]),
     );
+    const coverOf = await this.covers([
+      ...new Set([...commentRows, ...mentionRows].flatMap((r) => r.postId ?? [])),
+    ]);
     const items: ActivityItem[] = [
       ...(await this.likeItems(likeRows, actors)),
       ...commentRows.flatMap((r) => {
@@ -144,6 +147,7 @@ export class ActivityService {
                 postId: r.postId,
                 actor,
                 text: snippet(r.text),
+                cover: coverOf.get(r.postId) ?? null,
                 at: iso(r.at),
               },
             ]
@@ -161,7 +165,14 @@ export class ActivityService {
           const text = snippet(r.comment ?? r.caption ?? '');
           const { postId, storyId } = r;
           return actor
-            ? [{ kind: 'mention' as const, postId, storyId, actor, text, at: iso(r.at) }]
+            ? [
+                {
+                  kind: 'mention' as const,
+                  ...{ postId, storyId, actor, text },
+                  cover: (postId && coverOf.get(postId)) ?? null,
+                  at: iso(r.at),
+                },
+              ]
             : [];
         }),
       ...followRows.flatMap((r) => {
@@ -171,7 +182,11 @@ export class ActivityService {
       ...(await this.collabItems(invites, actors)),
     ];
     items.sort((a, b) => b.at.localeCompare(a.at));
-    return { requests: requests.people, items: items.slice(0, ITEMS_MAX) };
+    const accepted = acceptedRows.flatMap((r) => {
+      const actor = muted.includes(r.actorId) ? undefined : people.get(r.actorId);
+      return actor ? [{ actor, at: iso(r.at) }] : [];
+    });
+    return { requests: requests.people, items: items.slice(0, ITEMS_MAX), accepted };
   }
 
   /** Los me gusta se agrupan por publicación: «A Laia y 12 más les gusta tu foto». */

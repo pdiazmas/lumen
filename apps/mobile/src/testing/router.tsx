@@ -95,6 +95,7 @@ const ROUTES = [
   '(pilares)/social/archivo',
   '(pilares)/social/seguridad',
   '(pilares)/social/restringidos',
+  '(pilares)/social/silenciados',
   '(pilares)/banco/index',
   '(pilares)/banco/comercios',
   '(pilares)/banco/programados',
