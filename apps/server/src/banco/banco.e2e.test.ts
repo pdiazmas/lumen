@@ -302,7 +302,11 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     const order = { nameOnCard: 'Marta Soler', address: 'Carrer Major 1, Lleida' };
     const { id } = (await send('post', '', { kind: 'virtual' }).expect(201)).body;
     const physical = (await send('post', '/physical', order).expect(201)).body.id;
+    const limit = (monthlyLimitCents: number) => ({ controls: { monthlyLimitCents } });
+    await send('put', `/${physical}`, limit(500_000)).expect(200);
     clock().advance(CONFIRMATION_TTL_SECONDS + 1);
+    // Bajarlo no pide nada aunque siga por encima del de fábrica (R8B-04).
+    await send('put', `/${physical}`, limit(300_000)).expect(200);
     await send('put', `/${id}`, { frozen: true }).expect(200);
     const opening: ['post' | 'put', string, object?][] = [
       ['post', '/physical', order],
@@ -310,7 +314,7 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
       ['put', `/${id}`, { frozen: false }],
       ['put', `/${id}`, { controls: { atm: true } }],
       ['put', `/${id}`, { controls: { abroad: true } }],
-      ['put', `/${id}`, { controls: { monthlyLimitCents: 300_000 } }],
+      ['put', `/${id}`, limit(300_000)],
     ];
     for (const [method, path, body] of opening) {
       const { status, body: answer } = await send(method, path, body);
@@ -463,6 +467,7 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     'get /v1/banco/movements',
     'get /v1/banco/movements/{id}',
     'get /v1/banco/movements/{id}/details',
+    'get /v1/banco/movements/{id}/origin',
     'post /v1/banco/movements/{id}/dispute',
     'get /v1/banco/requests',
     'post /v1/banco/requests/{id}/decline',
@@ -546,6 +551,7 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
       ['delete', `pots/${pot}`],
       ['get', `movements/${bought.body.id}`],
       ['get', `movements/${bought.body.id}/details`],
+      ['get', `movements/${bought.body.id}/origin`],
       ['post', `movements/${bought.body.id}/dispute`, { reason: 'no-reconozco', details: '' }],
     ];
     for (const [method, path, body] of foreign) {

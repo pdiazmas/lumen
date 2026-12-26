@@ -53959,6 +53959,176 @@
         }
       }
     },
+    "/v1/banco/movements/{id}/origin": {
+      "get": {
+        "summary": "De qué pedido o venta es un movimiento y qué cargo devuelve",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "chargeId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "place": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "pillar": {
+                          "type": "string",
+                          "enum": [
+                            "comida",
+                            "tienda"
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "pedido",
+                            "pedidos",
+                            "ventas"
+                          ]
+                        },
+                        "id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        }
+                      },
+                      "required": [
+                        "pillar",
+                        "kind",
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "chargeId",
+                    "place"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/banco/topups": {
       "post": {
         "summary": "Recargar la cuenta (idempotente)",

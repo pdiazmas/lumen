@@ -21,6 +21,7 @@ import {
   parseAmount,
 } from '@/pillars/banco/money';
 import { useCardControls } from '@/pillars/banco/useCardControls';
+import { forgetCode } from '@/shell/confirmationCode';
 import { i18n } from '@/shell/i18n';
 import { dayFromToday } from '@/shell/calendarDay';
 import {
@@ -124,6 +125,7 @@ const NO_ACCOUNT = { account: null, verified: true, sandbox: true };
 const twice = <T,>(value: T) => [value, value];
 
 beforeEach(signedIn);
+beforeEach(forgetCode);
 
 describe('importes (regla de Banco: céntimos enteros)', () => {
   test('se leen con coma o punto y sin coma flotante', () => {
@@ -631,6 +633,72 @@ describe('Tarjetas (BAN-03 a BAN-06, BAN-42)', () => {
     expect(sent).toEqual([{ controls: { atm: true } }, { controls: { atm: true } }]);
   });
 
+  test('sin confirmar, lo que cierra la tarjeta se guarda igual y se dice lo que no (R8B-03)', async () => {
+    const closed = { ...card().controls, online: false };
+    const calls = mockServer({
+      [CARD_PATH]: [
+        card(),
+        serverFailure(403, 'CONFIRMATION_REQUIRED'),
+        card({ controls: closed }),
+      ],
+      '/v1/banco/account': [ACCOUNT],
+      [`${CARD_PATH}/declines`]: [{ declines: [] }],
+      ...confirmationReplies(),
+    });
+    await renderRouter(routes(), { initialUrl: `/banco/tarjeta/${card().id}` });
+    await screen.findByText('Gastado este mes: 12,00 € de 1500,00 €');
+    const control = (name: string) => screen.getByRole('switch', { name });
+    // Los dos a la vez: el segundo se toca antes de que conteste el primero.
+    await act(async () => {
+      fireEvent.press(control('Pagos en el extranjero'));
+      fireEvent.press(control('Pagos por internet'));
+    });
+    expect(await screen.findByText(/para dar más margen a la tarjeta/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(
+      await screen.findByText('Sin el código no se ha cambiado: Pagos en el extranjero.'),
+    ).toBeTruthy();
+    expect(control('Pagos por internet').props.accessibilityState.checked).toBe(false);
+    expect(control('Pagos en el extranjero').props.accessibilityState.checked).toBe(false);
+    const sent = calls.filter((c) => c.path === CARD_PATH && c.body).map((c) => c.body);
+    expect(sent.at(-1)).toEqual({ controls: { online: false } });
+  });
+
+  test('volver a abrir la hoja del código no manda otro, y sin más códigos vale el último (R8B-01)', async () => {
+    const asks = serverFailure(403, 'CONFIRMATION_REQUIRED');
+    const calls = mockServer({
+      [CARD_PATH]: [card({ status: 'congelada' }), asks, asks, card()],
+      '/v1/banco/account': [ACCOUNT],
+      [`${CARD_PATH}/declines`]: [{ declines: [] }],
+      ...confirmationReplies(),
+    });
+    await renderRouter(routes(), { initialUrl: `/banco/tarjeta/${card().id}` });
+    const unfreeze = async () =>
+      fireEvent.press(await screen.findByRole('button', { name: 'Descongelar' }));
+    await unfreeze();
+    expect(await screen.findByText(/para descongelar la tarjeta/)).toBeTruthy();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar' }));
+    await unfreeze();
+    await fireEvent.changeText(await screen.findByLabelText('Código de verificación'), '123456');
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByRole('button', { name: 'Congelar' })).toBeTruthy();
+    expect(calls.filter((c) => c.path === '/v1/account/confirmation')).toHaveLength(1);
+  });
+
+  test('sin más códigos por ahora, la hoja lo dice y ofrece ayuda', async () => {
+    mockServer({
+      [CARD_PATH]: [card({ status: 'congelada' }), serverFailure(403, 'CONFIRMATION_REQUIRED')],
+      '/v1/banco/account': [ACCOUNT],
+      [`${CARD_PATH}/declines`]: [{ declines: [] }],
+      '/v1/account/confirmation': [serverFailure(429, 'RATE_LIMITED')],
+    });
+    await renderRouter(routes(), { initialUrl: `/banco/tarjeta/${card().id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Descongelar' }));
+    expect(await screen.findByText(/ahora no podemos mandar otro/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reenviar el código' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Hablar con soporte' })).toBeTruthy();
+  });
+
   test('los datos de la tarjeta no se pueden capturar y se tapan al salir de la app', async () => {
     mockServer({
       [CARD_PATH]: [card()],
@@ -660,7 +728,7 @@ describe('Tarjetas (BAN-03 a BAN-06, BAN-42)', () => {
       ],
     });
     const saved = jest.fn();
-    const { result } = await renderHook(() => useCardControls(card().id, saved));
+    const { result } = await renderHook(() => useCardControls(card(), saved));
     const shown = () => result.current.shown(card().controls);
     await act(async () => {
       result.current.change({ abroad: true });
@@ -1330,6 +1398,26 @@ describe('Pagos programados, suscripciones, reclamaciones y cashback (BAN-40, BA
     await fireEvent.press(screen.getAllByRole('button', block).at(-1)!);
     expect(await screen.findByText('Bloqueada')).toBeTruthy();
     expect(calls.find((c) => c.body)?.body).toEqual({ merchant: 'Cinema Plus' });
+  });
+
+  test('una compra lleva a su pedido, y su devolución también al cargo (R8A-07)', async () => {
+    const refund = movement({ kind: 'reembolso', counterparty: null, amountCents: 1200 });
+    const ORDER = '01900000-0000-7000-8000-0000000003e7';
+    mockServer({
+      [`/v1/banco/movements/${refund.id}`]: [refund],
+      [`/v1/banco/movements/${refund.id}/details`]: [NO_DETAILS],
+      [`/v1/banco/movements/${refund.id}/origin`]: [
+        { chargeId: charge.id, place: { pillar: 'tienda', kind: 'pedido', id: ORDER } },
+      ],
+    });
+    // Desde el aviso de seguridad, lo primero es poder congelar la cuenta (R8B-06).
+    await renderRouter(routes(), {
+      initialUrl: `/banco/movimiento/${refund.id}?aviso=seguridad`,
+    });
+    expect(await screen.findByRole('button', { name: 'Ver el cargo original' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'No he sido yo' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver el pedido' }));
+    expect(screen).toHavePathname(`/tienda/pedido/${ORDER}`);
   });
 
   test('un cargo con tarjeta se reclama desde su detalle eligiendo el motivo', async () => {

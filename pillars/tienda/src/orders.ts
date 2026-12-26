@@ -4,6 +4,7 @@ import {
   LumenError,
   SHOP_COMMISSION_PERCENT,
   type CartItem,
+  type MovementPlace,
   type PurchaseCreate,
   type PurchaseLine,
   type ShopOrder,
@@ -93,11 +94,29 @@ export class ShopOrderService {
       .onConflictDoNothing();
     const intent = (await this.purchaseBy(buyerId, idempotencyKey))!;
     if (intent.totalCents !== totalCents) throw new LumenError('CONFLICT');
-    const payment = await this.ctx.wallet.charge(buyerId, {
-      amountCents: totalCents,
-      merchant: groups.length === 1 ? groups[0]![0]!.item.shop.name : 'LUMEN Tienda',
-      idempotencyKey,
-    });
+    const payment = await this.ctx.wallet
+      .charge(buyerId, {
+        amountCents: totalCents,
+        merchant: groups.length === 1 ? groups[0]![0]!.item.shop.name : 'LUMEN Tienda',
+        idempotencyKey,
+      })
+      .catch(async (error: unknown) => {
+        // Con un «no» de Banco no queda nada a medias. Con otro fallo puede haberse cobrado: lo mira
+        // el repaso de cada hora.
+        const isRefused = error instanceof LumenError;
+        if (isRefused && !(await this.ctx.wallet.findCharge(buyerId, idempotencyKey))) {
+          await this.ctx.db
+            .delete(purchases)
+            .where(
+              and(
+                eq(purchases.id, intent.id),
+                isNull(purchases.paymentId),
+                isNull(purchases.voidedAt),
+              ),
+            );
+        }
+        throw error;
+      });
     try {
       await this.ctx.db.transaction((tx) => this.place(tx, intent, payment.id, input, groups, ads));
     } catch (error) {
@@ -283,6 +302,30 @@ export class ShopOrderService {
     );
   }
 
+  /** El pedido que se pagó o se devolvió con un movimiento, o la venta que se cobró con él. */
+  async ofMovement(accountId: string, movementId: string): Promise<MovementPlace | null> {
+    const found = await this.ctx.db
+      .select({ id: orders.id, payoutId: orders.payoutId })
+      .from(orders)
+      .innerJoin(purchases, eq(purchases.id, orders.purchaseId))
+      .where(
+        or(
+          and(
+            eq(orders.buyerId, accountId),
+            or(eq(purchases.paymentId, movementId), eq(orders.refundId, movementId)),
+          ),
+          and(eq(orders.sellerId, accountId), eq(orders.payoutId, movementId)),
+        ),
+      );
+    const [first, second] = found;
+    if (!first) return null;
+    if (first.payoutId === movementId) return { pillar: 'tienda', kind: 'ventas', id: null };
+    // Una compra en varias tiendas es un solo cobro con un pedido por tienda.
+    return second
+      ? { pillar: 'tienda', kind: 'pedidos', id: null }
+      : { pillar: 'tienda', kind: 'pedido', id: first.id };
+  }
+
   async get(buyerId: string, id: string): Promise<ShopOrder> {
     const [row] = await this.ctx.db
       .select()
@@ -303,6 +346,8 @@ export class ShopOrderService {
       const [row] = await tx.select().from(orders).where(eq(orders.id, id)).for('update');
       if (!row) throw new LumenError('NOT_FOUND');
       const patch = next(row, this.ctx.clock.now());
+      // Lo ya ingresado a quien vende no se puede además devolver.
+      if (row.payoutId && (patch.cancelledAt || patch.returnedAt)) throw new LumenError('CONFLICT');
       if (patch.cancelledAt || patch.returnedAt) await this.giveBack(tx, id, !!patch.cancelledAt);
       const [after] = await tx.update(orders).set(patch).where(eq(orders.id, id)).returning();
       return after!;
@@ -420,13 +465,18 @@ export class ShopOrderService {
     }
     // También con una medida: es dinero ya ganado, que se queda en su cuenta (MED-06, EST3-03).
     if (!payable(row, now)) return;
-    const paid = await this.ctx.wallet.payout(row.sellerId, {
-      amountCents: netOf(row),
-      feeCents: row.commissionCents + row.adCommissionCents,
-      merchant: 'LUMEN Tienda',
-      idempotencyKey: row.id,
+    // Con la fila bloqueada: mientras se ingresa no se puede devolver.
+    await this.ctx.db.transaction(async (tx) => {
+      const [latest] = await tx.select().from(orders).where(eq(orders.id, row.id)).for('update');
+      if (!latest || latest.payoutId || !payable(latest, now)) return;
+      const paid = await this.ctx.wallet.payout(latest.sellerId, {
+        amountCents: netOf(latest),
+        feeCents: latest.commissionCents + latest.adCommissionCents,
+        merchant: 'LUMEN Tienda',
+        idempotencyKey: latest.id,
+      });
+      await tx.update(orders).set({ payoutId: paid.id }).where(eq(orders.id, latest.id));
     });
-    await this.ctx.db.update(orders).set({ payoutId: paid.id }).where(eq(orders.id, row.id));
   }
 
   /** Lo cobrado que aún no se ha devuelto ni ingresado: tiene que estar en la cuenta `comercios`. */

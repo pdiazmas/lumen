@@ -85,6 +85,7 @@ import {
   MovementPageSchema,
   CardDeclineListSchema,
   MovementDetailsSchema,
+  MovementOriginSchema,
   TransferCheckResultSchema,
   TransferCheckSchema,
   MovementSchema,
@@ -199,6 +200,13 @@ export const BANCO_ROUTES = routes([
     'Transferencia, reclamación o devolución de un movimiento propio',
     undefined,
     MovementDetailsSchema,
+  ],
+  [
+    'get',
+    '/v1/banco/movements/{id}/origin',
+    'De qué pedido o venta es un movimiento y qué cargo devuelve',
+    undefined,
+    MovementOriginSchema,
   ],
   [
     'post',

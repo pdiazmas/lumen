@@ -25,6 +25,7 @@ import { euroText } from '@/shell/euroCents';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { bancoApi } from './api';
+import { NotMeAlert } from './NotMeAlert';
 import { personName } from './useMovementText';
 
 /** Qué pasa con la fecha: ya no se intentará, se vuelve a intentar (ya ha pasado) o es la próxima. */
@@ -135,6 +136,7 @@ export default function Scheduled() {
         />
       }
     >
+      <NotMeAlert />
       {data && !list.length ? (
         <EmptyState
           icon="reloj"

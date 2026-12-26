@@ -164,15 +164,30 @@ export default function CardDetail() {
   // Lo cambiado aquí vale hasta que llega la tarjeta de nuevo: si al recargar no hay red, se queda.
   useEffect(() => setChanged(null), [data]);
   const card = changed ?? data?.card;
-  const controls = useCardControls(id, setChanged);
+  const controls = useCardControls(card, setChanged);
   // Descongelar, activar y abrir controles también: una sesión robada no basta (R7A-01).
-  const freeze = useConfirmedAction(async (frozen: boolean) => {
-    setChanged(await bancoApi.updateCard(id, { frozen }));
-    announce(t(frozen ? 'banco.said.frozen' : 'banco.said.unfrozen'));
-  });
+  const freeze = useConfirmedAction(
+    async (frozen: boolean) => {
+      setChanged(await bancoApi.updateCard(id, { frozen }));
+      announce(t(frozen ? 'banco.said.frozen' : 'banco.said.unfrozen'));
+    },
+    undefined,
+    { reason: 'banco.confirmFor.unfreeze' },
+  );
   // Ver el número completo pide confirmar la identidad (SEG-72).
-  const reveal = useConfirmedAction(async () => setDetails(await bancoApi.cardDetails(id)));
-  const activate = useConfirmedAction(async () => setChanged(await bancoApi.activateCard(id)));
+  const reveal = useConfirmedAction(
+    async () => setDetails(await bancoApi.cardDetails(id)),
+    undefined,
+    { reason: 'banco.confirmFor.details' },
+  );
+  const activate = useConfirmedAction(
+    async () => {
+      setChanged(await bancoApi.activateCard(id));
+      announce(t('banco.said.activated'));
+    },
+    undefined,
+    { reason: 'banco.confirmFor.activate' },
+  );
   const cancel = async () => {
     await unlessGone(bancoApi.cancelCard(id));
     router.back();
@@ -234,6 +249,7 @@ export default function CardDetail() {
           )}
           {details ? <CardSecrets details={details} onHide={() => setDetails(null)} /> : null}
           <StatusText message={error} />
+          <StatusText message={controls.notice} tone="inkMuted" />
           <Controls
             card={card}
             controls={controls.shown(card.controls)}

@@ -14,7 +14,7 @@ import { useEuros } from '@/purchases/useEuros';
 import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { parseAmount } from './money';
-import { useMoneyAction } from './useMoneyAction';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
 
 /** Por qué la ha rechazado la tarjeta, si se puede saber: así se ve qué control tocar. */
 async function withReason(cardId: string, error: unknown): Promise<unknown> {

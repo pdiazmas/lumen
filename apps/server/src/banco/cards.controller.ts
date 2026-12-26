@@ -15,33 +15,42 @@ import {
   type Movement,
   type PhysicalCardOrder,
 } from '@lumen/contracts';
-import { Delete, Get, HttpCode, Post, Put } from '@nestjs/common';
+import type { Wallet } from '@lumen/wallet';
+import { Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
+import { RecentConfirmation } from '../security/confirmation.guard';
 import { AllowUnverified, RecentlyConfirmed } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 import { MONEY_THROTTLE } from './limits';
 import { BancoEndpoints, BancoRoutes } from './routes';
+import { WALLET } from './tokens';
 
 const ISSUE_THROTTLE = perHour(20);
 /** Ver el número completo es raro: un límite muy bajo frena a quien robe una sesión. */
 const DETAILS_THROTTLE = perHour(10);
 
 /**
- * Lo que da más margen a una tarjeta: descongelarla, abrirle el cajero o el extranjero, o subirle el
- * límite por encima del de fábrica. Cerrarla o bajarlo no espera a nada (R7A-01).
+ * Lo que da más margen a una tarjeta: descongelarla o abrirle el cajero o el extranjero. Cerrarla no
+ * espera a nada (R7A-01). Si lo da el límite depende del que tenga: lo mira `update`.
  */
 function opensCard(body: unknown): boolean {
   const { success, data } = CardUpdateSchema.safeParse(body);
   if (!success) return false;
-  const { abroad, atm, monthlyLimitCents = 0 } = data.controls ?? {};
-  return data.frozen === false || !!abroad || !!atm || monthlyLimitCents > CARD_LIMIT_DEFAULT_CENTS;
+  return data.frozen === false || !!data.controls?.abroad || !!data.controls?.atm;
 }
 
 /** Tarjetas y sus controles (BAN-03 a BAN-06, BAN-42, BAN-44). */
 @BancoRoutes('cards')
 export class CardsController extends BancoEndpoints {
+  constructor(
+    @Inject(WALLET) wallet: Wallet,
+    private readonly confirmation: RecentConfirmation,
+  ) {
+    super(wallet);
+  }
+
   @AllowUnverified()
   @Get()
   list(@CurrentPrincipal() me: Principal): Promise<CardList> {
@@ -78,11 +87,17 @@ export class CardsController extends BancoEndpoints {
   @Put(':id')
   @RecentlyConfirmed(opensCard)
   @Throttle(MONEY_THROTTLE)
-  update(
+  async update(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(CardUpdateSchema) body: CardUpdate,
   ): Promise<Card> {
+    // Subir el límite por encima del de fábrica; bajarlo, aunque siga por encima, no (R8B-04).
+    const limit = body.controls?.monthlyLimitCents ?? 0;
+    if (limit > CARD_LIMIT_DEFAULT_CENTS) {
+      const { controls } = await this.wallet.cards.get(me.accountId, id);
+      if (limit > controls.monthlyLimitCents) await this.confirmation.require(me);
+    }
     return this.wallet.cards.update(me.accountId, id, body);
   }
 

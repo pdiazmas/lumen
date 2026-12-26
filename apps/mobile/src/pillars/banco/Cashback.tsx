@@ -6,7 +6,7 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { StatGrid } from '@/shell/StatGrid';
 import { bancoApi } from './api';
-import { useMoneyAction } from './useMoneyAction';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
 
 /**
  * Cashback (BAN-21): el 1 % de lo pagado en LUMEN (pedidos de Comida), cuando el pago ya no admite

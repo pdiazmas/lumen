@@ -18,7 +18,7 @@ import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { Done } from './Done';
 import { parseAmount } from './money';
-import { useMoneyAction } from './useMoneyAction';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
 import { personName } from './useMovementText';
 import { usePayeeSearch } from './usePayeeSearch';
 
@@ -103,6 +103,9 @@ export default function Split() {
       footer={
         <View style={{ gap: space[2] }}>
           <StatusText message={create.error} />
+          {shareCents && !concept.trim() ? (
+            <StatusText message={t('banco.splitNeedsConcept')} tone="inkMuted" />
+          ) : null}
           <Button
             label={
               shareCents

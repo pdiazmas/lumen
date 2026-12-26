@@ -20,8 +20,10 @@ export default function OrderCard() {
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [ordered, setOrdered] = useState<Card | null>(null);
-  const order = useConfirmedAction(async () =>
-    setOrdered(await bancoApi.orderCard({ nameOnCard: name, address })),
+  const order = useConfirmedAction(
+    async () => setOrdered(await bancoApi.orderCard({ nameOnCard: name, address })),
+    undefined,
+    { reason: 'banco.confirmFor.order' },
   );
   const ready = name.trim().length >= NAME_MIN && address.trim().length >= ADDRESS_MIN;
   if (ordered) {
@@ -67,6 +69,7 @@ export default function OrderCard() {
       <Text variant="bodySm" tone="inkMuted">
         {t('banco.orderNote')}
       </Text>
+      {ready ? null : <StatusText message={t('banco.orderNeeds')} tone="inkMuted" />}
       <StatusText message={order.error} />
       {order.sheet}
     </Screen>

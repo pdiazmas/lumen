@@ -11,7 +11,7 @@ import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { Done } from './Done';
 import { parseAmount } from './money';
-import { useMoneyAction } from './useMoneyAction';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 
 const QUICK_EUROS = [20, 50, 100, 200];

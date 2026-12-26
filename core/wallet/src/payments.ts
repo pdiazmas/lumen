@@ -114,6 +114,15 @@ export class PaymentService {
     return { from, to };
   }
 
+  /**
+   * El pago que ya se hizo con esa clave y ese origen, para quien tiene que anotarlo aunque se
+   * parara a medias.
+   */
+  async findPaid(ownerId: string, idempotencyKey: string, origin: string) {
+    const row = await this.ledger.find(ownerId, idempotencyKey);
+    return row?.origin === origin ? { id: row.id, amountCents: row.amountCents } : null;
+  }
+
   /** Asiento de un pago entre personas, dentro de la transacción de quien llama. */
   transfer(
     tx: WalletTx,

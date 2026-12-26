@@ -1,5 +1,4 @@
 import { MONEY_MAX_CENTS } from '@lumen/contracts';
-import { randomUUID } from 'expo-crypto';
 import { euroCents } from '@/shell/euroCents';
 
 /**
@@ -48,6 +47,3 @@ export function bankDayFromToday(days: number, now = new Date()): string {
   const [month, day, year] = bankDate(now);
   return new Date(Date.UTC(year!, month! - 1, day! + days)).toISOString().slice(0, 10);
 }
-
-/** Clave de una operación de dinero: se crea una vez y se repite en los reintentos. */
-export const newOperationKey = () => randomUUID();

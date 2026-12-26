@@ -15,7 +15,7 @@ import { AccountPaymentSheet } from './AccountPaymentSheet';
 import { bancoApi } from './api';
 import { Details } from './Details';
 import { Done } from './Done';
-import { useMoneyAction } from './useMoneyAction';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
 import { personName } from './useMovementText';
 
 const load = async () => {

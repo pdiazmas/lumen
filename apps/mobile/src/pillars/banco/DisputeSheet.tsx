@@ -1,6 +1,7 @@
 import {
   DISPUTE_DETAILS_MAX,
   DISPUTE_REASONS,
+  DISPUTE_WINDOW_DAYS,
   type Dispute,
   type DisputeReason,
 } from '@lumen/contracts';
@@ -9,6 +10,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
 import { bancoApi } from './api';
 
 /** Reclamar un cargo de tarjeta (BAN-33): el motivo y, si se quiere, qué pasó. */
@@ -25,6 +27,7 @@ export function DisputeSheet({
 }) {
   const { t } = useTranslation();
   const [reason, setReason] = useState<DisputeReason | null>(null);
+  const { data: status } = useResource(bancoApi.status);
   const [details, setDetails] = useState('');
   const send = useAction(
     async () => {
@@ -37,7 +40,13 @@ export function DisputeSheet({
   );
   return (
     <Sheet visible title={t('banco.dispute.open')} onClose={onClose} busy={send.busy}>
-      <Text tone="inkMuted">{t('banco.dispute.text', { merchant })}</Text>
+      <Text tone="inkMuted">
+        {[
+          t('banco.dispute.text', { merchant }),
+          t('banco.dispute.term', { days: DISPUTE_WINDOW_DAYS }),
+        ].join(' ')}
+      </Text>
+      {status?.sandbox ? <Text tone="inkMuted">{t('banco.dispute.sandbox')}</Text> : null}
       <View accessibilityRole="radiogroup">
         {DISPUTE_REASONS.map((item, i) => (
           <ListItem

@@ -1,5 +1,5 @@
 import { DISPUTE_WINDOW_DAYS, type Movement, type MovementDetails } from '@lumen/contracts';
-import { Badge, Button, IconButton, StatusText, Text, space } from '@lumen/ui';
+import { announce, Badge, Button, IconButton, StatusText, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +16,9 @@ import { bancoApi } from './api';
 import { Details } from './Details';
 import { DisputeSheet } from './DisputeSheet';
 import { formatIban } from './money';
+import { NotMeAlert } from './NotMeAlert';
 import { ReturnDebitSheet, useReturnLabel } from './ReturnDebitSheet';
+import { placeHref, useMovementOrigin } from './useMovementOrigin';
 import { useMovementText } from './useMovementText';
 
 const DAY_MS = 86_400_000;
@@ -56,6 +58,7 @@ function CardChargeActions({
   const { dispute, merchantBlocked } = details;
   const unblock = useAction(async () => {
     await bancoApi.unblockMerchant(merchant);
+    announce(t('banco.said.merchantUnblocked', { merchant }));
     await onChanged();
   });
   const done = async () => {
@@ -109,6 +112,7 @@ function CardChargeActions({
           messages={{ CONFLICT: 'banco.tooManyBlocks' }}
           onConfirm={async () => {
             await bancoApi.blockMerchant(merchant);
+            announce(t('banco.merchantBlocked', { merchant }));
             await done();
           }}
           onClose={() => setSheet(null)}
@@ -150,6 +154,7 @@ export default function MovementDetail() {
       return { movement, details };
     }, [id]),
   );
+  const { chargeId, place } = useMovementOrigin(id, data?.movement.kind);
   const dateTime = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const day = useFormatDate({ dateStyle: 'medium', timeZone: 'UTC' });
   const text = useMovementText();
@@ -211,6 +216,7 @@ export default function MovementDetail() {
     });
   return (
     <Screen header={header(share)} onRefresh={reload}>
+      <NotMeAlert />
       <View style={{ alignItems: 'center', gap: space[2] }}>
         <Text variant="amountXl" accessibilityRole="header">
           {shown.amount}
@@ -222,6 +228,24 @@ export default function MovementDetail() {
         </View>
       </View>
       <Details rows={rows} />
+      {place ? (
+        <Button
+          label={t(`banco.place.${place.kind}`)}
+          variant="secondary"
+          block
+          onPress={() => router.push(placeHref(place))}
+        />
+      ) : null}
+      {chargeId ? (
+        <Button
+          label={t('banco.place.charge')}
+          variant="ghost"
+          block
+          onPress={() =>
+            router.push({ pathname: '/banco/movimiento/[id]', params: { id: chargeId } })
+          }
+        />
+      ) : null}
       {kind === 'pago' && paid > 0 && counterparty ? (
         <Button
           label={t('banco.payAgain')}

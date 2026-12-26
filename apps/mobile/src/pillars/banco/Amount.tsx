@@ -16,7 +16,7 @@ import { Details } from './Details';
 import { Done } from './Done';
 import { parseAmount } from './money';
 import { useBalance } from './useBalance';
-import { useMoneyAction } from './useMoneyAction';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
 import { personName } from './useMovementText';
 
 /**

@@ -12,7 +12,7 @@ import { AccountGate } from './AccountGate';
 import { bancoApi } from './api';
 import { isWrongAmount, parseAmount } from './money';
 import { useBalance } from './useBalance';
-import { useMoneyAction } from './useMoneyAction';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
 
 /** Texto bajo el nombre de una hucha: lo que lleva hacia su objetivo, si lo tiene. */
 export function usePotProgress() {

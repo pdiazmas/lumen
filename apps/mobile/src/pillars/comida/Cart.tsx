@@ -11,15 +11,16 @@ import {
   TextField,
   space,
 } from '@lumen/ui';
-import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useResource } from '@/api/useResource';
+import { PAYMENT_ERRORS } from '@/purchases/errors';
 import { useEuros } from '@/purchases/useEuros';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
 import { QuantityStepper } from '@/shell/QuantityStepper';
 import { haptic } from '@/shell/haptics';
 import { BackButton } from '@/shell/BackButton';
@@ -39,12 +40,7 @@ import { GroupNotice } from './GroupNotice';
 import { ModeChips } from './ModeChips';
 
 const ADDRESS_MIN = 5;
-/** Fallos del pedido que tienen una salida concreta; el resto usa el texto general. */
-const ORDER_ERRORS: Record<string, string> = {
-  CONFLICT: 'comida.cartOutdated',
-  INSUFFICIENT_FUNDS: 'comida.noFunds',
-  NOT_FOUND: 'comida.needsAccount',
-};
+const ORDER_ERRORS = { ...PAYMENT_ERRORS, CONFLICT: 'comida.cartOutdated' };
 
 /**
  * Carrito y pago (m-com-carrito, m-com-pago; COM-10, 11, 24, 33). Los precios salen de la carta de
@@ -55,7 +51,11 @@ export default function Cart() {
   const euros = useEuros();
   const cart = useCart();
   const { restaurantId } = cart;
-  const { data: restaurant, failed } = useResource(
+  const {
+    data: restaurant,
+    failed,
+    reload: reloadRestaurant,
+  } = useResource(
     useCallback(
       async () => (restaurantId ? comidaApi.restaurant(restaurantId) : null),
       [restaurantId],
@@ -64,10 +64,8 @@ export default function Cart() {
   const { data: saved } = useFocusedResource(comidaApi.addresses);
   const { address, instructions, contactless } = cart.delivery;
   const [confirming, setConfirming] = useState(false);
-  // Una clave por pedido: si la red falla y se reintenta lo mismo, no se cobra dos veces.
-  const key = useRef({ signature: '', value: '' });
   const { groupId } = cart;
-  const { data: group } = useResource(
+  const { data: group, reload: reloadGroup } = useResource(
     useCallback(async () => (groupId ? comidaApi.group(groupId) : null), [groupId]),
   );
   const priced = restaurant ? priceCart(cart, restaurant, group) : null;
@@ -91,13 +89,19 @@ export default function Cart() {
     joinGroup(opened);
     router.push({ pathname: '/comida/grupo/[id]', params: { id: opened.id } });
   });
-  const pay = useAction(async () => {
-    const placed = await comidaApi.createOrder({ ...order, idempotencyKey: key.current.value });
-    setConfirming(false);
-    clearCart();
-    haptic.success();
-    router.replace({ pathname: '/comida/pedido/[id]', params: { id: placed.id } });
-  });
+  const pay = useMoneyAction(
+    'comida',
+    async (body: typeof order, idempotencyKey) => {
+      const placed = await comidaApi.createOrder({ ...body, idempotencyKey });
+      setConfirming(false);
+      clearCart();
+      haptic.success();
+      router.replace({ pathname: '/comida/pedido/[id]', params: { id: placed.id } });
+    },
+    ORDER_ERRORS,
+    // La carta, el horario o quién paga el envío del grupo han cambiado: se enseña lo de ahora.
+    () => Promise.all([reloadRestaurant(), reloadGroup()]),
+  );
   const header = <ScreenHeader title={t('comida.cart')} leading={<BackButton />} />;
 
   if (!restaurant || !priced?.lines.length) {
@@ -129,11 +133,9 @@ export default function Cart() {
     });
   const ready = restaurant.open && (!delivery || order.address.length >= ADDRESS_MIN);
   const confirm = () => {
-    const signature = JSON.stringify(order);
-    if (key.current.signature !== signature) key.current = { signature, value: randomUUID() };
+    pay.reset();
     setConfirming(true);
   };
-  const failure = pay.errorCode ? ORDER_ERRORS[pay.errorCode] : undefined;
   return (
     <Screen
       header={header}
@@ -268,10 +270,10 @@ export default function Cart() {
         ]}
         confirmLabel={t('comida.confirmPay')}
         cancelLabel={t('common.cancel')}
-        onConfirm={() => void pay.run()}
+        onConfirm={() => void pay.run(order)}
         onClose={() => setConfirming(false)}
         loading={pay.busy}
-        error={failure ? t(failure) : pay.error}
+        error={pay.error}
         note={t('comida.consumerNote')}
       />
     </Screen>

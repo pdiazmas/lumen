@@ -90,20 +90,25 @@ export class SocialEventsController {
     @ZodBody(EventContributionSchema) body: EventContribution,
   ): Promise<SocialEvent> {
     if (!this.wallet) throw new LumenError('PILLAR_DISABLED');
-    const { hostId, title } = await this.social.events.potTarget(me.accountId, id);
-    const payment = await this.wallet.payments.pay(
-      me.accountId,
-      {
-        to: hostId,
-        amountCents: body.amountCents,
-        concept: `Bote: ${title}`.slice(0, CONCEPT_MAX),
-        idempotencyKey: body.idempotencyKey,
-      },
-      { origin: `evento:${id}` },
-    );
+    const paid = await this.pay(this.wallet, me.accountId, id, body);
     return this.social.events.recordContribution(me.accountId, id, {
-      id: payment.id,
+      id: paid.id,
       amountCents: body.amountCents,
     });
+  }
+
+  /** Lo ya pagado con esa clave se anota aunque el evento haya empezado o se haya cancelado. */
+  private async pay(
+    { payments }: Wallet,
+    guestId: string,
+    eventId: string,
+    { amountCents, idempotencyKey }: EventContribution,
+  ): Promise<{ id: string }> {
+    const origin = `evento:${eventId}`;
+    const done = await payments.findPaid(guestId, idempotencyKey, origin);
+    if (done?.amountCents === amountCents) return done;
+    const { hostId, title } = await this.social.events.potTarget(guestId, eventId);
+    const concept = `Bote: ${title}`.slice(0, CONCEPT_MAX);
+    return payments.pay(guestId, { to: hostId, amountCents, concept, idempotencyKey }, { origin });
   }
 }

@@ -194,6 +194,15 @@ export class Ledger {
     return row ?? null;
   }
 
+  /** El cargo que devuelve un reembolso; `null` si no lo es. */
+  async chargeOf(movementId: string): Promise<string | null> {
+    const [row] = await this.ctx.db
+      .select({ refundOf: transfers.refundOf })
+      .from(transfers)
+      .where(eq(transfers.id, movementId));
+    return row?.refundOf ?? null;
+  }
+
   /**
    * Lo que tiene que cumplirse siempre: todo suma cero y nadie, ni una hucha, está en negativo. Da
    * además lo que hay en `comercios`, para compararlo con lo que los pilares dicen tener pendiente.

@@ -16,6 +16,7 @@ import {
   MoneyRequestSchema,
   MonthSummarySchema,
   MovementDetailsSchema,
+  MovementOriginSchema,
   MovementPageSchema,
   MovementSchema,
   PayeeSchema,
@@ -69,6 +70,8 @@ export const bancoApi = {
     authedRequest(`${BASE}/movements/${id(movementId)}`, { schema: MovementSchema }),
   movementDetails: (movementId: string) =>
     authedRequest(`${BASE}/movements/${id(movementId)}/details`, { schema: MovementDetailsSchema }),
+  movementOrigin: (movementId: string) =>
+    authedRequest(`${BASE}/movements/${id(movementId)}/origin`, { schema: MovementOriginSchema }),
   topup: (body: TopupCreate) =>
     authedRequest(`${BASE}/topups`, { method: 'POST', body, schema: MovementSchema }),
   payees: (query: string) =>
