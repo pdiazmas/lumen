@@ -924,7 +924,6 @@
     "opened_video": "Abierto",
     "viewOnceGone_video": "Se borra al cerrarlo",
     "sentBy_video": "Enviado por {{name}} · {{time}}",
-    "saved": "Guardado",
     "removePerson": "Quitar a {{name}}",
     "otherBackup": "Hay una copia de otro móvil",
     "otherBackupText": "Se hizo con otro código. Recupérala con él antes de hacer una copia nueva.",
@@ -934,7 +933,6 @@
     "actionFailed": "No se ha podido hacer. Inténtalo de nuevo.",
     "deleteGroupText": "Se borran de este móvil sus mensajes y archivos. Los demás miembros conservan los suyos.",
     "shareWith": "Se lo envías a {{name}}.",
-    "codeChanged": "Código cambiado",
     "opening": "Abriendo…",
     "leaving": "Enviando…",
     "fileRefused": "El servidor no admite un archivo tan grande.",
@@ -978,7 +976,10 @@
     "reminderAsk": "Contesta «Voy» o «Quizá» y te avisaremos",
     "reminderOff": "Tienes los avisos apagados. Toca para encenderlos.",
     "eventSummary_one": "{{count}} va · {{maybe}} quizá",
-    "eventSummary_other": "{{count}} van · {{maybe}} quizá"
+    "eventSummary_other": "{{count}} van · {{maybe}} quizá",
+    "matchesOnly": "Aquí hablas con tus matches.",
+    "seeMatches": "Ver matches",
+    "newMessages": "Mensajes nuevos"
   },
   "calls": {
     "calls": "Llamadas",

@@ -924,7 +924,6 @@
     "opened_video": "Obert",
     "viewOnceGone_video": "S’esborra en tancar-lo",
     "sentBy_video": "Enviat per {{name}} · {{time}}",
-    "saved": "Desat",
     "removePerson": "Treu {{name}}",
     "otherBackup": "Hi ha una còpia d’un altre mòbil",
     "otherBackupText": "Es va fer amb un altre codi. Recupera-la amb ell abans de fer una còpia nova.",
@@ -934,7 +933,6 @@
     "actionFailed": "No s’ha pogut fer. Torna-ho a provar.",
     "deleteGroupText": "S’esborren d’aquest mòbil els seus missatges i fitxers. Els altres membres conserven els seus.",
     "shareWith": "L’envies a {{name}}.",
-    "codeChanged": "Codi canviat",
     "opening": "S’està obrint…",
     "leaving": "Enviant…",
     "fileRefused": "El servidor no admet un fitxer tan gran.",
@@ -978,7 +976,10 @@
     "reminderAsk": "Respon «Hi vaig» o «Potser» i t’avisarem",
     "reminderOff": "Tens els avisos apagats. Toca per activar-los.",
     "eventSummary_one": "{{count}} hi va · {{maybe}} potser",
-    "eventSummary_other": "{{count}} hi van · {{maybe}} potser"
+    "eventSummary_other": "{{count}} hi van · {{maybe}} potser",
+    "matchesOnly": "Aquí parles amb els teus matches.",
+    "seeMatches": "Veure matches",
+    "newMessages": "Missatges nous"
   },
   "calls": {
     "calls": "Trucades",

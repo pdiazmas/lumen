@@ -50,7 +50,7 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
           <>
             <Text tone="inkMuted">{`@${profile.username}`}</Text>
             <View style={{ flexDirection: 'row', gap: space[2] }}>
-              <CallButtons peerId={peerId} mode={mode} />
+              {blocked ? null : <CallButtons peerId={peerId} mode={mode} />}
             </View>
           </>
         ) : null}

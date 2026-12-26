@@ -69,6 +69,7 @@ function hang(node: ReactNode): number {
  */
 export function ScreenHeader({
   title,
+  onTitlePress,
   brand,
   big,
   leading,
@@ -77,6 +78,8 @@ export function ScreenHeader({
   plain,
 }: {
   title: string;
+  /** Atajo a lo que también abre uno de los botones de `actions`. */
+  onTitlePress?: () => void;
   /** Inicio: la marca ocupa el sitio del título. */
   brand?: ReactNode;
   big?: boolean;
@@ -116,6 +119,7 @@ export function ScreenHeader({
         ) : (
           <Text
             variant="titleSm"
+            onPress={onTitlePress}
             accessibilityRole={title ? 'header' : undefined}
             accessible={!!title}
             numberOfLines={1}
@@ -150,6 +154,7 @@ export function ScreenHeader({
       ) : (
         <Text
           variant={large ? 'titleLg' : 'titleMd'}
+          onPress={onTitlePress}
           // Sin título no hay encabezado que leer: el hueco solo empuja las acciones a la derecha.
           accessibilityRole={title ? 'header' : undefined}
           accessible={!!title}

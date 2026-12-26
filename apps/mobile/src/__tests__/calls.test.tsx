@@ -326,6 +326,8 @@ test('llamadas cruzadas: una de las dos conecta', async () => {
   await syncAll();
   await syncAll();
   expect([M.call?.phase, L.call?.phase]).toEqual(['active', 'active']);
+  // Se ha hablado una vez: en Llamadas sale una.
+  for (const r of [marta, laia]) expect(await r.callHistory('social')).toHaveLength(1);
 });
 test('entrante mientras se crea la sala propia: queda como perdida y a quien llama se le dice', async () => {
   let go!: () => void;

@@ -18,6 +18,7 @@ import { View } from 'react-native';
 import { useBodyText } from '@/features/messaging/bodyText';
 import { BackupNotice } from '@/features/messaging/BackupNotice';
 import { chatTitle, ConversationRow } from '@/features/messaging/ConversationRow';
+import { MatchesEmpty } from '@/features/messaging/MatchesEmpty';
 import { MessagingGate } from '@/features/messaging/MessagingGate';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { chatKey } from '@/messaging/store';
@@ -104,6 +105,11 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
   useOnScreenEnd(more ? () => setShown((n) => n + ROWS) : null);
   // Donde solo se habla con un match no se puede empezar un chat buscando a alguien (R9B-04).
   const matchOnly = !!runtime.rules(mode).allows;
+  const emptyInbox = matchOnly ? (
+    <MatchesEmpty />
+  ) : (
+    <EmptyState icon="chat" title={t('messages.empty')} text={t('messages.emptyText')} />
+  );
   const myNewDevice = usePeerNotice('newDeviceOf', runtime.accountId);
   return (
     <>
@@ -164,11 +170,7 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
         <EmptyState icon="confirmar" title={t('messages.noUnread')} />
       ) : data ? (
         // Mientras se leen los chats del móvil no se dice que no hay ninguno.
-        <EmptyState
-          icon="chat"
-          title={t(matchOnly ? 'citas.noMatches' : 'messages.empty')}
-          text={t(matchOnly ? 'citas.noMatchesText' : 'messages.emptyText')}
-        />
+        emptyInbox
       ) : null}
     </>
   );

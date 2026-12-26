@@ -924,7 +924,6 @@
     "opened_video": "Opened",
     "viewOnceGone_video": "Deleted when you close it",
     "sentBy_video": "Sent by {{name}} · {{time}}",
-    "saved": "Saved",
     "removePerson": "Remove {{name}}",
     "otherBackup": "There is a backup from another phone",
     "otherBackupText": "It was made with another code. Restore it with that code before making a new one.",
@@ -934,7 +933,6 @@
     "actionFailed": "That didn’t work. Try again.",
     "deleteGroupText": "Its messages and files are deleted from this phone. The other members keep theirs.",
     "shareWith": "You’re sending it to {{name}}.",
-    "codeChanged": "Code changed",
     "opening": "Opening…",
     "leaving": "Sending…",
     "fileRefused": "The server doesn’t accept a file this large.",
@@ -978,7 +976,10 @@
     "reminderAsk": "Answer “I'm going” or “Maybe” and we’ll remind you",
     "reminderOff": "Your notifications are off. Tap to turn them on.",
     "eventSummary_one": "{{count}} going · {{maybe}} maybe",
-    "eventSummary_other": "{{count}} going · {{maybe}} maybe"
+    "eventSummary_other": "{{count}} going · {{maybe}} maybe",
+    "matchesOnly": "This is where you talk to your matches.",
+    "seeMatches": "See matches",
+    "newMessages": "New messages"
   },
   "calls": {
     "calls": "Calls",

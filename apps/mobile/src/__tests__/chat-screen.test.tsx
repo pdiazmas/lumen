@@ -503,7 +503,10 @@ describe('Lo que se queda de una acción anterior', () => {
     await open();
     expect(await screen.findByText('Has bloqueado a Aina.')).toBeTruthy();
     expect(screen.queryByLabelText('Mensaje')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Info del contacto' }));
+    // Tampoco se le llama: fallaría culpando a la conexión (R10B-03).
+    expect(screen.queryByRole('button', { name: 'Llamada de voz' })).toBeNull();
+    // Tocar el nombre también abre la ficha.
+    await fireEvent.press(screen.getByRole('header', { name: 'Aina' }));
     expect(await screen.findByText('Personas bloqueadas')).toBeTruthy();
     expect(screen.queryByText('Bloquear a Aina')).toBeNull();
   });
@@ -535,8 +538,27 @@ describe('Lo que se queda de una acción anterior', () => {
     const runtime = await server.runtime(ME, PROFILES, { rules });
     useMessaging.setState({ status: 'ready', runtime });
     await open('nuevo?modo=dating');
-    expect(await screen.findByText('Nuevo mensaje')).toBeTruthy();
+    // Puede haber matches a los que aún no se ha escrito: se dice dónde están (R10B-01).
+    expect(await screen.findByRole('button', { name: 'Ver matches' })).toBeTruthy();
     expect(screen.queryByLabelText('Buscar por nombre o @usuario')).toBeNull();
     expect(screen.queryByText('Nuevo grupo')).toBeNull();
+  });
+
+  test('al abrir un chat se ve dónde empieza lo nuevo', async () => {
+    await receive('ya leído');
+    await mine.markRead('social', AINA);
+    await receive('nuevo');
+    await open();
+    expect(await screen.findByText('Mensajes nuevos')).toBeTruthy();
+    // Sigue ahí aunque ya conste como leído, y va delante del primero.
+    await waitFor(async () =>
+      expect((await mine.thread('social', AINA)).every((m) => m.read)).toBe(true),
+    );
+    const shown = screen.getAllByText(/^(ya leído|Mensajes nuevos|nuevo)$/);
+    expect(shown.flatMap((node) => node.props.children)).toEqual([
+      'ya leído',
+      'Mensajes nuevos',
+      'nuevo',
+    ]);
   });
 });

@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { MatchesEmpty } from '@/features/messaging/MatchesEmpty';
 import { MessageRoute } from '@/features/messaging/MessageRoute';
 import { useStartCall } from '@/features/calls/useStartCall';
 import { useChatParams } from '@/features/messaging/useChatParams';
@@ -52,6 +53,8 @@ function Forward({ runtime, message }: { runtime: MessagingRuntime; message: Sto
     if (failures.length) setFailure(failures.join('\n'));
     else router.back();
   });
+  // Lo de un modo se reenvía en ese modo: donde hace falta un match, a nadie más.
+  const matchOnly = !!runtime.rules(message.mode).allows;
   return (
     <Screen
       header={<ScreenHeader title={t('messages.forwardTo')} leading={<BackButton />} />}
@@ -69,7 +72,7 @@ function Forward({ runtime, message }: { runtime: MessagingRuntime; message: Sto
       }
     >
       <Text tone="inkMuted">{t('messages.forwardLimit', { count: limit })}</Text>
-      <PeoplePicker people={people} onChange={setPeople} max={limit} />
+      <PeoplePicker people={people} onChange={setPeople} max={limit} search={!matchOnly} />
       {people.length < limit ? (
         <RecentChats
           mode={message.mode}
@@ -157,6 +160,7 @@ function Search() {
       <RecentChats
         mode={purpose.mode}
         peopleOnly={!!purpose.shareWith}
+        empty={anyone || purpose.shareWith ? null : <MatchesEmpty />}
         onChoose={(chat) => pick(chat.id)}
       />
       <StatusText message={choose.error ? t('messages.sendFailed') : null} />

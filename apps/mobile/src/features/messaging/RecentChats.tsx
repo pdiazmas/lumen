@@ -1,6 +1,6 @@
 import type { ModeKey } from '@lumen/contracts';
 import { Avatar, ListItem } from '@lumen/ui';
-import { useCallback } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { canSend } from '@/messaging/groups';
@@ -16,12 +16,15 @@ export function RecentChats({
   mode,
   exclude = [],
   peopleOnly,
+  empty = null,
   onChoose,
 }: {
   mode: ModeKey;
   exclude?: string[];
   /** Sin grupos: para enviar el contacto de alguien. */
   peopleOnly?: boolean;
+  /** Lo que se ve si no hay ningún chat. */
+  empty?: ReactNode;
   onChoose: (chat: Picked) => void;
 }) {
   const { t } = useTranslation();
@@ -39,7 +42,10 @@ export function RecentChats({
     },
     [mode, peopleOnly, t],
   );
-  const chats = (useMessagingData(read) ?? []).filter((c) => !exclude.includes(c.id));
+  const recent = useMessagingData(read);
+  if (!recent) return null;
+  if (!recent.length) return empty;
+  const chats = recent.filter((c) => !exclude.includes(c.id));
   if (!chats.length) return null;
   return (
     <ListSection title={t('messages.recentChats')}>

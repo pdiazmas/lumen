@@ -120,7 +120,9 @@ export function useMessagingLifecycle() {
   }, [accountId]);
 
   useEffect(() => {
-    const running = useMessaging.getState().status !== 'idle';
+    // Sin módulo nativo no ha llegado a haber nada que borrar.
+    const { status } = useMessaging.getState();
+    const running = status !== 'idle' && status !== 'unavailable';
     if (!signedOut || !(running || kept.current)) return void (kept.current = false);
     useMessaging.setState({ status: 'idle', runtime: null, calls: null });
     // Si después de cerrarla el servidor la persona sale a propósito, se borran igual (R3A-12).

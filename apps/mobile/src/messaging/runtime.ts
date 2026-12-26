@@ -72,7 +72,7 @@ import {
   type Preferences,
   type StoredMessage,
 } from './store';
-import { CLOCK_TOLERANCE_MS, timeOf } from './times';
+import { CLOCK_TOLERANCE_MS, CROSSED_MS, timeOf, uuidTime } from './times';
 
 export type { OutgoingFile };
 
@@ -1146,7 +1146,15 @@ export class MessagingRuntime {
   /** Llamadas y enlaces de un modo. Las de Citas y las de chats ocultos no se asoman a los demás. */
   async callHistory(mode: ModeKey): Promise<CallRecord[]> {
     const calls = await this.withoutHidden(await this.calls());
-    return calls.filter((c) => (c.mode === 'dating') === (mode === 'dating'));
+    const incoming = calls.filter((c) => c.direction === 'incoming');
+    // De dos llamadas cruzadas solo se habla en una: la propia que se dejó no es que no contestaran.
+    const crossed = (c: CallRecord) =>
+      c.direction === 'outgoing' &&
+      c.outcome === 'unanswered' &&
+      incoming.some(
+        (i) => i.peerId === c.peerId && Math.abs(uuidTime(i.id) - uuidTime(c.id)) <= CROSSED_MS,
+      );
+    return calls.filter((c) => (c.mode === 'dating') === (mode === 'dating') && !crossed(c));
   }
 
   private async withoutHidden<T extends { peerId: string; mode: ModeKey }>(

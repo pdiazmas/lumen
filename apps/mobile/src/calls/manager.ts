@@ -4,7 +4,7 @@ import { toBase64 } from '@lumen/messaging/client';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { CallSignal, MessagingRuntime } from '@/messaging/runtime';
 import type { CallRecord } from '@/messaging/store';
-import { uuidTime } from '@/messaging/times';
+import { CROSSED_MS, uuidTime } from '@/messaging/times';
 import type { CallsApi } from './api';
 import type { CallEngine, CallSession } from './engine';
 
@@ -80,8 +80,6 @@ type NewCall = Omit<
   Partial<Pick<ActiveCall, Settled>>;
 
 const isLink = (call: ActiveCall) => call.peerId === call.id;
-/** Dos llamadas cruzadas nacen casi a la vez; pasado esto, es que ha vuelto a llamar. */
-const CROSSED_MS = 5_000;
 /** Cada cuánto se insiste a quien no ha recibido la clave nueva: el doble cada vez, hasta este tope. */
 const KEY_RETRY_MS = 1_000;
 const KEY_RETRY_MAX_MS = 16_000;

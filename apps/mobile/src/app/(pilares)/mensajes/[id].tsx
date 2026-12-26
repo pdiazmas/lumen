@@ -102,6 +102,11 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
       failed(error);
     }
   };
+  /** La hoja nace sin el error de lo anterior. */
+  const compose = (kind: 'poll' | 'event') => {
+    setSendError(null);
+    setComposing(kind);
+  };
   const openInfo = () =>
     group
       ? router.push({ pathname: '/mensajes/grupo/[id]', params: { id: peerId } })
@@ -118,10 +123,11 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
       header={
         <ScreenHeader
           title={peerName}
+          onTitlePress={openInfo}
           leading={<BackButton />}
           actions={
             <>
-              <CallButtons peerId={peerId} mode={mode} />
+              {blocked ? null : <CallButtons peerId={peerId} mode={mode} />}
               <IconButton
                 icon="ajustes"
                 label={t(group ? 'messages.groupInfo' : 'messages.contactInfo')}
@@ -213,8 +219,8 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
         onContact={() =>
           router.push({ pathname: '/mensajes/nuevo', params: { modo: mode, compartirCon: peerId } })
         }
-        onPoll={() => setComposing('poll')}
-        onEvent={() => setComposing('event')}
+        onPoll={() => compose('poll')}
+        onEvent={() => compose('event')}
         shortcuts={shortcuts}
       />
       {composing === 'poll' ? (
