@@ -267,6 +267,29 @@ describe('Suscripciones que cambian (BAN-08)', () => {
       [1099, 999, '2027-04-10'],
       [499, undefined, '2027-03-12'],
     ]);
+    // Con la primera ya cancelada, el precio nuevo es de la que sigue (R7B-05).
+    expect(seen('2027-03-13', ['2027-03-12', 599], ...both)).toEqual([
+      [999, undefined, '2027-03-10'],
+      [599, 499, '2027-04-12'],
+    ]);
+  });
+
+  test('dos suscripciones del mismo precio son dos; el menú de cada día, ninguna (R7B-02)', () => {
+    const twice: [string, number][] = [
+      ['2027-03-20', 299],
+      ['2027-03-05', 299],
+      ['2027-02-20', 299],
+      ['2027-02-05', 299],
+    ];
+    expect(seen('2027-03-21', ...twice)).toEqual([
+      [299, undefined, '2027-04-05'],
+      [299, undefined, '2027-04-20'],
+    ]);
+    // De lunes a viernes, tres semanas.
+    const menu = [19, 18, 17, 16, 15, 12, 11, 10, 9, 8, 5, 4, 3, 2, 1].map(
+      (day): [string, number] => [`2027-02-${String(day).padStart(2, '0')}`, 1250],
+    );
+    expect(seen('2027-02-20', ...menu)).toEqual([]);
   });
 });
 

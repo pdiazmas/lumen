@@ -22,8 +22,8 @@ export interface CardCharge {
   at: Date;
 }
 
-/** Dos cargos más juntos que esto son el mismo, cobrado dos veces. */
-const REPEAT_DAYS = 3;
+/** Con más de estas rachas del mismo importe, es una compra de costumbre (el menú de cada día). */
+const SAME_PRICE_MAX = 2;
 /** Un precio que se multiplica o divide por más que esto no es el de la misma suscripción. */
 const PRICE_CHANGE_MAX = 3;
 
@@ -54,44 +54,57 @@ function dueOn({ rhythm, charges }: Series): string {
     : addDays(day, rhythm.days);
 }
 
-/** Rachas de un mismo importe a un ritmo fijo, sin contar dos veces uno repetido a los pocos días. */
+/**
+ * Rachas de un mismo importe a un ritmo fijo. Cada cargo sigue la racha que lo esperaba o, si no la
+ * hay, empieza una con un cargo suelto que esté a su ritmo: dos suscripciones del mismo precio son
+ * dos rachas, y un cargo repetido a los pocos días se queda suelto.
+ */
 function seriesOf(charges: CardCharge[]): Series[] {
   const found: Series[] = [];
-  let previous: CardCharge | undefined;
+  const loose: CardCharge[] = [];
   for (const charge of charges) {
-    if (previous && daysBetween(charge, previous) <= REPEAT_DAYS) continue;
-    const rhythm = previous && rhythmOf(charge, previous);
-    const current = found.at(-1);
-    if (rhythm && current?.rhythm === rhythm && current.charges.at(-1) === previous) {
-      current.charges.push(charge);
-    } else if (rhythm) found.push({ rhythm, charges: [previous!, charge] });
-    previous = charge;
+    const current = found.find((s) => rhythmOf(charge, s.charges.at(-1)!) === s.rhythm);
+    const first = current ? -1 : loose.findIndex((other) => rhythmOf(charge, other));
+    if (current) current.charges.push(charge);
+    else if (first < 0) loose.push(charge);
+    else {
+      const [other] = loose.splice(first, 1) as [CardCharge];
+      found.push({ rhythm: rhythmOf(charge, other)!, charges: [other, charge] });
+    }
   }
   return found;
 }
 
 /**
- * Sigue una racha con los cargos sueltos del mismo comercio que llegaron cuando tocaba: es la misma
+ * Sigue las rachas con los cargos sueltos del mismo comercio que llegaron cuando tocaba: es la misma
  * suscripción con otro precio. Hasta que pasa la fecha no se da por hecho, porque aún puede llegar
- * el cargo de siempre, y entre varios vale el más cercano a su día.
+ * el cargo de siempre. Cada cargo es de la racha con la fecha más cercana y, si empatan, del precio
+ * más parecido.
  */
-function follow(series: Series, loose: Set<CardCharge>, today: string): void {
+function follow(found: Series[], loose: Set<CardCharge>, today: string): void {
   for (;;) {
-    const last = series.charges.at(-1)!;
-    const due = dueOn(series);
-    if (due >= today) return;
-    const away = ({ at }: CardCharge) => Math.abs(Date.parse(due) - Date.parse(dayOf(at))) / DAY_MS;
-    const [next] = [...loose]
+    const [best] = found
+      .flatMap((series) => {
+        const last = series.charges.at(-1)!;
+        const due = dueOn(series);
+        if (due >= today) return [];
+        return [...loose].map((charge) => ({
+          series,
+          charge,
+          away: Math.abs(Date.parse(due) - Date.parse(dayOf(charge.at))) / DAY_MS,
+          change: Math.max(
+            charge.amountCents / last.amountCents,
+            last.amountCents / charge.amountCents,
+          ),
+        }));
+      })
       .filter(
-        (charge) =>
-          away(charge) <= series.rhythm.slack &&
-          Math.max(charge.amountCents / last.amountCents, last.amountCents / charge.amountCents) <=
-            PRICE_CHANGE_MAX,
+        ({ series, away, change }) => away <= series.rhythm.slack && change <= PRICE_CHANGE_MAX,
       )
-      .sort((a, b) => away(a) - away(b));
-    if (!next) return;
-    series.charges.push(next);
-    loose.delete(next);
+      .sort((a, b) => a.away - b.away || a.change - b.change);
+    if (!best) return;
+    best.series.charges.push(best.charge);
+    loose.delete(best.charge);
   }
 }
 
@@ -106,11 +119,12 @@ export function detectSubscriptions(
 ): Omit<Subscription, 'blocked'>[] {
   const today = dayOf(now);
   return groupBy([...charges].reverse(), ({ merchant }) => nameKey(merchant)).flatMap((theirs) => {
-    const found = groupBy(theirs, ({ amountCents }) => amountCents).flatMap(seriesOf);
-    const regular = new Set(found.flatMap((series) => series.charges));
+    const byPrice = groupBy(theirs, ({ amountCents }) => amountCents).map(seriesOf);
+    const regular = new Set(byPrice.flat().flatMap((series) => series.charges));
     const loose = new Set(theirs.filter((charge) => !regular.has(charge)));
+    const found = byPrice.filter((same) => same.length <= SAME_PRICE_MAX).flat();
+    follow(found, loose, today);
     return found.flatMap((series) => {
-      follow(series, loose, today);
       const [before, last] = series.charges.slice(-2) as [CardCharge, CardCharge];
       const nextOn = dueOn(series);
       // El cargo que tocaba no llegó: la suscripción ya no está.

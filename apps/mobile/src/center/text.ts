@@ -92,6 +92,12 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
       };
     case 'banco.hold':
       return { title: t('center.notice.hold'), subtitle: t('center.notice.holdSub') };
+    case 'banco.newPayee':
+    case 'banco.scheduled': {
+      const amount = euros(Number(notice.detail ?? 0));
+      const key = notice.kind === 'banco.newPayee' ? 'newPayee' : 'scheduled';
+      return { title: t(`center.notice.${key}`, { amount }), subtitle: t('center.notice.notYou') };
+    }
     case 'banco.scheduledFailed':
       return {
         title: t('center.notice.scheduledFailed', { amount: euros(Number(notice.detail ?? 0)) }),
@@ -153,6 +159,7 @@ export function noticeTarget(notice: Notice): Href {
     case 'banco.income':
     case 'banco.scheduledPaid':
     case 'banco.requestPaid':
+    case 'banco.newPayee':
       return notice.ref
         ? { pathname: '/banco/movimiento/[id]', params: { id: notice.ref } }
         : '/banco/movimientos';
@@ -168,6 +175,7 @@ export function noticeTarget(notice: Notice): Href {
     case 'banco.hold':
       return '/banco';
     case 'banco.scheduledFailed':
+    case 'banco.scheduled':
       return '/banco/programados';
     case 'trabajo.status':
       return notice.ref

@@ -80,6 +80,18 @@ export class ScheduledPaymentService {
     }));
   }
 
+  /** Los programados desde una fecha, para que se entere quien no haya sido (R7A-02). */
+  async createdSince(ownerId: string, since: Date) {
+    return this.ctx.db
+      .select({
+        id: scheduledPayments.id,
+        amountCents: scheduledPayments.amountCents,
+        at: scheduledPayments.createdAt,
+      })
+      .from(scheduledPayments)
+      .where(and(eq(scheduledPayments.ownerId, ownerId), gte(scheduledPayments.createdAt, since)));
+  }
+
   list(ownerId: string): Promise<ScheduledPayment[]> {
     return this.views(this.visible(ownerId));
   }
@@ -174,11 +186,14 @@ export class ScheduledPaymentService {
     return row.id;
   }
 
-  /** Cancela uno en marcha o quita de la lista uno que falló. Uno ajeno no cambia. */
+  /**
+   * Cancela uno en marcha o quita de la lista uno que falló. Uno ajeno no cambia. Suelta su clave:
+   * programar luego lo mismo es otra operación, no un reintento de esta (R7B-01).
+   */
   async cancel(ownerId: string, id: string): Promise<void> {
     await this.ctx.db
       .update(scheduledPayments)
-      .set({ endedAt: this.ctx.clock.now(), failedAt: null })
+      .set({ endedAt: this.ctx.clock.now(), failedAt: null, operationKey: null })
       .where(and(eq(scheduledPayments.id, id), eq(scheduledPayments.ownerId, ownerId)));
   }
 
@@ -236,7 +251,7 @@ export class ScheduledPaymentService {
    * espera a que acabe y, si llega antes, ya no se cobra.
    */
   private async charge(row: ScheduledRow, mine: SQL | undefined, now: Date, today: string) {
-    const { from, to } = await this.payments.parties(row.ownerId, row.payeeId);
+    const { from, to } = await this.payments.parties(row.ownerId, row.payeeId, 'abierta');
     return this.ledger.run(async (tx) => {
       const [current] = await tx.select().from(scheduledPayments).where(mine).for('update');
       if (!current) return false;

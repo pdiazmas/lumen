@@ -7946,6 +7946,8 @@
                               "banco.requestDeclined",
                               "banco.budget",
                               "banco.cardDeclined",
+                              "banco.newPayee",
+                              "banco.scheduled",
                               "trabajo.status",
                               "comida.table",
                               "comida.denied",

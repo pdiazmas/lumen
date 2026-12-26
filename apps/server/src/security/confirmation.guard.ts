@@ -4,7 +4,7 @@ import type { Identity } from '@lumen/identity';
 import { APP_CONFIG, type AppConfig } from '../config';
 import { IDENTITY } from '../identity/tokens';
 import type { AuthedRequest } from './auth';
-import { CONFIRMED } from './decorators';
+import { CONFIRMED, type ConfirmWhen } from './decorators';
 
 /**
  * Acciones delicadas (borrar la cuenta, quitar el segundo paso o una passkey) solo con la
@@ -22,9 +22,12 @@ export class ConfirmationGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     if (!this.config.confirmSensitive || !this.identity) return true;
     const targets = [ctx.getHandler(), ctx.getClass()];
-    if (!this.reflector.getAllAndOverride<boolean>(CONFIRMED, targets)) return true;
-    const { principal } = ctx.switchToHttp().getRequest<AuthedRequest>();
-    if (principal) await this.identity.confirmation.assertRecent(principal);
+    const isSensitive = this.reflector.getAllAndOverride<ConfirmWhen | undefined>(
+      CONFIRMED,
+      targets,
+    );
+    const { principal, body } = ctx.switchToHttp().getRequest<AuthedRequest>();
+    if (principal && isSensitive?.(body)) await this.identity.confirmation.assertRecent(principal);
     return true;
   }
 }

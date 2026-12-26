@@ -151,26 +151,48 @@ export function walletCenterSource(
 }
 
 /**
- * «Hemos parado tus envíos» (BAN-32) es un aviso de seguridad: llega aunque se silencie Banco. Su
- * fecha es la del momento en que se pararon, para que una vez visto no vuelva a sonar.
+ * Avisos de seguridad de Banco, que llegan aunque se silencie Banco: «hemos parado tus envíos»
+ * (BAN-32), lo enviado a alguien nuevo y lo que se programa. Quien lo ha hecho ya lo sabe; quien no,
+ * se entera (R7A-02). Su fecha es la de lo que pasó, para que una vez vistos no vuelvan a sonar.
  */
-export function walletSecuritySource(fraud: FraudGuard): CenterSource {
+export function walletSecuritySource(
+  ctx: WalletContext,
+  accounts: AccountService,
+  fraud: FraudGuard,
+  scheduled: ScheduledPaymentService,
+): CenterSource {
   return {
     topic: 'seguridad',
     async notices({ accountId }): Promise<Notice[]> {
-      const hold = await fraud.activeHold(accountId);
-      if (!hold) return [];
+      const account = await accounts.find(accountId);
+      if (!account) return [];
+      const since = new Date(ctx.clock.now().getTime() - RECENT_MS);
+      const [hold, sent, planned] = await Promise.all([
+        fraud.activeHold(accountId),
+        fraud.newPayees(account.id, since),
+        scheduled.createdSince(accountId, since),
+      ]);
+      const security = (
+        kind: Notice['kind'],
+        key: string,
+        rest: { ref: string | null; detail: string | null; at: Date },
+      ) => ({ ...notice(kind, key, rest), topic: 'seguridad' as const });
+      const moved = (kind: Notice['kind'], rows: { id: string; amountCents: number; at: Date }[]) =>
+        rows.map(({ id, amountCents, at }) =>
+          security(kind, id, { ref: id, detail: String(amountCents), at }),
+        );
       return [
-        {
-          id: `banco.hold:${hold.since.toISOString()}`,
-          topic: 'seguridad',
-          kind: 'banco.hold',
-          actors: [],
-          others: 0,
-          ref: null,
-          detail: null,
-          at: hold.since.toISOString(),
-        },
+        ...(hold
+          ? [
+              security('banco.hold', hold.since.toISOString(), {
+                ref: null,
+                detail: null,
+                at: hold.since,
+              }),
+            ]
+          : []),
+        ...moved('banco.newPayee', sent),
+        ...moved('banco.scheduled', planned),
       ];
     },
   };

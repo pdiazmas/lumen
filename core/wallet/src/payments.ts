@@ -18,6 +18,13 @@ const RECENT_PAYEES = 8;
 /** Asientos recientes que se miran para sacar a quién se ha pagado. */
 const RECENT_WINDOW = 50;
 
+/**
+ * Lo que se le pide a quien cobra: `visible` al elegirlo ahora, que no enseñe si alguien tiene una
+ * medida; `abierta` a lo ya programado, que se decidió antes; `debido` a una nómina, que se paga
+ * aunque haya bloqueo o una medida.
+ */
+export type PayeeRule = 'visible' | 'abierta' | 'debido';
+
 /** Cómo consta un pago que no sale de la pantalla de enviar. */
 export interface PaymentOptions {
   kind?: 'pago' | 'nomina';
@@ -57,24 +64,27 @@ export class PaymentService {
     return movement!;
   }
 
-  /**
-   * Las dos cuentas de un pago entre personas; no se paga a uno mismo ni a quien hay bloqueo. Una
-   * nómina sí se paga aunque haya bloqueo o una medida: es dinero que ya se debe.
-   */
+  private async canReceive(payeeId: string, rule: PayeeRule): Promise<boolean> {
+    if (rule === 'debido') return true;
+    if (rule === 'abierta') return this.ctx.identity.isOpen(payeeId);
+    return (await this.ctx.identity.profiles([payeeId])).length > 0;
+  }
+
+  /** Las dos cuentas de un pago entre personas; no se paga a uno mismo ni a quien hay bloqueo. */
   async parties(
     payerId: string,
     payeeId: string,
-    kind?: PaymentOptions['kind'],
+    rule: PayeeRule = 'visible',
   ): Promise<{ from: AccountRow; to: AccountRow }> {
     if (payerId === payeeId) throw new LumenError('VALIDATION_FAILED');
     const [from, to, open, blocked] = await Promise.all([
       this.accounts.requireVerified(payerId),
       this.accounts.find(payeeId),
-      kind === 'nomina' || this.ctx.identity.isOpen(payeeId),
-      kind === 'nomina' ? false : this.ctx.identity.isBlockedBetween(payerId, payeeId),
+      this.canReceive(payeeId, rule),
+      rule === 'debido' ? false : this.ctx.identity.isBlockedBetween(payerId, payeeId),
     ]);
-    // Con bloqueo, sin cuenta o cerrada por moderación, la otra persona no existe para quien paga:
-    // quien la tiene cerrada no podría ni devolverlo (MED-02).
+    // Con bloqueo, sin cuenta o con una medida, la otra persona no existe para quien paga: ni se
+    // dice por qué (R7A-03) ni, si la tiene cerrada, podría devolverlo (MED-02).
     if (!to || !open || blocked) throw new LumenError('NOT_FOUND');
     return { from, to };
   }
@@ -127,7 +137,7 @@ export class PaymentService {
   async pay(ownerId: string, input: PaymentCreate, options?: PaymentOptions): Promise<Movement> {
     const { from, to } =
       (await this.doneParties(ownerId, input)) ??
-      (await this.parties(ownerId, input.to, options?.kind));
+      (await this.parties(ownerId, input.to, options?.kind === 'nomina' ? 'debido' : 'visible'));
     const row = await this.ledger.run((tx) => this.transfer(tx, input, from, to, options));
     const [movement] = await this.movements.hydrate(from, [row]);
     return movement!;

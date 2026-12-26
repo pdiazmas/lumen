@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { space } from '../tokens';
 import { Button } from './Button';
@@ -20,6 +21,8 @@ export interface PaymentSheetProps {
   error?: string | null;
   /** Aviso bajo los botones: precio final, desistimiento, próximo cobro… */
   note?: string;
+  /** Una hoja que se abre encima, como la de confirmar la identidad. */
+  children?: ReactNode;
 }
 
 /** Hoja de pago: única vía para mover dinero desde cualquier pilar (regla 3 de AGENTS.md). */
@@ -35,6 +38,7 @@ export function PaymentSheet({
   loading,
   error,
   note,
+  children,
 }: PaymentSheetProps) {
   return (
     <Sheet visible={visible} title={title} onClose={onClose} busy={loading}>
@@ -62,6 +66,7 @@ export function PaymentSheet({
           {note}
         </Text>
       ) : null}
+      {children}
     </Sheet>
   );
 }

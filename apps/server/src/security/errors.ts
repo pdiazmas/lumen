@@ -50,6 +50,9 @@ const UNAVAILABLE_CODES = new Set([
   // Sin sitio o memoria para recodificar un archivo subido.
   'MEDIA_UNAVAILABLE',
   'PASSWORDS_BUSY',
+  // Base en solo lectura (en mantenimiento o llena) o sin memoria.
+  '25006',
+  '53200',
   // Consulta cortada por tardar, espera de un bloqueo y servidor apagándose o arrancando.
   '57014',
   '55P03',

@@ -158,7 +158,11 @@ export class PotService {
           concept: '',
         });
       }
-      await tx.update(pots).set({ closedAt: this.ctx.clock.now() }).where(eq(pots.id, potId));
+      // Suelta su clave: crear luego otra igual no es un reintento de esta (R7B-01).
+      await tx
+        .update(pots)
+        .set({ closedAt: this.ctx.clock.now(), operationKey: null })
+        .where(eq(pots.id, potId));
     });
   }
 
