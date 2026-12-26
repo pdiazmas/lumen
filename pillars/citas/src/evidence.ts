@@ -1,6 +1,6 @@
 import type { DatingReport } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, eq, inArray, or } from 'drizzle-orm';
+import { and, eq, inArray, not, or } from 'drizzle-orm';
 import type { CitasContext, CitasDb } from './context';
 import type { CitasMediaService } from './media';
 import { likes, reports, type ReportEvidence } from './schema';
@@ -9,6 +9,9 @@ import { sealJson, unsealJson } from './sealing';
 /** Lo que una persona denunciada quita de su perfil se guarda este tiempo para poder revisarlo. */
 const HOLD_MS = 30 * 24 * 3600_000;
 const purpose = (reportId: string) => `citas.report:${reportId}`;
+
+/** Lo guardado por la revisión automática: nadie lo denunció, así que consta como de su autora. */
+const automatic = eq(reports.reporterId, reports.targetId);
 
 type ReportRow = typeof reports.$inferSelect;
 
@@ -46,13 +49,28 @@ export class EvidenceService {
     return id;
   }
 
+  /** Un mensaje suyo que ha abierto un caso solo: quien lo revisa tiene que poder leerlo (TRV-07). */
+  async flag(accountId: string, text: string): Promise<void> {
+    const id = uuidv7();
+    const createdAt = this.ctx.clock.now();
+    const comment = { text, sentAt: createdAt.toISOString() };
+    const evidence: ReportEvidence = { details: null, messages: [], comment };
+    await this.ctx.db.insert(reports).values({
+      id,
+      reporterId: accountId,
+      targetId: accountId,
+      reason: 'mensajes',
+      evidence: sealJson(this.ctx.keys.field, purpose(id), evidence),
+      createdAt,
+    });
+  }
+
   /**
    * Pruebas de un caso: las de sus denuncias y las de otras que esas mismas personas hayan puesto
    * después contra la misma cuenta. Una denuncia que ya no existe (su autora borró la cuenta) se
-   * salta: no deja el caso sin abrir.
+   * salta: no deja el caso sin abrir. También lo que hizo saltar la revisión automática (`flag`).
    */
   async ofCase(targetId: string, reportIds: string[]): Promise<ReportEvidence[]> {
-    if (!reportIds.length) return [];
     const reporters = this.ctx.db
       .select({ id: reports.reporterId })
       .from(reports)
@@ -60,7 +78,9 @@ export class EvidenceService {
     const rows = await this.ctx.db
       .select()
       .from(reports)
-      .where(and(eq(reports.targetId, targetId), inArray(reports.reporterId, reporters)))
+      .where(
+        and(eq(reports.targetId, targetId), or(inArray(reports.reporterId, reporters), automatic)),
+      )
       .orderBy(reports.createdAt);
     return rows.map((row) => this.open(row));
   }
@@ -76,7 +96,10 @@ export class EvidenceService {
 
   /** Denuncias que ha hecho una persona, abiertas, para la copia de sus datos. */
   async by(reporterId: string) {
-    const rows = await this.ctx.db.select().from(reports).where(eq(reports.reporterId, reporterId));
+    const rows = await this.ctx.db
+      .select()
+      .from(reports)
+      .where(and(eq(reports.reporterId, reporterId), not(automatic)));
     return rows.map((row) => {
       const { id, targetId, reason, createdAt } = row;
       const { details, messages } = this.open(row);

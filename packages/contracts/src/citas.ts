@@ -251,6 +251,10 @@ export const DatingStatusSchema = z
     plan: DatingPlanSchema,
     /** El plan viene de LUMEN Plus, no de una compra en Citas. */
     planFromPlus: z.boolean(),
+    /** El plan que se paga en Citas, aunque LUMEN Plus dé uno igual o mejor. */
+    ownPlan: DatingPlanSchema.default('gratis'),
+    /** Una medida de moderación sobre la cuenta la esconde a los demás: ni ve ni la ven. */
+    restricted: z.boolean().default(false),
   })
   .strict();
 export type DatingStatus = z.infer<typeof DatingStatusSchema>;
@@ -342,6 +346,8 @@ export const EndedMatchesSchema = z
         endedAt: IsoDateTimeSchema,
         /** Quien mira ya la ha denunciado. */
         reported: z.boolean().default(false),
+        /** Sigue habiendo match, pero ahora no se puede ver a esa persona; `endedAt` es el del match. */
+        paused: z.boolean().default(false),
       }).strict(),
     ),
   })

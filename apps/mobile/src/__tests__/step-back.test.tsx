@@ -63,6 +63,8 @@ const STATUS = {
   located: false,
   plan: 'gratis',
   planFromPlus: false,
+  ownPlan: 'gratis' as const,
+  restricted: false,
 };
 
 test('en el perfil de Citas retrocede un paso sin perder lo escrito', async () => {

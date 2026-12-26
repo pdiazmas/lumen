@@ -6,7 +6,6 @@ import {
   Button,
   EmptyState,
   IconButton,
-  SecurityAlert,
   Toast,
   space,
   StatusText,
@@ -17,15 +16,14 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { ApiError } from '@/api/client';
 import { useAction } from '@/api/useAction';
-import { useFocusedResource } from '@/api/useFocusedResource';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { SwipeCard } from '@/shell/SwipeCard';
-import { useFormatDate } from '@/shell/useFormatDate';
 import { useStillHere } from '@/shell/useStillHere';
 import { citasApi } from './api';
-import { activeDate, DATE_FORMAT, hasStarted } from './datePlan';
+import { DateNotice } from './DateNotice';
 import { DatingReportSheet } from './DatingReportSheet';
 import { Decision } from './Decision';
+import { ImproveProfile } from './ImproveProfile';
 import { LikeSheet, type Liking } from './LikeSheet';
 import { PendingLikes } from './PendingLikes';
 import { nameOf, ProfileView } from './ProfileView';
@@ -47,13 +45,11 @@ export function Discover({
   const { t } = useTranslation();
   const discover = useDiscover();
   const stillHere = useStillHere();
-  const when = useFormatDate(DATE_FORMAT);
   const [liking, setLiking] = useState<Liking | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   /** A quién se denuncia: se fija al abrir la hoja, aunque la tarjeta cambie. */
   const [reporting, setReporting] = useState<DatingProfile | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const { data: date } = useFocusedResource(activeDate);
   const target = discover.card?.profile;
   const targetId = target?.accountId;
   const superliked = !!discover.card?.superlike;
@@ -147,21 +143,7 @@ export function Discover({
         ) : undefined
       }
     >
-      {date ? (
-        <SecurityAlert
-          tone="success"
-          title={t(hasStarted(date) ? 'citas.dateInProgress' : 'citas.datePlanned')}
-          text={t('citas.dateWith', { name: date.matchName, when: when(date.startsAt) })}
-          actions={
-            <Button
-              label={t('citas.open')}
-              variant="solid"
-              small
-              onPress={() => router.push('/citas/cita-en-curso')}
-            />
-          }
-        />
-      ) : null}
+      <DateNotice />
       {!target && notice ? <Toast message={notice} /> : null}
       {target ? (
         <>
@@ -224,6 +206,7 @@ export function Discover({
         <>
           <EmptyState icon="citas" title={t('citas.emptyTitle')} text={t('citas.emptyText')} />
           <PendingLikes />
+          <ImproveProfile />
           <Button
             label={t('citas.changePreferences')}
             variant="secondary"

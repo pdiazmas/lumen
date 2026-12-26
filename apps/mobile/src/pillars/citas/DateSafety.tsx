@@ -28,7 +28,14 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { citasApi } from './api';
 import { CitasAvatar } from './CitasMedia';
-import { activeDate, CHECK_AFTER_MS, endDate, startDate, type DatePlan } from './datePlan';
+import {
+  activeDate,
+  CHECK_AFTER_MS,
+  DATE_FORMAT,
+  datePhase,
+  startDate,
+  type DatePlan,
+} from './datePlan';
 import { GoneNotice } from './GoneNotice';
 import { nameOf } from './ProfileView';
 
@@ -42,7 +49,8 @@ const startOf = (day: string, time: string) => {
   return hours && minutes ? new Date(`${day}T${hours.padStart(2, '0')}:${minutes}:00`) : null;
 };
 
-const contactName = (p: PublicProfile) => p.displayName ?? p.username;
+const contactName = (p: Pick<PublicProfile, 'displayName' | 'username'>) =>
+  p.displayName ?? p.username;
 
 function Form({
   runtime,
@@ -56,13 +64,7 @@ function Form({
 }) {
   const { t } = useTranslation();
   const dayLabel = useDayLabel();
-  const when = useFormatDate({
-    weekday: 'long',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const when = useFormatDate(DATE_FORMAT);
   const hour = useFormatDate({ hour: '2-digit', minute: '2-digit' });
   const [place, setPlace] = useState('');
   const [day, setDay] = useState(() => dayFromToday(0));
@@ -80,15 +82,14 @@ function Form({
   const activate = useAction(async () => {
     if (!contact || !startsAt || !checkAt) return;
     const start = startsAt.toISOString();
-    // Solo cabe una: quien esperaba noticias de la otra se entera de que ya no hace falta.
     const other = await activeDate();
-    if (other)
-      await endDate(runtime, other, t('citas.dateCancelMessage', { name: other.matchName }));
+    const who = t('citas.dateWho', { name: contactName(profile), username: profile.username });
     await startDate(
       runtime,
       {
         matchId: profile.accountId,
         matchName: name,
+        matchWho: who,
         contactId: contact.accountId,
         contactName: contactName(contact),
         place: place.trim(),
@@ -96,10 +97,20 @@ function Form({
         checkAt: check ? checkAt.toISOString() : null,
       },
       {
-        share: t('citas.dateShareMessage', { name, place: place.trim(), when: when(start) }),
+        share: t('citas.dateShareMessage', { name: who, place: place.trim(), when: when(start) }),
         check: t('citas.dateCheckNotice'),
       },
     );
+    // Solo cabe una, y la nueva ya está puesta: quien esperaba noticias de la otra se entera de que no
+    // hace falta. Si no sale ahora, queda pendiente en su chat. De una que ya pasó no hay nada que decir.
+    if (other && datePhase(other) !== 'over')
+      await runtime
+        .sendText(
+          other.contactId,
+          'social',
+          t('citas.dateCancelMessage', { name: other.matchName }),
+        )
+        .catch(() => undefined);
     router.replace('/citas/cita-en-curso');
   });
   const ready = !!contact && !!startsAt && !past && !!place.trim();
@@ -123,7 +134,7 @@ function Form({
         </View>
       }
     >
-      {current ? (
+      {current && datePhase(current) !== 'over' ? (
         <SecurityAlert
           title={t('citas.dateReplaces', { name: current.matchName })}
           text={t('citas.dateReplacesText', { contact: current.contactName })}

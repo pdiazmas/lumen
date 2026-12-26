@@ -5,13 +5,14 @@ import {
   type Discover,
   type DiscoverCard,
 } from '@lumen/contracts';
-import { and, between, eq, gte, isNull, lte, ne, notInArray, or, type SQL } from 'drizzle-orm';
+import { and, between, eq, gte, isNull, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import {
   boxAround,
   distanceBand,
   distanceKm,
   fits,
-  widen,
+  EXPAND_YEARS,
+  widest,
   withoutIntentions,
   type Range,
 } from './compatibility';
@@ -30,6 +31,11 @@ const PAGE = 20;
 const CANDIDATES = 300;
 const BATCHES_MAX = 10;
 
+/** Alguien que podría salir, y si solo encaja abriendo lo que pide. */
+interface Candidate extends VisibleProfile {
+  stretched?: boolean;
+}
+
 /** Fecha (AAAA-MM-DD) de hace unos años, con días de margen: el filtro exacto se hace al leer. */
 function yearsBefore(today: Date, years: number, marginDays: number): string {
   const date = new Date(today);
@@ -38,12 +44,20 @@ function yearsBefore(today: Date, years: number, marginDays: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Antes quien busca lo mismo, luego quien aún no lo sabe y al final el resto (CIT-02). */
+function sameIntention(me: ProfileRow, people: VisibleProfile[]): VisibleProfile[] {
+  const rank = ({ row }: VisibleProfile) =>
+    row.intention === me.intention ? 0 : row.intention === 'nolose' ? 1 : 2;
+  return [...people].sort((a, b) => rank(a) - rank(b));
+}
+
 /**
  * Descubrir (CIT-05): perfiles verificados que encajan con tus preferencias y tú con las suyas,
  * sin bloqueos, sin quien se oculta de ti o de quien te ocultas (CIT-36), sin pausados y sin gente a
  * la que ya diste like o pasaste. Quien está en incógnito solo sale si te ha dado like (CIT-28).
  * Primero quien te ha dado like y encaja con lo que buscas (antes los destacados y luego Premium), y
- * después los perfiles cambiados más recientemente.
+ * después los demás: antes quien busca lo mismo, y a igualdad los perfiles cambiados más recientemente.
+ * Si no queda nadie, quien encaja al abrir el rango de las dos personas, si las dos lo permiten.
  */
 export class DiscoveryService {
   constructor(
@@ -72,29 +86,34 @@ export class DiscoveryService {
       this.matches.admirers(viewerId),
     ]);
     const mine = perks.filters ? stored : withoutIntentions(stored);
-    const widest = mine.expandRange ? widen(mine) : mine;
+    const reach = widest(mine);
 
     // Quien encaja, y quien solo encaja con el rango abierto: estos salen si no queda nadie más.
     const strict: VisibleProfile[] = [];
     const wide: VisibleProfile[] = [];
-    const sort = (people: VisibleProfile[]) => {
-      for (const person of people) {
+    const sort = (people: Candidate[]) => {
+      for (const { stretched, ...person } of people) {
         const km = distanceKm(me, person.row);
-        if (fits(mine, person.row, today, km)) strict.push(person);
-        else if (fits(widest, person.row, today, km)) wide.push(person);
+        if (!stretched && fits(mine, person.row, today, km)) strict.push(person);
+        else if (fits(reach, person.row, today, km)) wide.push(person);
       }
     };
     sort(await this.ranked(admirers));
+    const answered = { strict: strict.length, wide: wide.length };
 
     // Se mira por tandas, de los perfiles más recientes a los más antiguos, hasta llenar una
     // página: con una sola tanda, quien no encajaba con los últimos no veía a nadie (EST-89).
-    const where = await this.strangers(me, widest, admirers, today);
+    const where = await this.strangers(me, reach, admirers, today);
     for (let batch = 0; batch < BATCHES_MAX && strict.length < PAGE; batch++) {
       const rows = await this.profiles.page(where, CANDIDATES, batch * CANDIDATES);
-      sort(await this.interested(me, rows, widest, today));
+      sort(await this.interested(me, rows, reach, today));
       if (rows.length < CANDIDATES) break;
     }
-    const chosen = (strict.length ? strict : wide).slice(0, PAGE);
+    const [found, first] = strict.length ? [strict, answered.strict] : [wide, answered.wide];
+    const chosen = [...found.slice(0, first), ...sameIntention(me, found.slice(first))].slice(
+      0,
+      PAGE,
+    );
     const standouts = new Set(
       admirers.filter(({ like }) => like.superlike).map(({ like }) => like.likerId),
     );
@@ -116,12 +135,13 @@ export class DiscoveryService {
    */
   private async strangers(
     me: ProfileRow,
-    widest: Range,
+    reach: Range,
     admirers: Admirer[],
     today: Date,
   ): Promise<SQL | undefined> {
     const { liked, passed } = answeredBy(this.ctx.db, me.accountId);
     const myAge = Math.min(ageOn(me.birthDate, today), DATING_AGE_MAX);
+    const margin = sql`(case when ${preferences.expandRange} then ${EXPAND_YEARS}::int else 0 end)`;
     const apart = [
       ...(await this.ctx.identity.blockedIds(me.accountId)),
       ...(await this.hidden.apart(me.accountId)),
@@ -134,15 +154,18 @@ export class DiscoveryService {
       eq(profiles.paused, false),
       eq(profiles.incognito, false),
       apart.length ? notInArray(profiles.accountId, apart) : undefined,
-      lte(profiles.birthDate, yearsBefore(today, widest.ageMin, 1)),
-      widest.ageMax < DATING_AGE_MAX
-        ? gte(profiles.birthDate, yearsBefore(today, widest.ageMax + 1, -1))
+      lte(profiles.birthDate, yearsBefore(today, reach.ageMin, 1)),
+      reach.ageMax < DATING_AGE_MAX
+        ? gte(profiles.birthDate, yearsBefore(today, reach.ageMax + 1, -1))
         : undefined,
       or(
         isNull(preferences.accountId),
-        and(lte(preferences.ageMin, myAge), gte(preferences.ageMax, myAge)),
+        and(
+          lte(sql`${preferences.ageMin} - ${margin}`, myAge),
+          gte(sql`${preferences.ageMax} + ${margin}`, myAge),
+        ),
       ),
-      this.nearby(me, widest.maxDistanceKm),
+      this.nearby(me, reach.maxDistanceKm),
     );
   }
 
@@ -163,22 +186,25 @@ export class DiscoveryService {
   private async interested(
     me: ProfileRow,
     rows: ProfileRow[],
-    widest: Range,
+    reach: Range,
     today: Date,
-  ): Promise<VisibleProfile[]> {
-    const possible = rows.filter((row) => fits(widest, row, today, distanceKm(me, row)));
+  ): Promise<Candidate[]> {
+    const possible = rows.filter((row) => fits(reach, row, today, distanceKm(me, row)));
     const wanted = await this.preferences.many(
       new Map(possible.map((row) => [row.accountId, ageOn(row.birthDate, today)])),
     );
-    const mutual = possible.filter((row) =>
-      fits(withoutIntentions(wanted.get(row.accountId)!), me, today, distanceKm(me, row)),
-    );
+    const mutual = possible.flatMap((row) => {
+      const theirs = withoutIntentions(wanted.get(row.accountId)!);
+      const km = distanceKm(me, row);
+      if (fits(theirs, me, today, km)) return [{ row, stretched: false }];
+      return fits(widest(theirs), me, today, km) ? [{ row, stretched: true }] : [];
+    });
     if (!mutual.length) return [];
-    const accounts = await this.ctx.identity.profiles(mutual.map((row) => row.accountId));
+    const accounts = await this.ctx.identity.profiles(mutual.map(({ row }) => row.accountId));
     const verified = new Map(accounts.filter((a) => a.verified).map((a) => [a.accountId, a]));
-    return mutual.flatMap((row) => {
+    return mutual.flatMap(({ row, stretched }) => {
       const account = verified.get(row.accountId);
-      return account ? [{ account, row }] : [];
+      return account ? [{ account, row, stretched }] : [];
     });
   }
 

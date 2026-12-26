@@ -161,7 +161,7 @@ function Options({
           onPress={() => router.push('/citas/consejos')}
         />
       </ListSection>
-      <RemoveProfile onRemoved={() => router.replace('/citas')} />
+      <RemoveProfile pausable={!visibility.paused} onRemoved={() => router.replace('/citas')} />
       {syncing ? (
         <ContactsSheet
           hidden={hidden.contacts}

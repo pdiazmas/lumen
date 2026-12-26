@@ -2,6 +2,7 @@ import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { reminderChannel } from '@/shell/reminderChannel';
+import { noticeLink } from '@/shell/useNotificationLinks';
 import { secureValue } from '@/state/secureValue';
 import { onSignOut, useSession } from '@/state/session';
 
@@ -9,6 +10,8 @@ import { onSignOut, useSession } from '@/state/session';
 export interface DatePlan {
   matchId: string;
   matchName: string;
+  /** Nombre completo y usuario, para que el contacto pueda decir quién es. Falta en las antiguas. */
+  matchWho?: string;
   contactId: string;
   contactName: string;
   place: string;
@@ -37,12 +40,20 @@ const CHECK_ID = 'citas-comprobacion';
 const stored = secureValue<DatePlan & { accountId?: string }>('lumen.citas.cita');
 onSignOut(() => void stored.clear().catch(() => undefined));
 
-/** La cita ya ha empezado; antes de su hora solo está avisada. */
-export const hasStarted = ({ startsAt }: DatePlan) => Date.parse(startsAt) <= Date.now();
+/** Pasado este tiempo ya no está en curso, y más tarde deja de guardarse con quién y dónde fue. */
+const OVER_MS = 12 * 3600_000;
+const FORGET_MS = 3 * 24 * 3600_000;
+
+/** Avisada, en curso o ya pasada, si nadie la ha terminado. */
+export function datePhase({ startsAt }: DatePlan): 'planned' | 'inProgress' | 'over' {
+  const elapsed = Date.now() - Date.parse(startsAt);
+  if (elapsed < 0) return 'planned';
+  return elapsed < OVER_MS ? 'inProgress' : 'over';
+}
 
 /**
- * La cita en curso de quien tiene la sesión abierta. La de otra cuenta que usó este móvil se borra:
- * ni se enseña ni se puede escribir a su contacto de confianza.
+ * La cita en curso de quien tiene la sesión abierta. La de otra cuenta que usó este móvil se borra, y
+ * la de hace días también: ni se enseña ni se puede escribir a su contacto de confianza.
  */
 export async function activeDate(): Promise<DatePlan | null> {
   const saved = await stored.load();
@@ -50,7 +61,7 @@ export async function activeDate(): Promise<DatePlan | null> {
   // Sin saber todavía de quién es la sesión (abierta sin conexión), ni se enseña ni se borra.
   if (!saved || !me) return null;
   const { accountId, ...plan } = saved;
-  if (accountId === me) return plan;
+  if (accountId === me && Date.now() - Date.parse(plan.startsAt) < FORGET_MS) return plan;
   await stored.clear();
   return null;
 }
@@ -62,7 +73,7 @@ async function scheduleCheck(at: string, body: string): Promise<boolean> {
     if (!(await Notifications.requestPermissionsAsync()).granted) return false;
     await Notifications.scheduleNotificationAsync({
       identifier: CHECK_ID,
-      content: { title: 'LUMEN', body },
+      content: { title: 'LUMEN', body, data: noticeLink('/citas/cita-en-curso') },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: new Date(at),

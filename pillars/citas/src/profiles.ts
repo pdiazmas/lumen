@@ -17,13 +17,13 @@ import {
 } from '@lumen/contracts';
 import { and, desc, eq, getTableColumns, inArray, isNull, type SQL } from 'drizzle-orm';
 import { isDeepStrictEqual } from 'node:util';
-import { coarse, fits, widen, withoutIntentions } from './compatibility';
+import { coarse, fits, widest, withoutIntentions } from './compatibility';
 import type { CitasContext, CitasDb } from './context';
 import type { HiddenService } from './hidden';
 import { toDatingMedia, type CitasMediaService, type MediaRow } from './media';
 import type { PlanService } from './plans';
 import type { PreferencesService } from './preferences';
-import { endLikes, involving, isMutual, relationBetween, theirs } from './relations';
+import { endLikes, involving, isMutual, recentlyEnded, relationBetween, theirs } from './relations';
 import {
   endedMatches,
   passes,
@@ -115,8 +115,9 @@ export class ProfileService {
   ) {}
 
   async status(accountId: string): Promise<DatingStatus> {
-    const [[account], row] = await Promise.all([
+    const [[account], [seen], row] = await Promise.all([
       this.ctx.identity.profiles([accountId], accountId),
+      this.ctx.identity.profiles([accountId]),
       this.row(accountId),
     ]);
     const profile = account && row ? await this.present(account, row, 'propio') : null;
@@ -127,9 +128,11 @@ export class ProfileService {
       preferences: await this.preferences.get(accountId, profile?.age ?? null),
       visibility: { paused: row?.paused ?? false, incognito: row?.incognito ?? false },
       located: row?.lat != null,
-      ...(await this.plans.current(accountId).then(({ plan, fromPlus }) => ({
+      restricted: !!account && !seen,
+      ...(await this.plans.current(accountId).then(({ plan, fromPlus, own }) => ({
         plan,
         planFromPlus: fromPlus,
+        ownPlan: own,
       }))),
     };
   }
@@ -254,7 +257,7 @@ export class ProfileService {
     const [ended] = await this.ctx.db
       .select({ id: endedMatches.otherId })
       .from(endedMatches)
-      .where(and(eq(endedMatches.accountId, viewerId), eq(endedMatches.otherId, id)));
+      .where(and(recentlyEnded(viewerId, this.ctx.clock.now()), eq(endedMatches.otherId, id)));
     return ended?.id ?? null;
   }
 
@@ -319,10 +322,7 @@ export class ProfileService {
     const wanted = await this.preferences.many(ages);
     const mine = withoutIntentions(wanted.get(viewer.accountId)!);
     const theirs = withoutIntentions(wanted.get(other.accountId)!);
-    return (
-      fits(mine.expandRange ? widen(mine) : mine, other, today, null) &&
-      fits(theirs, viewer, today, null)
-    );
+    return fits(widest(mine), other, today, null) && fits(widest(theirs), viewer, today, null);
   }
 
   /**

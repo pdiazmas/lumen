@@ -21,6 +21,7 @@ import { reselect } from './reselect';
 import { NoticeBanner } from './NoticeBanner';
 import { OrbitMenu } from './OrbitMenu';
 import { useRefreshOnReturn } from './useRefreshOnReturn';
+import { useNotificationLinks } from './useNotificationLinks';
 import { useComeBackReminders } from './useComeBackReminders';
 import { activeLink, PILLAR_BARS } from './pillarBars';
 import { Sidebar, type NavItem } from './Sidebar';
@@ -62,6 +63,7 @@ export function AppShell() {
   useComeBackReminders();
   useRefreshOnReturn();
   useOpenPendingLink();
+  useNotificationLinks();
   // Al cambiar de pantalla los menús vuelven a estar a la vista.
   useEffect(showChrome, [pathname]);
 

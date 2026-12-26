@@ -65,7 +65,8 @@
     },
     "tienda": "Botiga",
     "more": "Més de LUMEN",
-    "moreNew": "Més de LUMEN, amb coses sense veure"
+    "moreNew": "Més de LUMEN, amb coses sense veure",
+    "withNews": "{{name}}, amb missatges sense llegir"
   },
   "home": {
     "greeting": "Hola, {{name}}",
@@ -989,7 +990,7 @@
     "matchesOnly": "Aquí parles amb els teus matches.",
     "seeMatches": "Veure matches",
     "newMessages": "Missatges nous",
-    "paused": "Un dels dos perfils de Cites està retirat: ara no s’hi pot escriure."
+    "paused": "Ara no es pot escriure ni trucar a aquesta persona."
   },
   "calls": {
     "calls": "Trucades",
@@ -1560,8 +1561,8 @@
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",
-    "welcomeHeadline": "Aquí tothom és qui diu ser",
-    "welcomeText": "Per entrar cal tenir la identitat verificada. El teu perfil de Cites és independent dels teus altres perfils.",
+    "welcomeHeadline": "Només persones verificades i majors de 18",
+    "welcomeText": "Per entrar cal tenir la identitat verificada. El teu perfil de Cites no surt als teus altres perfils.",
     "lookingFor": "Què busques?",
     "intention": {
       "pareja": "Parella estable",
@@ -1583,7 +1584,7 @@
     "birthMonthHint": "MM",
     "birthYearHint": "AAAA",
     "birthDateInvalid": "Has de tenir 18 anys o més.",
-    "gender": "Sóc",
+    "gender": "Soc",
     "genders": {
       "mujer": "Dona",
       "hombre": "Home",
@@ -1663,8 +1664,8 @@
     "yourTurn": "El teu torn",
     "theirTurn": "El seu torn",
     "likesReceivedTitle": "Qui t’ha fet like",
-    "likesReceived_one": "{{count}} persona espera la teva resposta. Si encaixa amb les teves preferències, surt abans a Descobrir.",
-    "likesReceived_other": "{{count}} persones esperen la teva resposta. Les que encaixen amb les teves preferències surten abans a Descobrir.",
+    "likesReceived_one": "{{count}} persona espera la teva resposta. Si encaixa amb les teves preferències, surt abans a Descobreix.",
+    "likesReceived_other": "{{count}} persones esperen la teva resposta. Les que encaixen amb les teves preferències surten abans a Descobreix.",
     "noMatches": "Encara no tens matches",
     "noMatchesText": "Quan us agradeu tots dos, podreu parlar aquí.",
     "matchTitle": "Us agradeu",
@@ -1745,9 +1746,8 @@
     "dateCheckHint": "T’ho preguntarem amb un avís al mòbil.",
     "dateSecret": "{{name}} no sabrà que ho has activat.",
     "activate": "Activar",
-    "dateShareMessage": "Tinc una cita amb {{name}} (perfil verificat a LUMEN) a {{place}}, {{when}}. Si necessito ajuda, t’escriuré per aquí.",
+    "dateShareMessage": "Tinc una cita amb {{name}} a {{place}}, {{when}}. Si necessito ajuda, t’escriuré per aquí.",
     "dateCheckNotice": "Tot bé? Obre LUMEN per respondre.",
-    "dateInProgress": "Cita en curs",
     "dateShared": "Ho hem enviat a {{contact}}",
     "dateSummary": "{{name}} · {{place}} · {{when}}",
     "helpMessage": "Necessito ajuda a la meva cita amb {{name}} a {{place}}.",
@@ -1767,14 +1767,14 @@
     "incognito": "Mode incògnit",
     "incognitoText": "Només et veu qui t’agrada",
     "hideContacts": "Amagar-me dels meus contactes",
-    "hideContactsText": "Les persones de la teva agenda i tu no us veureu a Descobrir. Si ja teniu match, desfés-lo. Només s’usen els telèfons per trobar-les i no es desen.",
+    "hideContactsText": "Les persones de la teva agenda i tu no us veureu a Descobreix. Si ja teniu match, desfés-lo. Només s’usen els telèfons per trobar-les i no es desen.",
     "contactsDenied": "Sense permís per llegir la teva agenda. El pots donar als ajustos del mòbil.",
     "hideContactsUpdate": "Actualitzar amb la meva agenda",
     "showContacts": "Deixar d’amagar-me dels meus contactes",
     "hiddenCount_one": "{{count}} persona amagada",
     "hiddenCount_other": "{{count}} persones amagades",
     "hidePeople": "Amagar-me de persones concretes",
-    "hidePeopleText": "No us veureu a Descobrir. No els ho diem. Si ja teniu match, desfés-lo.",
+    "hidePeopleText": "No us veureu a Descobreix. No els ho diem. Si ja teniu match, desfés-lo.",
     "hiddenFrom": "T’amagues de",
     "showPerson": "Mostrar-me a {{name}}",
     "planSection": "El teu pla",
@@ -1792,7 +1792,7 @@
     "likeBack": "M’agrada {{name}}",
     "seeWhoLiked": "Veure qui m’ha fet like",
     "seeWithPlus": "Mira qui és amb Plus",
-    "seeWithPlusText": "Amb el pla gratuït no es veu qui és. Qui encaixi amb les teves preferències surt abans a Descobrir.",
+    "seeWithPlusText": "Amb el pla gratuït no es veu qui és. Qui encaixi amb les teves preferències surt abans a Descobreix.",
     "noLikes": "Encara no tens likes",
     "noLikesText": "Quan algú et faci like, sortirà aquí.",
     "perkSuperlikes_one": "{{count}} like destacat cada setmana",
@@ -1807,7 +1807,7 @@
     "simulatedTitle": "Compra simulada",
     "simulatedText": "En aquesta versió de prova no es cobra res: pots canviar de pla quan vulguis.",
     "pausedTitle": "El teu perfil està en pausa",
-    "pausedText": "Ningú et veu a Descobrir. Els teus matches i xats continuen aquí.",
+    "pausedText": "Ningú et veu a Descobreix. Els teus matches i xats continuen aquí.",
     "unpause": "Tornar a aparèixer",
     "intentionFilter": "Què busquen",
     "intentionFilterPlus": "Filtrar pel que busquen · Plus",
@@ -1852,7 +1852,7 @@
     "downgradeTitle": "Tornar al pla gratuït",
     "downgradeText": "Deixes de veure qui t’ha fet like i perds els filtres i els likes destacats de més.",
     "playVoice": "Reproduir la resposta de veu, {{time}}",
-    "welcomeVerifiedText": "El teu perfil de Cites és independent dels teus altres perfils.",
+    "welcomeVerifiedText": "El teu perfil de Cites no surt als teus altres perfils. El teu usuari de LUMEN només el veu qui fa match amb tu.",
     "welcomeAgainText": "La teva identitat ja no consta com a verificada. Verifica-la per tornar al teu perfil.",
     "otherPrompt": "Triar una altra pregunta",
     "someone": "Algú",
@@ -1865,9 +1865,8 @@
     },
     "pendingTitle_one": "{{count}} persona t’ha fet like i no surt aquí",
     "pendingTitle_other": "{{count}} persones t’han fet like i no surten aquí",
-    "pendingText": "No encaixen amb les teves preferències. Si les amplies, les veuràs a Descobrir.",
     "endedTitle": "Denunciar algú que ja no veus",
-    "endedText": "Si va desfer el match, va esborrar el perfil o us vau bloquejar, el pots denunciar durant 30 dies.",
+    "endedText": "Si va desfer el match, va esborrar el perfil, no està disponible o hi va haver un bloqueig, pots denunciar aquesta persona durant 30 dies.",
     "endedAt": "Vau deixar de tenir match {{ago}}",
     "endedEmpty": "Aquí no hi ha ningú a qui denunciar",
     "goneText": "Pot ser que hagi desfet el match, esborrat el perfil o pausat Cites.",
@@ -1875,7 +1874,6 @@
     "noLocation": "La distància no es pot aplicar",
     "noLocationText": "LUMEN no té la teva ubicació, així que veuràs gent de qualsevol lloc. Només s’usa una zona aproximada.",
     "allowLocation": "Compartir la meva ubicació",
-    "datePlanned": "La teva pròxima cita",
     "dateCancel": "Cancel·lar i avisar",
     "dateCancelMessage": "He cancel·lat l’avís de la meva cita amb {{name}}: ja no cal que n’estiguis pendent.",
     "dateEndSilentText": "{{contact}} no rebrà res i es pot quedar esperant notícies teves.",
@@ -1891,7 +1889,33 @@
     "endedReported": "Ja vas enviar una denúncia",
     "lastLocation": "La distància es mesura des de la teva última zona",
     "lastLocationText": "Aquest dispositiu ara no ens dona la teva ubicació. Fem servir l’última zona aproximada que vas compartir.",
-    "forgetLocation": "Esborrar la meva ubicació"
+    "forgetLocation": "Esborrar la meva ubicació",
+    "nameShown": "Sortiràs com a {{name}}. Qui faci match amb tu veurà també el teu nom complet i el teu usuari de LUMEN.",
+    "matchPaused": "Ara no està disponible",
+    "matchPausedText": "El match continua. Si torna, el trobaràs amb el seu xat.",
+    "matchesPaused_one": "{{count}} match no està disponible ara",
+    "matchesPaused_other": "{{count}} matches no estan disponibles ara",
+    "matchesPausedText": "Els conserves. També pots denunciar des d’aquí.",
+    "writeFirst": "Escriu tu primer",
+    "newMatch": "Nou",
+    "pendingText_one": "No encaixa amb les teves preferències. Si les amplies, la veuràs a Descobreix.",
+    "pendingText_other": "No encaixen amb les teves preferències. Si les amplies, les veuràs a Descobreix.",
+    "pendingFar_one": "Ara és massa lluny per sortir a Descobreix.",
+    "pendingFar_other": "Ara són massa lluny per sortir a Descobreix.",
+    "dateWho": "{{name}} (@{{username}} a LUMEN)",
+    "datePhase": {
+      "planned": "La teva pròxima cita",
+      "inProgress": "Cita en curs",
+      "over": "Ha anat tot bé?"
+    },
+    "restrictedTitle": "Ara no pots fer servir Cites",
+    "restrictedText": "El teu compte té una mesura de l’equip de moderació: no veus ningú ni et veuen. A Seguretat en pots veure el motiu i demanar que es revisi.",
+    "planStillOn": "Encara pagues {{plan}} de Cites",
+    "planStillOnText": "El pots deixar quan vulguis.",
+    "planLeave": "Deixar el meu pla de Cites",
+    "planTwice": "LUMEN Plus ja et dona el mateix o més. Si el deixes, no perds res.",
+    "improveProfile": "Completar el meu perfil ({{value}} %)",
+    "pauseInstead": "Si només vols descansar, pots pausar el perfil i conservar els teus matches."
   },
   "center": {
     "topic": {
@@ -2197,11 +2221,11 @@
       "citas": {
         "verify": {
           "q": "Per què m’he de verificar",
-          "a": "A Cites només hi ha persones verificades amb el seu document. Així evitem perfils falsos."
+          "a": "A Cites només hi ha persones verificades amb el seu document i majors d’edat. El nom, l’edat i les fotos els posa cada persona, i no els comprovem."
         },
         "date": {
           "q": "Com quedar amb seguretat",
-          "a": "Abans de quedar, obre Seguretat a la cita des del xat per explicar a una persona de confiança on i amb qui quedes. Queda en llocs públics."
+          "a": "Abans de quedar, obre el match, toca les seves opcions i tria Seguretat a la cita: una persona de confiança sabrà on i amb qui quedes. Queda en llocs públics."
         },
         "hide": {
           "q": "Com amagar-me d’algú",
@@ -2397,7 +2421,7 @@
           {
             "pillar": "citas",
             "heading": "A Cites",
-            "text": "El teu gènere, a qui vols veure, el que busques, les teves fotos i la teva veu es desen xifrats. També desem la teva data de naixement, la teva zona aproximada, els filtres que tries i a qui fas m’agrada. Res d’això surt de Cites."
+            "text": "El teu gènere, a qui vols veure, el que busques, les teves fotos i la teva veu es desen xifrats. També desem la teva data de naixement, la teva zona aproximada, les teves respostes, la feina i la ciutat, els filtres i el pla que tries, a qui fas like o descartes i els teus missatges, i de qui t’amagues. Un match acabat es recorda 30 dies perquè puguis denunciar. El que es denuncia ho revisa l’equip de moderació. Fora de Cites només tu veus, a Inici i a Avisos, els teus matches i likes nous."
           },
           {
             "pillar": "banco",
@@ -3167,7 +3191,9 @@
       "freeze": "Congelar el meu compte"
     },
     "hide": "Amaga",
-    "show": "Mostra"
+    "show": "Mostra",
+    "datingTitle": "No enviïs mai diners a qui no coneixes en persona",
+    "datingText": "Demanar diners per una urgència, un viatge o una inversió és l’estafa més habitual a les apps de cites. Si te’n demanen, denuncia-ho des del xat."
   },
   "comida": {
     "all": "Tot",

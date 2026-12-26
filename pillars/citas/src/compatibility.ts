@@ -17,7 +17,7 @@ const KM_PER_DEGREE = 111.2;
 /** La distancia se enseña por tramos («a menos de 5 km»), nunca exacta (SEG-64). */
 const DISTANCE_BANDS_KM = [5, 10, 25, 50, 100, 250, 500];
 /** Si se acaban los perfiles y se permite, el rango se abre unos años y el doble de distancia. */
-const EXPAND_YEARS = 3;
+export const EXPAND_YEARS = 3;
 const EXPAND_DISTANCE = 2;
 
 /** Lo que una persona pide de otra. */
@@ -63,12 +63,16 @@ export function boxAround({ lat, lon }: LocationUpdate, km: number) {
 }
 
 /** El rango algo más abierto, para cuando se acaban los perfiles. */
-export const widen = <T extends Range>(range: T): T => ({
+const widen = <T extends Range>(range: T): T => ({
   ...range,
   ageMin: Math.max(DATING_AGE_MIN, range.ageMin - EXPAND_YEARS),
   ageMax: range.ageMax + EXPAND_YEARS,
   maxDistanceKm: range.maxDistanceKm * EXPAND_DISTANCE,
 });
+
+/** Lo más lejos que llega alguien: su rango o, si deja ampliarlo, el abierto. */
+export const widest = (range: Range & Pick<DatingPreferences, 'expandRange'>): Range =>
+  range.expandRange ? widen(range) : range;
 
 /** El tope de edad de las preferencias, 99, quiere decir «99 o más». */
 export const withinAges = (range: Pick<Range, 'ageMin' | 'ageMax'>, age: number) =>

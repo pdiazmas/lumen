@@ -26,6 +26,7 @@ import { useTimeAgo } from '@/shell/useFormatDate';
 import { citasApi } from './api';
 import { CitasAvatar } from './CitasMedia';
 import { Comment } from './Comment';
+import { ImproveProfile } from './ImproveProfile';
 import { nameOf } from './ProfileView';
 import { sendLike, type LikeOutcome } from './useDiscover';
 import { useLikedText } from './useLikedText';
@@ -176,7 +177,12 @@ export default function ReceivedLikes() {
           />
         ) : null}
         {data && !likes.length ? (
-          <EmptyState icon="estrella" title={t('citas.noLikes')} text={t('citas.noLikesText')} />
+          <EmptyState
+            icon="estrella"
+            title={t('citas.noLikes')}
+            text={t('citas.noLikesText')}
+            action={<ImproveProfile />}
+          />
         ) : null}
       </View>
     </Screen>

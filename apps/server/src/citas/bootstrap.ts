@@ -20,6 +20,7 @@ export interface CitasRuntime {
 /** La identidad vista desde Citas: perfiles con su verificación y bloqueos. */
 export const citasIdentityPort = (identity: Identity): IdentityPort => ({
   profiles: (ids, viewerId) => identity.directory.profiles(ids, viewerId),
+  anyProfiles: (ids) => identity.directory.anyProfiles(ids),
   isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
   blockedIds: (id) => identity.blocks.blockedIds(id),
   accountsByPhones: (phones) => identity.directory.byPhones(phones),

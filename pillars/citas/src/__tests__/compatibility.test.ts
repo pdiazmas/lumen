@@ -1,4 +1,4 @@
-import { boxAround, coarse, distanceBand, distanceKm, withinAges, widen } from '../compatibility';
+import { boxAround, coarse, distanceBand, distanceKm, withinAges, widest } from '../compatibility';
 
 const LLEIDA = { lat: 41.6176, lon: 0.62 };
 
@@ -84,6 +84,10 @@ describe('edades', () => {
       maxDistanceKm: 20,
       intentions: [],
     };
-    expect(widen(range)).toMatchObject({ ageMin: 18, ageMax: 33, maxDistanceKm: 40 });
+    expect(widest({ ...range, expandRange: true })).toMatchObject({
+      ageMin: 18,
+      ageMax: 33,
+      maxDistanceKm: 40,
+    });
   });
 });

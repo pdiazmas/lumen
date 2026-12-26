@@ -1,6 +1,6 @@
 import type { Movement, MoneyRequest } from '@lumen/contracts';
 import { CONCEPT_MAX } from '@lumen/contracts';
-import { Avatar, Button, ListItem, TextField, StatusText } from '@lumen/ui';
+import { Avatar, Button, ListItem, SecurityAlert, TextField, StatusText } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +30,7 @@ export default function Amount() {
   const euros = useEuros();
   const { spoken } = useBalance();
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
-  const { para, modo, importe, concepto, programado } = useLocalSearchParams<{
+  const { para, modo, importe, concepto, programado, desde } = useLocalSearchParams<{
     para: string;
     modo?: string;
     /** Ya puestos al repetir un pago. */
@@ -38,6 +38,8 @@ export default function Amount() {
     concepto?: string;
     /** El pago programado que no salió y se hace ahora a mano: al enviarlo se quita de la lista. */
     programado?: string;
+    /** Se viene de un chat de Citas: se avisa de las estafas. */
+    desde?: string;
   }>();
   const asking = modo === 'pedir';
   const payee = usePayee(para);
@@ -140,6 +142,9 @@ export default function Amount() {
         subtitle={`@${person.username} · ${t(person.verified ? 'banco.verifiedPerson' : 'banco.unverifiedPerson')}`}
         last
       />
+      {desde === 'citas' && !asking ? (
+        <SecurityAlert title={t('banco.datingTitle')} text={t('banco.datingText')} />
+      ) : null}
       <AmountField
         help={asking ? t('banco.amountHelp') : t('banco.available', { amount: spoken(balance) })}
         error={short ? t('banco.noFunds') : undefined}

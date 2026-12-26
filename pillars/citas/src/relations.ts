@@ -1,4 +1,4 @@
-import { and, eq, inArray, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { and, eq, gte, inArray, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { CitasDb } from './context';
 import { endedMatches, likes, passes, profiles } from './schema';
@@ -16,6 +16,13 @@ export const endedBetween = (a: string, b: string) =>
     and(eq(endedMatches.accountId, a), eq(endedMatches.otherId, b)),
     and(eq(endedMatches.accountId, b), eq(endedMatches.otherId, a)),
   );
+
+/** Lo que se recuerda un match terminado, para poder denunciar a quien ya no se ve. */
+const ENDED_MS = 30 * 24 * 3600_000;
+export const endedLimit = (now: Date) => new Date(now.getTime() - ENDED_MS);
+/** Los matches de una persona que se acabaron hace menos de ese plazo. */
+export const recentlyEnded = (accountId: string, now: Date) =>
+  and(eq(endedMatches.accountId, accountId), gte(endedMatches.endedAt, endedLimit(now)));
 
 /** Los likes dados o recibidos por una persona. */
 export const involving = (accountId: string) =>

@@ -11,6 +11,7 @@ import { PurchaseSheet } from '@/purchases/PurchaseSheet';
 import { useEuros } from '@/purchases/useEuros';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { safetyApi } from '@/api/safety';
 import { citasApi } from './api';
 
 /** Ventajas de cada plan, en el orden en que se enseñan. */
@@ -79,7 +80,10 @@ export default function Plans() {
   const { data, failed, reload } = useFocusedResource(citasApi.status);
   const [buying, setBuying] = useState<Exclude<DatingPlan, 'gratis'> | null>(null);
   const [leaving, setLeaving] = useState(false);
-  if (data && !data.profile) return <Redirect href="/citas" />;
+  const paying = !!data?.ownPlan && data.ownPlan !== 'gratis';
+  // Sin perfil, o con él retirado, no se compra nada, pero lo que se paga se puede dejar.
+  const usable = !!data?.profile && data.verified && !data.removed;
+  if (data && !usable && !paying) return <Redirect href="/citas" />;
   return (
     <Screen
       failed={failed && !data}
@@ -100,7 +104,21 @@ export default function Plans() {
             text={t('citas.planFromPlus', { plan: t(`citas.planNames.${data.plan}`) })}
           />
         ) : null}
-        {data
+        {data && paying && (data.planFromPlus || !usable) ? (
+          <SecurityAlert
+            title={t('citas.planStillOn', { plan: t(`citas.planNames.${data.ownPlan}`) })}
+            text={t(data.planFromPlus ? 'citas.planTwice' : 'citas.planStillOnText')}
+            actions={
+              <Button
+                label={t('citas.planLeave')}
+                variant="solid"
+                small
+                onPress={() => setLeaving(true)}
+              />
+            }
+          />
+        ) : null}
+        {data && usable
           ? DatingPlanSchema.options.map((plan) => (
               <PlanCard
                 key={plan}
@@ -118,10 +136,16 @@ export default function Plans() {
       </View>
       {leaving ? (
         <ConfirmSheet
-          title={t('citas.downgradeTitle')}
-          text={t(data?.plan === 'premium' ? 'citas.downgradePremiumText' : 'citas.downgradeText')}
+          title={t(data?.planFromPlus || !usable ? 'citas.planLeave' : 'citas.downgradeTitle')}
+          text={t(
+            data?.planFromPlus
+              ? 'citas.planTwice'
+              : data?.plan === 'premium'
+                ? 'citas.downgradePremiumText'
+                : 'citas.downgradeText',
+          )}
           onConfirm={async () => {
-            await citasApi.setPlan({ plan: 'gratis' });
+            await safetyApi.leaveDatingPlan();
             await reload();
             setLeaving(false);
           }}

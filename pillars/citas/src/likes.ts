@@ -7,6 +7,7 @@ import type { ProfileRow, ProfileService } from './profiles';
 import {
   between,
   endedBetween,
+  endedLimit,
   endLikes,
   involving,
   lockProfiles,
@@ -15,7 +16,6 @@ import {
 import { endedMatches, likes, passes, superlikeUses } from './schema';
 
 const WEEK_MS = 7 * 24 * 3600_000;
-const ENDED_MS = 30 * 24 * 3600_000;
 
 /** La foto o la respuesta que gusta tiene que estar en el perfil. */
 const inProfile = (row: ProfileRow, item: LikedItem) =>
@@ -138,8 +138,9 @@ export class LikeService {
 
   /** Los likes destacados de hace más de una semana y los matches terminados hace 30 días. */
   async purgeExpired(): Promise<void> {
-    const ended = new Date(this.ctx.clock.now().getTime() - ENDED_MS);
-    await this.ctx.db.delete(endedMatches).where(lt(endedMatches.endedAt, ended));
+    await this.ctx.db
+      .delete(endedMatches)
+      .where(lt(endedMatches.endedAt, endedLimit(this.ctx.clock.now())));
     await this.ctx.db.delete(superlikeUses).where(lt(superlikeUses.usedAt, this.weekAgo()));
   }
 

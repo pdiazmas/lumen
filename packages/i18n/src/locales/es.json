@@ -65,7 +65,8 @@
     },
     "tienda": "Tienda",
     "more": "Más de LUMEN",
-    "moreNew": "Más de LUMEN, con cosas sin ver"
+    "moreNew": "Más de LUMEN, con cosas sin ver",
+    "withNews": "{{name}}, con mensajes sin leer"
   },
   "home": {
     "greeting": "Hola, {{name}}",
@@ -989,7 +990,7 @@
     "matchesOnly": "Aquí hablas con tus matches.",
     "seeMatches": "Ver matches",
     "newMessages": "Mensajes nuevos",
-    "paused": "Uno de los dos perfiles de Citas está retirado: ahora no se puede escribir."
+    "paused": "Ahora no se puede escribir ni llamar a esta persona."
   },
   "calls": {
     "calls": "Llamadas",
@@ -1560,8 +1561,8 @@
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",
-    "welcomeHeadline": "Aquí todo el mundo es quien dice ser",
-    "welcomeText": "Para entrar hace falta la identidad verificada. Tu perfil de Citas es independiente de tus otros perfiles.",
+    "welcomeHeadline": "Solo personas verificadas y mayores de 18",
+    "welcomeText": "Para entrar hace falta la identidad verificada. Tu perfil de Citas no sale en tus otros perfiles.",
     "lookingFor": "¿Qué buscas?",
     "intention": {
       "pareja": "Pareja estable",
@@ -1745,9 +1746,8 @@
     "dateCheckHint": "Te lo preguntaremos con un aviso en el móvil.",
     "dateSecret": "{{name}} no sabrá que has activado esto.",
     "activate": "Activar",
-    "dateShareMessage": "Tengo una cita con {{name}} (perfil verificado en LUMEN) en {{place}}, {{when}}. Si necesito ayuda, te escribiré por aquí.",
+    "dateShareMessage": "Tengo una cita con {{name}} en {{place}}, {{when}}. Si necesito ayuda, te escribiré por aquí.",
     "dateCheckNotice": "¿Todo bien? Abre LUMEN para responder.",
-    "dateInProgress": "Cita en curso",
     "dateShared": "Se lo hemos enviado a {{contact}}",
     "dateSummary": "{{name}} · {{place}} · {{when}}",
     "helpMessage": "Necesito ayuda en mi cita con {{name}} en {{place}}.",
@@ -1852,7 +1852,7 @@
     "downgradeTitle": "Volver al plan gratis",
     "downgradeText": "Dejas de ver quién te ha dado like y pierdes los filtros y los likes destacados de más.",
     "playVoice": "Reproducir la respuesta de voz, {{time}}",
-    "welcomeVerifiedText": "Tu perfil de Citas es independiente de tus otros perfiles.",
+    "welcomeVerifiedText": "Tu perfil de Citas no sale en tus otros perfiles. Tu usuario de LUMEN solo lo ve quien hace match contigo.",
     "welcomeAgainText": "Tu identidad ya no consta como verificada. Verifícala para volver a tu perfil.",
     "otherPrompt": "Elegir otra pregunta",
     "someone": "Alguien",
@@ -1865,9 +1865,8 @@
     },
     "pendingTitle_one": "{{count}} persona te ha dado like y no sale aquí",
     "pendingTitle_other": "{{count}} personas te han dado like y no salen aquí",
-    "pendingText": "No encajan con tus preferencias. Si las amplías, las verás en Descubrir.",
     "endedTitle": "Denunciar a alguien que ya no ves",
-    "endedText": "Si deshizo el match, borró su perfil o os bloqueasteis, puedes denunciarlo durante 30 días.",
+    "endedText": "Si deshizo el match, borró su perfil, no está disponible o hubo un bloqueo, puedes denunciar a esa persona durante 30 días.",
     "endedAt": "Dejasteis de tener match {{ago}}",
     "endedEmpty": "Aquí no hay nadie a quien denunciar",
     "goneText": "Puede que haya deshecho el match, borrado su perfil o pausado Citas.",
@@ -1875,7 +1874,6 @@
     "noLocation": "La distancia no se puede aplicar",
     "noLocationText": "LUMEN no tiene tu ubicación, así que verás a gente de cualquier sitio. Solo se usa una zona aproximada.",
     "allowLocation": "Compartir mi ubicación",
-    "datePlanned": "Tu próxima cita",
     "dateCancel": "Cancelar y avisar",
     "dateCancelMessage": "He cancelado el aviso de mi cita con {{name}}: ya no hace falta que estés pendiente.",
     "dateEndSilentText": "{{contact}} no recibirá nada y puede quedarse esperando noticias tuyas.",
@@ -1891,7 +1889,33 @@
     "endedReported": "Ya enviaste una denuncia",
     "lastLocation": "La distancia se mide desde tu última zona",
     "lastLocationText": "Este dispositivo no nos da tu ubicación ahora. Usamos la última zona aproximada que compartiste.",
-    "forgetLocation": "Borrar mi ubicación"
+    "forgetLocation": "Borrar mi ubicación",
+    "nameShown": "Saldrás como {{name}}. Quien haga match contigo verá también tu nombre completo y tu usuario de LUMEN.",
+    "matchPaused": "Ahora no está disponible",
+    "matchPausedText": "El match sigue. Si vuelve, lo encontrarás con su chat.",
+    "matchesPaused_one": "{{count}} match no está disponible ahora",
+    "matchesPaused_other": "{{count}} matches no están disponibles ahora",
+    "matchesPausedText": "Los conservas. También puedes denunciar desde aquí.",
+    "writeFirst": "Escríbele tú primero",
+    "newMatch": "Nuevo",
+    "pendingText_one": "No encaja con tus preferencias. Si las amplías, la verás en Descubrir.",
+    "pendingText_other": "No encajan con tus preferencias. Si las amplías, las verás en Descubrir.",
+    "pendingFar_one": "Ahora está demasiado lejos para salir en Descubrir.",
+    "pendingFar_other": "Ahora están demasiado lejos para salir en Descubrir.",
+    "dateWho": "{{name}} (@{{username}} en LUMEN)",
+    "datePhase": {
+      "planned": "Tu próxima cita",
+      "inProgress": "Cita en curso",
+      "over": "¿Fue todo bien?"
+    },
+    "restrictedTitle": "Ahora no puedes usar Citas",
+    "restrictedText": "Tu cuenta tiene una medida del equipo de moderación: no ves a nadie ni te ven. En Seguridad puedes ver el motivo y pedir que se revise.",
+    "planStillOn": "Sigues pagando {{plan}} de Citas",
+    "planStillOnText": "Puedes dejarlo cuando quieras.",
+    "planLeave": "Dejar mi plan de Citas",
+    "planTwice": "LUMEN Plus ya te da lo mismo o más. Si lo dejas, no pierdes nada.",
+    "improveProfile": "Completar mi perfil ({{value}} %)",
+    "pauseInstead": "Si solo quieres descansar, puedes pausar el perfil y conservar tus matches."
   },
   "center": {
     "topic": {
@@ -2197,11 +2221,11 @@
       "citas": {
         "verify": {
           "q": "Por qué tengo que verificarme",
-          "a": "En Citas solo hay personas verificadas con su documento. Así evitamos perfiles falsos."
+          "a": "En Citas solo hay personas verificadas con su documento y mayores de edad. El nombre, la edad y las fotos los pone cada persona, y no los comprobamos."
         },
         "date": {
           "q": "Cómo quedar con seguridad",
-          "a": "Antes de quedar, abre Seguridad en la cita desde el chat para contar a una persona de confianza dónde y con quién quedas. Queda en sitios públicos."
+          "a": "Antes de quedar, abre el match, toca sus opciones y elige Seguridad en la cita: una persona de confianza sabrá dónde y con quién quedas. Queda en sitios públicos."
         },
         "hide": {
           "q": "Cómo ocultarme de alguien",
@@ -2397,7 +2421,7 @@
           {
             "pillar": "citas",
             "heading": "En Citas",
-            "text": "Tu género, a quién quieres ver, lo que buscas, tus fotos y tu voz se guardan cifrados. También guardamos tu fecha de nacimiento, tu zona aproximada, los filtros que eliges y a quién das like. Nada de esto sale de Citas."
+            "text": "Tu género, a quién quieres ver, lo que buscas, tus fotos y tu voz se guardan cifrados. También guardamos tu fecha de nacimiento, tu zona aproximada, tus respuestas, tu trabajo y tu ciudad, los filtros y el plan que eliges, a quién das like o descartas y tus mensajes, y de quién te ocultas. Un match terminado se recuerda 30 días para que puedas denunciar. Lo que se denuncia lo revisa el equipo de moderación. Fuera de Citas solo tú ves, en Inicio y en Avisos, tus matches y likes nuevos."
           },
           {
             "pillar": "banco",
@@ -3167,7 +3191,9 @@
       "freeze": "Congelar mi cuenta"
     },
     "hide": "Ocultar",
-    "show": "Mostrar"
+    "show": "Mostrar",
+    "datingTitle": "Nunca envíes dinero a quien no conoces en persona",
+    "datingText": "Pedir dinero por una urgencia, un viaje o una inversión es la estafa más habitual en las apps de citas. Si te lo piden, denuncia desde el chat."
   },
   "comida": {
     "all": "Todo",

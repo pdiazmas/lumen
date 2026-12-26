@@ -14,6 +14,7 @@ import {
   type GroupState,
   type ModeKey,
   type PublicProfile,
+  type ReportRequest,
   type ReactionEmoji,
   type Rsvp,
 } from '@lumen/contracts';
@@ -151,6 +152,8 @@ export interface ModeRules {
   screenOffensive?: boolean;
   /** Las fotos y los vídeos recibidos llegan ocultos hasta tocarlos. */
   hideMedia?: boolean;
+  /** Quién recibe las denuncias de este modo, si no es la mensajería (Citas: con el perfil). */
+  report?: (request: ReportRequest) => Promise<void>;
   /** Lo que hace además el modo al denunciar o bloquear a alguien (Citas: deshacer el match). */
   onPart?: (peerId: string) => Promise<void>;
 }

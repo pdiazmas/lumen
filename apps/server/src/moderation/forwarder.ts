@@ -28,9 +28,9 @@ export class ReportForwarder {
     });
   }
 
-  /** Revisión automática de texto nuevo: solo abre caso, nunca retira nada. */
-  async screen(target: ReportedTarget, text: string): Promise<void> {
-    if (text.trim()) await this.moderation?.intake.screen(target, text);
+  /** Revisión automática de texto nuevo: solo abre caso, nunca retira nada. Dice si lo ha abierto. */
+  async screen(target: ReportedTarget, text: string): Promise<boolean> {
+    return !!text.trim() && !!(await this.moderation?.intake.screen(target, text));
   }
 }
 

@@ -12,6 +12,11 @@ export interface IdentityPort {
    * de `viewerId`, si se da, sale siempre: una medida la esconde a los demás, no a sí misma.
    */
   profiles(ids: string[], viewerId?: string): Promise<PublicProfile[]>;
+  /**
+   * Quiénes son, aunque estén congeladas o con una medida: solo para que quien tuvo match con ellas
+   * pueda denunciarlas.
+   */
+  anyProfiles(ids: string[]): Promise<PublicProfile[]>;
   /** Bloqueo global en cualquiera de los dos sentidos (NUC-19). */
   isBlockedBetween(a: string, b: string): Promise<boolean>;
   /** Cuentas con bloqueo en cualquier sentido, para quitarlas de las listas. */

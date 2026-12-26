@@ -64,7 +64,7 @@ export class SocialPostsController {
     accountId: string,
     targetId: string,
     { caption, alts = {} }: Pick<PostCreate, 'caption' | 'alts'>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     return this.reports.screen(
       { origin: 'social', target: 'publicacion', targetId, accountId },
       [caption, ...Object.values(alts)].filter(Boolean).join('\n'),

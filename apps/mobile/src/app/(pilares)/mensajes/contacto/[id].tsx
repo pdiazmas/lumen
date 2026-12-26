@@ -8,6 +8,7 @@ import { ChatSettingsScreen, type ChatScope } from '@/features/messaging/ChatSet
 import { HiddenChatSwitch } from '@/features/messaging/HiddenChatSwitch';
 import { ReportSheet } from '@/features/messaging/ReportSheet';
 import { UNKNOWN_NAME } from '@/features/messaging/RichContent';
+import { useChatPaused } from '@/features/messaging/useChatPaused';
 import { useBlocked } from '@/features/messaging/useBlocked';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import { blockAccount } from '@/messaging/blockAccount';
@@ -21,6 +22,7 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
   const [reporting, setReporting] = useState(false);
   const [reported, setReported] = useState(false);
   const [blocked, setBlocked] = useBlocked(peerId);
+  const paused = useChatPaused(peerId, mode);
   const [confirming, setConfirming] = useState<'block' | 'delete' | null>(null);
   const read = useCallback(
     async (r: MessagingRuntime) => ({
@@ -50,7 +52,7 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
           <>
             <Text tone="inkMuted">{`@${profile.username}`}</Text>
             <View style={{ flexDirection: 'row', gap: space[2] }}>
-              {blocked ? null : <CallButtons peerId={peerId} mode={mode} />}
+              {blocked || paused ? null : <CallButtons peerId={peerId} mode={mode} />}
             </View>
           </>
         ) : null}
@@ -109,7 +111,7 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
         <ConfirmSheet
           danger
           title={t('messages.blockName', { name })}
-          text={t('messages.blockConfirmText')}
+          text={t(mode === 'dating' ? 'citas.blockText' : 'messages.blockConfirmText', { name })}
           onClose={() => setConfirming(null)}
           onConfirm={async () => {
             await blockAccount(peerId);
