@@ -32,6 +32,7 @@ export default function PlacesResults({ query, onFound }: SearchBlockProps) {
     ...ACCOUNT_LINKS.filter(({ key }) => key !== 'buscar').map(({ key, icon, href }) => ({
       icon,
       title: t(`nav.${key}`),
+      keywords: key === 'ajustes' ? t('settings.keywords.settings') : undefined,
       href,
     })),
     ...useSettingsGroups().flatMap(({ title, entries }) =>

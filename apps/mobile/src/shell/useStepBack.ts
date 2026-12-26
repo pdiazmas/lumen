@@ -1,6 +1,6 @@
 import { usePreventRemove } from 'expo-router';
 
-/** Volver con el botón de Android, el gesto de iPhone, el navegador o la flecha. */
+/** Volver con el botón de Android, el gesto de iPhone o la flecha. El del navegador no se frena. */
 const BACK = ['GO_BACK', 'POP'];
 
 /**

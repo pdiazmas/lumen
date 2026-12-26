@@ -126,12 +126,13 @@
     "keywords": {
       "modes": "ubicació visibilitat perfil privat",
       "contact": "correu email telèfon mòbil número",
-      "security": "contrasenya clau passkey sessions dos passos bloquejats denúncies",
+      "security": "contrasenya clau passkey sessions dos passos bloquejats denúncies verificar verificació identitat",
       "privacy": "esborrar eliminar compte baixa dades permisos descarregar còpia",
       "notifications": "avisos so recordatoris silenciar",
       "appearance": "tema mode fosc clar canviar lletra mida text",
       "accessibility": "contrast negreta moviment subtítols",
-      "support": "suport contacte problema preguntes"
+      "support": "suport contacte problema preguntes",
+      "settings": "tancar tanca sessió sortir desconnectar"
     }
   },
   "common": {
