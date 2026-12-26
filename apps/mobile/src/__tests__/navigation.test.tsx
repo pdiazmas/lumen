@@ -76,7 +76,7 @@ describe('Inicio queda siempre debajo (TRV-01)', () => {
     await fireEvent.press(screen.getByTestId('section-cards'));
     expect(onHome()).toBe(false);
     await fireEvent.press(screen.getByTestId('tab-center'));
-    await fireEvent.press(screen.getByTestId('orbit-banco'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Banco' }));
     expect(onHome()).toBe(true);
   });
 

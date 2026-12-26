@@ -137,7 +137,10 @@ function CenterButton({
         <Icon name="anadir" size={24} color={ink} strokeWidth={2.4} />
       </Pressable>
       {dot ? (
-        <View style={{ position: 'absolute', width: CENTER_SIZE, height: CENTER_SIZE }}>
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', width: CENTER_SIZE, height: CENTER_SIZE }}
+        >
           {/* El aro del color del fondo lo separa del botón, que es del mismo color. */}
           <Dot
             testID="tab-center-dot"
