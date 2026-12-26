@@ -224,6 +224,9 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
           label="Cartera"
           amount="248,60 €"
           delta="+32,00 € esta semana"
+          hideLabel="Ocultar"
+          showLabel="Mostrar"
+          hiddenLabel="Saldo oculto"
           hidden={hidden}
           onHiddenChange={setHidden}
         />

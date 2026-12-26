@@ -76,6 +76,8 @@ describe('Restaurantes y carta (COM-02, COM-04, COM-23)', () => {
     expect(await names({ q: 'arroz' })).toEqual(['Can Segre']);
     expect(await names({ q: 'nori' })).toEqual(['Nori Sushi']);
     expect(await names({ q: 'pizza' })).toEqual(['Forno Ponent']);
+    expect(await names({ q: 'CAN SEGRÉ' })).toEqual(['Can Segre']);
+    expect(await names({ q: 'Japonés' })).toEqual(['Nori Sushi']);
     expect(await names({ q: '100%' })).toEqual([]);
     // Buscar el principio de una dieta encuentra lo mismo que su filtro.
     expect(await names({ q: 'vegan' })).toEqual(await names({ diet: 'vegano' }));

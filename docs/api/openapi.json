@@ -8376,7 +8376,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^@?[a-z0-9._]{2,35}$"
+              "pattern": "^@?[\\p{L}\\p{N}._' ’·-]{2,35}$"
             },
             "required": true,
             "name": "q",

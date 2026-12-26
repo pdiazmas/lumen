@@ -112,6 +112,7 @@ export default function TrabajoPillar() {
                   label={t('trabajo.hiring')}
                   variant="ghost"
                   small
+                  centered
                   onPress={() => router.push('/trabajo/empresas')}
                 />
                 <IconButton

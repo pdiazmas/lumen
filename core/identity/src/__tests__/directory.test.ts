@@ -51,6 +51,11 @@ describe('directorio de personas (NUC-02)', () => {
     for (const q of ['giro', 'GIRÓ']) expect(await names(q)).toEqual(['laia_g']);
     expect(await names('Agente')).toEqual(['agente_pol']);
     expect(await names('@pol')).toEqual([]);
+    // Nombre y apellido, aunque en medio haya otro sin escribir.
+    await user('pol_c', '+34600000004', 'Pol Casanovas i Fontanals d’Alòs');
+    expect(await names('pol fontanals')).toEqual(['pol_c']);
+    expect(await names("pol d'alos")).toEqual(['pol_c']);
+    expect(await names('pol segarra')).toEqual([]);
   });
 
   test('encuentra cuentas activas por teléfono, para ocultarse de contactos (CIT-36)', async () => {

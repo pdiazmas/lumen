@@ -4,6 +4,10 @@ import { mockServer, routes, serverFailure, signedIn, TEST_ACCOUNT } from '@/tes
 import * as Sharing from 'expo-sharing';
 import { compiledModes, isCompiled } from '@/pillars/registry';
 import { useSession } from '@/state/session';
+import { finishOnboarding } from '@/state/onboarding';
+
+// Un alta a medias en una prueba no manda a la siguiente a terminarla.
+afterEach(finishOnboarding);
 
 const modes = { modes: MODES.map((mode) => ({ mode, ...MODE_DEFAULTS[mode] })) };
 const consents = (granted = false) => ({

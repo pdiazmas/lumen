@@ -1,7 +1,10 @@
 {
   "ios": {
-    "NSCameraUsageDescription": "LUMEN uses the camera for video calls, to scan security codes and to take photos you send in a chat.",
+    "NSCameraUsageDescription": "LUMEN uses the camera for video calls, to scan security codes and to take photos and videos you post or send in a chat.",
     "NSMicrophoneUsageDescription": "LUMEN uses the microphone for calls and to record voice notes and videos you send.",
-    "NSPhotoLibraryUsageDescription": "LUMEN opens your photos only to use the ones you choose: to post them or send them in a chat."
+    "NSPhotoLibraryUsageDescription": "LUMEN opens your photos only to use the ones you choose: to post them or send them in a chat.",
+    "NSLocationWhenInUseUsageDescription": "LUMEN uses your approximate location to show how far away people are in Dating, and your exact one only if you send your position to your trusted contact.",
+    "NSContactsUsageDescription": "LUMEN uses the phone numbers in your address book only to hide you from those people in Dating. They are not saved.",
+    "NSSpeechRecognitionUsageDescription": "LUMEN transcribes your voice notes on your phone. The audio is not sent to anyone."
   }
 }

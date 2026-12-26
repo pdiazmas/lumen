@@ -9,7 +9,8 @@ import {
   type WorkProfile,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, count, desc, eq, gt, gte, ilike, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { containsWords } from '@lumen/search';
+import { and, count, desc, eq, gt, gte, inArray, isNull, or, type SQL } from 'drizzle-orm';
 import { companyCard, type CompanyService } from './companies';
 import type { TrabajoContext } from './context';
 import { assertLegitimate } from './fraud';
@@ -26,12 +27,10 @@ const OPEN_JOBS_PER_COMPANY = 20;
 /** Pesos del encaje con el perfil (TRA-07): manda lo que sabes hacer. */
 const SCORE = { skill: 3, category: 2, province: 2, remote: 1 } as const;
 
-const escapeLike = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
 const visible = and(isNull(jobs.closedAt), isNull(jobs.hiddenAt));
 
 /** Condiciones de una búsqueda, compartidas por el listado y las alertas (TRA-05, TRA-13). */
 export function matching(query: JobQuery): SQL | undefined {
-  const pattern = query.q ? `%${escapeLike(query.q)}%` : null;
   return and(
     visible,
     query.category ? eq(jobs.category, query.category) : undefined,
@@ -43,7 +42,9 @@ export function matching(query: JobQuery): SQL | undefined {
     query.minSalaryCents
       ? and(eq(jobs.salaryPeriod, 'anual'), gte(jobs.salaryMaxCents, query.minSalaryCents))
       : undefined,
-    pattern ? or(ilike(jobs.title, pattern), ilike(jobs.description, pattern)) : undefined,
+    query.q
+      ? or(containsWords(jobs.title, query.q), containsWords(jobs.description, query.q))
+      : undefined,
   );
 }
 

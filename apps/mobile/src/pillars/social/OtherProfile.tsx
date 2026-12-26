@@ -13,6 +13,7 @@ import { Highlights } from './Highlights';
 import { ProfileHeader, ProfileTabs } from './ProfileHeader';
 import { nameOf } from './profileName';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { LoadError } from '@/shell/LoadError';
 import { useSession } from '@/state/session';
 
 function MoreSheet({
@@ -96,7 +97,7 @@ export default function OtherProfile() {
 function Profile({ username }: { username: string }) {
   const { t } = useTranslation();
   const load = useCallback(() => socialApi.profile(username), [username]);
-  const { data: profile, failed, reload } = useFocusedResource(load);
+  const { data: profile, failed, missing, reload } = useFocusedResource(load);
   const [more, setMore] = useState(false);
   const name = profile ? nameOf(profile) : '';
   const mutuals = profile?.mutuals;
@@ -123,7 +124,13 @@ function Profile({ username }: { username: string }) {
         />
       }
     >
-      {failed && !profile ? <EmptyState icon="perfil" title={t('social.notFound')} /> : null}
+      {failed && !profile ? (
+        missing ? (
+          <EmptyState icon="perfil" title={t('social.notFound')} />
+        ) : (
+          <LoadError onRetry={reload} />
+        )
+      ) : null}
       {profile ? (
         <>
           <ProfileHeader profile={profile}>

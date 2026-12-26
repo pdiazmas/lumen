@@ -23,7 +23,7 @@ export function HeaderTabs<K extends string>({
     <View
       accessibilityRole="tablist"
       accessibilityLabel={label}
-      style={{ flexDirection: 'row', gap: space[4] }}
+      style={{ flexDirection: 'row', flexShrink: 1, gap: space[4] }}
     >
       {items.map((item) => {
         const selected = item.key === active;
@@ -39,10 +39,13 @@ export function HeaderTabs<K extends string>({
               haptic.select();
               onChange(item.key);
             }}
-            style={{ minHeight: size.touch, justifyContent: 'center' }}
+            style={{ minHeight: size.touch, flexShrink: 1, justifyContent: 'center' }}
           >
             <Text
               numberOfLines={1}
+              // En un móvil estrecho o con letra grande se encogen antes que pisar el botón de al lado.
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
               maxFontSizeMultiplier={1.3}
               style={{
                 fontSize: 17,

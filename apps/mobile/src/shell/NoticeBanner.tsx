@@ -168,8 +168,9 @@ export function NoticeBanner() {
   useNewNotices((fresh) => {
     if (inCenter) return;
     const quiet = useNotificationPrefs.getState().prefs?.quietHours && inQuietHours();
-    if (quiet && !fresh.some(({ topic }) => topic === 'seguridad')) return;
-    setShown((before) => ({ count: fresh.length, key: (before?.key ?? 0) + 1 }));
+    const passing = quiet ? fresh.filter(({ topic }) => topic === 'seguridad') : fresh;
+    if (!passing.length) return;
+    setShown((before) => ({ count: passing.length, key: (before?.key ?? 0) + 1 }));
     haptic.success();
     // Con una llamada en marcha solo vibra: en iOS, otro sonido le quitaría el audio.
     if (sounds && !useMessaging.getState().calls?.call) chime();

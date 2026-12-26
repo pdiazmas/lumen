@@ -21,8 +21,13 @@ export default function BancoPillar() {
       {status && !status.account ? (
         <OpenAccount status={status} onOpened={() => void reload()} />
       ) : null}
-      {!status && failed ? (
-        <Screen header={<ScreenHeader title={t('banco.title')} big />} onRefresh={reload} failed>
+      {!status ? (
+        <Screen
+          header={<ScreenHeader title={t('banco.title')} big />}
+          onRefresh={reload}
+          failed={failed}
+          loading={!failed}
+        >
           {null}
         </Screen>
       ) : null}

@@ -1,8 +1,9 @@
 import type { Notice } from '@lumen/contracts';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
+import { AWAY_MS, onReturn } from '@/shell/onReturn';
 import { centerApi } from './api';
-import { noticesArrived } from './fresh';
+import { noticesArrived, noticesUnread } from './fresh';
 
 /** Cada cuánto se mira si hay avisos nuevos con la app abierta. */
 const POLL_MS = 45_000;
@@ -31,26 +32,28 @@ export function useNewNotices(onNew: (notices: Notice[]) => void) {
     let alive = true;
     let latest = 0;
     let since: string | null = null;
-    const check = async () => {
+    const check = async (away: number) => {
       if (AppState.currentState !== 'active') return;
       const request = ++latest;
       const { unread, notices } = await centerApi.notices();
       // Ya se ha salido de la cuenta, o hay otra consulta más reciente en camino.
       if (!alive || request !== latest) return;
+      noticesUnread(unread);
       const fresh = since === null ? [] : freshNotices(notices, unread, since);
       since = newestOf(notices, since ?? '');
       if (!fresh.length) return;
-      noticesArrived();
+      // Tras un rato fuera ya se está recargando lo que hay a la vista: no se pide dos veces.
+      if (away < AWAY_MS) noticesArrived();
       notify.current(fresh);
     };
-    const run = () => void check().catch(() => undefined);
+    const run = (away = 0) => void check(away).catch(() => undefined);
     run();
-    const timer = setInterval(run, POLL_MS);
-    const sub = AppState.addEventListener('change', (state) => state === 'active' && run());
+    const timer = setInterval(() => run(), POLL_MS);
+    const leave = onReturn(run);
     return () => {
       alive = false;
       clearInterval(timer);
-      sub.remove();
+      leave();
     };
   }, []);
 }

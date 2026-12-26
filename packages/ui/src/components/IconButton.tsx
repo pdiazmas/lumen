@@ -1,6 +1,7 @@
-import { Pressable, View } from 'react-native';
+import { Pressable } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, size } from '../tokens';
+import { Dot } from './Dot';
 import { useFocusRing } from './focus';
 import { Icon, type AnyIconName } from './Icon';
 import { useIconFill } from './surface';
@@ -44,7 +45,7 @@ export function IconButton({
   /** No se puede usar ahora: se ve apagado y los lectores lo dicen. */
   disabled?: boolean;
 }) {
-  const { colors, skin } = useTheme();
+  const { colors } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   const iconFill = useIconFill();
   const diameter = large ? LARGE : size.touch;
@@ -73,20 +74,7 @@ export function IconButton({
       ]}
     >
       <Icon name={icon} solid={active} size={glyph} color={fill.fg} />
-      {dot ? (
-        <View
-          testID="icon-button-dot"
-          style={{
-            position: 'absolute',
-            top: 10,
-            right: 10,
-            width: 8,
-            height: 8,
-            borderRadius: radius.full,
-            backgroundColor: skin?.accent ?? colors.ink,
-          }}
-        />
-      ) : null}
+      {dot ? <Dot testID="icon-button-dot" style={{ top: 10, right: 10 }} /> : null}
     </Pressable>
   );
 }

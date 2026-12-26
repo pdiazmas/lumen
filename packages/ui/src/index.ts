@@ -21,6 +21,7 @@ export { BalanceCard, type BalanceCardProps } from './components/BalanceCard';
 export { Button, type ButtonProps, type ButtonVariant } from './components/Button';
 export { Card, type CardProps } from './components/Card';
 export { ChatBubble, E2eNotice, type ChatBubbleProps } from './components/ChatBubble';
+export { Dot } from './components/Dot';
 export { Chip } from './components/Chip';
 export { ConsentSheet, type ConsentSheetProps } from './components/ConsentSheet';
 export { EmptyState } from './components/EmptyState';

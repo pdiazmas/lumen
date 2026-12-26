@@ -12,19 +12,8 @@ import {
   type RatingSummary,
   type Shop,
 } from '@lumen/contracts';
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  ilike,
-  inArray,
-  isNotNull,
-  isNull,
-  or,
-  sql,
-  type SQL,
-} from 'drizzle-orm';
+import { containsWords } from '@lumen/search';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { TiendaContext, TiendaTx } from './context';
 import { orderItems, orders, products, reviews, saved, shops, variants } from './schema';
 
@@ -36,7 +25,6 @@ type Listed = { product: ProductRow; shop: ShopRow };
 export const ON_SALE = and(products.active, isNull(products.removedAt), isNotNull(shops.ownerId));
 
 const LATEST = desc(products.createdAt);
-const escapeLike = (text: string) => text.replace(/[\\%_]/g, '\\$&');
 
 export const shopView = (row: ShopRow, viewerId: string): Shop => ({
   id: row.id,
@@ -97,7 +85,6 @@ export class CatalogService {
 
   async list(viewerId: string, query: ProductQuery): Promise<ProductList> {
     const { q, page } = query;
-    const like = q ? `%${escapeLike(q)}%` : null;
     const mine = this.ctx.db
       .select({ id: saved.productId })
       .from(saved)
@@ -109,7 +96,7 @@ export class CatalogService {
           query.category ? eq(products.category, query.category) : undefined,
           query.shopId ? eq(products.shopId, query.shopId) : undefined,
           query.saved ? inArray(products.id, mine) : undefined,
-          like ? or(ilike(products.name, like), ilike(shops.name, like)) : undefined,
+          q ? or(containsWords(products.name, q), containsWords(shops.name, q)) : undefined,
         ),
       )
       .orderBy(...(await this.order(viewerId, query.sort)), desc(products.id))

@@ -283,13 +283,15 @@ export const MAX_PROFILES = 100;
 export const ProfilesRequestSchema = z
   .object({ ids: z.array(IdSchema).min(1).max(MAX_PROFILES) })
   .strict();
+/** Un @usuario o un nombre como se escribe: con tildes, espacios, guiones o apóstrofos («l’Anna»). */
 export const DirectorySearchQuerySchema = z
   .object({
     q: z
       .string()
+      .normalize()
       .trim()
       .toLowerCase()
-      .regex(/^@?[a-z0-9._]{2,35}$/),
+      .regex(/^@?[\p{L}\p{N}._' ’·-]{2,35}$/u),
   })
   .strict();
 export const DirectorySearchResponseSchema = z

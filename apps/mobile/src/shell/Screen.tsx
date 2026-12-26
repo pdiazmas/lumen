@@ -30,6 +30,7 @@ import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
 import { BackButton } from './BackButton';
 import { chromeScrollTracker, sliding } from './chrome';
+import { useReselect } from './reselect';
 import { useSectionPage } from './SectionContext';
 import { Wordmark } from './Wordmark';
 import { useIsSectionRoot, useOpenedFromElsewhere } from './useIsSectionRoot';
@@ -190,7 +191,7 @@ type EndHandler = (() => void) | null;
 const EndContext = createContext<RefObject<EndHandler> | null>(null);
 
 /**
- * Lo que pasa al bajar hasta el final de la pantalla (Inicio abre el feed a pantalla completa).
+ * Lo que pasa al bajar hasta el final de la pantalla (una lista carga más).
  * Solo salta una vez por bajada: para repetirlo hay que subir y volver a bajar.
  */
 export function useOnScreenEnd(handler: EndHandler) {
@@ -247,7 +248,7 @@ export function Screen({
   testID?: string;
 }) {
   const { t } = useTranslation();
-  const { colors, skin } = useTheme();
+  const { colors, skin, reduceMotion } = useTheme();
   const desktop = useIsDesktop();
   // Dentro del paginador de secciones, el margen de arriba ya lo ha puesto él.
   const section = useSectionPage();
@@ -270,6 +271,10 @@ export function Screen({
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [resetKey]);
+  useReselect(() => {
+    if (followEnd || section?.active === false) return;
+    scroll.current?.scrollTo({ y: 0, animated: !reduceMotion });
+  });
   // Lejos del final de un chat, un botón lleva de vuelta a lo último.
   const [away, setAway] = useState(false);
   const toEnd = (animated: boolean) => {

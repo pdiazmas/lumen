@@ -50,8 +50,8 @@ export const useSession = create<SessionState>((set) => ({
   },
   async signOut({ expelled = false } = {}) {
     turn += 1;
-    await tokenStorage.clear();
-    await accountStorage.clear().catch(() => undefined);
+    // Aunque falle el llavero, se sale: si no, la app seguiría dentro con una sesión ya cerrada.
+    await Promise.allSettled([tokenStorage.clear(), accountStorage.clear()]);
     set({ status: 'signedOut', tokens: null, account: null, accountFresh: false, expelled });
   },
   async restore() {

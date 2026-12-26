@@ -1,13 +1,13 @@
 {
   "app": {
-    "name": "lumen",
     "tagline": "Todo tu día, en un solo sitio",
     "pitch": "{{pillars}} con una sola cuenta verificada.",
     "adultsOnly": "Solo para mayores de 18 años."
   },
   "welcome": {
     "createAccount": "Crear cuenta",
-    "haveAccount": "Ya tengo cuenta"
+    "haveAccount": "Ya tengo cuenta",
+    "linkWaiting": "Entra o crea tu cuenta para ver lo que te han enviado."
   },
   "nav": {
     "pillars": "Pilares",
@@ -64,7 +64,8 @@
       }
     },
     "tienda": "Tienda",
-    "more": "Más de LUMEN"
+    "more": "Más de LUMEN",
+    "moreNew": "Más de LUMEN, con cosas sin ver"
   },
   "home": {
     "greeting": "Hola, {{name}}",
@@ -73,14 +74,7 @@
     "forYou": "Para ti",
     "start": "Para empezar",
     "emptyText": "Cuando uses los pilares de LUMEN, aquí verás lo más importante de cada uno.",
-    "today": "Hoy",
-    "todayEmpty": "Nada para hoy todavía.",
-    "social": "En Social",
     "moreInSocial": "Ver más en Social"
-  },
-  "pillar": {
-    "soonTitle": "{{pillar}} se está construyendo",
-    "soonText": "Esta parte de LUMEN llegará en una próxima fase."
   },
   "language": {
     "title": "Idioma",
@@ -132,7 +126,6 @@
   },
   "common": {
     "back": "Atrás",
-    "selected": "seleccionado",
     "continue": "Continuar",
     "save": "Guardar",
     "saveFailed": "No se ha podido guardar",
@@ -165,7 +158,8 @@
       "failed": "No se ha podido subir. Inténtalo otra vez."
     },
     "loading": "Cargando…",
-    "copied": "Copiado"
+    "copied": "Copiado",
+    "andBeforeI": "e"
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -212,7 +206,6 @@
     "secondFactorLoginIntro": "Tu cuenta tiene verificación en dos pasos. Escribe tu contraseña.",
     "hintIs": "Pista: {{hint}}",
     "welcomeBack": "Hola de nuevo",
-    "welcomeBackName": "Hola de nuevo, {{name}}",
     "signInPasskey": "Entra con tu passkey en este dispositivo.",
     "enterPasskey": "Entrar con passkey",
     "useCode": "Usar un código",
@@ -491,7 +484,7 @@
     "freezeConfirm": "¿Congelar tu cuenta?",
     "freezeNoteNoFactor": "Para reactivarla necesitarás un selfie y la contraseña de dos pasos, que aún no tienes.",
     "noFactorTitle": "Sin forma de reactivarla",
-    "noFactorText": "Activa la contraseña de dos pasos antes: sin ella no podrás reactivar la cuenta tú mismo.",
+    "noFactorText": "Activa la contraseña de dos pasos antes: sin ella necesitarás ayuda para reactivar la cuenta.",
     "noFactorAction": "Activar dos pasos",
     "freezeNow": "Congelar ahora",
     "freezeNote": "Para reactivarla necesitarás un selfie y tu passkey.",
@@ -525,7 +518,6 @@
     "general": "General",
     "topic": {
       "social": "Social",
-      "messages": "Mensajes",
       "banco": "Banco",
       "trabajo": "Trabajo",
       "citas": "Citas",
@@ -533,11 +525,10 @@
     },
     "topicSub": {
       "social": "Me gusta, comentarios, seguidores",
-      "messages": "Solo menciones y contactos",
       "banco": "Cada cargo e ingreso. Recomendado.",
       "trabajo": "Cambios en tus candidaturas",
       "citas": "Matches y me gusta",
-      "comida": "Cuando queda sitio en una lista de espera"
+      "comida": "Tus pedidos y las mesas que quedan libres"
     },
     "quietHours": "No molestar de 23:00 a 8:00",
     "quietHoursSub": "Sin avisos dentro de la app en esas horas. Los de seguridad llegan siempre.",
@@ -1067,7 +1058,6 @@
     "following": "Seguidos",
     "requests": "Solicitudes",
     "editProfile": "Editar perfil",
-    "shareProfile": "Compartir perfil",
     "settings": "Ajustes",
     "postsTab": "Publicaciones",
     "reelsTab": "Reels",
@@ -1121,7 +1111,6 @@
     "newPost": "Nueva publicación",
     "activity": "Actividad",
     "messages": "Mensajes",
-    "myProfile": "Tu perfil",
     "like": "Me gusta",
     "comment": "Comentar",
     "share": "Compartir",
@@ -1167,8 +1156,6 @@
     "collectionCount": "{{name}} · {{count}}",
     "newCollection": "Nueva colección",
     "collectionName": "Nombre de la colección",
-    "create": "Crear",
-    "deleteCollection": "Borrar colección",
     "searchSaved": "Buscar en guardados",
     "noSaved": "Nada guardado todavía",
     "saveTo": "Guardar en una colección",
@@ -1431,9 +1418,7 @@
     "pauseStory": "Pausar",
     "resumeStory": "Seguir",
     "verified": "Cuenta verificada",
-    "backToLumen": "Volver a LUMEN",
     "stories": "Historias",
-    "toTop": "Social. Ir arriba y actualizar",
     "viewComments_one": "Ver {{count}} comentario",
     "viewComments_other": "Ver los {{count}} comentarios",
     "commentLikes_one": "{{count}} me gusta",
@@ -1841,21 +1826,22 @@
     "settings": "Ajustes de notificaciones",
     "unread_one": "Notificaciones, 1 sin ver",
     "unread_other": "Notificaciones, {{count}} sin ver",
-    "searchLabel": "Busca personas, ofertas y locales",
     "people": "Personas",
     "newNotices_one": "Tienes {{count}} aviso nuevo",
     "newNotices_other": "Tienes {{count}} avisos nuevos",
     "newNoticesOpen": "Toca para verlos",
     "comeBack": {
       "banco": "Echa un vistazo a tu cuenta: mira tus últimos movimientos.",
-      "trabajo": "Hay ofertas nuevas esperándote. Revisa tus candidaturas.",
+      "trabajo": "Mira si hay ofertas nuevas y revisa tus candidaturas.",
       "social": "Mira lo que se ha publicado hoy en Social."
     },
     "noResults": "Sin resultados",
     "missing": "Faltan avisos de {{topics}}",
-    "missingText": "Ahora mismo no responde. Lo que ves aquí no está completo.",
+    "missingText": "Ahora mismo no podemos traerlos. Lo que ves aquí no está completo.",
     "results_one": "{{count}} resultado",
-    "results_other": "{{count}} resultados"
+    "results_other": "{{count}} resultados",
+    "searchHint": "Encuentra personas, empleos, locales y productos",
+    "places": "En LUMEN"
   },
   "moderation": {
     "reportTitle": "Denunciar",
@@ -2436,7 +2422,6 @@
   },
   "banco": {
     "title": "Banco",
-    "loadFailed": "No se ha podido cargar tu cuenta",
     "noFunds": "No tienes saldo suficiente.",
     "sandboxTitle": "Banco de pruebas",
     "sandboxText": "Todo el dinero de esta versión es inventado. No se cobra ni se paga nada de verdad.",
@@ -2456,12 +2441,9 @@
       "otro": "Otra"
     },
     "custodyTitle": "Quién guarda tu dinero",
-    "custodyText": "En esta versión de prueba el dinero es inventado: no hay fondos reales ni garantía de depósitos.",
     "acceptTerms": "He visto las comisiones y sé que hoy es un banco de prueba, sin dinero real.",
     "openAccount": "Abrir cuenta",
     "balance": "Saldo disponible",
-    "hide": "Ocultar",
-    "show": "Mostrar",
     "thisWeek": "{{amount}} esta semana",
     "send": "Enviar",
     "request": "Pedir",
@@ -2996,7 +2978,9 @@
       "blocked": "Ya está bloqueada: no puede escribirte ni pedirte dinero",
       "freezeText": "¿Has dado un código o tu contraseña? Congela tu cuenta para que nadie más entre.",
       "freeze": "Congelar mi cuenta"
-    }
+    },
+    "hide": "Ocultar",
+    "show": "Mostrar"
   },
   "comida": {
     "all": "Todo",
@@ -3133,8 +3117,6 @@
     "pickedUp": "Recogido",
     "rating_one": "{{average}} · {{count}} reseña",
     "rating_other": "{{average}} · {{count}} reseñas",
-    "today": "Hoy",
-    "tomorrow": "Mañana",
     "stars_one": "{{count}} estrella",
     "stars_other": "{{count}} estrellas",
     "yourReview": "Tu reseña",

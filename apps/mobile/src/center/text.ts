@@ -134,6 +134,12 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
   }
 }
 
+/** La portada de un pilar no lleva flecha: abierta desde un aviso, sí, para volver a la lista. */
+const section = (pathname: '/banco' | '/citas/likes' | '/tienda/vender'): Href => ({
+  pathname,
+  params: { volver: '1' },
+});
+
 /** A dónde lleva tocar un aviso. */
 export function noticeTarget(notice: Notice): Href {
   const [first] = notice.actors;
@@ -153,7 +159,7 @@ export function noticeTarget(notice: Notice): Href {
         ? { pathname: '/citas/match/[id]', params: { id: notice.ref } }
         : '/citas/matches';
     case 'citas.like':
-      return '/citas/likes';
+      return section('/citas/likes');
     case 'banco.payment':
     case 'banco.charge':
     case 'banco.income':
@@ -178,7 +184,7 @@ export function noticeTarget(notice: Notice): Href {
         ? { pathname: '/banco/tarjeta/[id]', params: { id: notice.ref } }
         : '/banco/tarjetas';
     case 'banco.hold':
-      return '/banco';
+      return section('/banco');
     case 'banco.scheduledFailed':
       return '/banco/programados';
     case 'trabajo.status':
@@ -197,7 +203,7 @@ export function noticeTarget(notice: Notice): Href {
         : '/tienda/pedidos';
     case 'tienda.order':
     case 'tienda.return':
-      return '/tienda/vender';
+      return section('/tienda/vender');
     case 'social.follow':
       return first
         ? { pathname: '/social/perfil/[usuario]', params: { usuario: first.username } }

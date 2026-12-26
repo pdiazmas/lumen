@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useFocusedResource } from '@/api/useFocusedResource';
+import { useFreshResource } from '@/center/fresh';
 import { SummaryCard, SummaryLines } from '@/center/SummaryCard';
 import { trabajoApi } from './api';
 import { useSalary } from './texts';
@@ -12,14 +12,14 @@ import { pillarPhotos } from '@/shell/photos';
 export default function TrabajoHomeSummary() {
   const { t } = useTranslation();
   const salary = useSalary();
-  const applications = useFocusedResource(trabajoApi.applications);
-  const recommended = useFocusedResource(trabajoApi.recommended);
-  if (!applications.data || !recommended.data) return null;
+  const applications = useFreshResource(trabajoApi.applications);
+  const recommended = useFreshResource(trabajoApi.recommended);
+  if (!applications.data) return null;
   const { applications: mine } = applications.data;
   const moving =
     mine.find(({ status }) => status === 'finalista') ??
     mine.find(({ status }) => status === 'en-proceso');
-  const [pick] = recommended.data.jobs;
+  const pick = recommended.data?.jobs[0];
   if (!moving && !pick) return null;
   const title = moving ? moving.job.title : pick!.title;
   const text = moving

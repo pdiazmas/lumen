@@ -1,8 +1,7 @@
-import { EmptyState } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
-import { Screen } from '@/shell/Screen';
+import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
 import { Discover } from './Discover';
 import { Welcome } from './Welcome';
@@ -17,9 +16,14 @@ export default function CitasPillar() {
         <Discover visibility={status.visibility} onResume={() => void reload()} />
       ) : null}
       {status && !status.profile ? <Welcome verified={status.verified} /> : null}
-      {!status && failed ? (
-        <Screen>
-          <EmptyState icon="sin-conexion" title={t('citas.loadFailed')} />
+      {!status ? (
+        <Screen
+          header={<ScreenHeader title={t('nav.citas')} big />}
+          onRefresh={reload}
+          failed={failed}
+          loading={!failed}
+        >
+          {null}
         </Screen>
       ) : null}
     </View>
