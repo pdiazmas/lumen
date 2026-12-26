@@ -79,6 +79,13 @@ describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
     // Sin verificar no entra en Banco y no podría comprobarlo (JOR-06).
     await http().post(`/v1/admin/support/cases/${opened.body.id}/call`).set(auth).expect(403);
     await verify(marta.auth);
+    // El aviso sale en Banco: sin cuenta abierta tampoco lo vería (R9A-02).
+    await http().post(`/v1/admin/support/cases/${opened.body.id}/call`).set(auth).expect(403);
+    await http()
+      .post('/v1/banco/account')
+      .set(marta.auth)
+      .send({ address: 'Carrer Major 1, Lleida', employment: 'estudiante', acceptTerms: true })
+      .expect(201);
     const before = await http().get('/v1/banco/security').set(marta.auth).expect(200);
     expect(before.body).toEqual({ heldUntil: null, staffCallSince: null });
     await http().post(`/v1/admin/support/cases/${opened.body.id}/call`).set(bossAuth).expect(403);

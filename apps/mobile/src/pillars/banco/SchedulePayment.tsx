@@ -8,9 +8,8 @@ import {
 } from '@lumen/contracts';
 import { announce, Avatar, Button, ListItem, TextField } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { Choice } from '@/shell/Choice';
 import { isoDay, maskDay } from '@/shell/masks';
@@ -21,6 +20,8 @@ import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { bankDayFromToday, parseAmount } from './money';
 import { useMoneyAction } from '@/purchases/useMoneyAction';
+import { OpenAccount } from './OpenAccount';
+import { usePayee } from './usePayee';
 import { personName } from './useMovementText';
 
 /** El primer pago, de mañana en adelante y como mucho dentro de un año; un 31 de febrero no existe. */
@@ -37,12 +38,7 @@ function canStartOn(day: string): boolean {
 export default function SchedulePayment() {
   const { t } = useTranslation();
   const { para } = useLocalSearchParams<{ para: string }>();
-  const { data, failed, missing, reload } = useResource(
-    useCallback(
-      async () => ({ payee: await bancoApi.payee(para), status: await bancoApi.status() }),
-      [para],
-    ),
-  );
+  const { data, failed, missing, reload } = usePayee(para);
   // En letra: «09/01» no se lee igual en todas partes.
   const longDate = useFormatDate({ dateStyle: 'full', timeZone: 'UTC' });
   const [amount, setAmount] = useState('');
@@ -77,6 +73,7 @@ export default function SchedulePayment() {
       </Screen>
     );
   }
+  if (!data.payee) return <OpenAccount status={data.status} onOpened={() => void reload()} />;
   const { person } = data.payee;
   const name = personName(person);
   return (

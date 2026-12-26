@@ -12,11 +12,12 @@ import {
   type ScheduledPaymentCreate,
   type ScheduledPaymentList,
   type SubscriptionList,
+  type Allowance,
 } from '@lumen/contracts';
 import { Delete, Get, HttpCode, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, IdParam, ZodBody, type Principal } from '../http/pillar';
-import { AllowUnverified } from '../security/decorators';
+import { AllowClosed, AllowUnverified } from '../security/decorators';
 import { MONEY_THROTTLE } from './limits';
 import { BancoEndpoints, BancoRoutes } from './routes';
 
@@ -67,6 +68,15 @@ export class BancoRecurringController extends BancoEndpoints {
     @ZodBody(DisputeCreateSchema) body: DisputeCreate,
   ): Promise<Dispute> {
     return this.wallet.disputes.open(me.accountId, id, body);
+  }
+
+  /** También con la cuenta limitada o cerrada: es lo que falta saber para sacar el dinero (R9B-03). */
+  @AllowClosed()
+  @AllowUnverified()
+  @Get('allowance')
+  async allowance(@CurrentPrincipal() me: Principal): Promise<Allowance> {
+    const { id } = await this.wallet.accounts.require(me.accountId);
+    return this.wallet.ledger.allowance(id);
   }
 
   @AllowUnverified()

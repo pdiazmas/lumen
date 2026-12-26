@@ -1,4 +1,4 @@
-import { LumenError, SPENDING_LIMITS, type TopupSource } from '@lumen/contracts';
+import { LumenError, SPENDING_LIMITS, type Allowance, type TopupSource } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -8,6 +8,7 @@ import { OUTFLOWS, SCHEDULED_ORIGIN, SuspiciousPayment, type FraudGuard } from '
 import { accounts, entries, transfers, type TransferKind } from './schema';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MONTH_MS = 30 * DAY_MS;
 
 export type AccountRow = typeof accounts.$inferSelect;
 export type TransferRow = typeof transfers.$inferSelect;
@@ -116,36 +117,53 @@ export class Ledger {
    * envíos a la vez no se cuelan (SEG-89), y aquí, para que ningún camino se lo salte (SEG-90).
    */
   private async assertWithinLimits(tx: WalletTx, posting: Posting): Promise<void> {
+    const { leftCents } = await this.allowance(posting.debit.id, tx);
+    if (posting.amountCents > leftCents) throw new LumenError('SPENDING_LIMIT');
+  }
+
+  /**
+   * Lo que una cuenta puede enviar ahora sin pasar de los topes y, si ya ha enviado algo, desde cuándo
+   * podrá enviar más: cuando deje de contar el envío más antiguo del tope que aprieta.
+   */
+  async allowance(accountId: string, db: WalletDb | WalletTx = this.ctx.db): Promise<Allowance> {
     const { dailyCents, monthlyCents } = this.ctx.limits ?? SPENDING_LIMITS;
     const now = this.ctx.clock.now().getTime();
     const refund = alias(transfers, 'refund');
-    const refunds = tx
+    const refunds = db
       .select({ cents: sql<string>`sum(${refund.amountCents})`.as('cents') })
       .from(refund)
       .where(eq(refund.refundOf, transfers.id))
       .as('refunds');
     const dayStart = idFrom(new Date(now - DAY_MS));
     const kept = sql`${transfers.amountCents} - coalesce(${refunds.cents}, 0)`;
-    const [sent] = await tx
+    const isToday = sql`${transfers.id} >= ${dayStart}`;
+    const [sent] = await db
       .select({
         month: sql<string>`coalesce(sum(${kept}), 0)`,
-        day: sql<string>`coalesce(sum(${kept}) filter (where ${transfers.id} >= ${dayStart}), 0)`,
+        monthFirst: sql<string | null>`min(${transfers.createdAt}) filter (where ${kept} > 0)`,
+        day: sql<string>`coalesce(sum(${kept}) filter (where ${isToday}), 0)`,
+        dayFirst: sql<
+          string | null
+        >`min(${transfers.createdAt}) filter (where ${kept} > 0 and ${isToday})`,
       })
       .from(transfers)
       .leftJoinLateral(refunds, sql`true`)
       .where(
         and(
-          eq(transfers.debitAccountId, posting.debit.id),
+          eq(transfers.debitAccountId, accountId),
           inArray(transfers.kind, OUTFLOWS),
-          gte(transfers.id, idFrom(new Date(now - 30 * DAY_MS))),
+          gte(transfers.id, idFrom(new Date(now - MONTH_MS))),
         ),
       );
-    if (
-      Number(sent!.day) + posting.amountCents > dailyCents ||
-      Number(sent!.month) + posting.amountCents > monthlyCents
-    ) {
-      throw new LumenError('SPENDING_LIMIT');
-    }
+    const { day, dayFirst, month, monthFirst } = sent!;
+    const dayLeft = dailyCents - Number(day);
+    const monthLeft = monthlyCents - Number(month);
+    const [left, first, window] =
+      monthLeft < dayLeft ? [monthLeft, monthFirst, MONTH_MS] : [dayLeft, dayFirst, DAY_MS];
+    return {
+      leftCents: Math.max(0, left),
+      moreAt: first && new Date(Date.parse(first) + window).toISOString(),
+    };
   }
 
   /**

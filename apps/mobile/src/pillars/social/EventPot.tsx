@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PAYMENT_ERRORS } from '@/purchases/errors';
 import { useEuros } from '@/purchases/useEuros';
+import { usePayButton } from '@/purchases/usePayButton';
 import { useMoneyAction } from '@/purchases/useMoneyAction';
 import { euroCents } from '@/shell/euroCents';
 import { haptic } from '@/shell/haptics';
@@ -40,6 +41,11 @@ export function EventPot({
     },
     POT_ERRORS,
   );
+  const payButton = usePayButton(pay, {
+    label: t('social.events.potConfirm'),
+    onPay: () => void pay.run({ eventId: event.id, amountCents: cents! }),
+    onClose: () => setStep(null),
+  });
   if (!event.pot) return null;
   const canPay = !event.hosting && !event.cancelled;
   return (
@@ -91,12 +97,8 @@ export function EventPot({
           { label: t('social.events.potFor'), value: event.title },
           { label: t('social.events.potFrom'), value: t('social.events.wallet') },
         ]}
-        confirmLabel={t('social.events.potConfirm')}
+        {...payButton}
         cancelLabel={t('common.cancel')}
-        onConfirm={() => void pay.run({ eventId: event.id, amountCents: cents! })}
-        onClose={() => setStep(null)}
-        loading={pay.busy}
-        error={pay.error}
       />
     </Card>
   );

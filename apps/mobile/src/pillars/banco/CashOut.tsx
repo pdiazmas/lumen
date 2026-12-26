@@ -12,14 +12,22 @@ import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { euroText } from '@/shell/euroCents';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
 import { bancoApi } from './api';
 import { useBalance } from './useBalance';
 
 const { dailyCents, monthlyCents } = SPENDING_LIMITS;
 
 const load = async () => {
-  const [{ account }, { pots }] = await Promise.all([bancoApi.status(), bancoApi.pots()]);
-  return { account, pots };
+  const { account } = await bancoApi.status();
+  if (!account) return { account, pots: [], allowance: null, cashbackCents: 0 };
+  const [{ pots }, allowance, cashback] = await Promise.all([
+    bancoApi.pots(),
+    bancoApi.allowance(),
+    // Con la cuenta cerrada no se puede cobrar, y no se enseña lo que no se puede tocar.
+    bancoApi.cashback().catch(() => null),
+  ]);
+  return { account, pots, allowance, cashbackCents: cashback?.pendingCents ?? 0 };
 };
 
 /**
@@ -31,6 +39,7 @@ export default function CashOut() {
   const euros = useEuros();
   const { shown, spoken } = useBalance();
   const { data, failed, reload } = useFocusedResource(load);
+  const when = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const [closing, setClosing] = useState(false);
   const balance = data?.account?.balanceCents ?? 0;
   // Una hucha vacía no estorba para sacar el dinero: no hace falta cerrarla.
@@ -40,7 +49,9 @@ export default function CashOut() {
     await reload();
     setClosing(false);
   };
-  const nothing = data && !balance && !pots.length;
+  const cashbackCents = data?.cashbackCents ?? 0;
+  const { leftCents = 0, moreAt = null } = data?.allowance ?? {};
+  const nothing = data && !balance && !pots.length && !cashbackCents;
   return (
     <Screen
       onRefresh={reload}
@@ -54,11 +65,14 @@ export default function CashOut() {
           <Button
             label={t('banco.cashOut.transfer')}
             block
-            onPress={() =>
-              router.push({
-                pathname: '/banco/transferir',
-                params: { importe: euroText(Math.min(balance, dailyCents)) },
-              })
+            onPress={
+              leftCents
+                ? () =>
+                    router.push({
+                      pathname: '/banco/transferir',
+                      params: { importe: euroText(Math.min(balance, leftCents)) },
+                    })
+                : undefined
             }
           />
         ) : undefined
@@ -81,7 +95,25 @@ export default function CashOut() {
             accessibilityLabel={`${t('banco.balance')}. ${spoken(balance)}`}
             last
           />
-          {balance > dailyCents ? (
+          {balance > leftCents && moreAt ? (
+            <Text>
+              {t(leftCents ? 'banco.cashOut.left' : 'banco.cashOut.spent', {
+                amount: euros(leftCents),
+                when: when(moreAt),
+              })}
+            </Text>
+          ) : null}
+          {cashbackCents ? (
+            <ListItem
+              icon="estrella"
+              title={t('banco.cashOut.cashback')}
+              amount={shown(cashbackCents)}
+              accessibilityLabel={`${t('banco.cashOut.cashback')}. ${spoken(cashbackCents)}`}
+              onPress={() => router.push('/banco/cashback')}
+              last
+            />
+          ) : null}
+          {balance > leftCents ? (
             <Text variant="bodySm" tone="inkMuted">
               {t('banco.cashOut.limits', { day: euros(dailyCents), month: euros(monthlyCents) })}
             </Text>

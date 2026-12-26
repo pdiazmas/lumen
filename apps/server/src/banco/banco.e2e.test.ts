@@ -484,6 +484,7 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     'get /v1/banco/summary',
     'get /v1/banco/statement',
     'get /v1/banco/pots',
+    'get /v1/banco/allowance',
     'post /v1/banco/pots/{id}/withdrawals',
     'delete /v1/banco/pots/{id}',
     'get /v1/banco/scheduled',
@@ -565,6 +566,8 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
       .expect(402);
     const { body } = await as(marta, 'get', `cards/${card}/declines`).expect(200);
     expect(body.declines).toMatchObject([{ reason: 'congelada', merchant: 'Bazar' }]);
+    const allowance = await as(marta, 'get', 'allowance').expect(200);
+    expect(allowance.body).toEqual({ leftCents: 300_000, moreAt: null });
     const details = await as(marta, 'get', `movements/${bought.body.id}/details`).expect(200);
     expect(details.body).toMatchObject({ dispute: null, merchantBlocked: false });
     // Una app antigua rechazaría la lista entera por un tipo de aviso que no conoce.

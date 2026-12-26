@@ -11,6 +11,15 @@ import type { WalletTx } from './context';
 import type { Ledger } from './ledger';
 import type { MovementService } from './movements';
 
+/**
+ * Clave calculada a partir de otra, siempre la misma, con forma de UUID de versión 8 (la reservada
+ * para los que se calculan).
+ */
+function derivedKey(use: string, key: string): string {
+  const hash = createHash('sha256').update(`${use}:${key}`).digest('hex');
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+}
+
 /** Pilar que cobra: queda en el asiento y la misma clave desde otro pilar es otra operación. */
 export type MerchantOrigin = 'comida' | 'tienda';
 
@@ -73,8 +82,9 @@ export class MerchantService {
       this.accounts.system('comercios'),
       this.accounts.system('comisiones'),
     ]);
-    const paid = { covered: true, debit: merchants, idempotencyKey: input.idempotencyKey } as const;
     const row = await this.ledger.run(async (tx) => {
+      const idempotencyKey = await this.payoutKey(payeeId, input.idempotencyKey, tx);
+      const paid = { covered: true, debit: merchants, idempotencyKey } as const;
       const payout = await this.ledger.post(tx, {
         ...paid,
         kind: 'liquidacion',
@@ -100,6 +110,12 @@ export class MerchantService {
     return movement!;
   }
 
+  /** La clave de un ingreso, con el mismo cuidado que `refundKey`: quien vende también la conoce. */
+  private async payoutKey(payeeId: string, key: string, tx: WalletTx): Promise<string> {
+    const used = await this.ledger.find(payeeId, key, tx);
+    return !used || used.kind === 'liquidacion' ? key : derivedKey('liquidacion', key);
+  }
+
   /**
    * La clave con la que se escribe una devolución. La que manda el pilar sale de un identificador que
    * quien paga conoce: si la gastó en otra operación, la devolución usa otra, siempre la misma, y no
@@ -107,10 +123,7 @@ export class MerchantService {
    */
   private async refundKey(ownerId: string, key: string, tx: WalletTx): Promise<string> {
     const used = await this.ledger.find(ownerId, key, tx);
-    if (!used || used.refundOf) return key;
-    const hash = createHash('sha256').update(`devolucion:${key}`).digest('hex');
-    // Con forma de UUID de versión 8, la reservada para los que se calculan.
-    return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+    return !used || used.refundOf ? key : derivedKey('devolucion', key);
   }
 
   /**

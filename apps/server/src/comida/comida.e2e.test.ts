@@ -55,6 +55,12 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     const order = await http().post('/v1/comida/orders').set(me.auth).send(body).expect(201);
     await http().post('/v1/comida/orders').set(me.auth).send(body).expect(201);
     expect(order.body).toMatchObject({ status: 'recibido', totalCents: 1780 });
+    // Tras un corte se pregunta por la clave; la de otra persona no dice nada (R9B-01).
+    const placed = `/v1/comida/purchases/${body.idempotencyKey}`;
+    const mine = await http().get(placed).set(me.auth).expect(200);
+    expect(mine.body).toEqual({ orderIds: [order.body.id] });
+    const theirs = await http().get(placed).set(other.auth).expect(200);
+    expect(theirs.body).toEqual({ orderIds: [] });
     const balance = async () =>
       (await http().get('/v1/banco/account').set(me.auth).expect(200)).body.account.balanceCents;
     expect(await balance()).toBe(3220);

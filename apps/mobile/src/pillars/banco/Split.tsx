@@ -14,6 +14,7 @@ import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { SectionTitle } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { AccountGate } from './AccountGate';
 import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { Done } from './Done';
@@ -34,7 +35,8 @@ export default function Split() {
   const [concept, setConcept] = useState(params.concepto ?? '');
   const [chosen, setChosen] = useState<PublicProfile[]>([]);
   const [done, setDone] = useState<SplitView | null>(null);
-  const { query, setQuery, results, recent, nobody, empty, failed, reload } = usePayeeSearch();
+  const { query, setQuery, results, recent, nobody, empty, failed, missing, reload } =
+    usePayeeSearch();
   // Desde un chat llega ya con la persona puesta (CIT-27).
   const { con } = params;
   useEffect(() => {
@@ -70,6 +72,7 @@ export default function Split() {
       />
     );
   }
+  if (missing) return <AccountGate onOpened={() => void reload()} />;
   // Las elegidas siguen a la vista aunque la búsqueda cambie.
   const found = [...results, ...recent];
   const people = [

@@ -20,6 +20,7 @@ import {
   type ShopOrders,
   ReviewReportSchema,
   type ReviewReport,
+  type PlacedPurchase,
 } from '@lumen/contracts';
 import type { Social } from '@lumen/social';
 import type { Tienda } from '@lumen/tienda';
@@ -185,6 +186,15 @@ export class TiendaController {
     const adIds = body.lines.flatMap((line) => line.adId ?? []);
     const ads = await this.social?.ads.openedBy(me.accountId, adIds);
     return { orders: await this.tienda.orders.purchase(me.accountId, body, ads ?? new Map()) };
+  }
+
+  /** Lo que se hizo con la clave de una compra que se quedó sin respuesta (R9B-01). */
+  @Get('purchases/:key')
+  async placed(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('key') key: string,
+  ): Promise<PlacedPurchase> {
+    return { orderIds: await this.tienda.orders.placedWith(me.accountId, key) };
   }
 
   @Get('orders')

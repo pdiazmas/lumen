@@ -49,7 +49,9 @@ test('en una compra, un «ha cambiado» olvida la clave aunque viniera de un cor
     throw new ApiError(code, '', code === 'CONFLICT' ? 409 : 0);
   };
   const look = jest.fn(async () => undefined);
-  const { result } = await renderHook(() => useMoneyAction('compra', send, undefined, look));
+  const { result } = await renderHook(() =>
+    useMoneyAction('compra', send, undefined, { onConflict: look, wasDone: async () => false }),
+  );
   for (const _ of codes) await act(async () => result.current.run(PAYMENT));
   expect(keys[1]).toBe(keys[0]);
   expect(keys[2]).not.toBe(keys[0]);
@@ -57,10 +59,40 @@ test('en una compra, un «ha cambiado» olvida la clave aunque viniera de un cor
   await act(async () => useSession.getState().signOut());
 });
 
+test('un carrito que ha cambiado tras un corte pregunta antes por la compra de antes (R9B-01)', async () => {
+  const keys: string[] = [];
+  const send = jest.fn(async (_operation: typeof PAYMENT, key: string) => {
+    keys.push(key);
+    if (keys.length < 3) throw new ApiError('NETWORK', 'sin respuesta');
+  });
+  const wasDone = jest.fn(async (_key: string) => false);
+  const purchase = { onConflict: async () => undefined, wasDone };
+  const { result } = await renderHook(() => useMoneyAction('compra', send, undefined, purchase));
+  const other = await renderHook(() => useMoneyAction('otra', send, undefined, purchase));
+  const pay = (amountCents: number) =>
+    act(async () => result.current.run({ ...PAYMENT, amountCents }));
+  await pay(100);
+  // Lo de otro carrito no tiene nada que ver.
+  await act(async () => other.result.current.run(PAYMENT));
+  expect(wasDone).not.toHaveBeenCalled();
+  // La de antes no llegó: se paga lo de ahora, con otra clave.
+  await pay(200);
+  expect(wasDone.mock.calls).toEqual([[keys[0]]]);
+  expect(new Set(keys).size).toBe(3);
+  // La de antes sí llegó: no se manda nada.
+  send.mockRejectedValueOnce(new ApiError('NETWORK', 'sin respuesta'));
+  await pay(300);
+  send.mockClear();
+  wasDone.mockResolvedValueOnce(true);
+  await pay(400);
+  expect(send).not.toHaveBeenCalled();
+  await act(async () => useSession.getState().signOut());
+});
+
 test('se guarda antes de enviar, sin decir a quién ni cuánto, y se borra al salir', async () => {
   let before: unknown;
   const send = jest.fn(async (_operation: typeof PAYMENT, key: string) => {
-    before = [[printOf(PAYMENT), { key, at: expect.any(Number) }]];
+    before = [[printOf(PAYMENT), { key, at: expect.any(Number), scope: expect.any(String) }]];
     expect(await saved()).toEqual(before);
     throw new ApiError('NETWORK', 'sin respuesta');
   });

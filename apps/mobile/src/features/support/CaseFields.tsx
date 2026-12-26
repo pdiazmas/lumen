@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /** Asunto y lo que pasa, tal como se escriben y como se mandan. */
-export function useCaseText() {
-  const [subject, setSubject] = useState('');
+export function useCaseText(initialSubject = '') {
+  const [subject, setSubject] = useState(initialSubject);
   const [text, setText] = useState('');
   return {
     fields: { subject, setSubject, text, setText },

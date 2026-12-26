@@ -247,7 +247,7 @@ describe('Carrito y pago (COM-10, COM-11, COM-24, COM-33)', () => {
     });
     await fireEvent.press(await screen.findByRole('button', { name: 'Casa' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Pagar 30,90 €' }));
-    expect(screen.getByText('Cartera de LUMEN')).toBeTruthy();
+    expect(screen.getByText('Cuenta de Banco')).toBeTruthy();
     expect(screen.getByText('Gratis hasta que lo acepte el restaurante')).toBeTruthy();
     expect(screen.getByText(/no tiene derecho de desistimiento/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Pagar ahora' }));
@@ -352,7 +352,8 @@ describe('Carrito y pago (COM-10, COM-11, COM-24, COM-33)', () => {
     expect(useCart.getState().lines).toHaveLength(1);
   });
 
-  test('tras un corte, salir del carrito y volver a pagar no pide dos veces (R8A-01)', async () => {
+  /** Paga 29,00 € para recoger, se corta la respuesta y sale del carrito. Devuelve lo que mandó. */
+  const payWithoutAnswer = async () => {
     withCart();
     setMode('recoger');
     const first = await openCart({ '/v1/comida/orders': [noAnswer()] });
@@ -360,6 +361,11 @@ describe('Carrito y pago (COM-10, COM-11, COM-24, COM-33)', () => {
     await fireEvent.press(confirm());
     expect(await screen.findByText(/no se hará dos veces/)).toBeTruthy();
     await screen.unmount();
+    return sentIn(first)[0]!;
+  };
+
+  test('tras un corte, salir del carrito y volver a pagar no pide dos veces (R8A-01)', async () => {
+    const { idempotencyKey } = await payWithoutAnswer();
     const again = await openCart({
       '/v1/comida/orders': [order({ mode: 'recoger' })],
       [ORDER_PATH]: twice(order()),
@@ -367,7 +373,20 @@ describe('Carrito y pago (COM-10, COM-11, COM-24, COM-33)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Pagar 29,00 €' }));
     await fireEvent.press(confirm());
     await waitFor(() => expect(screen).toHavePathname(`/comida/pedido/${order().id}`));
-    expect(sentIn(again)[0]!.idempotencyKey).toBe(sentIn(first)[0]!.idempotencyKey);
+    expect(sentIn(again)[0]!.idempotencyKey).toBe(idempotencyKey);
+  });
+
+  test('si aquella compra llegó y el carrito ha cambiado, no se paga otra: se enseña (R9B-01)', async () => {
+    const { idempotencyKey } = await payWithoutAnswer();
+    const again = await openCart({
+      [`/v1/comida/purchases/${idempotencyKey}`]: [{ orderIds: [order().id] }],
+    });
+    await fireEvent.press(screen.getByLabelText('Quitar uno de Fricandó amb moixernons'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pagar 14,50 €' }));
+    await fireEvent.press(confirm());
+    expect(await screen.findByText('Tu compra anterior sí se hizo')).toBeTruthy();
+    expect(sentIn(again)).toEqual([]);
+    expect(useCart.getState().lines).toEqual([]);
   });
 
   test('la cantidad se cambia desde el carrito', async () => {
@@ -425,7 +444,7 @@ describe('Seguimiento y cancelación (COM-12, COM-38)', () => {
     expect(screen.getByText('1,90 €')).toBeTruthy();
     expect(screen.getByText('29,00 €')).toBeTruthy();
     await fireEvent.press(screen.getAllByRole('button', { name: 'Cancelar pedido' }).at(-1)!);
-    expect(await screen.findByText('Te devolvemos 1,90 € a tu Cartera.')).toBeTruthy();
+    expect(await screen.findByText('Te devolvemos 1,90 € a tu cuenta de Banco.')).toBeTruthy();
     expect(calls.some((c) => c.path === `${ORDER_PATH}/cancellation`)).toBe(true);
     expect(screen.queryByRole('button', { name: 'Cancelar pedido' })).toBeNull();
   });

@@ -78,8 +78,13 @@ describe('rutas de la Tienda (TIE)', () => {
     const cart = await post(marta, '/v1/tienda/cart', { variantIds: [variant.id] }).expect(200);
     expect(cart.body.items).toMatchObject([{ priceCents: 2_000, stock: 3 }]);
     await post(laia, '/v1/tienda/purchases', purchase(variant.id)).expect(403);
-    const paid = await post(marta, '/v1/tienda/purchases', purchase(variant.id)).expect(201);
+    const order = purchase(variant.id);
+    const placed = `/v1/tienda/purchases/${order.idempotencyKey}`;
+    expect(await get(marta, placed)).toEqual({ orderIds: [] });
+    const paid = await post(marta, '/v1/tienda/purchases', order).expect(201);
     const [{ id }] = paid.body.orders;
+    expect(await get(marta, placed)).toEqual({ orderIds: [id] });
+    expect(await get(laia, placed)).toEqual({ orderIds: [] });
     expect(await balance(marta)).toBe(before - 2_400);
     // Con un pedido sin enviar, la baja se niega antes de borrar nada.
     const leaving = await http().delete('/v1/account').set(marta.auth).send({ confirm: true });

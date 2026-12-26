@@ -1,4 +1,5 @@
 import {
+  AllowanceSchema,
   BankAccountSchema,
   BankSecuritySchema,
   BankStatusSchema,
@@ -163,6 +164,7 @@ export const bancoApi = {
       body,
       schema: DisputeSchema,
     }),
+  allowance: () => authedRequest(`${BASE}/allowance`, { schema: AllowanceSchema }),
   cashback: () => authedRequest(`${BASE}/cashback`, { schema: CashbackSchema }),
   debits: () => authedRequest(`${BASE}/debits`, { schema: DirectDebitListSchema }),
   setMandate: (mandateId: string, allowed: boolean) =>

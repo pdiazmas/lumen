@@ -1,5 +1,6 @@
 import {
   SUPPORT_OPEN_MAX,
+  SUPPORT_SUBJECT_MAX,
   SupportOpenSchema,
   type SupportOpen,
   type SupportTopic,
@@ -23,10 +24,10 @@ import { availableTopics } from './guides';
 /** Abrir un caso: tema, asunto y lo que pasa. Lo lee una persona del equipo (TRV-08). */
 export default function NewCase() {
   const { t } = useTranslation();
-  const { tema } = useLocalSearchParams<{ tema?: string }>();
+  const { tema, asunto } = useLocalSearchParams<{ tema?: string; asunto?: string }>();
   const topics = availableTopics();
   const [topic, setTopic] = useState<SupportTopic>(topics.find((x) => x === tema) ?? 'nucleo');
-  const { fields, written } = useCaseText();
+  const { fields, written } = useCaseText(asunto?.slice(0, SUPPORT_SUBJECT_MAX));
   const { data: cases } = useFocusedResource(supportApi.mine);
   const full = (cases ?? []).filter((c) => c.waitingSince).length >= SUPPORT_OPEN_MAX;
   const { errorOf, refOf, submit } = useCheckedForm(SupportOpenSchema, {

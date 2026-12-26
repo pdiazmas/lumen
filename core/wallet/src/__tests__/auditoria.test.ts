@@ -287,6 +287,11 @@ describe('Tarjetas sin atajos (BAN-05, BAN-06)', () => {
     await expect(buy(next.id, 60_000)).rejects.toMatchObject({ code: 'CARD_DECLINED' });
   });
 
+  test('la caducidad sale del mes de España, no del de UTC (R9A-06)', async () => {
+    env.clock.offsetMs = Date.parse('2027-01-01T00:30:00+01:00') - Date.now();
+    expect((await wallet().cards.create(LAIA, { kind: 'virtual' })).expiry).toBe('01/31');
+  });
+
   test('una tarjeta caducada no paga y un cambio vacío no hace nada', async () => {
     await topup(MARTA, 5000);
     const card = await wallet().cards.create(MARTA, { kind: 'virtual' });

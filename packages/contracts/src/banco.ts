@@ -687,6 +687,19 @@ export const MovementOriginSchema = z
   .strict();
 export type MovementOrigin = z.infer<typeof MovementOriginSchema>;
 
+/**
+ * Lo que hay hecho con la clave de una compra (R9B-01): tras un corte, la app lo pregunta antes de
+ * pagar un carrito que ya no es igual. Sin pedidos, aquella compra no llegó.
+ */
+export const PlacedPurchaseSchema = z.object({ orderIds: z.array(IdSchema) }).strict();
+export type PlacedPurchase = z.infer<typeof PlacedPurchaseSchema>;
+
+/** Lo que queda de los topes de salida (SEG-72) y desde cuándo se podrá sacar más. */
+export const AllowanceSchema = z
+  .object({ leftCents: z.number().int().min(0), moreAt: z.iso.datetime().nullable() })
+  .strict();
+export type Allowance = z.infer<typeof AllowanceSchema>;
+
 /** Cashback (BAN-21): un porcentaje de lo pagado en los pilares, cuando ya no admite devolución. */
 export const CASHBACK_PERCENT = 1;
 /** Horas que espera un cobro de Comida antes de dar cashback: pasado ese plazo ya no se devuelve. */

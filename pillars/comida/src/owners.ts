@@ -19,10 +19,10 @@ import { and, asc, count, desc, eq, gte, inArray, isNull, max, sum } from 'drizz
 import type { ComidaContext } from './context';
 import { clockMinutes, clockText, localNow } from './localtime';
 import { isOpen, type RestaurantRow } from './restaurants';
-import { rejectable, type OrderService } from './orders';
+import type { OrderService } from './orders';
 import type { ReviewService } from './reviews';
 import { dishes, orderItems, orders, reservations, restaurants, reviews } from './schema';
-import { statusOf } from './timeline';
+import { rejectable, statusOf } from './timeline';
 
 /** Pedidos y reservas que caben en el panel. */
 const PANEL_ROWS = 30;

@@ -39,6 +39,7 @@ const OPEN_WHEN_CLOSED = [
   // Llevarse su dinero a otro banco (EST3-03).
   'get /v1/banco/account',
   'get /v1/banco/pots',
+  'get /v1/banco/allowance',
   'delete /v1/banco/pots/{id}',
   'post /v1/banco/transfers',
   'post /v1/banco/transfers/check',

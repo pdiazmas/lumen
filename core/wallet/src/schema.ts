@@ -98,6 +98,13 @@ export const transfers = wallet.table(
     uniqueIndex('transfers_idempotency_idx').on(t.initiatorId, t.idempotencyKey),
     index('transfers_debit_idx').on(t.debitAccountId, t.id),
     index('transfers_credit_idx').on(t.creditAccountId, t.id),
+    // Las sumas del cashback, que se hacen con la cuenta bloqueada.
+    index('transfers_purchase_idx')
+      .on(t.debitAccountId, t.id, t.amountCents, t.origin)
+      .where(sql`${t.kind} = 'compra'`),
+    index('transfers_cashback_idx')
+      .on(t.creditAccountId, t.amountCents)
+      .where(sql`${t.kind} = 'cashback'`),
     check('transfers_amount_positive', sql`${t.amountCents} > 0`),
     check('transfers_two_accounts', sql`${t.debitAccountId} <> ${t.creditAccountId}`),
   ],

@@ -143,6 +143,8 @@ import {
   WorkProfileSchema,
   WorkProfileStateSchema,
   WorkRatingSchema,
+  PlacedPurchaseSchema,
+  AllowanceSchema,
 } from '@lumen/contracts';
 import type { z } from 'zod';
 
@@ -445,6 +447,7 @@ export const BANCO_ROUTES = routes([
     MovementSchema,
     201,
   ],
+  ['get', '/v1/banco/allowance', 'Lo que queda de los topes de salida', undefined, AllowanceSchema],
   ['get', '/v1/banco/cashback', 'Cashback pendiente y ya abonado', undefined, CashbackSchema],
   [
     'post',
@@ -713,6 +716,13 @@ export const COMIDA_ROUTES = routes([
     OrderSchema,
     201,
   ],
+  [
+    'get',
+    '/v1/comida/purchases/{key}',
+    'El pedido hecho con la clave de una compra sin respuesta',
+    undefined,
+    PlacedPurchaseSchema,
+  ],
   ['get', '/v1/comida/orders/{id}', 'Seguimiento de un pedido propio', undefined, OrderSchema],
   [
     'post',
@@ -773,6 +783,13 @@ export const TIENDA_ROUTES = routes([
     PurchaseCreateSchema,
     ShopOrdersSchema,
     201,
+  ],
+  [
+    'get',
+    '/v1/tienda/purchases/{key}',
+    'Los pedidos hechos con la clave de una compra sin respuesta',
+    undefined,
+    PlacedPurchaseSchema,
   ],
   ['get', '/v1/tienda/orders', 'Pedidos propios', undefined, ShopOrdersSchema],
   ['get', '/v1/tienda/orders/{id}', 'Seguimiento de un pedido propio', undefined, ShopOrderSchema],

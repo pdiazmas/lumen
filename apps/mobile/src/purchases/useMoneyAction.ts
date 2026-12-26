@@ -23,12 +23,17 @@ const STORED_MAX = 10;
  * enviarlas: si la app se cierra tras un corte, repetir lo mismo tampoco lo hace dos veces. En lugar
  * de lo que llevan (a quién, cuánto, el IBAN) se guarda su huella.
  */
-const unanswered = new Map<string, { key: string; at: number }>();
-type Unanswered = [string, { key: string; at: number }];
-const stored = secureValue<Unanswered[]>('lumen.banco.unanswered');
+interface Operation {
+  key: string;
+  at: number;
+  /** Huella de la cuenta y de qué se hacía, para encontrarla aunque haya cambiado lo que lleva. */
+  scope?: string;
+}
+const unanswered = new Map<string, Operation>();
+const stored = secureValue<[string, Operation][]>('lumen.banco.unanswered');
 let restored: Promise<void> | null = null;
 
-const isFresh = ({ at }: { at: number }) => Date.now() - at < REMEMBER_MS;
+const isFresh = ({ at }: Operation) => Date.now() - at < REMEMBER_MS;
 
 /** Lo que quedó sin respuesta la última vez que se abrió la app. Si el llavero falla, no para nada. */
 const restore = () =>
@@ -56,12 +61,16 @@ const forget = (print: string) => {
   return persist();
 };
 
-/** Dos operaciones iguales de la misma cuenta tienen la misma huella. */
-const printOf = (name: string, operation: unknown) =>
+/** Lo mismo de la misma cuenta tiene la misma huella. */
+const printOf = (...what: unknown[]) =>
   digestStringAsync(
     CryptoDigestAlgorithm.SHA256,
-    JSON.stringify([useSession.getState().account?.id, name, operation]),
+    JSON.stringify([useSession.getState().account?.id, ...what]),
   );
+
+/** De la huella del ámbito basta un trozo: en el llavero no sobra sitio. */
+const SCOPE_LENGTH = 16;
+const scopeOf = async (name: string) => (await printOf(name)).slice(0, SCOPE_LENGTH);
 
 /** El servidor la ha entendido y ha dicho que no: no hay nada hecho que repetir. */
 const isRefused = (error: unknown) =>
@@ -77,27 +86,46 @@ const isRefused = (error: unknown) =>
  * cualquier dato distinto es otra operación. `name` separa las que mandan lo mismo. `repeated` dice
  * que lo devuelto es de hace rato: ya estaba hecho y ahora no se ha enviado nada.
  *
- * `onConflict` es para las compras: ahí un `CONFLICT` dice que con esa clave ya no saldrá nada (ha
- * cambiado el precio, o se cobró y se devolvió). Se olvida la clave y la pantalla vuelve a mirar.
+ * `purchase` es para las compras de un carrito. Ahí un `CONFLICT` dice que con esa clave ya no saldrá
+ * nada (ha cambiado el precio, o se cobró y se devolvió): se olvida la clave y `onConflict` vuelve a
+ * mirar. Y la compra que sí llegó cambia el propio carrito (el envío del grupo ya está pagado, la
+ * última unidad ya no queda), así que antes de pagar uno distinto `wasDone` pregunta al servidor por
+ * la que se quedó sin respuesta: si llegó, no se paga nada (R9B-01).
  */
 export function useMoneyAction<B>(
   name: string,
   send: (operation: B, idempotencyKey: string) => Promise<{ at?: string } | void>,
   messages?: ErrorMessages,
-  onConflict?: () => Promise<unknown>,
+  purchase?: {
+    onConflict: () => Promise<unknown>;
+    wasDone: (idempotencyKey: string) => Promise<boolean>;
+  },
 ) {
+  const { onConflict, wasDone } = purchase ?? {};
   const [repeated, setRepeated] = useState(false);
   const action = useAction(
     useCallback(
       async (operation: B) => {
         setRepeated(false);
-        const [print] = await Promise.all([printOf(name, operation), restore()]);
+        const [print, scope] = await Promise.all([
+          printOf(name, operation),
+          scopeOf(name),
+          restore(),
+        ]);
         const known = unanswered.get(print);
+        if (wasDone && !known) {
+          for (const [other, lost] of [...unanswered]) {
+            if (lost.scope !== scope || !isFresh(lost)) continue;
+            const done = await wasDone(lost.key);
+            await forget(other);
+            if (done) return;
+          }
+        }
         const fresh = known && isFresh(known);
         const key = fresh ? known.key : newOperationKey();
         // Al final de la lista: si no caben todas en el llavero, se quedan las últimas.
         unanswered.delete(print);
-        unanswered.set(print, { key, at: Date.now() });
+        unanswered.set(print, { key, at: Date.now(), scope });
         await persist();
         try {
           const { at } = (await send(operation, key)) ?? {};
@@ -111,7 +139,7 @@ export function useMoneyAction<B>(
           throw error;
         }
       },
-      [name, send, onConflict],
+      [name, send, onConflict, wasDone],
     ),
     { NETWORK: 'banco.uncertain', INTERNAL: 'banco.uncertain', ...messages },
   );

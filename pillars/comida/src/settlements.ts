@@ -8,6 +8,7 @@ import {
 import { uuidv7 } from '@lumen/crypto';
 import { and, desc, eq, inArray, isNull, not, or, sql } from 'drizzle-orm';
 import type { ComidaContext, ComidaDb, ComidaTx } from './context';
+import type { GroupOrderService } from './groups';
 import type { OwnerService } from './owners';
 import { issues, orders, restaurants, settlements } from './schema';
 import { timeline } from './timeline';
@@ -30,9 +31,15 @@ export function earnedCents(order: OrderRow): number {
   return Math.max(0, Math.min(order.subtotalCents, kept));
 }
 
+/** El envío guardado para un grupo que se quedó sin nadie: se devuelve aparte (R9A-01). */
+const feeBackCents = (order: OrderRow) => (order.feeRefundKey ? order.deliveryFeeCents : 0);
+
 /** Lo que se queda LUMEN de un pedido además de la comisión: el envío que no se devolvió. */
 const deliveryCents = (order: OrderRow) =>
-  Math.max(0, order.totalCents - order.refundCents - earnedCents(order));
+  Math.max(0, order.totalCents - order.refundCents - feeBackCents(order) - earnedCents(order));
+
+/** Se canceló, pero su envío lo sigue usando el resto del grupo. */
+const isFeeInUse = (order: OrderRow) => order.feeKept && !order.feeRefundKey;
 
 /** La misma cuenta que `earnedCents`, en SQL: queda algo por cobrar. */
 const EARNS = sql`(case when ${orders.cancelledAt} is not null and not ${orders.feeKept} then ${orders.totalCents} else ${orders.subtotalCents} end) > ${orders.refundCents}`;
@@ -76,6 +83,7 @@ export class SettlementService {
   constructor(
     private readonly ctx: ComidaContext,
     private readonly owners: OwnerService,
+    private readonly groups: GroupOrderService,
   ) {}
 
   /**
@@ -93,13 +101,20 @@ export class SettlementService {
         and(
           eq(orders.restaurantId, restaurantId),
           isNull(orders.settlementId),
-          or(EARNS, orders.feeKept),
+          or(EARNS, and(orders.feeKept, isNull(orders.feeRefundKey))),
           not(CLAIMED),
         ),
       )
       .orderBy(orders.id)
       .limit(BATCH);
-    return rows.filter((row) => closed(row, now) && (earnedCents(row) > 0 || row.feeKept));
+    // Mientras el resto del grupo se pueda ir, ese envío aún puede tener que devolverse.
+    const changing = await this.groups.changing(
+      rows.filter(isFeeInUse).flatMap((row) => row.groupId ?? []),
+      db,
+    );
+    const isFinal = (row: OrderRow) =>
+      closed(row, now) && !(isFeeInUse(row) && changing.has(row.groupId!));
+    return rows.filter((row) => isFinal(row) && (earnedCents(row) > 0 || isFeeInUse(row)));
   }
 
   async list(ownerId: string, restaurantId: string): Promise<SettlementList> {
@@ -156,7 +171,7 @@ export class SettlementService {
   async heldCents(): Promise<number> {
     const [row] = await this.ctx.db
       .select({
-        total: sql<string>`coalesce(sum(${orders.totalCents} - (case when ${orders.refundId} is null then 0 else ${orders.refundCents} end)), 0)`,
+        total: sql<string>`coalesce(sum(${orders.totalCents} - (case when ${orders.refundId} is null then 0 else ${orders.refundCents} end) - (case when ${orders.feeRefundId} is null then 0 else ${orders.deliveryFeeCents} end)), 0)`,
       })
       .from(orders)
       .leftJoin(settlements, eq(settlements.id, orders.settlementId))

@@ -39,7 +39,7 @@ export class RequestService {
     await this.payments.assertCanAsk(ownerId, input.from);
     const createdAt = this.ctx.clock.now();
     const [row] = await this.ledger.run(async (tx) => {
-      await this.accounts.lock(tx, ownerId);
+      await this.accounts.lockAll(tx, [ownerId, input.from]);
       const repeated = await this.repeated(tx, ownerId, input);
       if (repeated) return [repeated];
       await this.assertRoom(tx, ownerId, [input.from]);
@@ -86,14 +86,12 @@ export class RequestService {
   }
 
   /**
-   * Con la cuenta de quien pide ya bloqueada. Nadie llena la bandeja de otra persona: con unas
-   * cuantas peticiones suyas sin contestar no se le pide más, y tampoco retirándolas para volver a
-   * pedir: también se cuentan todas las del último día (R7A-04). Las cuentas de quien paga se bloquean
-   * también: a quien se está dando de baja no le queda una petición pendiente. Vale igual para las
-   * partes de un gasto dividido.
+   * Con las cuentas de quien pide y de quien paga ya bloqueadas: a quien se está dando de baja no le
+   * queda una petición pendiente. Nadie llena la bandeja de otra persona: con unas cuantas peticiones
+   * suyas sin contestar no se le pide más, y tampoco retirándolas para volver a pedir: también se
+   * cuentan todas las del último día (R7A-04). Vale igual para las partes de un gasto dividido.
    */
   async assertRoom(tx: WalletTx, requesterId: string, payerIds: string[]): Promise<void> {
-    for (const payerId of [...payerIds].sort()) await this.accounts.lock(tx, payerId);
     const pending = eq(requests.status, 'pendiente');
     const today = gte(requests.createdAt, new Date(this.ctx.clock.now().getTime() - DAY_MS));
     const asked = await tx

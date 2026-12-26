@@ -44,6 +44,12 @@ export function statusOf(order: OrderTimes, now: Date): OrderStatus {
   return 'entregado';
 }
 
+/** El restaurante puede rechazar un pedido hasta que sale de cocina. */
+export function rejectable(order: OrderTimes, now: Date): boolean {
+  const status = statusOf(order, now);
+  return status === 'recibido' || status === 'en-cocina';
+}
+
 /**
  * Política de cancelación (COM-38): gratis hasta que el restaurante acepta; con la comida ya en
  * cocina se devuelve solo el envío; cuando ha salido o está lista ya no se puede cancelar. Con

@@ -14,7 +14,6 @@ const OWN: Record<string, [PgTable, PgColumn]> = {
   budget: [s.budgets, s.budgets.ownerId],
   scheduledPayments: [s.scheduledPayments, s.scheduledPayments.ownerId],
   disputes: [s.disputes, s.disputes.ownerId],
-  cashback: [s.cashbackClaims, s.cashbackClaims.ownerId],
   paymentHolds: [s.paymentHolds, s.paymentHolds.ownerId],
   announcedCalls: [s.staffCalls, s.staffCalls.ownerId],
   directDebitMandates: [s.mandates, s.mandates.ownerId],
@@ -25,7 +24,10 @@ export const WALLET_COPY: CopyCoverage = {
     ...Object.values(OWN).map(([table]) => getTableName(table)),
     ...['accounts', 'transfers', 'requests', 'pots'],
   ],
-  omitted: { entries: 'los dos apuntes de cada movimiento, que ya va entero' },
+  omitted: {
+    entries: 'los dos apuntes de cada movimiento, que ya va entero',
+    cashback_claims: 'ya no se usa: el cashback abonado va en los movimientos',
+  },
 };
 
 export const exportWalletRows = (ctx: WalletContext, accountId: string) =>

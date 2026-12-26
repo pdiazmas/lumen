@@ -156,6 +156,8 @@ export class AdminSupportController {
     const { verification } = await this.identity.staff.account(item.accountId);
     if (verification !== 'approved' || (await this.identity.staff.isCutOff(item.accountId)))
       throw new LumenError('FORBIDDEN');
+    // El aviso sale en la portada de Banco: sin cuenta abierta no lo vería en ningún sitio (R9A-02).
+    if (!(await this.wallet.accounts.find(item.accountId))) throw new LumenError('FORBIDDEN');
     await this.audited(me, item, 'Llamada anunciada');
     await this.wallet.fraud.announceCall(item.accountId);
   }

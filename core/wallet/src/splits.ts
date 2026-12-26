@@ -31,7 +31,7 @@ export class SplitService {
     const createdAt = this.ctx.clock.now();
     const newId = uuidv7(createdAt.getTime());
     const id = await this.ledger.run(async (tx) => {
-      await this.accounts.lock(tx, ownerId);
+      await this.accounts.lockAll(tx, [ownerId, ...input.people]);
       const repeated = await this.repeated(tx, ownerId, input);
       if (repeated) return repeated;
       await this.requests.assertRoom(tx, ownerId, input.people);
