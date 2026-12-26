@@ -34,7 +34,7 @@ export async function startEncryptedMessaging(accountId: string, engine: OlmEngi
     api: messagingApi,
     store,
     files: nativeAttachmentFiles,
-    profiles: directoryApi.profile,
+    profiles: directoryApi.profiles,
     rules: withModeSettings(pillarChatRules()),
     dropReminders: cancelEventReminders,
   });

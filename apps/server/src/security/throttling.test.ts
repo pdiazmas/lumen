@@ -61,14 +61,20 @@ describe('de qué red llega cada petición (SEG-97)', () => {
   test('pasado el techo de todas las rutas juntas, ni se lee el cuerpo (SEG-96)', async () => {
     const storage = new ThrottlerStorageService();
     const gate = floodGate(storage, 1);
-    const pass = async (ip: string) => {
+    const pass = async (ip: string, path = '/v1/modes') => {
       const next = jest.fn();
-      await gate({ ip } as Request, {} as Response, next);
+      await gate({ ip, path } as Request, {} as Response, next);
       return next.mock.calls[0][0];
     };
     for (let i = 0; i < 50; i++) expect(await pass('203.0.113.7')).toBeUndefined();
     expect(await pass('203.0.113.7')).toEqual(new LumenError('RATE_LIMITED'));
     expect(await pass('203.0.113.8')).toBeUndefined();
+    // El chat cuenta aparte: un grupo grande no deja sin LUMEN a toda la red, ni al revés (R5B-04).
+    for (let i = 0; i < 200; i++)
+      expect(await pass('203.0.113.7', '/v1/messaging/messages')).toBeUndefined();
+    expect(await pass('203.0.113.7', '/v1/messaging/devices/x')).toEqual(
+      new LumenError('RATE_LIMITED'),
+    );
     storage.onApplicationShutdown();
   });
 });

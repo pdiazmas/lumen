@@ -43,6 +43,13 @@
       "when": 1798160159612,
       "tag": "0005_indices",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798265057176,
+      "tag": "0006_copias-sueltas",
+      "breakpoints": true
     }
   ]
 }

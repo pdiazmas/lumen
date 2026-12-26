@@ -182,11 +182,7 @@ export class FakeMessagingServer {
       ...options,
       engine: options.engine ?? createNodeOlmEngine(),
       store: options.store ?? new MemoryMessagingStore(),
-      profiles: async (id) => {
-        const found = profiles.find((p) => p.accountId === id);
-        if (!found) throw new Error('perfil desconocido');
-        return found;
-      },
+      profiles: async (ids) => profiles.filter((p) => ids.includes(p.accountId)),
     });
     await runtime.start({ sync });
     return runtime;

@@ -57,7 +57,7 @@ describe('Base local cifrada de los chats (MSG-01, SEC-16)', () => {
   });
 
   const STEP = ['BEGIN', 'CREATE', 'PRAGMA', 'COMMIT'];
-  const REOPENED = ['PRAGMA', ...STEP, ...STEP, ...STEP, ...STEP, 'INSERT'];
+  const REOPENED = ['PRAGMA', ...STEP, ...STEP, ...STEP, ...STEP, ...STEP, 'PRAGMA', 'INSERT'];
 
   const openUnreadable = async () => {
     mockLog.length = 0;

@@ -277,6 +277,12 @@ export const PublicProfileSchema = z
   })
   .strict();
 export type PublicProfile = z.infer<typeof PublicProfileSchema>;
+
+/** Perfiles de varias cuentas a la vez: los de una bandeja o un grupo, sin una petición por persona. */
+export const MAX_PROFILES = 100;
+export const ProfilesRequestSchema = z
+  .object({ ids: z.array(IdSchema).min(1).max(MAX_PROFILES) })
+  .strict();
 export const DirectorySearchQuerySchema = z
   .object({
     q: z

@@ -12,6 +12,9 @@ import { ProgressBar } from '@/shell/ProgressBar';
 import { systemKey } from './bodyText';
 import { useBubbleWidth } from './useBubbleWidth';
 
+/** Todavía no se sabe cómo se llama. */
+export const UNKNOWN_NAME = '…';
+
 /** Nombres de varias cuentas; la propia se muestra como «Tú». */
 export function useNames(ids: string[]): string[] {
   const { t } = useTranslation();
@@ -22,8 +25,10 @@ export function useNames(ids: string[]): string[] {
         key
           .split(',')
           .filter(Boolean)
-          .map((id) =>
-            id === r.accountId ? t('messages.youName') : r.displayName(id).catch(goneName(t)),
+          .map(async (id) =>
+            id === r.accountId
+              ? t('messages.youName')
+              : ((await r.displayName(id).catch(goneName(t))) ?? UNKNOWN_NAME),
           ),
       ),
     [key, t],

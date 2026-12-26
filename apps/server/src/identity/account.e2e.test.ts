@@ -190,6 +190,17 @@ describe('rutas de la cuenta: entrar, recuperar y protegerla', () => {
     const adrian = await user('adrianr');
     const profile = (who: typeof marta, of: typeof marta) =>
       http().get(`/v1/profiles/${of.accountId}`).set(who.auth);
+    /** Varios de una vez: quien no se puede ver falta, sin decir por qué. */
+    const seen = async (who: typeof marta, ids: string[]) =>
+      (await http().post('/v1/profiles').set(who.auth).send({ ids }).expect(200)).body.profiles.map(
+        (p: { accountId: string }) => p.accountId,
+      );
+    const both = [marta.accountId, adrian.accountId];
+    expect((await seen(adrian, [...both, '01900000-0000-7000-8000-00000000000f'])).sort()).toEqual(
+      [...both].sort(),
+    );
+    await http().post('/v1/profiles').set(adrian.auth).send({ ids: [] }).expect(400);
+    await http().post('/v1/profiles').send({ ids: both }).expect(401);
     const { body } = await profile(adrian, marta).expect(200);
     // Lo que ve cualquiera: ni teléfono ni estado de la cuenta.
     expect(Object.keys(body).sort()).toEqual(['accountId', 'displayName', 'username', 'verified']);
@@ -205,6 +216,8 @@ describe('rutas de la cuenta: entrar, recuperar y protegerla', () => {
       .expect(204);
     await profile(adrian, marta).expect(404);
     await profile(marta, adrian).expect(404);
+    expect(await seen(adrian, both)).toEqual([adrian.accountId]);
+    expect(await seen(marta, both)).toEqual([marta.accountId]);
     // Quien está bloqueado no se entera ni puede quitárselo.
     expect((await http().get('/v1/blocks').set(adrian.auth)).body).toEqual({ blocked: [] });
     await http().delete(`/v1/blocks/${marta.accountId}`).set(adrian.auth).expect(204);

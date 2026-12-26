@@ -1,35 +1,34 @@
 import { Avatar, Badge, ListItem, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useCallback } from 'react';
+import type { TFunction } from 'i18next';
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import type { MessagingRuntime } from '@/messaging/runtime';
 import { hiddenKind } from '@/messaging/hiddenKind';
-import { useMessaging, useMessagingData } from '@/messaging/state';
-import type { Conversation } from '@/messaging/store';
+import { useMessaging } from '@/messaging/state';
+import type { ChatRow } from '@/messaging/store';
 import { dayOf } from '@/shell/days';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { useBodyText } from './bodyText';
-import { usePeerName } from './usePeerName';
+import { UNKNOWN_NAME } from './RichContent';
 
-/** En un grupo, quién escribió lo último; en un chat de dos ya lo dice el nombre. */
-function useGroupAuthor({ peerId, last }: Conversation): string | null {
-  const senderId = last.mine || last.body.kind === 'system' ? null : last.senderId;
-  const read = useCallback(
-    async (r: MessagingRuntime) =>
-      senderId && (await r.group(peerId)) ? r.displayName(senderId) : null,
-    [peerId, senderId],
-  );
-  return useMessagingData(read);
+/** Cómo se llama el chat en la bandeja. */
+export function chatTitle({ title, isGroup, gone }: ChatRow, t: TFunction): string {
+  if (gone) return t('messages.accountGone');
+  // Solo un grupo puede no tener nombre: una persona siempre tiene al menos su @usuario.
+  return title || (isGroup ? t('messages.unnamedGroup') : UNKNOWN_NAME);
 }
 
-/** Fila de la bandeja y de las solicitudes: nombre, vista previa y hora o mensajes sin leer. */
-export function ConversationRow({
+/**
+ * Fila de la bandeja y de las solicitudes: nombre, vista previa y hora o mensajes sin leer. Con cientos
+ * de chats solo se pinta la que cambia.
+ */
+export const ConversationRow = memo(function ConversationRow({
   conversation,
   last,
   draft,
 }: {
-  conversation: Conversation;
+  conversation: ChatRow;
   last: boolean;
   /** Lo que se dejó a medio escribir: se enseña en lugar del último mensaje. */
   draft?: string;
@@ -37,9 +36,8 @@ export function ConversationRow({
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
   const date = useFormatDate({ day: 'numeric', month: 'short' });
-  const name = usePeerName(conversation.peerId);
-  const author = useGroupAuthor(conversation);
-  const { last: message, unread, pending } = conversation;
+  const { last: message, unread, pending, author } = conversation;
+  const name = chatTitle(conversation, t);
   const rules = useMessaging((s) => s.runtime)?.rules(message.mode);
   const bodyText = useBodyText();
   const text =
@@ -100,4 +98,4 @@ export function ConversationRow({
       }
     />
   );
-}
+});

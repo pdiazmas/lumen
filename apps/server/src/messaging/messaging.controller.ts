@@ -83,7 +83,7 @@ export class MessagingController {
   }
 
   @Get('keys/:accountId')
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Throttle(PER_MEMBER_THROTTLE)
   bundles(
     @CurrentPrincipal() me: Principal,
     @Param('accountId', new ZodPipe(IdSchema)) accountId: string,

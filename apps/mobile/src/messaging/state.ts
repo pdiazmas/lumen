@@ -134,16 +134,21 @@ export function useMessagingLifecycle() {
 /**
  * Datos de la mensajería que se vuelven a leer cada vez que llega o sale un mensaje. Si cambia lo que
  * se pide, lo anterior no vale mientras llega lo nuevo: los nombres de unos salían en los mensajes de
- * otros (EST2-07). `keep` lo conserva, para ampliar una lista sin que parpadee.
+ * otros (EST2-07). `keep` lo conserva, para ampliar una lista sin que parpadee. `paused`: tapada por otra
+ * pantalla, no se relee hasta que vuelve a verse (R5A-03).
  */
 export function useMessagingData<T>(
   read: (runtime: MessagingRuntime) => Promise<T>,
-  { keep = false }: { keep?: boolean } = {},
+  { keep = false, paused = false }: { keep?: boolean; paused?: boolean } = {},
 ) {
   const runtime = useMessaging((s) => s.runtime);
+  const seen = useRef(0);
   const version = useSyncExternalStore(
     useCallback((onChange) => runtime?.subscribe(onChange) ?? (() => undefined), [runtime]),
-    useCallback(() => runtime?.version ?? 0, [runtime]),
+    useCallback(() => {
+      if (!paused) seen.current = runtime?.version ?? 0;
+      return seen.current;
+    }, [runtime, paused]),
   );
   const [data, setData] = useState<{ read: unknown; value: T } | null>(null);
   useEffect(() => {

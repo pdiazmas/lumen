@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { ConversationRow } from '@/features/messaging/ConversationRow';
-import type { Conversation } from '@/messaging/store';
+import type { ChatRow } from '@/messaging/store';
 import { useMessagingData } from '@/messaging/state';
 import { ListSection } from '@/shell/ListSection';
 import { BackButton } from '@/shell/BackButton';
@@ -43,7 +43,7 @@ function MatchStrip({ matches }: { matches: Match[] }) {
   );
 }
 
-function ChatSection({ title, chats }: { title: string; chats: Conversation[] }) {
+function ChatSection({ title, chats }: { title: string; chats: ChatRow[] }) {
   if (!chats.length) return null;
   return (
     <ListSection title={title}>

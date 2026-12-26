@@ -27,6 +27,7 @@ const isMedia = (m: StoredMessage | null): m is Media =>
 
 function Viewer({ runtime, message }: { runtime: MessagingRuntime; message: Media }) {
   const { t } = useTranslation();
+  const { id } = message;
   const { attachment } = message.body;
   const sender = usePeerName(message.senderId);
   const when = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
@@ -34,7 +35,14 @@ function Viewer({ runtime, message }: { runtime: MessagingRuntime; message: Medi
     data: uri,
     failed,
     reload,
-  } = useResource(useCallback(() => runtime.openAttachment(attachment), [runtime, attachment]));
+  } = useResource(
+    // Por su id: el mensaje se vuelve a leer con cada aviso y se bajaría otra vez.
+    useCallback(async () => {
+      const media = await runtime.message(id);
+      if (!isMedia(media)) throw new Error('Ya no está');
+      return runtime.openAttachment(media.body.attachment);
+    }, [runtime, id]),
+  );
   const video = attachment.type === 'video';
   const title = t(video ? 'messages.video' : 'messages.photo');
   const share = useAction(async () => {

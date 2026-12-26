@@ -15,6 +15,7 @@ import {
   type Held,
   type MessagingStore,
   type Outgoing,
+  type Person,
   type Preferences,
   type StoredMessage,
 } from './store';
@@ -67,7 +68,11 @@ const SCHEMA_V4 = `
     WHERE json_extract(data, '$.body.attachment.id') IS NOT NULL;
   CREATE INDEX held_sender ON held (json_extract(data, '$.senderId'), seq);
 `;
-const SCHEMA_STEPS = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4] as const;
+/** Los nombres de la gente, para enseñarlos sin conexión (R5A-01). */
+const SCHEMA_V5 = 'CREATE TABLE people (id TEXT PRIMARY KEY, data TEXT NOT NULL);';
+const SCHEMA_STEPS = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5] as const;
+/** Chats cuya última página se recuerda: puede haber dos abiertos, uno encima del otro. */
+const PAGES_KEPT = 3;
 
 const toMessage = (r: { data: string }) => JSON.parse(r.data) as StoredMessage;
 const SELECT = 'SELECT data FROM messages';
@@ -136,6 +141,8 @@ async function openWithKey(key: string): Promise<SQLite.SQLiteDatabase> {
     // inyección posible. Si falla, la conexión también se cierra (ROB-39).
     await db.execAsync(`PRAGMA key = "x'${key}'";`);
     await migrate(db, SCHEMA_STEPS);
+    // Cada mensaje recibido son varias escrituras: así tardan la mitad o menos (R5A-05).
+    await db.execAsync('PRAGMA journal_mode = WAL');
     return db;
   } catch (error) {
     await db.closeAsync();
@@ -190,8 +197,8 @@ export async function openMessagingStore(
     return openMessagingStore(accountId, { retry: false });
   }
 
-  /** La última página leída, para no crear de nuevo los mensajes que siguen igual. */
-  let lastPage = new Map<string, StoredMessage>();
+  /** La última página leída de cada chat, para no crear de nuevo los mensajes que siguen igual. */
+  const lastPages = new Map<string, Map<string, StoredMessage>>();
 
   // withExclusiveTransactionAsync abre otra conexión, que no tiene la clave de SQLCipher y falla
   // con «file is not a database». Las transacciones van en esta conexión, una detrás de otra.
@@ -282,10 +289,14 @@ export async function openMessagingStore(
       );
       if (limit === 1) return rows.map(toMessage);
       // Un mensaje que no ha cambiado conserva su objeto: así no se vuelve a pintar.
+      const key = chatKey({ peerId, mode });
+      const lastPage = lastPages.get(key);
       const page = new Map(
-        rows.reverse().map(({ data }) => [data, lastPage.get(data) ?? toMessage({ data })]),
+        rows.reverse().map(({ data }) => [data, lastPage?.get(data) ?? toMessage({ data })]),
       );
-      lastPage = page;
+      lastPages.delete(key);
+      lastPages.set(key, page);
+      if (lastPages.size > PAGES_KEPT) lastPages.delete(lastPages.keys().next().value!);
       return [...page.values()];
     },
     async listConversations(mode) {
@@ -424,6 +435,25 @@ export async function openMessagingStore(
     async listChats() {
       const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM chats');
       return rows.map((r) => JSON.parse(r.data) as ChatSettings);
+    },
+    async listPeople() {
+      const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM people');
+      return rows.map((r) => JSON.parse(r.data) as Person);
+    },
+    async savePeople(people) {
+      if (!people.length) return;
+      await transaction(async (tx) => {
+        for (const person of people) {
+          await tx.runAsync(
+            'INSERT OR REPLACE INTO people (id, data) VALUES (?, ?)',
+            person.profile.accountId,
+            JSON.stringify(person),
+          );
+        }
+      });
+    },
+    async deletePerson(accountId) {
+      await write('DELETE FROM people WHERE id = ?', accountId);
     },
     async loadPreferences() {
       const row = await db.getFirstAsync<{ data: string }>(

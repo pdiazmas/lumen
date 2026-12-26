@@ -116,7 +116,7 @@ export class Outbox {
         try {
           await this.leave(item);
         } catch (error) {
-          if (isTransient(error)) return await this.postpone(lane);
+          if (isTransient(error)) return await this.postpone(lane, item);
           await this.refuse(item, error);
         }
       }
@@ -169,16 +169,20 @@ export class Outbox {
 
   /**
    * No hay conexión: se queda todo como está hasta la próxima vez. Lo que no es un mensaje (una
-   * reacción, borrar para todos) ya se ve hecho en este móvil.
+   * reacción, borrar para todos) ya se ve hecho en este móvil. Solo se guarda lo que ha cambiado: con
+   * muchos esperando, cada intento los escribía todos (R5A-06).
    */
-  private async postpone(lane: string): Promise<void> {
+  private async postpone(lane: string, tried: Outgoing): Promise<void> {
+    let changed = false;
     for (const item of this.inLane(lane)) {
-      if (!item.applied && !isMessage(item.content)) await this.work.applyNow(item);
+      const apply = !item.applied && !isMessage(item.content);
+      if (apply) await this.work.applyNow(item);
       // Descartado mientras tanto: guardarlo otra vez lo resucitaría (EST2-06).
-      if (this.has(item)) await this.work.store.saveOutgoing(item);
+      if ((apply || item === tried) && this.has(item)) await this.work.store.saveOutgoing(item);
+      changed ||= apply || this.waiters.has(item.id);
       this.settle(item.id);
     }
-    this.work.changed();
+    if (changed) this.work.changed();
   }
 
   private settle(id: string, error?: unknown): void {

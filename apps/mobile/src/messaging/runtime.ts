@@ -42,6 +42,7 @@ import {
   withoutMember,
 } from './groups';
 import { Outbox } from './outbox';
+import { People } from './people';
 import {
   EditExpiredError,
   FileExpiredError,
@@ -57,6 +58,7 @@ import {
   isViewOnce,
   type CallRecord,
   type ChatSettings,
+  type ChatRow,
   type Conversation,
   type GroupRecord,
   type History,
@@ -70,6 +72,9 @@ import {
 } from './store';
 
 export type { OutgoingFile };
+
+/** Nombre visible de una persona; siempre tiene al menos su @usuario. */
+const nameOf = (p: PublicProfile) => p.displayName ?? `@${p.username}`;
 
 /** En un grupo, falta aceptar la identidad de algún miembro. */
 const UNTRUSTED = { code: 'UNTRUSTED_IDENTITY' } as const;
@@ -176,7 +181,8 @@ export interface RuntimeDeps {
   api: MessagingApi;
   store: MessagingStore;
   files: AttachmentFiles;
-  profiles: (accountId: string) => Promise<PublicProfile>;
+  /** Perfiles de varias cuentas; las que faltan ya no están o hay un bloqueo. */
+  profiles: (accountIds: string[]) => Promise<PublicProfile[]>;
   rules?: ModeRulesByMode;
   /** Quita del móvil los avisos programados de un evento. */
   dropReminders?: (messageId: string) => Promise<void>;
@@ -193,7 +199,11 @@ export class MessagingRuntime {
   private readonly client: MessagingClient;
   private readonly listeners = new Set<() => void>();
   private readonly callListeners = new Set<(signal: CallSignal) => void>();
-  private readonly profileCache = new Map<string, Promise<PublicProfile>>();
+  private readonly people: People;
+  /** Las filas de la bandeja tal como se dieron: la que no cambia no se vuelve a pintar (R5A-03). */
+  private readonly rows = new Map<string, { json: string; row: ChatRow }>();
+  /** Los mensajes sin la hora de lectura, para quien no la enseña. */
+  private readonly unreadCopies = new WeakMap<StoredMessage, StoredMessage>();
   private syncing: Promise<void> | null = null;
   private notifyTimer: ReturnType<typeof setTimeout> | null = null;
   /** Han pedido otra descarga con una en marcha: se repite al terminar. */
@@ -229,6 +239,12 @@ export class MessagingRuntime {
   constructor(private readonly deps: RuntimeDeps) {
     this.accountId = deps.accountId;
     this.client = new MessagingClient(deps.accountId, deps.engine, deps.api, deps.store);
+    this.people = new People({
+      store: deps.store,
+      fetch: deps.profiles,
+      changed: () => this.notify(),
+      now: () => this.now(),
+    });
     this.outbox = new Outbox({
       store: deps.store,
       files: deps.files,
@@ -333,6 +349,7 @@ export class MessagingRuntime {
       await this.fetchAll();
     } while (this.syncAgain);
     // Si se ha podido descargar hay conexión: sale lo que se escribió sin ella.
+    this.people.retry();
     void this.flushPending().catch(() => undefined);
   }
 
@@ -598,7 +615,7 @@ export class MessagingRuntime {
   }
 
   /** Solicitudes de desconocidos: no saben si las has leído hasta que las aceptas (MSG-33). */
-  async requests(mode: ModeKey): Promise<Conversation[]> {
+  async requests(mode: ModeKey): Promise<ChatRow[]> {
     return (await this.inbox(mode)).waiting;
   }
 
@@ -607,19 +624,42 @@ export class MessagingRuntime {
    * (un match) los chats de dos no pasan por Solicitudes; los grupos, siempre. Los ocultos no salen en
    * ninguna de las dos hasta escribir el código (MSG-07).
    */
-  private async inbox(mode: ModeKey) {
+  async inbox(mode: ModeKey): Promise<{ waiting: ChatRow[]; accepted: ChatRow[] }> {
     const settings = chatFinder(await this.deps.store.listChats());
-    const groups = new Set((await this.deps.store.listGroups()).map((g) => g.id));
+    const groups = new Map((await this.deps.store.listGroups()).map((g) => [g.id, g]));
+    await this.people.load();
     const ruled = !!this.rules(mode).allows;
     const all = this.withPending(mode, await this.deps.store.listConversations(mode)).filter(
       ({ peerId }) => this.revealed || !settings(mode, peerId)?.hidden,
     );
     const isWaiting = ({ peerId }: Conversation) =>
       settings(mode, peerId)?.accepted === false && (!ruled || groups.has(peerId));
+    const named = all.map((c) => this.named(c, groups.get(c.peerId)));
     return {
-      waiting: all.filter(isWaiting),
-      accepted: all.filter((c) => !isWaiting(c)),
+      waiting: named.filter(isWaiting),
+      accepted: named.filter((c) => !isWaiting(c)),
     };
+  }
+
+  /** Con los nombres que ya se saben; los que faltan avisan al llegar. */
+  private named(chat: Conversation, group?: GroupRecord): ChatRow {
+    const { peerId, last } = chat;
+    const person = group ? null : this.people.peek(peerId);
+    const others = group && !last.mine && last.body.kind !== 'system';
+    const author = others ? this.people.peek(last.senderId) : null;
+    const row: ChatRow = {
+      ...chat,
+      isGroup: !!group,
+      gone: person === 'gone',
+      title: group ? group.name : person && person !== 'gone' ? nameOf(person) : null,
+      author: author && author !== 'gone' ? nameOf(author) : null,
+    };
+    const key = chatKey(chat);
+    const json = JSON.stringify(row);
+    const before = this.rows.get(key);
+    if (before?.json === json) return before.row;
+    this.rows.set(key, { json, row });
+    return row;
   }
 
   /** Lo escrito sin conexión también está en la bandeja, aunque sea lo primero de un chat (UX-23). */
@@ -736,6 +776,7 @@ export class MessagingRuntime {
     );
     await this.saveDraft(peerId, mode, '');
     await this.deps.store.deleteCalls(mode, peerId);
+    await this.people.forget(peerId);
     const messages = await this.deps.store.listMessages(mode, peerId);
     await this.deleteWithFiles(messages);
     this.notify();
@@ -875,8 +916,7 @@ export class MessagingRuntime {
   async displayName(id: string): Promise<string> {
     const group = await this.group(id);
     if (group) return group.name;
-    const p = await this.profile(id);
-    return p.displayName ?? `@${p.username}`;
+    return nameOf(await this.profile(id));
   }
 
   vote = (m: StoredMessage, choices: number[]) =>
@@ -984,7 +1024,7 @@ export class MessagingRuntime {
    * Bandeja: sin solicitudes y sin los chats ocultos, salvo tras escribir el código. En un modo con
    * política, todo lo que queda ya está permitido.
    */
-  async conversations(mode: ModeKey): Promise<Conversation[]> {
+  async conversations(mode: ModeKey): Promise<ChatRow[]> {
     return (await this.inbox(mode)).accepted;
   }
 
@@ -993,7 +1033,12 @@ export class MessagingRuntime {
     const messages = await this.deps.store.recentMessages(mode, peerId, limit);
     // Quien no dice cuándo lee tampoco ve cuándo leen los demás (PRI2-14).
     if ((await this.preferences()).readReceipts) return messages;
-    return messages.map((m) => ({ ...m, readAt: undefined }));
+    return messages.map((m) => {
+      if (!m.readAt) return m;
+      const copy = this.unreadCopies.get(m) ?? { ...m, readAt: undefined };
+      this.unreadCopies.set(m, copy);
+      return copy;
+    });
   }
 
   message = (id: string) => this.deps.store.getMessage(id);
@@ -1109,15 +1154,7 @@ export class MessagingRuntime {
     void this.refreshGroups();
   }
 
-  profile(accountId: string): Promise<PublicProfile> {
-    let cached = this.profileCache.get(accountId);
-    if (!cached) {
-      cached = this.deps.profiles(accountId);
-      cached.catch(() => this.profileCache.delete(accountId));
-      this.profileCache.set(accountId, cached);
-    }
-    return cached;
-  }
+  profile = (accountId: string): Promise<PublicProfile> => this.people.get(accountId);
 
   /** Con la identidad cambiada se comprueba la nueva, que es la que se va a aceptar. */
   safetyNumber = (peerId: string) =>

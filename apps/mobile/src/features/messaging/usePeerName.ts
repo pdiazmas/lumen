@@ -4,9 +4,12 @@ import { useTranslation } from 'react-i18next';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 
-/** De una cuenta que ya no está (o que te ha bloqueado) se dice, en vez de dejar el hueco. */
+/**
+ * De una cuenta que ya no está (o que te ha bloqueado) se dice, en vez de dejar el hueco. Sin conexión
+ * no se sabe: null.
+ */
 export const goneName = (t: TFunction) => (error: unknown) =>
-  (error as { code?: unknown }).code === 'NOT_FOUND' ? t('messages.accountGone') : '';
+  (error as { code?: unknown }).code === 'NOT_FOUND' ? t('messages.accountGone') : null;
 
 /** Nombre visible de una conversación: el del grupo o el del contacto (nombre o @usuario). */
 export function usePeerName(peerId: string): string {

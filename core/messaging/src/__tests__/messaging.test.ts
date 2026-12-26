@@ -46,6 +46,14 @@ const receive = async (me: Phone) => {
   return messages.map((m) => (m.content.kind === 'text' ? m.content.text : m.content.kind));
 };
 
+/** Pide paquetes de alguien, sin pasar de los diez por minuto que se admiten. */
+async function spendKeys(env: Env, from: Phone, of: Phone, times: number) {
+  for (let i = 0; i < times; i++) {
+    env.clock.offsetMs += 7_000;
+    await env.messaging.devices.bundles(from.caller, of.accountId);
+  }
+}
+
 describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
   let env: Env;
   /** Cierra sesión y vuelve a entrar: mismo número de dispositivo, identidad nueva. */
@@ -89,7 +97,7 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect(second.devices[0]!.oneTimeKey!.keyId).not.toBe(first.devices[0]!.oneTimeKey!.keyId);
     expect(await env.messaging.devices.keyCount(jordi.caller)).toEqual({ oneTimeKeys: 48 });
 
-    for (let i = 0; i < 48; i++) await env.messaging.devices.bundles(marta.caller, jordi.accountId);
+    await spendKeys(env, marta, jordi, 48);
     const [spent] = (await env.messaging.devices.bundles(marta.caller, jordi.accountId)).devices;
     expect(spent).not.toHaveProperty('oneTimeKey');
     expect(spent!.fallbackKey).toEqual(first.devices[0]!.fallbackKey);
@@ -100,7 +108,7 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
   test('al quedar pocas claves de un solo uso, el dispositivo sube más al arrancar', async () => {
     const marta = await phone(env);
     const jordi = await phone(env);
-    for (let i = 0; i < 40; i++) await env.messaging.devices.bundles(marta.caller, jordi.accountId);
+    await spendKeys(env, marta, jordi, 40);
     await jordi.client.start();
     expect(await env.messaging.devices.keyCount(jordi.caller)).toEqual({ oneTimeKeys: 60 });
   });
@@ -255,7 +263,7 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     const jordi = await phone(env);
     const other = await phone(env);
     const left = async () => (await env.messaging.devices.keyCount(jordi.caller)).oneTimeKeys;
-    for (let i = 0; i < 31; i++) await env.messaging.devices.bundles(other.caller, jordi.accountId);
+    await spendKeys(env, other, jordi, 31);
     expect(await left()).toBe(19);
     const upload = jordi.api.uploadKeys;
     jordi.api.uploadKeys = async () => {
@@ -272,11 +280,7 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
 
     // La subida llega pero se pierde la respuesta: ese lote no se vuelve a publicar después,
     // cuando parte de sus claves ya se han repartido (ROB-28b).
-    const drain = async (times: number) => {
-      for (let i = 0; i < times; i++)
-        await env.messaging.devices.bundles(other.caller, jordi.accountId);
-    };
-    await drain(50);
+    await spendKeys(env, other, jordi, 50);
     jordi.api.uploadKeys = async (req) => {
       await upload(req);
       throw new Error('respuesta perdida');
@@ -285,7 +289,7 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     const published = await left();
     jordi.api.uploadKeys = upload;
     await jordi.client.start();
-    await drain(50);
+    await spendKeys(env, other, jordi, 50);
     const uploaded: string[] = [];
     jordi.api.uploadKeys = async (req) => {
       uploaded.push(...req.oneTimeKeys.map((key) => key.keyId));
@@ -597,11 +601,40 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect(env.blobs.objects.size).toBe(1);
   });
 
+  test('ningún archivo de copia se queda para siempre (SRV-08, R5B-06)', async () => {
+    const marta = await phone(env);
+    const { backups } = env.messaging;
+    const upload = () => backups.upload(marta.accountId, Readable.from([Buffer.from('copia')]));
+    await upload();
+    // La anterior no se puede borrar ahora: la nueva vale igual y la vieja se borra después.
+    jest.spyOn(env.blobs, 'delete').mockRejectedValueOnce(new Error('almacén'));
+    await upload();
+    expect(env.blobs.objects.size).toBe(2);
+    // Se corta al apuntarla, y otra acaba de subir con la cuenta ya borrada.
+    jest.spyOn(env.ctx.db, 'transaction').mockRejectedValueOnce(new Error('base'));
+    await expect(upload()).rejects.toThrow('base');
+    env.identity.sessions.delete(marta.accountId);
+    await expect(upload()).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(env.blobs.objects.size).toBe(4);
+    await backups.purgeLoose();
+    expect(env.blobs.objects.size).toBe(4);
+    env.clock.offsetMs += 25 * 3600_000;
+    await backups.purgeLoose();
+    expect(env.blobs.objects.size).toBe(1);
+    await backups.remove(marta.accountId);
+    expect(env.blobs.objects.size).toBe(0);
+  });
+
   test('a un móvil apagado no se le llena la bandeja sin fin (DAT-01, R3A-01)', async () => {
     const [marta, laia] = [await phone(env), await phone(env)];
     const jordi = await phone(env);
     const { devices } = env.messaging;
-    const messages = new MessageService(env.ctx, devices, 2);
+    const messages = new MessageService(env.ctx, devices, {
+      waiting: 2,
+      waitingBytes: 5_000,
+      senderBytes: 12_000,
+      pageBytes: 6_000,
+    });
     const [device] = (await devices.list(marta.caller, jordi.accountId)).devices;
     const post = (from: typeof marta, text: string) =>
       messages.send(from.caller, {
@@ -617,6 +650,53 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
       'dos',
       'tres',
     ]);
+    // También cuenta lo que ocupan, y la página se corta por peso (R5B-02, R5B-03).
+    const big = (letter: string) => letter.repeat(4_000);
+    await post(laia, big('l'));
+    for (const letter of ['a', 'b', 'c']) await post(marta, big(letter));
+    const first = await messages.inbox(jordi.caller);
+    const starts = (page: typeof first) =>
+      page.envelopes.map((e) => Buffer.from(e.body, 'base64').toString()[0]);
+    expect([starts(first), first.more]).toEqual([['d', 'l'], true]);
+    const next = await messages.inbox(jordi.caller, first.envelopes.at(-1)!.id);
+    expect([starts(next), next.more]).toEqual([['b'], true]);
+  });
+
+  test('repartido entre muchos móviles, una cuenta tampoco llena la base (R5B-02)', async () => {
+    const [marta, laia] = [await phone(env), await phone(env)];
+    const { devices } = env.messaging;
+    const limits = { waiting: 100, waitingBytes: 1e6, senderBytes: 12_000, pageBytes: 1e6 };
+    const messages = new MessageService(env.ctx, devices, limits);
+    const [device] = (await devices.list(marta.caller, laia.accountId)).devices;
+    const post = () =>
+      messages.send(marta.caller, {
+        recipientId: laia.accountId,
+        envelopes: [{ ...device!, type: 'message', body: Buffer.alloc(8_000).toString('base64') }],
+      });
+    await post();
+    await post();
+    await expect(post()).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+  });
+
+  test('las claves de una persona no se vacían, y se puede escribir a muchas (R5B-05)', async () => {
+    const [marta, laia, jordi] = [await phone(env), await phone(env), await phone(env)];
+    const { devices } = env.messaging;
+    for (let i = 0; i < 10; i++) await devices.bundles(marta.caller, laia.accountId);
+    await expect(devices.bundles(marta.caller, laia.accountId)).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+    });
+    expect((await devices.bundles(marta.caller, jordi.accountId)).devices).toHaveLength(1);
+  });
+
+  test('la copia de los datos no trae el cuerpo de los sobres (R5B-01)', async () => {
+    const [marta, jordi] = [await phone(env), await phone(env)];
+    await send(jordi, marta, 'hola');
+    const select = jest.spyOn(env.ctx.db, 'select');
+    const copy = await env.messaging.exportAccount(marta.accountId);
+    expect(copy.pendingMessages).toHaveLength(1);
+    for (const [columns] of select.mock.calls)
+      expect(Object.keys(columns ?? { body: 0 })).not.toContain('body');
+    select.mockRestore();
   });
 
   test('tras bloquear, lo que esperaba no se entrega, y lo de los demás sí (SRV2-06)', async () => {

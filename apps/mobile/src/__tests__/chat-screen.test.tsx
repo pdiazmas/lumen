@@ -180,6 +180,7 @@ describe('Chats ocultos (MSG-07)', () => {
     await fireEvent.press(await screen.findByText('Cambiar el código de los chats ocultos'));
     await fireEvent.changeText(screen.getByLabelText('Código actual'), '0000');
     await fireEvent.changeText(screen.getByLabelText('Código nuevo'), '13579');
+    await fireEvent.changeText(screen.getByLabelText('Repite el código'), '13579');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText('El código no es ese.')).toBeTruthy();
     expect(await mine.reveal('13579')).toBe(false);
@@ -195,7 +196,7 @@ describe('Bandeja', () => {
     await renderRouter(routes(), { initialUrl: '/mensajes' });
     expect(await screen.findByLabelText(/^Aina\. 2 mensajes sin leer\. Dos\. /)).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Buscar chats'), 'zzz');
-    expect(await screen.findByText('Ningún chat con «zzz»')).toBeTruthy();
+    expect(await screen.findByText('Ningún chat con ese texto')).toBeTruthy();
   });
 
   test('si el directorio no contesta no se dice que no hay nadie', async () => {
@@ -245,9 +246,8 @@ describe('Grupos', () => {
     await fireEvent.press(await screen.findByText('Aina'));
     await fireEvent.press(await screen.findByText('Eliminar del grupo'));
     expect((await mine.group(id))!.members).toHaveLength(2);
-    await fireEvent.press(
-      await screen.findByRole('button', { name: '¿Eliminar a Aina del grupo?' }),
-    );
+    expect(await screen.findByText('¿Eliminar a Aina del grupo?')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar del grupo' }));
     await waitFor(async () => expect((await mine.group(id))!.members).toHaveLength(1));
   });
 });

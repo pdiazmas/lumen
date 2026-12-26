@@ -12,6 +12,10 @@ import {
 import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Caller, MessagingContext } from './context';
 import { devices, oneTimeKeys } from './schema';
+import { Pace } from './pace';
+
+/** A una misma persona: con sus claves gastadas, los chats nuevos con ella se protegen algo menos. */
+const BUNDLES_PER_MINUTE = 10;
 
 const bytes = (b64: string) => new Uint8Array(Buffer.from(b64, 'base64'));
 const b64 = (value: Uint8Array) => Buffer.from(value).toString('base64');
@@ -26,6 +30,8 @@ export type DeviceRow = typeof devices.$inferSelect;
  * cuenta Olm; las claves privadas nunca salen del móvil.
  */
 export class DeviceService {
+  private readonly bundlePace = new Pace(BUNDLES_PER_MINUTE);
+
   constructor(private readonly ctx: MessagingContext) {}
 
   /** Da de alta (o vuelve a dar de alta) el dispositivo de esta sesión. */
@@ -90,6 +96,8 @@ export class DeviceService {
    * de un solo uso por dispositivo; si se han agotado, el paquete lleva solo la de reserva.
    */
   async bundles(caller: Caller, accountId: string): Promise<AccountBundles> {
+    // Lo que se frena es vaciar las claves de una persona, no hablar con muchas (R5B-05).
+    this.bundlePace.take(`${caller.accountId}:${accountId}`, this.ctx.clock.now());
     const result: DeviceBundleDto[] = [];
     for (const device of await this.reachable(caller, accountId)) {
       result.push(await this.takeBundle(device));

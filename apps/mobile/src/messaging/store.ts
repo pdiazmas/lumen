@@ -17,6 +17,7 @@ import {
   type AttachmentType,
   type ChatContent,
   type ModeKey,
+  type PublicProfile,
 } from '@lumen/contracts';
 import { MemoryDeviceStore, type DeviceStore } from '@lumen/messaging/client';
 import { z } from 'zod';
@@ -290,6 +291,23 @@ export interface Conversation {
   pending?: true;
 }
 
+/** Una fila de la bandeja, con los nombres que se saben sin esperar a la red. */
+export interface ChatRow extends Conversation {
+  /** El del grupo o el de la persona; null si aún no se sabe. */
+  title: string | null;
+  /** En un grupo, quién escribió lo último. */
+  author: string | null;
+  isGroup: boolean;
+  /** La cuenta ya no está, o te ha bloqueado. */
+  gone: boolean;
+}
+
+/** El perfil de alguien y cuándo se pidió. */
+export interface Person {
+  profile: PublicProfile;
+  at: string;
+}
+
 /** Un mensaje propio que aún no ha salido, como se ve en su chat. */
 export interface PendingMessage {
   message: StoredMessage;
@@ -340,6 +358,10 @@ export interface ChatStore {
   heldTargets(): Promise<string[]>;
   /** Ya se ha aplicado: se borra después y no antes, por si la app se cierra en medio (REG2-02). */
   dropHeld(id: string): Promise<void>;
+  /** Cómo se llama la gente con la que se habla. */
+  listPeople(): Promise<Person[]>;
+  savePeople(people: Person[]): Promise<void>;
+  deletePerson(accountId: string): Promise<void>;
   loadPreferences(): Promise<Preferences>;
   savePreferences(preferences: Preferences): Promise<void>;
   /** Guarda o actualiza una llamada del historial. */
@@ -377,7 +399,20 @@ export class MemoryMessagingStore extends MemoryDeviceStore implements Messaging
   private calls = new Map<string, CallRecord>();
   private outgoing = new Map<string, Outgoing>();
   private held: Held[] = [];
+  private people = new Map<string, Person>();
   private preferences = DEFAULT_PREFERENCES;
+
+  async listPeople() {
+    return [...this.people.values()];
+  }
+
+  async savePeople(people: Person[]) {
+    for (const person of people) this.people.set(person.profile.accountId, person);
+  }
+
+  async deletePerson(accountId: string) {
+    this.people.delete(accountId);
+  }
 
   async close() {}
 
