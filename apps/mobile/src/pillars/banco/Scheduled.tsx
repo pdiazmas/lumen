@@ -1,5 +1,6 @@
 import type { ScheduledPayment } from '@lumen/contracts';
 import {
+  announce,
   Avatar,
   Badge,
   Button,
@@ -111,6 +112,7 @@ export default function Scheduled() {
   const [cancelling, setCancelling] = useState<ScheduledPayment | null>(null);
   const cancel = async (item: ScheduledPayment) => {
     await unlessGone(bancoApi.cancelScheduled(item.id));
+    announce(t('banco.said.cancelled'));
     setCancelling(null);
     await reload();
   };

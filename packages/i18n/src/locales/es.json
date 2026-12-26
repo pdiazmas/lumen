@@ -2323,7 +2323,7 @@
     },
     "custodyTitle": "Quién guarda tu dinero",
     "custodyText": "En esta versión de prueba el dinero es inventado: no hay fondos reales ni garantía de depósitos.",
-    "acceptTerms": "Acepto el contrato de la cuenta y la tabla de comisiones.",
+    "acceptTerms": "He visto las comisiones y sé que hoy es un banco de prueba, sin dinero real.",
     "openAccount": "Abrir cuenta",
     "balance": "Saldo disponible",
     "hide": "Ocultar",
@@ -2583,7 +2583,10 @@
       "atm": "Retirar en cajeros",
       "custodyTitle": "Quién guarda tu dinero",
       "custodyText": "Hoy LUMEN funciona con un banco de prueba: no hay dinero real ni entidad que lo custodie.",
-      "guaranteeText": "Cuando haya una entidad socia, aquí verás su nombre, su supervisor y la garantía que protege tus depósitos, antes de que ingreses un euro."
+      "guaranteeText": "Cuando haya una entidad socia, aquí verás su nombre, su supervisor y la garantía que protege tus depósitos, antes de que ingreses un euro.",
+      "limits": "Cuánto puedes enviar y comprar",
+      "perDay": "En 24 horas",
+      "perMonth": "En 30 días"
     },
     "blockedMerchants": "Comercios bloqueados",
     "noBlockedMerchants": "No has bloqueado ningún comercio",
@@ -2720,7 +2723,7 @@
     "cardEnding": "Tarjeta terminada en {{last}}",
     "refundedPart": "Devueltos {{refunded}} de {{paid}}",
     "unnamedPerson": "Alguien",
-    "limitReached": "Has llegado al tope de lo que puedes enviar y comprar hoy o este mes. Prueba con menos importe o más adelante.",
+    "limitReached": "Has llegado al tope de lo que puedes enviar y comprar hoy o este mes. Prueba con menos importe o más adelante. Los topes están en Comisiones y garantías.",
     "transferWait": "Podrás transferir a otros bancos unos días después de abrir la cuenta. A cuentas de LUMEN ya puedes.",
     "hidden": "oculto",
     "amountInEuros": "Importe en euros",
@@ -2780,7 +2783,8 @@
       "unverifiedText": "Hasta entonces no puedes pagar ni recargar, pero sí sacar tu dinero a otro banco.",
       "noOpening": "Mientras dure no puedes abrir una cuenta de Banco. En «Tus denuncias» puedes ver el motivo y reclamar.",
       "emptyPotsText_one": "Se cierra tu hucha y su dinero vuelve a la cuenta.",
-      "emptyPotsText_other": "Se cierran tus {{count}} huchas y su dinero vuelve a la cuenta."
+      "emptyPotsText_other": "Se cierran tus {{count}} huchas y su dinero vuelve a la cuenta.",
+      "limits": "Puedes enviar hasta {{day}} al día y {{month}} en 30 días. Si tienes más, hazlo en varias veces."
     },
     "repeated": {
       "title": "Esto ya estaba hecho",
@@ -2793,7 +2797,22 @@
     "yourIban": "Tu IBAN",
     "yourIbanText": "Dáselo a quien tenga que ingresarte dinero.",
     "copyIban": "Copiar el IBAN",
-    "shareIban": "Compartir el IBAN"
+    "shareIban": "Compartir el IBAN",
+    "said": {
+      "added": "Has metido {{amount}} en la hucha",
+      "taken": "Has sacado {{amount}} de la hucha",
+      "potClosed": "Hucha cerrada",
+      "debitReturned": "Recibo devuelto",
+      "cashback": "{{amount}} de cashback en tu cuenta",
+      "scheduled": "Pago programado",
+      "cancelled": "Pagos cancelados",
+      "disputed": "Reclamación enviada",
+      "frozen": "Tarjeta congelada",
+      "unfrozen": "Tarjeta descongelada"
+    },
+    "seeFees": "Ver comisiones y garantías",
+    "addressHelp": "Calle, número y ciudad",
+    "splitFull": "Puedes dividir con {{count}} personas como mucho."
   },
   "comida": {
     "all": "Todo",

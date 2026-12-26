@@ -78,8 +78,10 @@ jest.mock('expo-video', () => ({
 jest.mock('@/calls/livekit', () => ({
   liveKitEngine: { connect: jest.fn(), ParticipantVideo: () => null },
 }));
-// Sin módulo nativo, las claves de operación de los pagos salen del generador de Node.
+// Sin módulo nativo, las claves de operación de los pagos y sus huellas salen de Node.
 jest.mock('expo-crypto', () => ({
   ...jest.requireActual('expo-crypto'),
   randomUUID: () => jest.requireActual('node:crypto').randomUUID(),
+  digestStringAsync: async (_algorithm, text) =>
+    jest.requireActual('node:crypto').createHash('sha256').update(text).digest('hex'),
 }));

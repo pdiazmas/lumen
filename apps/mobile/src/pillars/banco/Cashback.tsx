@@ -1,4 +1,4 @@
-import { Button, EmptyState, Text, StatusText } from '@lumen/ui';
+import { announce, Button, EmptyState, Text, StatusText } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
@@ -16,8 +16,9 @@ export default function Cashback() {
   const { t } = useTranslation();
   const euros = useEuros();
   const { data, failed, reload } = useFocusedResource(bancoApi.cashback);
-  const claim = useMoneyAction('cashback', async (_cents: number, idempotencyKey) => {
+  const claim = useMoneyAction('cashback', async (cents: number, idempotencyKey) => {
     await bancoApi.claimCashback(idempotencyKey);
+    announce(t('banco.said.cashback', { amount: euros(cents) }));
     await reload();
   });
   const pending = data?.pendingCents ?? 0;

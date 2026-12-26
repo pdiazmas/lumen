@@ -1,3 +1,4 @@
+import { SPENDING_LIMITS } from '@lumen/contracts';
 import { Button, EmptyState, ListItem, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -5,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { unlessGone } from '@/api/unlessGone';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { euroText } from '@/shell/euroCents';
@@ -12,6 +14,8 @@ import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { bancoApi } from './api';
 import { useBalance } from './useBalance';
+
+const { dailyCents, monthlyCents } = SPENDING_LIMITS;
 
 const load = async () => {
   const [{ account }, { pots }] = await Promise.all([bancoApi.status(), bancoApi.pots()]);
@@ -24,16 +28,18 @@ const load = async () => {
  */
 export default function CashOut() {
   const { t } = useTranslation();
+  const euros = useEuros();
   const { shown, spoken } = useBalance();
   const { data, failed, reload } = useFocusedResource(load);
   const [closing, setClosing] = useState(false);
+  const balance = data?.account?.balanceCents ?? 0;
+  // Una hucha vacía no estorba para sacar el dinero: no hace falta cerrarla.
+  const pots = (data?.pots ?? []).filter((pot) => pot.balanceCents);
   const closePots = async () => {
-    for (const pot of data?.pots ?? []) await unlessGone(bancoApi.closePot(pot.id));
+    for (const pot of pots) await unlessGone(bancoApi.closePot(pot.id));
     await reload();
     setClosing(false);
   };
-  const balance = data?.account?.balanceCents ?? 0;
-  const pots = data?.pots ?? [];
   const nothing = data && !balance && !pots.length;
   return (
     <Screen
@@ -51,7 +57,7 @@ export default function CashOut() {
             onPress={() =>
               router.push({
                 pathname: '/banco/transferir',
-                params: { importe: euroText(balance) },
+                params: { importe: euroText(Math.min(balance, dailyCents)) },
               })
             }
           />
@@ -75,6 +81,11 @@ export default function CashOut() {
             accessibilityLabel={`${t('banco.balance')}. ${spoken(balance)}`}
             last
           />
+          {balance > dailyCents ? (
+            <Text variant="bodySm" tone="inkMuted">
+              {t('banco.cashOut.limits', { day: euros(dailyCents), month: euros(monthlyCents) })}
+            </Text>
+          ) : null}
         </>
       ) : null}
       {pots.length ? (

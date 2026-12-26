@@ -85,6 +85,13 @@
       "when": 1798232059270,
       "tag": "0011_rechazos",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798243304505,
+      "tag": "0012_hucha-repetida",
+      "breakpoints": true
     }
   ]
 }

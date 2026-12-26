@@ -108,6 +108,12 @@ describe('Presupuesto y detalle tras una devolución', () => {
     expect(await wallet().insights.budgetAlert(MARTA)).toMatchObject({ percent: 80, at });
     await refund(id, 8500);
     expect(await wallet().insights.budgetAlert(MARTA)).toBeNull();
+    // Volver a pasarlo es un aviso nuevo, con su fecha.
+    later();
+    await buy(9000);
+    const again = (await wallet().insights.budgetAlert(MARTA))!;
+    expect(again.percent).toBe(80);
+    expect(again.at.getTime()).toBeGreaterThan(at.getTime());
   });
 
   test('el detalle dice cuánto se ha devuelto, y nada si no se ha devuelto', async () => {
@@ -220,11 +226,64 @@ describe('Suscripciones que cambian (BAN-08)', () => {
     expect(found[0]).not.toHaveProperty('previousCents');
   });
 
-  test('una compra suelta en el mismo comercio no es un cambio de precio', () => {
-    const found = detectSubscriptions(
-      charges(['2027-02-10', 450], ['2027-02-01', 999], ['2027-01-02', 999]),
-      on('2027-02-12'),
+  const seen = (iso: string, ...list: [string, number][]) =>
+    detectSubscriptions(charges(...list), on(iso)).map(
+      ({ amountCents, previousCents, nextOn }) => [amountCents, previousCents, nextOn] as const,
     );
-    expect(found).toMatchObject([{ amountCents: 999, nextOn: '2027-03-01' }]);
+
+  test('una compra suelta en el mismo comercio no es un cambio de precio', () => {
+    const base: [string, number][] = [
+      ['2027-02-10', 499],
+      ['2027-01-10', 499],
+    ];
+    const steady = [[499, undefined, '2027-03-10']];
+    expect(seen('2027-02-20', ['2027-02-19', 450], ...base)).toEqual(steady);
+    // Ni aunque caiga cerca del cargo que toca, ni si cuesta mucho más.
+    expect(seen('2027-03-09', ['2027-03-08', 600], ...base)).toEqual(steady);
+    expect(seen('2027-03-11', ['2027-03-08', 8900], ...base)).toEqual(steady);
   });
+
+  test('dos cambios seguidos, o una promoción de un mes, no la hacen desaparecer', () => {
+    const start: [string, number][] = [
+      ['2027-02-10', 999],
+      ['2027-01-10', 999],
+    ];
+    expect(seen('2027-04-20', ['2027-04-10', 1199], ['2027-03-10', 1099], ...start)).toEqual([
+      [1199, 1099, '2027-05-10'],
+    ]);
+    expect(seen('2027-04-20', ['2027-04-10', 999], ['2027-03-10', 499], ...start)).toEqual([
+      [999, 499, '2027-05-10'],
+    ]);
+  });
+
+  test('de dos suscripciones del mismo comercio, cambia la que toca ese día', () => {
+    const both: [string, number][] = [
+      ['2027-02-12', 499],
+      ['2027-02-10', 999],
+      ['2027-01-12', 499],
+      ['2027-01-10', 999],
+    ];
+    expect(seen('2027-03-11', ['2027-03-10', 1099], ...both)).toEqual([
+      [1099, 999, '2027-04-10'],
+      [499, undefined, '2027-03-12'],
+    ]);
+  });
+});
+
+test('se encuentra un movimiento buscando su mismo texto, con ordinales, puntos o emojis', async () => {
+  await topup(MARTA, 10_000);
+  const concepts = ['Alquiler 1º B', '2ª cuota', 'Fiesta… del sábado', 'Cena ❤️ mamá', 'BAR NÚÑEZ'];
+  for (const concept of concepts) {
+    await wallet().payments.pay(MARTA, {
+      to: LAIA,
+      amountCents: 100,
+      concept,
+      idempotencyKey: uuidv7(),
+    });
+  }
+  const find = async (q: string) =>
+    (await wallet().movements.list(MARTA, { filter: 'todo', q })).movements.map((m) => m.concept);
+  for (const concept of concepts) expect(await find(concept)).toEqual([concept]);
+  expect(await find('fiesta...')).toEqual(['Fiesta… del sábado']);
+  expect(await find('nunez')).toEqual(['BAR NÚÑEZ']);
 });

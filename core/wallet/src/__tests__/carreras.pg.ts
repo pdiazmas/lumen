@@ -223,3 +223,15 @@ test('el libro acaba a cero y nadie en negativo', async () => {
   );
   expect(rows[0]).toEqual({ total: '0', negative: '0' });
 });
+
+race('a quien se da de baja a la vez no le queda una petición pendiente', async () => {
+  for (let i = 0; i < 10; i++) {
+    const [payer, asker] = [await person(), await person()];
+    await Promise.allSettled([
+      wallet.requests.create(asker, { from: payer, amountCents: 1, concept: '' }),
+      wallet.purgeAccount(payer),
+    ]);
+    const left = await wallet.requests.export(asker);
+    expect(left.filter(({ status }) => status === 'pendiente')).toEqual([]);
+  }
+});

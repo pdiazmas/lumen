@@ -125,9 +125,10 @@ export class InsightService {
     ];
     for (const { kind, cents, at } of rows) {
       net.set(kind, (net.get(kind) ?? 0) + cents);
-      for (const level of levels) if (spent() >= level.fromCents) level.at ??= at;
+      // Si una devolución deja el gasto por debajo, volver a pasarlo es un aviso nuevo.
+      for (const level of levels) level.at = spent() >= level.fromCents ? (level.at ?? at) : null;
     }
-    const current = levels.find((level) => spent() >= level.fromCents);
+    const current = levels.find((level) => level.at);
     return current?.at ? { month, percent: current.percent, at: current.at } : null;
   }
 

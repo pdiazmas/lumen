@@ -2,7 +2,18 @@
 import { uuidv7 } from '@lumen/crypto';
 import { addDays, dayOf } from '../calendar';
 import { sandboxIban } from '../index';
-import { balance, env, JORDI, LAIA, MARTA, MINUTE, topup, useWallet, wallet } from './support';
+import {
+  balance,
+  drain,
+  env,
+  JORDI,
+  LAIA,
+  MARTA,
+  MINUTE,
+  topup,
+  useWallet,
+  wallet,
+} from './support';
 
 useWallet();
 
@@ -172,4 +183,28 @@ test('transferir: se comprueba el nombre sin decir el de verdad, y la espera de 
   expect((await check('Pepe Falso', iban!)).name).toBe('sin-comprobar');
   env.clock.offsetMs += 7 * DAY;
   expect((await check('Quien sea')).availableOn).toBeNull();
+});
+
+test('lo ya hecho se dice aunque llegue una medida o quien cobró se dé de baja', async () => {
+  const key = uuidv7();
+  const added = await topup(MARTA, 1000, key);
+  const body = { to: LAIA, amountCents: 100, concept: 'Café', idempotencyKey: uuidv7() };
+  const paid = await wallet().payments.pay(MARTA, body);
+  await drain(LAIA, MARTA);
+  await wallet().purgeAccount(LAIA);
+  expect((await wallet().payments.pay(MARTA, body)).id).toBe(paid.id);
+  env.identity.restricted.add(MARTA);
+  expect((await topup(MARTA, 1000, key)).id).toBe(added.id);
+  await expect(topup(MARTA, 1000)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  expect(await balance(MARTA)).toBe(1000);
+});
+
+test('repetir la creación de una hucha no crea otra', async () => {
+  const pot = { name: 'Viaje', goalCents: 90_000, idempotencyKey: uuidv7() };
+  const { id } = await wallet().pots.create(MARTA, pot);
+  expect((await wallet().pots.create(MARTA, pot)).id).toBe(id);
+  await expect(wallet().pots.create(MARTA, { ...pot, name: 'Moto' })).rejects.toMatchObject(
+    CONFLICT,
+  );
+  expect((await wallet().pots.list(MARTA)).pots).toHaveLength(1);
 });

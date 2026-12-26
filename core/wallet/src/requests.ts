@@ -84,10 +84,13 @@ export class RequestService {
   }
 
   /**
-   * Con la cuenta de quien pide ya bloqueada. Nadie llena la bandeja de otra persona: con unas cuantas peticiones suyas sin contestar no se le
-   * pide más. Vale también para las partes de un gasto dividido.
+   * Con la cuenta de quien pide ya bloqueada. Nadie llena la bandeja de otra persona: con unas
+   * cuantas peticiones suyas sin contestar no se le pide más. Las cuentas de quien paga se bloquean
+   * también: a quien se está dando de baja no le queda una petición pendiente. Vale igual para las
+   * partes de un gasto dividido.
    */
   async assertRoom(tx: WalletTx, requesterId: string, payerIds: string[]): Promise<void> {
+    for (const payerId of [...payerIds].sort()) await this.accounts.lock(tx, payerId);
     const pending = await tx
       .select({ total: count() })
       .from(requests)

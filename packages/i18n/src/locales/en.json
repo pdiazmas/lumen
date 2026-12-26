@@ -2323,7 +2323,7 @@
     },
     "custodyTitle": "Who holds your money",
     "custodyText": "In this test version the money is made up: there are no real funds and no deposit guarantee.",
-    "acceptTerms": "I accept the account agreement and the fee schedule.",
+    "acceptTerms": "I have seen the fees and I know this is a test bank today, with no real money.",
     "openAccount": "Open account",
     "balance": "Available balance",
     "hide": "Hide",
@@ -2583,7 +2583,10 @@
       "atm": "ATM withdrawals",
       "custodyTitle": "Who holds your money",
       "custodyText": "Today LUMEN runs on a test bank: there is no real money and no institution holding it.",
-      "guaranteeText": "Once there is a partner institution, you will see here its name, its supervisor and the guarantee that protects your deposits, before you pay in a single euro."
+      "guaranteeText": "Once there is a partner institution, you will see here its name, its supervisor and the guarantee that protects your deposits, before you pay in a single euro.",
+      "limits": "How much you can send and spend",
+      "perDay": "In 24 hours",
+      "perMonth": "In 30 days"
     },
     "blockedMerchants": "Blocked merchants",
     "noBlockedMerchants": "You have not blocked any merchant",
@@ -2720,7 +2723,7 @@
     "cardEnding": "Card ending in {{last}}",
     "refundedPart": "{{refunded}} of {{paid}} refunded",
     "unnamedPerson": "Someone",
-    "limitReached": "You have reached the limit on what you can send and spend today or this month. Try a smaller amount or try again later.",
+    "limitReached": "You have reached the limit on what you can send and spend today or this month. Try a smaller amount or try again later. The limits are in Fees and guarantees.",
     "transferWait": "You can transfer to other banks a few days after opening the account. Transfers to LUMEN accounts already work.",
     "hidden": "hidden",
     "amountInEuros": "Amount in euros",
@@ -2780,7 +2783,8 @@
       "unverifiedText": "Until then you can't pay or top up, but you can withdraw your money to another bank.",
       "noOpening": "Until it ends you can't open a Bank account. In “Your reports” you can see why and appeal.",
       "emptyPotsText_one": "Your pot closes and its money goes back to the account.",
-      "emptyPotsText_other": "Your {{count}} pots close and their money goes back to the account."
+      "emptyPotsText_other": "Your {{count}} pots close and their money goes back to the account.",
+      "limits": "You can send up to {{day}} a day and {{month}} in 30 days. If you have more, do it in several goes."
     },
     "repeated": {
       "title": "This was already done",
@@ -2793,7 +2797,22 @@
     "yourIban": "Your IBAN",
     "yourIbanText": "Give it to anyone who needs to pay you.",
     "copyIban": "Copy IBAN",
-    "shareIban": "Share IBAN"
+    "shareIban": "Share IBAN",
+    "said": {
+      "added": "You added {{amount}} to the pot",
+      "taken": "You took {{amount}} from the pot",
+      "potClosed": "Pot closed",
+      "debitReturned": "Direct debit returned",
+      "cashback": "{{amount}} cashback in your account",
+      "scheduled": "Payment scheduled",
+      "cancelled": "Payments cancelled",
+      "disputed": "Dispute sent",
+      "frozen": "Card frozen",
+      "unfrozen": "Card unfrozen"
+    },
+    "seeFees": "See fees and guarantees",
+    "addressHelp": "Street, number and city",
+    "splitFull": "You can split with up to {{count}} people."
   },
   "comida": {
     "all": "All",

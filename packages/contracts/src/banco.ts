@@ -226,6 +226,7 @@ export const PotCreateSchema = z
     name: lineText(POT_NAME_MAX, 1),
     /** Objetivo de ahorro, si lo hay. */
     goalCents: CentsSchema.nullable(),
+    idempotencyKey: IdSchema.optional(),
   })
   .strict();
 export type PotCreate = z.infer<typeof PotCreateSchema>;

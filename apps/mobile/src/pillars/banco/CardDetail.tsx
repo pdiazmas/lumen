@@ -6,7 +6,17 @@ import {
   type CardDecline,
   type CardDetails,
 } from '@lumen/contracts';
-import { Button, Chip, ListItem, SecurityAlert, Switch, Text, space, StatusText } from '@lumen/ui';
+import {
+  announce,
+  Button,
+  Chip,
+  ListItem,
+  SecurityAlert,
+  Switch,
+  Text,
+  space,
+  StatusText,
+} from '@lumen/ui';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +36,9 @@ import { CardFace } from './CardFace';
 import { CardSecrets } from './CardSecrets';
 import { SimulatedPurchase } from './SimulatedPurchase';
 import { useCardControls } from './useCardControls';
+
+/** Los dos botones van en fila si caben enteros; si no, uno debajo del otro. */
+const ACTION = { flexGrow: 1, flexBasis: 'auto' } as const;
 
 const CHANNEL_CONTROLS = [
   { control: 'online', label: 'banco.controlOnline' },
@@ -153,9 +166,10 @@ export default function CardDetail() {
   useEffect(() => setChanged(null), [data]);
   const card = changed ?? data?.card;
   const controls = useCardControls(id, setChanged);
-  const freeze = useAction(async (frozen: boolean) =>
-    setChanged(await bancoApi.updateCard(id, { frozen })),
-  );
+  const freeze = useAction(async (frozen: boolean) => {
+    setChanged(await bancoApi.updateCard(id, { frozen }));
+    announce(t(frozen ? 'banco.said.frozen' : 'banco.said.unfrozen'));
+  });
   // Ver el número completo pide confirmar la identidad (SEG-72).
   const reveal = useConfirmedAction(async () => setDetails(await bancoApi.cardDetails(id)));
   const activate = useAction(async () => setChanged(await bancoApi.activateCard(id)));
@@ -195,8 +209,8 @@ export default function CardDetail() {
               }
             />
           ) : (
-            <View style={{ flexDirection: 'row', gap: space[3] }}>
-              <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
+              <View style={ACTION}>
                 <Button
                   label={t(details ? 'banco.hideDetails' : 'banco.showDetails')}
                   variant="secondary"
@@ -206,7 +220,7 @@ export default function CardDetail() {
                   onPress={() => (details ? setDetails(null) : void reveal.run())}
                 />
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={ACTION}>
                 <Button
                   label={t(card.status === 'congelada' ? 'banco.unfreeze' : 'banco.freeze')}
                   variant="secondary"

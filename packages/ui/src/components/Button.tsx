@@ -88,7 +88,9 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : icon ? (
-        <Icon name={icon} size={16} color={fg} />
+        <View style={{ flexShrink: 0 }}>
+          <Icon name={icon} size={16} color={fg} />
+        </View>
       ) : null}
       {/* Un nombre largo ocupa dos líneas dentro de la píldora: no se sale por los lados. */}
       <View style={{ flexShrink: 1 }}>

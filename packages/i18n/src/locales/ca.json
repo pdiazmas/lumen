@@ -2323,7 +2323,7 @@
     },
     "custodyTitle": "Qui guarda els teus diners",
     "custodyText": "En aquesta versió de prova els diners són inventats: no hi ha fons reals ni garantia de dipòsits.",
-    "acceptTerms": "Accepto el contracte del compte i la taula de comissions.",
+    "acceptTerms": "He vist les comissions i sé que avui és un banc de prova, sense diners reals.",
     "openAccount": "Obre el compte",
     "balance": "Saldo disponible",
     "hide": "Amaga",
@@ -2583,7 +2583,10 @@
       "atm": "Retirar en caixers",
       "custodyTitle": "Qui guarda els teus diners",
       "custodyText": "Avui LUMEN funciona amb un banc de prova: no hi ha diners reals ni cap entitat que els custodiï.",
-      "guaranteeText": "Quan hi hagi una entitat sòcia, aquí en veuràs el nom, el supervisor i la garantia que protegeix els teus dipòsits, abans que hi ingressis un euro."
+      "guaranteeText": "Quan hi hagi una entitat sòcia, aquí en veuràs el nom, el supervisor i la garantia que protegeix els teus dipòsits, abans que hi ingressis un euro.",
+      "limits": "Quant pots enviar i comprar",
+      "perDay": "En 24 hores",
+      "perMonth": "En 30 dies"
     },
     "blockedMerchants": "Comerços bloquejats",
     "noBlockedMerchants": "No has bloquejat cap comerç",
@@ -2623,7 +2626,7 @@
       "payNow": "Paga ara",
       "remove": "Treu",
       "removeTo": "Treu de la llista el pagament a {{name}}",
-      "cancelConfirm": "Cancel·lar els pagaments",
+      "cancelConfirm": "Cancel·la els pagaments",
       "keep": "Mantén el pagament"
     },
     "subs": {
@@ -2720,7 +2723,7 @@
     "cardEnding": "Targeta acabada en {{last}}",
     "refundedPart": "Tornats {{refunded}} de {{paid}}",
     "unnamedPerson": "Algú",
-    "limitReached": "Has arribat al límit del que pots enviar i comprar avui o aquest mes. Prova-ho amb menys import o més endavant.",
+    "limitReached": "Has arribat al límit del que pots enviar i comprar avui o aquest mes. Prova-ho amb menys import o més endavant. Els límits són a Comissions i garanties.",
     "transferWait": "Podràs transferir a altres bancs uns dies després d’obrir el compte. A comptes de LUMEN ja pots.",
     "hidden": "ocult",
     "amountInEuros": "Import en euros",
@@ -2780,7 +2783,8 @@
       "unverifiedText": "Fins llavors no pots pagar ni recarregar, però sí treure els teus diners a un altre banc.",
       "noOpening": "Mentre duri no pots obrir un compte de Banc. A «Les teves denúncies» pots veure el motiu i reclamar.",
       "emptyPotsText_one": "Es tanca la teva guardiola i els diners tornen al compte.",
-      "emptyPotsText_other": "Es tanquen les teves {{count}} guardioles i els diners tornen al compte."
+      "emptyPotsText_other": "Es tanquen les teves {{count}} guardioles i els diners tornen al compte.",
+      "limits": "Pots enviar fins a {{day}} al dia i {{month}} en 30 dies. Si en tens més, fes-ho en diverses vegades."
     },
     "repeated": {
       "title": "Això ja estava fet",
@@ -2793,7 +2797,22 @@
     "yourIban": "El teu IBAN",
     "yourIbanText": "Dona’l a qui t’hagi d’ingressar diners.",
     "copyIban": "Copia l’IBAN",
-    "shareIban": "Comparteix l’IBAN"
+    "shareIban": "Comparteix l’IBAN",
+    "said": {
+      "added": "Has posat {{amount}} a la guardiola",
+      "taken": "Has tret {{amount}} de la guardiola",
+      "potClosed": "Guardiola tancada",
+      "debitReturned": "Rebut retornat",
+      "cashback": "{{amount}} de cashback al teu compte",
+      "scheduled": "Pagament programat",
+      "cancelled": "Pagaments cancel·lats",
+      "disputed": "Reclamació enviada",
+      "frozen": "Targeta congelada",
+      "unfrozen": "Targeta descongelada"
+    },
+    "seeFees": "Mostra comissions i garanties",
+    "addressHelp": "Carrer, número i ciutat",
+    "splitFull": "Pots dividir amb {{count}} persones com a màxim."
   },
   "comida": {
     "all": "Tot",
