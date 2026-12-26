@@ -2,9 +2,8 @@ import type { Movement, MoneyRequest } from '@lumen/contracts';
 import { CONCEPT_MAX } from '@lumen/contracts';
 import { Avatar, Button, EmptyState, ListItem, TextField, StatusText } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -15,7 +14,9 @@ import { bancoApi } from './api';
 import { Details } from './Details';
 import { Done } from './Done';
 import { parseAmount } from './money';
+import { OpenAccount } from './OpenAccount';
 import { useBalance } from './useBalance';
+import { usePayee } from './usePayee';
 import { useMoneyAction } from '@/purchases/useMoneyAction';
 import { personName } from './useMovementText';
 
@@ -39,11 +40,7 @@ export default function Amount() {
     programado?: string;
   }>();
   const asking = modo === 'pedir';
-  const load = useCallback(
-    async () => ({ payee: await bancoApi.payee(para), status: await bancoApi.status() }),
-    [para],
-  );
-  const { data, failed, missing, reload } = useResource(load);
+  const { data, failed, missing, reload } = usePayee(para);
   const [amount, setAmount] = useState(importe ?? '');
   const [concept, setConcept] = useState(concepto ?? '');
   const [confirming, setConfirming] = useState(false);
@@ -93,6 +90,7 @@ export default function Amount() {
       </Screen>
     );
   }
+  if (!data.payee) return <OpenAccount status={data.status} onOpened={() => void reload()} />;
   const { person, firstTime } = data.payee;
   const name = personName(person);
   const first = name.split(' ')[0]!;

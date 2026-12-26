@@ -11,7 +11,7 @@ import {
   type OrderItem,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import type { ComidaContext, ComidaTx } from './context';
 import type { GroupOrderService } from './groups';
 import { isOpen, type RestaurantService } from './restaurants';
@@ -24,7 +24,7 @@ import {
   restaurants,
   settlements,
 } from './schema';
-import { cancellationOf, courierProgress, statusOf, timeline } from './timeline';
+import { cancellationOf, courierProgress, rejectable, statusOf, timeline } from './timeline';
 
 type OrderRow = typeof orders.$inferSelect;
 type ItemRow = typeof orderItems.$inferSelect;
@@ -39,16 +39,16 @@ const CLAIMS_MAX = 50;
 /** Un cobro sin pedido se da por huérfano pasado este rato: antes puede estar aún en marcha. */
 const INTENT_GRACE_MS = 10 * 60_000;
 
+/** Queda algo de este pedido por devolver. */
+const REFUND_DUE = or(
+  and(gt(orders.refundCents, 0), isNull(orders.refundId)),
+  and(isNotNull(orders.feeRefundKey), isNull(orders.feeRefundId)),
+);
+
 /** Se puede reclamar un pedido entregado mientras dure el plazo (COM-26). */
 function reportable(row: OrderRow, now: Date): boolean {
   const deadline = timeline(row).doneAt.getTime() + ISSUE_WINDOW_HOURS * HOUR_MS;
   return statusOf(row, now) === 'entregado' && now.getTime() < deadline;
-}
-
-/** El restaurante puede rechazar un pedido hasta que sale de cocina. */
-export function rejectable(row: OrderRow, now: Date): boolean {
-  const status = statusOf(row, now);
-  return status === 'recibido' || status === 'en-cocina';
 }
 
 /** El pedido de quien pregunta, bloqueado hasta que acabe la transacción. */
@@ -111,7 +111,7 @@ export class OrderService {
         subtotalCents: row.subtotalCents,
         deliveryFeeCents: row.deliveryFeeCents,
         totalCents: row.totalCents,
-        refundedCents: row.refundCents,
+        refundedCents: row.refundCents + (row.feeRefundKey ? row.deliveryFeeCents : 0),
         acceptedAt: acceptedAt.toISOString(),
         readyAt: readyAt.toISOString(),
         etaAt: etaAt.toISOString(),
@@ -162,6 +162,12 @@ export class OrderService {
     return this.view(rows);
   }
 
+  /** El pedido hecho con una clave, para quien se quedó sin respuesta al pagar. */
+  async placedWith(ownerId: string, idempotencyKey: string): Promise<string[]> {
+    const order = await this.byKey(ownerId, idempotencyKey);
+    return order ? [order.id] : [];
+  }
+
   /** El pedido que se pagó o se devolvió con un movimiento, o el restaurante que cobró con él. */
   async ofMovement(accountId: string, movementId: string): Promise<MovementPlace | null> {
     const [[order], [settlement]] = await Promise.all([
@@ -171,7 +177,11 @@ export class OrderService {
         .where(
           and(
             eq(orders.ownerId, accountId),
-            or(eq(orders.paymentId, movementId), eq(orders.refundId, movementId)),
+            or(
+              eq(orders.paymentId, movementId),
+              eq(orders.refundId, movementId),
+              eq(orders.feeRefundId, movementId),
+            ),
           ),
         ),
       this.ctx.db
@@ -368,14 +378,24 @@ export class OrderService {
     await this.ctx.db.update(orders).set({ refundId }).where(eq(orders.id, row.id));
   }
 
+  /** Devuelve el envío que se guardó para un grupo en el que al final no quedó nadie. */
+  private async refundFee(row: OrderRow): Promise<void> {
+    const { id: feeRefundId } = await this.ctx.wallet.refund(row.ownerId, {
+      movementId: row.paymentId,
+      amountCents: row.deliveryFeeCents,
+      idempotencyKey: row.feeRefundKey!,
+    });
+    await this.ctx.db.update(orders).set({ feeRefundId }).where(eq(orders.id, row.id));
+  }
+
   /**
    * Cancela según la política (COM-38). Primero queda escrito cuánto se devuelve y después se
    * devuelve: si la Cartera falla, `settleRefunds` lo reintenta.
    */
   async cancel(ownerId: string, id: string): Promise<Order> {
-    const cancelled = await this.ctx.db.transaction(async (tx) => {
+    const [cancelled, fees] = await this.ctx.db.transaction(async (tx) => {
       const row = await lockOwned(tx, ownerId, id);
-      if (row.cancelledAt) return row;
+      if (row.cancelledAt) return [row, []];
       if (row.groupId) await this.groups.lock(tx, row.groupId);
       const feeKept = (await this.groups.feePayers([row], tx)).has(id);
       const now = this.ctx.clock.now();
@@ -386,8 +406,9 @@ export class OrderService {
         .set({ cancelledAt: now, refundCents, feeKept })
         .where(eq(orders.id, id))
         .returning();
-      return updated!;
+      return [updated!, row.groupId ? await this.groups.releaseFee(tx, row.groupId) : []];
     });
+    await this.refundFeesNow(fees);
     if (cancelled.refundCents > 0 && !cancelled.refundId) await this.refundNow(cancelled);
     return this.get(ownerId, id);
   }
@@ -397,14 +418,15 @@ export class OrderService {
    * cocina, y devolviéndolo entero. Quien llama ya ha comprobado que el restaurante es suyo.
    */
   async reject(restaurantId: string, id: string): Promise<void> {
-    const rejected = await this.ctx.db.transaction(async (tx) => {
+    const [rejected, fees] = await this.ctx.db.transaction(async (tx) => {
       const [row] = await tx
         .select()
         .from(orders)
         .where(and(eq(orders.id, id), eq(orders.restaurantId, restaurantId)))
         .for('update');
       if (!row) throw new LumenError('NOT_FOUND');
-      if (row.rejected) return row;
+      if (row.rejected) return [row, []];
+      if (row.groupId) await this.groups.lock(tx, row.groupId);
       const now = this.ctx.clock.now();
       if (!rejectable(row, now)) throw new LumenError('CONFLICT');
       const [updated] = await tx
@@ -412,8 +434,9 @@ export class OrderService {
         .set({ cancelledAt: now, refundCents: row.totalCents, rejected: true })
         .where(eq(orders.id, id))
         .returning();
-      return updated!;
+      return [updated!, row.groupId ? await this.groups.releaseFee(tx, row.groupId) : []];
     });
+    await this.refundFeesNow(fees);
     if (!rejected.refundId) await this.refundNow(rejected);
   }
 
@@ -519,10 +542,7 @@ export class OrderService {
       .where(
         and(
           eq(orders.ownerId, ownerId),
-          or(
-            inArray(issues.status, ['revision', 'soporte']),
-            and(gt(orders.refundCents, 0), isNull(orders.refundId)),
-          ),
+          or(inArray(issues.status, ['revision', 'soporte']), REFUND_DUE),
         ),
       )
       .limit(1);
@@ -598,6 +618,10 @@ export class OrderService {
     await this.refund(row).catch(() => undefined);
   }
 
+  private async refundFeesNow(rows: OrderRow[]): Promise<void> {
+    for (const row of rows) await this.refundFee(row).catch(() => undefined);
+  }
+
   /** Lo que el restaurante no contesta a tiempo pasa a soporte. Se llama cada hora. */
   async escalateClaims(): Promise<number> {
     const before = new Date(this.ctx.clock.now().getTime() - CLAIM_REVIEW_HOURS * HOUR_MS);
@@ -611,11 +635,11 @@ export class OrderService {
 
   /** Reintenta las devoluciones que quedaron a medias. Se llama cada hora desde el servidor. */
   async settleRefunds(): Promise<number> {
-    const pending = await this.ctx.db
-      .select()
-      .from(orders)
-      .where(and(gt(orders.refundCents, 0), isNull(orders.refundId)));
-    return eachOrFail(pending, (row) => this.refund(row));
+    const pending = await this.ctx.db.select().from(orders).where(REFUND_DUE);
+    return eachOrFail(pending, async (row) => {
+      if (row.refundCents && !row.refundId) await this.refund(row);
+      if (row.feeRefundKey && !row.feeRefundId) await this.refundFee(row);
+    });
   }
 
   /**
@@ -641,6 +665,14 @@ export class OrderService {
       )
       .returning();
     for (const row of rejected) await this.refundNow(row);
+    const groupIds = new Set(rejected.flatMap((row) => row.groupId ?? []));
+    for (const groupId of groupIds) {
+      const fees = await this.ctx.db.transaction(async (tx) => {
+        await this.groups.lock(tx, groupId);
+        return this.groups.releaseFee(tx, groupId);
+      });
+      await this.refundFeesNow(fees);
+    }
   }
 
   /** Baja de la cuenta: los pedidos se quedan como tickets, sin dirección ni notas. */

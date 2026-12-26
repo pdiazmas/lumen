@@ -134,6 +134,29 @@ test('deshacer algo suelta su clave: hacerlo otra vez igual no devuelve lo deshe
   expect((await wallet().pots.list(MARTA)).pots).toHaveLength(1);
 });
 
+test('quien vende no se queda sin cobrar por gastar la clave de su ingreso (R9A-03)', async () => {
+  await topup(MARTA, 10_000);
+  await wallet().merchants.charge(
+    MARTA,
+    { amountCents: 2000, merchant: 'Can Segre', idempotencyKey: uuidv7() },
+    'comida',
+  );
+  const settlementId = uuidv7();
+  await topup(LAIA, 100);
+  const before = await balance(LAIA);
+  await pay(LAIA, MARTA, 1, settlementId);
+  const payout = () =>
+    wallet().merchants.payout(LAIA, {
+      amountCents: 1500,
+      feeCents: 500,
+      merchant: 'Can Segre',
+      idempotencyKey: settlementId,
+    });
+  const { id } = await payout();
+  expect((await payout()).id).toBe(id);
+  expect(await balance(LAIA)).toBe(before! - 1 + 1500);
+});
+
 test('gastar la clave de una devolución no la deja sin hacer, ni la repite (R7A-06)', async () => {
   await topup(MARTA, 10_000);
   const charge = await wallet().merchants.charge(

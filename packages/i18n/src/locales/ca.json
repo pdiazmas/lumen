@@ -1316,24 +1316,24 @@
       "guestsText": "Només pots convidar persones que et segueixen.",
       "onlyFollowers": "Alguna de les persones triades ja no et segueix.",
       "pot": "Pot comú",
-      "potText": "Cada convidat pot posar diners per a les despeses. Els reps tu a la teva Cartera.",
+      "potText": "Cada convidat pot posar diners per a les despeses. Els reps tu al teu compte de Banc.",
       "potTotal": "Recollit",
       "potMine": "Has posat",
-      "potHost": "Els diners arriben a la teva Cartera a mesura que els posen.",
+      "potHost": "Els diners arriben al teu compte de Banc a mesura que els posen.",
       "potAdd": "Posa-hi diners",
       "potAmount": "Import (€)",
       "potPayTitle": "Posa al pot",
       "potTo": "Per a",
       "potFor": "Esdeveniment",
       "potFrom": "Des de",
-      "wallet": "La teva Cartera",
+      "wallet": "El teu compte de Banc",
       "potConfirm": "Confirma el pagament",
       "host": "Organitza",
       "reply": "Hi aniràs?",
       "guestCount_one": "{{count}} convidat",
       "guestCount_other": "{{count}} convidats",
       "cancel": "Cancel·la l’esdeveniment",
-      "cancelText": "Els convidats veuran que està cancel·lat. El que ja hagin posat al pot és a la teva Cartera: torna’ls-ho tu.",
+      "cancelText": "Els convidats veuran que està cancel·lat. El que ja hagin posat al pot és al teu compte de Banc: torna’ls-ho tu.",
       "potClosed": "Aquest pot ja no admet diners: l'esdeveniment ha començat o s'ha cancel·lat."
     },
     "pauseStory": "Pausa",
@@ -1965,7 +1965,7 @@
         },
         "freeze": {
           "q": "Congelar la targeta i per què demanem un codi",
-          "a": "A Targetes obre la targeta i toca Congela: és al moment. Per descongelar-la, activar-la, veure'n el número o donar-li més marge t'enviem un codi. Així, ningú no ho pot fer amb la teva sessió oberta en un altre lloc."
+          "a": "A Targetes obre la targeta i toca Congela: és al moment. Per descongelar-la, activar-la, veure'n el número o donar-li més marge et podem demanar un codi, que enviem al teu telèfon o al teu correu."
         },
         "limits": {
           "q": "Quants diners puc enviar",
@@ -1978,6 +1978,10 @@
         "scheduled": {
           "q": "Com cancel·lar un pagament programat",
           "a": "A Banc obre Pagaments programats i toca Cancel·la al que sigui. No en sortirà cap més; el que ja s'ha pagat no torna."
+        },
+        "scam": {
+          "q": "He pagat i era una estafa",
+          "a": "Obre el pagament a Moviments de Banc i toca M'han enganyat: des d'allà ens escrius amb la referència i bloqueges aquesta persona. Un pagament fet no es pot cancel·lar des de l'app. LUMEN mai no et demana que enviïs diners."
         }
       },
       "comida": {
@@ -2269,7 +2273,11 @@
     "noFunds": "No tens prou saldo. Recarrega el compte a Banc i torna-ho a provar.",
     "needsAccount": "Per pagar necessites el teu compte de Banc. Obre'l a l'apartat Banc.",
     "notAllowed": "Ara no pots pagar amb el teu compte. Mira'n el motiu a Banc.",
-    "paused": "Els pagaments estan en pausa. No s'ha cobrat res: torna-ho a provar més tard."
+    "paused": "Els pagaments estan en pausa. No s'ha cobrat res: torna-ho a provar més tard.",
+    "openAccount": "Obrir el meu compte de Banc",
+    "alreadyPlaced": "La teva compra anterior sí que es va fer",
+    "alreadyPlacedText": "Es va tallar la connexió i no vam veure la resposta. No t'hem cobrat una altra vegada i hem buidat el carret.",
+    "seeOrder": "Veure la comanda"
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -2822,7 +2830,10 @@
       "noOpening": "Mentre duri no pots obrir un compte de Banc. A «Les teves denúncies» pots veure el motiu i reclamar.",
       "emptyPotsText_one": "Es tanca la teva guardiola i els diners tornen al compte.",
       "emptyPotsText_other": "Es tanquen les teves {{count}} guardioles i els diners tornen al compte.",
-      "limits": "Pots enviar fins a {{day}} al dia i {{month}} en 30 dies. Si en tens més, fes-ho en diverses vegades."
+      "limits": "Pots enviar fins a {{day}} al dia i {{month}} en 30 dies. Si en tens més, fes-ho en diverses vegades.",
+      "left": "Ara pots treure {{amount}}. En podràs treure més a partir del {{when}}.",
+      "spent": "Has arribat al límit d'enviaments. En podràs treure més a partir del {{when}}.",
+      "cashback": "Cashback per cobrar"
     },
     "repeated": {
       "title": "Això ja estava fet",
@@ -2877,6 +2888,21 @@
       "pedidos": "Mostra les meves comandes",
       "ventas": "Mostra les meves vendes",
       "charge": "Mostra el càrrec original"
+    },
+    "orderUncertain": "No hem rebut resposta. Torna-ho a provar: no es demanarà dues vegades.",
+    "orderExists": "Ja tens la targeta física",
+    "orderExistsText": "Només n'hi pot haver una per persona. Si es va tallar la connexió en demanar-la, la petició va arribar bé.",
+    "orderSee": "Veure la targeta",
+    "scam": {
+      "open": "M'han enganyat",
+      "title": "Si t'han enganyat",
+      "text": "Un pagament fet no es pot cancel·lar des de l'app. Explica'ns-ho com més aviat millor: què et van dir i com van contactar amb tu. No enviïs res més, encara que t'ho demanin.",
+      "support": "Escriure a suport",
+      "subject": "M'han enganyat amb el pagament {{reference}}",
+      "block": "Bloquejar {{name}}",
+      "blocked": "Ja està bloquejada: no et pot escriure ni demanar diners",
+      "freezeText": "Has donat un codi o la contrasenya? Congela el compte perquè no hi entri ningú més.",
+      "freeze": "Congelar el meu compte"
     }
   },
   "comida": {
@@ -2924,7 +2950,7 @@
     "pay": "Paga {{amount}}",
     "confirmOrder": "Confirma la comanda",
     "payment": "Pagament",
-    "wallet": "Cartera de LUMEN",
+    "wallet": "Compte de Banc",
     "cancellation": "Cancel·lació",
     "cancellationFree": "Gratis fins que l'accepti el restaurant",
     "consumerNote": "Preu final amb IVA inclòs. El menjar preparat no té dret de desistiment.",
@@ -2944,7 +2970,7 @@
     "notRefunded": "No reemborsable",
     "cancelFailed": "Aquesta comanda ja no es pot cancel·lar.",
     "cannotCancel": "La comanda ja no es pot cancel·lar.",
-    "refundedText": "Et tornem {{amount}} a la teva Cartera.",
+    "refundedText": "Et tornem {{amount}} al teu compte de Banc.",
     "repeat": "Repeteix",
     "ongoing": "En curs",
     "past": "Anteriors",
@@ -3312,7 +3338,7 @@
     },
     "soldOut": "Aquest plat ja no està a la venda.",
     "loadingDish": "Carregant el plat…",
-    "cancelGroupText": "El restaurant encara no l'ha acceptat: et tornem els teus plats. L'enviament no, perquè és el de la resta del grup."
+    "cancelGroupText": "El restaurant encara no l'ha acceptat: et tornem els teus plats. L'enviament no, perquè és el de la resta del grup; si al final no hi queda ningú, també te'l tornem."
   },
   "trabajo": {
     "search": "Cerca feina",

@@ -146,6 +146,7 @@ export class CardService {
       if (sameKind.length >= max) throw new LumenError('CONFLICT');
       const { cardRef, last4 } = await this.ctx.bank.issueCard(account.providerRef);
       const createdAt = this.ctx.clock.now();
+      const [year, month] = monthOf(createdAt).split('-').map(Number) as [number, number];
       return tx
         .insert(cards)
         .values({
@@ -154,7 +155,7 @@ export class CardService {
           ownerId,
           kind,
           last4,
-          expiry: `${two(createdAt.getUTCMonth() + 1)}/${two((createdAt.getUTCFullYear() + VALID_YEARS) % 100)}`,
+          expiry: `${two(month)}/${two((year + VALID_YEARS) % 100)}`,
           providerRef: cardRef,
           online: true,
           contactless: kind === 'fisica',

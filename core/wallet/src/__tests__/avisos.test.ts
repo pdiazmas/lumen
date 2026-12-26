@@ -173,10 +173,14 @@ describe('Detalle de un movimiento', () => {
     await expect(wallet().details.get(LAIA, slow.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     env.clock.offsetMs += 5 * DAY;
     expect(await of(MARTA, slow.id)).toMatchObject({ arrivesOn: null });
-    expect(['2026-12-24', '2026-12-25', '2026-12-26'].map(nextWorkday)).toEqual([
-      '2026-12-25',
+    // Ni fines de semana ni los festivos de las transferencias en la zona euro (R9A-07).
+    const days = ['2026-12-24', '2026-12-31', '2027-03-25', '2028-04-13', '2029-04-30'];
+    expect(days.map(nextWorkday)).toEqual([
       '2026-12-28',
-      '2026-12-28',
+      '2027-01-04',
+      '2027-03-30',
+      '2028-04-18',
+      '2029-05-02',
     ]);
   });
 

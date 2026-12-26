@@ -35,7 +35,7 @@ export function createComida(ctx: ComidaContext) {
   const orders = new OrderService(ctx, restaurants, groups);
   const addresses = new AddressService(ctx);
   const owners = new OwnerService(ctx, reviews, orders);
-  const settlements = new SettlementService(ctx, owners);
+  const settlements = new SettlementService(ctx, owners, groups);
   return {
     ctx,
     restaurants,

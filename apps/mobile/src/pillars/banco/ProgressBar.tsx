@@ -10,7 +10,9 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: 100, now: percent }}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
       style={{ height: space[2], borderRadius: radius.sm, backgroundColor: colors.surface2 }}
     >
       <View

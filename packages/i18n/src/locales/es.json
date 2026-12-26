@@ -1316,24 +1316,24 @@
       "guestsText": "Solo puedes invitar a personas que te siguen.",
       "onlyFollowers": "Alguna de las personas elegidas ya no te sigue.",
       "pot": "Bote común",
-      "potText": "Cada invitado puede poner dinero para los gastos. Lo recibes tú en tu Cartera.",
+      "potText": "Cada invitado puede poner dinero para los gastos. Lo recibes tú en tu cuenta de Banco.",
       "potTotal": "Reunido",
       "potMine": "Has puesto",
-      "potHost": "El dinero llega a tu Cartera según lo ponen.",
+      "potHost": "El dinero llega a tu cuenta de Banco según lo ponen.",
       "potAdd": "Poner dinero",
       "potAmount": "Importe (€)",
       "potPayTitle": "Poner en el bote",
       "potTo": "Para",
       "potFor": "Evento",
       "potFrom": "Desde",
-      "wallet": "Tu Cartera",
+      "wallet": "Tu cuenta de Banco",
       "potConfirm": "Confirmar pago",
       "host": "Organiza",
       "reply": "¿Vas a ir?",
       "guestCount_one": "{{count}} invitado",
       "guestCount_other": "{{count}} invitados",
       "cancel": "Cancelar evento",
-      "cancelText": "Los invitados verán que está cancelado. Lo que ya hayan puesto en el bote está en tu Cartera: devuélveselo tú.",
+      "cancelText": "Los invitados verán que está cancelado. Lo que ya hayan puesto en el bote está en tu cuenta de Banco: devuélveselo tú.",
       "potClosed": "Este bote ya no admite dinero: el evento ha empezado o se ha cancelado."
     },
     "pauseStory": "Pausar",
@@ -1965,7 +1965,7 @@
         },
         "freeze": {
           "q": "Congelar la tarjeta y por qué pedimos un código",
-          "a": "En Tarjetas abre la tarjeta y toca Congelar: es al momento. Para descongelarla, activarla, ver su número o darle más margen te enviamos un código. Así, nadie puede hacerlo con tu sesión abierta en otro sitio."
+          "a": "En Tarjetas abre la tarjeta y toca Congelar: es al momento. Para descongelarla, activarla, ver su número o darle más margen podemos pedirte un código, que enviamos a tu teléfono o a tu correo."
         },
         "limits": {
           "q": "Cuánto dinero puedo enviar",
@@ -1978,6 +1978,10 @@
         "scheduled": {
           "q": "Cómo cancelar un pago programado",
           "a": "En Banco abre Pagos programados y toca Cancelar en el que sea. No saldrá ningún pago más; lo que ya se pagó no vuelve."
+        },
+        "scam": {
+          "q": "He pagado y era una estafa",
+          "a": "Abre el pago en Movimientos de Banco y toca Me han engañado: desde ahí nos escribes con la referencia y bloqueas a esa persona. Un pago hecho no se puede cancelar desde la app. LUMEN nunca te pide que envíes dinero."
         }
       },
       "comida": {
@@ -2269,7 +2273,11 @@
     "noFunds": "No tienes saldo suficiente. Recarga tu cuenta en Banco y vuelve a intentarlo.",
     "needsAccount": "Para pagar necesitas tu cuenta de Banco. Ábrela en el apartado Banco.",
     "notAllowed": "Ahora no puedes pagar con tu cuenta. Mira el motivo en Banco.",
-    "paused": "Los pagos están en pausa. No se ha cobrado nada: vuelve a probar más tarde."
+    "paused": "Los pagos están en pausa. No se ha cobrado nada: vuelve a probar más tarde.",
+    "openAccount": "Abrir mi cuenta de Banco",
+    "alreadyPlaced": "Tu compra anterior sí se hizo",
+    "alreadyPlacedText": "Se cortó la conexión y no vimos la respuesta. No te hemos cobrado otra vez y hemos vaciado el carrito.",
+    "seeOrder": "Ver el pedido"
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -2822,7 +2830,10 @@
       "noOpening": "Mientras dure no puedes abrir una cuenta de Banco. En «Tus denuncias» puedes ver el motivo y reclamar.",
       "emptyPotsText_one": "Se cierra tu hucha y su dinero vuelve a la cuenta.",
       "emptyPotsText_other": "Se cierran tus {{count}} huchas y su dinero vuelve a la cuenta.",
-      "limits": "Puedes enviar hasta {{day}} al día y {{month}} en 30 días. Si tienes más, hazlo en varias veces."
+      "limits": "Puedes enviar hasta {{day}} al día y {{month}} en 30 días. Si tienes más, hazlo en varias veces.",
+      "left": "Ahora puedes sacar {{amount}}. Podrás sacar más a partir del {{when}}.",
+      "spent": "Has llegado al tope de envíos. Podrás sacar más a partir del {{when}}.",
+      "cashback": "Cashback por cobrar"
     },
     "repeated": {
       "title": "Esto ya estaba hecho",
@@ -2877,6 +2888,21 @@
       "pedidos": "Ver mis pedidos",
       "ventas": "Ver mis ventas",
       "charge": "Ver el cargo original"
+    },
+    "orderUncertain": "No hemos recibido respuesta. Vuelve a intentarlo: no se pedirá dos veces.",
+    "orderExists": "Ya tienes tu tarjeta física",
+    "orderExistsText": "Solo puede haber una por persona. Si se cortó la conexión al pedirla, el pedido llegó bien.",
+    "orderSee": "Ver la tarjeta",
+    "scam": {
+      "open": "Me han engañado",
+      "title": "Si te han engañado",
+      "text": "Un pago hecho no se puede cancelar desde la app. Cuéntanoslo cuanto antes: qué te dijeron y cómo contactaron contigo. No envíes nada más, aunque te lo pidan.",
+      "support": "Escribir a soporte",
+      "subject": "Me han engañado con el pago {{reference}}",
+      "block": "Bloquear a {{name}}",
+      "blocked": "Ya está bloqueada: no puede escribirte ni pedirte dinero",
+      "freezeText": "¿Has dado un código o tu contraseña? Congela tu cuenta para que nadie más entre.",
+      "freeze": "Congelar mi cuenta"
     }
   },
   "comida": {
@@ -2924,7 +2950,7 @@
     "pay": "Pagar {{amount}}",
     "confirmOrder": "Confirmar pedido",
     "payment": "Pago",
-    "wallet": "Cartera de LUMEN",
+    "wallet": "Cuenta de Banco",
     "cancellation": "Cancelación",
     "cancellationFree": "Gratis hasta que lo acepte el restaurante",
     "consumerNote": "Precio final con IVA incluido. La comida preparada no tiene derecho de desistimiento.",
@@ -2944,7 +2970,7 @@
     "notRefunded": "No reembolsable",
     "cancelFailed": "Ya no se puede cancelar este pedido.",
     "cannotCancel": "El pedido ya no se puede cancelar.",
-    "refundedText": "Te devolvemos {{amount}} a tu Cartera.",
+    "refundedText": "Te devolvemos {{amount}} a tu cuenta de Banco.",
     "repeat": "Repetir",
     "ongoing": "En curso",
     "past": "Anteriores",
@@ -3312,7 +3338,7 @@
     },
     "soldOut": "Este plato ya no está a la venta.",
     "loadingDish": "Cargando el plato…",
-    "cancelGroupText": "El restaurante aún no lo ha aceptado: te devolvemos tus platos. El envío no, porque es el del resto del grupo."
+    "cancelGroupText": "El restaurante aún no lo ha aceptado: te devolvemos tus platos. El envío no, porque es el del resto del grupo; si al final no queda nadie, también te lo devolvemos."
   },
   "trabajo": {
     "search": "Buscar empleo",

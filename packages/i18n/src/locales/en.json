@@ -1316,24 +1316,24 @@
       "guestsText": "You can only invite people who follow you.",
       "onlyFollowers": "One of the people you picked no longer follows you.",
       "pot": "Shared pot",
-      "potText": "Each guest can chip in for costs. You receive it in your Wallet.",
+      "potText": "Each guest can chip in for costs. You receive it in your Bank account.",
       "potTotal": "Collected",
       "potMine": "You put in",
-      "potHost": "The money reaches your Wallet as guests chip in.",
+      "potHost": "The money reaches your Bank account as guests chip in.",
       "potAdd": "Chip in",
       "potAmount": "Amount (€)",
       "potPayTitle": "Add to the pot",
       "potTo": "To",
       "potFor": "Event",
       "potFrom": "From",
-      "wallet": "Your Wallet",
+      "wallet": "Your Bank account",
       "potConfirm": "Confirm payment",
       "host": "Host",
       "reply": "Are you going?",
       "guestCount_one": "{{count}} guest",
       "guestCount_other": "{{count}} guests",
       "cancel": "Cancel event",
-      "cancelText": "Guests will see it is cancelled. What they already put in the pot is in your Wallet: pay them back yourself.",
+      "cancelText": "Guests will see it is cancelled. What they already put in the pot is in your Bank account: pay them back yourself.",
       "potClosed": "This pot no longer takes money: the event has started or was cancelled."
     },
     "pauseStory": "Pause",
@@ -1965,7 +1965,7 @@
         },
         "freeze": {
           "q": "Freezing the card and why we ask for a code",
-          "a": "In Cards open the card and tap Freeze: it's instant. To unfreeze it, activate it, see its number or loosen its controls we send you a code. That way, nobody can do it with your session open somewhere else."
+          "a": "In Cards open the card and tap Freeze: it's instant. To unfreeze it, activate it, see its number or loosen its controls we may ask you for a code, which we send to your phone or email."
         },
         "limits": {
           "q": "How much money can I send",
@@ -1978,6 +1978,10 @@
         "scheduled": {
           "q": "How to cancel a scheduled payment",
           "a": "In Bank open Scheduled payments and tap Cancel on the one you want. No more payments will go out; what was already paid doesn't come back."
+        },
+        "scam": {
+          "q": "I paid and it was a scam",
+          "a": "Open the payment in Bank Transactions and tap I was scammed: from there you write to us with the reference and block that person. A payment can't be cancelled from the app once it's made. LUMEN never asks you to send money."
         }
       },
       "comida": {
@@ -2269,7 +2273,11 @@
     "noFunds": "You don't have enough balance. Top up your account in Bank and try again.",
     "needsAccount": "To pay you need your Bank account. Open it in the Bank section.",
     "notAllowed": "You can't pay with your account right now. See why in Bank.",
-    "paused": "Payments are paused. Nothing was charged: try again later."
+    "paused": "Payments are paused. Nothing was charged: try again later.",
+    "openAccount": "Open my Bank account",
+    "alreadyPlaced": "Your earlier purchase did go through",
+    "alreadyPlacedText": "The connection dropped and we didn't see the reply. We haven't charged you again and we've emptied your cart.",
+    "seeOrder": "See the order"
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -2822,7 +2830,10 @@
       "noOpening": "Until it ends you can't open a Bank account. In “Your reports” you can see why and appeal.",
       "emptyPotsText_one": "Your pot closes and its money goes back to the account.",
       "emptyPotsText_other": "Your {{count}} pots close and their money goes back to the account.",
-      "limits": "You can send up to {{day}} a day and {{month}} in 30 days. If you have more, do it in several goes."
+      "limits": "You can send up to {{day}} a day and {{month}} in 30 days. If you have more, do it in several goes.",
+      "left": "You can take out {{amount}} now. You can take out more from {{when}}.",
+      "spent": "You've reached the sending limit. You can take out more from {{when}}.",
+      "cashback": "Cashback to collect"
     },
     "repeated": {
       "title": "This was already done",
@@ -2877,6 +2888,21 @@
       "pedidos": "See my orders",
       "ventas": "See my sales",
       "charge": "See the original charge"
+    },
+    "orderUncertain": "We didn't get a reply. Try again: it won't be ordered twice.",
+    "orderExists": "You already have your physical card",
+    "orderExistsText": "There can only be one per person. If the connection dropped while ordering it, the order went through.",
+    "orderSee": "See the card",
+    "scam": {
+      "open": "I was scammed",
+      "title": "If you were scammed",
+      "text": "A payment can't be cancelled from the app once it's made. Tell us as soon as you can: what they said and how they contacted you. Don't send anything else, even if they ask.",
+      "support": "Write to support",
+      "subject": "I was scammed with payment {{reference}}",
+      "block": "Block {{name}}",
+      "blocked": "Blocked: they can't message you or ask you for money",
+      "freezeText": "Did you share a code or your password? Freeze your account so nobody else gets in.",
+      "freeze": "Freeze my account"
     }
   },
   "comida": {
@@ -2924,7 +2950,7 @@
     "pay": "Pay {{amount}}",
     "confirmOrder": "Confirm order",
     "payment": "Payment",
-    "wallet": "LUMEN Wallet",
+    "wallet": "Bank account",
     "cancellation": "Cancellation",
     "cancellationFree": "Free until the restaurant accepts it",
     "consumerNote": "Final price, VAT included. Prepared food has no right of withdrawal.",
@@ -2944,7 +2970,7 @@
     "notRefunded": "Non-refundable",
     "cancelFailed": "This order can't be cancelled any more.",
     "cannotCancel": "The order can't be cancelled any more.",
-    "refundedText": "We’re refunding {{amount}} to your Wallet.",
+    "refundedText": "We’re refunding {{amount}} to your Bank account.",
     "repeat": "Order again",
     "ongoing": "In progress",
     "past": "Past",
@@ -3312,7 +3338,7 @@
     },
     "soldOut": "This dish is no longer on sale.",
     "loadingDish": "Loading the dish…",
-    "cancelGroupText": "The restaurant hasn't accepted it yet: we refund your dishes. Not the delivery fee, because the rest of the group uses it."
+    "cancelGroupText": "The restaurant hasn't accepted it yet: we refund your dishes. Not the delivery fee, because the rest of the group uses it; if nobody is left in the end, we refund that too."
   },
   "trabajo": {
     "search": "Search jobs",

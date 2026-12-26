@@ -108,7 +108,7 @@ function Answer({
                 {
                   NOT_FOUND: 'Las llamadas se anuncian en Banco, que está apagado.',
                   FORBIDDEN:
-                    'Esta persona no puede comprobar la llamada en su app, porque no ha verificado su identidad. Contéstale por escrito.',
+                    'Esta persona no puede comprobar la llamada en su app, porque no usa Banco o no puede entrar en su cuenta. Contéstale por escrito.',
                 },
               )
             }

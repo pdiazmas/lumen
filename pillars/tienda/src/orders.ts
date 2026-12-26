@@ -127,6 +127,13 @@ export class ShopOrderService {
     return this.ofPurchase(intent.id);
   }
 
+  /** Los pedidos de la compra hecha con una clave, para quien se quedó sin respuesta al pagar. */
+  async placedWith(buyerId: string, idempotencyKey: string): Promise<string[]> {
+    const purchase = await this.purchaseBy(buyerId, idempotencyKey);
+    if (!purchase?.paymentId) return [];
+    return (await this.ofPurchase(purchase.id)).map((order) => order.id);
+  }
+
   private async purchaseBy(buyerId: string, key: string): Promise<PurchaseRow | undefined> {
     const [row] = await this.ctx.db
       .select()

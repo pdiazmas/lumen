@@ -42,15 +42,22 @@ export function ConfirmIdentitySheet({
     setSent(await sendCode(i18n.language as Locale));
     setCode('');
   }, SEND_MESSAGES);
+  // El código se envió y no llegó la respuesta: puede que ya estuviera confirmado.
+  const unanswered = useRef(false);
   const check = useAction(async () => {
     setLast('check');
     if (!sent) return;
     try {
       await accountApi.confirmIdentity(sent.challengeId, code);
     } catch (error) {
+      const isSpent = error instanceof ApiError && error.code === 'CHALLENGE_EXPIRED';
       // Gastado o caducado: al volver a abrir la hoja hace falta otro.
-      if (error instanceof ApiError && error.code === 'CHALLENGE_EXPIRED') forgetCode();
-      throw error;
+      if (isSpent) forgetCode();
+      // Lo gastó el intento que se cortó: se repite la acción, y si no, se pedirá otro (R9B-08).
+      if (!isSpent || !unanswered.current) {
+        unanswered.current = error instanceof ApiError && error.code === 'NETWORK';
+        throw error;
+      }
     }
     forgetCode();
     // Cancelada mientras se comprobaba: lo que se iba a hacer ya no se hace (PRO9-01).

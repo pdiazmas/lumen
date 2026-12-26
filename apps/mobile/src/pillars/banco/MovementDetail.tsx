@@ -18,8 +18,9 @@ import { DisputeSheet } from './DisputeSheet';
 import { formatIban } from './money';
 import { NotMeAlert } from './NotMeAlert';
 import { ReturnDebitSheet, useReturnLabel } from './ReturnDebitSheet';
+import { ScamSheet } from './ScamSheet';
 import { placeHref, useMovementOrigin } from './useMovementOrigin';
-import { useMovementText } from './useMovementText';
+import { personName, useMovementText } from './useMovementText';
 
 const DAY_MS = 86_400_000;
 /** Pasado el plazo el servidor ya no admite la reclamación: el botón no se ofrece. */
@@ -154,6 +155,7 @@ export default function MovementDetail() {
       return { movement, details };
     }, [id]),
   );
+  const [scam, setScam] = useState(false);
   const { chargeId, place } = useMovementOrigin(id, data?.movement.kind);
   const dateTime = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const day = useFormatDate({ dateStyle: 'medium', timeZone: 'UTC' });
@@ -282,6 +284,20 @@ export default function MovementDetail() {
       ) : null}
       {kind === 'tarjeta' && paid > 0 ? (
         <CardChargeActions movement={movement} details={details} onChanged={reload} />
+      ) : null}
+      {paid > 0 && (kind === 'pago' || transfer) ? (
+        <Button label={t('banco.scam.open')} variant="ghost" block onPress={() => setScam(true)} />
+      ) : null}
+      {scam ? (
+        <ScamSheet
+          reference={movement.reference}
+          person={
+            counterparty
+              ? { accountId: counterparty.accountId, name: personName(counterparty) }
+              : undefined
+          }
+          onClose={() => setScam(false)}
+        />
       ) : null}
       {details.debit?.returnable ? <ReturnDebit movement={movement} onReturned={reload} /> : null}
     </Screen>

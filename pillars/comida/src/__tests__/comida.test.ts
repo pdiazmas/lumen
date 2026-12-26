@@ -1262,6 +1262,34 @@ describe('Pedido de grupo (COM-14)', () => {
     await comida().orders.create(LAIA, await part(other.id, 3090));
   });
 
+  test.each([
+    ['cancela', (id: string) => comida().orders.cancel(MARTA, id)],
+    [
+      'es rechazado',
+      async (id: string) => {
+        const { restaurantId } = await comida().orders.get(MARTA, id);
+        await comida().orders.reject(restaurantId, id);
+      },
+    ],
+  ])(
+    'si el último del grupo %s no hay reparto: el envío también vuelve (R9A-01)',
+    async (_, go) => {
+      const group = await open();
+      const payer = await comida().orders.create(LAIA, await part(group.id, 3090));
+      const last = await comida().orders.create(MARTA, await part(group.id, 2900));
+      await comida().orders.cancel(LAIA, payer.id);
+      expect(env.wallet.balance(LAIA)).toBe(10_000 - 190);
+      expect(await comida().settlements.heldCents()).toBe(2900 + 190);
+      await go(last.id);
+      expect(env.wallet.balance(LAIA)).toBe(10_000);
+      expect((await comida().orders.get(LAIA, payer.id)).refundedCents).toBe(3090);
+      expect(await comida().settlements.heldCents()).toBe(0);
+      expect(await comida().settleRefunds()).toBe(0);
+      // Quien se sume ahora paga su envío.
+      expect((await comida().groups.get(group.id)).feePending).toBe(true);
+    },
+  );
+
   test('una parte cancelada deja de contar, y la baja de quien lo abrió borra la dirección', async () => {
     const group = await open();
     const mine = await comida().orders.create(LAIA, await part(group.id, 3090));

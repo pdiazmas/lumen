@@ -10,6 +10,7 @@ import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { ComidaContext, ComidaTx } from './context';
 import type { RestaurantService } from './restaurants';
 import { groupOrders, orderItems, orders } from './schema';
+import { rejectable } from './timeline';
 
 const OPEN_MS = GROUP_ORDER_HOURS * 3600_000;
 type GroupRow = typeof groupOrders.$inferSelect;
@@ -65,7 +66,7 @@ export class GroupOrderService {
         and(
           eq(orders.groupId, groupId),
           gt(orders.deliveryFeeCents, 0),
-          or(isNull(orders.cancelledAt), orders.feeKept),
+          or(isNull(orders.cancelledAt), and(orders.feeKept, isNull(orders.feeRefundKey))),
         ),
       )
       .limit(1);
@@ -87,6 +88,37 @@ export class GroupOrderService {
     const isShared = (row: (typeof rows)[number]) =>
       parts.some((part) => part.groupId === row.groupId && part.id !== row.id);
     return new Set(payers.filter(isShared).map((row) => row.id));
+  }
+
+  /**
+   * Con el grupo bloqueado y una parte recién ida: si ya no queda ninguna no hay reparto, así que el
+   * envío que se había guardado para el resto también se devuelve (R9A-01). Devuelve de qué pedidos.
+   */
+  async releaseFee(tx: ComidaTx, groupId: string): Promise<(typeof orders.$inferSelect)[]> {
+    if (await this.partCount(tx, groupId)) return [];
+    return tx
+      .update(orders)
+      .set({ feeRefundKey: sql`gen_random_uuid()` })
+      .where(
+        and(
+          eq(orders.groupId, groupId),
+          orders.feeKept,
+          isNull(orders.feeRefundKey),
+          isNull(orders.settlementId),
+        ),
+      )
+      .returning();
+  }
+
+  /** De estos grupos, los que tienen alguna parte que aún se puede ir. */
+  async changing(groupIds: string[], db: ComidaContext['db'] | ComidaTx): Promise<Set<string>> {
+    if (!groupIds.length) return new Set();
+    const now = this.ctx.clock.now();
+    const parts = await db
+      .select()
+      .from(orders)
+      .where(and(inArray(orders.groupId, groupIds), isNull(orders.cancelledAt)));
+    return new Set(parts.filter((part) => rejectable(part, now)).map((part) => part.groupId!));
   }
 
   /** Mientras se cancela una parte no entra ni sale otra: de ello depende quién paga el envío. */

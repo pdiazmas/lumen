@@ -10,14 +10,16 @@ type Change = Partial<CardControls>;
 
 /** Lo que da más margen a la tarjeta y puede pedir confirmar la identidad, con su nombre. */
 const OPENING = [
-  { label: 'banco.controlAbroad', of: ({ abroad }: Change) => abroad && { abroad } },
-  { label: 'banco.controlAtm', of: ({ atm }: Change) => atm && { atm } },
+  { key: 'abroad', label: 'banco.controlAbroad', of: ({ abroad }: Change) => abroad && { abroad } },
+  { key: 'atm', label: 'banco.controlAtm', of: ({ atm }: Change) => atm && { atm } },
   {
+    key: 'monthlyLimitCents',
     label: 'banco.monthlyLimit',
     of: ({ monthlyLimitCents }: Change, now: CardControls) =>
       (monthlyLimitCents ?? 0) > now.monthlyLimitCents && { monthlyLimitCents },
   },
 ] satisfies {
+  key: keyof CardControls;
   label: string;
   of: (change: Change, now: CardControls) => Change | false | undefined;
 }[];
@@ -52,10 +54,8 @@ export function useCardControls(card: Card | undefined, onSaved: (card: Card) =>
   const forget = () => {
     const change = unconfirmed.current;
     unconfirmed.current = null;
-    if (!change || !card) return;
-    const names = OPENING.filter(({ of }) => of(change, card.controls)).map(({ label }) =>
-      t(label),
-    );
+    if (!change) return;
+    const names = OPENING.filter(({ key }) => key in change).map(({ label }) => t(label));
     const text = t('banco.controlsUnchanged', { controls: names.join(', ') });
     setNotice(text);
     announce(text);
@@ -63,20 +63,31 @@ export function useCardControls(card: Card | undefined, onSaved: (card: Card) =>
   const { run, error, sheet } = useConfirmedAction(
     async ({ id, controls: now }: Card) => {
       const save = async (controls: Change) => onSaved(await bancoApi.updateCard(id, { controls }));
-      waiting.current ??= unconfirmed.current;
+      waiting.current = { ...unconfirmed.current, ...waiting.current };
       unconfirmed.current = null;
+      const asked: { change: Change; failure?: unknown } = { change: {} };
       try {
         // Lo que se toque mientras se guarda queda en `waiting` y sale en la vuelta siguiente.
         for (let controls = take(); controls; controls = take()) {
+          // Lo último que se ha tocado manda sobre lo que esperaba a confirmarse.
+          for (const key of Object.keys(controls) as (keyof Change)[]) delete asked.change[key];
           try {
             await save(controls);
           } catch (failure) {
             if (!isAsking(failure)) throw failure;
-            const { opening, closing } = split({ ...controls, ...take() }, now);
-            if (Object.keys(closing).length) await save(closing);
-            unconfirmed.current = opening;
-            throw failure;
+            const { opening, closing } = split(controls, now);
+            asked.failure = failure;
+            // Si aquí nada parecía abrir, la tarjeta ha cambiado desde otro móvil: espera todo.
+            const opens = Object.keys(opening).length > 0;
+            Object.assign(asked.change, opens ? opening : closing);
+            if (opens && Object.keys(closing).length) {
+              waiting.current = { ...closing, ...waiting.current };
+            }
           }
+        }
+        if (Object.keys(asked.change).length) {
+          unconfirmed.current = asked.change;
+          throw asked.failure;
         }
         announce(t('banco.said.controlSaved'));
       } finally {

@@ -57,7 +57,15 @@ describe('Cuenta con IBAN (BAN-01)', () => {
     await expect(pay(MARTA, LAIA, 100_001)).rejects.toMatchObject({ code: 'SPENDING_LIMIT' });
     await pay(MARTA, LAIA, 100_000);
     await expect(pay(MARTA, LAIA, 1)).rejects.toMatchObject({ code: 'SPENDING_LIMIT' });
+    // Dice cuánto queda y cuándo vuelve a haber (R9B-03).
+    const allowance = async () =>
+      wallet().ledger.allowance((await wallet().accounts.require(MARTA)).id);
+    const spent = await allowance();
+    expect(spent.leftCents).toBe(0);
+    const inMinutes = (Date.parse(spent.moreAt!) - env.clock.now().getTime()) / MINUTE;
+    expect(Math.round(inMinutes)).toBe(24 * 60);
     later(25 * 60 * MINUTE);
+    expect(await allowance()).toEqual({ leftCents: 300_000, moreAt: null });
     await pay(MARTA, LAIA, 300_000);
     expect(await balance(MARTA)).toBe(300_000);
   });

@@ -10,8 +10,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { AlreadyPlaced } from '@/purchases/AlreadyPlaced';
 import { PAYMENT_ERRORS } from '@/purchases/errors';
 import { useEuros } from '@/purchases/useEuros';
+import { usePayButton } from '@/purchases/usePayButton';
 import { useMoneyAction } from '@/purchases/useMoneyAction';
 import { BackButton } from '@/shell/BackButton';
 import { haptic } from '@/shell/haptics';
@@ -97,6 +99,7 @@ export default function Cart() {
   const { data, failed, reload } = useFreshCart(lines);
   useLastShipping();
   const [confirming, setConfirming] = useState(false);
+  const [placed, setPlaced] = useState<string[] | null>(null);
   const cart = data && priceShopCart(lines, data.items);
   const purchase = {
     lines: cart?.lines ?? [],
@@ -106,6 +109,12 @@ export default function Cart() {
   };
   const ready =
     purchase.recipient.length >= RECIPIENT_MIN && purchase.address.length >= ADDRESS_MIN;
+  const seeOrders = ([first, second]: string[]) =>
+    router.replace(
+      first && !second
+        ? { pathname: '/tienda/pedido/[id]', params: { id: first } }
+        : '/tienda/pedidos',
+    );
   const pay = useMoneyAction(
     'tienda',
     async (body: typeof purchase, idempotencyKey) => {
@@ -113,27 +122,38 @@ export default function Cart() {
       setConfirming(false);
       emptyShopCart();
       haptic.success();
-      const [first, second] = orders;
-      router.replace(
-        first && !second
-          ? { pathname: '/tienda/pedido/[id]', params: { id: first.id } }
-          : '/tienda/pedidos',
-      );
+      seeOrders(orders.map((order) => order.id));
     },
     PAY_ERRORS,
-    // Precio o existencias han cambiado: se enseña lo de ahora.
-    reload,
+    {
+      // Precio o existencias han cambiado: se enseña lo de ahora.
+      onConflict: reload,
+      wasDone: async (idempotencyKey) => {
+        const { orderIds } = await tiendaApi.placed(idempotencyKey);
+        if (!orderIds.length) return false;
+        emptyShopCart();
+        setPlaced(orderIds);
+        return true;
+      },
+    },
   );
   const confirm = () => {
     pay.reset();
     setConfirming(true);
   };
+  const payButton = usePayButton(pay, {
+    label: t('tienda.confirmPay'),
+    onPay: () => void pay.run(purchase),
+    onClose: () => setConfirming(false),
+  });
+  const header = <ScreenHeader title={t('tienda.cart')} leading={<BackButton />} />;
+  if (placed) return <AlreadyPlaced header={header} onSee={() => seeOrders(placed)} />;
   const empty = !lines.length || (cart && !cart.lines.length);
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
-      header={<ScreenHeader title={t('tienda.cart')} leading={<BackButton />} />}
+      header={header}
       footer={
         cart && !empty ? (
           <Button
@@ -202,12 +222,8 @@ export default function Cart() {
               { label: t('tienda.address'), value: `${purchase.recipient}, ${purchase.address}` },
               { label: t('tienda.returns'), value: t('tienda.returnsShort') },
             ]}
-            confirmLabel={t('tienda.confirmPay')}
+            {...payButton}
             cancelLabel={t('common.cancel')}
-            onConfirm={() => void pay.run(purchase)}
-            onClose={() => setConfirming(false)}
-            loading={pay.busy}
-            error={pay.error}
             note={t('tienda.payNote')}
           />
         </>

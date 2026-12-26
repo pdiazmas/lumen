@@ -139,6 +139,12 @@ export const orders = comida.table(
     refundId: uuid('refund_id'),
     /** Se canceló, pero su envío no se devolvió: lo sigue usando el resto del grupo (COM-14). */
     feeKept: boolean('fee_kept').notNull().default(false),
+    /**
+     * Al final no quedó nadie en el grupo y ese envío también se devuelve: la clave de la devolución,
+     * que se escribe al decidirlo, y su movimiento.
+     */
+    feeRefundKey: uuid('fee_refund_key'),
+    feeRefundId: uuid('fee_refund_id'),
     /** Liquidación en la que se pagó al restaurante (COM-29). */
     settlementId: uuid('settlement_id'),
     /** Lo canceló el restaurante, no quien pidió (COM-28). */

@@ -18,8 +18,10 @@ import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useResource } from '@/api/useResource';
+import { AlreadyPlaced } from '@/purchases/AlreadyPlaced';
 import { PAYMENT_ERRORS } from '@/purchases/errors';
 import { useEuros } from '@/purchases/useEuros';
+import { usePayButton } from '@/purchases/usePayButton';
 import { useMoneyAction } from '@/purchases/useMoneyAction';
 import { QuantityStepper } from '@/shell/QuantityStepper';
 import { haptic } from '@/shell/haptics';
@@ -64,6 +66,7 @@ export default function Cart() {
   const { data: saved } = useFocusedResource(comidaApi.addresses);
   const { address, instructions, contactless } = cart.delivery;
   const [confirming, setConfirming] = useState(false);
+  const [placedId, setPlacedId] = useState<string | null>(null);
   const { groupId } = cart;
   const { data: group, reload: reloadGroup } = useResource(
     useCallback(async () => (groupId ? comidaApi.group(groupId) : null), [groupId]),
@@ -89,21 +92,38 @@ export default function Cart() {
     joinGroup(opened);
     router.push({ pathname: '/comida/grupo/[id]', params: { id: opened.id } });
   });
+  const seeOrder = (id: string) =>
+    router.replace({ pathname: '/comida/pedido/[id]', params: { id } });
   const pay = useMoneyAction(
-    'comida',
+    `comida:${order.restaurantId}`,
     async (body: typeof order, idempotencyKey) => {
       const placed = await comidaApi.createOrder({ ...body, idempotencyKey });
       setConfirming(false);
       clearCart();
       haptic.success();
-      router.replace({ pathname: '/comida/pedido/[id]', params: { id: placed.id } });
+      seeOrder(placed.id);
     },
     ORDER_ERRORS,
-    // La carta, el horario o quién paga el envío del grupo han cambiado: se enseña lo de ahora.
-    () => Promise.all([reloadRestaurant(), reloadGroup()]),
+    {
+      // La carta, el horario o quién paga el envío del grupo han cambiado: se enseña lo de ahora.
+      onConflict: () => Promise.all([reloadRestaurant(), reloadGroup()]),
+      wasDone: async (idempotencyKey) => {
+        const [id] = (await comidaApi.placed(idempotencyKey)).orderIds;
+        if (!id) return false;
+        clearCart();
+        setPlacedId(id);
+        return true;
+      },
+    },
   );
+  const payButton = usePayButton(pay, {
+    label: t('comida.confirmPay'),
+    onPay: () => void pay.run(order),
+    onClose: () => setConfirming(false),
+  });
   const header = <ScreenHeader title={t('comida.cart')} leading={<BackButton />} />;
 
+  if (placedId) return <AlreadyPlaced header={header} onSee={() => seeOrder(placedId)} />;
   if (!restaurant || !priced?.lines.length) {
     const waiting = restaurantId && !restaurant && !failed;
     return (
@@ -268,12 +288,8 @@ export default function Cart() {
           },
           { label: t('comida.cancellation'), value: t('comida.cancellationFree') },
         ]}
-        confirmLabel={t('comida.confirmPay')}
+        {...payButton}
         cancelLabel={t('common.cancel')}
-        onConfirm={() => void pay.run(order)}
-        onClose={() => setConfirming(false)}
-        loading={pay.busy}
-        error={pay.error}
         note={t('comida.consumerNote')}
       />
     </Screen>

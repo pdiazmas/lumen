@@ -2,11 +2,14 @@ import type { Comida } from '@lumen/comida';
 import type { Tienda } from '@lumen/tienda';
 import type { Wallet } from '@lumen/wallet';
 import { Logger } from '@nestjs/common';
+import { setTimeout as wait } from 'node:timers/promises';
 
 const logger = new Logger('Conciliación');
 
 /** Lecturas seguidas antes de dar un descuadre por bueno: un pago en marcha puede caer entre dos. */
 const READS = 3;
+/** Entre una y otra: con varios ingresos seguidos, tres lecturas sin espera pueden caer todas en medio. */
+const BETWEEN_READS_MS = 500;
 
 /**
  * Comprueba que el dinero cuadra (BAN-02, EST-42): el libro suma cero, nadie está en negativo y en
@@ -22,7 +25,10 @@ export async function reconcile(wallet: Wallet, comida?: Comida, tienda?: Tienda
     const { sumCents, overdrawn, merchantCents } = await wallet.ledger.audit();
     const missingCents = Math.max(0, inKitchens + inShops - merchantCents);
     if (!sumCents && !overdrawn && !missingCents) return;
-    if (read < READS) continue;
+    if (read < READS) {
+      await wait(BETWEEN_READS_MS);
+      continue;
+    }
     logger.error({ sumCents, overdrawn, missingCents }, 'El dinero no cuadra');
     throw new Error('El dinero no cuadra');
   }

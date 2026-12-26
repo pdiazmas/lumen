@@ -37,6 +37,7 @@ import {
   type Restaurant,
   type RestaurantList,
   type RestaurantQuery,
+  type PlacedPurchase,
 } from '@lumen/contracts';
 import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
@@ -299,6 +300,15 @@ export class ComidaController {
     @ZodBody(OrderCreateSchema) body: OrderCreate,
   ): Promise<Order> {
     return this.comida.orders.create(me.accountId, body);
+  }
+
+  /** Lo que se hizo con la clave de una compra que se quedó sin respuesta (R9B-01). */
+  @Get('purchases/:key')
+  async placed(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('key') key: string,
+  ): Promise<PlacedPurchase> {
+    return { orderIds: await this.comida.orders.placedWith(me.accountId, key) };
   }
 
   @Get('orders/:id')

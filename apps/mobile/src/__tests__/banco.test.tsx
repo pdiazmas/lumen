@@ -744,6 +744,39 @@ describe('Tarjetas (BAN-03 a BAN-06, BAN-42)', () => {
     expect(shown()).toEqual(card().controls);
   });
 
+  test('lo tocado mientras se guarda no se pierde aunque otro control pida el código (R9B-04)', async () => {
+    const asks = () => serverFailure(403, 'CONFIRMATION_REQUIRED');
+    const calls = mockServer({ [CARD_PATH]: [asks(), card(), card()] });
+    const saved = jest.fn();
+    const { result } = await renderHook(() => useCardControls(card(), saved));
+    await act(async () => {
+      result.current.change({ abroad: true });
+      result.current.change({ online: false });
+    });
+    await waitFor(() => expect(result.current.sheet).toBeTruthy());
+    expect(calls.filter((c) => c.path === CARD_PATH).map((c) => c.body)).toEqual([
+      { controls: { abroad: true } },
+      { controls: { online: false } },
+    ]);
+  });
+
+  const orderPhysical = async () => {
+    await renderRouter(routes(), { initialUrl: '/banco/tarjeta-fisica' });
+    await fireEvent.changeText(await screen.findByLabelText('Nombre en la tarjeta'), 'Marta Soler');
+    await fireEvent.changeText(screen.getByLabelText('Dirección de envío'), 'Carrer Major 1');
+    await fireEvent.press(screen.getByRole('button', { name: 'Pedir tarjeta' }));
+  };
+
+  test('si la tarjeta ya está pedida, se enseña en vez de un error (R9B-05)', async () => {
+    mockServer({
+      '/v1/banco/cards/physical': [serverFailure(409, 'CONFLICT')],
+      '/v1/banco/cards': [{ cards: [card({ kind: 'fisica', status: 'pedida' })] }],
+    });
+    await orderPhysical();
+    expect(await screen.findByText('Ya tienes tu tarjeta física')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ver la tarjeta' })).toBeTruthy();
+  });
+
   const DECLINE = {
     id: '01900000-0000-7000-8000-0000000003c9',
     merchant: 'Comercio de prueba',
@@ -799,10 +832,7 @@ describe('Tarjetas (BAN-03 a BAN-06, BAN-42)', () => {
       [`${CARD_PATH}/declines`]: [{ declines: [] }],
       [`${CARD_PATH}/activation`]: [card({ kind: 'fisica' })],
     });
-    await renderRouter(routes(), { initialUrl: '/banco/tarjeta-fisica' });
-    await fireEvent.changeText(await screen.findByLabelText('Nombre en la tarjeta'), 'Marta Soler');
-    await fireEvent.changeText(screen.getByLabelText('Dirección de envío'), 'Carrer Major 1');
-    await fireEvent.press(screen.getByRole('button', { name: 'Pedir tarjeta' }));
+    await orderPhysical();
     expect(await screen.findByText(/Actívala cuando llegue/)).toBeTruthy();
     expect(calls.find((c) => c.body)?.body).toEqual({
       nameOnCard: 'Marta Soler',
@@ -968,6 +998,8 @@ describe('Transferir a un IBAN (BAN-10)', () => {
       '/v1/banco/account': [ACCOUNT, ACCOUNT, ACCOUNT],
       '/v1/banco/pots': [{ pots: [pot()], totalCents: 62_000 }, NO_POTS, NO_POTS],
       [`/v1/banco/pots/${pot().id}`]: [undefined],
+      '/v1/banco/allowance': Array(3).fill({ leftCents: 300_000, moreAt: null }),
+      '/v1/banco/cashback': Array(3).fill({ pendingCents: 0, earnedCents: 0 }),
       '/v1/banco/beneficiaries': [{ beneficiaries: [] }],
     });
     await renderRouter(routes(), { initialUrl: '/banco/sacar' });
@@ -996,15 +1028,22 @@ describe('Transferir a un IBAN (BAN-10)', () => {
         account: { ...ACCOUNT.account!, balanceCents: 950_000 },
       }),
       '/v1/banco/pots': twice({ pots: [pot({ balanceCents: 0 })], totalCents: 0 }),
+      '/v1/banco/allowance': twice({ leftCents: 120_000, moreAt: '2026-12-27T10:00:00.000Z' }),
+      '/v1/banco/cashback': twice({ pendingCents: 31, earnedCents: 0 }),
       '/v1/banco/beneficiaries': [{ beneficiaries: [] }],
     });
     await renderRouter(routes(), { initialUrl: '/banco/sacar' });
     expect(
       await screen.findByText(/hasta 3000,00\s€ al día y 10\.000,00\s€ en 30 días/),
     ).toBeTruthy();
+    // Lo que queda del tope, desde cuándo habrá más y el cashback, que se perdería (R9B-03, R9B-09).
+    expect(
+      screen.getByText(/Ahora puedes sacar 1200,00\s€\. Podrás sacar más a partir/),
+    ).toBeTruthy();
+    expect(screen.getByLabelText(/Cashback por cobrar/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Pasar las huchas a la cuenta' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Transferir a otro banco' }));
-    expect(await screen.findByDisplayValue('3000')).toBeTruthy();
+    expect(await screen.findByDisplayValue('1200')).toBeTruthy();
   });
 
   test.each([
@@ -1542,9 +1581,23 @@ describe('Recibos domiciliados (BAN-39)', () => {
 
 describe('Enviar a quien no tiene Banco (AUD-04)', () => {
   test('lo dice en vez de «no encontrado»', async () => {
-    mockServer({ [`/v1/banco/payees/${LAIA.accountId}`]: [serverFailure(404, 'NOT_FOUND')] });
+    mockServer({
+      '/v1/banco/account': [ACCOUNT],
+      [`/v1/banco/payees/${LAIA.accountId}`]: [serverFailure(404, 'NOT_FOUND')],
+    });
     await renderRouter(routes(), { initialUrl: `/banco/importe?para=${LAIA.accountId}` });
     expect(await screen.findByText('Todavía no usa Banco')).toBeTruthy();
     expect(screen.queryByText('No encontrado.')).toBeNull();
   });
+
+  test.each(['importe', 'programar'])(
+    'si quien no tiene cuenta es una misma, %s ofrece abrirla (R9B-02)',
+    async (page) => {
+      const calls = mockServer({ '/v1/banco/account': [{ ...ACCOUNT, account: null }] });
+      await renderRouter(routes(), { initialUrl: `/banco/${page}?para=${LAIA.accountId}` });
+      expect(await screen.findByRole('button', { name: 'Abrir cuenta' })).toBeTruthy();
+      expect(screen.queryByText('Todavía no usa Banco')).toBeNull();
+      expect(calls).toHaveLength(1);
+    },
+  );
 });

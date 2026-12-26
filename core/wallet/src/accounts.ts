@@ -5,7 +5,7 @@ import {
   type BankStatus,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import type { WalletContext, WalletTx } from './context';
 import type { AccountRow, Ledger } from './ledger';
 import { accounts, type SystemAccount } from './schema';
@@ -61,6 +61,20 @@ export class AccountService {
       .for('no key update');
     if (!row) throw new LumenError('NOT_FOUND');
     return row;
+  }
+
+  /**
+   * Bloquea las cuentas de varias personas a la vez, en el mismo orden que el libro: así pedir dinero
+   * y pagarlo a la vez no se esperan la una a la otra.
+   */
+  async lockAll(tx: WalletTx, ownerIds: string[]): Promise<void> {
+    const rows = await tx
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(and(inArray(accounts.ownerId, ownerIds), isNull(accounts.closedAt)))
+      .orderBy(asc(accounts.id))
+      .for('no key update');
+    if (rows.length !== new Set(ownerIds).size) throw new LumenError('NOT_FOUND');
   }
 
   /** La cuenta de LUMEN con ese IBAN, también si ya está cerrada; `null` si es de otro banco. */

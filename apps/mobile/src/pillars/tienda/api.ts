@@ -1,5 +1,6 @@
 import {
   CartItemsSchema,
+  PlacedPurchaseSchema,
   ProductListSchema,
   ProductPhotoSchema,
   ProductReviewsSchema,
@@ -55,6 +56,7 @@ export const tiendaApi = {
     }),
   buy: (body: PurchaseCreate) =>
     authedRequest(`${BASE}/purchases`, { method: 'POST', body, schema: ShopOrdersSchema }),
+  placed: (key: string) => authedRequest(at('purchases', key), { schema: PlacedPurchaseSchema }),
   orders: () => authedRequest(`${BASE}/orders`, { schema: ShopOrdersSchema }),
   order: (id: string) => authedRequest(at('orders', id), { schema: ShopOrderSchema }),
   cancel: (id: string) => authedRequest(at('orders', id, '/cancellation'), { method: 'POST' }),

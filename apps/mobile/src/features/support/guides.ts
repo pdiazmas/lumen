@@ -14,6 +14,7 @@ export const GUIDES = {
       'request',
       'card',
       'dispute',
+      'scam',
       'debit',
       'freeze',
       'limits',

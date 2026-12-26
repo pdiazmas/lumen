@@ -8,6 +8,7 @@ import {
   AddressSchema,
   AvailabilitySchema,
   OrderListSchema,
+  PlacedPurchaseSchema,
   OrderSchema,
   ReservationListSchema,
   FoodListDetailSchema,
@@ -55,6 +56,8 @@ export const comidaApi = {
   orders: () => authedRequest(`${BASE}/orders`, { schema: OrderListSchema }),
   order: (orderId: string) =>
     authedRequest(`${BASE}/orders/${id(orderId)}`, { schema: OrderSchema }),
+  placed: (key: string) =>
+    authedRequest(`${BASE}/purchases/${id(key)}`, { schema: PlacedPurchaseSchema }),
   createOrder: (body: OrderCreate) =>
     authedRequest(`${BASE}/orders`, { method: 'POST', body, schema: OrderSchema }),
   cancelOrder: (orderId: string) =>
