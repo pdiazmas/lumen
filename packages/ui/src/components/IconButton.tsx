@@ -15,6 +15,8 @@ export function IconButton({
   icon,
   label,
   onPress,
+  onLongPress,
+  onPressOut,
   filled,
   active,
   dot,
@@ -28,6 +30,9 @@ export function IconButton({
   icon: AnyIconName;
   label: string;
   onPress?: () => void;
+  /** Para lo que sigue mientras no se suelta, como bajar un número. */
+  onLongPress?: () => void;
+  onPressOut?: () => void;
   filled?: boolean;
   /** Interruptor encendido (me gusta, guardado): icono relleno y estado para lectores. */
   active?: boolean;
@@ -62,6 +67,8 @@ export function IconButton({
       accessibilityState={{ selected: active, disabled: disabled || loading, busy: loading }}
       disabled={disabled || loading}
       onPress={onPress}
+      onLongPress={onLongPress}
+      onPressOut={onPressOut}
       {...focusProps}
       style={({ pressed }) => [
         {

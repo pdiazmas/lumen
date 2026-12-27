@@ -65,6 +65,21 @@ describe('correo y teléfono de la cuenta', () => {
     expect(await env.identity.contacts.list(account.id)).toEqual([PHONE]);
   });
 
+  test('las huellas incluyen el contacto quitado hace poco: con él también se vuelve', async () => {
+    const { account } = await signUp(env);
+    const { contacts, directory } = env.identity;
+    await add(account.id, EMAIL);
+    const digests = async () =>
+      (await directory.contactDigests([account.id])).get(account.id)?.toSorted();
+    const both = await digests();
+    expect(both).toHaveLength(2);
+    await contacts.remove(await sessionOf(env, account.id), 'phone');
+    expect(await digests()).toEqual(both);
+    // Pero el quitado ya no es de nadie.
+    const owners = await directory.accountsByDigests(both!);
+    expect([...owners.values()]).toEqual([account.id]);
+  });
+
   test('siempre queda uno, también quitando los dos a la vez', async () => {
     const { account } = await signUp(env);
     const { contacts } = env.identity;

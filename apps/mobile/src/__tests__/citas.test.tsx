@@ -1,4 +1,5 @@
 import type {
+  MatchIds,
   DatingProfile,
   DatingStatus,
   Discover,
@@ -19,7 +20,7 @@ import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging } from '@/messaging/state';
 import { useSession } from '@/state/session';
 import { citasApi } from '@/pillars/citas/api';
-import { chatRules } from '@/pillars/citas/chatRules';
+import { chatRules, forgetMatch, loadMatchIds } from '@/pillars/citas/chatRules';
 import { activeDate, endDate, startDate } from '@/pillars/citas/datePlan';
 import { dayFromToday } from '@/shell/calendarDay';
 import { FakeMessagingServer } from '@/testing/messaging';
@@ -79,6 +80,7 @@ const status = (change: Partial<DatingStatus> = {}): DatingStatus => ({
   ownPlan: 'gratis' as const,
   former: null,
   restricted: false,
+  removedBefore: false,
   ...change,
 });
 const photoMedia = (id: string) => ({ id, kind: 'foto', durationMs: null });
@@ -110,10 +112,10 @@ describe('Alta en Citas (CIT-02, CIT-03)', () => {
       '/v1/citas/profile': [PROFILE],
     });
     await renderRouter(routes(), { initialUrl: '/citas' });
-    await fireEvent.press(await screen.findByText('Amistad'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Crear mi perfil' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Crear mi perfil' }));
 
     expect(await screen.findByText('Paso 1 de 3')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Amistad'));
     await fireEvent.changeText(screen.getByLabelText('Día'), '2');
     await fireEvent.changeText(screen.getByLabelText('Mes'), '3');
     await fireEvent.changeText(screen.getByLabelText('Año'), '2015');
@@ -1482,7 +1484,7 @@ describe('El chat y quien va con malas intenciones (auditoría de Citas, ronda 4
     await fireEvent.press(await screen.findByRole('button', { name: 'Me gusta la foto 1' }));
     const send = () => screen.getByRole('button', { name: 'Enviar me gusta' });
     await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'Escríbeme al 612 345 678');
-    expect(screen.getByText(/^Antes del match no se pueden enviar teléfonos/)).toBeTruthy();
+    expect(screen.getByText(/^Quita «612 345 678»\. Antes del match/)).toBeTruthy();
     expect(send()).toBeDisabled();
     await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'Hola');
     await fireEvent.press(send());
@@ -1510,6 +1512,89 @@ describe('El chat y quien va con malas intenciones (auditoría de Citas, ronda 4
     await renderRouter(routes(), { initialUrl: '/citas/perfil' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Hombre' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    expect(await screen.findByText(/^El género se puede cambiar una vez/)).toBeTruthy();
+    expect(await screen.findByText(/^Aún no puedes cambiar el género/)).toBeTruthy();
+    // Vuelve a estar el de antes: con el otro no se podría guardar nada más.
+    expect(screen.getByRole('button', { name: 'Mujer' })).toBeSelected();
+  });
+});
+
+describe('Lo que se ve y se entiende (auditoría de Citas, ronda 5)', () => {
+  test('quien vuelve con el perfil retirado en otra cuenta lo sabe y puede escribir', async () => {
+    mockServer({ '/v1/citas/status': [status({ removed: true, removedBefore: true })] });
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    expect(
+      await screen.findByText(/^El equipo de moderación retiró el perfil de una/),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ver la decisión' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Escribir a soporte' }));
+    expect(screen).toHavePathname('/ayuda');
+  });
+
+  test('si el bloqueo falla tras denunciar, se repite desde ahí', async () => {
+    const calls = mockServer({
+      '/v1/citas/status': withProfile(),
+      [LAIA_MATCH_PATH]: [LAIA_MATCH],
+      '/v1/citas/reports': [{ id: LAIA.accountId }],
+      '/v1/blocks': [serverFailure(500, 'INTERNAL'), {}],
+    });
+    await renderRouter(routes(), { initialUrl: `/citas/match/${LAIA.accountId}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Opciones de Laia' }));
+    await fireEvent.press(await screen.findByText('Denunciar a Laia'));
+    expect(await screen.findByText('Para enviarla, elige un motivo.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Estafa o pide dinero'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar denuncia' }));
+    expect(await screen.findByText(new RegExp(`@${LAIA.username}`))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Volver a intentar el bloqueo' }));
+    expect(await screen.findByText(/^Laia no podrá verte ni escribirte en LUMEN/)).toBeTruthy();
+    expect(calls.filter((c) => c.path === '/v1/citas/reports')).toHaveLength(1);
+  });
+
+  test('un teléfono en la profesión se señala en su campo y no deja seguir', async () => {
+    mockServer({ '/v1/citas/status': withProfile() });
+    await renderRouter(routes(), { initialUrl: '/citas/perfil' });
+    await fireEvent.changeText(await screen.findByLabelText('Profesión'), 'Llama al 612345678');
+    expect(screen.getByText(/^Quita «612345678»/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+  });
+
+  test('completar el perfil dice qué falta y abre el paso donde se añade', async () => {
+    mockServer({
+      '/v1/citas/status': [0, 1, 2, 3, 4].flatMap(withProfile),
+      '/v1/citas/discover': discoverOf([]),
+    });
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    expect(await screen.findByText('Te falta: 3 fotos · 2 respuestas')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Completar mi perfil (50 %)' }));
+    expect(await screen.findByText('Paso 2 de 3')).toBeTruthy();
+  });
+
+  test('mantener pulsado menos o más sigue hasta soltar o llegar al límite', async () => {
+    mockServer({ '/v1/citas/status': withProfile() });
+    await renderRouter(routes(), { initialUrl: '/citas/preferencias' });
+    const less = await screen.findByRole('button', { name: 'Menos: Distancia máxima' });
+    await fireEvent(less, 'longPress');
+    // Dentro de un mismo `act` no se vuelve a pintar entre un paso y otro.
+    for (let i = 0; i < 2; i++) await settled();
+    await fireEvent(less, 'pressOut');
+    const distance = () => screen.getByLabelText('Distancia máxima').props.accessibilityValue.now;
+    const reached = distance();
+    expect(reached).toBe(20);
+    await settled();
+    expect(distance()).toBe(reached);
+  });
+
+  test('una lista de matches pedida antes de deshacer uno no lo devuelve', async () => {
+    let answer: (ids: MatchIds) => void = () => {};
+    const late = new Promise<MatchIds>((resolve) => (answer = resolve));
+    const ids = jest
+      .spyOn(citasApi, 'matchIds')
+      .mockReturnValueOnce(late)
+      .mockResolvedValue({ accountIds: [], suspended: [] });
+    const asked = loadMatchIds();
+    forgetMatch(LAIA.accountId);
+    answer({ accountIds: [LAIA.accountId], suspended: [] });
+    expect((await asked).accountIds).toEqual([]);
+    expect(ids).toHaveBeenCalledTimes(2);
+    ids.mockRestore();
   });
 });

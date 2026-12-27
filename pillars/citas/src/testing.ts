@@ -70,8 +70,14 @@ export class FakeIdentity implements IdentityPort {
     return phones.flatMap((phone) => this.phones.get(phone) ?? []);
   }
 
-  async contactDigests(accountId: string) {
-    return this.digests.get(accountId) ?? [];
+  async contactDigests(ids: string[]) {
+    return new Map(ids.map((id) => [id, this.digests.get(id) ?? []]));
+  }
+  async accountsByDigests(digests: string[]) {
+    const owned = [...this.digests].flatMap(([id, own]) =>
+      this.accounts.has(id) ? own.map((digest): [string, string] => [digest, id]) : [],
+    );
+    return new Map(owned.filter(([digest]) => digests.includes(digest)));
   }
   async plusTiers(ids: string[]) {
     return Object.fromEntries([...this.plus].filter(([id]) => ids.includes(id)));

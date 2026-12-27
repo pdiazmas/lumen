@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, isNotNull, like, not, notExists, or, sql } from
 import { containsWords, escapeLike } from '@lumen/search';
 import type { IdentityContext } from './context';
 import { contactDigest } from './otp';
-import { accounts, blocks, contacts } from './schema';
+import { accounts, blocks, contacts, removedContacts } from './schema';
 
 const SEARCH_LIMIT = 20;
 /** Cuentas que los demás pueden ver: activas y sin medida de moderación. */
@@ -82,13 +82,35 @@ export class DirectoryService {
     return rows.map((r) => r.id);
   }
 
-  /** Huellas de los contactos de una cuenta: las mismas si se borra y vuelve con ellos. */
-  async contactDigests(accountId: string): Promise<string[]> {
+  /**
+   * Huellas de los contactos de cada cuenta, también los quitados hace poco: las mismas si se borra y
+   * vuelve con ellos.
+   */
+  async contactDigests(accountIds: string[]): Promise<Map<string, string[]>> {
+    const found = new Map<string, string[]>();
+    if (!accountIds.length) return found;
+    const { db } = this.ctx;
+    const [now, before] = await Promise.all(
+      [contacts, removedContacts].map((table) =>
+        db
+          .select({ accountId: table.accountId, digest: table.digest })
+          .from(table)
+          .where(inArray(table.accountId, accountIds)),
+      ),
+    );
+    for (const { accountId, digest } of [...now!, ...before!])
+      found.set(accountId, [...new Set([...(found.get(accountId) ?? []), digest])]);
+    return found;
+  }
+
+  /** Qué cuenta tiene ahora cada una de estas huellas. */
+  async accountsByDigests(digests: string[]): Promise<Map<string, string>> {
+    if (!digests.length) return new Map();
     const rows = await this.ctx.db
-      .select({ digest: contacts.digest })
+      .select({ digest: contacts.digest, accountId: contacts.accountId })
       .from(contacts)
-      .where(eq(contacts.accountId, accountId));
-    return rows.map((row) => row.digest);
+      .where(inArray(contacts.digest, digests));
+    return new Map(rows.map(({ digest, accountId }) => [digest, accountId]));
   }
 
   /** Cuentas que los demás no ven: congeladas, en baja o con una medida de moderación. */

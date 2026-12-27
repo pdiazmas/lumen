@@ -47,6 +47,14 @@ export function DatingReportSheet({
   const hasChat = !!useMessagingData(lastSaid)?.length;
   // Sin match no tiene `username`: ni sabe qué cuenta eres ni se le puede bloquear.
   const blockable = !!target.username;
+  const blocking = useAction(async () =>
+    setSent(
+      await blockAccount(peerId).then(
+        () => 'Blocked' as const,
+        () => 'NotBlocked' as const,
+      ),
+    ),
+  );
   const send = useAction(async (chosen: DatingReportReason) => {
     const messages =
       attach && runtime && hasChat
@@ -64,20 +72,33 @@ export function DatingReportSheet({
     forgetMatch(peerId);
     await runtime?.forget('dating', peerId);
     // La denuncia ya está hecha: si el bloqueo falla, se dice, pero no se vuelve a denunciar.
-    setSent(
-      blockable && block
-        ? await blockAccount(peerId).then(
-            () => 'Blocked' as const,
-            () => 'NotBlocked' as const,
-          )
-        : 'Text',
-    );
+    if (blockable && block) await blocking.run();
+    else setSent('Text');
   });
   if (sent) {
     return (
       <Sheet visible title={t('citas.reportSentTitle')} onClose={onDone}>
-        <Text>{t(`citas.reportSent${sent}`, { name })}</Text>
-        <Button label={t('citas.reportSentDone')} block onPress={onDone} />
+        <Text>{t(`citas.reportSent${sent}`, { name, username: target.username })}</Text>
+        {sent === 'NotBlocked' ? (
+          <>
+            {/* La denuncia ha borrado el match y el chat: desde aquí es donde se puede repetir. */}
+            <Button
+              label={t('citas.reportBlockAgain')}
+              block
+              loading={blocking.busy}
+              onPress={() => void blocking.run()}
+            />
+            <Button
+              label={t('auth.notNow')}
+              variant="secondary"
+              block
+              disabled={blocking.busy}
+              onPress={onDone}
+            />
+          </>
+        ) : (
+          <Button label={t('citas.reportSentDone')} block onPress={onDone} />
+        )}
       </Sheet>
     );
   }
@@ -114,7 +135,7 @@ export function DatingReportSheet({
         />
       ) : null}
       <Text variant="bodySm" tone="inkMuted">
-        {t('citas.reportReview')}
+        {t(reason ? 'citas.reportReview' : 'citas.reportMissing')}
       </Text>
       <StatusText message={send.error} />
       <Button

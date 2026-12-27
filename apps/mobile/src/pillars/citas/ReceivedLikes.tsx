@@ -32,9 +32,9 @@ import { sendLike, type LikeOutcome } from './useDiscover';
 import { useLikedText } from './useLikedText';
 
 /** En vez de una cara: con el plan gratis no se sabe de quién es el like. */
-const Unknown = () => (
+const Unknown = ({ superlike }: { superlike: boolean }) => (
   <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-    <Icon name="me-gusta" tone="inkMuted" />
+    <Icon name={superlike ? 'estrella' : 'me-gusta'} tone={superlike ? 'ink' : 'inkMuted'} />
   </View>
 );
 
@@ -65,7 +65,9 @@ function LikeRow({
   if (!profile) {
     return (
       <ListItem
-        leading={<Avatar name={t('citas.someone')} photo={<Unknown />} />}
+        leading={
+          <Avatar name={t('citas.someone')} photo={<Unknown superlike={like.superlike} />} />
+        }
         title={t('citas.someoneLikedYou')}
         subtitle={[kind, when].filter(Boolean).join(' · ')}
         last={last}

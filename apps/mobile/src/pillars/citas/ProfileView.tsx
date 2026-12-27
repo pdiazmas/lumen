@@ -105,7 +105,9 @@ export function ProfileView({
   return (
     <View style={{ gap: space[4] }}>
       <View style={{ gap: space[2] }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+        <View
+          style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] }}
+        >
           <Text variant="titleLg" accessibilityRole="header" style={{ flexShrink: 1 }}>
             {t('citas.nameAge', { name, age: profile.age })}
           </Text>

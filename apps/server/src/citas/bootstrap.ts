@@ -24,7 +24,8 @@ export const citasIdentityPort = (identity: Identity): IdentityPort => ({
   isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
   blockedIds: (id) => identity.blocks.blockedIds(id),
   accountsByPhones: (phones) => identity.directory.byPhones(phones),
-  contactDigests: (id) => identity.directory.contactDigests(id),
+  contactDigests: (ids) => identity.directory.contactDigests(ids),
+  accountsByDigests: (digests) => identity.directory.accountsByDigests(digests),
   plusTiers: (ids) => identity.plus.tiers(ids),
 });
 

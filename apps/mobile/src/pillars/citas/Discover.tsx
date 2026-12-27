@@ -206,13 +206,12 @@ export function Discover({
         <>
           <EmptyState icon="citas" title={t('citas.emptyTitle')} text={t('citas.emptyText')} />
           <PendingLikes />
-          <ImproveProfile />
           <Button
             label={t('citas.changePreferences')}
-            variant="secondary"
             block
             onPress={() => router.push('/citas/preferencias')}
           />
+          <ImproveProfile block />
         </>
       ) : null}
     </Screen>

@@ -37,7 +37,7 @@ Quién trata los datos: LUMEN, como responsable. El almacenamiento de objetos y 
 - **Conservación.**
   - Lo que el perfil deja de usar se borra al guardar.
   - Las subidas sin usar se borran a las 24 horas.
-  - Al borrar el perfil se borran también sus likes, matches, fotos y notas de voz. Queda a quién se separó (match deshecho o denuncia), para que no vuelvan a cruzarse. Al borrar la cuenta se borra todo (NUC-24).
+  - Al borrar el perfil se borran también sus likes, matches, fotos y notas de voz. Queda a quién se separó (match deshecho o denuncia), para que no vuelvan a cruzarse. Al borrar la cuenta se borra todo (NUC-24), salvo un rastro cifrado de un año si hubo una denuncia, un bloqueo, un match deshecho o una retirada: con quién, las huellas de los contactos de las dos personas y hasta cuándo dura la retirada. Sin él, borrar la cuenta y volver bastaría para llegar otra vez a quien denunció. La retirada heredada caduca con el rastro, se le dice a la persona y puede reclamarla en Soporte.
   - Las fotos y notas de voz de un perfil denunciado se guardan 30 días para poder revisar la denuncia.
   - Con quién hubo match se guarda 30 días más, solo para poder denunciar a quien ya no se ve.
   - Las denuncias se conservan para la moderación y se borran con la cuenta de quien denuncia.

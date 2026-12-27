@@ -1,6 +1,6 @@
 import { LumenError, type LikedItem, type LikeRequest, type LikeResult } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, count, desc, eq, gte, lt, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, lt, notExists, or, sql } from 'drizzle-orm';
 import type { CitasContext, CitasDb } from './context';
 import type { PlanService } from './plans';
 import type { ProfileRow, ProfileService } from './profiles';
@@ -11,8 +11,10 @@ import {
   endLikes,
   part,
   involving,
+  isMutual,
   lockProfiles,
   relationBetween,
+  theirs,
 } from './relations';
 import { endedMatches, likes, passes, superlikeUses } from './schema';
 
@@ -168,7 +170,19 @@ export class LikeService {
     const [blocking] = await db
       .select({ usedAt: likes.createdAt })
       .from(likes)
-      .where(and(eq(likes.likerId, likerId), gte(likes.createdAt, dayAgo)))
+      .where(
+        and(
+          eq(likes.likerId, likerId),
+          gte(likes.createdAt, dayAgo),
+          // Contestar a quien ya te había dado like no gasta.
+          notExists(
+            db
+              .select({ id: theirs.likerId })
+              .from(theirs)
+              .where(and(isMutual, lt(theirs.createdAt, likes.createdAt))),
+          ),
+        ),
+      )
       .orderBy(desc(likes.createdAt))
       .offset(LIKES_PER_DAY - 1)
       .limit(1);

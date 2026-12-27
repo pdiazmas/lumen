@@ -90,6 +90,12 @@ function Options({
   const close = () => setSyncing(false);
   return (
     <View style={{ gap: space[6] }}>
+      <ListItem
+        title={t('citas.preferencesTitle')}
+        chevron
+        last
+        onPress={() => router.push('/citas/preferencias')}
+      />
       <ListSection title={t('citas.visibility')}>
         <Switch
           label={t('citas.pause')}
@@ -134,18 +140,8 @@ function Options({
           title={t('citas.plans')}
           subtitle={t(`citas.planNames.${status.plan}`)}
           chevron
-          onPress={() => router.push('/citas/planes')}
-        />
-        <ListItem
-          title={t('citas.likesTitle')}
-          chevron
-          onPress={() => router.push('/citas/likes')}
-        />
-        <ListItem
-          title={t('citas.preferencesTitle')}
-          chevron
           last
-          onPress={() => router.push('/citas/preferencias')}
+          onPress={() => router.push('/citas/planes')}
         />
       </ListSection>
       <ListSection title={t('citas.safetySection')}>

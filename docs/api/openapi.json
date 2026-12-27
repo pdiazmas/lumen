@@ -37655,6 +37655,10 @@
                       "type": "boolean",
                       "default": false
                     },
+                    "removedBefore": {
+                      "type": "boolean",
+                      "default": false
+                    },
                     "former": {
                       "type": [
                         "object",
