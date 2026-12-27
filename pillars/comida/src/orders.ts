@@ -383,7 +383,10 @@ export class OrderService {
       // Anular espera a la otra petición igual que esté guardando el pedido de este cobro.
       await this.voidIntent(id);
       const other = await this.byKey(ownerId, input.idempotencyKey);
-      if (other) return this.get(ownerId, other.id);
+      if (other) {
+        await this.dropIntent(id);
+        return this.get(ownerId, other.id);
+      }
       // Cobrado y sin pedido: se devuelve el dinero antes de avisar del fallo. Si la devolución
       // tampoco sale, `settleIntents` la repite.
       await this.giveBack(intent, { id: payment.id, amountCents: totalCents });
@@ -432,6 +435,11 @@ export class OrderService {
     return voided.length > 0;
   }
 
+  /** Un intento cuya clave ya es la de un pedido: no queda nada que cobrar ni que devolver. */
+  private async dropIntent(id: string): Promise<void> {
+    await this.ctx.db.delete(orderIntents).where(eq(orderIntents.id, id));
+  }
+
   /** Devuelve el cobro de un intento anulado. La clave es la del intento: nunca se devuelve dos veces. */
   private async giveBack(intent: IntentRow, charge: { id: string; amountCents: number }) {
     await this.ctx.wallet
@@ -472,6 +480,8 @@ export class OrderService {
   private async settleIntent(row: IntentRow): Promise<void> {
     // Si ya no está, un reintento lo acaba de convertir en pedido.
     if (!(await this.voidIntent(row.id))) return;
+    // Lo dejó un segundo envío del mismo pago: el cobro es del pedido, y devolverlo sería regalarlo.
+    if (await this.byKey(row.ownerId, row.idempotencyKey)) return this.dropIntent(row.id);
     const charge = await this.ctx.wallet.findCharge(row.ownerId, row.idempotencyKey);
     if (charge) return this.giveBack(row, charge);
     const now = this.ctx.clock.now();

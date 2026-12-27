@@ -496,6 +496,8 @@ describe('Mi propio restaurante, visto como cliente (R9A-02, R9A-06)', () => {
     expect(screen.queryByRole('button', { name: /^Añadir ·/ })).toBeNull();
     await press('Panel del restaurante');
     expect(screen).toHavePathname(`/comida/panel/${CARD.id}`);
+    // La hoja del plato no se queda delante (R10B-01).
+    expect(screen.queryByText('Es tu restaurante: no puedes pedir en él.')).toBeNull();
   });
 
   test('el carrito no deja pagar en él', async () => {

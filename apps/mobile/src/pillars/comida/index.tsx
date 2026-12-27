@@ -7,6 +7,7 @@ import {
   type Cuisine,
   type Diet,
   type Order,
+  type RestaurantCard,
   type RestaurantSort,
 } from '@lumen/contracts';
 import {
@@ -26,6 +27,8 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useResourceFor } from '@/api/useResourceFor';
+import { refreshVisible } from '@/api/visible';
+import { AskCrossing } from '@/features/privacy/AskCrossing';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
 import { RestaurantRow } from './RestaurantRow';
@@ -44,6 +47,9 @@ const SEARCH_PAUSE_MS = 300;
 
 /** Lo que se espera a lo que va encima del buscador, para que no se mueva al ir a tocarlo. */
 const TOP_WAIT_MS = 600;
+
+/** Cuántos locales van antes de la pregunta de los pedidos: llega después y no mueve los filtros. */
+const ASK_AFTER = 3;
 
 /** El orden que sigue al actual, en rueda (COM-04). */
 const nextSort = (sort: RestaurantSort): RestaurantSort =>
@@ -119,10 +125,14 @@ export default function ComidaPillar() {
         : t(saved ? 'comida.noSaved' : 'comida.noResults'),
     [saved, mode, q, cuisine, diet, sort].join('|'),
   );
+  const row = (restaurant: RestaurantCard) => (
+    <RestaurantRow key={restaurant.id} restaurant={restaurant} mode={mode} />
+  );
   return (
     <View testID="lumen-pillar-module:comida" style={{ flex: 1 }}>
       <Screen
-        onRefresh={reload}
+        onRefresh={refreshVisible}
+        stale={failed && !!data}
         loading={!settled || (!data && !failed)}
         header={
           <ScreenHeader
@@ -148,9 +158,7 @@ export default function ComidaPillar() {
         {settled ? (
           <>
             {recent.data ? <ActiveOrder orders={recent.data.orders} /> : null}
-            {home.data ? (
-              <HomeModules data={home.data} reload={home.reload} hidden={filtering} />
-            ) : null}
+            {home.data ? <HomeModules data={home.data} hidden={filtering} /> : null}
             <ModeChips mode={mode} onChange={setMode} />
             <TextField
               label={t('comida.search')}
@@ -235,9 +243,11 @@ export default function ComidaPillar() {
                       {t(`comida.sortHow.${sort}`)}
                     </Text>
                   )}
-                  {data.restaurants.map((restaurant) => (
-                    <RestaurantRow key={restaurant.id} restaurant={restaurant} mode={mode} />
-                  ))}
+                  {data.restaurants.slice(0, ASK_AFTER).map(row)}
+                  {!filtering && home.data?.again.length ? (
+                    <AskCrossing purpose="cross_orders_food" onGranted={home.reload} />
+                  ) : null}
+                  {data.restaurants.slice(ASK_AFTER).map(row)}
                   {data.restaurants.length >= RESTAURANTS_SHOWN && !saved ? (
                     <Text tone="inkMuted">{t('comida.moreRestaurants')}</Text>
                   ) : null}

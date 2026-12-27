@@ -1,6 +1,7 @@
 import type { Activity, Story } from '@lumen/contracts';
 import { AppState, type AppStateStatus } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { shareToSocial } from '@/shell/shareToSocial';
 import { usePreferences } from '@/state/preferences';
 import { mockServer, routes, signedIn } from '@/testing/router';
 import { JORDI, LAIA, page, photo, post, POST_ID } from '@/testing/socialFixtures';
@@ -150,6 +151,15 @@ describe('Nueva publicación (SOC-04)', () => {
       }),
     );
     expect(await screen.findByRole('link', { name: 'Abrir Can Segre' })).toBeTruthy();
+  });
+
+  test('cerrar lo que se empezó desde otra pantalla vuelve a ella (R10B-02)', async () => {
+    mockServer({ '/v1/social/hashtags/FiraDeNadal/posts': [page([])] });
+    await renderRouter(routes(), { initialUrl: '/social/etiqueta/FiraDeNadal' });
+    await act(() => shareToSocial({ kind: 'restaurante', id: POST_ID }, 'Can Segre'));
+    expect(screen).toHavePathname('/social/crear');
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen).toHavePathname('/social/etiqueta/FiraDeNadal');
   });
 });
 

@@ -241,6 +241,20 @@ describe('Dos locales que no se distinguen (R9A-05)', () => {
     await owners.setVenue(LAIA, env.venueId, { ...env.house, seats: 12 });
   });
 
+  test('un impostor retirado no le quita el sitio al de verdad (R10A-02)', async () => {
+    await env.client.query('update comida.restaurants set removed_at = now() where id = $1', [
+      env.venueId,
+    ]);
+    await comida().owners.create(POL, env.house);
+  });
+
+  test('el número de la calle no se junta con el piso, y un emoji no es otro (R10A-03)', async () => {
+    const { owners } = comida();
+    await owners.create(POL, { ...env.house, name: '🍕🍕', address: 'Carrer Major 1, 2' });
+    await owners.create(MARTA, { ...env.house, name: '🍕🍕', address: 'Carrer Major 12' });
+    await owners.create(MARTA, { ...env.house, name: '🍣🍣', address: 'Carrer Major 1, 2' });
+  });
+
   test('si solo comparten el nombre, la lista dice dónde está cada uno', async () => {
     const address = 'Carrer de la Pau 9';
     const other = await comida().owners.create(POL, { ...env.house, address });
@@ -279,4 +293,42 @@ test('Los cobros anteriores a los 50 últimos se piden por páginas (R9B-02)', a
   const rest = await comida().settlements.list(LAIA, env.venueId, first.next);
   expect(rest.settlements).toHaveLength(3);
   expect(rest).not.toHaveProperty('next');
+});
+
+test('un segundo envío del mismo pago que llega justo al acabar el primero no lo devuelve después (R10A-01)', async () => {
+  const input = {
+    restaurantId: env.venueId,
+    mode: 'recoger' as const,
+    items: [{ dishId: env.stewId, quantity: 1, note: '' }],
+    address: '',
+    instructions: '',
+    contactless: false,
+    expectedTotalCents: 1000,
+    idempotencyKey: uuidv7(),
+  };
+  // El segundo ya ha mirado que no hay pedido; mientras lee la carta, el primero termina.
+  const service = (
+    comida().orders as unknown as {
+      restaurants: { dishRows: (...args: unknown[]) => Promise<unknown> };
+    }
+  ).restaurants;
+  const dishRows = service.dishRows.bind(service);
+  let first: { id: string } | undefined;
+  jest.spyOn(service, 'dishRows').mockImplementationOnce(async (...args: unknown[]) => {
+    first = await comida().orders.create(MARTA, input);
+    return dishRows(...args);
+  });
+  const second = await comida().orders.create(MARTA, input);
+  expect(second.id).toBe(first!.id);
+  const left = () => env.client.query('select 1 from comida.order_intents');
+  expect((await left()).rows).toEqual([]);
+  // Lo mismo si el intento se quedó escrito antes de este arreglo.
+  await env.client.query(
+    "insert into comida.order_intents (id, owner_id, idempotency_key, created_at, voided_at) values ($1, $2, $3, now() - interval '10 years', now() - interval '10 years')",
+    [uuidv7(), MARTA, input.idempotencyKey],
+  );
+  later(HOUR);
+  await comida().settleIntents();
+  expect(env.wallet.balance(MARTA)).toBe(100_000 - 1000);
+  expect((await left()).rows).toEqual([]);
 });

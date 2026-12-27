@@ -72,7 +72,7 @@ export function DishSheet({
         ) : null}
       </View>
       {restaurant.mine ? (
-        <OwnVenue id={restaurantId} />
+        <OwnVenue id={restaurantId} onLeave={onClose} />
       ) : restaurant.open ? (
         <>
           <TextField

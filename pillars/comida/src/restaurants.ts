@@ -51,6 +51,8 @@ export const takesOrders = (
   now: Pick<LocalNow, 'minutes'>,
 ): boolean => !row.paused && isOpen(row, now);
 
+const bare = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+
 const dishView = (row: DishRow): Dish => ({
   id: row.id,
   name: row.name,
@@ -96,9 +98,9 @@ export class RestaurantService {
       marked(recommendations),
     ]);
     const now = localNow(this.ctx.clock.now());
-    const names = rows.map((row) => row.name.toLowerCase());
+    const names = rows.map((row) => bare(row.name));
     const isRepeated = (name: string) =>
-      names.indexOf(name.toLowerCase()) !== names.lastIndexOf(name.toLowerCase());
+      names.indexOf(bare(name)) !== names.lastIndexOf(bare(name));
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
@@ -133,7 +135,6 @@ export class RestaurantService {
           .where(and(eq(dishes.restaurantId, restaurants.id), dishes.available, condition)),
       );
     const q = query.q?.trim();
-    const bare = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
     // «vegan» también encuentra los locales con platos de la dieta «vegano», y «japonés», los de
     // cocina «japonesa».
     const starting = <T extends string>(options: readonly T[], word: string) => {

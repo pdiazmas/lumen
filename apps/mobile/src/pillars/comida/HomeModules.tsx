@@ -3,7 +3,6 @@ import { Card, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { AskCrossing } from '@/features/privacy/AskCrossing';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { joinList } from '@/shell/joinList';
 import { SectionTitle } from '@/shell/ListSection';
@@ -47,11 +46,9 @@ function Module({
  */
 export function HomeModules({
   data,
-  reload,
   hidden,
 }: {
   data: ComidaHome;
-  reload: () => Promise<unknown>;
   /** Con un filtro no se ven, pero siguen montados: al quitarlo no se vuelven a pedir. */
   hidden: boolean;
 }) {
@@ -66,7 +63,6 @@ export function HomeModules({
   return (
     <View style={{ gap: space[6], display: hidden ? 'none' : 'flex' }}>
       <Module title={t('comida.home.again')} items={data.again.map(cuisine)} />
-      {data.again.length ? <AskCrossing purpose="cross_orders_food" onGranted={reload} /> : null}
       <Module
         title={t('comida.home.friends')}
         items={data.friends.map(({ restaurant, people, others }) => ({

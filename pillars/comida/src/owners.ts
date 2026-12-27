@@ -22,6 +22,7 @@ import type { ReviewService } from './reviews';
 import {
   dishes,
   issues,
+  LISTED,
   maybeCooking,
   orders,
   reservations,
@@ -41,15 +42,20 @@ const venueColumns = (input: OwnedRestaurantInput) => ({
   closesAt: clockMinutes(input.closesAt),
 });
 
-/** El texto sin tildes, mayúsculas ni signos: «C/ Major, 5» y «c major 5» son la misma dirección. */
+/**
+ * El texto sin tildes, mayúsculas ni signos: «C/ Major, 5» y «c major 5» son la misma dirección, y
+ * «Major 1, 2» y «Major 12» no. Si solo tiene signos (un emoji), cuenta tal cual.
+ */
 const bare = (text: SQLWrapper | string) =>
-  sql`regexp_replace(${plain(text)}, '[^[:alnum:]]+', '', 'g')`;
+  sql`coalesce(nullif(trim(regexp_replace(${plain(text)}, '[^[:alnum:]]+', ' ', 'g')), ''), ${text})`;
 
 /**
  * Nadie abre un restaurante con el nombre y la dirección de otro abierto: quien pide no los
- * distinguiría y podría pagar al que no es. Los que lo intentan a la vez esperan uno al otro.
+ * distinguiría y podría pagar al que no es. Los que lo intentan a la vez esperan uno al otro. Uno
+ * retirado, o de una cuenta que ya no puede entrar, no ocupa el sitio: puede ser de quien suplantaba.
  */
 async function assertUnique(
+  ctx: ComidaContext,
   tx: ComidaTx,
   ownerId: string,
   venue: { name: string; address: string },
@@ -57,19 +63,20 @@ async function assertUnique(
   await tx.execute(
     sql`select pg_advisory_xact_lock(hashtextextended('local:' || ${bare(venue.name)}, 0))`,
   );
-  const [taken] = await tx
-    .select({ id: restaurants.id })
+  const same = await tx
+    .select({ ownerId: restaurants.ownerId })
     .from(restaurants)
     .where(
       and(
-        restaurants.active,
+        LISTED,
         sql`${restaurants.ownerId} is distinct from ${ownerId}`,
         sql`${bare(restaurants.name)} = ${bare(venue.name)}`,
         sql`${bare(restaurants.address)} = ${bare(venue.address)}`,
       ),
-    )
-    .limit(1);
-  if (taken) throw new LumenError('VENUE_EXISTS');
+    );
+  const attended = await ctx.activeAmong(same.flatMap((row) => row.ownerId ?? []));
+  if (same.some((row) => !row.ownerId || attended.has(row.ownerId)))
+    throw new LumenError('VENUE_EXISTS');
 }
 
 /**
@@ -187,7 +194,7 @@ export class OwnerService {
       );
       if (again) return again.id;
       if (mine.length >= OWNED_RESTAURANTS_MAX) throw new LumenError('CONFLICT');
-      await assertUnique(tx, ownerId, input);
+      await assertUnique(this.ctx, tx, ownerId, input);
       const [{ last } = { last: 0 }] = await tx
         .select({ last: max(restaurants.position) })
         .from(restaurants);
@@ -231,7 +238,8 @@ export class OwnerService {
     const { name, address } = await this.owned(ownerId, restaurantId);
     await this.ctx.db.transaction(async (tx) => {
       // Quien ya compartía nombre y dirección con otro puede seguir corrigiendo lo demás.
-      if (name !== input.name || address !== input.address) await assertUnique(tx, ownerId, input);
+      if (name !== input.name || address !== input.address)
+        await assertUnique(this.ctx, tx, ownerId, input);
       await tx.update(restaurants).set(venueColumns(input)).where(eq(restaurants.id, restaurantId));
     });
   }
