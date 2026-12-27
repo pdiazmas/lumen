@@ -13,12 +13,17 @@ import {
 import { CitasEndpoints, CitasRoutes } from './routes';
 import { Delete, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { IdParam, perHour } from '../http/routes';
+import { IdParam, perDay, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { AllowFrozen, AllowUnverified, WhilePaused } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 
 const SETTINGS_THROTTLE = perHour(60);
+/**
+ * Ocultarse de una cuenta de Social y volver a abrir un perfil diría si es suyo. Bloquear también, así
+ * que no se puede cerrar del todo: se encarece.
+ */
+const HIDE_THROTTLE = perDay(20);
 /** Subir la agenda es caro y sensible: pocas veces por hora. */
 const CONTACTS_THROTTLE = perHour(10);
 const READ_THROTTLE = perHour(600);
@@ -68,7 +73,7 @@ export class CitasSettingsController extends CitasEndpoints {
 
   @Post('hidden')
   @HttpCode(204)
-  @Throttle(SETTINGS_THROTTLE)
+  @Throttle(HIDE_THROTTLE)
   async hidePerson(
     @CurrentPrincipal() me: Principal,
     @ZodBody(HidePersonSchema) body: HidePerson,

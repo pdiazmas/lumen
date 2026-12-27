@@ -46,6 +46,7 @@ import {
   type StoredAnswer,
 } from './schema';
 import { sealJson, unsealJson } from './sealing';
+import { giveBack, spentBy } from './spent';
 import { FIXED_MS, type Former, type TraceService } from './traces';
 
 type StoredProfile = typeof profiles.$inferSelect;
@@ -328,6 +329,12 @@ export class ProfileService {
         return pending;
       },
     );
+    const spent = await this.traces.spentBefore(accountId, contacts);
+    if (!spent) return;
+    await this.ctx.db.transaction(async (tx) => {
+      await giveBack(tx, accountId, spent);
+      await this.traces.forgetSpent(contacts, tx);
+    });
   }
 
   /** El género decide quién ve a quién: se corrige, pero no se cambia cada día. */
@@ -517,11 +524,13 @@ export class ProfileService {
     const contacts = await this.ctx.identity.contactDigests([accountId, ...others]);
     const [row, removal] = await Promise.all([this.row(accountId), this.removals.of(accountId)]);
     const until = removal && (removal.until ?? this.traces.departedUntil());
-    await this.traces.leaveAccount(contacts.get(accountId) ?? [], {
+    const mine = contacts.get(accountId) ?? [];
+    await this.traces.leaveAccount(accountId, mine, {
       removedUntil: until?.toISOString() ?? null,
       separated: others.map((id) => ({ accountId: id, contacts: contacts.get(id) ?? [] })),
       former: row ? formerOf(row) : await this.traces.former(accountId),
     });
+    await this.traces.leaveSpent(accountId, mine, await spentBy(this.ctx.db, accountId));
   }
 
   /** El estado propio al abrir Citas. */

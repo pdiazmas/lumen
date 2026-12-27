@@ -51,9 +51,9 @@ function ChatSection({
   profiles,
 }: {
   title: string;
-  /** Matches a los que nadie ha escrito aún: van delante, con su pregunta para empezar. */
-  fresh?: Match[];
   chats?: ChatRow[];
+  /** Matches a los que nadie ha escrito aún, con su pregunta: detrás de quien espera respuesta. */
+  fresh?: Match[];
   profiles: ReadonlyMap<string, DatingProfile>;
 }) {
   // Como en la fila de matches: su foto y su nombre de Citas, no los de su cuenta de LUMEN.
@@ -67,6 +67,14 @@ function ChatSection({
   if (!chats.length && !fresh.length) return null;
   return (
     <ListSection title={title}>
+      {chats.map((c, i) => (
+        <ConversationRow
+          key={c.peerId}
+          conversation={c}
+          person={person(c.peerId)}
+          last={!fresh.length && i === chats.length - 1}
+        />
+      ))}
       {fresh.map((match, i) => {
         const { profile } = match;
         return (
@@ -76,19 +84,11 @@ function ChatSection({
             title={nameOf(profile)}
             subtitle={profile.opener ?? t('citas.writeFirst')}
             trailing={isNew(match) ? <Badge label={t('citas.newMatch')} /> : undefined}
-            last={!chats.length && i === fresh.length - 1}
+            last={i === fresh.length - 1}
             onPress={() => router.push(`/citas/match/${profile.accountId}`)}
           />
         );
       })}
-      {chats.map((c, i) => (
-        <ConversationRow
-          key={c.peerId}
-          conversation={c}
-          person={person(c.peerId)}
-          last={i === chats.length - 1}
-        />
-      ))}
     </ListSection>
   );
 }

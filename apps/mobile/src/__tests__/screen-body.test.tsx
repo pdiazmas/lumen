@@ -87,6 +87,30 @@ test('otro contenido en la misma pantalla empieza arriba, y lo que no existe no 
   expect(screen.queryByRole('button', { name: 'Comprar' })).toBeNull();
 });
 
+test('otro contenido empieza arriba aunque la pantalla se acorte antes de moverse (USO-02)', async () => {
+  let change: () => void = () => undefined;
+  const { useState } = require('react');
+  await show(() => {
+    const [id, setId] = useState('uno');
+    change = () => setId('dos');
+    return <Screen resetKey={id}>{null}</Screen>;
+  });
+  const height = (h: number) => ({
+    nativeEvent: { layout: { x: 0, y: 0, width: 390, height: h } },
+  });
+  await fireEvent(body(), 'layout', height(600));
+  await fireEvent.scroll(body(), at(1_400));
+  const toEnd = jest.spyOn(
+    ScrollView.prototype as never,
+    'scrollToEnd' as never,
+  ) as jest.SpyInstance;
+  await fireEvent(body(), 'layout', height(560));
+  expect(toEnd).toHaveBeenCalledTimes(1);
+  await act(async () => change());
+  await fireEvent(body(), 'layout', height(500));
+  expect(toEnd).toHaveBeenCalledTimes(1);
+});
+
 test('tocar en el menú la pantalla abierta la lleva arriba (TRV-01)', async () => {
   signedIn();
   mockServer({});

@@ -1,8 +1,8 @@
-import { Button, EmptyState, ListItem, SecurityAlert, space, StatusText, Text } from '@lumen/ui';
+import { Button, EmptyState, ListItem, SecurityAlert, StatusText, Text } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, View } from 'react-native';
+import { Linking } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { MessagingGate } from '@/features/messaging/MessagingGate';
@@ -21,6 +21,7 @@ import {
   helpLocation,
   noteHelp,
   useHasWritten,
+  type DatePhase,
   type DatePlan,
 } from './datePlan';
 
@@ -50,6 +51,32 @@ function Emergency() {
   );
 }
 
+/** La pantalla de la cita: lo que hace falta con prisa va al pie, a la vista con cualquier letra. */
+function DateScreen({
+  phase = 'inProgress',
+  help,
+  helped,
+  children,
+}: {
+  phase?: DatePhase;
+  /** Lo que se puede hacer para pedir ayuda. */
+  help?: ReactNode;
+  /** Ya se ha pedido: al hacerlo se vuelve arriba, donde dice si ha llegado. */
+  helped?: boolean;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Screen
+      header={<ScreenHeader title={t(`citas.datePhase.${phase}`)} leading={<BackButton />} />}
+      footer={help}
+      resetKey={String(helped)}
+    >
+      {children}
+    </Screen>
+  );
+}
+
 /** Con quién, dónde y cuándo. */
 function useSummary({ matchName: name, place, startsAt }: DatePlan): string {
   const { t } = useTranslation();
@@ -58,26 +85,27 @@ function useSummary({ matchName: name, place, startsAt }: DatePlan): string {
 }
 
 /** Lo que se puede hacer aunque el chat no arranque (la cuenta congelada, o sin cifrado aún). */
-function WithoutChat({ plan }: { plan: DatePlan }) {
+function WithoutChat({ plan, phase }: { plan: DatePlan; phase: DatePhase }) {
   const summary = useSummary(plan);
   return (
-    <View style={{ gap: space[4] }}>
+    <DateScreen phase={phase} help={<Emergency />}>
       <Text>{summary}</Text>
-      <Emergency />
       <MessagingGate>{() => null}</MessagingGate>
-    </View>
+    </DateScreen>
   );
 }
 
 function InProgress({
   runtime,
   plan,
+  phase,
   asked,
   next,
   reload,
 }: {
   runtime: MessagingRuntime;
   plan: DatePlan;
+  phase: DatePhase;
   /** Ya se ha preguntado si todo va bien. */
   asked: boolean;
   /** Cuándo se va a preguntar. */
@@ -133,7 +161,33 @@ function InProgress({
           ? t('citas.helpAt', { time: hour(plan.helpedAt) })
           : null;
   return (
-    <View style={{ gap: space[4] }}>
+    <DateScreen
+      phase={phase}
+      helped={helped}
+      help={
+        <>
+          <StatusText message={help.error} />
+          <Button
+            label={t('citas.needHelp')}
+            variant="danger"
+            block
+            loading={help.busy}
+            onPress={() => void help.run()}
+          />
+          <Emergency />
+        </>
+      }
+    >
+      {helped ? (
+        <SecurityAlert
+          tone="danger"
+          title={t(waiting ? 'citas.helpNotSent' : 'citas.helpSent', { contact })}
+          text={t(
+            waiting ? 'citas.helpNotSentText' : written ? 'citas.helpCall' : 'citas.helpCallUnsure',
+          )}
+        />
+      ) : null}
+      <StatusText variant="bodySm" tone="inkMuted" message={whereText} />
       {waiting && !helped ? (
         <SecurityAlert
           title={t('citas.dateNotShared', { contact })}
@@ -174,25 +228,6 @@ function InProgress({
           }
         />
       ) : null}
-      {helped ? (
-        <SecurityAlert
-          tone="danger"
-          title={t(waiting ? 'citas.helpNotSent' : 'citas.helpSent', { contact })}
-          text={t(
-            waiting ? 'citas.helpNotSentText' : written ? 'citas.helpCall' : 'citas.helpCallUnsure',
-          )}
-        />
-      ) : null}
-      <StatusText variant="bodySm" tone="inkMuted" message={whereText} />
-      <StatusText message={help.error} />
-      <Button
-        label={t('citas.needHelp')}
-        variant="danger"
-        block
-        loading={help.busy}
-        onPress={() => void help.run()}
-      />
-      <Emergency />
       <Button
         label={t(started ? 'citas.dateEnd' : 'citas.dateCancel')}
         variant="secondary"
@@ -216,7 +251,7 @@ function InProgress({
           onClose={() => setLeaving(false)}
         />
       ) : null}
-    </View>
+    </DateScreen>
   );
 }
 
@@ -230,24 +265,21 @@ export default function DateInProgress() {
   const plan = data?.plan;
   // Con otra pregunta en camino, la cita sigue aunque sea larga.
   const phase = plan && !data.next ? datePhase(plan) : 'inProgress';
+  if (plan && runtime)
+    return (
+      <InProgress
+        runtime={runtime}
+        plan={plan}
+        phase={phase}
+        asked={data.asked}
+        next={data.next}
+        reload={reload}
+      />
+    );
+  if (plan) return <WithoutChat plan={plan} phase={phase} />;
   return (
-    <Screen
-      header={<ScreenHeader title={t(`citas.datePhase.${phase}`)} leading={<BackButton />} />}
-    >
-      {plan ? (
-        runtime ? (
-          <InProgress
-            runtime={runtime}
-            plan={plan}
-            asked={data.asked}
-            next={data.next}
-            reload={reload}
-          />
-        ) : (
-          <WithoutChat plan={plan} />
-        )
-      ) : null}
-      {data && !plan ? (
+    <DateScreen>
+      {data ? (
         <EmptyState
           icon="citas"
           title={t('citas.noDate')}
@@ -260,6 +292,6 @@ export default function DateInProgress() {
           }
         />
       ) : null}
-    </Screen>
+    </DateScreen>
   );
 }

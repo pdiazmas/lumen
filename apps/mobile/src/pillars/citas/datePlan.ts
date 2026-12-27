@@ -55,8 +55,10 @@ onSignOut(() => {
 const OVER_MS = 12 * 3600_000;
 const FORGET_MS = 3 * 24 * 3600_000;
 
+export type DatePhase = 'planned' | 'inProgress' | 'over';
+
 /** Avisada, en curso o ya pasada, si nadie la ha terminado. */
-export function datePhase({ startsAt }: DatePlan): 'planned' | 'inProgress' | 'over' {
+export function datePhase({ startsAt }: DatePlan): DatePhase {
   const elapsed = Date.now() - Date.parse(startsAt);
   if (elapsed < 0) return 'planned';
   return elapsed < OVER_MS ? 'inProgress' : 'over';

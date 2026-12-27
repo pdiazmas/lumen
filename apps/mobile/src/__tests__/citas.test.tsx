@@ -1482,6 +1482,23 @@ describe('Estados de la cuenta y promesas de la app (auditoría de Citas, ronda 
     expect(await screen.findByText('Os habéis gustado')).toBeTruthy();
   });
 
+  test('en «Tu turno», quien espera respuesta va antes que los matches nuevos (USO-04)', async () => {
+    const { marta, laia } = await chatWithLaia();
+    const newcomer = { ...LAIA_MATCH, profile: JORDI };
+    mockServer({
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/matches': matchesOf([newcomer, LAIA_MATCH]),
+      '/v1/citas/matches/ids': idsOf(LAIA.accountId, JORDI.accountId),
+    });
+    await laia.sendText(TEST_ACCOUNT.id, 'dating', '¿Un café?');
+    await marta.sync();
+    await renderRouter(routes(), { initialUrl: '/citas/matches' });
+    await screen.findByText(/¿Un café\?/);
+    const rows = screen.getAllByRole('button');
+    const placeOf = (name: RegExp) => rows.indexOf(screen.getByRole('button', { name }));
+    expect(placeOf(/¿Un café\?/)).toBeLessThan(placeOf(/Nuevo/));
+  });
+
   test('sin perfil se puede dejar el plan que se sigue pagando, y no comprar otro', async () => {
     const calls = mockServer({
       '/v1/citas/status': [status({ ownPlan: 'plus', plan: 'plus' }), status(), status()],
@@ -1529,7 +1546,10 @@ describe('Estados de la cuenta y promesas de la app (auditoría de Citas, ronda 
     );
     await fireEvent.press(screen.getByText('Estafa'));
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar denuncia' }));
-    await waitFor(() => expect(onDone).toHaveBeenCalledWith(true));
+    await screen.findByText(/no podrá verte ni escribirte en LUMEN/);
+    expect(onDone).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Entendido' }));
+    expect(onDone).toHaveBeenCalledWith(true);
     const paths = calls.map((c) => c.path);
     expect(paths.indexOf('/v1/citas/reports')).toBeLessThan(paths.indexOf('/v1/blocks'));
     expect(paths).not.toContain('/v1/messaging/reports');

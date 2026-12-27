@@ -107,6 +107,10 @@ const aboutMissing = ({ intention, gender, birthDate }: Draft) => {
   return birthDateProblem(birthDate) ?? 'citas.birthDateMissing';
 };
 
+/** Lo primero que falta en el paso 2. */
+const photosMissing = ({ photos }: Draft) =>
+  photos.length < DATING_PHOTOS_MIN ? 'citas.photosMissing' : 'citas.answerMissing';
+
 const isAdult = (birthDate: string) =>
   BirthDateSchema.safeParse(birthDate).success && ageOn(birthDate, new Date()) >= DATING_AGE_MIN;
 
@@ -355,7 +359,7 @@ function Form({ status, initialStep }: { status: DatingStatus; initialStep: numb
       : step === 1
         ? t(aboutMissing(draft))
         : step === 2
-          ? t('citas.photosStepMissing', { photos: DATING_PHOTOS_MIN })
+          ? t(photosMissing(draft), { photos: DATING_PHOTOS_MIN })
           : t(
               preferences.interestedIn.length ? 'citas.consentMissing' : 'citas.preferencesMissing',
             );
@@ -384,7 +388,8 @@ function Form({ status, initialStep }: { status: DatingStatus; initialStep: numb
         <View style={{ gap: space[2] }}>
           <StatusText message={save.error && !explained ? t('common.saveFailed') : save.error} />
           {missing ? (
-            <Text variant="bodySm" tone="inkMuted">
+            // Con la letra muy grande, el pie taparía lo que pide rellenar.
+            <Text variant="bodySm" tone="inkMuted" maxFontSizeMultiplier={1.4}>
               {missing}
             </Text>
           ) : null}

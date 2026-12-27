@@ -68,10 +68,11 @@ export class LikeService {
       const mine = and(eq(likes.likerId, likerId), eq(likes.targetId, targetId));
       const [given] = await tx.select().from(likes).where(mine);
       const now = this.ctx.clock.now();
-      // Contestar a quien ya te ha dado like no tiene tope.
-      if (!given && !likedBack) await this.spend(tx, likerId, LIKES, LIKES_PER_DAY);
+      // Primero el destacado: con los dos topes gastados, la espera no dice si le había dado like.
       if (superlike && !given?.superlike)
         await this.spend(tx, likerId, SUPERLIKES, superlikesPerWeek);
+      // Contestar a quien ya te ha dado like no tiene tope.
+      if (!given && !likedBack) await this.spend(tx, likerId, LIKES, LIKES_PER_DAY);
       const [taken] = await tx
         .delete(passes)
         .where(and(eq(passes.passerId, likerId), eq(passes.targetId, targetId)))

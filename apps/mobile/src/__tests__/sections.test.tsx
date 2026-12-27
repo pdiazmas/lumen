@@ -1,6 +1,7 @@
-import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, signedIn } from '@/testing/router';
-import { Dimensions } from 'react-native';
+import { useSystemAccessibility } from '@/state/systemAccessibility';
+import { Dimensions, StyleSheet, type ViewStyle } from 'react-native';
 
 beforeEach(() => {
   signedIn();
@@ -55,6 +56,17 @@ test('llegar a otra página sin arrastrar (gesto del lector de pantalla) tambié
   await fireEvent(pager(), 'momentumScrollEnd', at(width));
   expect(selected()).toEqual(['section-orders']);
   expect(pages()[1]!.children.length).toBeGreaterThan(0);
+});
+
+test('con lector de pantalla, las pestañas y el título van antes que la página, no encima (USO-05)', async () => {
+  useSystemAccessibility.setState({ screenReader: true });
+  await renderRouter(routes(), { initialUrl: '/comida' });
+  const over = screen.root!.queryAll((n: Node) => {
+    const { position, zIndex } = StyleSheet.flatten(n.props.style as ViewStyle) ?? {};
+    return position === 'absolute' && !!zIndex;
+  }, {} as never);
+  expect(over).toEqual([]);
+  await act(async () => useSystemAccessibility.setState({ screenReader: false }));
 });
 
 test('en Citas no se desliza con el dedo', async () => {

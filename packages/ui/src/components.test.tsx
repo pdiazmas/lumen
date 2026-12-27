@@ -298,6 +298,14 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(onDecline).toHaveBeenCalled();
   });
 
+  test('un aviso con botones se lee de una vez, y los botones aparte', async () => {
+    await wrap(
+      <SecurityAlert title="¿Todo bien?" text="Tu cita sigue." actions={<Button label="Sí" />} />,
+    );
+    expect(screen.getByLabelText('¿Todo bien?. Tu cita sigue.')).toHaveProp('accessible', true);
+    expect(screen.getByRole('button', { name: 'Sí' })).toBeTruthy();
+  });
+
   test('SecurityAlert de peligro se anuncia como alerta', async () => {
     await wrap(
       <SecurityAlert tone="danger" title="Inicio de sesión nuevo" text="iPhone en Lleida" />,

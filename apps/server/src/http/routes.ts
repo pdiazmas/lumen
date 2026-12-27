@@ -5,6 +5,8 @@ import { ZodPipe } from '../security/validation';
 
 /** Límite de peticiones por hora para `@Throttle`. */
 export const perHour = (limit: number) => ({ default: { limit, ttl: 3_600_000 } });
+/** Lo mismo, contado por día. */
+export const perDay = (limit: number) => ({ default: { limit, ttl: 86_400_000 } });
 
 /**
  * Lo mismo para rutas sin sesión: cuenta por IP, porque ahí un token inventado en la cabecera

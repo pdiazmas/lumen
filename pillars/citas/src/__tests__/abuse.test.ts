@@ -16,6 +16,7 @@ const LLEIDA = { lat: 41.6, lon: 0.6 };
 const PUEBLO = { lat: 42, lon: 0.6 };
 /** La cuenta con la que vuelve quien borró la de Jordi. */
 const AGAIN = '01900000-0000-7000-8000-00000000000a';
+const THIRD = '01900000-0000-7000-8000-00000000000c';
 
 let env: Awaited<ReturnType<typeof setupDaters>>;
 beforeEach(async () => {
@@ -51,8 +52,14 @@ describe('irse y volver no sirve para volver a escribir a nadie (CIT-24)', () =>
     env.identity.add(AGAIN, 'jordi2', 'Jordi');
     env.identity.digests.set(AGAIN, ['huella']);
   };
-  const jordiAgain = () =>
-    createDatingProfile(env.citas, AGAIN, { gender: 'hombre', birthDate: '1997-07-07' });
+  const comeBackAs = (id: string) => {
+    env.identity.accounts.delete(AGAIN);
+    env.identity.digests.delete(AGAIN);
+    env.identity.add(id, 'jordi3', 'Jordi');
+    env.identity.digests.set(id, ['huella']);
+  };
+  const jordiAgain = (id = AGAIN) =>
+    createDatingProfile(env.citas, id, { gender: 'hombre', birthDate: '1997-07-07' });
 
   test.each([
     ['denunciado', async () => report(marta, await env.idOf(jordi))],
@@ -87,8 +94,9 @@ describe('irse y volver no sirve para volver a escribir a nadie (CIT-24)', () =>
     const { inheritedUntil } = await env.citas.profiles.forStaff(AGAIN);
     env.clock.offsetMs += 200 * DAY_MS;
     await env.citas.purgeAccount(AGAIN);
-    await env.citas.profiles.status(AGAIN);
-    expect((await env.citas.profiles.forStaff(AGAIN)).inheritedUntil).toBe(inheritedUntil);
+    comeBackAs(THIRD);
+    await env.citas.profiles.status(THIRD);
+    expect((await env.citas.profiles.forStaff(THIRD)).inheritedUntil).toBe(inheritedUntil);
   });
 
   test('al volver a entrar ya se dice, aunque no llegue a rellenar el perfil', async () => {
@@ -122,21 +130,54 @@ describe('irse y volver no sirve para volver a escribir a nadie (CIT-24)', () =>
     // Se va otra vez sin haber abierto Citas, y una baja repetida tampoco cambia nada.
     await env.citas.purgeAccount(AGAIN);
     await env.citas.purgeAccount(AGAIN);
-    expect((await env.citas.profiles.status(AGAIN)).removed).toBe(true);
-    await env.citas.moderation.restore('perfil', AGAIN);
-    await jordiAgain();
-    expect(await env.discovered(AGAIN)).toEqual([laia]);
+    comeBackAs(THIRD);
+    expect((await env.citas.profiles.status(THIRD)).removed).toBe(true);
+    await env.citas.moderation.restore('perfil', THIRD);
+    await jordiAgain(THIRD);
+    expect(await env.discovered(THIRD)).toEqual([laia]);
   });
 
-  test('volver con uno solo de los contactos trae lo mismo y olvida los demás', async () => {
+  test('volver con uno de los contactos trae lo mismo, y con el otro también (FIN-01)', async () => {
     await env.citas.moderation.remove('perfil', jordi);
     env.identity.digests.set(jordi, ['correo', 'telefono']);
     await env.citas.purgeAccount(jordi);
     env.identity.add(AGAIN, 'jordi2', 'Jordi');
     env.identity.digests.set(AGAIN, ['telefono']);
     expect((await env.citas.profiles.status(AGAIN)).removed).toBe(true);
-    // Solo queda la edad y el género de aquel perfil, un mes.
-    expect(await env.db.query.traces.findMany()).toMatchObject([{ key: AGAIN }]);
+    // De esa cuenta queda la edad y el género de aquel perfil, un mes.
+    const keys = (await env.db.query.traces.findMany()).map(({ key }) => key);
+    expect(keys.sort()).toEqual([AGAIN, 'correo']);
+    env.identity.add(THIRD, 'jordi3', 'Jordi');
+    env.identity.digests.set(THIRD, ['correo']);
+    expect((await env.citas.profiles.status(THIRD)).removed).toBe(true);
+  });
+
+  test('abrir Citas mientras se borra la cuenta no gasta lo que se recuerda (FIN-02)', async () => {
+    await report(marta, await env.idOf(jordi));
+    env.identity.digests.set(jordi, ['huella']);
+    await env.citas.purgeAccount(jordi);
+    await env.citas.profiles.status(jordi);
+    await env.citas.purgeAccount(jordi);
+    env.identity.accounts.delete(jordi);
+    env.identity.digests.delete(jordi);
+    comeBackAs(AGAIN);
+    await jordiAgain();
+    expect(await env.discovered(AGAIN)).toEqual([laia]);
+  });
+
+  test('borrar la cuenta y volver no da más likes ni destacados (FIN-03)', async () => {
+    await env.like(jordi, marta, { superlike: true });
+    await comeBack();
+    await jordiAgain();
+    await expect(env.like(AGAIN, laia, { superlike: true })).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+    });
+    expect(await env.db.select().from(likeUses)).toMatchObject([{ accountId: AGAIN }]);
+    // Si no hay nada más que recordar, a la semana se olvida.
+    await env.citas.purgeAccount(AGAIN);
+    env.clock.offsetMs += 8 * DAY_MS;
+    await env.citas.purgeExpired();
+    expect(await env.db.query.traces.findMany()).toEqual([]);
   });
 
   test('si se van las dos personas, al volver siguen separadas', async () => {
@@ -309,6 +350,19 @@ test('un usuario puesto como nombre no se enseña en Citas', async () => {
     null,
     null,
   ]);
+});
+
+test('con los dos topes gastados, la espera no dice quién te ha dado like (FIN-05)', async () => {
+  await env.like(marta, laia, { superlike: true });
+  await spent(LIKES_PER_DAY, env.clock.now());
+  env.identity.add(PEOPLE.aina, 'ainapons', 'Aina Pons');
+  await createDatingProfile(env.citas, PEOPLE.aina);
+  await env.like(jordi, marta);
+  const waits = [jordi, PEOPLE.aina].map((id) =>
+    env.like(marta, id, { superlike: true }).catch((e: { retryAfter?: number }) => e.retryAfter),
+  );
+  const [known, unknown] = (await Promise.all(waits)) as number[];
+  expect(Math.abs(known! - unknown!)).toBeLessThan(5);
 });
 
 test('contestar a quien ya te ha dado like no alarga la espera del siguiente (CIT-07)', async () => {
