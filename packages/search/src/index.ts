@@ -1,15 +1,12 @@
 import { and, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 
-/** «giro» encuentra a «Giró»: casi nadie pone tildes al buscar (R4B-06). El iPhone curva los apóstrofos. */
-const ACCENTED = 'áàâäãåéèêëíìîïóòôöõúùûüñç’';
-const PLAIN = "aaaaaaeeeeiiiiooooouuuunc'";
-
-/** Escrito tal cual, sin parámetros: así también vale para definir una columna calculada. */
-const literal = (text: string) => sql.raw(`'${text.replaceAll("'", "''")}'`);
-
-/** Un texto o una columna en minúsculas y sin tildes. */
+/**
+ * Un texto o una columna en minúsculas y sin tildes: «giro» encuentra a «Giró», que casi nadie las pone
+ * al buscar (R4B-06), y el iPhone curva los apóstrofos. Las dos tablas de letras van escritas en la
+ * consulta, no como parámetros: así también vale para definir una columna calculada.
+ */
 export const plain = (text: SQLWrapper | string) =>
-  sql`translate(lower(${text}), ${literal(ACCENTED)}, ${literal(PLAIN)})`;
+  sql`translate(lower(${text}), 'áàâäãåéèêëíìîïóòôöõúùûüñç’', 'aaaaaaeeeeiiiiooooouuuunc''')`;
 
 /** Si una columna que ya se guarda con `plain` contiene la palabra: sin recalcularla en cada fila. */
 export const plainContains = (column: SQLWrapper, word: string) =>
