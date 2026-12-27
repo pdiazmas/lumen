@@ -111,6 +111,9 @@ function Options({
           disabled={save.busy}
           onChange={(incognito) => void save.run({ incognito })}
         />
+        <Text variant="bodySm" tone="inkMuted">
+          {t('citas.awayText')}
+        </Text>
         {/* El navegador no tiene agenda que leer. */}
         {Platform.OS === 'web' ? null : (
           <ListItem

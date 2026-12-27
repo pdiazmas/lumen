@@ -24,12 +24,14 @@ export function citasCenterSource(
   matches: MatchService,
 ): CenterSource {
   const activity = async (accountId: string) => {
-    if (!(await profiles.row(accountId))) return null;
+    const profile = await profiles.row(accountId);
+    if (!profile) return null;
     const [recent, received] = await Promise.all([
       matches.recent(accountId),
       matches.received(accountId),
     ]);
-    return { matches: recent, likes: received.likes };
+    // Apagar Citas es pausarla: no se anuncia nada nuevo de quien no quiere estar.
+    return { matches: recent, likes: profile.paused ? [] : received.likes, paused: profile.paused };
   };
 
   return {
@@ -65,7 +67,7 @@ export function citasCenterSource(
 
     async homeItems({ accountId }): Promise<HomeItem[]> {
       const found = await activity(accountId);
-      if (!found) return [];
+      if (!found || found.paused) return [];
       const since = new Date(ctx.clock.now().getTime() - RECENT_MS).toISOString();
       const recent = found.matches.filter((m) => m.matchedAt > since);
       const items: HomeItem[] = [];

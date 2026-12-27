@@ -16,7 +16,7 @@ import { MEDIA_CACHE, parseRange, sendMedia } from '../http/media';
 import { FileUpload } from '../security/throttling';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { AllowUnverified } from '../security/decorators';
+import { AllowUnverified, WhilePaused } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 import { datingProfile, ReportForwarder } from '../moderation/forwarder';
 import { CitasEndpoints, CitasRoutes } from './routes';
@@ -45,7 +45,7 @@ export class CitasController extends CitasEndpoints {
   @LaterFields('removed', 'removedBefore', 'located', 'ownPlan', 'restricted', 'former')
   @Get('status')
   status(@CurrentPrincipal() me: Principal): Promise<DatingStatus> {
-    return this.citas.profiles.status(me.accountId);
+    return this.citas.profiles.enter(me.accountId);
   }
 
   @AllowUnverified()
@@ -58,11 +58,14 @@ export class CitasController extends CitasEndpoints {
     const profile = await this.citas.profiles.save(me.accountId, body);
     const { job, city, opener, answers } = profile;
     const texts = [job, city, opener, ...answers.map((a) => a.text)];
-    await this.reports.screen(datingProfile(me.accountId), texts.filter(Boolean).join('\n'));
+    const text = texts.filter(Boolean).join('\n');
+    if (await this.reports.screen(datingProfile(me.accountId), text))
+      await this.citas.flag(me.accountId, 'perfil', text);
     return profile;
   }
 
   @AllowUnverified()
+  @WhilePaused()
   @Delete('profile')
   @HttpCode(204)
   async remove(@CurrentPrincipal() me: Principal): Promise<void> {

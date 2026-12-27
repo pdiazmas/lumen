@@ -2,6 +2,7 @@
 import {
   SUPPORT_TEXT_MAX,
   SupportWriteSchema,
+  type StaffDating,
   type StaffPlus,
   type StaffSupportCase,
   type StaffSupportQueue,
@@ -173,6 +174,56 @@ function Plus({ plus: { tier, trial, startedAt, endsAt } }: { plus: StaffPlus })
   );
 }
 
+/** Lo que tiene en Citas: su plan, y si está fuera por una cuenta anterior con su mismo contacto. */
+function Dating({
+  dating: { plan, inheritedUntil },
+  resolved,
+  lift,
+}: {
+  dating: StaffDating;
+  resolved: boolean;
+  lift: () => Promise<unknown>;
+}) {
+  return (
+    <section className="card" aria-label="Citas">
+      <h2>Citas</h2>
+      {plan ? (
+        <>
+          <span>
+            Plan {plan.plan === 'premium' ? 'Premium' : 'Plus'} desde el {formatDate(plan.since)}
+            {plan.leftAt ? ` · lo dejó el ${formatDate(plan.leftAt)}` : ''}
+          </span>
+          <span className="mut">
+            Puede desistir en los 14 días siguientes a la compra. El panel aún no hace devoluciones:
+            pásalo a quien lleve los pagos.
+          </span>
+        </>
+      ) : null}
+      {inheritedUntil ? (
+        <>
+          <span>
+            Fuera de Citas hasta el {formatDate(inheritedUntil)}: se retiró el perfil de una cuenta
+            borrada que tenía su mismo correo o teléfono.
+          </span>
+          <span className="mut">
+            Un número de teléfono puede cambiar de manos. Levántalo solo si te convence de que
+            aquella cuenta no era suya; queda en el registro.
+          </span>
+          {resolved ? null : (
+            <ConfirmButton
+              label="Dejarle entrar en Citas"
+              small
+              variant="secondary"
+              confirm="Levantar la retirada que venía de su cuenta anterior"
+              onConfirm={lift}
+            />
+          )}
+        </>
+      ) : null}
+    </section>
+  );
+}
+
 /** Un caso de soporte: la conversación entera y lo que se puede hacer con ella. */
 export default function SupportCasePage() {
   const { id } = useParams<{ id: string }>();
@@ -183,7 +234,7 @@ export default function SupportCasePage() {
     <Page title={ref ? `Caso ${ref}` : 'Caso de soporte'} about={ref}>
       <TemporaryAccess />
       <CaseLoaded resource={thread} path={`support/cases/${id}`}>
-        {({ case: item, messages, email, plus }) => (
+        {({ case: item, messages, email, plus, dating }) => (
           <>
             <div className="row">
               <strong className="wrap">{item.subject}</strong>
@@ -213,6 +264,18 @@ export default function SupportCasePage() {
               </>
             ) : null}
             {plus ? <Plus plus={plus} /> : null}
+            {dating?.plan || dating?.inheritedUntil ? (
+              <Dating
+                dating={dating}
+                resolved={item.status === 'resuelto'}
+                lift={() =>
+                  run(
+                    () => api('POST', `support/cases/${id}/dating-removal/lift`),
+                    'Hecho: ya puede entrar en Citas.',
+                  )
+                }
+              />
+            ) : null}
             <section className="card" aria-label="Conversación">
               {messages.map((m) => (
                 <Quote

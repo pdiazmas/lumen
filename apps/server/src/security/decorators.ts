@@ -4,6 +4,7 @@ import type { Pillar } from '@lumen/contracts';
 export const IS_PUBLIC = 'lumen:public';
 export const PILLAR = 'lumen:pillar';
 export const NEEDED_PILLAR = 'lumen:needed-pillar';
+export const WHILE_PAUSED = 'lumen:while-paused';
 export const ALLOW_FROZEN = 'lumen:allow-frozen';
 export const ALLOW_CLOSED = 'lumen:allow-closed';
 export const ALLOW_UNVERIFIED = 'lumen:allow-unverified';
@@ -23,6 +24,12 @@ export const PillarRoute = (pillar: Pillar) => SetMetadata(PILLAR, pillar);
  * Tienda o Trabajo (D-184).
  */
 export const NeedsPillar = (pillar: Pillar) => SetMetadata(NEEDED_PILLAR, pillar);
+
+/**
+ * Rutas para salir de un pilar o protegerse en él: siguen con el pilar en pausa, no si no está. Una
+ * avería no puede obligar a seguir pagando ni impedir denunciar.
+ */
+export const WhilePaused = () => SetMetadata(WHILE_PAUSED, true);
 
 /**
  * Rutas que una cuenta congelada puede seguir usando: ver su estado y reactivarla (NUC-25).

@@ -11,6 +11,8 @@ import {
   distanceBand,
   distanceKm,
   fits,
+  isOnlyFriends,
+  isoDay,
   shownPlace,
   EXPAND_YEARS,
   widest,
@@ -31,6 +33,8 @@ const PAGE = 20;
 /** Perfiles que se miran en cada tanda y cuántas tandas como mucho por petición. */
 const CANDIDATES = 300;
 const BATCHES_MAX = 10;
+/** A quien no abre Citas en 30 días no se le enseña a gente nueva: no contestaría. */
+const UNSEEN_MS = 30 * 24 * 3600_000;
 
 /** Alguien que podría salir, y si solo encaja abriendo lo que pide. */
 interface Candidate extends VisibleProfile {
@@ -42,7 +46,7 @@ function yearsBefore(today: Date, years: number, marginDays: number): string {
   const date = new Date(today);
   date.setUTCFullYear(date.getUTCFullYear() - years);
   date.setUTCDate(date.getUTCDate() + marginDays);
-  return date.toISOString().slice(0, 10);
+  return isoDay(date);
 }
 
 /** Antes quien busca lo mismo, luego quien aún no lo sabe y al final el resto (CIT-02). */
@@ -55,7 +59,8 @@ function sameIntention(me: ProfileRow, people: VisibleProfile[]): VisibleProfile
 /**
  * Descubrir (CIT-05): perfiles verificados que encajan con tus preferencias y tú con las suyas,
  * sin bloqueos, sin quien se oculta de ti o de quien te ocultas (CIT-36), sin pausados y sin gente a
- * la que ya diste like o pasaste. Quien está en incógnito solo sale si te ha dado like (CIT-28).
+ * la que ya diste like o pasaste. Quien está en incógnito o lleva un
+ * mes sin entrar solo sale si te ha dado like (CIT-28).
  * Primero quien te ha dado like y encaja con lo que buscas (antes los destacados y luego Premium), y
  * después los demás: antes quien busca lo mismo, y a igualdad los perfiles cambiados más recientemente.
  * Si no queda nadie, quien encaja al abrir el rango de las dos personas, si las dos lo permiten.
@@ -78,6 +83,7 @@ export class DiscoveryService {
       this.likes.superlikesLeft(viewerId),
     ]);
     if (!me) throw new LumenError('NOT_FOUND');
+    await this.profiles.seen(me);
     // En pausa o retirado por moderación no se reparten tarjetas (SEG-63).
     if (!account?.verified || me.paused || me.removedAt) return { cards: [], superlikesLeft };
     const today = this.ctx.clock.now();
@@ -86,7 +92,8 @@ export class DiscoveryService {
       this.plans.perks(viewerId),
       this.matches.admirers(viewerId),
     ]);
-    const mine = perks.filters ? stored : withoutIntentions(stored);
+    // Quien busca amistad puede ver solo a quien busca lo mismo sin pagar: si no, elegirlo no sirve.
+    const mine = perks.filters || isOnlyFriends(me, stored) ? stored : withoutIntentions(stored);
     const reach = widest(mine);
 
     // Quien encaja, y quien solo encaja con el rango abierto: estos salen si no queda nadie más.
@@ -94,14 +101,15 @@ export class DiscoveryService {
     const wide: VisibleProfile[] = [];
     const sort = (people: Candidate[], anywhere = false) => {
       for (const { stretched, ...person } of people) {
+        // Quien ya te ha dado like no espera a que se acaben los demás: puede haber gastado un destacado.
         const km = anywhere ? null : distanceKm(me, shownPlace(person.row));
-        if (!stretched && fits(mine, person.row, today, km)) strict.push(person);
+        if (!stretched && fits(anywhere ? reach : mine, person.row, today, km)) strict.push(person);
         else if (fits(reach, person.row, today, km)) wide.push(person);
       }
     };
-    // Quien ya te ha dado like sale aunque esté lejos: puede haber viajado, o tú.
+    // Sale aunque esté lejos: puede haber viajado, o tú.
     sort(await this.ranked(admirers), true);
-    const answered = { strict: strict.length, wide: wide.length };
+    const answered = strict.length;
 
     // Se mira por tandas, de los perfiles más recientes a los más antiguos, hasta llenar una
     // página: con una sola tanda, quien no encajaba con los últimos no veía a nadie (EST-89).
@@ -113,13 +121,13 @@ export class DiscoveryService {
       sort(await this.interested(me, rows, reach, today));
       if (rows.length < CANDIDATES) break;
     }
-    const [found, first] = strict.length ? [strict, answered.strict] : [wide, answered.wide];
-    const chosen = [...found.slice(0, first), ...sameIntention(me, found.slice(first))].slice(
+    const found = strict.length ? strict : wide;
+    const chosen = [...found.slice(0, answered), ...sameIntention(me, found.slice(answered))].slice(
       0,
       PAGE,
     );
-    const standouts = new Set(
-      admirers.filter(({ like }) => like.superlike).map(({ like }) => like.likerId),
+    const standouts = new Map(
+      admirers.flatMap(({ like }) => (like.superlike ? [[like.likerId, like]] : [])),
     );
     return { cards: await this.cards(me, chosen, standouts), superlikesLeft };
   }
@@ -157,6 +165,7 @@ export class DiscoveryService {
       notInArray(profiles.accountId, passed),
       eq(profiles.paused, false),
       eq(profiles.incognito, false),
+      gte(profiles.seenOn, isoDay(new Date(today.getTime() - UNSEEN_MS))),
       apart.length ? notInArray(profiles.accountId, apart) : undefined,
       lte(profiles.birthDate, yearsBefore(today, reach.ageMin, 1)),
       reach.ageMax < DATING_AGE_MAX
@@ -215,15 +224,20 @@ export class DiscoveryService {
   private async cards(
     me: ProfileRow,
     people: VisibleProfile[],
-    standouts: ReadonlySet<string>,
+    standouts: ReadonlyMap<string, Admirer['like']>,
   ): Promise<DiscoverCard[]> {
     const shown = await this.profiles.presentMany(people, 'desconocido');
     return people.map(({ account, row }): DiscoverCard => {
       const km = distanceKm(me, shownPlace(row));
+      const band = km === null ? null : distanceBand(km);
+      const standout = standouts.get(account.accountId);
       return {
         profile: shown.get(account.accountId)!,
-        distanceKm: km === null ? null : distanceBand(km),
-        superlike: standouts.has(account.accountId),
+        distanceKm: band,
+        far: km !== null && band === null,
+        superlike: !!standout,
+        // Un destacado se lee antes de decidir; de un me gusta normal no se dice nada (CIT-09).
+        liked: standout ? { item: standout.item, comment: standout.comment } : null,
       };
     });
   }

@@ -26,10 +26,13 @@ function IntentionFilter({
   value,
   onChange,
   allowed,
+  friends,
 }: {
   value: Intention[];
   onChange: (value: Intention[]) => void;
   allowed: boolean;
+  /** Busca amistad: ver solo a quien busca lo mismo no es de pago. */
+  friends: boolean;
 }) {
   const { t } = useTranslation();
   return (
@@ -46,12 +49,21 @@ function IntentionFilter({
           ))}
         </View>
       ) : (
-        <ListItem
-          title={t('citas.intentionFilterPlus')}
-          chevron
-          last
-          onPress={() => router.push('/citas/planes')}
-        />
+        <>
+          {friends ? (
+            <Switch
+              label={t('citas.onlyFriends')}
+              value={value.length === 1 && value[0] === 'amistad'}
+              onChange={(only) => onChange(only ? ['amistad'] : [])}
+            />
+          ) : null}
+          <ListItem
+            title={t('citas.intentionFilterPlus')}
+            chevron
+            last
+            onPress={() => router.push('/citas/planes')}
+          />
+        </>
       )}
     </ListSection>
   );
@@ -66,12 +78,15 @@ export function PreferencesFields({
   onChange,
   located,
   filters,
+  intention,
 }: {
   value: DatingPreferences;
   onChange: (value: DatingPreferences) => void;
   /** LUMEN guarda una ubicación aproximada con la que medir distancias. */
   located: boolean;
   filters?: boolean;
+  /** Lo que busca quien elige. */
+  intention?: Intention;
 }) {
   const { t } = useTranslation();
   const set = (change: Partial<DatingPreferences>) => onChange({ ...value, ...change });
@@ -127,6 +142,7 @@ export function PreferencesFields({
           value={value.intentions}
           onChange={(intentions) => set({ intentions })}
           allowed={filters}
+          friends={intention === 'amistad'}
         />
       )}
     </View>

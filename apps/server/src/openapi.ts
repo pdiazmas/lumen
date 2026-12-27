@@ -1026,6 +1026,11 @@ const ADMIN_ROUTES: Route[] = (
       summary: 'Anunciar en la app de la persona que LUMEN la va a llamar',
     },
     {
+      method: 'post',
+      path: '/v1/admin/support/cases/{id}/dating-removal/lift',
+      summary: 'Levantar en Citas la retirada heredada de una cuenta anterior',
+    },
+    {
       method: 'get',
       path: '/v1/admin/support/order-claims',
       summary: 'Pedidos «no llegó» que el restaurante no ha aceptado o no ha contestado',

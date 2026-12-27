@@ -1,5 +1,5 @@
 import type { DatingProfile, LikedItem, ReceivedLike } from '@lumen/contracts';
-import { Button, Card, StatusText, Text, space } from '@lumen/ui';
+import { Button, StatusText, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,14 +12,13 @@ import { goBack } from '@/shell/navigation';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useStillHere } from '@/shell/useStillHere';
 import { citasApi } from './api';
-import { Comment } from './Comment';
 import { DatingReportSheet } from './DatingReportSheet';
 import { Decision } from './Decision';
 import { GoneNotice } from './GoneNotice';
+import { LikeNote } from './LikeNote';
 import { LikeSheet } from './LikeSheet';
 import { nameOf, ProfileView } from './ProfileView';
 import { sendLike, sendPass, type LikeChoice } from './useDiscover';
-import { useLikedText } from './useLikedText';
 
 const LIKES = '/citas/likes';
 
@@ -37,7 +36,6 @@ function Answer({
   const stillHere = useStillHere();
   const [gone, setGone] = useState(false);
   const [deciding, setDeciding] = useState<'like' | 'pass'>('like');
-  const likedText = useLikedText();
   const [liking, setLiking] = useState<LikedItem | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const name = nameOf(profile);
@@ -80,12 +78,7 @@ function Answer({
         </View>
       }
     >
-      {like?.item || like?.comment ? (
-        <Card>
-          {like.item ? <Text variant="bodySm">{likedText(name, like.item)}</Text> : null}
-          {like.comment ? <Comment text={like.comment} /> : null}
-        </Card>
-      ) : null}
+      {like ? <LikeNote name={name} like={like} /> : null}
       <ProfileView
         profile={profile}
         onLike={(item) => {

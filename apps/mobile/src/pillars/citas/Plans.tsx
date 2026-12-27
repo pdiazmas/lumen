@@ -1,4 +1,10 @@
-import { DATING_PRODUCTS, DatingPlanSchema, PLAN_PERKS, type DatingPlan } from '@lumen/contracts';
+import {
+  DATING_PRODUCTS,
+  DatingPlanSchema,
+  PLAN_PERKS,
+  type DatingPlan,
+  type DatingStatus,
+} from '@lumen/contracts';
 import { Badge, Button, Card, SecurityAlert, Text, space } from '@lumen/ui';
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
@@ -68,6 +74,10 @@ function PlanCard({
   );
 }
 
+/** Un plan solo sirve si se puede ver y ser visto. */
+const canUse = (status: DatingStatus | null) =>
+  !!status?.profile && status.verified && !status.removed && !status.restricted;
+
 const inAMonth = () => new Date(Date.now() + 30 * 86_400_000).toISOString();
 
 /**
@@ -81,8 +91,8 @@ export default function Plans() {
   const [buying, setBuying] = useState<Exclude<DatingPlan, 'gratis'> | null>(null);
   const [leaving, setLeaving] = useState(false);
   const paying = !!data?.ownPlan && data.ownPlan !== 'gratis';
-  // Sin perfil, o con él retirado, no se compra nada, pero lo que se paga se puede dejar.
-  const usable = !!data?.profile && data.verified && !data.removed;
+  // Sin perfil, retirado o con una medida del equipo, no se compra nada, pero lo que se paga se puede dejar.
+  const usable = canUse(data);
   if (data && !usable && !paying) return <Redirect href="/citas" />;
   return (
     <Screen
@@ -160,6 +170,12 @@ export default function Plans() {
           todayCents={PLAN_PERKS[buying].priceCents}
           monthlyCents={PLAN_PERKS[buying].priceCents}
           renewal={date(inAMonth())}
+          isStillWanted={async () => {
+            const now = await citasApi.status();
+            const wanted = canUse(now) && now.ownPlan !== buying;
+            if (!wanted) await reload();
+            return wanted;
+          }}
           onBought={async (purchase) => {
             await citasApi.setPlan({ plan: buying, purchase });
             await reload();

@@ -15,10 +15,22 @@ import {
   type LocationUpdate,
   type ModeSource,
   type PublicProfile,
+  type StaffDating,
 } from '@lumen/contracts';
-import { and, desc, eq, getTableColumns, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { isDeepStrictEqual } from 'node:util';
-import { coarse, fits, widest, withoutIntentions } from './compatibility';
+import { coarse, fits, isoDay, widest, withoutIntentions } from './compatibility';
 import type { CitasContext, CitasDb } from './context';
 import type { HiddenService } from './hidden';
 import { toDatingMedia, type CitasMediaService, type MediaRow } from './media';
@@ -236,6 +248,7 @@ export class ProfileService {
             birthDate,
             ...values,
             genderChangedAt: former?.genderChangedAt ? new Date(former.genderChangedAt) : null,
+            seenOn: isoDay(now),
             consentedAt: now,
             consentVersion: DATING_CONSENT_VERSION,
             createdAt: now,
@@ -509,6 +522,42 @@ export class ProfileService {
       separated: others.map((id) => ({ accountId: id, contacts: contacts.get(id) ?? [] })),
       former: row ? formerOf(row) : await this.traces.former(accountId),
     });
+  }
+
+  /** El estado propio al abrir Citas. */
+  async enter(accountId: string): Promise<DatingStatus> {
+    const status = await this.status(accountId);
+    const row = await this.row(accountId);
+    if (row) await this.seen(row);
+    return status;
+  }
+
+  /** Apunta que hoy ha abierto Citas, solo el día: quien lleva un mes sin entrar no sale a nadie nuevo. */
+  async seen({ accountId, seenOn }: ProfileRow): Promise<void> {
+    const today = isoDay(this.ctx.clock.now());
+    if (seenOn !== today)
+      await this.ctx.db
+        .update(profiles)
+        .set({ seenOn: today })
+        .where(eq(profiles.accountId, accountId));
+  }
+
+  /** Lo que soporte ve de Citas: su plan y si está fuera por una cuenta anterior. */
+  async forStaff(accountId: string): Promise<StaffDating> {
+    const [plan, removal] = await Promise.all([
+      this.plans.forStaff(accountId),
+      this.removal(accountId),
+    ]);
+    return { plan, inheritedUntil: removal?.until?.toISOString() ?? null };
+  }
+
+  /** Levanta una retirada que venía de otra cuenta: un número de teléfono puede cambiar de manos. */
+  async liftInherited(accountId: string): Promise<void> {
+    const lifted = await this.ctx.db
+      .delete(removals)
+      .where(and(eq(removals.accountId, accountId), isNotNull(removals.until)))
+      .returning();
+    if (!lifted.length) throw new LumenError('CONFLICT');
   }
 
   /** Borra el perfil de Citas con sus fotos, notas de voz y preferencias, al borrar la cuenta. */

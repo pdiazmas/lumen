@@ -273,6 +273,10 @@ export const CaseEvidenceSchema = z
     mediaIds: z.array(IdSchema),
     /** Mensajes que adjuntaron quienes denunciaron, si los hay. */
     messages: z.array(z.object({ sentAt: IsoDateTimeSchema, text: z.string() }).strict()),
+    /** Mensajes que LUMEN guarda y puede dar por ciertos, como el de un me gusta. */
+    recorded: z
+      .array(z.object({ sentAt: IsoDateTimeSchema, text: z.string() }).strict())
+      .optional(),
     /** Lo que contó quien denunció, aparte del contenido denunciado. */
     told: z.array(z.string()),
   })

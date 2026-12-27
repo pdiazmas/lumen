@@ -1832,7 +1832,7 @@
     "retiredOpen": "Veure la decisió",
     "birthDateWrong": "Aquesta data no existeix.",
     "birthDateFixed": "No es pot canviar. Si està malament, esborra el perfil: al cap de 30 dies el podràs crear amb la data correcta.",
-    "aboutMissing": "Per continuar, tria com t’identifiques i escriu la teva data de naixement.",
+    "aboutMissing": "Per continuar, digues què busques, com t’identifiques i la teva data de naixement.",
     "preferencesMissing": "Tria com a mínim un gènere que t’interessi.",
     "consentMissing": "Per crear el perfil cal el teu consentiment.",
     "contactsEmpty": "No hi ha cap telèfon vàlid a la teva agenda, així que no ha canviat res.",
@@ -1851,7 +1851,7 @@
     "whereFailed": "No hem pogut enviar la teva ubicació, només el lloc de la cita.",
     "dateEndSilent": "Acabar sense avisar",
     "downgradeTitle": "Tornar al pla gratuït",
-    "downgradeText": "Deixes de veure qui t’ha fet like i perds els filtres i els likes destacats de més.",
+    "downgradeText": "És immediat, encara que et quedi temps pagat: deixes de veure qui t’ha fet like i perds els filtres i els likes destacats de més.",
     "playVoice": "Reproduir la resposta de veu, {{time}}",
     "welcomeVerifiedText": "El teu perfil de Cites no surt als teus altres perfils. El teu usuari de LUMEN només el veu qui fa match amb tu.",
     "welcomeAgainText": "La teva identitat ja no consta com a verificada. Verifica-la per tornar al teu perfil.",
@@ -1882,7 +1882,7 @@
     "dateReplacesText": "Si actives aquesta, l’altra es cancel·la i ho diem a {{contact}}.",
     "nowHidden": "{{name}} i tu ja no us veureu",
     "nowShown": "Ja no t’amagues de {{name}}",
-    "downgradePremiumText": "Deixes de veure qui t’ha fet like, els teus likes ja no es veuen abans i perds els filtres i els likes destacats de més.",
+    "downgradePremiumText": "És immediat, encara que et quedi temps pagat: deixes de veure qui t’ha fet like, els teus likes ja no es veuen abans i perds els filtres i els likes destacats de més.",
     "safetySection": "Seguretat",
     "itemChanged": "Ha canviat aquesta part del seu perfil. Tanca aquest full i tria una altra foto o resposta.",
     "dateWith": "Amb {{name}}, {{when}}",
@@ -1942,7 +1942,17 @@
     "missingPhotos_one": "{{count}} foto",
     "missingPhotos_other": "{{count}} fotos",
     "missingAnswers_one": "{{count}} resposta",
-    "missingAnswers_other": "{{count}} respostes"
+    "missingAnswers_other": "{{count}} respostes",
+    "awayFar": "A més de 500 km",
+    "emptyWidest": "Ja busques sense límits d’edat ni de distància. Torna més tard.",
+    "likeSeen": "Un m’agrada el llegeix en fer match o si té Plus; un de destacat, abans de decidir.",
+    "goDiscover": "Anar a Descobrir",
+    "notYetTalked": "Encara no heu parlat",
+    "farewell": "Acomiadar-me",
+    "farewellHint": "Et deixem un missatge escrit perquè l’enviïs tu",
+    "farewellMessage": "M’ha agradat parlar amb tu, però crec que no encaixem. Et desitjo el millor.",
+    "onlyFriends": "Veure només qui també busca amistat",
+    "awayText": "Si passes 30 dies sense obrir Cites, deixes de sortir a gent nova fins que tornis."
   },
   "center": {
     "topic": {
@@ -3590,7 +3600,8 @@
       "message": "Et ve de gust anar a {{place}} {{day}} a les {{time}}?",
       "empty": "Encara no hi ha llocs per proposar",
       "emptyText": "Quan demanis o segueixis gent que recomana restaurants, sortiran aquí.",
-      "browse": "Veure restaurants"
+      "browse": "Veure restaurants",
+      "closes": "avui tanca a les {{time}}"
     },
     "addressNeeded": "Escriu l’adreça de lliurament per poder demanar.",
     "reservationsLimit": "Ja tens 5 reserves actives. Cancel·la’n alguna per reservar-ne una altra.",

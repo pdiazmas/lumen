@@ -1,4 +1,4 @@
-import type { Citas } from '@lumen/citas';
+import { citasSchema, type Citas } from '@lumen/citas';
 import type { Identity } from '@lumen/identity';
 import type { StaffRole } from '@lumen/contracts';
 import type { Staff } from '@lumen/staff';
@@ -220,6 +220,12 @@ export function citasAppHarness() {
               await staff.keys.invite(boss.memberId, { name: 'Núria V.', role }),
             );
       return { Authorization: `Bearer ${member.token}` };
+    },
+    /** Lo que deja en Citas una cuenta anterior a la que le retiraron el perfil. */
+    inheritRemoval: async (accountId: string, until: Date): Promise<void> => {
+      await current()
+        .citasEnv.db.insert(citasSchema.removals)
+        .values({ accountId, removedAt: new Date(), until });
     },
     http: () => request(current().app.getHttpServer()),
     /** Un servicio del servidor arrancado, para preparar lo que no tiene ruta (moderación). */

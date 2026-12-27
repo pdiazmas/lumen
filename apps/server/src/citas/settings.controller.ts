@@ -15,7 +15,7 @@ import { Delete, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { AllowFrozen, AllowUnverified } from '../security/decorators';
+import { AllowFrozen, AllowUnverified, WhilePaused } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 
 const SETTINGS_THROTTLE = perHour(60);
@@ -101,8 +101,9 @@ export class CitasSettingsController extends CitasEndpoints {
   @HttpCode(204)
   @AllowFrozen()
   @AllowUnverified()
+  @WhilePaused()
   @Throttle(SETTINGS_THROTTLE)
   async leavePlan(@CurrentPrincipal() me: Principal): Promise<void> {
-    await this.citas.plans.purge(me.accountId);
+    await this.citas.plans.leave(me.accountId);
   }
 }

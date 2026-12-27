@@ -146,11 +146,19 @@ export default function ReceivedLikes() {
       header={<ScreenHeader title={t('citas.likesTitle')} leading={<BackButton />} />}
       footer={
         data && !data.visible && likes.length ? (
-          <Button
-            label={t('citas.seeWhoLiked')}
-            block
-            onPress={() => router.push('/citas/planes')}
-          />
+          <View style={{ gap: space[2] }}>
+            <Button
+              label={t('citas.seeWhoLiked')}
+              block
+              onPress={() => router.push('/citas/planes')}
+            />
+            <Button
+              label={t('citas.goDiscover')}
+              variant="ghost"
+              centered
+              onPress={() => router.dismissTo('/citas')}
+            />
+          </View>
         ) : undefined
       }
     >

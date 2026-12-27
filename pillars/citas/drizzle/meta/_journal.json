@@ -71,6 +71,13 @@
       "when": 1798333451428,
       "tag": "0009_retirada_caduca",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798336065183,
+      "tag": "0010_ultimo_dia_y_baja_del_plan",
+      "breakpoints": true
     }
   ]
 }

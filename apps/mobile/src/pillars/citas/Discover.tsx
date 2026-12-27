@@ -1,4 +1,4 @@
-import type { DatingProfile, DatingVisibility } from '@lumen/contracts';
+import type { DatingPreferences, DatingProfile, DatingVisibility } from '@lumen/contracts';
 import {
   Badge,
   announce,
@@ -24,10 +24,12 @@ import { DateNotice } from './DateNotice';
 import { DatingReportSheet } from './DatingReportSheet';
 import { Decision } from './Decision';
 import { ImproveProfile } from './ImproveProfile';
+import { LikeNote } from './LikeNote';
 import { LikeSheet, type Liking } from './LikeSheet';
 import { PendingLikes } from './PendingLikes';
 import { nameOf, ProfileView } from './ProfileView';
 import { useDiscover, type LikeChoice } from './useDiscover';
+import { isWidest } from './widest';
 
 /** Lo que tarda en volver a contar un toque al cambiar de persona: el segundo de un doble toque no. */
 const SETTLE_MS = 400;
@@ -35,9 +37,11 @@ const SETTLE_MS = 400;
 /** Descubrir (m-cit-descubrir, m-cit-perfil-ajeno): un perfil cada vez, entero, para decidir (CIT-05). */
 export function Discover({
   visibility,
+  preferences,
   onChanged,
 }: {
   visibility: DatingVisibility;
+  preferences: DatingPreferences;
   /** Ha cambiado su situación en Citas: ha quitado la pausa o le han retirado el perfil. */
   onChanged: () => void;
 }) {
@@ -53,6 +57,7 @@ export function Discover({
   const target = discover.card?.profile;
   const targetId = target?.accountId;
   const superliked = !!discover.card?.superlike;
+  const widest = isWidest(preferences);
   const finished = discover.loaded && !target && !paused;
   const spoken = target
     ? [
@@ -148,6 +153,9 @@ export function Discover({
       {target ? (
         <>
           {superliked ? <Badge icon="estrella" label={t('citas.superlikedYou')} /> : null}
+          {discover.card?.liked ? (
+            <LikeNote key={target.accountId} name={nameOf(target)} like={discover.card.liked} />
+          ) : null}
           <SwipeCard
             resetKey={target.accountId}
             onLeft={() => quick.run('pass')}
@@ -156,6 +164,7 @@ export function Discover({
             <ProfileView
               profile={target}
               distanceKm={discover.card?.distanceKm}
+              far={discover.card?.far}
               onLike={(item) => open({ target, item, superlike: false })}
             />
           </SwipeCard>
@@ -204,13 +213,19 @@ export function Discover({
       ) : null}
       {finished ? (
         <>
-          <EmptyState icon="citas" title={t('citas.emptyTitle')} text={t('citas.emptyText')} />
-          <PendingLikes />
-          <Button
-            label={t('citas.changePreferences')}
-            block
-            onPress={() => router.push('/citas/preferencias')}
+          <EmptyState
+            icon="citas"
+            title={t('citas.emptyTitle')}
+            text={t(widest ? 'citas.emptyWidest' : 'citas.emptyText')}
           />
+          <PendingLikes />
+          {widest ? null : (
+            <Button
+              label={t('citas.changePreferences')}
+              block
+              onPress={() => router.push('/citas/preferencias')}
+            />
+          )}
           <ImproveProfile block />
         </>
       ) : null}

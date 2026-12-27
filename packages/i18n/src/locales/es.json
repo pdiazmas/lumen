@@ -1832,7 +1832,7 @@
     "retiredOpen": "Ver la decisión",
     "birthDateWrong": "Esa fecha no existe.",
     "birthDateFixed": "No se puede cambiar. Si está mal, borra el perfil: a los 30 días podrás crearlo con la fecha correcta.",
-    "aboutMissing": "Para seguir, elige cómo te identificas y escribe tu fecha de nacimiento.",
+    "aboutMissing": "Para seguir, di qué buscas, cómo te identificas y tu fecha de nacimiento.",
     "preferencesMissing": "Elige al menos un género que te interese.",
     "consentMissing": "Para crear el perfil hace falta tu consentimiento.",
     "contactsEmpty": "No hay ningún teléfono válido en tu agenda, así que no ha cambiado nada.",
@@ -1851,7 +1851,7 @@
     "whereFailed": "No hemos podido enviar tu ubicación, solo el sitio de la cita.",
     "dateEndSilent": "Terminar sin avisar",
     "downgradeTitle": "Volver al plan gratis",
-    "downgradeText": "Dejas de ver quién te ha dado like y pierdes los filtros y los likes destacados de más.",
+    "downgradeText": "Es inmediato, aunque te quede tiempo pagado: dejas de ver quién te ha dado like y pierdes los filtros y los likes destacados de más.",
     "playVoice": "Reproducir la respuesta de voz, {{time}}",
     "welcomeVerifiedText": "Tu perfil de Citas no sale en tus otros perfiles. Tu usuario de LUMEN solo lo ve quien hace match contigo.",
     "welcomeAgainText": "Tu identidad ya no consta como verificada. Verifícala para volver a tu perfil.",
@@ -1882,7 +1882,7 @@
     "dateReplacesText": "Si activas esta, la otra se cancela y se lo decimos a {{contact}}.",
     "nowHidden": "{{name}} y tú ya no os veréis",
     "nowShown": "Ya no te ocultas de {{name}}",
-    "downgradePremiumText": "Dejas de ver quién te ha dado like, tus likes ya no se ven antes y pierdes los filtros y los likes destacados de más.",
+    "downgradePremiumText": "Es inmediato, aunque te quede tiempo pagado: dejas de ver quién te ha dado like, tus likes ya no se ven antes y pierdes los filtros y los likes destacados de más.",
     "safetySection": "Seguridad",
     "itemChanged": "Ha cambiado esa parte de su perfil. Cierra esta hoja y elige otra foto o respuesta.",
     "dateWith": "Con {{name}}, {{when}}",
@@ -1942,7 +1942,17 @@
     "missingPhotos_one": "{{count}} foto",
     "missingPhotos_other": "{{count}} fotos",
     "missingAnswers_one": "{{count}} respuesta",
-    "missingAnswers_other": "{{count}} respuestas"
+    "missingAnswers_other": "{{count}} respuestas",
+    "awayFar": "A más de 500 km",
+    "emptyWidest": "Ya buscas sin límites de edad ni de distancia. Vuelve más tarde.",
+    "likeSeen": "Un me gusta lo lee al hacer match o si tiene Plus; uno destacado, antes de decidir.",
+    "goDiscover": "Ir a Descubrir",
+    "notYetTalked": "Aún no habéis hablado",
+    "farewell": "Despedirme",
+    "farewellHint": "Te dejamos un mensaje escrito para que lo envíes tú",
+    "farewellMessage": "Me ha gustado hablar contigo, pero creo que no encajamos. Te deseo lo mejor.",
+    "onlyFriends": "Ver solo a quien también busca amistad",
+    "awayText": "Si pasas 30 días sin abrir Citas, dejas de salir a gente nueva hasta que vuelvas."
   },
   "center": {
     "topic": {
@@ -3590,7 +3600,8 @@
       "message": "¿Te apetece ir a {{place}} el {{day}} a las {{time}}?",
       "empty": "Aún no hay sitios que proponer",
       "emptyText": "Cuando pidas o sigas a gente que recomienda restaurantes, saldrán aquí.",
-      "browse": "Ver restaurantes"
+      "browse": "Ver restaurantes",
+      "closes": "hoy cierra a las {{time}}"
     },
     "addressNeeded": "Escribe la dirección de entrega para poder pedir.",
     "reservationsLimit": "Ya tienes 5 reservas activas. Cancela alguna para reservar otra.",

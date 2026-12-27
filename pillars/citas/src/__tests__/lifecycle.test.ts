@@ -91,6 +91,18 @@ describe('moderación (TRV-07)', () => {
     await expect(env.citas.moderation.openEvidence(photos[0]!)).rejects.toEqual(NOT_FOUND);
   });
 
+  test('quién decía ser se guarda: cambiarse el nombre o borrar el perfil no lo tapa (INT-03)', async () => {
+    const { id } = await report(marta);
+    const about = async () => (await env.citas.moderation.evidence('perfil', laia, [id])).about;
+    expect(await about()).toBe('Laia Giró, 28 años, mujer');
+    env.identity.add(laia, 'laiagiro', 'Otra Persona');
+    expect(await about()).toBe(
+      'Al denunciarlo: Laia Giró, 28 años, mujer. Ahora: Otra Persona, 28 años, mujer',
+    );
+    await env.citas.profiles.remove(laia);
+    expect(await about()).toBe('Laia Giró, 28 años, mujer');
+  });
+
   test('una denuncia borrada con su cuenta no impide abrir el caso, y la segunda suma pruebas', async () => {
     const first = await report(marta, 'Primera');
     await report(marta, 'Segunda');
@@ -110,8 +122,9 @@ describe('moderación (TRV-07)', () => {
   test('lo que escribió con su like va en las pruebas, aunque denunciarla lo borre', async () => {
     await env.like(laia, marta, { comment: 'Mensaje que molesta' });
     const { id } = await report(marta);
-    const { messages } = await env.citas.moderation.evidence('perfil', laia, [id]);
-    expect(messages.map((m) => m.text)).toEqual(['Mensaje que molesta']);
+    const { messages, recorded } = await env.citas.moderation.evidence('perfil', laia, [id]);
+    expect(messages).toEqual([]);
+    expect(recorded?.map((m) => m.text)).toEqual(['Mensaje que molesta']);
   });
 });
 

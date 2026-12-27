@@ -317,6 +317,14 @@ export const DiscoverCardSchema = z
     distanceKm: z.number().int().min(1).nullable(),
     /** Te ha dado un like destacado (CIT-07). */
     superlike: z.boolean().default(false),
+    /** Qué le gustó y qué te dice con ese like destacado. */
+    liked: z
+      .object({ item: LikedItemSchema.nullable(), comment: z.string().nullable() })
+      .strict()
+      .nullable()
+      .default(null),
+    /** Se sabe dónde está, y es más lejos que el último tramo. */
+    far: z.boolean().default(false),
   })
   .strict();
 export type DiscoverCard = z.infer<typeof DiscoverCardSchema>;
@@ -432,3 +440,21 @@ export const DatingHiddenSchema = z
   .object({ contacts: z.number().int().min(0), people: z.array(PublicProfileSchema) })
   .strict();
 export type DatingHidden = z.infer<typeof DatingHiddenSchema>;
+
+/** Lo que soporte ve de Citas en el caso de una persona: para una baja o una retirada heredada. */
+export const StaffDatingSchema = z
+  .object({
+    plan: z
+      .object({
+        plan: DatingPlanSchema.exclude(['gratis']),
+        since: IsoDateTimeSchema,
+        /** Si lo ha dejado, cuándo. */
+        leftAt: IsoDateTimeSchema.nullable(),
+      })
+      .strict()
+      .nullable(),
+    /** Fuera de Citas por una cuenta anterior con su contacto, y hasta cuándo. */
+    inheritedUntil: IsoDateTimeSchema.nullable(),
+  })
+  .strict();
+export type StaffDating = z.infer<typeof StaffDatingSchema>;

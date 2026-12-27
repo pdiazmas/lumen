@@ -33,6 +33,7 @@ function Form({ status }: { status: DatingStatus }) {
         onChange={setValue}
         located={status.located}
         filters={PLAN_PERKS[status.plan].filters}
+        intention={status.profile?.intention}
       />
     </EditScreen>
   );

@@ -55,6 +55,8 @@ export interface ReportEvidence extends Pick<DatingReport, 'details' | 'messages
   comment?: { text: string; sentAt: string };
   /** Falta en las denuncias anteriores a guardarlo. */
   profile?: { text: string; mediaIds: string[] };
+  /** Quién decía ser: puede borrar el perfil o cambiarse el nombre antes de que se mire. */
+  declared?: { name: string | null; birthDate: string; gender: Gender };
 }
 
 /** Perfil de Citas, independiente del de Social y del de Trabajo (CIT-01, CIT-02). */
@@ -99,6 +101,8 @@ export const profiles = citas.table(
     consentVersion: text('consent_version').notNull(),
     createdAt: ts('created_at').notNull(),
     updatedAt: ts('updated_at').notNull(),
+    /** El último día que abrió Citas: a quien ya no entra no se le enseña a gente nueva. */
+    seenOn: date('seen_on', { mode: 'string' }).notNull().defaultNow(),
     /**
      * Ya no se usa: la retirada está en `removals`. La lee la versión anterior del servidor, así que se
      * quita en un despliegue posterior (D-185).
@@ -264,4 +268,6 @@ export const plans = citas.table('plans', {
   accountId: uuid('account_id').primaryKey(),
   plan: text('plan').$type<Exclude<DatingPlan, 'gratis'>>().notNull(),
   since: ts('since').notNull(),
+  /** Cuándo lo dejó: soporte lo necesita para un desistimiento. Desde entonces es gratis. */
+  leftAt: ts('left_at'),
 });

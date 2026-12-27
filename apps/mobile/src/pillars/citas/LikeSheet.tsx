@@ -121,11 +121,16 @@ export function LikeSheet({
           [simple, standout]
         )}
         {superlikesLeft === null ? null : (
-          <Text variant="bodySm" tone="inkMuted" align="center">
-            {superlikesLeft > 0
-              ? t('citas.superlikesLeft', { count: superlikesLeft })
-              : t('citas.superlikesNone')}
-          </Text>
+          <>
+            <Text variant="bodySm" tone="inkMuted" align="center">
+              {t('citas.likeSeen')}
+            </Text>
+            <Text variant="bodySm" tone="inkMuted" align="center">
+              {superlikesLeft > 0
+                ? t('citas.superlikesLeft', { count: superlikesLeft })
+                : t('citas.superlikesNone')}
+            </Text>
+          </>
         )}
         <StatusText message={send.error} />
       </View>

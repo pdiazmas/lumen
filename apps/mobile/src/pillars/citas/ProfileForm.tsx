@@ -74,7 +74,8 @@ function useContactError() {
 }
 
 interface Draft {
-  intention: Intention;
+  /** Sin elegir al empezar: proponer una la elegiría por quien va deprisa. */
+  intention: Intention | null;
   birthDate: string;
   gender: Gender | null;
   job: string;
@@ -267,7 +268,7 @@ function Form({ status, initialStep }: { status: DatingStatus; initialStep: numb
   const profile = status.profile;
   const [step, setStep] = useState(status.profile ? initialStep : 1);
   const [draft, setDraft] = useState<Draft>({
-    intention: profile?.intention ?? 'pareja',
+    intention: profile?.intention ?? null,
     birthDate: profile?.birthDate ?? status.former?.birthDate ?? '',
     gender: profile?.gender ?? status.former?.gender ?? null,
     job: profile?.job ?? '',
@@ -310,7 +311,10 @@ function Form({ status, initialStep }: { status: DatingStatus; initialStep: numb
   const { preferences } = draft;
   const savable = parsed.success && preferences.interestedIn.length > 0;
   const ready = [
-    isAdult(draft.birthDate) && draft.gender !== null && !hasContact.about,
+    isAdult(draft.birthDate) &&
+      draft.gender !== null &&
+      draft.intention !== null &&
+      !hasContact.about,
     parsed.success,
     savable && (consent || !creating),
   ][step - 1];

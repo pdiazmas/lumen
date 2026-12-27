@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { IdSchema, IsoDateTimeSchema, knownOnly, LocaleSchema, visibleText } from './common';
 import { ModerationOriginSchema } from './moderation';
+import { StaffDatingSchema } from './citas';
 import { StaffPlusSchema } from './plus';
 
 /** Tema de un caso de soporte: el Núcleo (cuenta y mensajes) o un pilar (TRV-08). */
@@ -126,6 +127,8 @@ export const StaffSupportThreadSchema = z
     email: z.string().nullable(),
     /** Su LUMEN Plus, si tiene: para atender una baja o un desistimiento. */
     plus: StaffPlusSchema.nullable(),
+    /** Lo que tiene en Citas, si el pilar está. */
+    dating: StaffDatingSchema.nullable(),
   })
   .strict();
 export type StaffSupportThread = z.infer<typeof StaffSupportThreadSchema>;

@@ -88,6 +88,7 @@ export async function exportCitasAccount(
             consentVersion: row.consentVersion,
             createdAt: row.createdAt,
             updatedAt: row.updatedAt,
+            seenOn: row.seenOn,
             removedAt: row.removedAt,
           },
         ]
