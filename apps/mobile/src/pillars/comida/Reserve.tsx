@@ -32,6 +32,9 @@ const DAYS_IN_VIEW = 3;
 const DAYS = Array.from({ length: DAYS_SHOWN }, (_, i) => i);
 const PARTIES = Array.from({ length: PARTY_MAX }, (_, i) => i + 1);
 
+const RESERVE_ERRORS = { CONFLICT: 'comida.reservationRefused' };
+const CHANGE_ERRORS = { CONFLICT: 'comida.reservationNotMoved' };
+
 /** Lo que ya viene elegido: una reserva que se cambia o una hora que se esperaba (COM-31). */
 type Preset = Partial<Pick<Reservation, 'date' | 'time' | 'partySize'>>;
 
@@ -62,21 +65,24 @@ function ReserveForm({
   const free = (slot: { time: string; free: boolean }) =>
     slot.free || (current?.date === date && current.time === slot.time);
   const chosen = data?.slots.some((slot) => slot.time === time && free(slot)) ? time : null;
-  const save = useAction(async () => {
-    if (!chosen) return;
-    const body = { date, time: chosen, partySize: party, occasion, notes };
-    try {
-      await (current
-        ? comidaApi.changeReservation(current.id, body)
-        : comidaApi.reserve({ restaurantId, ...body }));
-    } catch (error) {
-      // Se la acaban de llevar: que deje de ofrecerse y salga entre las que se pueden esperar.
-      if (error instanceof ApiError && error.code === 'SLOT_FULL') await reload();
-      throw error;
-    }
-    haptic.success();
-    router.dismissTo('/comida/reservas');
-  });
+  const save = useAction(
+    async () => {
+      if (!chosen) return;
+      const body = { date, time: chosen, partySize: party, occasion, notes };
+      try {
+        await (current
+          ? comidaApi.changeReservation(current.id, body)
+          : comidaApi.reserve({ restaurantId, ...body }));
+      } catch (error) {
+        // Se la acaban de llevar: que deje de ofrecerse y salga entre las que se pueden esperar.
+        if (error instanceof ApiError && error.code === 'SLOT_FULL') await reload();
+        throw error;
+      }
+      haptic.success();
+      router.dismissTo('/comida/reservas');
+    },
+    current ? CHANGE_ERRORS : RESERVE_ERRORS,
+  );
   // Las horas llenas se pueden esperar (COM-31); se marcan las que ya se esperan.
   const full = data?.slots.filter((slot) => !free(slot)) ?? [];
   const waitingFor = (slot: string) =>
@@ -128,7 +134,16 @@ function ReserveForm({
         </View>
       }
     >
-      {data?.discountPercent ? (
+      {data && current && current.discountPercent > data.discountPercent ? (
+        <SecurityAlert
+          tone="info"
+          title={t('comida.discountMoved')}
+          text={t('comida.discountMovedText', {
+            before: current.discountPercent,
+            after: data.discountPercent,
+          })}
+        />
+      ) : data?.discountPercent ? (
         <SecurityAlert
           tone="success"
           icon="confirmar"

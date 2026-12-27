@@ -2,6 +2,7 @@ import type { Comida } from '@lumen/comida';
 import {
   AddressInputSchema,
   AvailabilityQuerySchema,
+  OrderCancelSchema,
   OrderCreateSchema,
   OrderIssueInputSchema,
   OrderListQuerySchema,
@@ -33,6 +34,7 @@ import {
   type AddressInput,
   type AddressList,
   type Order,
+  type OrderCancel,
   type OrderCreate,
   type OrderList,
   type OrderListQuery,
@@ -297,7 +299,7 @@ export class ComidaController {
   }
 
   @Get('orders')
-  @LaterFields('answer', 'cuisine')
+  @LaterFields('answer', 'cuisine', 'allergens', 'traces')
   async orders(
     @CurrentPrincipal() me: Principal,
     @ZodQuery(OrderListQuerySchema) { limit }: OrderListQuery,
@@ -306,7 +308,7 @@ export class ComidaController {
   }
 
   @Post('orders')
-  @LaterFields('answer', 'cuisine')
+  @LaterFields('answer', 'cuisine', 'allergens', 'traces')
   @NeedsPillar('banco')
   @Throttle(ORDER_THROTTLE)
   order(
@@ -326,21 +328,25 @@ export class ComidaController {
   }
 
   @Get('orders/:id')
-  @LaterFields('answer', 'cuisine')
+  @LaterFields('answer', 'cuisine', 'allergens', 'traces')
   getOrder(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Order> {
     return this.comida.orders.get(me.accountId, id);
   }
 
   @Post('orders/:id/cancellation')
-  @LaterFields('answer', 'cuisine')
+  @LaterFields('answer', 'cuisine', 'allergens', 'traces')
   @HttpCode(200)
   @Throttle(ORDER_THROTTLE)
-  cancel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Order> {
-    return this.comida.orders.cancel(me.accountId, id);
+  cancel(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(OrderCancelSchema.default({})) body: OrderCancel,
+  ): Promise<Order> {
+    return this.comida.orders.cancel(me.accountId, id, body.expectedRefundCents);
   }
 
   @Post('orders/:id/issue')
-  @LaterFields('answer', 'cuisine')
+  @LaterFields('answer', 'cuisine', 'allergens', 'traces')
   @HttpCode(200)
   @Throttle(ISSUE_THROTTLE)
   report(

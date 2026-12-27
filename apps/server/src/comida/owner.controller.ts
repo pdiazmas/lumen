@@ -43,6 +43,12 @@ import { COMIDA } from './tokens';
 const OPEN_THROTTLE = perHour(5);
 const MENU_THROTTLE = perHour(120);
 const REPLY_THROTTLE = perHour(60);
+
+/** Lo que la primera app no conoce del panel. */
+const PANEL_LATER = [
+  ...['paused', 'discountPercent', 'started', 'reason', 'refundCents', 'returnedCents'],
+  ...['readyAt', 'underReview', 'orderedMode', 'orderedAt'],
+];
 /** Liquidar mueve dinero: pocas veces por hora. */
 const SETTLE_THROTTLE = perHour(10);
 
@@ -74,12 +80,13 @@ export class ComidaOwnerController {
   }
 
   @Get('restaurants/:id')
-  @LaterFields('paused', 'discountPercent', 'reason', 'refundCents')
+  @LaterFields(...PANEL_LATER)
   panel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<RestaurantPanel> {
     return this.comida.owners.panel(me.accountId, id);
   }
 
   @Get('restaurants/:id/settlements')
+  @LaterFields('waiting', 'disputed')
   settlements(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
@@ -143,7 +150,7 @@ export class ComidaOwnerController {
     @IdParam('id') id: string,
     @ZodBody(ClaimAnswerSchema) body: ClaimAnswer,
   ): Promise<void> {
-    return this.comida.owners.answerClaim(me.accountId, id, body.refund);
+    return this.comida.owners.answerClaim(me.accountId, id, body);
   }
 
   @Put('reviews/:id/reply')

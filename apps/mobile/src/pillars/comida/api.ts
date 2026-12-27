@@ -34,6 +34,7 @@ import {
   type RestaurantQuery,
   type ReviewInput,
   type ReviewReport,
+  type ClaimAnswer,
 } from '@lumen/contracts';
 import { toQuery } from '@/api/query';
 import { authedRequest } from '@/state/session';
@@ -61,9 +62,10 @@ export const comidaApi = {
     authedRequest(`${BASE}/purchases/${id(key)}`, { schema: PlacedPurchaseSchema }),
   createOrder: (body: OrderCreate) =>
     authedRequest(`${BASE}/orders`, { method: 'POST', body, schema: OrderSchema }),
-  cancelOrder: (orderId: string) =>
+  cancelOrder: (orderId: string, expectedRefundCents: number) =>
     authedRequest(`${BASE}/orders/${id(orderId)}/cancellation`, {
       method: 'POST',
+      body: { expectedRefundCents },
       schema: OrderSchema,
     }),
   reportOrder: (orderId: string, body: OrderIssueInput) =>
@@ -193,10 +195,10 @@ export const comidaApi = {
     authedRequest(`${BASE}/owner/dishes/${id(dishId)}`, { method: 'DELETE' }),
   rejectOrder: (orderId: string) =>
     authedRequest(`${BASE}/owner/orders/${id(orderId)}/rejection`, { method: 'POST' }),
-  answerClaim: (orderId: string, refund: boolean) =>
+  answerClaim: (orderId: string, body: ClaimAnswer) =>
     authedRequest(`${BASE}/owner/orders/${id(orderId)}/claim`, {
       method: 'POST',
-      body: { refund },
+      body,
     }),
   reportReview: (reviewId: string, body: ReviewReport) =>
     authedRequest(`${BASE}/reviews/${id(reviewId)}/report`, { method: 'POST', body }),

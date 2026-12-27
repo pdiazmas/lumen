@@ -82,6 +82,7 @@ export default function Cart() {
   const { data: saved } = useFocusedResource(comidaApi.addresses);
   const { address, instructions, contactless } = cart.delivery;
   const [confirming, setConfirming] = useState(false);
+  /** El pedido de un intento anterior que sí llegó. */
   const [placedId, setPlacedId] = useState<string | null>(null);
   const { groupId } = cart;
   const {
@@ -105,12 +106,12 @@ export default function Cart() {
     restaurantId: restaurantId ?? '',
     mode: priced?.mode ?? cart.mode,
     items:
-      priced?.lines.map(({ dishId, quantity, note, dish: { allergens, traces } }) => ({
+      priced?.lines.map(({ dishId, quantity, note, dish: { name, allergens, traces, diets } }) => ({
         dishId,
         quantity,
         note,
-        // Lo que se ve aquí: si el plato cambia de alérgenos antes de pagar, no se cobra.
-        seen: { allergens, traces },
+        // Lo que se ve aquí: si el plato cambia antes de pagar, no se cobra.
+        seen: { name, allergens, traces, diets },
       })) ?? [],
     address: delivery ? (group?.address ?? address.trim()) : '',
     instructions: delivery ? instructions.trim() : '',
@@ -139,6 +140,8 @@ export default function Cart() {
       const placed = await comidaApi.createOrder({ ...body, idempotencyKey });
       setConfirming(false);
       clearCart();
+      // Recién hecho está por aceptar: si ya va por delante, es el de un intento anterior.
+      if (placed.status !== 'recibido') return setPlacedId(placed.id);
       haptic.success();
       seeOrder(placed.id);
     },
@@ -168,7 +171,8 @@ export default function Cart() {
       setPlacedId(null);
       seeOrder(placedId);
     };
-    return <AlreadyPlaced header={header} onSee={see} />;
+    const onCart = cart.lines.length ? () => setPlacedId(null) : undefined;
+    return <AlreadyPlaced header={header} onSee={see} onCart={onCart} />;
   }
   if (!restaurant || !priced?.lines.length) {
     // De un local que ha cerrado no hay nada que esperar: es un carrito vacío.
@@ -210,6 +214,12 @@ export default function Cart() {
     : located
       ? 'comida.pay'
       : 'comida.pickAddress';
+  // En un grupo solo recupera el envío quien lo paga, y mientras no lo necesiten los demás.
+  const cancellation = !priced.deliveryFeeCents
+    ? 'comida.cancellationPickup'
+    : groupId
+      ? 'comida.cancellationGroupFee'
+      : 'comida.cancellationDelivery';
   const confirm = () => {
     pay.reset();
     setConfirming(true);
@@ -364,9 +374,7 @@ export default function Cart() {
           },
           {
             label: t('comida.cancellation'),
-            value: t(delivery ? 'comida.cancellationDelivery' : 'comida.cancellationPickup', {
-              count: ORDER_ACCEPT_MINUTES,
-            }),
+            value: t(cancellation, { count: ORDER_ACCEPT_MINUTES }),
           },
         ]}
         {...payButton}

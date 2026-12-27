@@ -45,7 +45,7 @@ export function TableBookings({
           key={day}
           title={t('comida.owner.tablesOn', {
             day: dayLabel(day),
-            count: tables.reduce((sum, table) => sum + table.partySize, 0),
+            count: tables.reduce((sum, table) => sum + (table.started ? 0 : table.partySize), 0),
           })}
         >
           <View style={{ gap: space[3] }}>
@@ -63,15 +63,20 @@ export function TableBookings({
                   <Text variant="bodySm">{t(`comida.occasion.${booking.occasion}`)}</Text>
                 )}
                 {booking.notes ? <Text>{booking.notes}</Text> : null}
-                <View style={{ alignItems: 'flex-start' }}>
-                  <Button
-                    label={t('comida.cancelReservation')}
-                    variant="ghost"
-                    small
-                    accessibilityLabel={t('comida.owner.cancelTableLabel', { when: when(booking) })}
-                    onPress={() => setCancelling(booking)}
-                  />
-                </View>
+                {/* Quien ya ha llegado no se cancela. */}
+                {booking.started ? null : (
+                  <View style={{ alignItems: 'flex-start' }}>
+                    <Button
+                      label={t('comida.cancelReservation')}
+                      variant="ghost"
+                      small
+                      accessibilityLabel={t('comida.owner.cancelTableLabel', {
+                        when: when(booking),
+                      })}
+                      onPress={() => setCancelling(booking)}
+                    />
+                  </View>
+                )}
               </Card>
             ))}
           </View>
@@ -92,6 +97,7 @@ export function TableBookings({
             people: t('comida.people', { count: cancelling.partySize }),
           })}
           cancelLabel={t('comida.keepReservation')}
+          messages={{ CONFLICT: 'comida.owner.cancelTableLate' }}
           onConfirm={async () => {
             await comidaApi.cancelBooking(cancelling.id);
             setCancelling(null);

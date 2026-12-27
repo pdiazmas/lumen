@@ -119,9 +119,15 @@ export class SettlementService {
   }
 
   async list(ownerId: string, restaurantId: string): Promise<SettlementList> {
-    await this.owners.owned(ownerId, restaurantId);
-    const [due, rows] = await Promise.all([
+    await this.owners.owned(ownerId, restaurantId, true);
+    const [due, unsettled, rows] = await Promise.all([
       this.due(this.ctx.db, restaurantId),
+      this.ctx.db
+        .select({ order: orders, disputed: sql<boolean>`${CLAIMED}` })
+        .from(orders)
+        .where(and(eq(orders.restaurantId, restaurantId), isNull(orders.settlementId), EARNS))
+        .orderBy(orders.id)
+        .limit(BATCH),
       this.ctx.db
         .select()
         .from(settlements)
@@ -129,8 +135,20 @@ export class SettlementService {
         .orderBy(desc(settlements.id))
         .limit(SHOWN),
     ]);
-    const { orders: count, netCents } = totals(due);
-    return { pending: { orders: count, netCents }, settlements: rows.map(view) };
+    const ready = new Set(due.map((order) => order.id));
+    const later = unsettled.filter(({ order }) => !ready.has(order.id));
+    const summary = (list: OrderRow[]) => {
+      const { orders: count, netCents } = totals(list);
+      return { orders: count, netCents };
+    };
+    const sold = (disputed: boolean) =>
+      summary(later.filter((row) => row.disputed === disputed).map(({ order }) => order));
+    return {
+      pending: summary(due),
+      waiting: sold(false),
+      disputed: sold(true),
+      settlements: rows.map(view),
+    };
   }
 
   /**

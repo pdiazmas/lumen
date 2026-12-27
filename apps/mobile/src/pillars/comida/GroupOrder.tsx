@@ -44,6 +44,7 @@ export default function GroupOrderScreen() {
       </Screen>
     );
   }
+  const delivery = data.mode === 'domicilio';
   const mine = data.parts.some((part) => part.mine);
   const add = () => {
     joinGroup(data);
@@ -78,14 +79,17 @@ export default function GroupOrderScreen() {
       </View>
       <View>
         <KeyValue
-          label={t(data.mode === 'domicilio' ? 'comida.delivery' : 'comida.group.pickup')}
-          value={data.mode === 'domicilio' ? data.address : data.restaurantName}
+          label={t(delivery ? 'comida.delivery' : 'comida.group.pickup')}
+          value={delivery ? data.address : data.restaurantName}
+          last={!delivery}
         />
-        <KeyValue
-          label={t('comida.shipping')}
-          value={t(data.feePending ? 'comida.group.feePending' : 'comida.group.feePaid')}
-          last
-        />
+        {delivery ? (
+          <KeyValue
+            label={t('comida.shipping')}
+            value={t(data.feePending ? 'comida.group.feePending' : 'comida.group.feePaid')}
+            last
+          />
+        ) : null}
       </View>
       <ListSection title={t('comida.group.parts')}>
         {data.parts.length ? (

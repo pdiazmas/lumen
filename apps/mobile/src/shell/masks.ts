@@ -28,6 +28,10 @@ const lead = (digits: string, at: number, top: number) =>
 /** «1230» → «12:30»; «930» → «09:30». */
 export const maskTime = (text: string) => grouped(lead(digitsOf(text), 0, 2), [2, 2], ':');
 
+/** Al salir del campo: «09» es «09:00», y a las «24:00» el reloj marca «00:00». */
+export const endTime = (masked: string) =>
+  (/^\d{2}$/.test(masked) ? `${masked}:00` : masked).replace('24:00', '00:00');
+
 /** «09012027» → «09/01/2027»; «3/1/2027», también. */
 export const maskDay = (text: string) =>
   grouped(lead(lead(digitsOf(text), 0, 3), 2, 1), [2, 2, 4], '/');

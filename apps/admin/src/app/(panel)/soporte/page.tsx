@@ -1,6 +1,7 @@
 'use client';
 import {
   CLAIM_ANSWER_MAX,
+  CLAIM_HISTORY_DAYS,
   StaffClaimAnswerSchema,
   type StaffClaimAnswer,
   type StaffOrderClaim,
@@ -36,10 +37,14 @@ import { useAction } from '@/lib/useAction';
 import { useDraft } from '@/lib/useDraft';
 import { useResource, type Resource } from '@/lib/useResource';
 
-const MODE: Record<StaffOrderClaim['mode'], string> = {
+const MODE: Record<StaffOrderClaim['orderedMode'], string> = {
   domicilio: 'A domicilio',
   recoger: 'Para recoger',
 };
+
+/** Cuánto reclama una persona, o cuánto le reclaman a un restaurante, frente a lo que pide. */
+const history = ({ orders, claims }: StaffOrderClaim['venueHistory']) =>
+  `${claims} de ${orders} pedidos con incidencia en ${CLAIM_HISTORY_DAYS} días`;
 
 /** Denegar se explica: quien reclamó lo lee en su pedido (JOR-04). */
 function Denial({
@@ -116,7 +121,10 @@ function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
               >
                 {list.map((claim) => (
                   <tr key={claim.orderId}>
-                    <td>{claim.username ? `@${claim.username}` : '—'}</td>
+                    <td>
+                      {claim.username ? `@${claim.username}` : '—'}
+                      <p className="mut">{history(claim.customerHistory)}</p>
+                    </td>
                     <td className="free">
                       {claim.restaurantName}
                       <p className="mut">
@@ -124,12 +132,14 @@ function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
                           ? `No está de acuerdo, ${formatDateTime(claim.rejectedAt)}`
                           : 'No contestó a tiempo o ya lo había cobrado'}
                       </p>
+                      {claim.venueAnswer ? <Quote>{claim.venueAnswer}</Quote> : null}
+                      <p className="mut">{history(claim.venueHistory)}</p>
                     </td>
                     <td className="free">
                       <Badge>{CLAIM_REASON[claim.reason]}</Badge>{' '}
                       {claim.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}
                       <p className="mut">
-                        {MODE[claim.mode]}, {formatDateTime(claim.orderedAt)}
+                        {MODE[claim.orderedMode]}, {formatDateTime(claim.orderedAt)}
                       </p>
                       {claim.text ? <Quote>{claim.text}</Quote> : null}
                     </td>

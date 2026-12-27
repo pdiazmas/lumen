@@ -1,6 +1,7 @@
 import {
   ORDER_DELIVERY_MINUTES,
   type Allergen,
+  type IssueReason,
   type Dish,
   type Order,
   type OrderMode,
@@ -51,6 +52,12 @@ export const statusKey = (
   status === 'entregado' && order.mode === 'recoger'
     ? 'comida.pickedUp'
     : `comida.status.${status}`;
+
+/** Qué ha pasado: a quien va a por su pedido no le «llega», se lo dan. */
+export const issueReasonKey = (reason: IssueReason, mode?: OrderMode) =>
+  reason === 'no-llego' && mode === 'recoger'
+    ? 'comida.issue.notHanded'
+    : `comida.issue.reason.${reason}`;
 
 /** «4F2A»: lo que se dice en el mostrador. Es el final del identificador; el principio es la fecha. */
 export const shortCode = (id: string) => id.slice(-4).toUpperCase();

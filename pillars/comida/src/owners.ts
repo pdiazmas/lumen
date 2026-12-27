@@ -4,6 +4,8 @@ import {
   MENU_DISHES_MAX,
   OWNED_RESTAURANTS_MAX,
   PANEL_GAPS,
+  RESERVATION_TABLE_MINUTES,
+  type ClaimAnswer,
   type DishInput,
   type KitchenOrder,
   type OwnedDish,
@@ -15,15 +17,25 @@ import {
   type Venue,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, desc, eq, gt, gte, inArray, isNull, max, sum } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNull, max, sql, sum } from 'drizzle-orm';
 import { lockAccount, type ComidaContext, type ComidaDb, type ComidaTx } from './context';
-import { clockMinutes, clockText, localNow, startOfDay } from './localtime';
-import type { ReservationService } from './reservations';
+import { clockMinutes, clockText, localNow, startOfDay, type LocalNow } from './localtime';
+import { isUpcoming, upcomingFrom, type ReservationService } from './reservations';
 import { takesOrders, type RestaurantRow } from './restaurants';
 import type { OrderService } from './orders';
 import type { ReviewService } from './reviews';
-import { dishes, orderItems, orders, reservations, restaurants, reviews, waitlist } from './schema';
-import { rejectable, statusOf } from './timeline';
+import { earnedCents } from './settlements';
+import {
+  dishes,
+  issues,
+  orderItems,
+  orders,
+  reservations,
+  restaurants,
+  reviews,
+  waitlist,
+} from './schema';
+import { rejectable, statusOf, timeline } from './timeline';
 
 /** Pedidos y reservas que caben en el panel: más que los de un día lleno. */
 const PANEL_ROWS = 200;
@@ -70,19 +82,28 @@ export class OwnerService {
     return !!(await this.find(ownerId, restaurantId));
   }
 
-  private async find(ownerId: string, restaurantId: string): Promise<RestaurantRow | undefined> {
+  /** Con `closed`, también si ya cerró para siempre: sus cobros se siguen pudiendo mirar. */
+  private async find(
+    ownerId: string,
+    restaurantId: string,
+    closed = false,
+  ): Promise<RestaurantRow | undefined> {
     const [row] = await this.ctx.db
       .select()
       .from(restaurants)
       .where(
-        and(eq(restaurants.id, restaurantId), eq(restaurants.ownerId, ownerId), restaurants.active),
+        and(
+          eq(restaurants.id, restaurantId),
+          eq(restaurants.ownerId, ownerId),
+          closed ? undefined : restaurants.active,
+        ),
       );
     return row;
   }
 
   /** Lo ajeno responde igual que lo que no existe. */
-  async owned(ownerId: string, restaurantId: string): Promise<RestaurantRow> {
-    const row = await this.find(ownerId, restaurantId);
+  async owned(ownerId: string, restaurantId: string, closed = false): Promise<RestaurantRow> {
+    const row = await this.find(ownerId, restaurantId, closed);
     if (!row) throw new LumenError('NOT_FOUND');
     return row;
   }
@@ -326,7 +347,10 @@ export class OwnerService {
    */
   private async today(restaurantId: string, now: Date) {
     const [row] = await this.ctx.db
-      .select({ orders: count(), cents: sum(orders.subtotalCents) })
+      .select({
+        orders: count(),
+        cents: sum(sql`greatest(0, ${orders.subtotalCents} - ${orders.refundCents})`),
+      })
       .from(orders)
       .where(
         and(
@@ -373,6 +397,22 @@ export class OwnerService {
           )
           .orderBy(asc(orderItems.position))
       : [];
+    const reviewed = rows.length
+      ? await this.ctx.db
+          .select({ id: issues.orderId })
+          .from(issues)
+          .where(
+            and(
+              eq(issues.status, 'soporte'),
+              inArray(
+                issues.orderId,
+                rows.map((row) => row.id),
+              ),
+            ),
+          )
+      : [];
+    const inReview = new Set(reviewed.map(({ id }) => id));
+    const returned = (row: (typeof rows)[number]) => row.subtotalCents - earnedCents(row);
     return rows.map((row) => ({
       id: row.id,
       status: statusOf(row, now),
@@ -384,11 +424,14 @@ export class OwnerService {
       canReject: rejectable(row, now),
       groupId: row.groupId && groupTag(row.groupId),
       createdAt: row.createdAt.toISOString(),
+      readyAt: timeline(row).readyAt.toISOString(),
+      ...(returned(row) ? { returnedCents: returned(row) } : {}),
+      ...(inReview.has(row.id) ? { underReview: true as const } : {}),
     }));
   }
 
-  /** Reservas de hoy en adelante sin cancelar, por orden de llegada a la mesa. */
-  private async bookings(restaurantId: string, today: string): Promise<TableBooking[]> {
+  /** Las mesas ocupadas ahora y las que vienen, sin cancelar, por orden de llegada. */
+  private async bookings(restaurantId: string, now: LocalNow): Promise<TableBooking[]> {
     const rows = await this.ctx.db
       .select()
       .from(reservations)
@@ -396,7 +439,7 @@ export class OwnerService {
         and(
           eq(reservations.restaurantId, restaurantId),
           isNull(reservations.cancelledAt),
-          gte(reservations.day, today),
+          upcomingFrom({ ...now, minutes: now.minutes - RESERVATION_TABLE_MINUTES }),
         ),
       )
       .orderBy(asc(reservations.day), asc(reservations.minutes))
@@ -409,6 +452,7 @@ export class OwnerService {
       occasion: row.occasion,
       notes: row.notes,
       ...(row.discountPercent ? { discountPercent: row.discountPercent } : {}),
+      ...(isUpcoming(row, now) ? {} : { started: true as const }),
     }));
   }
 
@@ -420,7 +464,7 @@ export class OwnerService {
       this.kitchen(restaurantId, now),
       this.today(restaurantId, now),
       this.orderService.claims('revision', restaurantId),
-      this.bookings(restaurantId, localNow(now).day),
+      this.bookings(restaurantId, localNow(now)),
       this.menu(restaurantId),
     ]);
     const gaps: Record<PanelGap, boolean> = {
@@ -436,16 +480,16 @@ export class OwnerService {
       ...(claims.length
         ? {
             claims: claims.map(
-              // Lo demás es para soporte: quién lo pidió, la forma de entrega y las fechas.
-              ({ orderId, reason, items, totalCents, refundCents, text, createdAt }) => ({
-                orderId,
-                reason,
-                items,
-                totalCents,
-                refundCents,
-                text,
-                createdAt,
-              }),
+              // Lo demás es para soporte: de quién es y cuántas lleva.
+              ({
+                customerId: _customer,
+                restaurantId: _restaurant,
+                restaurantName: _name,
+                venueOwnerId: _owner,
+                venueAnswer: _answer,
+                rejectedAt: _rejected,
+                ...claim
+              }) => claim,
             ),
           }
         : {}),
@@ -472,9 +516,13 @@ export class OwnerService {
   }
 
   /** El restaurante contesta a una incidencia: devuelve lo reclamado o la deja en manos de soporte. */
-  async answerClaim(ownerId: string, orderId: string, refund: boolean): Promise<void> {
+  async answerClaim(
+    ownerId: string,
+    orderId: string,
+    { refund, answer }: ClaimAnswer,
+  ): Promise<void> {
     const restaurantId = await this.ownedOrder(ownerId, orderId);
-    await this.orderService.answerClaim('revision', orderId, refund, { restaurantId });
+    await this.orderService.answerClaim('revision', orderId, refund, { restaurantId, answer });
   }
 
   /** Respuesta pública a una reseña del restaurante propio; vacía la quita. */

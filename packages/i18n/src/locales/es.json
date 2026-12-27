@@ -2060,7 +2060,7 @@
       "booking_one": "Una reserva nueva",
       "booking_other": "{{count}} reservas nuevas",
       "bookingSub": "En tu restaurante",
-      "claim": "Un cliente dice que su pedido no llegó",
+      "claim": "Un cliente tiene un problema con su pedido",
       "claimSub": "Contesta antes de que pase a soporte",
       "accepted": "{{name}} ha aceptado tu solicitud",
       "refused": "Han rechazado tu contrato",
@@ -2643,7 +2643,9 @@
     "openAccount": "Abrir mi cuenta de Banco",
     "alreadyPlaced": "Tu compra anterior sí se hizo",
     "alreadyPlacedText": "Se cortó la conexión y no vimos la respuesta. No te hemos cobrado otra vez y hemos vaciado el carrito.",
-    "seeOrder": "Ver el pedido"
+    "seeOrder": "Ver el pedido",
+    "alreadyPlacedKept": "Se cortó la conexión y no vimos la respuesta. No te hemos cobrado otra vez. En el carrito queda lo que añadiste después.",
+    "seeCart": "Ver el carrito"
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -3476,7 +3478,8 @@
       "review": "Pides que te devuelvan {{amount}}. Lo revisa el restaurante; si en {{hours}} horas no contesta, decide el equipo de LUMEN.",
       "pending": "Incidencia: {{reason}}. La está revisando el restaurante.",
       "support": "Incidencia: {{reason}}. La está revisando el equipo de LUMEN.",
-      "denied": "Incidencia: {{reason}}. Tras revisarla, no se ha devuelto el dinero. Si no estás de acuerdo, escribe a Ayuda."
+      "denied": "Incidencia: {{reason}}. Tras revisarla, no se ha devuelto el dinero. Si no estás de acuerdo, escribe a Ayuda.",
+      "notHanded": "No me lo han dado"
     },
     "socialPhotos": "Fotos en Social",
     "ticket": "Ticket",
@@ -3581,8 +3584,8 @@
       "keptTitle": "Vale para lo nuevo",
       "keptText": "Los pedidos hechos y las reservas confirmadas siguen como estaban, aunque cambies el horario o las plazas.",
       "closeVenue": "Cerrar el restaurante para siempre",
-      "closeVenueText": "{{name}} deja de salir en LUMEN y se cancelan sus próximas reservas. No se puede deshacer.",
-      "closeOwed": "Aún hay pedidos en marcha, incidencias o ventas sin cobrar. Ciérralos y vuelve a intentarlo.",
+      "closeVenueText": "{{name}} deja de salir en LUMEN y se cancelan sus próximas reservas. Tus cobros se siguen viendo desde los movimientos de Banco. No se puede deshacer.",
+      "closeOwed": "Aún no se puede cerrar: hay pedidos de las últimas 24 horas, incidencias en revisión o ventas sin cobrar. En «Cobros y facturas» ves qué falta.",
       "groupPart": "Parte del grupo {{code}}",
       "note": "Nota: {{note}}",
       "rejectLate": "Ese pedido ya no se puede rechazar: ha salido o lo han cancelado.",
@@ -3593,7 +3596,10 @@
       "replyTo": "Responder a la reseña de {{stars}} del {{date}}",
       "changeReplyTo": "Cambiar la respuesta a la reseña de {{stars}} del {{date}}",
       "finished": "Terminados",
-      "allTables": "Ver todas las mesas"
+      "allTables": "Ver todas las mesas",
+      "readyFor": "Para las {{time}}",
+      "returned": "Devuelto: {{amount}}",
+      "cancelTableLate": "Esa mesa ya no se puede cancelar: ha empezado o la han cancelado."
     },
     "settle": {
       "title": "Cobros",
@@ -3616,7 +3622,9 @@
       "net": "Ingresado",
       "shareInvoice": "Compartir la factura del {{date}}",
       "invoiceNote": "Documento de prueba sin validez fiscal.",
-      "entry": "Cobros y facturas"
+      "entry": "Cobros y facturas",
+      "waiting": "En plazo de reclamación",
+      "disputed": "En revisión por LUMEN"
     },
     "rejectedText": "El restaurante no ha podido preparar tu pedido. Te devolvemos {{amount}}.",
     "bookingDiscount": "−{{percent}} % al reservar",
@@ -3649,7 +3657,7 @@
       "open": "Abierto",
       "closed": "El grupo está cerrado",
       "closedText": "Ya no admite partes. Puedes pedir por tu cuenta saliendo del grupo.",
-      "how": "Cada persona añade lo suyo y lo paga con su cuenta. Cada parte llega a su hora.",
+      "how": "Cada persona añade lo suyo y lo paga con su cuenta. Cada parte está lista a su hora.",
       "pickup": "Se recoge en",
       "feePending": "Lo paga la primera parte",
       "feePaid": "Ya está pagado",
@@ -3669,7 +3677,8 @@
       "inCart": "Esta parte va a un pedido de grupo",
       "inCartText": "Va a la dirección del grupo. Solo pagas lo tuyo.",
       "see": "Ver el grupo",
-      "leave": "Salir"
+      "leave": "Salir",
+      "inCartPickup": "Se recoge en el restaurante. Solo pagas lo tuyo."
     },
     "plan": {
       "title": "Planear cita",
@@ -3743,7 +3752,10 @@
       "deadline": "Contesta antes de: {{time}}. Después decide el equipo de LUMEN.",
       "disagree": "No estoy de acuerdo",
       "disagreeLabel": "No estoy de acuerdo con la incidencia del pedido {{code}}",
-      "disagreeText": "El equipo de LUMEN revisará el caso y decidirá."
+      "disagreeText": "El equipo de LUMEN revisará el caso y decidirá.",
+      "disagreeWhy": "Qué pasó",
+      "disagreeHelp": "Opcional. Solo lo lee el equipo de LUMEN.",
+      "ordered": "{{mode}} · pedido el {{time}}"
     },
     "soldOut": "Este plato ya no está a la venta.",
     "loadingDish": "Cargando el plato…",
@@ -3774,7 +3786,14 @@
     "pickAddress": "Falta la dirección de entrega",
     "cartClosed": "Cerrado ahora",
     "readySince": "Desde las {{time}}",
-    "moreRestaurants": "Hay más locales. Busca por nombre o filtra para verlos."
+    "moreRestaurants": "Hay más locales. Busca por nombre o filtra para verlos.",
+    "cancelChanged": "El pedido ha avanzado mientras lo mirabas: ahora te devolvemos {{amount}}. Si quieres, aún puedes cancelarlo.",
+    "cancellationGroupFee_one": "Gratis el primer minuto, salvo el envío si queda alguien más en el grupo. Después no se devuelve la comida.",
+    "cancellationGroupFee_other": "Gratis los primeros {{count}} minutos, salvo el envío si queda alguien más en el grupo. Después no se devuelve la comida.",
+    "reservationRefused": "Este restaurante no admite más reservas tuyas para ese día.",
+    "reservationNotMoved": "No se ha podido cambiar: la reserva ya no está activa o ese día no admite más reservas tuyas.",
+    "discountMoved": "Si cambias día, hora o personas, se aplica el descuento de ahora",
+    "discountMovedText": "Tu reserva tiene −{{before}} % y ahora sería −{{after}} %."
   },
   "trabajo": {
     "search": "Buscar empleo",

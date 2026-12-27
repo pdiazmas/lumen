@@ -5,7 +5,7 @@ import {
   IconButton,
   KeyValue,
   ListItem,
-  Sheet,
+  StatusText,
   Text,
   radius,
   size,
@@ -16,7 +16,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, View } from 'react-native';
-import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { usePolling } from '@/api/usePolling';
 import { useResource } from '@/api/useResource';
@@ -26,9 +25,10 @@ import { ProgressBar } from '@/shell/ProgressBar';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { comidaApi } from './api';
+import { CancelSheet } from './CancelSheet';
 import { IssueSheet } from './IssueSheet';
 import { CourierTrack } from './CourierTrack';
-import { isActive, shortCode, statusKey, useClock } from './texts';
+import { isActive, issueReasonKey, shortCode, statusKey, useAllergenLine, useClock } from './texts';
 import { orderTicket } from './ticket';
 import { useRepeatOrder } from './useRepeatOrder';
 
@@ -135,59 +135,6 @@ function cancelledText({ rejected, refundedCents }: Order) {
   return refundedCents ? 'comida.refundedText' : 'comida.nothingRefunded';
 }
 
-function cancelText({ cancellation, totalCents, subtotalCents, groupId, status }: Order) {
-  if (cancellation.refundCents === totalCents) return 'comida.cancelFreeText';
-  // Quien pagó el envío de un grupo lo deja pagado para los demás.
-  if (groupId && status === 'recibido' && cancellation.refundCents === subtotalCents) {
-    return 'comida.cancelGroupText';
-  }
-  return cancellation.refundCents ? 'comida.cancelLateText' : 'comida.cancelNoRefundText';
-}
-
-/** Cancelar (m-com-cancelar; COM-38): antes de confirmar se dice cuánto vuelve y cuánto no. */
-function CancelSheet({
-  order,
-  onCancelled,
-  onClose,
-}: {
-  order: Order;
-  onCancelled: (order: Order) => void;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const euros = useEuros();
-  const cancel = useAction(async () => onCancelled(await comidaApi.cancelOrder(order.id)));
-  const { refundCents } = order.cancellation;
-  return (
-    <Sheet visible title={t('comida.cancelTitle')} onClose={onClose}>
-      <Text tone="inkMuted">{t(cancelText(order))}</Text>
-      <View>
-        <KeyValue label={t('comida.refunded')} value={euros(refundCents)} />
-        <KeyValue
-          label={t('comida.notRefunded')}
-          value={euros(order.totalCents - refundCents)}
-          last
-        />
-      </View>
-      {cancel.error ? (
-        <Text tone="danger">
-          {cancel.errorCode === 'CONFLICT' ? t('comida.cancelFailed') : cancel.error}
-        </Text>
-      ) : null}
-      <View style={{ gap: space[2] }}>
-        <Button
-          label={t('comida.cancelOrder')}
-          variant="danger"
-          block
-          loading={cancel.busy}
-          onPress={() => void cancel.run()}
-        />
-        <Button label={t('comida.keepOrder')} variant="secondary" block onPress={onClose} />
-      </View>
-    </Sheet>
-  );
-}
-
 /**
  * Seguimiento de un pedido (m-com-seguimiento; COM-12): estado, hora estimada, pasos y ticket.
  * También es la ficha de un pedido anterior, desde la que se repite.
@@ -206,6 +153,8 @@ export default function Tracking() {
   } = useFocusedResource(useCallback(() => comidaApi.order(id), [id]));
   const [cancelling, setCancelling] = useState(false);
   const [reporting, setReporting] = useState(false);
+  const [reported, setReported] = useState(false);
+  const allergenLine = useAllergenLine();
   const active = order ? isActive(order) : false;
   usePolling(reload, REFRESH_MS, active);
   const { repeat, sheet } = useRepeatOrder();
@@ -224,6 +173,12 @@ export default function Tracking() {
     );
   }
   const delivery = order.mode === 'domicilio';
+  const issueText = order.issue
+    ? t(ISSUE_TEXT[order.issue.status ?? 'devuelta'], {
+        reason: t(issueReasonKey(order.issue.reason, order.mode)),
+        amount: euros(order.issue.refundCents),
+      })
+    : null;
   // Listo es ya, no «sobre las»: lo grande es que se puede ir a por él.
   const waiting = active && order.status !== 'listo';
   return (
@@ -275,14 +230,7 @@ export default function Tracking() {
             })}
           </Text>
         ) : null}
-        {order.issue ? (
-          <Text tone="inkMuted">
-            {t(ISSUE_TEXT[order.issue.status ?? 'devuelta'], {
-              reason: t(`comida.issue.reason.${order.issue.reason}`),
-              amount: euros(order.issue.refundCents),
-            })}
-          </Text>
-        ) : null}
+        {issueText ? <Text tone="inkMuted">{issueText}</Text> : null}
         {order.issue?.answer ? <Text>{order.issue.answer}</Text> : null}
       </View>
       {order.groupId ? (
@@ -309,9 +257,14 @@ export default function Tracking() {
             <ListItem
               title={`${item.quantity} × ${item.name}`}
               amount={euros(item.unitPriceCents * item.quantity)}
-              last={!!item.note || i === order.items.length - 1}
+              last={!!item.note || !!item.allergens || i === order.items.length - 1}
             />
             {item.note ? <Text variant="bodySm">{item.note}</Text> : null}
+            {item.allergens && item.traces ? (
+              <Text variant="bodySm" tone="inkMuted">
+                {allergenLine({ allergens: item.allergens, traces: item.traces })}
+              </Text>
+            ) : null}
           </View>
         ))}
       </View>
@@ -348,6 +301,8 @@ export default function Tracking() {
           onPress={() => setReporting(true)}
         />
       ) : null}
+      {/* Donde estaba el botón, que es donde se está mirando al enviarla. */}
+      {reported ? <StatusText tone="ink" message={issueText} /> : null}
       {sheet}
       {reporting ? (
         <IssueSheet
@@ -355,6 +310,7 @@ export default function Tracking() {
           onClose={() => setReporting(false)}
           onDone={() => {
             setReporting(false);
+            setReported(true);
             void reload();
           }}
         />
@@ -363,6 +319,7 @@ export default function Tracking() {
         <CancelSheet
           order={order}
           onClose={() => setCancelling(false)}
+          onChanged={reload}
           onCancelled={() => {
             setCancelling(false);
             void reload();

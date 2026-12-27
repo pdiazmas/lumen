@@ -5,15 +5,23 @@ import {
   RESERVATION_SLOT_MINUTES,
   RESERVATION_TABLE_MINUTES,
   RESERVATIONS_ACTIVE_MAX,
+  RESERVATIONS_PER_DAY,
   type Availability,
   type Reservation,
   type ReservationCreate,
   type ReservationUpdate,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, desc, eq, gt, gte, isNull, lt, ne, not, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, isNull, lt, ne, not, or, sql } from 'drizzle-orm';
 import { lockAccount, type ComidaContext, type ComidaDb, type ComidaTx as Tx } from './context';
-import { DAY_MINUTES, addDays, clockMinutes, clockText, localNow } from './localtime';
+import {
+  DAY_MINUTES,
+  addDays,
+  clockMinutes,
+  clockText,
+  localNow,
+  type LocalNow,
+} from './localtime';
 import type { RestaurantRow, RestaurantService } from './restaurants';
 import { reservations, restaurants, waitlist } from './schema';
 
@@ -40,10 +48,10 @@ function slotsOf({ opensAt, closesAt }: RestaurantRow): number[] {
 }
 
 /** Desde ahora: ni los días pasados ni las horas de hoy que ya han pasado. */
-const upcomingFrom = ({ day, minutes }: { day: string; minutes: number }) =>
+export const upcomingFrom = ({ day, minutes }: LocalNow) =>
   or(gt(reservations.day, day), and(eq(reservations.day, day), gte(reservations.minutes, minutes)));
 
-const isUpcoming = (row: Pick<Row, 'day' | 'minutes'>, now: { day: string; minutes: number }) =>
+export const isUpcoming = (row: Pick<Row, 'day' | 'minutes'>, now: LocalNow) =>
   row.day > now.day || (row.day === now.day && row.minutes >= now.minutes);
 
 /** Reservas de mesa gratuitas, con confirmación inmediata según el aforo (COM-18, 31, 32). */
@@ -206,6 +214,40 @@ export class ReservationService {
     if ((held?.people ?? 0) + when.partySize > PARTY_MAX) throw new LumenError('CONFLICT');
   }
 
+  /** Con mesa ese día en ese local, ya no espera ninguna otra hora allí. */
+  private async stopWaiting(tx: Tx, ownerId: string, restaurantId: string, day: string) {
+    await tx
+      .delete(waitlist)
+      .where(
+        and(
+          eq(waitlist.ownerId, ownerId),
+          eq(waitlist.restaurantId, restaurantId),
+          eq(waitlist.day, day),
+        ),
+      );
+  }
+
+  /**
+   * Pocas mesas por persona, local y día, y ninguna más si el local ya le ha cancelado una: si no,
+   * una cuenta llenaría el comedor y lo volvería a llenar cada vez que se la quitan.
+   */
+  private async assertWelcome(tx: Tx, ownerId: string, restaurantId: string, day: string) {
+    const [row] = await tx
+      .select({
+        held: count(sql`case when ${reservations.cancelledAt} is null then 1 end`),
+        refused: count(sql`case when ${reservations.byVenue} then 1 end`),
+      })
+      .from(reservations)
+      .where(
+        and(
+          eq(reservations.ownerId, ownerId),
+          eq(reservations.restaurantId, restaurantId),
+          eq(reservations.day, day),
+        ),
+      );
+    if (row!.refused || row!.held >= RESERVATIONS_PER_DAY) throw new LumenError('CONFLICT');
+  }
+
   async create(ownerId: string, input: ReservationCreate): Promise<Reservation> {
     const createdAt = this.ctx.clock.now();
     await this.restaurantService.venue(input.restaurantId);
@@ -230,6 +272,7 @@ export class ReservationService {
       if (same) return same.id;
       const { minutes, discountPercent } = await this.hold(tx, input.restaurantId, input);
       await this.assertShare(tx, ownerId, { ...input, minutes });
+      await this.assertWelcome(tx, ownerId, input.restaurantId, input.date);
       const active = await tx.$count(
         reservations,
         and(
@@ -252,16 +295,7 @@ export class ReservationService {
         discountPercent,
         createdAt,
       });
-      // Con mesa ese día en ese local, ya no espera ninguna otra hora allí.
-      await tx
-        .delete(waitlist)
-        .where(
-          and(
-            eq(waitlist.ownerId, ownerId),
-            eq(waitlist.restaurantId, input.restaurantId),
-            eq(waitlist.day, input.date),
-          ),
-        );
+      await this.stopWaiting(tx, ownerId, input.restaurantId, input.date);
       return made;
     });
     return this.one(ownerId, id);
@@ -288,9 +322,16 @@ export class ReservationService {
         input.date === current.day &&
         clockMinutes(input.time) === current.minutes &&
         input.partySize <= current.partySize;
+      // Un sitio nuevo se lleva el descuento de ahora, como quien reserva por primera vez.
+      let { discountPercent } = current;
       if (!fits) {
-        const { minutes } = await this.hold(tx, restaurantId, input, id);
-        await this.assertShare(tx, ownerId, { ...input, restaurantId, minutes }, id);
+        const held = await this.hold(tx, restaurantId, input, id);
+        discountPercent = held.discountPercent;
+        await this.assertShare(tx, ownerId, { ...input, restaurantId, minutes: held.minutes }, id);
+        if (input.date !== current.day) {
+          await this.assertWelcome(tx, ownerId, restaurantId, input.date);
+        }
+        await this.stopWaiting(tx, ownerId, restaurantId, input.date);
       }
       const changed = await tx
         .update(reservations)
@@ -300,6 +341,7 @@ export class ReservationService {
           partySize: input.partySize,
           occasion: input.occasion,
           notes: input.notes,
+          discountPercent,
         })
         .where(and(eq(reservations.id, id), isNull(reservations.cancelledAt)))
         .returning({ id: reservations.id });

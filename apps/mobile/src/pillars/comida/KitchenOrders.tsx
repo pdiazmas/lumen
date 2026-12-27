@@ -32,7 +32,12 @@ function KitchenCard({ order, onReject }: { order: KitchenOrder; onReject: () =>
     <Card>
       <CardHeading
         title={t('comida.orderCode', { code })}
-        subtitle={`${t(`comida.mode.${order.mode}`)} · ${time(order.createdAt)}`}
+        subtitle={[
+          t(`comida.mode.${order.mode}`),
+          order.readyAt
+            ? t('comida.owner.readyFor', { time: time(order.readyAt) })
+            : time(order.createdAt),
+        ].join(' · ')}
         trailing={
           <Badge label={t(statusKey(order))} tone={order.canReject ? 'success' : 'neutral'} />
         }
@@ -129,7 +134,14 @@ export function FinishedOrders({ orders }: { orders: KitchenOrder[] }) {
         <ListItem
           key={order.id}
           title={t('comida.orderCode', { code: shortCode(order.id) })}
-          subtitle={`${t(statusKey(order))} · ${time(order.createdAt)}`}
+          subtitle={[
+            t(statusKey(order)),
+            time(order.createdAt),
+            ...(order.returnedCents
+              ? [t('comida.owner.returned', { amount: euros(order.returnedCents) })]
+              : []),
+            ...(order.underReview ? [t('comida.settle.disputed')] : []),
+          ].join(' · ')}
           amount={euros(order.subtotalCents)}
           last={i === orders.length - 1}
         />
