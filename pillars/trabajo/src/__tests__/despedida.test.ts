@@ -21,7 +21,11 @@ const REFUSED = { code: 'SHIFTS_UNPAID' };
 describe('Lo que se debe al irse (NUC-14)', () => {
   it('dice lo que debe la empresa y lo que le deben a la persona', async () => {
     const { id } = await signedShift();
-    expect(await trabajo().contracts.settlement(LAIA)).toEqual({ toPay: [], toCollect: [] });
+    expect(await trabajo().contracts.settlement(LAIA)).toEqual({
+      toPay: [],
+      toWait: [],
+      toCollect: [],
+    });
     later(UNTIL_SHIFT);
     const owner = await trabajo().contracts.settlement(LAIA);
     expect(owner.toPay).toMatchObject([{ id, side: 'empresa', totalCents: 5500 }]);
@@ -31,6 +35,39 @@ describe('Lo que se debe al irse (NUC-14)', () => {
     await trabajo().contracts.pay(LAIA, id);
     expect((await trabajo().contracts.settlement(LAIA)).toPay).toEqual([]);
     expect((await trabajo().contracts.settlement(MARTA)).toCollect).toEqual([]);
+  });
+
+  it('lo que se debe a quien no tiene cuenta se dice aparte y no retiene a nadie', async () => {
+    const { id, company } = await signedShift();
+    await join(company.id, POL, 'pol');
+    later(UNTIL_SHIFT + DAY);
+    bank.without.add(MARTA);
+    expect(await trabajo().contracts.settlement(LAIA)).toMatchObject({
+      toPay: [],
+      toWait: [{ id }],
+    });
+    expect(await noticesOf(MARTA)).toContain('trabajo.collect:null');
+    await expect(trabajo().assertSettled(LAIA)).resolves.toBeUndefined();
+    await expect(trabajo().companies.transfer(LAIA, company.id, POL)).resolves.toBeUndefined();
+    bank.without.clear();
+    expect(await noticesOf(MARTA)).not.toContain('trabajo.collect:null');
+  });
+
+  it('si la empresa cierra sin pagar, quien trabajó se entera y no lo sigue esperando', async () => {
+    await signedShift();
+    later(UNTIL_SHIFT + DAY);
+    bank.without.add(MARTA);
+    await trabajo().purgeAccount(LAIA);
+    expect((await trabajo().contracts.listMine(MARTA)).contracts[0]).toMatchObject({
+      companyGone: true,
+    });
+    expect((await trabajo().contracts.listMine(MARTA)).contracts[0]).not.toHaveProperty(
+      'needsAccount',
+    );
+    expect((await trabajo().contracts.settlement(MARTA)).toCollect).toEqual([]);
+    expect(await noticesOf(MARTA)).toContain('trabajo.unpaid:null');
+    later(8 * DAY);
+    expect(await noticesOf(MARTA)).not.toContain('trabajo.unpaid:null');
   });
 
   it('con una medida se paga primero si llega; si no llega, no se la retiene para siempre', async () => {
@@ -71,6 +108,9 @@ describe('Lo que se ve de una cuenta con una medida', () => {
       trabajo().applications.setStatus(LAIA, applicationId, 'finalista'),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
     await trabajo().applications.setStatus(LAIA, applicationId, 'descartada');
+    // El titular pudo ser el motivo: tampoco vuelve en la copia de la descartada.
+    const [after] = (await trabajo().applications.applicants(LAIA, job.id)).applicants;
+    expect(after!.profile).toMatchObject({ name: 'Marta Vila', headline: '–' });
   });
 
   it('la copia dice lo que la empresa conserva de quien descartó, y de cuál se retiró', async () => {

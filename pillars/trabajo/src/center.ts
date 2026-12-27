@@ -17,11 +17,11 @@ import { alias } from 'drizzle-orm/pg-core';
 import type { ApplicationService } from './applications';
 import { MANAGERS, type CompanyService } from './companies';
 import type { TrabajoContext } from './context';
-import { overdue } from './contract-state';
+import { overdue, payable } from './contract-state';
 import type { ContractService } from './contracts';
 import { withAccount } from './debts';
 import { notPast } from './open-jobs';
-import { activity, applications, contracts, jobs, members } from './schema';
+import { activity, applications, companies, contracts, jobs, members } from './schema';
 
 const RECENT_MS = 7 * 24 * 3600_000;
 const ROWS_MAX = 200;
@@ -137,15 +137,46 @@ export function trabajoCenterSource(
       ctx,
       unpaid.map((row) => row.workerId),
     );
-    const payable = unpaid.filter((row) => reachable.has(row.workerId));
-    return [...new Set(payable.map((row) => row.companyId))].map((companyId) => {
-      const [last, ...others] = payable.filter((row) => row.companyId === companyId);
+    const ready = unpaid.filter((row) => reachable.has(row.workerId));
+    return [...new Set(ready.map((row) => row.companyId))].map((companyId) => {
+      const [last, ...others] = ready.filter((row) => row.companyId === companyId);
       return noticeOf('trabajo.owed', last!.id, {
         ref: companyId,
         others: others.length,
         at: new Date(`${last!.startsOn}T22:00:00Z`),
       });
     });
+  }
+
+  /** Mis turnos hechos que no me pueden pagar: me falta la cuenta, o la empresa ha cerrado. */
+  async function uncollected(accountId: string, since: Date): Promise<Notice[]> {
+    const mine = await ctx.db
+      .select({ contract: contracts, closedAt: companies.closedAt })
+      .from(contracts)
+      .innerJoin(companies, eq(companies.id, contracts.companyId))
+      .where(and(eq(contracts.workerId, accountId), payable(workDay(ctx.clock.now()))))
+      .orderBy(desc(contracts.startsOn), desc(contracts.id))
+      .limit(ROWS_MAX);
+    if (!mine.length) return [];
+    const [last, ...others] = mine.filter(({ closedAt }) => !closedAt);
+    const stuck = last && !(await withAccount(ctx, [accountId])).has(accountId);
+    return [
+      // Se va al abrir la cuenta.
+      ...(stuck
+        ? [
+            noticeOf('trabajo.collect', last.contract.id, {
+              ref: last.contract.id,
+              others: others.length,
+              at: new Date(`${last.contract.startsOn}T22:00:00Z`),
+            }),
+          ]
+        : []),
+      ...mine.flatMap(({ contract, closedAt }) =>
+        closedAt && closedAt > since
+          ? [noticeOf('trabajo.unpaid', contract.id, { ref: contract.id, at: closedAt })]
+          : [],
+      ),
+    ];
   }
 
   async function forManager(accountId: string, since: Date): Promise<Notice[]> {
@@ -254,12 +285,13 @@ export function trabajoCenterSource(
     topic: 'trabajo',
     async notices({ accountId }): Promise<Notice[]> {
       const since = new Date(ctx.clock.now().getTime() - RECENT_MS);
-      const [moved, ended, unsigned, invited, given, dropped, managed] = await Promise.all([
+      const [moved, ended, unsigned, invited, given, wages, dropped, managed] = await Promise.all([
         applicationService.movedSince(accountId, since),
         applicationService.closedSince(accountId, since),
         contractService.unsignedFor(accountId),
         invitations(accountId),
         received(accountId, since),
+        uncollected(accountId, since),
         voided(accountId, since),
         forManager(accountId, since),
       ]);
@@ -273,6 +305,7 @@ export function trabajoCenterSource(
         ...invited.map(({ companyId, at }) =>
           noticeOf('trabajo.invite', companyId, { ref: companyId, at }),
         ),
+        ...wages,
         ...given.map(({ id, companyId, at }) =>
           noticeOf('trabajo.owner', id, { ref: companyId, at }),
         ),

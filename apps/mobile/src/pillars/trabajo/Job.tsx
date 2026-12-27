@@ -251,8 +251,8 @@ export default function JobScreen() {
           />
         ) : job.applied ? (
           <Button
-            label={t('trabajo.seeApplications')}
-            variant="secondary"
+            label={t(job.toSign ? 'trabajo.deal.review' : 'trabajo.seeApplications')}
+            variant={job.toSign ? 'primary' : 'secondary'}
             block
             onPress={() => router.push('/trabajo/candidaturas')}
           />
@@ -296,6 +296,8 @@ export default function JobScreen() {
           ) : null}
           {job.signed ? (
             <Badge label={t('trabajo.hired')} tone="success" />
+          ) : job.toSign ? (
+            <Badge label={t('trabajo.toSign')} tone="warning" />
           ) : job.applied ? (
             <Badge label={t(`trabajo.status.${job.applied}`)} tone={STATUS_TONE[job.applied]} />
           ) : null}

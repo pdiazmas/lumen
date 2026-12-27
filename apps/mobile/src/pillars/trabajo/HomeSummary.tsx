@@ -8,7 +8,8 @@ import { isPast, useSalary, useShiftHours, useWorkDayLabel } from './texts';
 import { workToday } from './today';
 
 /**
- * Trabajo en Inicio (TRV-02): el contrato por firmar o el turno de hoy o mañana; si no, la candidatura
+ * Trabajo en Inicio (TRV-02): el contrato por firmar, el turno de hoy o mañana o el que está por
+ * cobrar; si no, la candidatura
  * que más ha avanzado, y si no hay ninguna, la oferta que mejor encaja. Si Trabajo no responde, Inicio
  * sigue sin esta tarjeta.
  */
@@ -32,15 +33,17 @@ export default function TrabajoHomeSummary() {
   const deals = contracts.data?.contracts ?? [];
   const deal =
     deals.find((contract) => stateOf(contract) === 'pending') ??
-    deals.find((contract) => isUpcoming(contract) && contract.startsOn <= workToday(1));
+    deals.find((contract) => isUpcoming(contract) && contract.startsOn <= workToday(1)) ??
+    deals.find((contract) => stateOf(contract) === 'awaiting');
+  const dealState = deal && stateOf(deal);
   if (!deal && !moving && !pick) return null;
   const title = deal ? deal.jobTitle : moving ? moving.job.title : pick!.title;
   const shift = deal && shiftOf(deal);
   const text = deal
     ? [
         deal.companyName,
-        stateOf(deal) === 'pending' ? t('trabajo.deal.state.pending') : dayLabel(deal.startsOn),
-        stateOf(deal) !== 'pending' && shift ? shiftHours(deal.startsOn, shift) : null,
+        dealState === 'signed' ? dayLabel(deal.startsOn) : t(`trabajo.deal.state.${dealState!}`),
+        dealState === 'signed' && shift ? shiftHours(deal.startsOn, shift) : null,
       ]
         .filter(Boolean)
         .join(' · ')

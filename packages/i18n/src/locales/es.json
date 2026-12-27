@@ -2076,7 +2076,11 @@
       "jobEnded": "Una oferta a la que te inscribiste ya no admite candidaturas",
       "jobEndedSub": "La empresa no llegó a decidir sobre la tuya",
       "jobOwner": "Ahora respondes de una empresa",
-      "jobOwnerSub": "Mira su equipo, sus ofertas y los turnos por pagar"
+      "jobOwnerSub": "Mira su equipo, sus ofertas y los turnos por pagar",
+      "jobCollect": "Abre tu cuenta para cobrar un turno",
+      "jobCollectSub": "Sin una cuenta en Banco, la empresa no te lo puede pagar",
+      "jobUnpaid": "Una empresa ha cerrado sin pagarte un turno",
+      "jobUnpaidSub": "Ya no puede pagártelo por LUMEN. Guarda el contrato"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -3915,7 +3919,12 @@
       "anulacion-pedida": "Petición de dejar sin efecto el contrato: {{subject}}",
       "anulacion-aceptada": "Aceptó dejar sin efecto el contrato: {{subject}}",
       "contrato-renunciado": "Renunció al contrato: {{subject}}",
-      "invitacion-cancelada": "Invitación cancelada"
+      "invitacion-cancelada": "Invitación cancelada",
+      "candidatura-en-proceso": "Candidatura en proceso: {{subject}}",
+      "candidatura-finalista": "Candidatura finalista: {{subject}}",
+      "candidatura-descartada": "Candidatura descartada: {{subject}}",
+      "rol-gestor": "Ahora es gestor: {{subject}}",
+      "rol-empleado": "Ahora es empleado: {{subject}}"
     },
     "rejected": "No se puede publicar",
     "rejectedText": "La oferta parece pedir dinero, datos bancarios o contactar fuera de LUMEN. Cambia el texto y vuelve a publicarla. Una oferta retirada por denuncias tampoco se puede publicar otra vez.",
@@ -3966,7 +3975,8 @@
         "expired": "Caducado",
         "released": "Sin efecto",
         "awaiting": "Por cobrar",
-        "ended": "Terminado"
+        "ended": "Terminado",
+        "lost": "Sin pagar por LUMEN"
       },
       "payShift": "Pagar turno · {{amount}}",
       "payTitle": "Pagar el turno",
@@ -4037,7 +4047,8 @@
       "next": "Próximo turno",
       "awaitingTotal_one": "{{amount}} · {{count}} turno",
       "awaitingTotal_other": "{{amount}} · {{count}} turnos",
-      "sentTooOften": "Ya le has enviado varios contratos hoy. Prueba mañana."
+      "sentTooOften": "Ya le has enviado varios contratos hoy. Prueba mañana.",
+      "lostText": "La empresa ha cerrado en LUMEN y ya no puede pagarte por aquí. Guarda el contrato: te servirá para reclamárselo."
     },
     "rate": {
       "action": "Valorar",
@@ -4136,7 +4147,20 @@
       "transfer": "Pasar la empresa",
       "transferText": "{{name}} decidirá quién está en el equipo. Para recuperarla tendrá que devolvértela. Si está enlazada con un restaurante, dejará de estarlo.",
       "transferLimit": "Esa persona ya tiene el máximo de empresas.",
-      "confirmForTransfer": "Es para pasar la empresa a otra persona. No te lo pediremos otra vez en 10 minutos."
+      "confirmForTransfer": "Es para pasar la empresa a otra persona. No te lo pediremos otra vez en 10 minutos.",
+      "make": {
+        "gestor": "Hacer gestor",
+        "empleado": "Hacer empleado"
+      },
+      "makeName": {
+        "gestor": "Hacer gestor a {{name}}",
+        "empleado": "Hacer empleado a {{name}}"
+      },
+      "makeText": {
+        "gestor": "Podrá publicar ofertas, ver candidaturas, contratar y pagar turnos.",
+        "empleado": "Dejará de ver el panel, las ofertas y las candidaturas. Seguirá en el equipo."
+      },
+      "transferNeedsManager": "Para pasar la empresa a otra persona, antes hazla gestora."
     },
     "recentSearches": "Búsquedas recientes",
     "clearSearches": "Borrar",
@@ -4256,7 +4280,12 @@
       "removed": "{{name}} ya no está en el equipo",
       "joined": "Ya estás en el equipo",
       "declined": "Invitación rechazada",
-      "letterSaved": "Carta guardada"
+      "letterSaved": "Carta guardada",
+      "transferred": "La empresa es ahora de {{name}}. Tú sigues como gestor",
+      "role": {
+        "gestor": "{{name}} ya puede gestionar la empresa",
+        "empleado": "{{name}} ya no gestiona la empresa"
+      }
     },
     "allActivity": "Ver todo",
     "withdrawDiscardedText": "La empresa dejará de ver tu nombre. No podrás volver a inscribirte en esta oferta, porque ya te descartó.",
@@ -4337,7 +4366,11 @@
       "oweText": "Son trabajos ya hechos en tu empresa. Págalos antes de borrar la cuenta.",
       "due_one": "Te deben {{count}} turno: {{amount}}",
       "due_other": "Te deben {{count}} turnos: {{amount}}",
-      "dueText": "Si borras la cuenta ahora, la empresa ya no podrá pagártelo por LUMEN."
+      "dueText": "Si borras la cuenta ahora, la empresa ya no podrá pagártelo por LUMEN.",
+      "toWait": "Esperan a que abran su cuenta",
+      "wait_one": "Debes {{count}} turno que aún no se puede cobrar: {{amount}}",
+      "wait_other": "Debes {{count}} turnos que aún no se pueden cobrar: {{amount}}",
+      "waitText": "Quien lo hizo no tiene cuenta en Banco. Escríbele para que la abra o págaselo por otra vía: borrar tu cuenta no quita la deuda."
     }
   },
   "tienda": {

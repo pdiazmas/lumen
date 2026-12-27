@@ -118,6 +118,10 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
       };
     case 'trabajo.closed':
       return { title: t('center.notice.jobEnded'), subtitle: t('center.notice.jobEndedSub') };
+    case 'trabajo.collect':
+      return { title: t('center.notice.jobCollect'), subtitle: t('center.notice.jobCollectSub') };
+    case 'trabajo.unpaid':
+      return { title: t('center.notice.jobUnpaid'), subtitle: t('center.notice.jobUnpaidSub') };
     case 'trabajo.owner':
       return { title: t('center.notice.jobOwner'), subtitle: t('center.notice.jobOwnerSub') };
     case 'trabajo.contract':
@@ -255,7 +259,10 @@ export function noticeTarget(notice: Notice): Href {
       return notice.ref
         ? { pathname: '/trabajo/oferta/[id]', params: { id: notice.ref } }
         : section('/trabajo/candidaturas');
+    case 'trabajo.collect':
+      return section('/banco');
     case 'trabajo.contract':
+    case 'trabajo.unpaid':
     case 'trabajo.voided':
       return section('/trabajo/candidaturas');
     case 'trabajo.invite':

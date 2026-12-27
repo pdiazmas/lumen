@@ -422,7 +422,7 @@ describe('Descartada y retirada (TRA-12)', () => {
     expect((await trabajo().jobs.get(LAIA, job.id)).applicants).toBe(0);
     expect((await trabajo().applications.applicants(LAIA, job.id)).applicants).toEqual([]);
     expect(await noticesOf(LAIA)).toEqual([]);
-    expect(await actions(company.id)).toContain('candidatura-actualizada');
+    expect(await actions(company.id)).toContain('candidatura-descartada');
   });
 
   it('descartar con un contrato por firmar lo anula y consta', async () => {

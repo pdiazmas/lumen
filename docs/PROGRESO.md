@@ -1338,6 +1338,21 @@ pagar los turnos hechos ni, por eso, borrar la cuenta. Decisión D-247, sin migr
 Queda fuera: avisar en Año Nuevo a quien espera en una oferta que baja del mínimo, y preguntar a los
 perfiles antiguos si de verdad buscan en Barcelona.
 
+Ronda 10: 16 hallazgos de dos auditores (seguridad y regresión de todo lo anterior; recorridos enteros
+de quien trabaja y de quien contrata), uno alto: buscar «constructor» daba un error del servidor.
+Decisión D-248, sin migraciones.
+
+| Tema           | Requisitos     | Qué se ha arreglado                                                                                                                                                             |
+| -------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Buscar         | TRA-05, TRA-07 | «Constructor» ya se busca, y los signos («¿camarera?», «sala - lleida») no estorban. El título no cuenta de más.                                                                |
+| Cobrar         | TRA-27, NUC-14 | Aviso a quien no puede cobrar por no tener cuenta y a quien trabajó en una empresa que cerró sin pagar. Antes de borrar la cuenta se dice también lo que aún no se puede pagar. |
+| Contratos      | TRA-26, TRA-10 | La oferta dice que hay un contrato por firmar y lleva a él. Inicio enseña el turno por cobrar.                                                                                  |
+| Equipo         | EMP-01         | Hacer gestor o empleado a alguien sin volver a invitarle. La actividad dice a qué estado pasó cada candidatura.                                                                 |
+| Medidas        | TRA-36         | Con una medida no se firma ni se deja sin efecto lo de otra empresa, y el titular no vuelve en la copia de la descartada.                                                       |
+| Fechas y horas | TRV-02         | «930» es 09:30 y «3/1/2027» es 03/01/2027, en Trabajo, Social, Comida y Banco.                                                                                                  |
+
+Queda fuera: retener el saldo de una propietaria con una medida que debe turnos (decisión de Pau).
+
 ### Auditoría de Mensajes y llamadas (D-160)
 
 Pau, 24-12: diez rondas en cada ámbito, encontrar y arreglar.

@@ -5,6 +5,7 @@ import { AccessibilityInfo, Animated, AppState, Linking, Platform } from 'react-
 import { chromeScrollTracker, showChrome } from '@/shell/chrome';
 import { scheduleComeBack } from '@/shell/comeBack';
 import { joinList } from '@/shell/joinList';
+import { maskDay, maskTime } from '@/shell/masks';
 import { askPermission } from '@/shell/permission';
 import { useToday } from '@/shell/useToday';
 import { usePreferences } from '@/state/preferences';
@@ -24,6 +25,22 @@ test.each([
   [['cal', 'hielo'], 'cal y hielo'],
 ])('«%s» se unen como «%s»', (names, joined) => {
   expect(joinList(names, createI18n('es').t)).toBe(joined);
+});
+
+test.each([
+  [maskTime, '1230', '12:30'],
+  [maskTime, '930', '09:30'],
+  [maskTime, '8:', '08'],
+  [maskTime, '8:30', '08:30'],
+  [maskTime, '2', '2'],
+  [maskDay, '09012027', '09/01/2027'],
+  [maskDay, '3/1/2027', '03/01/2027'],
+  [maskDay, '412', '04/12'],
+  [maskDay, '155', '15/05'],
+])('una cifra sola lleva su cero delante (%#)', (mask, typed, shown) => {
+  expect(mask(typed)).toBe(shown);
+  // Volver a pasar lo ya escrito, como hace el campo con cada tecla, no lo cambia.
+  expect(mask(shown)).toBe(shown);
 });
 
 describe('pedir un permiso del teléfono', () => {

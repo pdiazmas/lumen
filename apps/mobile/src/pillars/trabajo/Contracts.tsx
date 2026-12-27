@@ -96,6 +96,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
             {t(worker ? 'trabajo.deal.releaseAsked' : 'trabajo.deal.releaseWaiting', named)}
           </Text>
         ) : null}
+        {state === 'lost' ? <Text variant="bodySm">{t('trabajo.deal.lostText')}</Text> : null}
         {contract.needsAccount && isCompiled('banco') ? (
           <Text variant="bodySm">{t('trabajo.deal.needsAccount')}</Text>
         ) : null}

@@ -269,6 +269,18 @@ describe('Panel y equipo (EMP-01)', () => {
     expect(screen.queryByLabelText('Usuario de LUMEN')).toBeNull();
   });
 
+  test('la dueña cambia el rol de alguien sin tener que volver a invitarle', async () => {
+    mockServer({
+      [TEAM]: [{ members }, { members }],
+      [MINE]: [mine('propietario')],
+    });
+    await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/equipo` });
+    await press('Hacer empleado a Marta Soler');
+    expect(await screen.findByText(/^Dejará de ver el panel/)).toBeTruthy();
+    await confirm('Hacer empleado');
+    await waitFor(() => expect(sent(`${TEAM}/${TEST_ACCOUNT.id}`)).toEqual(['PUT']));
+  });
+
   test('cancelar una invitación lo explica y la borra; invitar a quien ya está, también', async () => {
     mockServer({
       // Si ya está, la lista se vuelve a leer: puede que la invitación llegara antes de un corte.

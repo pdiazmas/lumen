@@ -10,22 +10,31 @@ export async function withAccount(ctx: TrabajoContext, accountIds: string[]): Pr
   return ctx.wallet.canReceive([...new Set(accountIds)]);
 }
 
-/**
- * Turnos ya llegados, firmados y sin pagar de unas empresas. Los de quien no tiene dónde cobrar no
- * cuentan: la empresa no puede pagarlos, y otra persona no puede impedir que alguien se vaya.
- */
-export async function owedBy(ctx: TrabajoContext, companyIds: string[]) {
+type ContractRow = typeof contracts.$inferSelect;
+
+/** Turnos ya llegados, firmados y sin pagar de unas empresas. */
+export async function owedBy(ctx: TrabajoContext, companyIds: string[]): Promise<ContractRow[]> {
   if (!companyIds.length) return [];
-  const owed = await ctx.db
+  return ctx.db
     .select()
     .from(contracts)
     .where(and(inArray(contracts.companyId, companyIds), payable(workDay(ctx.clock.now()))))
     .orderBy(contracts.startsOn, contracts.id);
+}
+
+/**
+ * Los que se pueden pagar ya y los que esperan a que la persona abra su cuenta. Estos no impiden que
+ * nadie se vaya: la empresa no puede pagarlos aunque quiera.
+ */
+export async function splitByAccount(ctx: TrabajoContext, owed: ContractRow[]) {
   const reachable = await withAccount(
     ctx,
     owed.map((row) => row.workerId),
   );
-  return owed.filter((row) => reachable.has(row.workerId));
+  return {
+    payable: owed.filter((row) => reachable.has(row.workerId)),
+    waiting: owed.filter((row) => !reachable.has(row.workerId)),
+  };
 }
 
 /**
@@ -37,7 +46,7 @@ export async function mustPayFirst(
   accountId: string,
   companyIds: string[],
 ): Promise<boolean> {
-  const owed = await owedBy(ctx, companyIds);
+  const { payable: owed } = await splitByAccount(ctx, await owedBy(ctx, companyIds));
   if (!owed.length || !ctx.wallet) return false;
   if (!(await ctx.identity.restrictedAmong([accountId])).size) return true;
   const cheapest = Math.min(...owed.map((row) => shiftTotal(row) ?? 0));

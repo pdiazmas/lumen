@@ -8,6 +8,7 @@ import {
   type CompanyCreate,
   type CompanyMember,
   type CompanyMemberAdd,
+  type CompanyMemberRole,
   type CompanyRole,
   type MyCompany,
   workDay,
@@ -22,7 +23,7 @@ import {
   type TrabajoContext,
   type TrabajoDb,
 } from './context';
-import { owedBy } from './debts';
+import { owedBy, splitByAccount } from './debts';
 import { assertCompanyName, assertLegitimate, companyKey } from './fraud';
 import { overdue } from './contract-state';
 import { notPast } from './open-jobs';
@@ -260,7 +261,8 @@ export class CompanyService {
     if (!(await this.ctx.identity.activeAmong([accountId])).has(accountId)) {
       throw new LumenError('CONFLICT');
     }
-    if ((await owedBy(this.ctx, [companyId])).length) throw new LumenError('SHIFTS_UNPAID');
+    if ((await splitByAccount(this.ctx, await owedBy(this.ctx, [companyId]))).payable.length)
+      throw new LumenError('SHIFTS_UNPAID');
     const name = (await this.profiles.get(accountId))?.name ?? '';
     await exclusively(this.ctx, `companies:${accountId}`, async (tx) => {
       if ((await this.owned(tx, accountId)) >= COMPANIES_PER_ACCOUNT) {
@@ -511,6 +513,32 @@ export class CompanyService {
     });
   }
 
+  /** Cambia lo que alguien del equipo puede hacer. Solo la propietaria, y nunca su propio rol. */
+  async setRole(
+    ownerId: string,
+    companyId: string,
+    accountId: string,
+    { role }: CompanyMemberRole,
+  ): Promise<void> {
+    await this.assertOwner(ownerId, companyId);
+    await exclusively(this.ctx, teamKey(companyId), async (tx) => {
+      const [member] = await tx
+        .select()
+        .from(members)
+        .where(and(eq(members.companyId, companyId), eq(members.accountId, accountId)));
+      if (!member || member.role === 'propietario') throw new LumenError('NOT_FOUND');
+      if (member.role === role) return;
+      await tx
+        .update(members)
+        .set({ role })
+        .where(and(eq(members.companyId, companyId), eq(members.accountId, accountId)));
+      const name = member.pending
+        ? `@${member.username ?? ''}`
+        : ((await this.profiles.get(accountId, tx))?.name ?? '');
+      await this.records.add(companyId, ownerId, `rol-${role}`, name, { db: tx, about: accountId });
+    });
+  }
+
   /**
    * Quita a alguien del equipo, o se va uno mismo. Echar a otra persona es cosa del propietario, que
    * no puede irse: la empresa se quedaría sin dueño.
@@ -593,10 +621,11 @@ export class CompanyService {
   }
 
   /**
-   * Quien paga un turno. Con una medida, solo quien responde de la empresa, que es quien lo debe: en
-   * la de otra persona se siguen firmando contratos, y serían una salida para su dinero.
+   * Quien paga un turno o deja un contrato sin efecto. Con una medida, solo quien responde de la
+   * empresa, que es quien lo debe: en la de otra persona se siguen firmando contratos, y serían una
+   * salida para su dinero.
    */
-  async assertPayer(accountId: string, companyId: string): Promise<void> {
+  async assertDebtor(accountId: string, companyId: string): Promise<void> {
     await this.assertManager(accountId, companyId);
     if ((await this.role(accountId, companyId)) !== 'propietario') await this.assertFree(accountId);
   }

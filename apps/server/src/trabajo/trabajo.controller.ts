@@ -6,6 +6,8 @@ import {
   CompanyCreateSchema,
   APP_CONTRACT_HEADER,
   CompanyMemberAddSchema,
+  CompanyMemberRoleSchema,
+  type CompanyMemberRole,
   CompanyOwnerSchema,
   FIRST_COMPANY_ACTIONS,
   TRABAJO_LATER_FIELDS,
@@ -362,6 +364,18 @@ export class TrabajoCompanyController {
     return this.trabajo.companies.addMember(me.accountId, id, body);
   }
 
+  @Put('companies/:id/members/:accountId')
+  @HttpCode(204)
+  @Throttle(PUBLISH_THROTTLE)
+  setRole(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @IdParam('accountId') accountId: string,
+    @ZodBody(CompanyMemberRoleSchema) body: CompanyMemberRole,
+  ): Promise<void> {
+    return this.trabajo.companies.setRole(me.accountId, id, accountId, body);
+  }
+
   @Delete('companies/:id/members/:accountId')
   @HttpCode(204)
   @Throttle(PUBLISH_THROTTLE)
@@ -483,7 +497,14 @@ export class TrabajoCompanyController {
     // La primera app rechaza el registro entero si trae un apunte que no conoce.
     return {
       ...page,
-      activity: page.activity.filter((entry) => FIRST_COMPANY_ACTIONS.includes(entry.action)),
+      activity: page.activity
+        .map((entry) => ({
+          ...entry,
+          action: entry.action.startsWith('candidatura-')
+            ? ('candidatura-actualizada' as const)
+            : entry.action,
+        }))
+        .filter((entry) => FIRST_COMPANY_ACTIONS.includes(entry.action)),
     };
   }
 

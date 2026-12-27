@@ -1,4 +1,4 @@
-import { EmptyState } from '@lumen/ui';
+import { EmptyState, Text } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
@@ -10,7 +10,7 @@ import { ContractList } from './Contracts';
 export default function Settlement() {
   const { t } = useTranslation();
   const { data, failed, reload } = useFocusedResource(trabajoApi.settlement);
-  const none = data && !data.toPay.length && !data.toCollect.length;
+  const none = data && !data.toPay.length && !data.toWait.length && !data.toCollect.length;
   return (
     <Screen
       onRefresh={reload}
@@ -29,6 +29,19 @@ export default function Settlement() {
         failed={failed}
         onChanged={() => void reload()}
       />
+      {data?.toWait.length ? (
+        <>
+          <ContractList
+            title={t('trabajo.leaving.toWait')}
+            contracts={data.toWait}
+            failed={failed}
+            onChanged={() => void reload()}
+          />
+          <Text variant="bodySm" tone="inkMuted">
+            {t('trabajo.leaving.waitText')}
+          </Text>
+        </>
+      ) : null}
       {data ? (
         <ContractList
           title={t('trabajo.leaving.toCollect')}
