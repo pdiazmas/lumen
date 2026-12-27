@@ -28,7 +28,7 @@ export class RemovedProfileGuard implements CanActivate {
       this.reflector.getAllAndOverride<boolean>(ALLOW_UNVERIFIED, targets) ||
       this.reflector.getAllAndOverride<boolean>(ALLOW_REMOVED, targets);
     const { principal } = ctx.switchToHttp().getRequest<AuthedRequest>();
-    if (!own && principal) await this.citas.profiles.assertActive(principal.accountId);
+    if (!own && principal) await this.citas.removals.assertActive(principal.accountId);
     return true;
   }
 }

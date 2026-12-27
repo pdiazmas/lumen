@@ -366,7 +366,8 @@ function Form({ status, initialStep }: { status: DatingStatus; initialStep: numb
             />
           }
           actions={
-            <Text variant="bodySm" tone="inkMuted">
+            // Comparte línea con el título: si crece más, no le deja sitio.
+            <Text variant="bodySm" tone="inkMuted" maxFontSizeMultiplier={1.3}>
               {progress}
             </Text>
           }

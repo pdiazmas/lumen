@@ -124,8 +124,8 @@ export class CitasMediaService {
    * espera al almacén de archivos, que puede ir lento: lo que falle lo acaba `purgeOrphans`.
    */
   removeUnused(ownerId: string, ids?: string[]): void {
-    this.clean(and(eq(media.ownerId, ownerId), ids && inArray(media.id, ids))).catch(
-      () => undefined,
+    this.clean(and(eq(media.ownerId, ownerId), ids && inArray(media.id, ids))).catch(() =>
+      this.ctx.warn?.('Citas: han quedado archivos por borrar'),
     );
   }
 
@@ -149,7 +149,8 @@ export class CitasMediaService {
   /**
    * Marca lo que no usa ningún perfil y lo borra después, sin tener la base ocupada mientras responde
    * el almacén. La marca espera a los guardados que estén poniendo alguno (`owned`), pero no ve lo que
-   * acaban de escribir: por eso se mira otra vez antes de borrar.
+   * acaban de escribir: por eso se mira otra vez antes de borrar, también si entre medias los ha
+   * retenido una denuncia.
    */
   private async clean(where: SQL | undefined): Promise<number> {
     const { db, clock } = this.ctx;

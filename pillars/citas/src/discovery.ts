@@ -207,7 +207,9 @@ export class DiscoveryService {
       new Map(possible.map((row) => [row.accountId, ageOn(row.birthDate, today)])),
     );
     const mutual = possible.flatMap((row) => {
-      const theirs = withoutIntentions(wanted.get(row.accountId)!);
+      const stored = wanted.get(row.accountId);
+      if (!stored) return [];
+      const theirs = withoutIntentions(stored);
       const km = distanceKm(me, shownPlace(row));
       if (fits(theirs, me, today, km)) return [{ row, stretched: false }];
       return fits(widest(theirs), me, today, km) ? [{ row, stretched: true }] : [];

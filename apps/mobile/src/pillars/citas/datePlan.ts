@@ -80,13 +80,15 @@ export async function activeDate(): Promise<DatePlan | null> {
 export async function currentDate() {
   const plan = await activeDate();
   if (!plan) return { plan, asked: false };
-  const asked = !!plan.checkAt && Date.parse(plan.checkAt) <= Date.now();
-  if (!plan.checkAt || asked) return { plan, asked: asked && datePhase(plan) === 'inProgress' };
+  if (!plan.checkAt) return { plan, asked: false };
+  // Cuenta desde que se pregunta: en una cita larga, la segunda pregunta llega pasadas las doce horas.
+  const elapsed = Date.now() - Date.parse(plan.checkAt);
+  if (elapsed >= 0) return { plan, asked: elapsed < OVER_MS };
   const allowed = await Notifications.getPermissionsAsync().then(
     ({ granted }) => granted,
     () => true,
   );
-  return { plan: allowed ? plan : { ...plan, checkAt: null, checkDenied: true }, asked };
+  return { plan: allowed ? plan : { ...plan, checkAt: null, checkDenied: true }, asked: false };
 }
 
 export async function lastContact(): Promise<PublicProfile | null> {
@@ -116,7 +118,6 @@ async function silence(): Promise<void> {
 /** Programa la pregunta y dice si ha podido: sin permiso o con un fallo del sistema, no. */
 async function scheduleCheck(at: string, body: string): Promise<boolean> {
   try {
-    await silence();
     if (!(await Notifications.requestPermissionsAsync()).granted) return false;
     await Notifications.scheduleNotificationAsync({
       identifier: DATE_CHECK_ID,
@@ -147,6 +148,8 @@ export async function startDate(
   await runtime.sendText(plan.contactId, 'social', texts.share);
   const accountId = useSession.getState().account?.id;
   await stored.save({ ...plan, accountId, checkAt: null, checkDenied: plan.checkAt !== null });
+  // La de una cita anterior, aunque para esta no se pida.
+  await silence();
   if (plan.checkAt && (await scheduleCheck(plan.checkAt, texts.check)))
     await stored.save({ ...plan, accountId });
   if (contact) await trusted.save({ accountId, contact }).catch(() => undefined);
@@ -156,6 +159,7 @@ export async function startDate(
 export async function askAgain(plan: DatePlan, body: string): Promise<void> {
   const accountId = useSession.getState().account?.id;
   const checkAt = new Date(Date.now() + CHECK_AFTER_MS).toISOString();
+  await silence();
   const asked = await scheduleCheck(checkAt, body);
   await stored.save({ ...plan, accountId, checkAt: asked ? checkAt : null, checkDenied: !asked });
 }

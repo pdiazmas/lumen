@@ -17,18 +17,7 @@ import {
   type PublicProfile,
   type StaffDating,
 } from '@lumen/contracts';
-import {
-  and,
-  desc,
-  eq,
-  getTableColumns,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  sql,
-  type SQL,
-} from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { isDeepStrictEqual } from 'node:util';
 import { coarse, fits, isOnlyFriends, isoDay, widest, withoutIntentions } from './compatibility';
 import type { CitasContext, CitasDb } from './context';
@@ -36,6 +25,7 @@ import type { HiddenService } from './hidden';
 import { toDatingMedia, type CitasMediaService, type MediaRow } from './media';
 import type { PlanService } from './plans';
 import type { PreferencesService } from './preferences';
+import type { RemovalService } from './removals';
 import {
   endLikes,
   involving,
@@ -147,13 +137,14 @@ export class ProfileService {
     private readonly plans: PlanService,
     private readonly hidden: HiddenService,
     private readonly traces: TraceService,
+    private readonly removals: RemovalService,
   ) {}
 
   async status(accountId: string): Promise<DatingStatus> {
     // Antes de rellenar nada: a quien vuelve con el perfil retirado se le dice al entrar.
     await this.rejoin(accountId);
     const former = await this.traces.former(accountId);
-    const removal = await this.removal(accountId);
+    const removal = await this.removals.of(accountId);
     const [[account], [seen], row] = await Promise.all([
       this.ctx.identity.profiles([accountId], accountId),
       this.ctx.identity.profiles([accountId]),
@@ -212,7 +203,7 @@ export class ProfileService {
     const age = ageOn(input.birthDate, this.ctx.clock.now());
     if (age < DATING_AGE_MIN || age > OLDEST) throw new LumenError('VALIDATION_FAILED');
     await this.rejoin(accountId);
-    await this.assertActive(accountId);
+    await this.removals.assertActive(accountId);
     const now = this.ctx.clock.now();
     const { photoIds, birthDate, gender, intention, job, city, opener } = input;
     const answers = input.answers.map(toStored);
@@ -315,10 +306,7 @@ export class ProfileService {
       others.delete(accountId);
       await part(tx, accountId, [...others], now);
       if (removedUntil && new Date(removedUntil) > now)
-        await tx
-          .insert(removals)
-          .values({ accountId, removedAt: now, until: new Date(removedUntil) })
-          .onConflictDoNothing();
+        await this.removals.inherit(tx, accountId, new Date(removedUntil));
       if (former && !(await this.row(accountId, tx)))
         await this.traces.leaveProfile(tx, accountId, former);
       return pending;
@@ -428,9 +416,14 @@ export class ProfileService {
     const today = this.ctx.clock.now();
     const ages = new Map([viewer, other].map((p) => [p.accountId, ageOn(p.birthDate, today)]));
     const wanted = await this.preferences.many(ages);
-    const mine = withoutIntentions(wanted.get(viewer.accountId)!);
-    const theirs = withoutIntentions(wanted.get(other.accountId)!);
-    return fits(widest(mine), other, today, null) && fits(widest(theirs), viewer, today, null);
+    const reach = ({ accountId }: ProfileRow) => {
+      const found = wanted.get(accountId);
+      return found && widest(withoutIntentions(found));
+    };
+    const [mine, theirs] = [reach(viewer), reach(other)];
+    return (
+      !!mine && !!theirs && fits(mine, other, today, null) && fits(theirs, viewer, today, null)
+    );
   }
 
   /**
@@ -477,29 +470,6 @@ export class ProfileService {
     if (!(await this.row(accountId))) throw new LumenError('NOT_FOUND');
   }
 
-  /** Con el perfil retirado por moderación no se hace nada en Citas; sin perfil aún, sí (crearlo). */
-  async assertActive(accountId: string): Promise<void> {
-    if (await this.isRemoved(accountId)) throw new LumenError('FORBIDDEN');
-  }
-
-  /** La retirada es de la cuenta: sigue aunque borre el perfil. */
-  private async isRemoved(accountId: string): Promise<boolean> {
-    return !!(await this.removal(accountId));
-  }
-
-  private async removal(accountId: string) {
-    const [found] = await this.ctx.db
-      .select()
-      .from(removals)
-      .where(eq(removals.accountId, accountId));
-    return found;
-  }
-
-  /** Las retiradas que venían de una cuenta anterior y ya han pasado su plazo. */
-  async purgeExpired(): Promise<void> {
-    await this.ctx.db.delete(removals).where(lt(removals.until, this.ctx.clock.now()));
-  }
-
   /**
    * Borrar el perfil propio, con sus likes y descartes: quien vuelve empieza de cero, sin matches de
    * antes. Se quedan las separaciones (match deshecho o denuncia), a quién se oculta y el plan. Uno
@@ -507,7 +477,7 @@ export class ProfileService {
    */
   async remove(accountId: string): Promise<void> {
     await this.ctx.db.transaction(async (tx) => {
-      const row = await this.row(accountId, tx);
+      const row = await this.legible(accountId, tx);
       if (row) await this.traces.leaveProfile(tx, accountId, formerOf(row));
       await tx.delete(profiles).where(eq(profiles.accountId, accountId));
       await endLikes(tx, involving(accountId), this.ctx.clock.now());
@@ -529,9 +499,8 @@ export class ProfileService {
     const others = [...new Set([...parted.map(({ id }) => id), ...blocked])];
     const contacts = await this.ctx.identity.contactDigests([accountId, ...others]);
     const [row, removal] = await Promise.all([
-      // Un perfil que no se puede descifrar no impide borrar la cuenta.
-      this.row(accountId).catch(() => undefined),
-      this.removal(accountId),
+      this.legible(accountId),
+      this.removals.of(accountId),
     ]);
     const until = removal && (removal.until ?? this.traces.departedUntil());
     await this.traces.leaveAccount(contacts.get(accountId) ?? [], {
@@ -563,39 +532,18 @@ export class ProfileService {
   async forStaff(accountId: string): Promise<StaffDating> {
     const [plan, removal] = await Promise.all([
       this.plans.forStaff(accountId),
-      this.removal(accountId),
+      this.removals.of(accountId),
     ]);
     return { plan, inheritedUntil: removal?.until?.toISOString() ?? null };
-  }
-
-  /** Levanta una retirada que venía de otra cuenta: un número de teléfono puede cambiar de manos. */
-  async liftInherited(accountId: string): Promise<void> {
-    const lifted = await this.ctx.db
-      .delete(removals)
-      .where(and(eq(removals.accountId, accountId), isNotNull(removals.until)))
-      .returning();
-    if (!lifted.length) throw new LumenError('CONFLICT');
   }
 
   /** Borra el perfil de Citas con sus fotos, notas de voz y preferencias, al borrar la cuenta. */
   async purge(accountId: string): Promise<void> {
     await this.traces.forget([accountId]);
     await this.ctx.db.delete(profiles).where(eq(profiles.accountId, accountId));
-    await this.ctx.db.delete(removals).where(eq(removals.accountId, accountId));
+    await this.removals.purge(accountId);
     await this.preferences.purge(accountId);
     await this.media.purge(accountId);
-  }
-
-  /** Retira el perfil de una cuenta por decisión de moderación, o lo devuelve (TRV-07). */
-  async setRemoved(accountId: string, removed: boolean) {
-    const { db } = this.ctx;
-    if (removed)
-      await db
-        .insert(removals)
-        .values({ accountId, removedAt: this.ctx.clock.now() })
-        // Una que venía de otra cuenta caducaba; la decidida sobre esta, no.
-        .onConflictDoUpdate({ target: removals.accountId, set: { until: null } });
-    else await db.delete(removals).where(eq(removals.accountId, accountId));
   }
 
   /**
@@ -678,6 +626,11 @@ export class ProfileService {
   async row(accountId: string, db: CitasDb = this.ctx.db): Promise<ProfileRow | null> {
     const [row] = await this.select(db).where(eq(profiles.accountId, accountId));
     return row ? this.open(row) : null;
+  }
+
+  /** Como `row`, pero uno dañado es como si no estuviera: no impide borrarlo ni denunciarlo. */
+  async legible(accountId: string, db: CitasDb = this.ctx.db): Promise<ProfileRow | null> {
+    return this.readable(await this.select(db).where(eq(profiles.accountId, accountId)))[0] ?? null;
   }
 
   /**

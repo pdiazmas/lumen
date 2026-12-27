@@ -343,7 +343,7 @@
     "underage": "Under 18",
     "underageText": "LUMEN is for adults only.",
     "retry": "Try again",
-    "verified": "Verified",
+    "verified": "ID verified",
     "verify": "Verify"
   },
   "modes": {
@@ -1561,8 +1561,8 @@
     "pickPhoto": "Choose a photo"
   },
   "citas": {
-    "welcomeTitle": "Get started in Dating",
-    "welcomeHeadline": "Only verified people over 18",
+    "welcomeTitle": "Start dating",
+    "welcomeHeadline": "Verified people only, 18 or over",
     "welcomeText": "You need a verified identity to join. Your Dating profile doesn’t show on your other profiles.",
     "lookingFor": "What are you looking for?",
     "intention": {
@@ -1572,7 +1572,7 @@
       "amistad": "Friendship"
     },
     "createProfile": "Create my profile",
-    "sensitiveConsent": "I agree that LUMEN may use my gender, who I want to see and my photos only for Dating. They are stored encrypted and never leave Dating. I can withdraw by deleting my profile.",
+    "sensitiveConsent": "I agree that LUMEN may use my gender, what I’m looking for, who I want to see, my photos and my voice only for Dating. They are stored encrypted and never leave Dating. I can withdraw by deleting my profile.",
     "verifyFirst": "Verify my identity",
     "profileTitle": "Your Dating profile",
     "step": "Step {{current}} of {{total}}",
@@ -1599,11 +1599,10 @@
     "job": "Job title",
     "city": "City",
     "photosHint": "At least 3 photos that show your face.",
-    "photo": "Photo {{n}}",
     "answers": "Your answers",
-    "addAnswer": "Add another prompt",
+    "addAnswer": "Add another question",
     "removeAnswer": "Remove the answer: {{prompt}}",
-    "choosePrompt": "Choose a prompt",
+    "choosePrompt": "Choose a question",
     "answerAs": "Answer with",
     "answerKinds": {
       "texto": "Text",
@@ -1627,7 +1626,7 @@
       "cancion": "The song I can’t stop playing",
       "viaje": "The next trip I want to take"
     },
-    "seeYou": "How others see you",
+    "seeYou": "Your profile",
     "nameAge": "{{name}}, {{age}}",
     "complete": "Profile complete",
     "completeLabel": "Profile {{value}}% complete",
@@ -1658,7 +1657,7 @@
     "emptyText": "Come back later or widen who you want to see.",
     "changePreferences": "Change preferences",
     "opener": "Your opening question",
-    "openerHelp": "Each match answers it to start the conversation. Optional.",
+    "openerHelp": "Each match sees it and can answer it to start talking. Optional.",
     "openerExample": "Beach or mountains? Explain your answer.",
     "matchesTitle": "Matches",
     "openMatch": "Open match with {{name}}",
@@ -1774,14 +1773,14 @@
     "incognito": "Incognito mode",
     "incognitoText": "Only people you like can see you",
     "hideContacts": "Hide me from my contacts",
-    "hideContactsText": "You and the people in your contacts won’t see each other in Discover. If you already have a match, undo it. Only phone numbers are used to find them, and they aren’t stored.",
+    "hideContactsText": "You and the people in your contacts won’t see each other in Discover. If you’ve already matched with someone, unmatch them. Only phone numbers are used to find them, and they aren’t stored.",
     "contactsDenied": "No permission to read your contacts. You can allow it in your phone settings.",
     "hideContactsUpdate": "Update from my contacts",
     "showContacts": "Stop hiding from my contacts",
     "hiddenCount_one": "{{count}} person hidden",
     "hiddenCount_other": "{{count}} people hidden",
     "hidePeople": "Hide me from specific people",
-    "hidePeopleText": "You won’t see each other in Discover. We don’t tell them. If you already have a match, undo it.",
+    "hidePeopleText": "You won’t see each other in Discover. We don’t tell them. If you’ve already matched, unmatch them.",
     "hiddenFrom": "Hidden from",
     "showPerson": "Show me to {{name}}",
     "planSection": "Your plan",
@@ -1837,7 +1836,7 @@
     "retiredText": "The moderation team took it down. In Security you can see why and ask for a review.",
     "retiredOpen": "See the decision",
     "birthDateWrong": "That date doesn’t exist.",
-    "birthDateFixed": "It can’t be changed. If it’s wrong, delete your profile: after 30 days you can create it with the right one.",
+    "birthDateFixed": "It can’t be changed. If it’s wrong, delete your profile: after 30 days you can create it again with the right date.",
     "aboutMissing": "To continue, say what you’re looking for, how you identify and your date of birth.",
     "preferencesMissing": "Choose at least one gender you’re interested in.",
     "consentMissing": "We need your consent to create your profile.",
@@ -1861,7 +1860,7 @@
     "playVoice": "Play voice answer, {{time}}",
     "welcomeVerifiedText": "Your Dating profile doesn’t show on your other profiles. Only your matches see your LUMEN username.",
     "welcomeAgainText": "Your identity is no longer verified. Verify it to get back to your profile.",
-    "otherPrompt": "Choose another prompt",
+    "otherPrompt": "Choose another question",
     "someone": "Someone",
     "awayUnknown": "Distance unknown",
     "superlikedYou": "Sent you a super like",
@@ -1873,12 +1872,12 @@
     "pendingTitle_one": "{{count}} person liked you and doesn’t appear here",
     "pendingTitle_other": "{{count}} people liked you and don’t appear here",
     "endedTitle": "Report someone you can no longer see",
-    "endedText": "If one of you unmatched, they deleted their profile, aren’t available or there was a block, you can report them here for 30 days.",
+    "endedText": "You can report someone you no longer see for 30 days, even if you were the one who unmatched. Also if they deleted their profile, aren’t available or there was a block.",
     "endedAt": "Your match ended {{ago}}",
     "endedEmpty": "There’s no one to report here",
     "goneText": "They may have unmatched you, deleted their profile or paused Dating.",
     "personGone": "This person is no longer available",
-    "noLocation": "The distance can’t be applied",
+    "noLocation": "We can’t filter by distance",
     "noLocationText": "LUMEN doesn’t have your location, so you’ll see people from anywhere. Only an approximate area is used.",
     "allowLocation": "Share my location",
     "dateCancel": "Cancel and let them know",
@@ -1916,7 +1915,7 @@
       "over": "Did it go well?"
     },
     "restrictedTitle": "You can’t use Dating right now",
-    "restrictedText": "Your account has a measure from the moderation team: you can’t see anyone and they can’t see you. In Security you can see why and ask for a review.",
+    "restrictedText": "The moderation team has limited your account: you can’t see anyone and they can’t see you. In Security you can see why and ask for a review.",
     "planStillOn": "You’re still paying for Dating {{plan}}",
     "planStillOnText": "You can leave it whenever you like.",
     "planLeave": "Leave my Dating plan",
@@ -1950,8 +1949,8 @@
     "missingAnswers_one": "{{count}} answer",
     "missingAnswers_other": "{{count}} answers",
     "awayFar": "More than 500 km away",
-    "emptyWidest": "You’re already searching with no age or distance limits. Come back later.",
-    "likeSeen": "They read a like once you match or if they have Plus; a super like, before they decide.",
+    "emptyWidest": "Your age range and distance are already at their widest. Come back later.",
+    "likeSeen": "They’ll read your message once you match, or sooner if they have Plus. With a super like, they read it before deciding.",
     "goDiscover": "Go to Discover",
     "notYetTalked": "You haven’t talked yet",
     "farewell": "Say goodbye",
@@ -2264,7 +2263,7 @@
       "citas": {
         "verify": {
           "q": "Why do I have to verify myself",
-          "a": "Dating only has people over 18 verified with their ID. Each person sets their own name, age and photos, and we don’t check those."
+          "a": "Dating only has people aged 18 or over, verified with their ID. Each person sets their own name, age and photos, and we don’t check those."
         },
         "date": {
           "q": "How to meet up safely",
@@ -2627,8 +2626,8 @@
     "includes": "Includes",
     "perk": {
       "citas": {
-        "plus": "See who liked you, filter by intention and 5 super likes a week",
-        "total": "Everything in Plus, 10 super likes a week and your likes show first"
+        "plus": "See who liked you, filter by what people are looking for and 5 super likes a week",
+        "total": "Everything in Plus, 10 super likes a week and your likes are seen first"
       }
     },
     "more": "Perks for the other pillars arrive with each pillar.",
@@ -2645,7 +2644,7 @@
     "needsVerificationText": "Plus benefits belong to Dating, which is only for verified adults. Verify before you subscribe.",
     "adultsOnlyText": "Plus benefits belong to Dating, which is only for adults.",
     "manage": "Your LUMEN Plus subscription",
-    "datingPlan": "If you already pay for a Dating plan, cancel it in Dating, Plans: it doesn’t cancel itself.",
+    "datingPlan": "If you already pay for a Dating plan, leave it in Dating settings, Dating plans: it doesn’t cancel itself.",
     "keep": "Keep Plus"
   },
   "invite": {

@@ -84,16 +84,26 @@ export class FakeIdentity implements IdentityPort {
   }
 }
 
+/** La base recién migrada: se copia para cada prueba, que es mucho más rápido que migrar otra vez. */
+let template: ReturnType<typeof migrated> | undefined;
+async function migrated() {
+  const client = new PGlite();
+  await migrate(drizzle({ client, schema }), { migrationsFolder: CITAS_MIGRATIONS });
+  const copy = await client.dumpDataDir('none');
+  await client.close();
+  return copy;
+}
+
 /** Citas sobre PGlite con la identidad que se le pase (real en las pruebas del servidor). */
 export async function createTestCitas(identity: IdentityPort) {
-  const client = new PGlite();
+  const client = new PGlite({ loadDataDir: await (template ??= migrated()) });
   const db = drizzle({ client, schema });
-  await migrate(db, { migrationsFolder: CITAS_MIGRATIONS });
   const clock = { offsetMs: 0, now: () => new Date(Date.now() + clock.offsetMs) };
   const blobs = new MemoryBlobStore();
   await initCrypto();
   const keys = deriveCitasKeys(generateKey());
   const billing = new FakeStoreBilling();
+  const warnings: string[] = [];
   const citas = createCitas({
     db: db as unknown as CitasDb,
     identity,
@@ -101,8 +111,9 @@ export async function createTestCitas(identity: IdentityPort) {
     clock,
     keys,
     billing,
+    warn: (message) => warnings.push(message),
   });
-  return { citas, clock, blobs, db, keys, close: () => client.close() };
+  return { citas, clock, blobs, db, keys, warnings, close: () => client.close() };
 }
 
 /** Cuentas sintéticas para las pruebas del pilar. */
@@ -137,7 +148,7 @@ export async function discoveredBy(citas: Citas, viewer: string): Promise<(strin
 
 /** Foto sintética con ubicación y autor en sus metadatos, para comprobar que se limpian. */
 const syntheticPhoto = () =>
-  sharp({ create: { width: 1200, height: 1600, channels: 3, background: '#a0a0a0' } })
+  sharp({ create: { width: 300, height: 400, channels: 3, background: '#a0a0a0' } })
     .jpeg()
     .withExif({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '41/1 37/1 0/1' } })
     .toBuffer();

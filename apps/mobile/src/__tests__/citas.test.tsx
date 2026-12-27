@@ -23,6 +23,7 @@ import { useSession } from '@/state/session';
 import { citasApi } from '@/pillars/citas/api';
 import { chatRules, forgetMatch, loadMatchIds } from '@/pillars/citas/chatRules';
 import { activeDate, endDate, lastContact, startDate } from '@/pillars/citas/datePlan';
+import { DATE_CHECK_ID } from '@/shell/comeBack';
 import { dayFromToday } from '@/shell/calendarDay';
 import { FakeMessagingServer } from '@/testing/messaging';
 import { mockServer, routes, serverFailure, signedIn, TEST_ACCOUNT } from '@/testing/router';
@@ -169,7 +170,7 @@ describe('Así te ven y preferencias (CIT-01, CIT-34)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/citas/mi-perfil' });
     expect(await screen.findByText('Marta, 26')).toBeTruthy();
-    expect(screen.getByLabelText('Verificado')).toBeTruthy();
+    expect(screen.getByLabelText('Identidad verificada')).toBeTruthy();
     expect(screen.getByText('Pareja estable')).toBeTruthy();
     expect(screen.getByText('Mercado, vermut y siesta')).toBeTruthy();
     expect(screen.getByLabelText('Perfil completo al 50 %')).toBeTruthy();
@@ -275,7 +276,7 @@ describe('Descubrir (CIT-05, CIT-06, CIT-07)', () => {
     expect(await screen.findByText('Dile por qué te gusta')).toBeTruthy();
     expect(screen.getByText('Te queda 1 like destacado.')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'Yo también leo en la playa');
-    await fireEvent.press(screen.getByRole('button', { name: 'Enviar como like destacado' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar like destacado' }));
 
     expect(await screen.findByText('Jordi, 28')).toBeTruthy();
     expect(calls.find((c) => c.path === '/v1/citas/likes')?.body).toEqual({
@@ -538,6 +539,53 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
       );
     const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3600_000).toISOString();
 
+    test('si a la segunda no se le pide la pregunta, la de la primera tampoco suena (COD-01)', async () => {
+      const { texts } = await dateWith(jordiAt('2099-01-01T20:00:00.000Z'));
+      jest.mocked(Notifications.cancelScheduledNotificationAsync).mockClear();
+      await fireEvent.press(screen.getByRole('switch'));
+      await activate();
+      await waitFor(async () => expect(await texts()).toHaveLength(3));
+      expect((await activeDate())?.checkAt).toBeNull();
+      expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith(DATE_CHECK_ID);
+    });
+
+    test('al terminarla no queda la pregunta programada', async () => {
+      const { marta } = await dateWith(jordiAt('2099-01-01T20:00:00.000Z'));
+      jest.mocked(Notifications.cancelScheduledNotificationAsync).mockClear();
+      await endDate(marta, (await activeDate())!, null);
+      expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith(DATE_CHECK_ID);
+    });
+
+    test('la cita y el contacto son de una cuenta: otra no los ve, y al salir se borran', async () => {
+      const { marta } = await dateWith(jordiAt('2099-01-01T20:00:00.000Z'));
+      await startDate(marta, (await activeDate())!, { share: 'Otra vez', check: '' }, PERE);
+      const { account, tokens } = useSession.getState();
+      // Abierta sin conexión aún no se sabe de quién es: no se enseña, pero tampoco se borra.
+      useSession.setState({ account: null });
+      expect(await activeDate()).toBeNull();
+      useSession.setState({ account: { ...account!, id: LAIA.accountId } });
+      expect(await lastContact()).toBeNull();
+      useSession.setState({ account });
+      expect(await activeDate()).toMatchObject({ matchName: 'Jordi' });
+      expect(await lastContact()).toMatchObject({ username: 'perefont' });
+      await useSession.getState().signOut();
+      await waitFor(async () =>
+        expect(await SecureStore.getItemAsync('lumen.citas.contacto')).toBeNull(),
+      );
+      await useSession.getState().signIn(tokens!, account!);
+    });
+
+    test('sin GPS manda la última ubicación, y no promete que lo vaya a ver quien nunca ha escrito', async () => {
+      const last = { coords: { latitude: 41, longitude: 0 } } as Location.LocationObject;
+      jest.mocked(Location.getCurrentPositionAsync).mockRejectedValueOnce(new Error('sin GPS'));
+      jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValueOnce(last);
+      const { texts } = await dateWith();
+      await activate();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Necesito ayuda' }));
+      expect(await screen.findByText(/^Aún no te ha escrito en LUMEN/)).toBeTruthy();
+      await waitFor(async () => expect((await texts())[2]).toContain('mlat=41.00000'));
+    });
+
     test('una cita que ya pasó no se da por cancelada al poner otra', async () => {
       const { texts } = await dateWith(jordiAt(hoursAgo(20)));
       expect(screen.queryByText('Ya tienes avisada una cita con Jordi')).toBeNull();
@@ -569,8 +617,8 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
     });
 
     /** Una cita que ya ha preguntado si todo va bien y no se ha contestado. */
-    const askedAbout = async () => {
-      const start = hoursAgo(3);
+    const askedAbout = async (hours = 3) => {
+      const start = hoursAgo(hours);
       await dateWith(async (marta) => {
         await jordiAt(start)(marta);
         const saved = JSON.parse((await SecureStore.getItemAsync('lumen.citas.cita'))!);
@@ -594,6 +642,18 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
       expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
       const { checkAt } = (await activeDate())!;
       expect(Date.parse(checkAt!) - Date.now()).toBeGreaterThan(1.9 * 3600_000);
+    });
+
+    test('en una cita larga, la segunda pregunta también se puede contestar (COD-02)', async () => {
+      await askedAbout(11);
+      await fireEvent.press(await screen.findByRole('button', { name: 'Todo bien, seguimos' }));
+      expect(await screen.findByText(/^Te preguntaremos si todo va bien/)).toBeTruthy();
+      const real = Date.now;
+      const now = jest.spyOn(Date, 'now').mockImplementation(() => real() + 2.1 * 3600_000);
+      await act(() => router.replace('/citas'));
+      await act(() => router.push('/citas/cita-en-curso'));
+      expect(await screen.findByText('¿Todo bien?')).toBeTruthy();
+      now.mockRestore();
     });
 
     test('si se quita el permiso después, deja de prometer la pregunta (AVI-08)', async () => {
@@ -802,7 +862,7 @@ describe('Lo que falla a medias (auditoría de Citas, ronda 1)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/citas' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Me gusta la foto 2' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Enviar me gusta' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar like' }));
     expect(await screen.findByText('Jordi, 28')).toBeTruthy();
     expect(likesOf(calls)).toEqual([
       {
@@ -1107,9 +1167,9 @@ describe('Seguridad y claridad (auditoría de Citas, ronda 2)', () => {
     expect(screen.getByText('«te voy a matar, zorra»')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Me gusta la foto 1' }));
-    expect(screen.queryByRole('button', { name: 'Enviar como like destacado' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Enviar like destacado' })).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'Hola');
-    await fireEvent.press(screen.getByRole('button', { name: 'Enviar me gusta' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar like' }));
     await waitFor(() =>
       expect(calls.find((c) => c.path === '/v1/citas/likes')?.body).toMatchObject({
         targetId: LAIA.accountId,
@@ -1144,7 +1204,7 @@ describe('Seguridad y claridad (auditoría de Citas, ronda 2)', () => {
     expect(screen.getByText('A más de 500 km')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Like destacado a Laia' }));
     await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'zorra');
-    await fireEvent.press(screen.getByRole('button', { name: 'Enviar como like destacado' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar like destacado' }));
     expect(await screen.findByText('¿Seguro que quieres enviar esto?')).toBeTruthy();
     expect(sent()).toBe(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar igualmente' }));
@@ -1161,7 +1221,7 @@ describe('Seguridad y claridad (auditoría de Citas, ronda 2)', () => {
     await renderRouter(routes(), { initialUrl: '/citas' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Like destacado a Laia' }));
     expect(screen.getByText('Te queda 1 like destacado.')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Enviar como like destacado' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar like destacado' }));
     expect((await screen.findAllByText(/^No te quedan likes destacados/)).length).toBe(2);
     expect(screen.queryByText('Te queda 1 like destacado.')).toBeNull();
   });
@@ -1183,7 +1243,7 @@ describe('Seguridad y claridad (auditoría de Citas, ronda 2)', () => {
     mockServer({ '/v1/citas/status': withProfile() });
     await renderRouter(routes(), { initialUrl: '/citas/preferencias' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Compartir mi ubicación' }));
-    await waitFor(() => expect(screen.queryByText('La distancia no se puede aplicar')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('No podemos filtrar por distancia')).toBeNull());
   });
 
   test('con el perfil retirado aún se puede borrar', async () => {
@@ -1286,7 +1346,7 @@ describe('Con la red lenta o cambios de la otra persona (auditoría de Citas, ro
     await renderRouter(routes(), { initialUrl: '/citas' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Me gusta la foto 1' }));
     await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'Qué bien se está ahí');
-    await fireEvent.press(screen.getByRole('button', { name: 'Enviar me gusta' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar like' }));
     expect(await screen.findByText(/^Ha cambiado esa parte de su perfil/)).toBeTruthy();
     expect(screen.getByLabelText('Tu mensaje').props.value).toBe('Qué bien se está ahí');
   });
@@ -1324,7 +1384,7 @@ describe('Con la red lenta o cambios de la otra persona (auditoría de Citas, ro
     await renderRouter(routes(), { initialUrl: '/citas/preferencias' });
     expect(await screen.findByText('La distancia se mide desde tu última zona')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Borrar mi ubicación' }));
-    expect(await screen.findByText('La distancia no se puede aplicar')).toBeTruthy();
+    expect(await screen.findByText('No podemos filtrar por distancia')).toBeTruthy();
     expect(calls.find((c) => c.path === '/v1/modes/dating')?.body).toEqual({ location: 'nobody' });
   });
 
@@ -1504,6 +1564,70 @@ describe('El chat y quien va con malas intenciones (auditoría de Citas, ronda 4
     expect(await said()).toHaveLength(1);
   });
 
+  test('con el match en pausa el chat se queda como estaba', async () => {
+    const paused = { accountIds: [LAIA.accountId], suspended: [LAIA.accountId] };
+    const { marta, said } = await talking(paused, paused, paused);
+    await marta.enforcePolicies();
+    expect(await said()).toHaveLength(1);
+  });
+
+  test('sin poder usar Citas no se escribe, tampoco si el reloj se atrasa', async () => {
+    mockServer({ [IDS]: [{ accountIds: [LAIA.accountId] }, serverFailure(403, 'FORBIDDEN')] });
+    later(300_000);
+    expect(await chatRules.dating!.paused!(LAIA.accountId)).toBe(false);
+    later(-200_000);
+    expect(await chatRules.dating!.paused!(LAIA.accountId)).toBe(true);
+    later(200_000);
+  });
+
+  test('los matches que llegan tras cambiar de cuenta no valen para la nueva', async () => {
+    const { account } = useSession.getState();
+    jest.spyOn(citasApi, 'matchIds').mockImplementationOnce(async () => {
+      useSession.setState({ account: { ...account!, id: PERE.accountId } });
+      return { accountIds: [LAIA.accountId], suspended: [] };
+    });
+    await expect(loadMatchIds()).rejects.toThrow('Otra cuenta');
+    useSession.setState({ account });
+  });
+
+  test('las fotos llegan ocultas y se avisa de lo ofensivo (CIT-21, CIT-22)', () => {
+    expect(chatRules.dating).toMatchObject({ hideMedia: true, screenOffensive: true });
+  });
+
+  test('si al bloquear no se puede separar en Citas, se dice', async () => {
+    mockServer({ [LAIA_MATCH_PATH]: [serverFailure(500, 'INTERNAL')] });
+    await expect(chatRules.dating!.onPart!(LAIA.accountId)).rejects.toMatchObject({
+      code: 'INTERNAL',
+    });
+  });
+
+  test('deshacer el match borra el chat de este móvil en el momento', async () => {
+    const { said } = await talking();
+    mockServer({
+      '/v1/citas/status': withProfile(),
+      [LAIA_MATCH_PATH]: [LAIA_MATCH, null],
+      '/v1/citas/matches': matchesOf([]),
+      // Sin poder preguntar con quién hay match, solo lo borra haberlo deshecho.
+      [IDS]: Array.from({ length: 4 }, () => serverFailure(500, 'INTERNAL')),
+    });
+    await renderRouter(routes(), { initialUrl: `/citas/match/${LAIA.accountId}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Opciones de Laia' }));
+    await fireEvent.press(await screen.findByText('Deshacer el match'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Deshacer el match' }));
+    await waitFor(async () => expect(await said()).toEqual([]));
+  });
+
+  test('lo que se escribe antes de que llegue el borrador no se pierde', async () => {
+    const { marta } = await talking();
+    let give = (_draft: string) => {};
+    jest.spyOn(marta, 'draft').mockReturnValue(new Promise((resolve) => (give = resolve)));
+    mockServer({ [IDS]: idsOf(LAIA.accountId) });
+    await renderRouter(routes(), { initialUrl: `/mensajes/${LAIA.accountId}?modo=dating` });
+    await fireEvent.changeText(await screen.findByLabelText('Mensaje'), 'Nuevo');
+    await act(async () => give('Viejo'));
+    expect(screen.getByLabelText('Mensaje').props.value).toBe('Nuevo');
+  });
+
   test('una encuesta ofensiva también llega oculta, y se avisa antes de enviarla', async () => {
     const { marta, laia } = await talking(...idsOf(LAIA.accountId));
     const poll = { question: '¿Eres una puta?', options: ['Sí', 'No'], multiple: false };
@@ -1562,6 +1686,30 @@ describe('El chat y quien va con malas intenciones (auditoría de Citas, ronda 4
     expect(
       await screen.findByDisplayValue(/^Te estaba escribiendo\s+Me ha gustado hablar contigo/),
     ).toBeTruthy();
+  });
+
+  test('despedirse desde el propio chat vuelve a él, y no deja lo enviado como borrador (COD-03)', async () => {
+    const { marta, said } = await talking();
+    mockServer({
+      '/v1/citas/status': withProfile(),
+      [LAIA_MATCH_PATH]: [LAIA_MATCH, LAIA_MATCH],
+      [IDS]: idsOf(LAIA.accountId),
+    });
+    await renderRouter(routes(), { initialUrl: `/mensajes/${LAIA.accountId}?modo=dating` });
+    await fireEvent.changeText(await screen.findByLabelText('Mensaje'), 'Te estaba escribiendo');
+    await waitFor(async () =>
+      expect(await marta.draft(LAIA.accountId, 'dating')).toBe('Te estaba escribiendo'),
+    );
+    await act(() => router.push(`/citas/match/${LAIA.accountId}`));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Opciones de Laia' }));
+    await fireEvent.press(await screen.findByText('Despedirme'));
+    await screen.findByDisplayValue(/^Te estaba escribiendo\s+Me ha gustado hablar contigo/);
+    // Es el mismo chat, no otro encima: el de debajo se quedaría con el texto ya enviado.
+    expect(screen.getAllByLabelText('Mensaje', { includeHiddenElements: true })).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
+    await waitFor(async () => expect(await said()).toHaveLength(2));
+    await act(() => router.replace('/citas'));
+    expect(await marta.draft(LAIA.accountId, 'dating')).toBeFalsy();
   });
 
   test('sin conversación no se ofrece despedirse (AVI-10)', async () => {
@@ -1650,13 +1798,13 @@ describe('El chat y quien va con malas intenciones (auditoría de Citas, ronda 4
     });
     await renderRouter(routes(), { initialUrl: '/citas' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Me gusta la foto 1' }));
-    const send = () => screen.getByRole('button', { name: 'Enviar me gusta' });
+    const send = () => screen.getByRole('button', { name: 'Enviar like' });
     await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'Escríbeme al 612 345 678');
     expect(screen.getByText(/^Quita «612 345 678»\. Antes del match/)).toBeTruthy();
     expect(send()).toBeDisabled();
     await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'Hola');
     await fireEvent.press(send());
-    expect(await screen.findByText(/^Hoy ya has dado todos los me gusta/)).toBeTruthy();
+    expect(await screen.findByText(/^Hoy ya has dado todos tus likes/)).toBeTruthy();
   });
 
   test('al rehacer el perfil, la fecha y el género son los de antes', async () => {
@@ -1790,7 +1938,9 @@ describe('Producto (auditoría de Citas, ronda 6)', () => {
       '/v1/citas/matches': matchesOf([]),
     });
     await renderRouter(routes(), { initialUrl: '/citas' });
-    expect(await screen.findByText(/^Ya buscas sin límites/)).toBeTruthy();
+    expect(
+      await screen.findByText(/^Ya buscas con las edades y la distancia al máximo/),
+    ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Cambiar preferencias' })).toBeNull();
   });
 
@@ -1811,7 +1961,7 @@ describe('Producto (auditoría de Citas, ronda 6)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/citas' });
     expect(await screen.findByRole('button', { name: 'Cambiar preferencias' })).toBeTruthy();
-    expect(screen.queryByText(/^Ya buscas sin límites/)).toBeNull();
+    expect(screen.queryByText(/^Ya buscas con las edades y la distancia al máximo/)).toBeNull();
   });
 
   test('quien busca amistad puede ver solo a quien busca lo mismo, sin plan (MEJ-11)', async () => {

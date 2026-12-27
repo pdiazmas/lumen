@@ -27,6 +27,7 @@ import { IdParam } from '../http/routes';
 import { IDENTITY } from '../identity/tokens';
 import { SUPPORT } from '../moderation/tokens';
 import { NeedsPillar } from '../security/decorators';
+import { safeError } from '../security/logging';
 import { ZodBody, ZodQuery } from '../security/validation';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff } from './staff.guard';
@@ -42,6 +43,8 @@ const accountsOf = (cases: { accountId: string | null }[]) => [
  */
 @AdminRoutes('support', 'support')
 export class AdminSupportController {
+  private readonly logger = new Logger('Soporte');
+
   constructor(
     @Inject(SUPPORT) private readonly support: Support,
     @Inject(IDENTITY) private readonly identity: Identity,
@@ -106,7 +109,7 @@ export class AdminSupportController {
       const dating = (accountId && (await this.citas?.profiles.forStaff(accountId))) || null;
       return { dating, datingFailed: false };
     } catch (error) {
-      new Logger('Soporte').error('No se puede leer Citas', error instanceof Error && error.stack);
+      this.logger.error({ error: safeError(error) }, 'No se puede leer Citas');
       return { dating: null, datingFailed: true };
     }
   }
@@ -168,7 +171,7 @@ export class AdminSupportController {
     const item = await this.unresolved(id);
     if (!this.citas || !item.accountId) throw new LumenError('NOT_FOUND');
     await this.audited(me, item, 'Retirada heredada de Citas levantada');
-    await this.citas.profiles.liftInherited(item.accountId);
+    await this.citas.removals.liftInherited(item.accountId);
   }
 
   /**
