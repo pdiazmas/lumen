@@ -34,6 +34,10 @@ const ICONS: Record<Choice, IconName> = {
 const optionsOf = (settings: ModeSettings, key: Choice): readonly string[] =>
   key === 'location' && settings.location === 'nobody' ? [] : MODE_OPTIONS[settings.mode][key];
 
+/** «Nadie» en Citas también cierra la puerta a los matches nuevos: se dice al elegirlo. */
+const valueKey = (mode: ModeKey, value: string) =>
+  `modes.value.${mode === 'dating' && value === 'nobody' ? 'nobodyDating' : value}`;
+
 /** Modos y privacidad (m-nuc-privacidad-modos, NUC-09, NUC-10): qué ve cada modo y qué se cruza. */
 export default function ModosPrivacidad() {
   const { t } = useTranslation();
@@ -87,7 +91,7 @@ export default function ModosPrivacidad() {
                 key={key}
                 icon={ICONS[key]}
                 title={t(`modes.${key}`)}
-                subtitle={t(`modes.value.${settings[key]}`)}
+                subtitle={t(valueKey(settings.mode, settings[key]))}
                 chevron={optionsOf(settings, key).length > 1}
                 last={i === all.length - 1}
                 onPress={optionsOf(settings, key).length > 1 ? () => setEditing(key) : undefined}
@@ -103,7 +107,7 @@ export default function ModosPrivacidad() {
           title={t(`modes.${editing}`)}
           options={MODE_OPTIONS[active][editing]}
           value={settings[editing]}
-          label={(option) => t(`modes.value.${option}`)}
+          label={(option) => t(valueKey(active, option))}
           onSelect={(option) =>
             option === settings[editing] ? setEditing(null) : void update({ [editing]: option })
           }

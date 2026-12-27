@@ -1,6 +1,6 @@
 import { LumenError, type LikedItem, type LikeRequest, type LikeResult } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, count, desc, eq, gte, lt, or } from 'drizzle-orm';
+import { and, count, desc, eq, gte, lt, or, sql } from 'drizzle-orm';
 import type { CitasContext, CitasDb } from './context';
 import type { PlanService } from './plans';
 import type { ProfileRow, ProfileService } from './profiles';
@@ -9,13 +9,17 @@ import {
   endedBetween,
   endedLimit,
   endLikes,
+  part,
   involving,
   lockProfiles,
   relationBetween,
 } from './relations';
 import { endedMatches, likes, passes, superlikeUses } from './schema';
 
-const WEEK_MS = 7 * 24 * 3600_000;
+const DAY_MS = 24 * 3600_000;
+const WEEK_MS = 7 * DAY_MS;
+/** Likes a gente nueva en 24 horas: de sobra para una persona y pocos para mandar publicidad. */
+export const LIKES_PER_DAY = 100;
 
 /** La foto o la respuesta que gusta tiene que estar en el perfil. */
 const inProfile = (row: ProfileRow, item: LikedItem) =>
@@ -56,6 +60,9 @@ export class LikeService {
       const mine = and(eq(likes.likerId, likerId), eq(likes.targetId, targetId));
       const [given] = await tx.select().from(likes).where(mine);
       const now = this.ctx.clock.now();
+      // Contestar a quien ya te ha dado like no tiene tope.
+      const crowded = given || likedBack ? 0 : await this.likeWait(tx, likerId);
+      if (crowded) throw new LumenError('RATE_LIMITED', undefined, undefined, crowded);
       if (superlike && !given?.superlike) {
         const wait = await this.superlikeWait(tx, likerId, superlikesPerWeek);
         if (wait) throw new LumenError('RATE_LIMITED', undefined, undefined, wait);
@@ -96,10 +103,15 @@ export class LikeService {
         .delete(likes)
         .where(and(eq(likes.likerId, passerId), eq(likes.targetId, targetId)))
         .returning();
+      const passedAt = this.ctx.clock.now();
       await tx
         .insert(passes)
-        .values({ passerId, targetId, createdAt: this.ctx.clock.now(), likedAt: taken?.createdAt })
-        .onConflictDoNothing();
+        .values({ passerId, targetId, createdAt: passedAt, passedAt, likedAt: taken?.createdAt })
+        // Si ya están separadas también consta: que faltara diría quién le ha denunciado.
+        .onConflictDoUpdate({
+          target: [passes.passerId, passes.targetId],
+          set: { passedAt: sql`coalesce(${passes.passedAt}, excluded.passed_at)` },
+        });
     });
   }
 
@@ -116,16 +128,7 @@ export class LikeService {
   async separate(tx: CitasDb, a: string, b: string): Promise<void> {
     const createdAt = this.ctx.clock.now();
     await endLikes(tx, between(a, b), createdAt);
-    await tx
-      .insert(passes)
-      .values([
-        { passerId: a, targetId: b, separated: true, createdAt },
-        { passerId: b, targetId: a, separated: true, createdAt },
-      ])
-      .onConflictDoUpdate({
-        target: [passes.passerId, passes.targetId],
-        set: { separated: true },
-      });
+    await part(tx, a, [b], createdAt);
   }
 
   /** Al bloquear se borran los likes entre las dos personas (NUC-19). */
@@ -159,6 +162,26 @@ export class LikeService {
     return new Date(this.ctx.clock.now().getTime() - WEEK_MS);
   }
 
+  /** Segundos hasta poder dar otro like, o 0 si no ha llegado al tope del día. */
+  private async likeWait(db: CitasDb, likerId: string): Promise<number> {
+    const dayAgo = new Date(this.ctx.clock.now().getTime() - DAY_MS);
+    const [blocking] = await db
+      .select({ usedAt: likes.createdAt })
+      .from(likes)
+      .where(and(eq(likes.likerId, likerId), gte(likes.createdAt, dayAgo)))
+      .orderBy(desc(likes.createdAt))
+      .offset(LIKES_PER_DAY - 1)
+      .limit(1);
+    return this.secondsUntilFree(blocking, DAY_MS);
+  }
+
+  /** Cuándo deja de contar el uso que ocupa la última plaza. */
+  private secondsUntilFree(blocking: { usedAt: Date } | undefined, windowMs: number): number {
+    if (!blocking) return 0;
+    const until = blocking.usedAt.getTime() + windowMs;
+    return Math.max(1, Math.ceil((until - this.ctx.clock.now().getTime()) / 1000));
+  }
+
   /** Segundos hasta poder dar otro destacado, o 0 si aún queda alguno. */
   private async superlikeWait(db: CitasDb, accountId: string, perWeek: number): Promise<number> {
     const [blocking] = await db
@@ -168,9 +191,7 @@ export class LikeService {
       .orderBy(desc(superlikeUses.usedAt))
       .offset(perWeek - 1)
       .limit(1);
-    if (!blocking) return 0;
-    const until = blocking.usedAt.getTime() + WEEK_MS;
-    return Math.max(1, Math.ceil((until - this.ctx.clock.now().getTime()) / 1000));
+    return this.secondsUntilFree(blocking, WEEK_MS);
   }
 
   private async usedSuperlikes(db: CitasDb, accountId: string): Promise<number> {

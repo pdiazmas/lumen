@@ -2,6 +2,7 @@ import type { DatingProfile, Match } from '@lumen/contracts';
 import { Badge, Button, EmptyState, ListItem, SecurityAlert, Text, space } from '@lumen/ui';
 import { Redirect, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useMemo } from 'react';
 import { Pressable } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { ConversationRow } from '@/features/messaging/ConversationRow';
@@ -13,6 +14,7 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useNeedsVerification, VerifyScreen } from '@/shell/VerifyFirst';
 import { citasApi } from './api';
+import { loadMatchIds } from './chatRules';
 import { CitasAvatar } from './CitasMedia';
 import { ImproveProfile } from './ImproveProfile';
 import { nameOf } from './ProfileView';
@@ -90,15 +92,27 @@ function ChatSection({
 
 const loadMatches = async () => {
   // La lista enseña los más recientes; los ids, todos: un chat antiguo sigue saliendo.
-  const [list, { accountIds, suspended }] = await Promise.all([
-    citasApi.matches(),
-    citasApi.matchIds(),
-  ]);
+  const [list, { accountIds, suspended }] = await Promise.all([citasApi.matches(), loadMatchIds()]);
   return { ...list, ids: new Set(accountIds), suspended: suspended.length };
 };
 
-// Fuera del componente: con una función nueva en cada pintado se volvería a leer sin fin.
-const readChats = (runtime: MessagingRuntime) => runtime.conversations('dating');
+const DAY_MS = 24 * 3600_000;
+/** Un match sin mensajes es nuevo una semana; después sigue en la fila de arriba. */
+const NEW_DAYS = 7;
+const isNew = ({ matchedAt }: Match) => Date.now() - Date.parse(matchedAt) < NEW_DAYS * DAY_MS;
+
+/** Los chats de Citas y los matches que parecen nuevos solo porque su chat está oculto. */
+const readChats = (matches: Match[]) => async (runtime: MessagingRuntime) => {
+  const [chats, hidden] = await Promise.all([
+    runtime.conversations('dating'),
+    Promise.all(
+      matches.map(async ({ profile: { accountId } }) =>
+        (await runtime.isHidden(accountId, 'dating')) ? [accountId] : [],
+      ),
+    ),
+  ]);
+  return { chats, hidden: new Set(hidden.flat()) };
+};
 
 /**
  * Matches (m-cit-matches): todos tus matches y sus chats cifrados de Citas, separados en «Tu turno»
@@ -107,7 +121,10 @@ const readChats = (runtime: MessagingRuntime) => runtime.conversations('dating')
 export default function MatchesScreen() {
   const { t } = useTranslation();
   const { data, failed, missing, reload } = useFocusedResource(loadMatches);
-  const chats = useMessagingData(readChats);
+  // Con una función nueva en cada pintado se volvería a leer sin fin.
+  const read = useMemo(() => readChats(data?.matches.filter(isNew) ?? []), [data]);
+  const local = useMessagingData(read, { keep: true });
+  const chats = local?.chats;
   const unverified = useNeedsVerification(missing);
   if (unverified) {
     return (
@@ -124,13 +141,20 @@ export default function MatchesScreen() {
   const profiles = new Map(data?.matches.map(({ profile }) => [profile.accountId, profile]));
   const talked = new Set(chats?.map((c) => c.peerId));
   // Sin chat en este aparato (la web) no se sabe a quién se ha escrito ya.
-  const fresh = chats ? data?.matches.filter((m) => !talked.has(m.profile.accountId)) : [];
-  const mine = (chats ?? []).filter((c) => data?.ids.has(c.peerId));
+  const fresh = local
+    ? data?.matches.filter(
+        (m) =>
+          isNew(m) && !talked.has(m.profile.accountId) && !local.hidden.has(m.profile.accountId),
+      )
+    : [];
+  // Sin conexión no se sabe si siguen siendo matches: se enseñan los chats de este móvil.
+  const offline = failed && !data && !!chats?.length;
+  const mine = (chats ?? []).filter((c) => (data ? data.ids.has(c.peerId) : offline));
   return (
     <Screen
       onRefresh={reload}
-      failed={failed && !data}
-      stale={failed && !!data}
+      failed={failed && !data && !offline}
+      stale={failed && (!!data || offline)}
       loading={!data && !failed}
       header={<ScreenHeader title={t('citas.matchesTitle')} leading={<BackButton />} />}
     >

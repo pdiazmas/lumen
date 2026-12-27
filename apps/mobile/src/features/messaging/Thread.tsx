@@ -7,7 +7,7 @@ import { THREAD_PAGE, type MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 import type { GroupRecord, StoredMessage } from '@/messaging/store';
 import { useDayName } from '@/shell/useDayName';
-import { useBodyText } from './bodyText';
+import { useShownText } from './bodyText';
 import type { ChatScope } from './ChatSettingsScreen';
 import { MessageContent } from './MessageContent';
 import { useNames } from './RichContent';
@@ -35,14 +35,15 @@ const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Dat
 
 /** El lector de pantalla dice lo que llega con el chat abierto. */
 function useAnnounceIncoming(
+  runtime: MessagingRuntime,
   messages: StoredMessage[] | null,
   authorOf: (m: StoredMessage) => string,
   onTop: boolean,
 ) {
-  const bodyText = useBodyText();
+  const shownText = useShownText(runtime);
   const last = messages?.at(-1);
   const seen = useRef<string | null>(null);
-  const spoken = last && !last.mine ? `${authorOf(last)}: ${bodyText(last.body)}` : '';
+  const spoken = last && !last.mine ? `${authorOf(last)}: ${shownText(last)}` : '';
   useEffect(() => {
     if (!last) return;
     // Lo que ya estaba al abrir el chat no se anuncia: se lee recorriéndolo.
@@ -128,7 +129,7 @@ export function Thread({ runtime, peerId, mode, group, canReply, onActions }: Th
   const authorOf = useAuthors(peerId, group, messages ?? []);
   // Debajo de otra pantalla (la ficha, una foto, una llamada) nadie lo está leyendo (R6B-02).
   const onTop = useIsFocused();
-  useAnnounceIncoming(messages, authorOf, onTop);
+  useAnnounceIncoming(runtime, messages, authorOf, onTop);
   // Dónde empieza lo que no se había leído al abrir el chat: enseguida consta como leído.
   const [firstNew, setFirstNew] = useState<string | null>();
   if (messages && firstNew === undefined) setFirstNew(messages.find((m) => !m.read)?.id ?? null);

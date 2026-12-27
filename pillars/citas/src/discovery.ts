@@ -11,6 +11,7 @@ import {
   distanceBand,
   distanceKm,
   fits,
+  shownPlace,
   EXPAND_YEARS,
   widest,
   withoutIntentions,
@@ -93,7 +94,7 @@ export class DiscoveryService {
     const wide: VisibleProfile[] = [];
     const sort = (people: Candidate[]) => {
       for (const { stretched, ...person } of people) {
-        const km = distanceKm(me, person.row);
+        const km = distanceKm(me, shownPlace(person.row));
         if (!stretched && fits(mine, person.row, today, km)) strict.push(person);
         else if (fits(reach, person.row, today, km)) wide.push(person);
       }
@@ -174,10 +175,10 @@ export class DiscoveryService {
     if (lat === null || lon === null) return undefined;
     const box = boxAround({ lat, lon }, km);
     return or(
-      isNull(profiles.lat),
+      isNull(profiles.shownLat),
       and(
-        between(profiles.lat, box.latMin, box.latMax),
-        box.lon ? between(profiles.lon, box.lon.min, box.lon.max) : undefined,
+        between(profiles.shownLat, box.latMin, box.latMax),
+        box.lon ? between(profiles.shownLon, box.lon.min, box.lon.max) : undefined,
       ),
     );
   }
@@ -189,13 +190,13 @@ export class DiscoveryService {
     reach: Range,
     today: Date,
   ): Promise<Candidate[]> {
-    const possible = rows.filter((row) => fits(reach, row, today, distanceKm(me, row)));
+    const possible = rows.filter((row) => fits(reach, row, today, distanceKm(me, shownPlace(row))));
     const wanted = await this.preferences.many(
       new Map(possible.map((row) => [row.accountId, ageOn(row.birthDate, today)])),
     );
     const mutual = possible.flatMap((row) => {
       const theirs = withoutIntentions(wanted.get(row.accountId)!);
-      const km = distanceKm(me, row);
+      const km = distanceKm(me, shownPlace(row));
       if (fits(theirs, me, today, km)) return [{ row, stretched: false }];
       return fits(widest(theirs), me, today, km) ? [{ row, stretched: true }] : [];
     });
@@ -215,7 +216,7 @@ export class DiscoveryService {
   ): Promise<DiscoverCard[]> {
     const shown = await this.profiles.presentMany(people, 'desconocido');
     return people.map(({ account, row }): DiscoverCard => {
-      const km = distanceKm(me, row);
+      const km = distanceKm(me, shownPlace(row));
       return {
         profile: shown.get(account.accountId)!,
         distanceKm: km === null ? null : distanceBand(km),

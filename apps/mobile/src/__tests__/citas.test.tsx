@@ -77,6 +77,7 @@ const status = (change: Partial<DatingStatus> = {}): DatingStatus => ({
   plan: 'gratis',
   planFromPlus: false,
   ownPlan: 'gratis' as const,
+  former: null,
   restricted: false,
   ...change,
 });
@@ -217,7 +218,7 @@ const discoverOf = (cards: Card[], superlikesLeft = 1): Discover[] =>
 const withProfile = () => [status({ profile: PROFILE }), status({ profile: PROFILE })];
 const LAIA_MATCH: Match = {
   profile: { ...LAIA, opener: '¿Playa o montaña? Justifica tu respuesta.' },
-  matchedAt: '2026-12-20T20:00:00.000Z',
+  matchedAt: new Date(Date.now() - 24 * 3600_000).toISOString(),
   theirItem: { kind: 'respuesta', prompt: 'domingo' },
   theirComment: 'Yo también soy de vermut',
   myItem: null,
@@ -365,6 +366,15 @@ describe('Matches y primer mensaje (CIT-10, CIT-11, CIT-38)', () => {
     expect(await screen.findByText('Os habéis gustado')).toBeTruthy();
   });
 });
+
+/** Marta con las reglas de Citas puestas, y Laia, que es su match. */
+async function chatWithLaia() {
+  const server = new FakeMessagingServer();
+  const marta = await server.runtime(TEST_ACCOUNT.id, PEOPLE, { rules: chatRules });
+  const laia = await server.runtime(LAIA.accountId, PEOPLE);
+  useMessaging.setState({ status: 'ready', runtime: marta });
+  return { marta, laia };
+}
 
 describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
   test('denuncia un perfil desde Descubrir y deja de verlo', async () => {
@@ -1302,15 +1312,6 @@ describe('Estados de la cuenta y promesas de la app (auditoría de Citas, ronda 
     expect(screen.queryByRole('button', { name: /^(Responder|Escribir) a Laia/ })).toBeNull();
   });
 
-  /** Marta con las reglas de Citas puestas, y Laia, que es su match. */
-  async function chatWithLaia() {
-    const server = new FakeMessagingServer();
-    const marta = await server.runtime(TEST_ACCOUNT.id, PEOPLE, { rules: chatRules });
-    const laia = await server.runtime(LAIA.accountId, PEOPLE);
-    useMessaging.setState({ status: 'ready', runtime: marta });
-    return { marta, laia };
-  }
-
   test('denunciar desde su chat llega como denuncia de Citas, aunque luego se bloquee', async () => {
     const { marta, laia } = await chatWithLaia();
     const calls = mockServer({
@@ -1352,5 +1353,163 @@ describe('Estados de la cuenta y promesas de la app (auditoría de Citas, ronda 
     await renderRouter(routes(), { initialUrl: '/citas/matches' });
     expect(await screen.findByText('Hola, Marta')).toBeTruthy();
     expect(await screen.findByLabelText('Matches, con mensajes sin leer')).toBeTruthy();
+  });
+});
+
+describe('El chat y quien va con malas intenciones (auditoría de Citas, ronda 4)', () => {
+  const IDS = '/v1/citas/matches/ids';
+  afterEach(() => jest.restoreAllMocks());
+  const realNow = Date.now;
+  let skew = 0;
+  /** Pasa el tiempo solo para lo que mira la hora, y no vuelve atrás de una prueba a otra. */
+  const later = (ms: number) => {
+    skew += ms;
+    jest.spyOn(Date, 'now').mockImplementation(() => realNow() + skew);
+  };
+  /** Un chat que ya estaba en marcha, y lo que contesta el servidor la próxima vez. */
+  async function talking(...answers: unknown[]) {
+    const { marta, laia } = await chatWithLaia();
+    mockServer({ [IDS]: idsOf(LAIA.accountId) });
+    later(120_000);
+    await laia.sendText(TEST_ACCOUNT.id, 'dating', 'Hola');
+    await marta.sync();
+    expect(await marta.thread('dating', LAIA.accountId)).toHaveLength(1);
+    mockServer({ [IDS]: answers });
+    later(300_000);
+    return { marta, laia, said: () => marta.thread('dating', LAIA.accountId) };
+  }
+
+  test('tras deshacer el match no llega nada más, tampoco mucho después', async () => {
+    const { marta, laia, said } = await talking({ accountIds: [] }, { accountIds: [] });
+    await laia.sendText(TEST_ACCOUNT.id, 'dating', '¿Por qué me has borrado?');
+    await marta.sync();
+    expect(await said()).toEqual([]);
+  });
+
+  test.each([
+    ['sin conexión', new TypeError('Network request failed')],
+    ['con el servidor caído', serverFailure(500, 'INTERNAL')],
+    ['sin poder usar Citas', serverFailure(403, 'FORBIDDEN')],
+  ])('%s no se borra el chat', async (_when, failure) => {
+    const { marta, said } = await talking(failure, failure, failure);
+    await marta.enforcePolicies();
+    expect(await said()).toHaveLength(1);
+  });
+
+  test('una encuesta ofensiva también llega oculta, y se avisa antes de enviarla', async () => {
+    const { marta, laia } = await talking(...idsOf(LAIA.accountId));
+    const poll = { question: '¿Eres una puta?', options: ['Sí', 'No'], multiple: false };
+    await laia.send(TEST_ACCOUNT.id, 'dating', { kind: 'poll', poll });
+    await marta.sync();
+    await renderRouter(routes(), { initialUrl: `/mensajes/${LAIA.accountId}?modo=dating` });
+    expect(
+      await screen.findByRole('button', { name: /^Mensaje que puede resultar ofensivo/ }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/puta/)).toBeNull();
+
+    const send = jest.spyOn(marta, 'send');
+    await fireEvent.press(screen.getByRole('button', { name: 'Adjuntar' }));
+    // Pedir dinero es lo primero que hace una estafa: en Citas no hay atajo.
+    expect(screen.queryByText('Pedir dinero')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Encuesta' }));
+    await fireEvent.changeText(await screen.findByLabelText('Pregunta'), 'zorra');
+    await fireEvent.changeText(screen.getByLabelText('Opción 1'), 'Sí');
+    await fireEvent.changeText(screen.getByLabelText('Opción 2'), 'No');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar encuesta' }));
+    expect(await screen.findByText('¿Seguro que quieres enviar esto?')).toBeTruthy();
+    expect(send).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar igualmente' }));
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  });
+
+  test('un match antiguo o con el chat oculto no sale como nuevo', async () => {
+    const { marta } = await talking();
+    await marta.setSecretCode('1234');
+    await marta.setHidden(LAIA.accountId, 'dating', true);
+    const old = { ...LAIA_MATCH, profile: JORDI, matchedAt: '2026-01-01T10:00:00.000Z' };
+    mockServer({
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/matches': matchesOf([LAIA_MATCH, old]),
+      [IDS]: idsOf(LAIA.accountId, JORDI.accountId),
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/matches' });
+    expect(await screen.findByRole('button', { name: 'Abrir el match con Jordi' })).toBeTruthy();
+    await settled();
+    expect(screen.queryByText('Nuevo')).toBeNull();
+  });
+
+  test('sin conexión, Matches enseña los chats de este móvil', async () => {
+    await talking();
+    const down = () => new TypeError('Network request failed');
+    mockServer({
+      '/v1/citas/matches': [down(), down(), down()],
+      [IDS]: [down(), down(), down()],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/matches' });
+    expect(await screen.findByText('Hola')).toBeTruthy();
+  });
+
+  test('denunciar un match con el chat oculto lleva sus mensajes y lo bloquea en todo LUMEN', async () => {
+    const { marta } = await talking();
+    await marta.setSecretCode('1234');
+    await marta.setHidden(LAIA.accountId, 'dating', true);
+    const calls = mockServer({
+      '/v1/citas/status': withProfile(),
+      [LAIA_MATCH_PATH]: [LAIA_MATCH],
+      [IDS]: idsOf(LAIA.accountId),
+      '/v1/citas/reports': [{ id: LAIA.accountId }],
+    });
+    await renderRouter(routes(), { initialUrl: `/citas/match/${LAIA.accountId}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Opciones de Laia' }));
+    await fireEvent.press(await screen.findByText('Denunciar a Laia'));
+    await fireEvent.press(await screen.findByText('Estafa o pide dinero'));
+    expect(await screen.findByRole('switch', { name: /Adjuntar/ })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar denuncia' }));
+    expect(await screen.findByText(/^Laia no podrá verte ni escribirte en LUMEN/)).toBeTruthy();
+    expect(calls.find((c) => c.path === '/v1/citas/reports')?.body).toMatchObject({
+      messages: [{ text: 'Hola' }],
+    });
+    expect(calls.some((c) => c.path === '/v1/blocks')).toBe(true);
+  });
+
+  test('un me gusta no lleva teléfonos ni enlaces', async () => {
+    mockServer({
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/discover': discoverOf([{ profile: LAIA, distanceKm: 4 }]),
+      '/v1/citas/likes': [serverFailure(429, 'RATE_LIMITED', { 'Retry-After': '40000' })],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Me gusta la foto 1' }));
+    const send = () => screen.getByRole('button', { name: 'Enviar me gusta' });
+    await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'Escríbeme al 612 345 678');
+    expect(screen.getByText(/^Antes del match no se pueden enviar teléfonos/)).toBeTruthy();
+    expect(send()).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'Hola');
+    await fireEvent.press(send());
+    expect(await screen.findByText(/^Hoy ya has dado todos los me gusta/)).toBeTruthy();
+  });
+
+  test('al rehacer el perfil, la fecha y el género son los de antes', async () => {
+    const former = { birthDate: '1999-05-14', gender: 'mujer' as const };
+    mockServer({ '/v1/citas/status': [status({ former }), status({ former })] });
+    await renderRouter(routes(), { initialUrl: '/citas/perfil' });
+    expect(await screen.findByText(/^Hace poco borraste un perfil/)).toBeTruthy();
+    expect(screen.getByText('Mujer')).toBeTruthy();
+    expect(screen.queryByText('Hombre')).toBeNull();
+    expect(screen.queryByLabelText('Fecha de nacimiento')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled();
+  });
+
+  test('el género ya cambiado este mes se explica al guardar', async () => {
+    mockServer({
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/profile': [
+        serverFailure(429, 'RATE_LIMITED', { 'Retry-After': String(20 * 86_400) }),
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/perfil' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Hombre' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText(/^El género se puede cambiar una vez/)).toBeTruthy();
   });
 });

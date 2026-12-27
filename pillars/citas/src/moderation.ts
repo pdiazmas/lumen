@@ -1,9 +1,11 @@
-import type {
-  CaseEvidence,
-  ModerationEnforcer,
-  ModerationTarget,
-  OpenedMedia,
+import {
+  ageOn,
+  type CaseEvidence,
+  type ModerationEnforcer,
+  type ModerationTarget,
+  type OpenedMedia,
 } from '@lumen/contracts';
+import type { CitasContext } from './context';
 import type { EvidenceService } from './evidence';
 import type { CitasMediaService } from './media';
 import { reviewable, type ProfileService } from './profiles';
@@ -14,6 +16,7 @@ import { reviewable, type ProfileService } from './profiles';
  */
 export class CitasModeration implements ModerationEnforcer {
   constructor(
+    private readonly ctx: CitasContext,
     private readonly profiles: ProfileService,
     private readonly stored: EvidenceService,
     private readonly media: CitasMediaService,
@@ -37,7 +40,15 @@ export class CitasModeration implements ModerationEnforcer {
     const row = await this.profiles.row(accountId);
     const versions = [...reports.map((r) => r.profile), row ? reviewable(row) : undefined];
     const texts = new Set(versions.flatMap((v) => v?.text || []));
+    const [account] = await this.ctx.identity.anyProfiles([accountId]);
+    // En «menor» o «perfil falso», lo que hay que juzgar es justo esto.
+    const declared = row && [
+      account?.displayName,
+      `${ageOn(row.birthDate, this.ctx.clock.now())} años`,
+      row.gender,
+    ];
     return {
+      ...(declared && { about: declared.filter(Boolean).join(', ') }),
       text: [...texts].join('\n\n') || null,
       mediaIds: [...new Set(versions.flatMap((v) => v?.mediaIds ?? []))],
       messages: reports.flatMap((r) => [...(r.comment ? [r.comment] : []), ...r.messages]),

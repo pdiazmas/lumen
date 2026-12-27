@@ -75,6 +75,17 @@ function Elsewhere({ measures }: { measures: StaffCase['elsewhere'] }) {
   );
 }
 
+/** Lo ya decidido sobre lo mismo: ayuda a ver una denuncia repetida, o a quien reincide. */
+function Previous({ cases, dismissed, sameReporter }: StaffCase['previous']) {
+  if (cases === 0) return null;
+  return (
+    <Alert title={cases === 1 ? 'Hay un caso anterior' : `Hay ${cases} casos anteriores`}>
+      {dismissed === 0 ? 'Todos acabaron con una medida.' : `${dismissed} sin infracción.`}
+      {sameReporter ? ' Denuncia otra vez la misma persona.' : null}
+    </Alert>
+  );
+}
+
 function Evidence({
   detail: { case: item, evidence, notices, changedFrom, verification },
 }: {
@@ -115,6 +126,11 @@ function Evidence({
               label={`foto o vídeo ${i + 1} de ${mediaIds.length}`}
             />
           ))}
+          {messages.length > 0 ? (
+            <span className="mut">
+              Mensajes de un chat cifrado, enviados por quien denuncia: LUMEN no puede comprobarlos.
+            </span>
+          ) : null}
           {messages.map((m, i) => (
             <Quote key={i} by={formatDateTime(m.sentAt)}>
               {m.text}
@@ -315,6 +331,7 @@ export default function CasePage() {
                   run={run}
                 />
               ))}
+              <Previous {...data.previous} />
               <Elsewhere measures={data.elsewhere} />
               {c.status === 'abierto' && c.target === 'enlace' ? (
                 <FindContent caseId={c.id} run={run} />

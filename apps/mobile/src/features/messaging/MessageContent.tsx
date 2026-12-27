@@ -22,7 +22,7 @@ import { isViewOnce } from '@/messaging/store';
 import { hasBody, type StoredMessage, type WithBody } from '@/messaging/store';
 import { useFormatBytes } from '@/shell/useFormatBytes';
 import { useFormatDate } from '@/shell/useFormatDate';
-import { REACTION_KEYS, useBodyText } from './bodyText';
+import { REACTION_KEYS, useBodyText, useShownText } from './bodyText';
 import { useBubbleWidth } from './useBubbleWidth';
 import { usePeerName } from './usePeerName';
 import { EventCard, PollCard, SystemNotice } from './RichContent';
@@ -45,7 +45,7 @@ function Quote({
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const bodyText = useBodyText();
+  const shownText = useShownText(runtime);
   const author = usePeerName(quoted.senderId);
   return (
     <View
@@ -60,9 +60,7 @@ function Quote({
         {quoted.mine ? t('messages.youName') : author}
       </Text>
       <Text variant="bodySm" tone={tone} numberOfLines={2}>
-        {hiddenKind(runtime.rules(quoted.mode), quoted) === 'offensive'
-          ? t('messages.hiddenOffensive')
-          : bodyText(quoted.body)}
+        {shownText(quoted)}
       </Text>
     </View>
   );
@@ -477,7 +475,7 @@ export const MessageContent = memo(function MessageContent({
           )
         ) : null}
         {hasBody(message, 'contact') ? <ContactCard message={message} tone={tone} /> : null}
-        {hasBody(message, 'poll') ? (
+        {hasBody(message, 'poll') && !hidden.kind ? (
           <PollCard
             runtime={runtime}
             message={message}
@@ -486,7 +484,7 @@ export const MessageContent = memo(function MessageContent({
             onLongPress={act}
           />
         ) : null}
-        {hasBody(message, 'event') ? (
+        {hasBody(message, 'event') && !hidden.kind ? (
           <EventCard message={message} tone={tone} disabled={!!status} onLongPress={act} />
         ) : null}
       </ChatBubble>

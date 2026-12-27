@@ -374,7 +374,8 @@
       "followers": "Seguidors",
       "matches": "Només els teus matches",
       "nobody": "Ningú",
-      "approximate": "Aproximada"
+      "approximate": "Aproximada",
+      "nobodyDating": "Ningú, tampoc matches nous"
     },
     "kvData": "Dada",
     "kvUser": "Qui la fa servir",
@@ -1830,7 +1831,7 @@
     "retiredText": "L’equip de moderació l’ha retirat. A Seguretat en pots veure el motiu i demanar que es revisi.",
     "retiredOpen": "Veure la decisió",
     "birthDateWrong": "Aquesta data no existeix.",
-    "birthDateFixed": "No es pot canviar. Si està malament, esborra el perfil i torna’l a crear.",
+    "birthDateFixed": "No es pot canviar. Si està malament, esborra el perfil: al cap de 30 dies el podràs crear amb la bona.",
     "aboutMissing": "Per continuar, tria com t’identifiques i escriu la teva data de naixement.",
     "preferencesMissing": "Tria com a mínim un gènere que t’interessi.",
     "consentMissing": "Per crear el perfil cal el teu consentiment.",
@@ -1915,7 +1916,18 @@
     "planLeave": "Deixar el meu pla de Cites",
     "planTwice": "LUMEN Plus ja et dona el mateix o més. Si el deixes, no perds res.",
     "improveProfile": "Completar el meu perfil ({{value}} %)",
-    "pauseInstead": "Si només vols descansar, pots pausar el perfil i conservar els teus matches."
+    "pauseInstead": "Si només vols descansar, pots pausar el perfil i conservar els teus matches.",
+    "formerFixed": "Fa poc vas esborrar un perfil. Durant 30 dies, la data i el gènere són els d’aquell.",
+    "genderWait": "El gènere es pot canviar un cop cada 30 dies. La resta del perfil sí que es pot desar.",
+    "noContact": "No hi posis telèfons, enllaços, comptes ni usuaris d’altres xarxes: aquí ho llegeix tothom.",
+    "noContactLike": "Abans del match no es poden enviar telèfons, enllaços, comptes ni usuaris d’altres xarxes.",
+    "likesNone": "Avui ja has fet tots els m’agrada d’un dia. Demà en tindràs més.",
+    "reportBlock": "Bloquejar també a tot LUMEN",
+    "reportBlockText": "{{name}} sap quin compte tens. Així tampoc et podrà escriure ni veure a la resta de l’app.",
+    "reportSentBlocked": "{{name}} no et podrà veure ni escriure a LUMEN. Una persona de l’equip revisa la denúncia i veuràs la decisió a Seguretat.",
+    "reportSentNotBlocked": "La denúncia està enviada i no us tornareu a veure a Cites, però no hem pogut bloquejar {{name}} a la resta de LUMEN. Fes-ho des del seu perfil.",
+    "seeMatch": "Veure el match",
+    "seeMatchText": "El seu perfil, seguretat a la cita i desfer el match"
   },
   "center": {
     "topic": {
@@ -3193,7 +3205,8 @@
     "hide": "Amaga",
     "show": "Mostra",
     "datingTitle": "No enviïs mai diners a qui no coneixes en persona",
-    "datingText": "Demanar diners per una urgència, un viatge o una inversió és l’estafa més habitual a les apps de cites. Si te’n demanen, denuncia-ho des del xat."
+    "datingText": "Demanar diners per una urgència, un viatge o una inversió és l’estafa més habitual a les apps de cites. Si te’n demanen, denuncia-ho des del xat.",
+    "payRequestNote": "Paga només si coneixes aquesta persona i saps per què t’ho demana: un pagament enviat no es pot cancel·lar."
   },
   "comida": {
     "all": "Tot",

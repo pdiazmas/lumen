@@ -1,4 +1,4 @@
-import type { DatingReportReason, ReportReason } from '@lumen/contracts';
+import type { DatingReportReason, MatchIds, ReportReason } from '@lumen/contracts';
 import type { ModeRulesByMode } from '@/messaging/runtime';
 import { ApiError } from '@/api/client';
 import { useSession } from '@/state/session';
@@ -13,9 +13,9 @@ const DATING_REASON: Record<ReportReason, DatingReportReason> = {
   other: 'otro',
 };
 
-/** Cada cuánto se vuelven a pedir los matches, y lo mínimo entre dos peticiones. */
+/** Cada cuánto se vuelven a pedir los matches, y cuánto vale un «no» ya dado. */
 const REFRESH_MS = 60_000;
-const MIN_REFRESH_MS = 5_000;
+const REFUSED_MS = 5_000;
 
 let known: {
   accountId: string;
@@ -23,28 +23,33 @@ let known: {
   /** De esos matches, los que ahora no están disponibles: su chat se conserva. */
   suspended: ReadonlySet<string>;
   at: number;
+  /** A quién se le ha dicho que no y cuándo: sus mensajes seguidos no piden la lista cada vez. */
+  refused: Map<string, number>;
 } | null = null;
 
 const currentAccount = () => useSession.getState().account?.id ?? null;
-const age = () => (known ? Date.now() - known.at : Infinity);
+/** Con el reloj cambiado hacia atrás, lo guardado parecería siempre recién pedido. */
+const isStale = () =>
+  known?.accountId !== currentAccount() || Math.abs(Date.now() - known.at) > REFRESH_MS;
 
-/** Guarda los matches de la cuenta abierta (al pedirlos o al deshacer uno). */
-function rememberMatches(ids: Iterable<string>, suspended: Iterable<string> = []) {
+/** Pide todos los matches de la cuenta abierta, y los guarda. */
+export async function loadMatchIds(): Promise<MatchIds> {
   const accountId = currentAccount();
-  known = accountId
-    ? { accountId, ids: new Set(ids), suspended: new Set(suspended), at: Date.now() }
-    : null;
-}
-
-async function load(): Promise<void> {
-  try {
-    const { accountIds, suspended } = await citasApi.matchIds();
-    rememberMatches(accountIds, suspended);
-  } catch (e) {
+  const answer = await citasApi.matchIds().catch((e: unknown): MatchIds => {
     // Sin perfil de Citas no hay ningún match.
-    if (e instanceof ApiError && e.code === 'NOT_FOUND') rememberMatches([]);
-    else throw e;
-  }
+    if (e instanceof ApiError && e.code === 'NOT_FOUND') return { accountIds: [], suspended: [] };
+    throw e;
+  });
+  // Entre medias se ha cambiado de cuenta: estos matches no son de quien pregunta.
+  if (!accountId || accountId !== currentAccount()) throw new Error('Otra cuenta');
+  known = {
+    accountId,
+    ids: new Set(answer.accountIds),
+    suspended: new Set(answer.suspended),
+    at: Date.now(),
+    refused: known?.accountId === accountId ? known.refused : new Map(),
+  };
+  return answer;
 }
 
 /** En pausa no es ni «sí» (no se le escribe) ni «no» (el chat no se borra): falla. */
@@ -54,23 +59,32 @@ function isKnown(peerId: string): boolean {
 }
 
 /**
- * ¿Hay match con esta persona? Si no lo sabe, vuelve a preguntar al servidor. Un «no» tira el mensaje
- * y borra el chat, así que solo se da con una lista completa y recién pedida: si no, falla, y el chat
- * se queda como está (OFF2-08).
+ * ¿Hay match con esta persona? Un «no» tira el mensaje y borra el chat, así que solo se da con una
+ * lista pedida para esta pregunta (o para una de hace un momento sobre la misma persona). Si no se
+ * puede pedir, falla, y el chat se queda como está (OFF2-08).
  */
 async function isMatch(peerId: string): Promise<boolean> {
-  if (known?.accountId !== currentAccount() || age() > REFRESH_MS) await load();
+  const stale = isStale();
+  if (stale) await loadMatchIds();
   if (isKnown(peerId)) return true;
-  if (age() <= MIN_REFRESH_MS) throw new Error('Aún no se sabe');
-  await load();
-  if (isKnown(peerId)) return true;
-  if (!known) throw new Error('No se sabe');
+  if (!stale) {
+    if (Date.now() - (known?.refused.get(peerId) ?? 0) < REFUSED_MS) return false;
+    await loadMatchIds();
+    if (isKnown(peerId)) return true;
+  }
+  known?.refused.set(peerId, Date.now());
   return false;
 }
 
 /** Sigue habiendo match, pero uno de los dos no está disponible: no se puede escribir. */
 async function isPaused(peerId: string): Promise<boolean> {
-  if (known?.accountId !== currentAccount() || age() > REFRESH_MS) await load();
+  try {
+    if (isStale()) await loadMatchIds();
+  } catch (e) {
+    // Quien no puede usar Citas ahora tampoco puede escribir aquí.
+    if (e instanceof ApiError && e.code === 'FORBIDDEN') return true;
+    throw e;
+  }
   return !!known?.suspended.has(peerId);
 }
 
@@ -103,11 +117,14 @@ export const chatRules: ModeRulesByMode = {
 /** Tras deshacer un match o bloquear: el chat con esa persona ya no se permite. */
 export function forgetMatch(peerId: string) {
   if (!known) return;
-  const others = (ids: ReadonlySet<string>) => [...ids].filter((id) => id !== peerId);
-  rememberMatches(others(known.ids), others(known.suspended));
+  const others = (ids: ReadonlySet<string>) => new Set([...ids].filter((id) => id !== peerId));
+  known.ids = others(known.ids);
+  known.suspended = others(known.suspended);
 }
 
 /** Con un match recién hecho o abierto, el chat vale ya, aunque la lista guardada sea de antes. */
 export function noteMatch(peerId: string) {
-  if (known?.accountId === currentAccount()) known.ids = new Set([...known.ids, peerId]);
+  if (known?.accountId !== currentAccount()) return;
+  known.ids = new Set([...known.ids, peerId]);
+  known.refused.delete(peerId);
 }

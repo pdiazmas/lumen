@@ -82,6 +82,15 @@ export class DirectoryService {
     return rows.map((r) => r.id);
   }
 
+  /** Huellas de los contactos de una cuenta: las mismas si se borra y vuelve con ellos. */
+  async contactDigests(accountId: string): Promise<string[]> {
+    const rows = await this.ctx.db
+      .select({ digest: contacts.digest })
+      .from(contacts)
+      .where(eq(contacts.accountId, accountId));
+    return rows.map((row) => row.digest);
+  }
+
   /** Cuentas que los demás no ven: congeladas, en baja o con una medida de moderación. */
   async hiddenIds(): Promise<string[]> {
     const rows = await this.ctx.db.select({ id: accounts.id }).from(accounts).where(not(visible));

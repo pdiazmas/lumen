@@ -374,7 +374,8 @@
       "followers": "Followers",
       "matches": "Your matches only",
       "nobody": "Nobody",
-      "approximate": "Approximate"
+      "approximate": "Approximate",
+      "nobodyDating": "Nobody, not even new matches"
     },
     "kvData": "Data",
     "kvUser": "Used by",
@@ -1830,7 +1831,7 @@
     "retiredText": "The moderation team took it down. In Security you can see why and ask for a review.",
     "retiredOpen": "See the decision",
     "birthDateWrong": "That date doesn’t exist.",
-    "birthDateFixed": "It can’t be changed. If it’s wrong, delete your profile and create it again.",
+    "birthDateFixed": "It can’t be changed. If it’s wrong, delete your profile: after 30 days you can create it with the right one.",
     "aboutMissing": "To continue, choose how you identify and enter your date of birth.",
     "preferencesMissing": "Choose at least one gender you’re interested in.",
     "consentMissing": "We need your consent to create your profile.",
@@ -1915,7 +1916,18 @@
     "planLeave": "Leave my Dating plan",
     "planTwice": "LUMEN Plus already gives you the same or more. You won’t lose anything if you leave it.",
     "improveProfile": "Complete my profile ({{value}}%)",
-    "pauseInstead": "If you just need a break, you can pause your profile and keep your matches."
+    "pauseInstead": "If you just need a break, you can pause your profile and keep your matches.",
+    "formerFixed": "You recently deleted a profile. For 30 days, your date of birth and gender stay the same as in that one.",
+    "genderWait": "Gender can be changed once every 30 days. The rest of your profile can still be saved.",
+    "noContact": "Don’t include phone numbers, links, bank accounts or usernames from other apps: anyone can read this.",
+    "noContactLike": "Before you match, you can’t send phone numbers, links, bank accounts or usernames from other apps.",
+    "likesNone": "You’ve used all of today’s likes. You’ll have more tomorrow.",
+    "reportBlock": "Also block across LUMEN",
+    "reportBlockText": "{{name}} knows which account is yours. This way they can’t message or see you in the rest of the app either.",
+    "reportSentBlocked": "{{name}} won’t be able to see you or message you on LUMEN. A person on our team reviews the report, and you’ll see the decision in Security.",
+    "reportSentNotBlocked": "Your report is sent and you won’t see each other in Dating again, but we couldn’t block {{name}} in the rest of LUMEN. Do it from their profile.",
+    "seeMatch": "View match",
+    "seeMatchText": "Their profile, date safety and unmatching"
   },
   "center": {
     "topic": {
@@ -3193,7 +3205,8 @@
     "hide": "Hide",
     "show": "Show",
     "datingTitle": "Never send money to someone you haven’t met in person",
-    "datingText": "Asking for money for an emergency, a trip or an investment is the most common scam in dating apps. If they ask, report them from the chat."
+    "datingText": "Asking for money for an emergency, a trip or an investment is the most common scam in dating apps. If they ask, report them from the chat.",
+    "payRequestNote": "Only pay if you know this person and why they’re asking: a sent payment can’t be cancelled."
   },
   "comida": {
     "all": "All",

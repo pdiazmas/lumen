@@ -1,7 +1,9 @@
 import type { ReactionEmoji } from '@lumen/contracts';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { MessageBody } from '@/messaging/store';
+import { hiddenKind } from '@/messaging/hiddenKind';
+import type { MessagingRuntime } from '@/messaging/runtime';
+import type { MessageBody, StoredMessage } from '@/messaging/store';
 
 const ATTACHMENT_KEYS = {
   image: 'messages.photo',
@@ -57,5 +59,18 @@ export function useBodyText() {
       }
     },
     [t],
+  );
+}
+
+/** El texto corto de un mensaje donde no se puede tocar para verlo: si parece ofensivo, lo dice (CIT-21). */
+export function useShownText(runtime: MessagingRuntime | null) {
+  const { t } = useTranslation();
+  const bodyText = useBodyText();
+  return useCallback(
+    (message: StoredMessage) =>
+      runtime && hiddenKind(runtime.rules(message.mode), message) === 'offensive'
+        ? t('messages.hiddenOffensive')
+        : bodyText(message.body),
+    [runtime, t, bodyText],
   );
 }

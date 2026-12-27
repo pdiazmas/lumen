@@ -13,6 +13,7 @@ import { CitasModeration } from './moderation';
 import { CitasMediaService } from './media';
 import { PreferencesService } from './preferences';
 import { ProfileService } from './profiles';
+import { TraceService } from './traces';
 
 export * from './context';
 export { CITAS_COPY } from './export';
@@ -28,7 +29,8 @@ export function createCitas(ctx: CitasContext) {
   const plans = new PlanService(ctx);
   const hidden = new HiddenService(ctx);
   const evidence = new EvidenceService(ctx, media);
-  const profiles = new ProfileService(ctx, media, preferences, plans, hidden);
+  const traces = new TraceService(ctx);
+  const profiles = new ProfileService(ctx, media, preferences, plans, hidden, traces);
   const likes = new LikeService(ctx, profiles, plans);
   const matches = new MatchService(ctx, profiles, likes, plans, hidden, evidence);
   const safety = new SafetyService(ctx, profiles, likes, evidence);
@@ -44,7 +46,7 @@ export function createCitas(ctx: CitasContext) {
     plans,
     hidden,
     /** Retirar perfiles y enseñar las pruebas de las denuncias al equipo (TRV-07). */
-    moderation: new CitasModeration(profiles, evidence, media),
+    moderation: new CitasModeration(ctx, profiles, evidence, media),
     /** Guarda como prueba un mensaje que ha abierto un caso solo (TRV-07). */
     flag: (accountId: string, text: string) => evidence.flag(accountId, text),
     /** Matches y likes para el centro de avisos y el Inicio del Núcleo (TRV-02, TRV-04). */
@@ -60,10 +62,13 @@ export function createCitas(ctx: CitasContext) {
       return preferences.set(accountId, change);
     },
     /**
-     * Borra lo que ha pasado su plazo: likes destacados que ya no cuentan y matches terminados. Se
-     * llama cada hora desde el servidor, como `purgeOrphans`.
+     * Borra lo que ha pasado su plazo: likes destacados que ya no cuentan, matches terminados y lo que
+     * se recuerda de quien se fue. Se llama cada hora desde el servidor, como `purgeOrphans`.
      */
-    purgeExpired: () => likes.purgeExpired(),
+    async purgeExpired(): Promise<void> {
+      await likes.purgeExpired();
+      await traces.purgeExpired();
+    },
     /** Borra las subidas de hace más de un día que nadie usa y las denunciadas que ya cumplieron. */
     purgeOrphans: () => media.purgeOrphans(),
     /** Al bloquear se borran los likes entre las dos personas (NUC-19). */
@@ -73,6 +78,7 @@ export function createCitas(ctx: CitasContext) {
       exportCitasAccount(ctx, { profiles, preferences, evidence }, accountId),
     /** Borra todo lo de una cuenta al borrarla (NUC-24). */
     async purgeAccount(accountId: string): Promise<void> {
+      await profiles.depart(accountId);
       await likes.purge(accountId);
       await evidence.purge(accountId);
       await hidden.purge(accountId);

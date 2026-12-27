@@ -68,6 +68,7 @@ const detail = {
   deciders: [],
   revision: 3,
   elsewhere: [] as { id: string; ref: string; action: string; joined: boolean }[],
+  previous: { cases: 0, dismissed: 0, sameReporter: false },
   changedFrom: [] as string[],
 };
 const proposed = (id: string, decision: unknown = null) => ({
@@ -193,12 +194,16 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
             { id: OTHER, ref: 'M-12', action: 'restringir', joined: false },
             { id: ME, ref: 'M-14', action: 'cerrar', joined: true },
           ],
+          previous: { cases: 3, dismissed: 2, sameReporter: true },
         },
       },
     });
     as('moderacion', <CasePage />);
     const link = (await screen.findByText('M-12')) as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe(`/moderacion/${OTHER}`);
+    expect(screen.getByText('Hay 3 casos anteriores').parentElement?.textContent).toMatch(
+      /2 sin infracción\. Denuncia otra vez la misma persona\./,
+    );
     // La del caso que se unió a este sí se quita al decidir (REP9-01).
     expect(screen.getByText('También se decide aquí').parentElement?.textContent).toMatch(
       /M-14 \(Cerrar.*\)\. Si no repites la medida, se quita\./,

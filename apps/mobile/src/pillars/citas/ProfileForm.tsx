@@ -10,6 +10,7 @@ import {
   datingAgeRange,
   DatingProfileInputSchema,
   GenderSchema,
+  hasContactDetails,
   IntentionSchema,
   OPENER_MAX,
   type AnswerInput,
@@ -36,6 +37,8 @@ import { useStillHere } from '@/shell/useStillHere';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { ActionError } from '@/api/actionError';
+import { ApiError } from '@/api/client';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
@@ -55,6 +58,15 @@ import { PreferencesFields } from './PreferencesFields';
 import { nameOf } from './ProfileView';
 
 const STEPS = 3;
+const DAY_S = 24 * 3600;
+const GENDER_WAIT = 'citas.genderWait';
+
+/** Una espera de días al guardar es la del género, que se cambia una vez al mes. */
+const explainWait = (error: unknown) => {
+  if (error instanceof ApiError && error.code === 'RATE_LIMITED' && error.retryAfter > DAY_S)
+    throw new ActionError(GENDER_WAIT);
+  throw error;
+};
 
 interface Draft {
   intention: Intention;
@@ -89,11 +101,14 @@ const isAdult = (birthDate: string) =>
 function AboutStep({
   draft,
   creating,
+  recreating,
   set,
 }: {
   draft: Draft;
   /** La fecha de nacimiento se escribe al crear el perfil y después ya no se cambia. */
   creating: boolean;
+  /** Se acaba de borrar un perfil: la fecha y el género son los de aquel. */
+  recreating: boolean;
   set: (change: Partial<Draft>) => void;
 }) {
   const { t } = useTranslation();
@@ -112,17 +127,17 @@ function AboutStep({
       <IntentionList value={draft.intention} onChange={(intention) => set({ intention })} />
       <ListSection radiogroup title={t('citas.gender')}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-          {GenderSchema.options.map((gender) => (
+          {(recreating && draft.gender ? [draft.gender] : GenderSchema.options).map((gender) => (
             <Chip
               key={gender}
               label={t(`citas.genders.${gender}`)}
               selected={draft.gender === gender}
-              onPress={() => set({ gender })}
+              onPress={recreating ? undefined : () => set({ gender })}
             />
           ))}
         </View>
       </ListSection>
-      {creating ? (
+      {creating && !recreating ? (
         <BirthDateField
           value={draft.birthDate}
           error={problem && t(problem)}
@@ -131,7 +146,7 @@ function AboutStep({
       ) : (
         <ListItem
           title={`${t('citas.birthDate')}: ${date(`${draft.birthDate}T12:00:00`)}`}
-          subtitle={t('citas.birthDateFixed')}
+          subtitle={t(recreating ? 'citas.formerFixed' : 'citas.birthDateFixed')}
           last
         />
       )}
@@ -241,8 +256,8 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
   const [step, setStep] = useState(1);
   const [draft, setDraft] = useState<Draft>({
     intention: profile?.intention ?? intention,
-    birthDate: profile?.birthDate ?? '',
-    gender: profile?.gender ?? null,
+    birthDate: profile?.birthDate ?? status.former?.birthDate ?? '',
+    gender: profile?.gender ?? status.former?.gender ?? null,
     job: profile?.job ?? '',
     city: profile?.city ?? '',
     photos: profile?.photos ?? [],
@@ -266,6 +281,12 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
       };
       return { ...next, preferences: suggested, suggested };
     });
+  const contact = [
+    draft.job,
+    draft.city,
+    draft.opener,
+    ...draft.answers.map((a) => a.text ?? ''),
+  ].some(hasContactDetails);
   const parsed = DatingProfileInputSchema.safeParse({
     birthDate: draft.birthDate,
     gender: draft.gender,
@@ -279,7 +300,10 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
   const { preferences } = draft;
   const savable = parsed.success && preferences.interestedIn.length > 0;
   const ready = [
-    isAdult(draft.birthDate) && draft.gender !== null,
+    isAdult(draft.birthDate) &&
+      draft.gender !== null &&
+      !hasContactDetails(draft.job) &&
+      !hasContactDetails(draft.city),
     parsed.success,
     savable && (consent || !creating),
   ][step - 1];
@@ -290,20 +314,26 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
     if (!parsed.success) return;
     // Todo en la misma petición: un corte entre dos dejaría el perfil a la vista de quien no se quiere.
     const input = { ...parsed.data, preferences };
-    await citasApi.save(creating ? { ...input, sensitiveConsent: true } : input);
+    await citasApi.save(creating ? { ...input, sensitiveConsent: true } : input).catch(explainWait);
     leave();
     if (stillHere()) goBack('/citas');
   });
+  // De los demás fallos basta con saber que no se ha guardado.
+  const explained = save.errorCode === 'VALIDATION_FAILED' || save.error === t(GENDER_WAIT);
   const last = step === STEPS;
   const progress = t('citas.step', { current: step, total: STEPS });
   useAnnouncement(step > 1 ? progress : null, true);
   const missing = ready
     ? null
-    : step === 1
-      ? t('citas.aboutMissing')
-      : step === 2
-        ? t('citas.photosStepMissing', { photos: DATING_PHOTOS_MIN })
-        : t(preferences.interestedIn.length ? 'citas.consentMissing' : 'citas.preferencesMissing');
+    : contact
+      ? t('citas.noContact')
+      : step === 1
+        ? t('citas.aboutMissing')
+        : step === 2
+          ? t('citas.photosStepMissing', { photos: DATING_PHOTOS_MIN })
+          : t(
+              preferences.interestedIn.length ? 'citas.consentMissing' : 'citas.preferencesMissing',
+            );
   return (
     <Screen
       resetKey={String(step)}
@@ -326,13 +356,7 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
       }
       footer={
         <View style={{ gap: space[2] }}>
-          <StatusText
-            message={
-              save.error && save.errorCode !== 'VALIDATION_FAILED'
-                ? t('common.saveFailed')
-                : save.error
-            }
-          />
+          <StatusText message={save.error && !explained ? t('common.saveFailed') : save.error} />
           {missing ? (
             <Text variant="bodySm" tone="inkMuted">
               {missing}
@@ -359,7 +383,14 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
         </View>
       }
     >
-      {step === 1 ? <AboutStep draft={draft} creating={creating} set={set} /> : null}
+      {step === 1 ? (
+        <AboutStep
+          draft={draft}
+          creating={creating}
+          recreating={creating && !!status.former}
+          set={set}
+        />
+      ) : null}
       {step === 2 ? <PhotosStep draft={draft} set={set} /> : null}
       {step === 3 ? (
         <PreferencesFields

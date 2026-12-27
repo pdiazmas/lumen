@@ -64,6 +64,7 @@ const STATUS = {
   plan: 'gratis',
   planFromPlus: false,
   ownPlan: 'gratis' as const,
+  former: null,
   restricted: false,
 };
 

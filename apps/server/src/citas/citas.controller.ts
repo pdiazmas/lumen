@@ -27,6 +27,8 @@ import { ProfileReads } from '../security/throttling';
 const PHOTO_THROTTLE = perHour(120);
 const VOICE_THROTTLE = perHour(60);
 const PROFILE_THROTTLE = perHour(120);
+/** Cambiando la edad y el género una y otra vez, Descubrir enseñaría a todo el mundo. */
+const PREFERENCES_THROTTLE = perHour(30);
 const MEDIA_THROTTLE = perHour(5000);
 
 /** Perfil de Citas, preferencias y sus fotos y notas de voz (CIT-01, CIT-02, CIT-03, CIT-34). */
@@ -40,7 +42,7 @@ export class CitasController extends CitasEndpoints {
   }
 
   @AllowUnverified()
-  @LaterFields('removed', 'located', 'ownPlan', 'restricted')
+  @LaterFields('removed', 'located', 'ownPlan', 'restricted', 'former')
   @Get('status')
   status(@CurrentPrincipal() me: Principal): Promise<DatingStatus> {
     return this.citas.profiles.status(me.accountId);
@@ -77,7 +79,7 @@ export class CitasController extends CitasEndpoints {
   }
 
   @Put('preferences')
-  @Throttle(PROFILE_THROTTLE)
+  @Throttle(PREFERENCES_THROTTLE)
   preferences(
     @CurrentPrincipal() me: Principal,
     @ZodBody(DatingPreferencesSchema) body: DatingPreferences,

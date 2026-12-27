@@ -473,6 +473,10 @@ export const CaseDetailSchema = z
         })
         .strict(),
     ),
+    /** Casos ya cerrados sobre lo mismo: cuántos, cuántos sin medida y si repite quien denuncia. */
+    previous: z
+      .object({ cases: z.number().int(), dismissed: z.number().int(), sameReporter: z.boolean() })
+      .strict(),
     /** Lo que decía al denunciarlo, si ya no dice lo mismo. */
     changedFrom: z.array(z.string()),
   })
