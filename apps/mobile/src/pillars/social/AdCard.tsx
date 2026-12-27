@@ -13,7 +13,7 @@ import {
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
 import { ProductSheet } from '@/shell/ProductSheet';
 import { adsApi } from './api';
@@ -86,7 +86,15 @@ export function AdCard({
   const close = () => setSheet(null);
   return (
     <View style={{ gap: space[2] }}>
-      <Badge label={t('social.ads.label')} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${t('social.ads.label')}. ${t('social.ads.why')}`}
+        hitSlop={space[3]}
+        onPress={() => setSheet('info')}
+        style={{ alignSelf: 'flex-start' }}
+      >
+        <Badge label={t('social.ads.label')} />
+      </Pressable>
       <View
         style={{
           flexDirection: 'row',
@@ -107,11 +115,17 @@ export function AdCard({
               {`${euros(product.priceCents)} · ${product.venueName}`}
             </Text>
           </View>
-          <Button label={t('social.ads.buy')} icon="carrito" small onPress={buy} />
+          <Button
+            label={t('social.ads.buy')}
+            accessibilityLabel={t('social.ads.buyName', { name: product.name })}
+            icon="carrito"
+            small
+            onPress={buy}
+          />
         </View>
         <IconButton icon="mas" label={t('social.ads.why')} onPress={() => setSheet('info')} />
       </View>
-      {sheet === 'buy' ? <ProductSheet product={product} adId={id} onClose={close} /> : null}
+      {sheet === 'buy' ? <ProductSheet product={product} onClose={close} /> : null}
       {sheet === 'info' ? <AdInfoSheet ad={ad} onClose={close} onHide={hide} /> : null}
     </View>
   );

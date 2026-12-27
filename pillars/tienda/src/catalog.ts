@@ -12,19 +12,42 @@ import {
   type RatingSummary,
   type Shop,
 } from '@lumen/contracts';
-import { containsWords } from '@lumen/search';
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { TiendaContext, TiendaTx } from './context';
 import { orderItems, orders, products, reviews, saved, shops, variants } from './schema';
+import { matching } from './search';
 
 type ProductRow = typeof products.$inferSelect;
 type ShopRow = typeof shops.$inferSelect;
 type Listed = { product: ProductRow; shop: ShopRow };
 
+const OPEN_SHOP = and(isNotNull(shops.ownerId), isNull(shops.removedAt));
 /** A la venta: encendido, sin retirar y con la tienda abierta. */
-export const ON_SALE = and(products.active, isNull(products.removedAt), isNotNull(shops.ownerId));
+const ON_SALE = and(products.active, isNull(products.removedAt), OPEN_SHOP);
 
 const LATEST = desc(products.createdAt);
+/** Lo agotado se ve, pero después de lo que se puede comprar. */
+const AVAILABLE_FIRST = asc(products.soldOut);
+/** Las opiniones que cuentan en la nota: las visibles, de quien se lo quedó y del producto de ahora. */
+export const COUNTED_REVIEW = and(
+  isNull(reviews.removedAt),
+  eq(reviews.returned, false),
+  or(isNull(products.reviewedSince), gte(reviews.updatedAt, products.reviewedSince)),
+);
 
 export const shopView = (row: ShopRow, viewerId: string): Shop => ({
   id: row.id,
@@ -47,14 +70,23 @@ export class CatalogService {
       .$dynamic();
   }
 
+  /** Las tiendas de quien tiene un bloqueo con esta persona no existen para ella (NUC-19). */
+  private async notBlocked(viewerId: string): Promise<SQL | undefined> {
+    const blocked = await this.ctx.people.blockedIds(viewerId);
+    return blocked.length ? notInArray(shops.ownerId, blocked) : undefined;
+  }
+
   /**
-   * Quita lo de quien no puede atender una venta: su cuenta está congelada o tiene una medida de
-   * moderación. Quien vende sigue viendo lo suyo, y al levantarse la medida vuelve solo.
+   * Quita lo de quien no puede atender una venta: cuenta cerrada, congelada, con una medida o sin
+   * verificar. Quien vende sigue viendo lo suyo, y al levantarse la medida vuelve solo.
    */
-  private async attended<Row extends { shop: ShopRow }>(viewerId: string | null, rows: Row[]) {
+  private async sellable<T extends { shop: ShopRow }>(
+    viewerId: string | null,
+    rows: T[],
+  ): Promise<T[]> {
     const owners = [...new Set(rows.flatMap(({ shop }) => shop.ownerId ?? []))];
-    const active = await this.ctx.activeAmong(owners.filter((id) => id !== viewerId));
-    return rows.filter(({ shop: { ownerId } }) => ownerId === viewerId || active.has(ownerId!));
+    const allowed = await this.ctx.people.sellers(owners.filter((id) => id !== viewerId));
+    return rows.filter(({ shop: { ownerId } }) => ownerId === viewerId || allowed.has(ownerId!));
   }
 
   /**
@@ -63,7 +95,9 @@ export class CatalogService {
    */
   private async order(viewerId: string, sort: ProductSort): Promise<SQL[]> {
     if (sort === 'nuevo') return [LATEST];
-    if (sort === 'barato') return [asc(products.priceCents), LATEST];
+    // Con el envío: si no, se sale el primero poniendo el precio en los gastos.
+    if (sort === 'barato')
+      return [asc(sql`${products.priceCents} + ${shops.shippingCents}`), LATEST];
     if (sort === 'caro') return [desc(products.priceCents), LATEST];
     const [liked, bought] = await Promise.all([
       this.ctx.db
@@ -80,11 +114,13 @@ export class CatalogService {
     ]);
     const taste = [...new Set([...liked, ...bought].map((row) => row.category))];
     const popular = [desc(products.sold), LATEST];
-    return taste.length ? [desc(inArray(products.category, taste)), ...popular] : popular;
+    return taste.length
+      ? [AVAILABLE_FIRST, desc(inArray(products.category, taste)), ...popular]
+      : [AVAILABLE_FIRST, ...popular];
   }
 
   async list(viewerId: string, query: ProductQuery): Promise<ProductList> {
-    const { q, page } = query;
+    const { page } = query;
     const mine = this.ctx.db
       .select({ id: saved.productId })
       .from(saved)
@@ -93,10 +129,13 @@ export class CatalogService {
       .where(
         and(
           ON_SALE,
+          await this.notBlocked(viewerId),
           query.category ? eq(products.category, query.category) : undefined,
           query.shopId ? eq(products.shopId, query.shopId) : undefined,
           query.saved ? inArray(products.id, mine) : undefined,
-          q ? containsWords([products.name, shops.name], q) : undefined,
+          query.freeShipping ? eq(shops.shippingCents, 0) : undefined,
+          query.maxPriceCents ? lte(products.priceCents, query.maxPriceCents) : undefined,
+          matching(query.q ?? '', products.plain, shops.plain),
         ),
       )
       .orderBy(...(await this.order(viewerId, query.sort)), desc(products.id))
@@ -104,7 +143,7 @@ export class CatalogService {
       .limit(PRODUCTS_PAGE + 1)
       .offset(page * PRODUCTS_PAGE);
     const more = rows.length > PRODUCTS_PAGE && page < PRODUCT_PAGES_MAX;
-    const seen = await this.attended(viewerId, rows.slice(0, PRODUCTS_PAGE));
+    const seen = await this.sellable(viewerId, rows.slice(0, PRODUCTS_PAGE));
     // Una página entera de quien no puede atender: la app la leería como «no hay nada» (RES-05).
     if (!seen.length && more) return this.list(viewerId, { ...query, page: page + 1 });
     return { products: await this.cards(viewerId, seen), nextPage: more ? page + 1 : null };
@@ -113,19 +152,14 @@ export class CatalogService {
   private async cards(viewerId: string, rows: Listed[]): Promise<ProductCard[]> {
     if (!rows.length) return [];
     const ids = rows.map((row) => row.product.id);
-    const [kept, stock, ratings] = await Promise.all([
+    const [kept, ratings] = await Promise.all([
       this.ctx.db
         .select({ id: saved.productId })
         .from(saved)
         .where(and(eq(saved.accountId, viewerId), inArray(saved.productId, ids))),
-      this.ctx.db
-        .selectDistinct({ id: variants.productId })
-        .from(variants)
-        .where(and(inArray(variants.productId, ids), sql`${variants.stock} > 0`)),
       this.ratings(ids),
     ]);
     const isSaved = new Set(kept.map((row) => row.id));
-    const inStock = new Set(stock.map((row) => row.id));
     return rows.map(({ product, shop }) => ({
       id: product.id,
       name: product.name,
@@ -133,10 +167,11 @@ export class CatalogService {
       category: product.category,
       photoId: product.photoIds[0]!,
       shopName: shop.name,
+      shippingCents: shop.shippingCents,
       sold: product.sold,
       rating: ratings.get(product.id) ?? null,
       saved: isSaved.has(product.id),
-      soldOut: !inStock.has(product.id),
+      soldOut: product.soldOut,
     }));
   }
 
@@ -148,14 +183,17 @@ export class CatalogService {
         count: sql<number>`count(*)::int`,
       })
       .from(reviews)
-      .where(and(inArray(reviews.productId, ids), isNull(reviews.removedAt)))
+      .innerJoin(products, eq(products.id, reviews.productId))
+      .where(and(inArray(reviews.productId, ids), COUNTED_REVIEW))
       .groupBy(reviews.productId);
     return new Map(rows.map(({ id, ...summary }) => [id, summary]));
   }
 
   async get(viewerId: string, id: string): Promise<Product> {
-    const found = await this.listed().where(and(eq(products.id, id), ON_SALE));
-    const [row] = await this.attended(viewerId, found);
+    const [row] = await this.sellable(
+      viewerId,
+      await this.listed().where(and(eq(products.id, id), ON_SALE, await this.notBlocked(viewerId))),
+    );
     if (!row) throw new LumenError('NOT_FOUND');
     const [[card], options] = await Promise.all([
       this.cards(viewerId, [row]),
@@ -180,11 +218,13 @@ export class CatalogService {
   }
 
   async shop(viewerId: string, id: string): Promise<Shop> {
-    const found = await this.ctx.db
-      .select({ shop: shops })
-      .from(shops)
-      .where(and(eq(shops.id, id), isNotNull(shops.ownerId)));
-    const [row] = await this.attended(viewerId, found);
+    const [row] = await this.sellable(
+      viewerId,
+      await this.ctx.db
+        .select({ shop: shops })
+        .from(shops)
+        .where(and(eq(shops.id, id), OPEN_SHOP, await this.notBlocked(viewerId))),
+    );
     if (!row) throw new LumenError('NOT_FOUND');
     return shopView(row.shop, viewerId);
   }
@@ -213,13 +253,16 @@ export class CatalogService {
   /** Lo que sigue a la venta de unas opciones, con su precio y existencias de ahora. */
   async cart(viewerId: string, variantIds: string[]): Promise<CartItem[]> {
     if (!variantIds.length) return [];
-    const rows = await this.ctx.db
-      .select({ variant: variants, product: products, shop: shops })
-      .from(variants)
-      .innerJoin(products, eq(products.id, variants.productId))
-      .innerJoin(shops, eq(shops.id, products.shopId))
-      .where(and(inArray(variants.id, variantIds), ON_SALE));
-    return (await this.attended(viewerId, rows)).map(({ variant, product, shop }) => ({
+    const rows = await this.sellable(
+      viewerId,
+      await this.ctx.db
+        .select({ variant: variants, product: products, shop: shops })
+        .from(variants)
+        .innerJoin(products, eq(products.id, variants.productId))
+        .innerJoin(shops, eq(shops.id, products.shopId))
+        .where(and(inArray(variants.id, variantIds), ON_SALE, await this.notBlocked(viewerId))),
+    );
+    return rows.map(({ variant, product, shop }) => ({
       variantId: variant.id,
       variantName: variant.name,
       stock: variant.stock,
@@ -235,11 +278,13 @@ export class CatalogService {
   async promoted(which: { ids: string[] } | { shopId: string }): Promise<AdProduct[]> {
     const chosen =
       'ids' in which ? inArray(products.id, which.ids) : eq(products.shopId, which.shopId);
-    const inStock = sql`exists (select 1 from ${variants} where ${variants.productId} = ${products.id} and ${variants.stock} > 0)`;
-    const rows = await this.listed()
-      .where(and(ON_SALE, chosen, inStock))
-      .orderBy(LATEST);
-    return (await this.attended(null, rows)).map(({ product, shop }) => ({
+    const rows = await this.sellable(
+      null,
+      await this.listed()
+        .where(and(ON_SALE, chosen, eq(products.soldOut, false)))
+        .orderBy(LATEST),
+    );
+    return rows.map(({ product, shop }) => ({
       kind: 'producto',
       id: product.id,
       name: product.name,

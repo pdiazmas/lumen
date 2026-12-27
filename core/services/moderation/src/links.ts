@@ -10,7 +10,7 @@ const PATHS: readonly [RegExp, ModerationOrigin, ModerationTarget][] = [
   [/^\/comida\/(?:restaurante|resenas|plato|reservar)\/([^/]+)$/, 'comida', 'local'],
   [/^\/comida\/lista\/([^/]+)$/, 'comida', 'lista'],
   // Una tienda o una empresa no se retiran: responde quien las lleva.
-  [/^\/tienda\/tiendas\/([^/]+)$/, 'tienda', 'cuenta'],
+  [/^\/tienda\/tiendas\/([^/]+)$/, 'tienda', 'tienda'],
   [/^\/trabajo\/empresa\/([^/]+)$/, 'trabajo', 'cuenta'],
   [/^\/trabajo\/oferta\/([^/]+)$/, 'trabajo', 'oferta'],
 ];

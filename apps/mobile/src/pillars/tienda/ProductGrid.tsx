@@ -6,10 +6,10 @@ import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
 import { LoadError } from '@/shell/LoadError';
 import { LoadMore } from '@/shell/LoadMore';
-import { Loading } from '@/shell/Loading';
 import { useOnScreenEnd } from '@/shell/Screen';
 import { tiendaApi } from './api';
 import { ProductTile } from './ProductTile';
+import { GridSkeleton } from './skeletons';
 
 /** De dos en dos; el hueco del último impar se deja vacío para que no se estire. */
 const pairs = (products: ProductCard[]) =>
@@ -33,13 +33,16 @@ export function ProductGrid({ query }: { query: Partial<ProductQuery> }) {
   const { items, next, loaded, failed, reload, more } = paged;
   useOnScreenEnd(next ? more : null);
   if (failed) return <LoadError onRetry={reload} />;
-  if (!loaded) return <Loading />;
+  if (!loaded) return <GridSkeleton />;
   if (!items.length) {
+    // Con un filtro más puesto, «no has guardado nada» sería mentira.
+    const { saved, q, category, freeShipping, maxPriceCents } = query;
+    const none = saved && !q && !category && !freeShipping && !maxPriceCents;
     return (
       <EmptyState
-        icon={query.saved ? 'guardar' : 'buscar'}
-        title={t(query.saved ? 'tienda.noSaved' : 'tienda.noResults')}
-        text={t(query.saved ? 'tienda.noSavedText' : 'tienda.noResultsText')}
+        icon={none ? 'guardar' : 'buscar'}
+        title={t(none ? 'tienda.noSaved' : 'tienda.noResults')}
+        text={t(none ? 'tienda.noSavedText' : 'tienda.noResultsText')}
       />
     );
   }

@@ -59,7 +59,12 @@ export class SocialAdsController {
   private async ownVenue(me: Principal, id: string): Promise<AdVenue> {
     const { comida, tienda } = this.sellers();
     if ((await tienda?.seller.shop(me.accountId))?.id === id) {
-      return { id, kind: 'producto', products: await tienda!.catalog.promoted({ shopId: id }) };
+      return {
+        id,
+        kind: 'producto',
+        products: await tienda!.catalog.promoted({ shopId: id }),
+        salesOf: (adIds) => tienda!.orders.salesOfAds(adIds),
+      };
     }
     if (!comida) throw new LumenError('NOT_FOUND');
     await comida.owners.owned(me.accountId, id);
@@ -94,6 +99,7 @@ export class SocialAdsController {
     return this.social.ads.record(me.accountId, id, body.event);
   }
 
+  @LaterFields('state', 'sales', 'salesCents', 'commissionCents')
   @Get('venues/:id/ads')
   async ofVenue(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<VenueAds> {
     return this.social.ads.ofVenue(me.accountId, await this.ownVenue(me, id));

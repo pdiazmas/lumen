@@ -4,14 +4,19 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 import { ReportReasons } from '@/shell/ReportReasons';
-import { tiendaApi } from './api';
+import { tiendaApi, type ReportedInShop } from './api';
 
-/** Denunciar un producto: falso, ilegal o engañoso (TRV-22). Lo revisa una persona del equipo. */
-export function ReportProductSheet({
-  productId,
+/**
+ * Denunciar un producto, una opinión o una tienda: falso, ilegal o engañoso (TRV-22). Lo revisa una
+ * persona del equipo.
+ */
+export function ReportSheet({
+  kind,
+  id,
   onClose,
 }: {
-  productId: string;
+  kind: ReportedInShop;
+  id: string;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -19,14 +24,14 @@ export function ReportProductSheet({
   const [text, setText] = useState('');
   const [sent, setSent] = useState(false);
   const send = useAction(async () => {
-    await tiendaApi.report(productId, { reason: reason!, text });
+    await tiendaApi.report(kind, id, { reason: reason!, text });
     setSent(true);
   });
   return (
-    <Sheet visible title={t('tienda.report')} onClose={onClose}>
+    <Sheet visible title={t(`tienda.reportKind.${kind}`)} onClose={onClose}>
       {sent ? (
         <>
-          <Text>{t('moderation.sent')}</Text>
+          <StatusText tone="ink" message={t('moderation.sent')} />
           <Button label={t('moderation.done')} block onPress={onClose} />
         </>
       ) : (

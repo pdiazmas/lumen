@@ -1,3 +1,4 @@
+import { APP_CONTRACT, APP_CONTRACT_HEADER, ShopOrderPageSchema } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { syntheticVideo } from '@lumen/social/testing';
 import sharp from 'sharp';
@@ -6,16 +7,37 @@ import { citasAppHarness } from '../testing/citas-app';
 const SHOP = { name: 'Barro y Sal', description: 'Cerámica', shippingCents: 400, dispatchDays: 2 };
 const OPENING = { address: 'Carrer Major 1, Lleida', employment: 'empleado', acceptTerms: true };
 
+/** Lo que lee de un pedido la primera app que se repartió. */
+const FIRST_APP_ORDER = [
+  'address',
+  'createdAt',
+  'id',
+  'items',
+  'recipient',
+  'refundedCents',
+  'returnUntil',
+  'shipBy',
+  'shippingCents',
+  'shopId',
+  'shopName',
+  'status',
+  'subtotalCents',
+  'totalCents',
+  'tracking',
+];
+
 describe('rutas de la Tienda (TIE)', () => {
   const { start, http, user, verify, staffAuth } = citasAppHarness();
   type Person = Awaited<ReturnType<typeof user>>;
 
+  /** La app de hoy manda su contrato; la primera que se repartió, no. */
+  const today = { [APP_CONTRACT_HEADER]: String(APP_CONTRACT) };
   const post = (who: Person, path: string, body: object = {}) =>
-    http().post(path).set(who.auth).send(body);
+    http().post(path).set(who.auth).set(today).send(body);
   const put = (who: Person, path: string, body: object = {}) =>
-    http().put(path).set(who.auth).send(body);
+    http().put(path).set(who.auth).set(today).send(body);
   const get = async (who: Person, path: string) =>
-    (await http().get(path).set(who.auth).expect(200)).body;
+    (await http().get(path).set(who.auth).set(today).expect(200)).body;
 
   const withBank = async (person: Person) => {
     await verify(person.auth);
@@ -35,6 +57,7 @@ describe('rutas de la Tienda (TIE)', () => {
     await start('', { tienda: true, social: true, ...extras });
     const laia = await user('laiagiro');
     await put(laia, '/v1/tienda/seller/shop', SHOP).expect(403);
+    expect((await get(laia, '/v1/tienda/seller')).needs).toBe('identidad');
     await withBank(laia);
     await put(laia, '/v1/tienda/seller/shop', { ...SHOP, comision: 0 }).expect(400);
     const shop = (await put(laia, '/v1/tienda/seller/shop', SHOP).expect(200)).body;
@@ -74,7 +97,10 @@ describe('rutas de la Tienda (TIE)', () => {
     const before = await balance(marta);
     const [variant] = product.variants;
     await http().get(`/v1/tienda/media/${product.photoId}`).expect(401);
-    await http().get(`/v1/tienda/media/${product.photoId}`).set(marta.auth).expect(200);
+    const photo = (query = '') =>
+      http().get(`/v1/tienda/media/${product.photoId}${query}`).set(marta.auth).expect(200);
+    await photo();
+    await photo('?v=pequena');
     const cart = await post(marta, '/v1/tienda/cart', { variantIds: [variant.id] }).expect(200);
     expect(cart.body.items).toMatchObject([{ priceCents: 2_000, stock: 3 }]);
     await post(laia, '/v1/tienda/purchases', purchase(variant.id)).expect(403);
@@ -90,9 +116,15 @@ describe('rutas de la Tienda (TIE)', () => {
     const leaving = await http().delete('/v1/account').set(marta.auth).send({ confirm: true });
     expect(leaving.body.error).toMatchObject({ code: 'ORDERS_OPEN' });
 
+    // A la primera app no le llegan los campos que no conoce: rechazaría la respuesta entera.
+    expect(ShopOrderPageSchema.safeParse(await get(marta, '/v1/tienda/orders')).success).toBe(true);
+    const old = (await http().get('/v1/tienda/orders').set(marta.auth).expect(200)).body;
+    expect(Object.keys(old)).toEqual(['orders']);
+    expect(Object.keys(old.orders[0]).sort()).toEqual(FIRST_APP_ORDER);
+
     const panel = await get(laia, '/v1/tienda/seller');
     expect(panel).toMatchObject({ pending: 1, orders: [{ id, netCents: 2_200 }] });
-    expect((await get(laia, '/v1/notices')).notices).toMatchObject([
+    expect((await get(laia, '/v1/notices?tolerant=1')).notices).toMatchObject([
       { kind: 'tienda.order', ref: id },
     ]);
     await post(marta, `/v1/tienda/seller/orders/${id}/shipment`, { tracking: '' }).expect(404);
@@ -105,6 +137,9 @@ describe('rutas de la Tienda (TIE)', () => {
       200,
     );
     await post(marta, `/v1/tienda/orders/${id}/return`, { text: 'No me sirve' }).expect(200);
+    await http().delete(`/v1/tienda/orders/${id}/return`).set(marta.auth).expect(200);
+    await post(marta, `/v1/tienda/orders/${id}/return`, { text: 'No me sirve' }).expect(200);
+    await post(marta, `/v1/tienda/orders/${id}/return/shipment`, { tracking: 'V1' }).expect(200);
     await post(laia, `/v1/tienda/seller/orders/${id}/return`).expect(204);
     expect(await get(marta, `/v1/tienda/orders/${id}`)).toMatchObject({
       status: 'devuelto',
@@ -149,8 +184,73 @@ describe('rutas de la Tienda (TIE)', () => {
     await post(marta, '/v1/tienda/purchases', purchase(variant.id, { adId: ad.id })).expect(201);
     expect(await commissions()).toEqual([0]);
     await post(marta, `/v1/social/ads/${ad.id}/events`, { event: 'abierto' }).expect(204);
-    await post(marta, '/v1/tienda/purchases', purchase(variant.id, { adId: ad.id })).expect(201);
+    // El móvil ya no dice de qué anuncio viene: lo sabe el servidor.
+    await post(marta, '/v1/tienda/purchases', purchase(variant.id)).expect(201);
     expect(await commissions()).toEqual([100, 0]);
+    expect((await get(laia, ads)).ads).toMatchObject([
+      { state: 'activo', sales: 1, salesCents: 2_000, commissionCents: 100 },
+    ]);
+    // Si el producto pasa a ser otro, su anuncio se para.
+    const edited = {
+      ...{ name: 'Taza', description: '', category: 'moda', priceCents: 2_000 },
+      ...{ photoIds: product.photoIds, variants: [{ id: variant.id, name: '', stock: 3 }] },
+    };
+    await put(laia, `/v1/tienda/seller/products/${product.id}`, edited).expect(204);
+    expect((await get(laia, ads)).ads).toMatchObject([{ state: 'pausado' }]);
+  });
+
+  test('lo que se bloquea no se compra, y un desacuerdo lo decide soporte', async () => {
+    const { laia, shop, product } = await seller({ moderation: true, support: true });
+    const marta = await withBank(await user('martasoler'));
+    const before = await balance(marta);
+    const [variant] = product.variants;
+    const paid = await post(marta, '/v1/tienda/purchases', purchase(variant.id)).expect(201);
+    const [{ id }] = paid.body.orders;
+    await post(laia, `/v1/tienda/seller/orders/${id}/shipment`, { tracking: 'ES1' }).expect(204);
+    await post(marta, `/v1/tienda/orders/${id}/claim`, { text: 'No ha llegado' }).expect(200);
+    expect((await get(laia, '/v1/notices?tolerant=1')).notices).toMatchObject([
+      { kind: 'tienda.claim' },
+    ]);
+    const dispute = `/v1/tienda/seller/orders/${id}/dispute`;
+    await post(laia, dispute, { text: '' }).expect(400);
+    await post(laia, dispute, { text: 'Consta entregado' }).expect(204);
+
+    const staff = await staffAuth('soporte');
+    const disputes = '/v1/admin/support/shop-disputes';
+    const open = await http().get(disputes).set(staff).expect(200);
+    expect(open.body).toMatchObject([{ orderId: id, shopText: 'Consta entregado' }]);
+    const decide = () => http().post(`${disputes}/${id}`).set(staff).send({ refund: true });
+    await decide().expect(204);
+    await decide().expect(404);
+    expect(await balance(marta)).toBe(before);
+
+    await post(marta, '/v1/blocks', { accountId: laia.accountId }).expect(204);
+    await http().get(`/v1/tienda/products/${product.id}`).set(marta.auth).expect(404);
+    await http().get(`/v1/tienda/shops/${shop.id}`).set(marta.auth).expect(404);
+    await post(marta, '/v1/tienda/purchases', purchase(variant.id)).expect(409);
+  });
+
+  test('una opinión y una tienda también se denuncian', async () => {
+    const { laia, shop, product } = await seller({ moderation: true });
+    const marta = await user('martasoler');
+    const body = { reason: 'fraude', text: '' };
+    await post(marta, `/v1/tienda/shops/${shop.id}/report`, body).expect(204);
+    await post(laia, `/v1/tienda/shops/${shop.id}/report`, body).expect(404);
+    await post(marta, `/v1/tienda/reviews/${uuidv7()}/report`, body).expect(404);
+    const staff = await staffAuth('moderacion');
+    const queue = await http().get('/v1/admin/moderation/cases').set(staff).expect(200);
+    const found = queue.body.cases.find((item: { target: string }) => item.target === 'tienda');
+    await http()
+      .post(`/v1/admin/moderation/cases/${found.id}/decision`)
+      .set(staff)
+      .send({
+        action: 'retirar',
+        ground: 'condiciones',
+        statement: 'La tienda vende falsificaciones y no puede seguir abierta.',
+        seen: 0,
+      })
+      .expect((res) => expect(res.status).toBeLessThan(300));
+    await http().get(`/v1/tienda/products/${product.id}`).set(marta.auth).expect(404);
   });
 
   test('una opinión se denuncia, y un aviso con la dirección de la tienda lleva a quien la lleva (MED-07)', async () => {
@@ -166,8 +266,8 @@ describe('rutas de la Tienda (TIE)', () => {
       200,
     );
     const { id } = written.body.reviews[0];
-    await post(marta, `/v1/tienda/reviews/${id}/report`, { reason: 'harassment' }).expect(404);
-    await post(laia, `/v1/tienda/reviews/${id}/report`, { reason: 'harassment' }).expect(204);
+    await post(marta, `/v1/tienda/reviews/${id}/report`, { reason: 'acoso', text: '' }).expect(404);
+    await post(laia, `/v1/tienda/reviews/${id}/report`, { reason: 'acoso', text: '' }).expect(204);
     await http()
       .post('/v1/illegal-content')
       .send({
@@ -187,7 +287,7 @@ describe('rutas de la Tienda (TIE)', () => {
         expect.objectContaining({
           ...{ origin: 'tienda', target: 'resena', reason: 'acoso', accountId: marta.accountId },
         }),
-        expect.objectContaining({ target: 'cuenta', accountId: laia.accountId }),
+        expect.objectContaining({ target: 'tienda', accountId: laia.accountId }),
       ]),
     );
     // Cambiarla después no esconde lo que se denunció (REP9-04).

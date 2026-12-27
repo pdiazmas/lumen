@@ -2,14 +2,16 @@ import type { ShopOrder } from '@lumen/contracts';
 import { Button, EmptyState } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useFocusedResource } from '@/api/useFocusedResource';
+import { useFocusedList } from '@/api/useFocusedList';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
+import { LoadMore } from '@/shell/LoadMore';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
-import { tiendaApi } from './api';
+import { ordersPage } from './pages';
 import { ProductRow } from './ProductRow';
+import { RowSkeleton } from './skeletons';
 import { isOngoing, itemTitle } from './texts';
 
 function Rows({ title, orders }: { title: string; orders: ShopOrder[] }) {
@@ -37,19 +39,25 @@ function Rows({ title, orders }: { title: string; orders: ShopOrder[] }) {
 /** Mis compras en la Tienda: las que están en camino y las anteriores (TIE-04). */
 export default function Orders() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useFocusedResource(tiendaApi.orders);
-  const orders = data?.orders ?? [];
+  const list = useFocusedList(ordersPage);
+  const orders = list.items;
   return (
     <Screen
-      onRefresh={reload}
-      failed={failed && !data}
-      stale={failed && !!data}
-      loading={!data && !failed}
+      onRefresh={list.reload}
+      failed={list.failed && !orders}
+      stale={list.failed && !!orders && !list.moreFailed}
       header={<ScreenHeader title={t('tienda.orders')} leading={<BackButton />} />}
     >
-      <Rows title={t('tienda.ongoing')} orders={orders.filter(isOngoing)} />
-      <Rows title={t('tienda.past')} orders={orders.filter((order) => !isOngoing(order))} />
-      {data && !orders.length ? (
+      {orders ? (
+        <>
+          <Rows title={t('tienda.ongoing')} orders={orders.filter(isOngoing)} />
+          <Rows title={t('tienda.past')} orders={orders.filter((order) => !isOngoing(order))} />
+        </>
+      ) : (
+        <RowSkeleton rows={4} />
+      )}
+      <LoadMore {...list} />
+      {orders && !orders.length ? (
         <EmptyState
           icon="tienda"
           title={t('tienda.noOrders')}

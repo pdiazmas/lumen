@@ -15,6 +15,13 @@
       "when": 1798190094962,
       "tag": "0001_opinion-retirada",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798400372884,
+      "tag": "0002_auditoria",
+      "breakpoints": true
     }
   ]
 }

@@ -157,7 +157,16 @@ export function ListItem({
     borderBottomWidth: last || skin ? 0 : 1,
     borderBottomColor: colors.border,
   };
-  if (!onPress) return <View style={style}>{content}</View>;
+  if (!onPress) {
+    // Con su propia etiqueta y sin controles dentro, la fila entera se lee de una vez.
+    const read =
+      accessibilityLabel && !trailingControl ? { accessible: true, accessibilityLabel } : {};
+    return (
+      <View {...read} style={style}>
+        {content}
+      </View>
+    );
+  }
   // La etiqueta de la fila tapa la del avatar, que es quien dice que la cuenta está verificada.
   const badge =
     isValidElement<AvatarProps>(leading) && leading.type === Avatar && leading.props.verified;

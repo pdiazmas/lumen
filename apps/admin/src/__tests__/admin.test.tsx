@@ -852,6 +852,7 @@ describe('cola de soporte (TRV-08)', () => {
     };
     const calls = mockApi({
       'GET admin/support/order-claims': [{ body: [claim] }, { body: [] }],
+      'GET admin/support/shop-disputes': { body: [] },
       'GET admin/support/cases': { body: { cases: [supportCase], total: 1 } },
       [`POST admin/support/order-claims/${ID}`]: DONE,
     });
@@ -871,13 +872,44 @@ describe('cola de soporte (TRV-08)', () => {
     expect(screen.getByText(/15,45.*de.*30,90/)).toBeTruthy();
     expect(screen.getByText('Falta algo')).toBeTruthy();
     click('Devolver: @marta, Can Segre');
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
     fireEvent.click(await screen.findByText(/Devolver 15,45/));
     // La fila desaparece y el foco pasa al resultado, no al principio de la página.
     const result = await screen.findByText('Dinero devuelto.');
     await waitFor(() => expect(screen.queryByText('Can Segre')).toBeNull());
     expect(document.activeElement).toBe(result.parentElement);
-    expect(calls[2]).toMatchObject({ body: { refund: true } });
+    expect(calls[3]).toMatchObject({ body: { refund: true } });
+  });
+
+  test('un desacuerdo de la Tienda enseña las dos versiones y se decide (TIE-06)', async () => {
+    const dispute = {
+      orderId: ID,
+      shopName: 'Taller Nou',
+      items: [{ name: 'Taza de gres', quantity: 1 }],
+      totalCents: 2150,
+      kind: 'incidencia',
+      buyerText: 'No está en el buzón.',
+      shopText: 'Consta como entregado.',
+      tracking: 'AB123',
+      returnTracking: '',
+      disputedAt: NOW,
+    };
+    const decide = `POST admin/support/shop-disputes/${ID}`;
+    const calls = mockApi({
+      'GET admin/support/order-claims': { body: [] },
+      'GET admin/support/cases': { body: { cases: [], total: 0 } },
+      'GET admin/support/shop-disputes': [{ body: [dispute] }, { body: [] }],
+      [decide]: DONE,
+    });
+    render(<SupportPage />);
+    fireEvent.click(await screen.findByText('Desacuerdos de la Tienda (1)'));
+    expect(screen.getByText('No está en el buzón.')).toBeTruthy();
+    expect(screen.getByText('Consta como entregado.')).toBeTruthy();
+    click('Dar la razón a la tienda: Taller Nou');
+    expect(calls.some((call) => call.route === decide)).toBe(false);
+    fireEvent.click(await screen.findByText('No devolver nada'));
+    expect(await screen.findByText('Decidido a favor de la tienda.')).toBeTruthy();
+    expect(calls.find((call) => call.route === decide)).toMatchObject({ body: { refund: false } });
   });
 });
 

@@ -1,37 +1,43 @@
 import type { Product } from '@lumen/contracts';
-import { Text } from '@lumen/ui';
+import { Chip, Text, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Choice } from '@/shell/Choice';
+import { View } from 'react-native';
+import { SectionTitle } from '@/shell/ListSection';
 import { cartIsFull, useShopCart } from './cartStore';
 
 /** Con esto o menos se avisa de cuántas quedan. Es el dato real, nunca un reclamo. */
 const FEW = 5;
 
 /**
- * Elegir talla, color o modelo: el selector, la elegida y si se puede añadir. Un producto sin
- * opciones no pregunta nada.
+ * Elegir talla, color o modelo: el selector, la elegida y si se puede añadir. Lo agotado se ve y no
+ * se elige. Un producto sin opciones no pregunta nada.
  */
 export function useChosenVariant(product: Product | null) {
   const { t } = useTranslation();
   const [chosenId, setChosenId] = useState<string | null>(null);
   const lines = useShopCart((cart) => cart.lines);
   const options = product?.variants ?? [];
-  const available = options.filter((option) => option.stock > 0);
-  const variant =
-    available.find((option) => option.id === chosenId) ??
-    (options.length === 1 ? available[0] : undefined);
-  const byId = new Map(options.map((option) => [option.id, option]));
+  const variant = options.find(
+    (option) => option.stock > 0 && (option.id === chosenId || options.length === 1),
+  );
   const picker = (
     <>
       {options.length > 1 ? (
-        <Choice
-          title={t('tienda.options')}
-          options={available.map((option) => option.id)}
-          value={variant?.id ?? null}
-          label={(id) => byId.get(id)!.name}
-          onChange={setChosenId}
-        />
+        <View style={{ gap: space[2] }} accessibilityLabel={t('tienda.options')}>
+          <SectionTitle>{t('tienda.options')}</SectionTitle>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+            {options.map(({ id, name, stock }) => (
+              <Chip
+                key={id}
+                label={stock ? name : `${name} · ${t('tienda.soldOut')}`}
+                selected={variant?.id === id}
+                disabled={!stock}
+                onPress={() => setChosenId(id)}
+              />
+            ))}
+          </View>
+        </View>
       ) : null}
       {variant && variant.stock <= FEW ? (
         <Text variant="bodySm" tone="inkMuted">
@@ -40,6 +46,11 @@ export function useChosenVariant(product: Product | null) {
       ) : null}
     </>
   );
-  const canAdd = !!variant && !product?.shop.mine && !cartIsFull(lines, variant.id);
-  return { variant, picker, canAdd };
+  const inCart = lines.find((line) => line.variantId === variant?.id)?.quantity ?? 0;
+  return {
+    variant,
+    picker,
+    /** Cabe otra unidad de la elegida en el carrito. */
+    canAdd: !!variant && !cartIsFull(lines, variant.id) && inCart < variant.stock,
+  };
 }

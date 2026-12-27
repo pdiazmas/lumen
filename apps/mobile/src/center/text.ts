@@ -35,6 +35,9 @@ interface Formats {
   date: (iso: string) => string;
 }
 
+/** El aviso es de algo que se ha vendido, no de una compra propia. */
+const isSale = ({ detail }: Notice) => detail === 'venta';
+
 /** Título y subtítulo de un aviso en el idioma del móvil. El servidor no manda textos (D-93). */
 export function noticeText(notice: Notice, t: TFunction, { euros, date }: Formats) {
   const [first] = notice.actors;
@@ -183,6 +186,27 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
       };
     case 'tienda.shipped':
       return { title: t('center.notice.shopShipped'), subtitle: topic };
+    case 'tienda.claim':
+      return { title: t('center.notice.shopClaim'), subtitle: t('center.notice.shopClaimSub') };
+    case 'tienda.disputed':
+      return {
+        title: t('center.notice.shopDisputed'),
+        subtitle: t('center.notice.shopDisputedSub'),
+      };
+    case 'tienda.cancelled':
+      return {
+        title: t(isSale(notice) ? 'center.notice.saleCancelled' : 'center.notice.shopCancelled'),
+        subtitle: t(
+          isSale(notice) ? 'center.notice.saleCancelledSub' : 'center.notice.shopCancelledSub',
+        ),
+      };
+    case 'tienda.refunded':
+      return {
+        title: t(isSale(notice) ? 'center.notice.saleRefunded' : 'center.notice.shopRefunded'),
+        subtitle: topic,
+      };
+    case 'tienda.paid':
+      return { title: t('center.notice.shopPaid'), subtitle: t('center.notice.shopPaidSub') };
     case 'tienda.order':
       return { title: t('center.notice.shopOrder'), subtitle: t('center.notice.shopOrderSub') };
     case 'tienda.return':
@@ -299,12 +323,19 @@ export function noticeTarget(notice: Notice): Href {
         ? { pathname: '/comida/pedido/[id]', params: { id: notice.ref } }
         : '/comida/pedidos';
     case 'tienda.shipped':
+    case 'tienda.disputed':
+    case 'tienda.cancelled':
+    case 'tienda.refunded':
+      if (isSale(notice)) return '/tienda/ventas';
       return notice.ref
         ? { pathname: '/tienda/pedido/[id]', params: { id: notice.ref } }
         : '/tienda/pedidos';
     case 'tienda.order':
     case 'tienda.return':
+    case 'tienda.claim':
       return section('/tienda/vender');
+    case 'tienda.paid':
+      return '/tienda/ventas';
     case 'social.follow':
     case 'social.accepted':
       return first

@@ -5,6 +5,7 @@ import {
   StaffClaimAnswerSchema,
   type StaffClaimAnswer,
   type StaffOrderClaim,
+  type StaffShopDispute,
   type StaffSupportCase,
   type StaffSupportQueue,
 } from '@lumen/contracts';
@@ -195,6 +196,79 @@ function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
   );
 }
 
+/** Lo que dice cada parte de un pedido de la Tienda, con su prueba de envío. */
+const DISPUTE: Record<StaffShopDispute['kind'], string> = {
+  incidencia: 'No le ha llegado',
+  devolucion: 'Lo ha devuelto',
+};
+
+/** Pedidos de la Tienda en los que las partes no están de acuerdo: decide el equipo (TIE-06). */
+function ShopDisputes({ disputes }: { disputes: Resource<StaffShopDispute[]> }) {
+  const { result, run } = useAction(disputes.reload);
+  const decide = (orderId: string, refund: boolean) =>
+    run(
+      () => api('POST', `support/shop-disputes/${orderId}`, { refund }),
+      refund ? 'Dinero devuelto.' : 'Decidido a favor de la tienda.',
+    );
+  return (
+    <>
+      <Loaded resource={disputes}>
+        {(list) => (
+          <Table
+            label="Desacuerdos de la Tienda"
+            empty="No hay desacuerdos por revisar."
+            head={['Tienda', 'Pedido', 'Quien compró dice', 'La tienda dice', 'Decisión']}
+          >
+            {list.map((dispute) => (
+              <tr key={dispute.orderId}>
+                <td className="free">{dispute.shopName}</td>
+                <td className="free">
+                  {dispute.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}
+                  <p className="mut">
+                    {formatEuros(dispute.totalCents)}, {formatDateTime(dispute.disputedAt)}
+                  </p>
+                </td>
+                <td className="free">
+                  <Badge>{DISPUTE[dispute.kind]}</Badge>
+                  {dispute.buyerText ? <Quote>{dispute.buyerText}</Quote> : null}
+                  {dispute.returnTracking ? (
+                    <p className="mut">Seguimiento de vuelta: {dispute.returnTracking}</p>
+                  ) : null}
+                </td>
+                <td className="free">
+                  <Quote>{dispute.shopText}</Quote>
+                  <p className="mut">Seguimiento de ida: {dispute.tracking || 'no hay'}</p>
+                </td>
+                <td>
+                  <div className="row">
+                    <ConfirmButton
+                      small
+                      variant="solid"
+                      label="Devolver"
+                      about={dispute.shopName}
+                      confirm={`Devolver ${formatEuros(dispute.totalCents)}`}
+                      onConfirm={() => decide(dispute.orderId, true)}
+                    />
+                    <ConfirmButton
+                      small
+                      variant="secondary"
+                      label="Dar la razón a la tienda"
+                      about={dispute.shopName}
+                      confirm="No devolver nada"
+                      onConfirm={() => decide(dispute.orderId, false)}
+                    />
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Loaded>
+      <Result value={result} />
+    </>
+  );
+}
+
 function Waiting({ item }: { item: StaffSupportCase }) {
   if (item.status === 'resuelto') return <Badge>Resuelto</Badge>;
   if (item.waitingMinutes === null) return <Badge>Espera a la persona</Badge>;
@@ -323,6 +397,7 @@ function Resolved() {
 const VIEWS = [
   ['abiertos', 'Abiertos'],
   ['pedidos', 'Incidencias de pedidos'],
+  ['tienda', 'Desacuerdos de la Tienda'],
   ['resueltos', 'Últimos resueltos'],
 ] as const;
 
@@ -330,9 +405,9 @@ const VIEWS = [
 export default function SupportPage() {
   const [view, setView] = useState<(typeof VIEWS)[number][0]>('abiertos');
   const claims = useResource(() => api<StaffOrderClaim[]>('GET', 'support/order-claims'), []);
-  const options = VIEWS.map(
-    ([key, name]) => [key, key === 'pedidos' ? counted(name, claims.data) : name] as const,
-  );
+  const disputes = useResource(() => api<StaffShopDispute[]>('GET', 'support/shop-disputes'), []);
+  const waiting = { abiertos: null, pedidos: claims.data, tienda: disputes.data, resueltos: null };
+  const options = VIEWS.map(([key, name]) => [key, counted(name, waiting[key])] as const);
   return (
     <Page title="Soporte">
       <CaseLookup letter="S" api="support" page="/soporte" />
@@ -341,6 +416,8 @@ export default function SupportPage() {
         <Open />
       ) : view === 'pedidos' ? (
         <OrderClaims claims={claims} />
+      ) : view === 'tienda' ? (
+        <ShopDisputes disputes={disputes} />
       ) : (
         <Resolved />
       )}

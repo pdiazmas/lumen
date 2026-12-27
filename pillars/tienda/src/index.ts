@@ -1,4 +1,4 @@
-import { isEmptyCopy, WHOLE_COPY } from '@lumen/contracts';
+import { isEmptyCopy } from '@lumen/contracts';
 import { eq } from 'drizzle-orm';
 import { CatalogService } from './catalog';
 import { tiendaCenterSource } from './center';
@@ -12,6 +12,8 @@ import { reviews, saved } from './schema';
 import { SellerService } from './seller';
 
 export * from './context';
+export type { AdsOfProducts } from './orders';
+export type { ReportedKind } from './moderation';
 export { TIENDA_COPY } from './export';
 export * as tiendaSchema from './schema';
 
@@ -24,7 +26,7 @@ export function createTienda(ctx: TiendaContext) {
   const photos = new PhotoService(ctx);
   const orders = new ShopOrderService(ctx, catalog);
   const seller = new SellerService(ctx, catalog, orders, photos);
-  const moderation = new TiendaModeration(ctx);
+  const moderation = new TiendaModeration(ctx, photos);
   const opinions = new ProductReviewService(ctx);
   return {
     ctx,
@@ -42,7 +44,7 @@ export function createTienda(ctx: TiendaContext) {
     /** Copia de los datos de la Tienda de una cuenta (NUC-13). */
     async exportAccount(accountId: string) {
       const [history, own, rows, liked] = await Promise.all([
-        orders.list(accountId, WHOLE_COPY),
+        orders.everyBought(accountId),
         seller.panel(accountId),
         exportTiendaRows(ctx, accountId),
         ctx.db.select().from(saved).where(eq(saved.accountId, accountId)),
@@ -51,7 +53,11 @@ export function createTienda(ctx: TiendaContext) {
         ...rows,
         orders: history,
         saved: liked.map((row) => row.productId),
-        shop: own.shop && { ...own.shop, products: own.products },
+        shop: own.shop && {
+          ...own.shop,
+          returnAddress: own.returnAddress,
+          products: own.products,
+        },
       };
       return isEmptyCopy(copy) ? null : copy;
     },

@@ -4,7 +4,13 @@ import { compiledPillars } from '@/pillars/registry';
  * Pantallas desde las que se puede pagar o suscribirse. Un enlace nunca lleva a ellas (TRV-17): se
  * abre Inicio y, si se quiere pagar, se llega tocando desde la app.
  */
-const PAYMENT_PREFIXES = ['/citas/planes', '/ajustes/plus', '/banco'];
+const PAYMENT_PREFIXES = [
+  '/citas/planes',
+  '/ajustes/plus',
+  '/banco',
+  '/tienda/carrito',
+  '/tienda/comprar',
+];
 
 /**
  * Pantallas que la app abre sola según el estado de la cuenta. Abiertas por un enlace mienten («tu

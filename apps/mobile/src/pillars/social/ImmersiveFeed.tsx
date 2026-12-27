@@ -17,6 +17,8 @@ import { useViewTracker } from './useViewTracker';
 
 /** Publicaciones que quedan por ver cuando se pide la página siguiente. */
 const NEAR_END = 2;
+/** Lo que se espera a los anuncios antes de empezar sin ellos. */
+const ADS_WAIT_MS = 1500;
 const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
 
 /** Fondo oscuro que mide el hueco de cada publicación. */
@@ -69,10 +71,16 @@ export function ImmersiveFeed({
   const [kept] = useState(() => new Map<string, Post>());
   const fetchPage = useCallback(
     async (cursor: string | null) => {
-      // Llegan con la primera página: si entraran después, moverían lo que ya se está viendo.
+      // Llegan con la primera página: si entraran después, moverían lo que ya se está viendo. Si
+      // tardan, el feed empieza sin ellos.
       const [page, fresh] = await Promise.all([
         load(cursor),
-        cursor ? null : loadAds?.().catch(() => NO_ADS),
+        cursor || !loadAds
+          ? null
+          : Promise.race([
+              loadAds().catch(() => NO_ADS),
+              new Promise<ReelAds>((resolve) => setTimeout(() => resolve(NO_ADS), ADS_WAIT_MS)),
+            ]),
       ]);
       if (fresh) setAds(fresh);
       // Recién pedidas, mandan las del servidor.

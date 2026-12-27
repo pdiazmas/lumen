@@ -1,0 +1,61 @@
+import { Button, Sheet, StatusText, Text, TextField } from '@lumen/ui';
+import { useTranslation } from 'react-i18next';
+import { useAction } from '@/api/useAction';
+
+/**
+ * Hoja para contar algo en un pedido: qué ha pasado, por qué se devuelve o el número de seguimiento.
+ * El texto lo guarda quien la abre, así que cerrarla sin querer no lo borra.
+ */
+export function TextSheet({
+  title,
+  text,
+  label,
+  value,
+  onChange,
+  max,
+  min = 0,
+  line,
+  sendLabel,
+  onSend,
+  onClose,
+}: {
+  title: string;
+  /** Qué va a pasar al enviarlo. */
+  text: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  max: number;
+  /** Letras que hacen falta; con 0 es opcional. */
+  min?: number;
+  /** Una sola línea (un código), en vez de un texto. */
+  line?: boolean;
+  sendLabel: string;
+  onSend: (text: string) => Promise<unknown>;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const typed = value.trim();
+  const send = useAction(() => onSend(typed));
+  return (
+    <Sheet visible title={title} onClose={onClose}>
+      <Text tone="inkMuted">{text}</Text>
+      <TextField
+        label={label}
+        help={min ? undefined : t('common.optional')}
+        value={value}
+        onChangeText={onChange}
+        maxLength={max}
+        multiline={!line}
+        autoCorrect={!line}
+      />
+      <StatusText message={send.error} />
+      <Button
+        label={sendLabel}
+        block
+        loading={send.busy}
+        onPress={typed.length >= min ? () => void send.run() : undefined}
+      />
+    </Sheet>
+  );
+}

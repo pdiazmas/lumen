@@ -2,13 +2,16 @@ import type { Citas } from '@lumen/citas';
 import type { Comida } from '@lumen/comida';
 import {
   CaseNumberSchema,
+  ClaimAnswerSchema,
   StaffClaimAnswerSchema,
   LumenError,
   StaffSupportReplySchema,
   StaffSupportSeenSchema,
   type CaseNumber,
+  type ClaimAnswer,
   type StaffClaimAnswer,
   type StaffOrderClaim,
+  type StaffShopDispute,
   type StaffSupportCase,
   type StaffSupportQueue,
   type StaffSupportReply,
@@ -18,6 +21,7 @@ import {
 import type { Identity } from '@lumen/identity';
 import type { StaffPrincipal } from '@lumen/staff';
 import type { QueuedCase, Support } from '@lumen/support';
+import type { Tienda } from '@lumen/tienda';
 import type { Wallet } from '@lumen/wallet';
 import { Delete, Get, HttpCode, Inject, Logger, Optional, Post } from '@nestjs/common';
 import { WALLET } from '../banco/tokens';
@@ -29,6 +33,7 @@ import { SUPPORT } from '../moderation/tokens';
 import { NeedsPillar } from '../security/decorators';
 import { safeError } from '../security/logging';
 import { ZodBody, ZodQuery } from '../security/validation';
+import { TIENDA } from '../tienda/tokens';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff } from './staff.guard';
 
@@ -56,6 +61,7 @@ export class AdminSupportController {
     @Optional() @Inject(WALLET) private readonly wallet?: Wallet,
     @Optional() @Inject(COMIDA) private readonly comida?: Comida,
     @Optional() @Inject(CITAS) private readonly citas?: Citas,
+    @Optional() @Inject(TIENDA) private readonly tienda?: Tienda,
   ) {}
 
   @Get('cases')
@@ -300,5 +306,38 @@ export class AdminSupportController {
     await this.access.record(me, action, { accountId: claim.customerId, caseRef: null });
     const answer = body.refund ? undefined : body.answer;
     await comida.claims.answer('soporte', id, body.refund, { answer });
+  }
+
+  /** Pedidos de la Tienda en los que comprador y tienda no se ponen de acuerdo (TIE-06). */
+  @Get('shop-disputes')
+  async shopDisputes(@CurrentStaff() me: StaffPrincipal): Promise<StaffShopDispute[]> {
+    if (!this.tienda) return [];
+    const own = await this.access.ownership(me);
+    // Ni los de lo que ha comprado uno ni los de su propia tienda (PER-14).
+    const disputes = (await this.tienda.orders.disputes()).filter(
+      ({ buyerId, sellerId }) => !own(buyerId) && !own(sellerId),
+    );
+    if (!disputes.length) return [];
+    const asking = [...new Set(disputes.map(({ buyerId }) => buyerId))];
+    await this.access.record(me, 'Desacuerdos de la Tienda', null, asking);
+    return disputes.map(({ buyerId: _buyer, sellerId: _seller, ...dispute }) => dispute);
+  }
+
+  /** Soporte decide: devolver todo el dinero o dar la razón a la tienda. Queda en el registro. */
+  @Post('shop-disputes/:id')
+  @HttpCode(204)
+  async decideShopDispute(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+    @ZodBody(ClaimAnswerSchema) body: ClaimAnswer,
+  ): Promise<void> {
+    const [dispute] = (await this.tienda?.orders.disputes(id)) ?? [];
+    if (!this.tienda || !dispute) throw new LumenError('NOT_FOUND');
+    await this.access.assertNotOwn(me, [dispute.buyerId, dispute.sellerId]);
+    const action = body.refund
+      ? 'Desacuerdo de la Tienda devuelto'
+      : 'Desacuerdo a favor de la tienda';
+    await this.access.record(me, action, { accountId: dispute.buyerId, caseRef: null });
+    await this.tienda.orders.decide(id, body.refund);
   }
 }

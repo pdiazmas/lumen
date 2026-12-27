@@ -22,7 +22,7 @@ export function Chip({
   accessibilityLabel?: string;
   selected?: boolean;
   icon?: IconName;
-  /** Se está guardando otra: se ve apagada en vez de no hacer caso al toque. */
+  /** Ahora no se puede elegir: una talla agotada o mientras se guarda otra. Se ve apagada. */
   disabled?: boolean;
   onPress?: () => void;
 }) {
