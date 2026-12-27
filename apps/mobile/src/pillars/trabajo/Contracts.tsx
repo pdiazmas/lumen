@@ -1,5 +1,5 @@
 import type { WorkContract } from '@lumen/contracts';
-import { Badge, Button, Card, PaymentSheet, Text, space } from '@lumen/ui';
+import { Badge, Button, Card, PaymentSheet, Text, announce, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { useRef, useState } from 'react';
@@ -42,15 +42,6 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
     setSheet(null);
     onChanged();
   };
-  const pay = useConfirmedAction(
-    async () => {
-      await trabajoApi.payShift(contract.id, { idempotencyKey: key.current! });
-      haptic.success();
-      done();
-    },
-    undefined,
-    { reason: 'trabajo.confirmForPay' },
-  );
   const party = texts.party(contract);
   const worker = contract.side === 'trabajador';
   const state = stateOf(contract);
@@ -62,7 +53,21 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
   const upcoming = !worker && state === 'signed' && !contract.workerGone && contract.totalCents;
   const out = wayOut(contract);
   const total = contract.totalCents ?? 0;
-  const named = { name: party, title: contract.jobTitle };
+  const pay = useConfirmedAction(
+    async () => {
+      await trabajoApi.payShift(contract.id, { idempotencyKey: key.current! });
+      haptic.success();
+      announce(t('trabajo.said.paid', { name: party, amount: euros(total) }));
+      done();
+    },
+    undefined,
+    { reason: 'trabajo.confirmForPay' },
+  );
+  // El turno de cada semana se llama igual: el día es lo que distingue un botón de otro.
+  const named = {
+    name: party,
+    title: [contract.jobTitle, dayLabel(contract.startsOn)].join(', '),
+  };
   return (
     <Card>
       <View style={{ gap: space[2] }}>
@@ -125,6 +130,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
               accessibilityLabel={t('trabajo.deal.payTheShift', { ...named, amount: euros(total) })}
               onPress={() => {
                 key.current ??= randomUUID();
+                pay.reset();
                 setSheet('pay');
               }}
             />
@@ -170,6 +176,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
           text={t(`trabajo.deal.out.${out}.text`, named)}
           onConfirm={async () => {
             await trabajoApi.cancelContract(contract.id);
+            announce(t(out === 'ask' ? 'trabajo.said.releaseAsked' : 'trabajo.said.released'));
             done();
           }}
           onClose={() => setSheet(null)}
@@ -181,6 +188,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
           title={t('trabajo.rate.title', named)}
           onSend={async (stars) => {
             await trabajoApi.rate(contract.id, { stars });
+            announce(t('trabajo.said.rated'));
             done();
           }}
           onClose={() => setSheet(null)}
@@ -194,6 +202,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
           details={[
             { label: t('trabajo.deal.payTo'), value: party },
             { label: t('trabajo.job'), value: contract.jobTitle },
+            { label: t('trabajo.shiftDay'), value: when },
             {
               label: t('trabajo.deal.hours'),
               value: t('trabajo.deal.hoursAt', {
@@ -276,6 +285,8 @@ export function ContractList({
             }
             variant="ghost"
             small
+            flush
+            expanded={showPast}
             onPress={() => setShowPast(!showPast)}
           />
         ) : null}

@@ -89,3 +89,7 @@ export function exclusively<T>(
     return work(tx);
   });
 }
+
+/** Lo mismo enviado otra vez dentro de este tiempo es un reintento: la primera respuesta se perdió. */
+const RETRY_MS = 10 * 60_000;
+export const retriedSince = (now: Date) => new Date(now.getTime() - RETRY_MS);

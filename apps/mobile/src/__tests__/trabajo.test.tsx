@@ -300,12 +300,16 @@ describe('Candidaturas y alertas (TRA-12, TRA-13)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/trabajo/candidaturas' });
     // Ya está arriba, entre los contratos: aquí queda plegada.
-    await fireEvent.press(await screen.findByRole('button', { name: 'Ver las contratadas' }));
-    expect(await screen.findByText('Contratado')).toBeTruthy();
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Ver las que acabaron en contrato' }),
+    );
+    expect(await screen.findByText('Con contrato')).toBeTruthy();
     expect(screen.queryByText('En proceso')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Retirar/ })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Ocultar las contratadas' }));
-    expect(screen.queryByText('Contratado')).toBeNull();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Ocultar las que acabaron en contrato' }),
+    );
+    expect(screen.queryByText('Con contrato')).toBeNull();
   });
 
   test('las alertas dicen cuántas ofertas nuevas tienen', async () => {
@@ -345,14 +349,14 @@ describe('Contrato y valoración (TRA-26, TRA-28)', () => {
     expect(await screen.findByText('Pendiente de firma')).toBeTruthy();
     expect(screen.getByText(/^5 horas · 55,00\s€ brutos$/)).toBeTruthy();
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Revisar y firmar el contrato de Refuerzo de sala' }),
+      screen.getByRole('button', { name: /^Revisar y firmar el contrato de Refuerzo de sala, / }),
     );
     expect(await screen.findByText('De 20:00 a 01:00.')).toBeTruthy();
     expect(screen.getByText('Convenio de hostelería de Cataluña')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Firmar contrato' }));
     expect(await screen.findByText('Firmado')).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Valorar a Can Segre' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Valorar a Can Segre por / }));
     await fireEvent.press(screen.getByRole('button', { name: '4 estrellas' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar valoración' }));
     expect(await screen.findByText('Tu valoración: 4 estrellas')).toBeTruthy();
@@ -422,7 +426,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     // Sin salario ni convenio no se envía nada.
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar oferta' }));
     expect(calls.some((c) => c.body)).toBe(false);
-    await fireEvent.changeText(screen.getByLabelText('Salario bruto al año (€)'), '18.000');
+    await fireEvent.changeText(screen.getByLabelText('Sueldo bruto al año (€)'), '18.000');
     await fireEvent.changeText(screen.getByLabelText('Hasta (€)'), '19.500,50');
     await fireEvent.changeText(
       screen.getByLabelText('Convenio aplicable'),
@@ -609,7 +613,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}` });
     await fireEvent.press(
       await screen.findByRole('button', {
-        name: /^Pagar 55,00\s€ a Marta Soler por Refuerzo de sala$/,
+        name: /^Pagar 55,00\s€ a Marta Soler por Refuerzo de sala, /,
       }),
     );
     expect(await screen.findByText('Pagar el turno')).toBeTruthy();
@@ -620,7 +624,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
     // Pagado y sin valorar sigue a la vista: plegado, no se valoraba nunca.
     expect(await screen.findByText('Pagado')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Valorar a Marta Soler' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Valorar a Marta Soler por / })).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/payment'))?.body).toEqual({
       idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
     });

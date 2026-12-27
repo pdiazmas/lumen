@@ -3,7 +3,7 @@ import { isFinished, stateOf, wayOut } from '@/pillars/trabajo/contractState';
 import { dayFromToday } from '@/shell/calendarDay';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { confirmationReplies, mockServer, routes, serverFailure, signedIn } from '@/testing/router';
-import { fillShift, PROFILE } from '@/testing/trabajoForms';
+import { fillShift, PROFILE, button, press } from '@/testing/trabajoForms';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
 const COMPANY = {
@@ -59,8 +59,6 @@ const MINE = '/v1/trabajo/employer/companies';
 const PANEL = `${MINE}/${COMPANY.id}`;
 const JOB_PATH = `/v1/trabajo/jobs/${JOB.id}`;
 const OWN = { ...COMPANY, description: '', restaurantId: null, role: 'propietario' as const };
-const button = (name: string | RegExp) => screen.findByRole('button', { name });
-const press = async (name: string | RegExp) => fireEvent.press(await button(name));
 
 beforeEach(() => signedIn());
 
@@ -110,7 +108,7 @@ describe('Cómo acaba un contrato (D-239)', () => {
     await renderRouter(routes(), { initialUrl: '/trabajo/candidaturas' });
     expect(await screen.findByText(/^Can Segre pide dejar este contrato sin efecto/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Abrir cuenta' })).toBeTruthy();
-    await press('Ver la petición de Can Segre por Refuerzo de barra');
+    await press(/^Ver la petición de Can Segre por Refuerzo de barra, /);
     expect(await screen.findByText(/no se te pagará por él/)).toBeTruthy();
     await press('Aceptar que quede sin efecto');
     await press('Ver contratos anteriores (1)');
@@ -123,10 +121,10 @@ describe('Turnos con su horario (TRA-24)', () => {
   test('la ficha dice de qué hora a qué hora, dónde y cuánto se cobra', async () => {
     mockServer({ [JOB_PATH]: [{ ...JOB, applied: 'finalista', signed: true }] });
     await renderRouter(routes(), { initialUrl: `/trabajo/oferta/${JOB.id}` });
-    expect(await screen.findByText('20:30 – 01:30')).toBeTruthy();
+    expect(await screen.findByText(/ · 20:30\s–\s01:30$/)).toBeTruthy();
     expect(screen.getByText('Carrer Major 1')).toBeTruthy();
     expect(screen.getByText(/^55,00\s€ brutos$/)).toBeTruthy();
-    expect(screen.getByText('Contratado')).toBeTruthy();
+    expect(screen.getByText('Con contrato')).toBeTruthy();
   });
 
   test('publicar manda el horario, y una hora imposible no pasa', async () => {
@@ -206,7 +204,16 @@ describe('Corregir y reabrir una oferta (D-240)', () => {
       chatWith: null,
       contracted: false,
     };
-    const list = { applicants: applicants.map((applicant) => ({ ...base, ...applicant })) };
+    const list = {
+      applicants: applicants.map((applicant) => ({ ...base, ...applicant })),
+      totals: {
+        vista: 0,
+        'en-proceso': 0,
+        finalista: applicants.filter((applicant) => !applicant.hired).length,
+        contratada: applicants.filter((applicant) => applicant.hired).length,
+        descartada: 0,
+      },
+    };
     const calls = mockServer({
       [MINE]: [{ companies: [OWN] }],
       [`${CHANGE}/applicants`]: [list, list],
@@ -260,8 +267,8 @@ describe('Corregir y reabrir una oferta (D-240)', () => {
       {},
       { id: id('005d2'), contracted: true, profile: { ...PROFILE, name: 'Pol Vidal' } },
     ]);
-    expect(await button('Pasar a proceso: Marta Soler')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Pasar a proceso: Pol Vidal' })).toBeNull();
+    expect(await button('Volver a en proceso: Marta Soler')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Volver a en proceso: Pol Vidal' })).toBeNull();
   });
 });
 
@@ -277,7 +284,7 @@ describe('La empresa (EMP-01, TRA-22)', () => {
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}` });
     expect(await screen.findByText('Tu empresa no se ve ahora mismo')).toBeTruthy();
-    expect(await screen.findByText(/3 personas inscritas · 1 contratada$/)).toBeTruthy();
+    expect(await screen.findByText(/^1\scon\scontrato · 3 personas inscritas/)).toBeTruthy();
     await press(/^Datos de la empresa/);
     await fireEvent.changeText(await screen.findByLabelText('Ciudad'), 'Girona');
     await press('Guardar');

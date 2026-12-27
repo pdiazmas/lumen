@@ -21,13 +21,15 @@ export function useFocusedList<T extends { id: string }>(
       next = page.next;
       left -= 1;
     } while (next && left > 0);
-    return { items: [...items.values()], next: next ?? null };
+    return { items: [...items.values()], next: next ?? null, of: fetchPage };
   }, [fetchPage]);
   // Otra lista empieza por su primera página.
   useEffect(() => {
     pages.current = 1;
   }, [fetchPage]);
-  const { data, failed, missing, reload } = useFocusedResource(load);
+  const { data: read, failed, missing, reload } = useFocusedResource(load);
+  // Con otro filtro, lo leído antes no es lo que dice la pantalla: hasta que llegue lo suyo, nada.
+  const data = read?.of === fetchPage ? read : null;
   const [busy, setBusy] = useState(false);
   const [asked, setAsked] = useState(false);
   const more = () => {

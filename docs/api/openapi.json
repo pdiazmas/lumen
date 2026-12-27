@@ -91199,6 +91199,12 @@
                     "hired": {
                       "type": "boolean"
                     },
+                    "toSign": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -91890,6 +91896,12 @@
                           },
                           "hired": {
                             "type": "boolean"
+                          },
+                          "toSign": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "createdAt": {
                             "type": "string",
@@ -98565,6 +98577,7 @@
                 "vista",
                 "en-proceso",
                 "finalista",
+                "contratada",
                 "descartada"
               ]
             },
@@ -98873,6 +98886,9 @@
                           "type": "integer"
                         },
                         "finalista": {
+                          "type": "integer"
+                        },
+                        "contratada": {
                           "type": "integer"
                         },
                         "descartada": {

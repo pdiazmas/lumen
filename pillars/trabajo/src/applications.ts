@@ -20,10 +20,12 @@ import {
   and,
   desc,
   eq,
+  exists,
   gte,
   inArray,
   isNull,
   ne,
+  notExists,
   notInArray,
   or,
   sql,
@@ -31,7 +33,7 @@ import {
 } from 'drizzle-orm';
 import type { CompanyService } from './companies';
 import { atomically, type TrabajoContext, type TrabajoDb } from './context';
-import { unsigned } from './contract-state';
+import { signed, unsigned } from './contract-state';
 import type { JobService } from './jobs';
 import type { ProfileService } from './profiles';
 import { following, inOrder, pageOf, rankOf } from './ranked';
@@ -74,8 +76,13 @@ const justName = ({ name, headline, province, availability }: WorkProfile): Work
 });
 
 /** Para la empresa, una candidatura recién enviada y una que ya abrió están en el mismo punto. */
-const inGroup = (group: ApplicantGroup): SQL =>
-  inArray(applications.status, group === 'vista' ? ['enviada', 'vista'] : [group]);
+const STATUSES: Record<ApplicantGroup, ApplicationStatus[]> = {
+  vista: ['enviada', 'vista'],
+  'en-proceso': ['en-proceso'],
+  finalista: ['finalista'],
+  contratada: ['finalista'],
+  descartada: ['descartada'],
+};
 
 /** Estados en los que la empresa puede escribir a la persona (TRA-14). */
 const CHAT_STATUSES: ApplicationStatus[] = ['en-proceso', 'finalista'];
@@ -97,17 +104,20 @@ export class ApplicationService {
   ) {}
 
   private async views(viewerId: string, rows: ApplicationRow[]): Promise<Application[]> {
-    const [cards, hired] = await Promise.all([
+    const ids = rows.map((row) => row.id);
+    const [cards, hired, contracted] = await Promise.all([
       this.jobs
         .rowsOf(rows.map((row) => row.jobId))
         .then((jobs) => this.jobs.cards(viewerId, jobs)),
-      this.ratings.hired(rows.map((row) => row.id)),
+      this.ratings.hired(ids),
+      this.ratings.contracted(ids, workDay(this.ctx.clock.now())),
     ]);
     return rows.map((row, index) => ({
       id: row.id,
       job: cards[index]!,
       status: row.status,
       hired: hired.has(row.id),
+      ...(contracted.has(row.id) && !hired.has(row.id) ? { toSign: true as const } : {}),
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     }));
@@ -119,6 +129,16 @@ export class ApplicationService {
   }
 
   /** Una página de candidaturas sin las retiradas. */
+  private inGroup(group: ApplicantGroup): SQL {
+    const ofStatus = inArray(applications.status, STATUSES[group]);
+    if (group !== 'finalista' && group !== 'contratada') return ofStatus;
+    const theirs = this.ctx.db
+      .select({ id: contracts.applicationId })
+      .from(contracts)
+      .where(and(eq(contracts.applicationId, applications.id), signed));
+    return and(ofStatus, group === 'contratada' ? exists(theirs) : notExists(theirs))!;
+  }
+
   private async page(where: SQL, after?: string, size = PAGE) {
     const rows = await this.ctx.db
       .select({ rank: ORDER.rank, row: applications })
@@ -195,7 +215,12 @@ export class ApplicationService {
           createdAt: now,
           updatedAt: now,
         })
-        .onConflictDoNothing();
+        // Reenviarla corregida cuenta mientras la empresa no la haya abierto (se perdió la respuesta).
+        .onConflictDoUpdate({
+          target: [applications.jobId, applications.candidateId],
+          set: { ...input, updatedAt: now },
+          setWhere: eq(applications.status, 'enviada'),
+        });
       const [own] = await tx
         .select()
         .from(applications)
@@ -277,7 +302,7 @@ export class ApplicationService {
     const job = await this.jobs.row(jobId);
     await this.companies.assertManager(actorId, job.companyId);
     const ofJob = eq(applications.jobId, jobId);
-    const { rows, next } = await this.page(and(ofJob, status && inGroup(status))!, after);
+    const { rows, next } = await this.page(and(ofJob, status && this.inGroup(status))!, after);
     // Solo las que se enseñan y siguen nuevas: otra persona del equipo puede haberlas movido ya.
     const fresh = rows.filter((row) => row.status === 'enviada').map((row) => row.id);
     if (fresh.length)
@@ -342,7 +367,7 @@ export class ApplicationService {
       APPLICANT_GROUPS.map((group) =>
         this.ctx.db.$count(
           applications,
-          and(ofJob, isNull(applications.withdrawnAt), inGroup(group)),
+          and(ofJob, isNull(applications.withdrawnAt), this.inGroup(group)),
         ),
       ),
     );

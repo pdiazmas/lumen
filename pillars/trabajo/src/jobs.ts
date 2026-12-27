@@ -34,7 +34,13 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { companyCard, type CompanyService } from './companies';
-import { atomically, exclusively, type TrabajoContext, type TrabajoDb } from './context';
+import {
+  atomically,
+  exclusively,
+  retriedSince,
+  type TrabajoContext,
+  type TrabajoDb,
+} from './context';
 import { signed } from './contract-state';
 import { asksForbidden, assertLegitimate } from './fraud';
 import type { ProfileService } from './profiles';
@@ -48,8 +54,6 @@ export type JobRow = typeof jobs.$inferSelect;
 const JOBS_SHOWN = 60;
 /** Cuántas tandas se leen como mucho para llenar una página. */
 const ROUNDS_MAX = 10;
-/** Dos envíos de la misma oferta en este tiempo son el mismo. */
-const RETRY_MS = 60_000;
 const RECOMMENDED_SHOWN = 10;
 /** Ofertas abiertas a la vez por empresa. */
 const OPEN_JOBS_PER_COMPANY = 20;
@@ -378,9 +382,8 @@ export class JobService {
       publishedAt: now,
     };
     const id = await exclusively(this.ctx, `jobs:${companyId}`, async (tx) => {
-      // La misma oferta enviada dos veces seguidas es un reintento, no otra plaza.
-      const [twin] = await tx
-        .select({ id: jobs.id, hiddenAt: jobs.hiddenAt })
+      const alike = await tx
+        .select()
         .from(jobs)
         .where(
           and(
@@ -393,14 +396,15 @@ export class JobService {
               and(
                 isNull(jobs.closedAt),
                 row.shiftDay ? eq(jobs.shiftDay, row.shiftDay) : isNull(jobs.shiftDay),
-                gte(jobs.publishedAt, new Date(now.getTime() - RETRY_MS)),
+                gte(jobs.publishedAt, retriedSince(now)),
               ),
             ),
           ),
-        )
-        .orderBy(sql`${jobs.hiddenAt} is null`)
-        .limit(1);
-      if (twin?.hiddenAt) throw new LumenError('CONTENT_REJECTED');
+        );
+      if (alike.some((job) => job.hiddenAt)) throw new LumenError('CONTENT_REJECTED');
+      // La misma oferta enviada dos veces seguidas es un reintento, no otra plaza. Con otra hora u otro
+      // sueldo es otra oferta.
+      const twin = alike.find((job) => !changesOf(job, this.written(input, job.questions)).length);
       if (twin) return twin.id;
       await this.companies.assertOpen(tx, companyId);
       await this.assertRoom(tx, companyId);

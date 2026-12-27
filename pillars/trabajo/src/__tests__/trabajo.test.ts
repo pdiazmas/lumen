@@ -373,7 +373,11 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     await expect(add()).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await trabajo().profiles.save(MARTA, profile({ name: 'Marta Soler' }));
     await add();
-    await expect(add()).rejects.toMatchObject({ code: 'CONFLICT' });
+    // Otra vez igual es un reintento; con otro rol, no.
+    await add();
+    await expect(
+      trabajo().companies.addMember(LAIA, company.id, { username: 'martasoler', role: 'empleado' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
     // Hasta que acepta, la invitación no da acceso: para Marta la empresa no existe (SEG-36).
     expect(await trabajo().companies.mine(MARTA)).toEqual([]);
     await expect(trabajo().companies.team(MARTA, company.id)).rejects.toMatchObject({
@@ -397,9 +401,6 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     later(31 * DAY);
     await add();
     await trabajo().companies.answerInvitation(MARTA, company.id, true);
-    await expect(
-      trabajo().companies.answerInvitation(MARTA, company.id, true),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(await trabajo().companies.team(MARTA, company.id)).toEqual([
       { accountId: LAIA, name: 'Laia Soler', role: 'propietario' },
       { accountId: MARTA, name: 'Marta Soler', role: 'gestor' },
@@ -582,7 +583,8 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
         ({ kind }) => kind === 'trabajo.contract',
       );
     expect(await waiting()).toMatchObject([{ ref: contract.id }]);
-    await expect(send(LAIA)).rejects.toMatchObject({ code: 'CONFLICT' });
+    // Repetirlo igual devuelve el mismo, no envía otro.
+    expect((await send(LAIA)).id).toBe(contract.id);
     await trabajo().contracts.sign(MARTA, contract.id);
     expect(await waiting()).toEqual([]);
     const [applicant] = (await trabajo().applications.applicants(LAIA, (await finalist2()).jobId))

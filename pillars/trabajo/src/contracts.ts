@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
   LumenError,
   START_MAX_DAYS,
@@ -209,9 +210,18 @@ export class ContractService {
         .set({ cancelledAt: now, cancelledBy: 'empresa' })
         .where(and(theirs, unsigned, lt(contracts.startsOn, this.today())));
       // Uno vivo por oferta y persona, aunque se haya retirado y vuelto a inscribir.
-      if (await tx.$count(contracts, and(theirs, isNull(contracts.cancelledAt)))) {
-        throw new LumenError('CONFLICT');
+      const [live] = await tx
+        .select()
+        .from(contracts)
+        .where(and(theirs, isNull(contracts.cancelledAt)));
+      // Las mismas condiciones a la misma candidatura son un reintento.
+      if (
+        live?.applicationId === applicationId &&
+        isDeepStrictEqual({ ...live, ...agreed }, live)
+      ) {
+        return live;
       }
+      if (live) throw new LumenError('CONFLICT');
       const [sent] = await tx
         .insert(contracts)
         .values({
@@ -470,13 +480,14 @@ export class ContractService {
     if (side === 'trabajador' && (await this.companies.manages(accountId, row.companyId))) {
       throw new LumenError('FORBIDDEN');
     }
-    const inserted = await this.ctx.db
+    await this.ctx.db
       .insert(ratings)
       .values({ contractId: id, side, stars: input.stars, at: this.ctx.clock.now() })
-      .onConflictDoNothing()
-      .returning({ side: ratings.side });
-    if (!inserted.length) throw new LumenError('CONFLICT');
-    return this.view(side, row);
+      .onConflictDoNothing();
+    const rated = await this.view(side, row);
+    // Repetir la misma nota es un reintento; cambiarla, no se puede.
+    if (rated.myRating !== input.stars) throw new LumenError('CONFLICT');
+    return rated;
   }
 
   /**

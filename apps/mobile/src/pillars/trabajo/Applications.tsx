@@ -1,5 +1,5 @@
 import type { Application } from '@lumen/contracts';
-import { Badge, Button, Card, EmptyState, Text, space } from '@lumen/ui';
+import { Badge, Button, Card, EmptyState, Text, announce, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,9 +37,13 @@ export default function Applications() {
   const [withdrawing, setWithdrawing] = useState<Application | null>(null);
   const withdraw = async (application: Application) => {
     await trabajoApi.withdraw(application.id);
+    announce(t('trabajo.deal.withdrew'));
     setWithdrawing(null);
     await reload();
   };
+  /** Con el día: el turno de cada semana se llama igual. */
+  const named = ({ job }: Application) =>
+    [job.title, job.shiftDate && dayLabel(job.shiftDate)].filter(Boolean).join(', ');
   const applications = list.items ?? [];
   // Las que acabaron en contrato ya están arriba, en los contratos: aquí se pliegan.
   const open = applications.filter((application) => !application.hired);
@@ -59,6 +63,7 @@ export default function Applications() {
     <Screen
       onRefresh={reload}
       failed={list.failed && !list.items}
+      stale={(list.failed && Boolean(list.items)) || (contracts.failed && Boolean(contracts.items))}
       loading={(!list.items && !list.failed) || (!contracts.items && !contracts.failed)}
       header={<ScreenHeader title={t('trabajo.applications')} />}
     >
@@ -92,7 +97,8 @@ export default function Applications() {
                 label={t('trabajo.withdraw')}
                 variant="ghost"
                 small
-                accessibilityLabel={t('trabajo.withdrawFrom', { title: application.job.title })}
+                flush
+                accessibilityLabel={t('trabajo.withdrawFrom', { title: named(application) })}
                 onPress={() => setWithdrawing(application)}
               />
             )
@@ -114,6 +120,8 @@ export default function Applications() {
             >
               {application.hired ? (
                 <Badge label={t('trabajo.hired')} tone="success" />
+              ) : application.toSign ? (
+                <Badge label={t('trabajo.toSign')} tone="warning" />
               ) : (
                 <Badge
                   label={t(`trabajo.status.${application.status}`)}
@@ -138,13 +146,15 @@ export default function Applications() {
           label={t(showHired ? 'trabajo.hideHired' : 'trabajo.showHired')}
           variant="ghost"
           small
+          flush
+          expanded={showHired}
           onPress={() => setShowHired(!showHired)}
         />
       ) : null}
       <LoadMore {...list} />
       {withdrawing ? (
         <ConfirmSheet
-          title={t('trabajo.withdrawFrom', { title: withdrawing.job.title })}
+          title={t('trabajo.withdrawFrom', { title: named(withdrawing) })}
           confirmLabel={t('trabajo.withdraw')}
           text={t(
             withdrawing.status === 'descartada'

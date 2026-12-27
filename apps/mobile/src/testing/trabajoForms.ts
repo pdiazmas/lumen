@@ -92,3 +92,7 @@ export async function fillShift(day: string, pay: string) {
   await fireEvent.changeText(screen.getByLabelText('Bruto por hora (€)'), pay);
   await fireEvent.changeText(screen.getByLabelText('Convenio aplicable'), 'Hostelería');
 }
+
+/** El botón con ese nombre, cuando aparezca. */
+export const button = (name: string | RegExp) => screen.findByRole('button', { name });
+export const press = async (name: string | RegExp) => fireEvent.press(await button(name));

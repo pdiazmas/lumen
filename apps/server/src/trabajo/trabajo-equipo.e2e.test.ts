@@ -203,7 +203,7 @@ describe('equipo, baja y pagos de Trabajo por la API (EMP-01, SEG-36, NUC-14, TR
         .post(`/v1/trabajo/employer/contracts/${key(9)}/payment`)
         .set(laia.auth)
         .send({ idempotencyKey: key(3) });
-    for (let i = 0; i < 30; i += 1) await pay().expect(404);
+    for (let i = 0; i < 200; i += 1) await pay().expect(404);
     await pay().expect(429);
   });
 });

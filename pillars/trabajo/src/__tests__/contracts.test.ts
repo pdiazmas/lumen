@@ -137,8 +137,11 @@ describe('Vida del contrato (TRA-26)', () => {
     const { applicationId, company } = await finalist();
     await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
     const send = () => trabajo().contracts.offer(LAIA, applicationId, OFFER);
-    const both = await Promise.allSettled([send(), send()]);
-    expect(both.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    const [first, second] = await Promise.all([send(), send()]);
+    expect(second.id).toBe(first.id);
+    await expect(
+      trabajo().contracts.offer(LAIA, applicationId, { ...OFFER, terms: 'Con uniforme.' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
     const { id } = await contractOf();
     await Promise.all([trabajo().contracts.sign(MARTA, id), trabajo().contracts.sign(MARTA, id)]);
     expect((await actions(company.id)).filter((a) => a === 'contrato-firmado')).toHaveLength(1);

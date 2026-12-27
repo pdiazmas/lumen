@@ -15,7 +15,13 @@ import {
 import { uuidv7 } from '@lumen/crypto';
 import { and, count, eq, gte, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import type { ActivityLog } from './activity';
-import { atomically, exclusively, type TrabajoContext, type TrabajoDb } from './context';
+import {
+  atomically,
+  exclusively,
+  retriedSince,
+  type TrabajoContext,
+  type TrabajoDb,
+} from './context';
 import { hasUnpaid } from './debts';
 import { assertCompanyName, assertLegitimate, companyKey } from './fraud';
 import { overdue } from './contract-state';
@@ -158,27 +164,45 @@ export class CompanyService {
     assertLegitimate(input.name, input.city, input.description);
     assertCompanyName(input.name);
     await this.assertNotVerified(input.name);
-    const row: CompanyRow = {
+    const now = this.ctx.clock.now();
+    const fresh: CompanyRow = {
       id: uuidv7(),
       ...input,
       verified: false,
       responseHours: null,
       answeredAt: null,
       restaurantId: null,
-      createdAt: this.ctx.clock.now(),
+      createdAt: now,
       closedAt: null,
     };
-    await exclusively(this.ctx, `companies:${accountId}`, async (tx) => {
+    const row = await exclusively(this.ctx, `companies:${accountId}`, async (tx) => {
+      // La misma empresa enviada otra vez es un reintento: la copia ocuparía una plaza para siempre.
+      const recent = await tx
+        .select({ company: companies })
+        .from(companies)
+        .innerJoin(members, eq(members.companyId, companies.id))
+        .where(
+          and(
+            eq(members.accountId, accountId),
+            eq(members.role, 'propietario'),
+            gte(companies.createdAt, retriedSince(now)),
+          ),
+        );
+      const twin = recent.find(({ company }) =>
+        isDeepStrictEqual({ ...company, ...input }, company),
+      );
+      if (twin) return twin.company;
       // Solo cuentan las propias: que otra empresa te invite no te quita sitio para la tuya.
       if ((await this.owned(tx, accountId)) >= COMPANIES_PER_ACCOUNT) {
         throw new LumenError('LIMIT_REACHED');
       }
-      await tx.insert(companies).values(row);
-      await tx.insert(members).values({ companyId: row.id, accountId, role: 'propietario' });
-      await this.records.add(row.id, accountId, 'empresa-creada', row.name, { db: tx });
+      await tx.insert(companies).values(fresh);
+      await tx.insert(members).values({ companyId: fresh.id, accountId, role: 'propietario' });
+      await this.records.add(fresh.id, accountId, 'empresa-creada', fresh.name, { db: tx });
+      return fresh;
     });
     return {
-      ...companyCard(row, this.ctx.clock.now()),
+      ...companyCard(row, now),
       description: row.description,
       restaurantId: null,
       role: 'propietario',
@@ -405,7 +429,10 @@ export class CompanyService {
     const { username, role } = input;
     await exclusively(this.ctx, teamKey(companyId), async (tx) => {
       const rows = await tx.select().from(members).where(eq(members.companyId, companyId));
-      if (rows.some((row) => row.accountId === accountId)) throw new LumenError('CONFLICT');
+      const known = rows.find((row) => row.accountId === accountId);
+      // Ya estaba invitada con ese rol: es un reintento.
+      if (known?.pending && known.role === role) return;
+      if (known) throw new LumenError('CONFLICT');
       if (rows.length >= COMPANY_MEMBERS_MAX) throw new LumenError('LIMIT_REACHED');
       if (await this.records.insisted(tx, companyId, accountId)) throw new LumenError('CONFLICT');
       await tx.insert(members).values({
@@ -441,7 +468,12 @@ export class CompanyService {
             .where(invited)
             .returning()
         : await tx.delete(members).where(invited).returning();
-      if (!answered) throw new LumenError('NOT_FOUND');
+      if (!answered) {
+        // Ya la había aceptado: es un reintento.
+        const joined = and(...this.accepted(accountId, companyId));
+        if (accept && (await tx.$count(members, joined))) return;
+        throw new LumenError('NOT_FOUND');
+      }
       if (!accept) {
         // Quien rechaza no deja su nombre en el registro de una empresa a la que ha dicho que no.
         await this.records.forgetInvites(tx, companyId, accountId);

@@ -13,15 +13,22 @@ export function HorizontalRow({
   children,
   gap = space[2],
   role,
+  label,
 }: {
   children: ReactNode;
   gap?: number;
   role?: AccessibilityRole;
+  /** Nombre del grupo para el lector de pantalla. */
+  label?: string;
 }) {
   const margin = useScreenMargin();
   if (useIsDesktop())
     return (
-      <View accessibilityRole={role} style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
+      <View
+        accessibilityRole={role}
+        accessibilityLabel={label}
+        style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}
+      >
         {children}
       </View>
     );
@@ -29,6 +36,7 @@ export function HorizontalRow({
     <ScrollView
       horizontal
       accessibilityRole={role}
+      accessibilityLabel={label}
       keyboardShouldPersistTaps="handled"
       showsHorizontalScrollIndicator={false}
       // Un poco más alta de lo que ocupa: el margen para tocar de una pastilla no se corta en el borde.

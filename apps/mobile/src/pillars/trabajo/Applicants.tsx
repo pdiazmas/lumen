@@ -30,6 +30,8 @@ import { CardHeading } from '@/shell/CardHeading';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { HorizontalRow } from '@/shell/HorizontalRow';
+import { LoadError } from '@/shell/LoadError';
+import { Loading } from '@/shell/Loading';
 import { LoadMore } from '@/shell/LoadMore';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { trabajoApi } from './api';
@@ -40,6 +42,9 @@ import { HiddenJob } from './HiddenJob';
 import { STATUS_TONE, isPast, useSalary, useShiftWhen } from './texts';
 
 type Next = ApplicationStatusUpdate['status'];
+
+const SKILLS_FOLDED = 3;
+const LETTER_LINES = 3;
 
 function ApplicantCard({
   applicant,
@@ -53,11 +58,14 @@ function ApplicantCard({
 }) {
   const { t } = useTranslation();
   const { profile } = applicant;
-  const move = useAction(async (status: Next) => {
+  const setStatus = async (status: Next) => {
     await trabajoApi.setStatus(applicant.id, { status });
     announce(
       t('trabajo.said.moved', { name: profile.name, status: t(`trabajo.status.${status}`) }),
     );
+  };
+  const move = useAction(async (status: Next) => {
+    await setStatus(status);
     onChanged();
   });
   // De quien se descartó, el servidor solo manda el nombre y el titular.
@@ -65,6 +73,8 @@ function ApplicantCard({
   const [discarding, setDiscarding] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const latest = profile.experience[0];
+  // Plegada, lo justo para comparar personas; el resto, en el perfil completo.
+  const skills = expanded ? profile.skills : profile.skills.slice(0, SKILLS_FOLDED);
   const [contracting, setContracting] = useState(false);
   const canContract = applicant.status === 'finalista' && !applicant.contracted && !applicant.own;
   // Con un contrato vivo solo cabe descartar; firmado, o si es la propia, no se decide nada.
@@ -74,6 +84,10 @@ function ApplicantCard({
       : APPLICATION_NEXT[applicant.status].filter(
           (status) => status === 'descartada' || !applicant.contracted,
         );
+  // De finalista a en proceso es dar un paso atrás: se puede, pero no compite con contratar.
+  const isBack = (status: Next) => applicant.status === 'finalista' && status === 'en-proceso';
+  const moveLabel = (status: Next) =>
+    t(isBack(status) ? 'trabajo.moveBack' : `trabajo.moveTo.${status}`);
   return (
     <Card>
       <View style={{ gap: space[2] }}>
@@ -116,11 +130,14 @@ function ApplicantCard({
               .join(' · ')}
           </Text>
         )}
-        {profile.skills.length ? (
+        {skills.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-            {profile.skills.map((skill) => (
+            {skills.map((skill) => (
               <Badge key={skill} label={skill} />
             ))}
+            {skills.length < profile.skills.length ? (
+              <Badge label={`+${profile.skills.length - skills.length}`} />
+            ) : null}
           </View>
         ) : null}
         {expanded ? <ApplicantProfile profile={profile} /> : null}
@@ -129,9 +146,11 @@ function ApplicantCard({
             label={t(expanded ? 'trabajo.hideProfile' : 'trabajo.showProfile')}
             variant="ghost"
             small
-            accessibilityLabel={
-              expanded ? undefined : t('trabajo.showProfileOf', { name: profile.name })
-            }
+            flush
+            expanded={expanded}
+            accessibilityLabel={t(expanded ? 'trabajo.hideProfileOf' : 'trabajo.showProfileOf', {
+              name: profile.name,
+            })}
             onPress={() => setExpanded(!expanded)}
           />
         )}
@@ -143,7 +162,9 @@ function ApplicantCard({
             <Text>{entry.answer}</Text>
           </View>
         ))}
-        {applicant.coverLetter ? <Text>{applicant.coverLetter}</Text> : null}
+        {applicant.coverLetter ? (
+          <Text numberOfLines={expanded ? undefined : LETTER_LINES}>{applicant.coverLetter}</Text>
+        ) : null}
         {applicant.own ? <Text tone="inkMuted">{t('trabajo.ownApplication')}</Text> : null}
         {move.error ? (
           <Text tone="danger" accessibilityLiveRegion="polite">
@@ -157,7 +178,10 @@ function ApplicantCard({
               variant="solid"
               small
               accessibilityLabel={t('trabajo.deal.sendTo', { name: profile.name })}
-              onPress={() => setContracting(true)}
+              onPress={() => {
+                move.reset();
+                setContracting(true);
+              }}
             />
           ) : null}
           {applicant.chatWith ? (
@@ -181,17 +205,21 @@ function ApplicantCard({
           {moves.map((status) => (
             <Button
               key={status}
-              label={t(`trabajo.moveTo.${status}`)}
-              variant={status === 'descartada' ? 'ghost' : 'secondary'}
+              label={moveLabel(status)}
+              variant={status === 'descartada' || isBack(status) ? 'ghost' : 'secondary'}
               small
               accessibilityLabel={t('trabajo.moveToFor', {
-                action: t(`trabajo.moveTo.${status}`),
+                action: moveLabel(status),
                 name: profile.name,
               })}
               onPress={
                 move.busy
                   ? undefined
-                  : () => (status === 'descartada' ? setDiscarding(true) : void move.run(status))
+                  : () => {
+                      move.reset();
+                      if (status === 'descartada') setDiscarding(true);
+                      else void move.run(status);
+                    }
               }
             />
           ))}
@@ -203,7 +231,7 @@ function ApplicantCard({
           confirmLabel={t('trabajo.moveTo.descartada')}
           text={t(applicant.contracted ? 'trabajo.discardContractText' : 'trabajo.discardText')}
           onConfirm={async () => {
-            await trabajoApi.setStatus(applicant.id, { status: 'descartada' });
+            await setStatus('descartada');
             setDiscarding(false);
             onChanged();
           }}
@@ -315,14 +343,11 @@ export default function Applicants() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [status, setStatus] = useState<ApplicantGroup>();
   const [totals, setTotals] = useState<ApplicantList['totals']>();
-  // Filtrando no se ven todas: se recuerda si la primera página, entera, tenía a alguien contratado.
-  const [hired, setHired] = useState(false);
   const list = useFocusedList(
     useCallback(
       async (after?: string) => {
         const page = await trabajoApi.applicants(id, { after, status });
         setTotals(page.totals);
-        if (!status && !after) setHired(page.applicants.some((applicant) => applicant.hired));
         return { items: page.applicants, next: page.next };
       },
       [id, status],
@@ -336,14 +361,17 @@ export default function Applicants() {
   const salary = useSalary();
   // Solo los estados en los que hay alguien; el elegido no desaparece al quedarse vacío.
   const groups = APPLICANT_GROUPS.filter((group) => totals?.[group] || group === status);
+  const everyone = Object.values(totals ?? {}).reduce((sum, count) => sum + count, 0);
   const reloadAll = async () => {
     await Promise.all([reload(), job.reload()]);
   };
   return (
     <Screen
       onRefresh={reloadAll}
-      failed={failed && !items}
-      loading={!items && !failed}
+      // Al cambiar de filtro, la oferta y los filtros siguen a la vista: solo espera la lista.
+      failed={failed && !items && !totals}
+      loading={!items && !failed && !totals}
+      stale={failed && Boolean(items)}
       missing={missing}
       header={<ScreenHeader title={t('trabajo.applicantsTitle')} leading={<BackButton />} />}
     >
@@ -358,13 +386,17 @@ export default function Applicants() {
         </View>
       ) : null}
       {job.data ? <HiddenJob job={job.data} /> : null}
-      {job.data && items ? (
-        <ManageJob job={job.data} hired={hired} onChanged={() => void reloadAll()} />
+      {job.data && (items || totals) ? (
+        <ManageJob
+          job={job.data}
+          hired={Boolean(totals?.contratada)}
+          onChanged={() => void reloadAll()}
+        />
       ) : null}
       {groups.length > 1 || status ? (
-        <HorizontalRow>
+        <HorizontalRow role="radiogroup" label={t('trabajo.filterApplicants')}>
           <Chip
-            label={t('trabajo.everyone')}
+            label={t('trabajo.everyone', { count: everyone })}
             selected={!status}
             onPress={() => setStatus(undefined)}
           />
@@ -383,8 +415,18 @@ export default function Applicants() {
           icon="perfil"
           title={t(status ? 'trabajo.noneInGroup' : 'trabajo.noApplicants')}
           text={status ? undefined : t('trabajo.noApplicantsText')}
+          action={
+            status ? (
+              <Button
+                label={t('trabajo.showEveryone')}
+                variant="secondary"
+                onPress={() => setStatus(undefined)}
+              />
+            ) : undefined
+          }
         />
       ) : null}
+      {items || !totals ? null : failed ? <LoadError onRetry={reload} /> : <Loading />}
       {applicants.map((applicant) => (
         <ApplicantCard
           key={applicant.id}

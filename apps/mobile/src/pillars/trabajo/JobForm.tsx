@@ -21,7 +21,7 @@ import {
   type JobContract,
   type MyCompany,
 } from '@lumen/contracts';
-import { SecurityAlert, Text, TextField, space } from '@lumen/ui';
+import { SecurityAlert, Text, TextField, announce, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -181,15 +181,17 @@ export function JobForm({
   const { exit, sheet } = useUnsaved(changed);
   const save = useAction(async () => {
     if (!body.success) return;
-    await (job
+    const saved = await (job
       ? trabajoApi.updateJob(job.id, body.data)
       : trabajoApi.publish(company.id, body.data));
-    exit();
+    announce(t(job ? 'trabajo.said.jobSaved' : 'trabajo.said.published'));
+    // Volver a la oferta copiada parecería que no se ha publicado nada: se va a la nueva.
+    exit(copy ? { pathname: '/trabajo/candidatos/[id]', params: { id: saved.id } } : undefined);
   });
   const action = t(job ? 'common.save' : 'trabajo.publish');
   return (
     <EditScreen
-      title={t(job ? 'trabajo.editJob' : 'trabajo.publish')}
+      title={t(job ? 'trabajo.editJob' : copy ? 'trabajo.repeatJob' : 'trabajo.publish')}
       save={save}
       canSave={body.success && !tooLow && !lowered && !dayError}
       changed={changed}
@@ -202,6 +204,7 @@ export function JobForm({
           ? t('trabajo.jobLocked', { count: job!.applicants })
           : t('trabajo.publishAs', { name: company.name })}
       </Text>
+      {copy ? <Text>{t(hourly ? 'trabajo.repeatShiftHint' : 'trabajo.repeatHint')}</Text> : null}
       {save.errorCode === 'PASSKEY_REQUIRED' ? <PasskeyNeeded /> : null}
       {save.errorCode === 'CONTENT_REJECTED' ? (
         <SecurityAlert

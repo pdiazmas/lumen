@@ -1,5 +1,5 @@
 /** Reglas que ninguna otra prueba veía romperse: dinero, permisos, baja y orden de los contratos. */
-import { LumenError, workDay } from '@lumen/contracts';
+import { LumenError, workDay, type ApplicantGroup } from '@lumen/contracts';
 import {
   DAY,
   LAIA,
@@ -243,11 +243,12 @@ describe('Candidaturas para la empresa (TRA-12, 28)', () => {
     await trabajo().profiles.save(POL, profile({ name: 'Pol' }));
     await trabajo().applications.apply(POL, job.id, { coverLetter: '', answers: [] });
     await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
-    const names = async (status?: 'vista' | 'finalista' | 'descartada') => {
+    const counts = { vista: 1, 'en-proceso': 0, finalista: 1, contratada: 0, descartada: 0 };
+    const names = async (status?: ApplicantGroup) => {
       const { applicants, totals } = await trabajo().applications.applicants(LAIA, job.id, {
         status,
       });
-      expect(totals).toEqual({ vista: 1, 'en-proceso': 0, finalista: 1, descartada: 0 });
+      expect(totals).toEqual(counts);
       return applicants.map((applicant) => applicant.profile.name);
     };
     // Pol acaba de llegar y nadie le ha abierto: para la empresa es una de las nuevas.
@@ -255,6 +256,17 @@ describe('Candidaturas para la empresa (TRA-12, 28)', () => {
     expect(await names('finalista')).toEqual(['Marta Vila']);
     expect(await names('descartada')).toEqual([]);
     expect(await names()).toEqual(['Marta Vila', 'Pol']);
+    // Con el contrato firmado deja de contar como finalista.
+    const { id } = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
+    expect((await trabajo().applications.list(MARTA)).applications[0]).toMatchObject({
+      hired: false,
+      toSign: true,
+    });
+    await trabajo().contracts.sign(MARTA, id);
+    Object.assign(counts, { finalista: 0, contratada: 1 });
+    expect(await names('finalista')).toEqual([]);
+    expect(await names('contratada')).toEqual(['Marta Vila']);
+    expect((await trabajo().applications.list(MARTA)).applications[0]!.toSign).toBeUndefined();
   });
 
   it('dicen si la persona ya trabajó en la empresa, salvo si se ha descartado', async () => {
@@ -401,5 +413,70 @@ describe('Baja y equipo (NUC-14, EMP-01)', () => {
       env.trabajo.ctx.wallet!.canReceive = canReceive;
     }
     expect(bank.paid).toEqual([]);
+  });
+});
+
+describe('Repetir tras perder la respuesta', () => {
+  it('dos turnos del mismo día con otra hora o sueldo son dos ofertas', async () => {
+    const { id: companyId } = await laiaCompany();
+    const publish = async (change: Parameters<typeof offer>[0]) =>
+      (await trabajo().jobs.publish(LAIA, companyId, shift(SHIFT_DAY, change))).id;
+    const dinner = await publish({ shiftPlan: NIGHT });
+    expect(await publish({ shiftPlan: NIGHT })).toBe(dinner);
+    const lunch = await publish({ shiftPlan: { ...NIGHT, startsAt: '12:00' } });
+    const paidMore = await publish({
+      shiftPlan: NIGHT,
+      salary: { ...HOURLY, minCents: 1250 },
+    });
+    expect(new Set([dinner, lunch, paidMore]).size).toBe(3);
+  });
+
+  it('la misma empresa y la misma carta no se crean dos veces', async () => {
+    const first = await laiaCompany();
+    expect((await laiaCompany()).id).toBe(first.id);
+    later(DAY);
+    // Pasado un rato ya no es un reintento: dos locales pueden llamarse igual.
+    expect((await laiaCompany()).id).not.toBe(first.id);
+    const letter = { title: 'Sala', text: 'Hola.' };
+    const saved = await trabajo().letters.add(LAIA, letter);
+    expect(await trabajo().letters.add(LAIA, letter)).toEqual(saved);
+    await trabajo().letters.add(LAIA, { ...letter, text: 'Otra.' });
+    expect(await trabajo().letters.list(LAIA)).toHaveLength(2);
+  });
+
+  it('aceptar otra vez la invitación vale; quien no estaba invitado sigue sin entrar', async () => {
+    const { id } = await laiaCompany();
+    await join(id, MARTA, 'marta');
+    await expect(trabajo().companies.answerInvitation(MARTA, id, true)).resolves.toBeUndefined();
+    await expect(trabajo().companies.answerInvitation(MARTA, id, false)).rejects.toEqual(
+      refused('NOT_FOUND'),
+    );
+    await expect(trabajo().companies.answerInvitation(POL, id, true)).rejects.toEqual(
+      refused('NOT_FOUND'),
+    );
+  });
+
+  it('la misma nota vale; cambiarla, no', async () => {
+    const { id } = await signedShift();
+    later(UNTIL_SHIFT);
+    const rate = (stars: number) => trabajo().contracts.rate(LAIA, id, { stars });
+    await rate(4);
+    expect((await rate(4)).myRating).toBe(4);
+    await expect(rate(1)).rejects.toEqual(refused('CONFLICT'));
+  });
+
+  it('la carta corregida llega mientras la empresa no la haya abierto', async () => {
+    const { id: companyId } = await laiaCompany();
+    const job = await trabajo().jobs.publish(LAIA, companyId, shift(SHIFT_DAY));
+    await trabajo().profiles.save(MARTA, profile());
+    const apply = (coverLetter: string) =>
+      trabajo().applications.apply(MARTA, job.id, { coverLetter, answers: [] });
+    const read = async () =>
+      (await trabajo().applications.applicants(LAIA, job.id)).applicants[0]!.coverLetter;
+    await apply('Con una errata.');
+    await apply('Corregida.');
+    expect(await read()).toBe('Corregida.');
+    await apply('Tarde.');
+    expect(await read()).toBe('Corregida.');
   });
 });

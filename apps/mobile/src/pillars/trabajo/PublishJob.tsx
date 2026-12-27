@@ -30,7 +30,8 @@ export default function PublishJob() {
       return { company, job };
     }, [id, from]),
   );
-  if (data?.company) return <JobForm company={data.company} job={data.job} copy={!oferta} />;
+  if (data?.company)
+    return <JobForm company={data.company} job={data.job} copy={!oferta && Boolean(copiar)} />;
   return (
     <Screen
       onRefresh={reload}
@@ -39,7 +40,7 @@ export default function PublishJob() {
       missing={missing || Boolean(data)}
       header={
         <ScreenHeader
-          title={t(oferta ? 'trabajo.editJob' : 'trabajo.publish')}
+          title={t(oferta ? 'trabajo.editJob' : copiar ? 'trabajo.repeatJob' : 'trabajo.publish')}
           leading={<BackButton />}
         />
       }

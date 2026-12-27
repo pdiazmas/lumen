@@ -1,4 +1,4 @@
-import { Badge, Button, Card, EmptyState, ListItem, Sheet, Text, space } from '@lumen/ui';
+import { Badge, Button, Card, EmptyState, ListItem, Sheet, Text, announce, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,12 +25,13 @@ export default function MyCompanies() {
         // Si las invitaciones no cargan, las empresas propias se ven igual.
         trabajoApi.invitations().catch(() => null),
       ]);
-      return { companies, invitations: invited?.companies ?? [] };
+      return { companies, invitations: invited?.companies ?? null };
     }, []),
   );
   const answer = useAction(async (companyId: string, accept: boolean) => {
-    await trabajoApi.answerInvitation(companyId, accept);
-    await reload();
+    // Puede que ya no esté: con lista nueva se ve cómo ha quedado.
+    await trabajoApi.answerInvitation(companyId, accept).finally(() => void reload());
+    announce(t(accept ? 'trabajo.said.joined' : 'trabajo.said.declined'));
   });
   const [sheet, setSheet] = useState<'company' | 'profile' | null>(null);
   const close = () => setSheet(null);
@@ -46,6 +47,7 @@ export default function MyCompanies() {
   });
   const companies = data?.companies ?? [];
   const invitations = data?.invitations ?? [];
+  const unknown = data?.invitations === null;
   const unverified = useNeedsVerification(missing);
   if (unverified) {
     return <VerifyWork title={t('trabajo.myCompanies')} back="/trabajo/empresas" />;
@@ -54,6 +56,7 @@ export default function MyCompanies() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && Boolean(data)}
       loading={!data && !failed}
       header={<ScreenHeader title={t('trabajo.myCompanies')} leading={<BackButton />} />}
       footer={
@@ -111,7 +114,21 @@ export default function MyCompanies() {
           </View>
         </ListSection>
       ) : null}
-      {data && !companies.length && !invitations.length ? (
+      {unknown ? (
+        // Que no carguen no puede parecer que no hay ninguna.
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+          <Text tone="danger" style={{ flex: 1 }}>
+            {t('trabajo.invitations.notLoaded')}
+          </Text>
+          <Button
+            label={t('common.retry')}
+            variant="secondary"
+            small
+            onPress={() => void reload()}
+          />
+        </View>
+      ) : null}
+      {data && !unknown && !companies.length && !invitations.length ? (
         <EmptyState
           icon="trabajo"
           title={t('trabajo.noCompanies')}

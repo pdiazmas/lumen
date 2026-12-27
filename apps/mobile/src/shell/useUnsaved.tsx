@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmSheet } from './ConfirmSheet';
@@ -6,17 +6,18 @@ import { useStepBack } from './useStepBack';
 
 /**
  * Un formulario con cambios sin guardar: volver pregunta antes de tirarlos. La pantalla pinta
- * `sheet` y sale con `exit` al guardar, que ya no pregunta.
+ * `sheet` y sale con `exit` al guardar, que ya no pregunta: hacia atrás o a otra pantalla.
  */
 export function useUnsaved(changed: boolean) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const release = useStepBack(changed && !leaving, () => setAsking(true));
-  const exit = () => {
+  const exit = (to?: Href) => {
     setLeaving(true);
     release();
-    router.back();
+    if (to) router.replace(to);
+    else router.back();
   };
   const sheet = asking ? (
     <ConfirmSheet
