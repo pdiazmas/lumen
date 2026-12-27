@@ -85,6 +85,12 @@ export const trabajoApi = {
       method: 'POST',
       schema: WorkContractSchema,
     }),
+  /** Rechazar (quien iba a firmarlo) o anular (la empresa) un contrato sin firmar. */
+  cancelContract: (contractId: string) =>
+    authedRequest(`${BASE}/contracts/${id(contractId)}/cancellation`, {
+      method: 'POST',
+      schema: WorkContractSchema,
+    }),
   rate: (contractId: string, body: WorkRating) =>
     authedRequest(`${BASE}/contracts/${id(contractId)}/ratings`, {
       method: 'POST',

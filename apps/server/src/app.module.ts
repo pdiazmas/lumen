@@ -174,6 +174,7 @@ export class AppModule {
     // Banco (EST-45, RIN-02).
     const settlers: AccountPurger[] = [
       ...(tienda ? [(id: string) => tienda.assertSettled(id)] : []),
+      ...(trabajo ? [(id: string) => trabajo.assertSettled(id)] : []),
       ...(comida ? [(id: string) => comida.assertSettled(id)] : []),
       ...(wallet ? [(id: string) => wallet.purgeAccount(id)] : []),
     ];

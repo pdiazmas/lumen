@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useDayLabel } from '@/shell/calendarDay';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { SectionTitle } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -19,6 +20,7 @@ export default function Applications() {
   const { t } = useTranslation();
   const date = useFormatDate();
   const summary = useJobSummary();
+  const dayLabel = useDayLabel();
   const { data, failed, missing, reload: reloadList } = useFocusedResource(trabajoApi.applications);
   const contracts = useFocusedResource(trabajoApi.contracts);
   const reload = async () => {
@@ -44,13 +46,16 @@ export default function Applications() {
   return (
     <Screen
       onRefresh={reload}
-      failed={(failed && !data) || (contracts.failed && !contracts.data)}
+      failed={failed && !data}
       loading={(!data && !failed) || (!contracts.data && !contracts.failed)}
       header={<ScreenHeader title={t('trabajo.applications')} />}
     >
       <ContractList
-        contracts={contracts.data?.contracts ?? []}
-        onChanged={() => void contracts.reload()}
+        contracts={contracts.data?.contracts ?? null}
+        // Si no carga nada, la pantalla ya lo dice una vez.
+        failed={contracts.failed && Boolean(data)}
+        // Firmar o rechazar cambia también la candidatura de abajo.
+        onChanged={() => void reload()}
       />
       {data && contracts.data && !applications.length && !contracts.data.contracts.length ? (
         <EmptyState
@@ -101,6 +106,9 @@ export default function Applications() {
                   tone={STATUS_TONE[application.status]}
                 />
               )}
+              {application.job.shiftDate ? (
+                <Badge label={dayLabel(application.job.shiftDate)} icon="calendario" />
+              ) : null}
               {application.job.open || application.hired ? null : (
                 <Badge label={t('trabajo.jobClosed')} />
               )}
@@ -114,6 +122,7 @@ export default function Applications() {
       {withdrawing ? (
         <ConfirmSheet
           title={t('trabajo.withdrawFrom', { title: withdrawing.job.title })}
+          confirmLabel={t('trabajo.withdraw')}
           text={t('trabajo.withdrawText')}
           onConfirm={() => withdraw(withdrawing)}
           onClose={() => setWithdrawing(null)}

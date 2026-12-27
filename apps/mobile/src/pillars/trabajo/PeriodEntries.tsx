@@ -103,6 +103,7 @@ export function PeriodEntries({
           key={`${index}:${entry.what}`}
           title={entry.what}
           subtitle={`${entry.where} · ${entry.fromYear} – ${entry.toYear ?? t('trabajo.present')}`}
+          last={index === entries.length - 1}
           trailing={
             <IconButton
               icon="papelera"
@@ -112,13 +113,15 @@ export function PeriodEntries({
           }
         />
       ))}
-      <Button
-        label={addLabel}
-        variant="secondary"
-        icon="anadir"
-        small
-        onPress={entries.length < max ? () => setAdding(true) : undefined}
-      />
+      <View style={{ marginTop: space[2] }}>
+        <Button
+          label={addLabel}
+          variant="secondary"
+          icon="anadir"
+          small
+          onPress={entries.length < max ? () => setAdding(true) : undefined}
+        />
+      </View>
       {adding ? (
         <EntrySheet
           title={addLabel}

@@ -1,6 +1,14 @@
-import type { ApplicationStatus, JobCard, JobQuery, Salary } from '@lumen/contracts';
+import {
+  SKILL_MAX,
+  type ApplicationStatus,
+  type JobCard,
+  type JobQuery,
+  type Salary,
+} from '@lumen/contracts';
 import type { BadgeTone } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
+import { useEuros } from '@/purchases/useEuros';
+import { useDayLabel } from '@/shell/calendarDay';
 import { useIntlLocale } from '@/shell/useIntlLocale';
 
 /** «19.500 € – 21.500 € brutos al año», o una sola cifra si la banda no tiene recorrido (TRA-33). */
@@ -8,11 +16,14 @@ export function useSalary() {
   const { t } = useTranslation();
   const locale = useIntlLocale();
   return (salary: Salary) => {
+    // El año, en euros enteros; la hora, con céntimos solo si los hay: «11 €», «11,50 €».
+    const cents =
+      salary.period === 'hora' && (salary.minCents % 100 !== 0 || salary.maxCents % 100 !== 0);
     const format = new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: 'EUR',
-      maximumFractionDigits: salary.period === 'anual' ? 0 : 2,
-      minimumFractionDigits: 0,
+      minimumFractionDigits: cents ? 2 : 0,
+      maximumFractionDigits: cents ? 2 : 0,
     });
     const from = format.format(salary.minCents / 100);
     const amount =
@@ -37,6 +48,8 @@ export function useJobSummary() {
 /** Una búsqueda guardada, en palabras: «sala · Hostelería · Lleida». */
 export function useQuerySummary() {
   const { t } = useTranslation();
+  const euros = useEuros();
+  const dayLabel = useDayLabel();
   return (query: JobQuery) => {
     const parts = [
       query.q,
@@ -44,8 +57,32 @@ export function useQuerySummary() {
       query.province && t(`trabajo.province.${query.province}`),
       query.schedule && t(`trabajo.schedule.${query.schedule}`),
       query.contract && t(`trabajo.contract.${query.contract}`),
+      query.shiftDate && dayLabel(query.shiftDate),
+      query.minSalaryCents && t('trabajo.minSalary', { amount: euros(query.minSalaryCents) }),
     ].filter(Boolean);
     return parts.length ? parts.join(' · ') : t('trabajo.allJobs');
+  };
+}
+
+/** «sala, caja» → ['sala', 'caja']: sin repetidos ni huecos, en minúsculas como las guarda el servidor. */
+export const parseSkills = (text: string) => [
+  ...new Set(
+    text
+      .split(',')
+      .map((skill) => skill.trim().toLowerCase())
+      .filter((skill) => skill.length >= 2),
+  ),
+];
+
+/** Por qué no valen las habilidades escritas, junto a su campo. */
+export function useSkillsError() {
+  const { t } = useTranslation();
+  return (text: string, max: number) => {
+    const skills = parseSkills(text);
+    if (skills.some((skill) => skill.length > SKILL_MAX)) {
+      return t('trabajo.skillTooLong', { max: SKILL_MAX });
+    }
+    return skills.length > max ? t('trabajo.skillsTooMany', { max }) : undefined;
   };
 }
 

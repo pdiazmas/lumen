@@ -64,6 +64,13 @@
       "when": 1798212446930,
       "tag": "0008_nombres_antiguos",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798351947338,
+      "tag": "0009_contratos_y_equipo",
+      "breakpoints": true
     }
   ]
 }

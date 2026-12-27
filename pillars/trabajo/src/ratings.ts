@@ -1,5 +1,5 @@
 import type { ContractSide, RatingSummary } from '@lumen/contracts';
-import { and, avg, count, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, avg, count, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import type { TrabajoContext } from './context';
 import { contracts, ratings } from './schema';
 
@@ -43,6 +43,7 @@ export class RatingService {
       .where(
         and(
           inArray(contracts.applicationId, applicationIds),
+          isNull(contracts.cancelledAt),
           signedOnly ? isNotNull(contracts.workerSignedAt) : undefined,
         ),
       );

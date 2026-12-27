@@ -26,6 +26,7 @@ export const trabajoIdentityPort = (identity: Identity, requirePasskey = false):
     !requirePasskey || (await identity.passkeys.list(accountId)).length > 0,
   accountByUsername: async (username) =>
     (await identity.directory.byUsername(username))?.accountId ?? null,
+  isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
 });
 
 /**

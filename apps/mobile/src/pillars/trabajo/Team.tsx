@@ -4,7 +4,7 @@ import {
   type CompanyMember,
   type CompanyMemberAdd,
 } from '@lumen/contracts';
-import { Avatar, Button, ListItem, SecurityAlert, TextField, space } from '@lumen/ui';
+import { Avatar, Button, ListItem, SecurityAlert, Text, TextField, space } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
@@ -32,7 +32,7 @@ export default function Team() {
         trabajoApi.members(id),
         trabajoApi.myCompanies(),
       ]);
-      return { members, owner: companies.some((c) => c.id === id && c.role === 'propietario') };
+      return { members, company: companies.find((company) => company.id === id) };
     }, [id]),
   );
   const [username, setUsername] = useState('');
@@ -51,6 +51,15 @@ export default function Team() {
     await reload();
   };
   const members = data?.members ?? [];
+  const owner = data?.company?.role === 'propietario';
+  const leaveTitle = ({ pending, name }: CompanyMember) =>
+    t(pending ? 'trabajo.team.cancelInviteName' : 'trabajo.team.removeName', { name });
+  const leaveText = ({ pending, role: current }: CompanyMember) => {
+    if (pending) return t('trabajo.team.cancelInviteText');
+    return t(
+      current === 'empleado' ? 'trabajo.team.removeEmployeeText' : 'trabajo.team.removeText',
+    );
+  };
   return (
     <Screen
       onRefresh={reload}
@@ -59,6 +68,7 @@ export default function Team() {
       missing={missing}
       header={<ScreenHeader title={t('trabajo.team.title')} leading={<BackButton />} />}
     >
+      {data?.company ? <Text tone="inkMuted">{data.company.name}</Text> : null}
       <ListSection title={t('trabajo.team.members')}>
         <View>
           {members.map((member, i) => (
@@ -72,10 +82,10 @@ export default function Team() {
                   : t(`trabajo.team.role.${member.role}`)
               }
               trailing={
-                data?.owner && member.role !== 'propietario' ? (
+                owner && member.role !== 'propietario' ? (
                   <Button
-                    label={t('trabajo.team.remove')}
-                    accessibilityLabel={t('trabajo.team.removeName', { name: member.name })}
+                    label={t(member.pending ? 'trabajo.team.cancelInvite' : 'trabajo.team.remove')}
+                    accessibilityLabel={leaveTitle(member)}
                     variant="ghost"
                     small
                     onPress={() => setLeaving(member)}
@@ -87,13 +97,20 @@ export default function Team() {
           ))}
         </View>
       </ListSection>
-      {data?.owner ? (
+      {owner ? (
         <View style={{ gap: space[4] }}>
           {add.errorCode === 'NOT_FOUND' ? (
             <SecurityAlert
               tone="info"
               title={t('trabajo.team.notFound')}
               text={t('trabajo.team.notFoundText')}
+            />
+          ) : null}
+          {add.errorCode === 'LIMIT_REACHED' ? (
+            <SecurityAlert
+              tone="info"
+              title={t('trabajo.team.full')}
+              text={t('trabajo.team.fullText')}
             />
           ) : null}
           {add.errorCode === 'CONFLICT' ? (
@@ -137,12 +154,10 @@ export default function Team() {
       ) : null}
       {leaving ? (
         <ConfirmSheet
-          title={t('trabajo.team.removeName', { name: leaving.name })}
-          text={t(
-            leaving.role === 'empleado'
-              ? 'trabajo.team.removeEmployeeText'
-              : 'trabajo.team.removeText',
-          )}
+          title={leaveTitle(leaving)}
+          confirmLabel={t(leaving.pending ? 'trabajo.team.cancelInvite' : 'trabajo.team.remove')}
+          cancelLabel={leaving.pending ? t('trabajo.team.keepInvite') : undefined}
+          text={leaveText(leaving)}
           onConfirm={() => remove(leaving)}
           onClose={() => setLeaving(null)}
         />

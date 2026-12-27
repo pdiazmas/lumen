@@ -68,6 +68,7 @@ export default function Alerts() {
       {removing ? (
         <ConfirmSheet
           title={t('trabajo.deleteAlert', { name: summary(removing.query) })}
+          confirmLabel={t('trabajo.deleteAction')}
           text={t('trabajo.deleteAlertText')}
           onConfirm={() => remove(removing)}
           onClose={() => setRemoving(null)}

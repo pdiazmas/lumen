@@ -79,7 +79,8 @@ export function ListItem({
     ) : (
       <>
         {price}
-        {trailing}
+        {/* Un botón suelto se pegaría arriba de la fila. */}
+        {trailing ? <View style={{ alignSelf: 'center' }}>{trailing}</View> : null}
       </>
     );
   const sideRow = (

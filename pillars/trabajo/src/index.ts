@@ -37,7 +37,7 @@ export function createTrabajo(ctx: TrabajoContext) {
   const applications = new ApplicationService(ctx, jobs, companies, profiles, ratings);
   const contracts = new ContractService(ctx, jobs, companies, profiles);
   const alerts = new AlertService(ctx, jobs);
-  const moderation = new TrabajoModeration(ctx);
+  const moderation = new TrabajoModeration(ctx, companies);
   const letters = new CoverLetterService(ctx);
   return {
     ctx,
@@ -66,7 +66,7 @@ export function createTrabajo(ctx: TrabajoContext) {
     seedDemo: () => seedDemo(ctx),
     linkDemoVenue: (name: string, restaurantId: string) => linkDemoVenue(ctx, name, restaurantId),
 
-    /** Copia de los datos de Trabajo de una cuenta (NUC-13): perfil, candidaturas y alertas. */
+    /** Copia de los datos de Trabajo de una cuenta (NUC-13), entera: ningún listado se corta. */
     async exportAccount(accountId: string) {
       const [profile, sent, saved, signed, written, rows] = await Promise.all([
         profiles.get(accountId),
@@ -94,13 +94,24 @@ export function createTrabajo(ctx: TrabajoContext) {
       return isEmptyCopy(copy) ? null : copy;
     },
 
+    /**
+     * Antes de borrar la cuenta (NUC-14): quien es la única persona al frente de una empresa paga
+     * primero los turnos que ya le han firmado. Después nadie podría hacerlo.
+     */
+    async assertSettled(accountId: string): Promise<void> {
+      if (await contracts.hasUnpaid(await companies.soleOwned(accountId))) {
+        throw new LumenError('SHIFTS_UNPAID');
+      }
+    },
+
     /** Baja de la cuenta (NUC-14): fuera perfil, candidaturas, alertas, denuncias y membresías. */
     async purgeAccount(accountId: string): Promise<void> {
+      // Los contratos por firmar se dejan sin efecto antes de borrar las candidaturas.
+      await contracts.purge(accountId);
       await applications.purge(accountId);
       await alerts.purge(accountId);
       await letters.purge(accountId);
       await moderation.purge(accountId);
-      await contracts.purge(accountId);
       await companies.purge(accountId);
       await profiles.purge(accountId);
     },

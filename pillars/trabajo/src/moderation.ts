@@ -7,6 +7,7 @@ import {
   type ModerationTarget,
 } from '@lumen/contracts';
 import { and, eq, isNull } from 'drizzle-orm';
+import type { CompanyService } from './companies';
 import type { TrabajoContext } from './context';
 import { companies, jobs, members, reports } from './schema';
 
@@ -17,7 +18,10 @@ import { companies, jobs, members, reports } from './schema';
 export class TrabajoModeration implements ModerationEnforcer {
   readonly hidesOnReports = true;
 
-  constructor(private readonly ctx: TrabajoContext) {}
+  constructor(
+    private readonly ctx: TrabajoContext,
+    private readonly companies: CompanyService,
+  ) {}
 
   async remove(target: ModerationTarget, id: string): Promise<void> {
     if (target === 'oferta')
@@ -78,16 +82,22 @@ export class TrabajoModeration implements ModerationEnforcer {
   ): Promise<{ accountId: string | null; text: string }> {
     const [row, owner] = await Promise.all([this.job(id), this.ownerOf('oferta', id)]);
     if (!row || !owner) throw new LumenError('NOT_FOUND');
+    // El equipo no denuncia lo suyo: para retirar una oferta propia, la cierra.
+    if (await this.companies.isMember(reporterId, row.companyId)) throw new LumenError('FORBIDDEN');
     await this.ctx.db
       .insert(reports)
       .values({ jobId: id, reporterId, reason, at: this.ctx.clock.now() })
       .onConflictDoNothing();
     const total = await this.ctx.db.$count(reports, eq(reports.jobId, id));
-    if (total >= JOB_REPORTS_TO_HIDE)
-      await this.ctx.db
+    if (total >= JOB_REPORTS_TO_HIDE) {
+      const [hidden] = await this.ctx.db
         .update(jobs)
         .set({ hiddenAt: this.ctx.clock.now() })
-        .where(and(eq(jobs.id, id), isNull(jobs.hiddenAt), isNull(jobs.reviewedAt)));
+        .where(and(eq(jobs.id, id), isNull(jobs.hiddenAt), isNull(jobs.reviewedAt)))
+        .returning({ id: jobs.id });
+      // La empresa ve en su registro que se ha retirado; nunca quién la denunció.
+      if (hidden) await this.companies.log(row.companyId, null, 'oferta-retirada', row.title);
+    }
     return { ...owner, text: `${row.title}\n\n${row.description}` };
   }
 

@@ -124,7 +124,10 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
         subtitle: t('center.notice.applicantsSub'),
       };
     case 'trabajo.signed':
-      return { title: t('center.notice.signed'), subtitle: topic };
+      return {
+        title: t(`center.notice.${notice.detail === 'rechazado' ? 'refused' : 'signed'}`),
+        subtitle: topic,
+      };
     case 'comida.rejected':
       return { title: t('center.notice.rejected'), subtitle: t('center.notice.rejectedSub') };
     case 'comida.tableCancelled':

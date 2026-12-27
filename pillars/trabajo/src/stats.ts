@@ -1,7 +1,9 @@
 import type { CompanyStats } from '@lumen/contracts';
-import { and, count, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, count, eq, isNotNull, sql } from 'drizzle-orm';
 import type { CompanyService } from './companies';
 import type { TrabajoContext } from './context';
+import { openOn } from './jobs';
+import { workDay } from './localtime';
 import type { RatingService } from './ratings';
 import { applications, contracts, jobs } from './schema';
 
@@ -21,7 +23,7 @@ export class StatsService {
       db
         .select({ total: count() })
         .from(jobs)
-        .where(and(ofCompany, isNull(jobs.closedAt), isNull(jobs.hiddenAt))),
+        .where(and(ofCompany, openOn(workDay(this.ctx.clock.now())))),
       db
         .select({ total: count() })
         .from(applications)

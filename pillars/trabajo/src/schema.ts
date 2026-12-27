@@ -63,6 +63,8 @@ export const members = trabajo.table(
     role: text('role').$type<CompanyRole>().notNull(),
     /** Invitación sin aceptar: hasta que la persona dice que sí no forma parte del equipo (SEG-36). */
     pending: boolean('pending').notNull().default(false),
+    /** El usuario que se escribió al invitar: es lo que ve la empresa hasta que la persona acepta. */
+    username: text('username'),
   },
   (t) => [
     primaryKey({ columns: [t.companyId, t.accountId] }),
@@ -121,6 +123,8 @@ export const applications = trabajo.table(
     answers: jsonb('answers').$type<{ questionId: string; answer: string }[]>().notNull(),
     createdAt: at('created_at').notNull(),
     updatedAt: at('updated_at').notNull(),
+    /** Cuándo la empresa decidió algo por primera vez; abrirla no cuenta como respuesta (TRA-20). */
+    respondedAt: at('responded_at'),
   },
   (t) => [
     uniqueIndex('applications_once_idx').on(t.jobId, t.candidateId),
@@ -203,9 +207,16 @@ export const contracts = trabajo.table(
     paidAt: at('paid_at'),
     /** Movimiento de la Cartera con el que se pagó el turno (TRA-27). */
     paymentId: uuid('payment_id'),
+    /** Rechazado por la persona o anulado por la empresa sin llegar a firmarse. */
+    cancelledAt: at('cancelled_at'),
+    cancelledBy: text('cancelled_by').$type<ContractSide>(),
   },
   (t) => [
-    uniqueIndex('contracts_application_idx').on(t.applicationId),
+    // Un contrato vivo por candidatura; si se anula, se puede enviar otro.
+    uniqueIndex('contracts_application_live_idx')
+      .on(t.applicationId)
+      .where(sql`${t.cancelledAt} is null`),
+    index('contracts_job_idx').on(t.jobId, t.workerId),
     index('contracts_worker_idx').on(t.workerId, t.id),
     index('contracts_company_idx').on(t.companyId, t.id),
     check('contracts_pay_positive', sql`${t.payCents} > 0`),

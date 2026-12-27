@@ -15,7 +15,7 @@ export default function TrabajoHomeSummary() {
   const applications = useFreshResource(trabajoApi.applications);
   const recommended = useFreshResource(trabajoApi.recommended);
   if (!applications.data) return null;
-  const { applications: mine } = applications.data;
+  const mine = applications.data.applications.filter((application) => !application.hired);
   const moving =
     mine.find(({ status }) => status === 'finalista') ??
     mine.find(({ status }) => status === 'en-proceso');
