@@ -42,9 +42,13 @@ export default function MyRestaurants() {
             key={restaurant.id}
             icon="comida"
             title={restaurant.name}
-            subtitle={
-              restaurant.rating ? ratingLabel(restaurant.rating) : t('comida.owner.noRating')
-            }
+            subtitle={[
+              restaurant.toAnswer && t('comida.owner.toAnswer', { count: restaurant.toAnswer }),
+              restaurant.toPrepare && t('comida.owner.toPrepare', { count: restaurant.toPrepare }),
+              restaurant.rating ? ratingLabel(restaurant.rating) : t('comida.owner.noRating'),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
             trailing={
               <Badge
                 label={t(

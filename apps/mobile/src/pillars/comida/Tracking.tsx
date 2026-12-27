@@ -299,7 +299,8 @@ export default function Tracking() {
       <View>
         {delivery ? (
           <>
-            <KeyValue label={t('comida.delivery')} value={order.address} />
+            {/* A los 30 días la dirección se borra. */}
+            {order.address ? <KeyValue label={t('comida.delivery')} value={order.address} /> : null}
             {order.instructions ? (
               <KeyValue label={t('comida.instructions')} value={order.instructions} />
             ) : null}
@@ -334,17 +335,38 @@ export default function Tracking() {
           </Text>
         </View>
       ) : null}
-      {tooLate ? (
+      {tooLate || order.issue?.status === 'denegada' ? (
         <View style={{ gap: space[2] }}>
-          <Text variant="bodySm" tone="inkMuted" align="center">
-            {t('comida.issue.over')}
-          </Text>
+          {tooLate ? (
+            <Text variant="bodySm" tone="inkMuted" align="center">
+              {t('comida.issue.over')}
+            </Text>
+          ) : null}
           <Button
             label={t('comida.issue.write')}
             variant="ghost"
-            onPress={() => router.push('/ayuda/nuevo')}
+            onPress={() =>
+              router.push({
+                pathname: '/ayuda/nuevo',
+                params: {
+                  tema: 'comida',
+                  asunto: `${t('comida.orderCode', { code: shortCode(order.id) })} · ${order.restaurantName}`,
+                },
+              })
+            }
           />
         </View>
+      ) : null}
+      {order.status === 'entregado' ? (
+        <Button
+          label={t('comida.writeReview')}
+          icon="estrella"
+          variant="secondary"
+          block
+          onPress={() =>
+            router.push({ pathname: '/comida/resenas/[id]', params: { id: order.restaurantId } })
+          }
+        />
       ) : null}
       {/* Donde estaba el botón, que es donde se está mirando al enviarla. */}
       {reported ? <StatusText tone="ink" message={issueText} /> : null}

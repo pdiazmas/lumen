@@ -8,6 +8,8 @@ import { Text } from './Text';
 
 export interface CardProps {
   title?: string;
+  /** Líneas del título como mucho: en una fila de tarjetas, las hace igual de altas. */
+  titleLines?: number;
   description?: string;
   /** Hueco gris para la foto (las fotos reales llegan desde el servidor). */
   media?: boolean;
@@ -20,7 +22,15 @@ export interface CardProps {
   children?: ReactNode;
 }
 
-export function Card({ title, description, media, onPress, footer, children }: CardProps) {
+export function Card({
+  title,
+  titleLines,
+  description,
+  media,
+  onPress,
+  footer,
+  children,
+}: CardProps) {
   const { colors } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   const body = (
@@ -28,7 +38,11 @@ export function Card({ title, description, media, onPress, footer, children }: C
       {media ? (
         <View style={{ height: 140, borderRadius: radius.md, backgroundColor: colors.surface2 }} />
       ) : null}
-      {title ? <Text variant="titleSm">{title}</Text> : null}
+      {title ? (
+        <Text variant="titleSm" numberOfLines={titleLines}>
+          {title}
+        </Text>
+      ) : null}
       {description ? (
         <Text variant="bodySm" tone="inkMuted">
           {description}

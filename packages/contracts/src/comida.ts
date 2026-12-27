@@ -480,8 +480,15 @@ export const ReviewListSchema = z
     reviews: z.array(ReviewSchema),
     /** Puedo escribir o cambiar mi reseña: he pedido o reservado aquí. */
     canReview: z.boolean(),
+    /** Desde dónde sigue la lista; no viene si ya están todas. */
+    next: IdSchema.optional(),
   })
   .strict();
+/** Las reseñas por páginas; con `pending`, solo las que el restaurante no ha contestado. */
+export const ReviewListQuerySchema = z
+  .object({ before: IdSchema.optional(), pending: z.literal('1').optional() })
+  .strict();
+export type ReviewListQuery = z.infer<typeof ReviewListQuerySchema>;
 export type ReviewList = z.infer<typeof ReviewListSchema>;
 
 /** Reserva de mesa (COM-18, COM-31, COM-32). Día y hora son los del reloj del restaurante. */
@@ -517,6 +524,8 @@ export const AvailabilitySchema = z
     slots: z.array(z.object({ time: SlotTimeSchema, free: z.boolean() }).strict()),
     /** Descuento en la carta que se lleva quien reserve ahora (COM-19); 0 si no hay. */
     discountPercent: z.number().int().min(0).max(BOOKING_DISCOUNT_MAX),
+    /** Las plazas del local: un grupo mayor no cabe a ninguna hora ni aunque se libere una mesa. */
+    seats: z.number().int().optional(),
   })
   .strict();
 export type Availability = z.infer<typeof AvailabilitySchema>;
@@ -775,6 +784,29 @@ export const TableBookingSchema = z
   .strict();
 export type TableBooking = z.infer<typeof TableBookingSchema>;
 
+/** Lo reservado un día: cuántas mesas y cuántas personas. */
+export const BookingDaySchema = z
+  .object({ date: z.iso.date(), tables: z.number().int(), people: z.number().int() })
+  .strict();
+export type BookingDay = z.infer<typeof BookingDaySchema>;
+
+/** Las mesas de un día del restaurante propio. */
+export const DayBookingsQuerySchema = z.object({ date: IsoDateSchema }).strict();
+export type DayBookingsQuery = z.infer<typeof DayBookingsQuerySchema>;
+export const DayBookingsSchema = z.object({ reservations: z.array(TableBookingSchema) }).strict();
+export type DayBookings = z.infer<typeof DayBookingsSchema>;
+
+/** Incidencias que se enseñan a la vez, al restaurante y a soporte: contestando salen las demás. */
+export const CLAIMS_SHOWN = 50;
+
+/** Los pedidos del restaurante propio por páginas, el último primero. */
+export const VenueOrdersQuerySchema = OrderListQuerySchema.pick({ before: true });
+export type VenueOrdersQuery = z.infer<typeof VenueOrdersQuerySchema>;
+export const VenueOrdersSchema = z
+  .object({ orders: z.array(KitchenOrderSchema), next: IdSchema.optional() })
+  .strict();
+export type VenueOrders = z.infer<typeof VenueOrdersSchema>;
+
 export const OwnedRestaurantSchema = z
   .object({
     id: IdSchema,
@@ -787,6 +819,9 @@ export const OwnedRestaurantSchema = z
     closesAt: SlotTimeSchema,
     /** No acepta pedidos hasta que se quite la pausa; no viene si no está en pausa. */
     paused: z.literal(true).optional(),
+    /** En la lista de los locales propios: pedidos por preparar e incidencias sin contestar. */
+    toPrepare: z.number().int().positive().optional(),
+    toAnswer: z.number().int().positive().optional(),
   })
   .strict();
 export type OwnedRestaurant = z.infer<typeof OwnedRestaurantSchema>;
@@ -821,14 +856,19 @@ export const RestaurantPanelSchema = z
     orders: z.array(KitchenOrderSchema),
     /** Incidencias que esperan la respuesta del restaurante; no viene si no hay. */
     claims: z.array(OrderClaimSchema).optional(),
+    /** Las mesas de los primeros días, enteros; las de los demás se piden por día. */
     reservations: z.array(TableBookingSchema),
+    /** Todos los días con mesas, también los que no caben en `reservations`. */
+    bookingDays: z.array(BookingDaySchema).optional(),
     dishes: z.array(OwnedDishSchema),
   })
   .strict();
 export type RestaurantPanel = z.infer<typeof RestaurantPanelSchema>;
 
-/** Respuesta pública del restaurante a una reseña (EMP-05); vacía la quita. */
-/** `seen` es el `updatedAt` de la reseña que se leyó: si ha cambiado, no se contesta a otra cosa. */
+/**
+ * Respuesta pública del restaurante a una reseña (EMP-05); vacía la quita. `seen` es el `updatedAt`
+ * de la reseña que se leyó: si ha cambiado, no se contesta a otra cosa.
+ */
 export const ReviewReplySchema = z
   .object({ text: optionalText(REVIEW_TEXT_MAX), seen: IsoDateTimeSchema.optional() })
   .strict();
@@ -943,6 +983,8 @@ export const GroupOrderSchema = z
     host: z.boolean(),
     /** Nadie ha pagado aún el envío: lo paga la siguiente parte. */
     feePending: z.boolean(),
+    /** El restaurante no cobra el envío; no viene si lo cobra o si se recoge. */
+    freeDelivery: z.literal(true).optional(),
     parts: z.array(
       z
         .object({

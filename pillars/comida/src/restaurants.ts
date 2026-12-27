@@ -19,6 +19,7 @@ import {
   desc,
   eq,
   exists,
+  gt,
   inArray,
   or,
   type SQL,
@@ -149,6 +150,8 @@ export class RestaurantService {
       .where(
         and(
           LISTED,
+          // Sin nada a la venta ni mesas, entrar no serviría de nada (R6B-08).
+          or(dishOf(undefined), gt(restaurants.seats, 0)),
           query.cuisine ? eq(restaurants.cuisine, query.cuisine) : undefined,
           query.mode === 'domicilio' ? restaurants.delivery : undefined,
           query.mode === 'recoger' ? restaurants.pickup : undefined,

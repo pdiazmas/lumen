@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useOpenedFromElsewhere } from '@/shell/useIsSectionRoot';
 import { bancoApi } from './api';
 
 const ADDRESS_MIN = 5;
@@ -32,6 +33,7 @@ export function OpenAccount({
   onOpened: () => void;
 }) {
   const { t } = useTranslation();
+  const fromPurchase = useOpenedFromElsewhere();
   const [address, setAddress] = useState('');
   const [employment, setEmployment] = useState<EmploymentStatus | null>(null);
   const [accepted, setAccepted] = useState(false);
@@ -67,7 +69,12 @@ export function OpenAccount({
           <Button
             label={t('banco.verifyFirst')}
             block
-            onPress={() => router.push({ pathname: '/verificacion', params: { volver: '/banco' } })}
+            onPress={() =>
+              router.push({
+                pathname: '/verificacion',
+                params: { volver: fromPurchase ? '/banco?volver=1' : '/banco' },
+              })
+            }
           />
         )
       }

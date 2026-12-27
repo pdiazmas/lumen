@@ -1,16 +1,16 @@
-import { Badge, Button, EmptyState, KeyValue, ListItem, StatusText, Text, space } from '@lumen/ui';
+import { Badge, Button, EmptyState, KeyValue, ListItem, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, View } from 'react-native';
-import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
-import { joinGroup } from './cartStore';
+import { joinGroup, useCart } from './cartStore';
 
 /** Enlace que abre este pedido de grupo en la app de quien lo recibe. */
 const groupLink = (id: string) => `https://lumen.app/comida/grupo/${id}`;
@@ -26,10 +26,8 @@ export default function GroupOrderScreen() {
   const { data, failed, missing, reload } = useFocusedResource(
     useCallback(() => comidaApi.group(id), [id]),
   );
-  const close = useAction(async () => {
-    await comidaApi.closeGroup(id);
-    await reload();
-  });
+  const [closing, setClosing] = useState(false);
+  const [replacing, setReplacing] = useState(false);
   const header = <ScreenHeader title={t('comida.group.title')} leading={<BackButton />} />;
   if (!data) {
     return (
@@ -50,6 +48,11 @@ export default function GroupOrderScreen() {
     joinGroup(data);
     router.push({ pathname: '/comida/restaurante/[id]', params: { id: data.restaurantId } });
   };
+  const ask = () => {
+    const { lines, restaurantId } = useCart.getState();
+    if (lines.length && restaurantId !== data.restaurantId) setReplacing(true);
+    else add();
+  };
   return (
     <Screen
       header={header}
@@ -61,7 +64,7 @@ export default function GroupOrderScreen() {
             label={t(mine ? 'comida.group.addMore' : 'comida.group.addMine')}
             icon="anadir"
             block
-            onPress={add}
+            onPress={ask}
           />
         ) : undefined
       }
@@ -87,7 +90,13 @@ export default function GroupOrderScreen() {
         {delivery ? (
           <KeyValue
             label={t('comida.shipping')}
-            value={t(data.feePending ? 'comida.group.feePending' : 'comida.group.feePaid')}
+            value={t(
+              data.freeDelivery
+                ? 'comida.freeDelivery'
+                : data.feePending
+                  ? 'comida.group.feePending'
+                  : 'comida.group.feePaid',
+            )}
             last
           />
         ) : null}
@@ -136,11 +145,32 @@ export default function GroupOrderScreen() {
           label={t('comida.group.close')}
           variant="ghost"
           block
-          loading={close.busy}
-          onPress={() => void close.run()}
+          onPress={() => setClosing(true)}
         />
       ) : null}
-      <StatusText message={close.error} />
+      {closing ? (
+        <ConfirmSheet
+          title={t('comida.group.close')}
+          text={t('comida.group.closeText')}
+          onConfirm={async () => {
+            await comidaApi.closeGroup(id);
+            setClosing(false);
+            await reload();
+          }}
+          onClose={() => setClosing(false)}
+        />
+      ) : null}
+      {replacing ? (
+        <ConfirmSheet
+          title={t('comida.replaceCart')}
+          text={t('comida.group.replaceText')}
+          onConfirm={async () => {
+            setReplacing(false);
+            add();
+          }}
+          onClose={() => setReplacing(false)}
+        />
+      ) : null}
     </Screen>
   );
 }

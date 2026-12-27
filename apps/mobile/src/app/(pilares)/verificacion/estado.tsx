@@ -37,11 +37,10 @@ export default function VerificacionEstado() {
           label={t(retry ? 'kyc.retry' : 'common.continue')}
           block
           onPress={() =>
-            router.replace(
-              retry
-                ? { pathname: '/verificacion', params: { volver: params.volver } }
-                : verificationExit(params.volver),
-            )
+            retry
+              ? router.replace({ pathname: '/verificacion', params: { volver: params.volver } })
+              : // A la pantalla que lo pidió, que sigue debajo: «Atrás» no vuelve a la verificación.
+                router.dismissTo(verificationExit(params.volver))
           }
         />
       }

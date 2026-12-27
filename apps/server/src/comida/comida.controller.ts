@@ -13,6 +13,7 @@ import {
   WaitlistJoinSchema,
   RestaurantQuerySchema,
   ReviewInputSchema,
+  ReviewListQuerySchema,
   ReviewReportSchema,
   type Availability,
   type AvailabilityQuery,
@@ -29,6 +30,7 @@ import {
   type WaitlistJoin,
   type ReviewInput,
   type ReviewList,
+  type ReviewListQuery,
   type ReviewReport,
   type Address,
   type AddressInput,
@@ -73,6 +75,8 @@ const REPORT_THROTTLE = perHour(20);
 const ISSUE_THROTTLE = perHour(10);
 /** Lo que la primera app no conoce de un pedido. */
 const ORDER_LATER = ['answer', 'cuisine', 'allergens', 'traces', 'venueAddress'];
+/** Lo que la primera app no conoce de las reseñas. */
+const REVIEW_LATER = ['from', 'next'];
 
 /**
  * Restaurantes, carta, direcciones, pedidos, incidencias, favoritos, reseñas y reservas (COM-02, 04,
@@ -120,11 +124,17 @@ export class ComidaController {
   }
 
   @Get('restaurants/:id/reviews')
-  reviews(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ReviewList> {
-    return this.comida.reviews.list(id, me.accountId);
+  @LaterFields(...REVIEW_LATER)
+  reviews(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodQuery(ReviewListQuerySchema) query: ReviewListQuery,
+  ): Promise<ReviewList> {
+    return this.comida.reviews.list(id, me.accountId, query);
   }
 
   @Put('restaurants/:id/review')
+  @LaterFields(...REVIEW_LATER)
   @Throttle(REVIEW_THROTTLE)
   review(
     @CurrentPrincipal() me: Principal,
@@ -210,6 +220,7 @@ export class ComidaController {
   }
 
   @Get('restaurants/:id/availability')
+  @LaterFields('seats')
   availability(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,

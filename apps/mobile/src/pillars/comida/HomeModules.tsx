@@ -29,6 +29,7 @@ function Module({
           <View key={restaurant.id} style={{ width: TILE_WIDTH }}>
             <Card
               title={restaurant.name}
+              titleLines={2}
               description={note}
               onPress={() =>
                 router.push({ pathname: '/comida/restaurante/[id]', params: { id: restaurant.id } })

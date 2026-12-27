@@ -27,6 +27,7 @@ export interface GroupOrderView {
   open: boolean;
   hostId: string;
   feePending: boolean;
+  freeDelivery?: true;
   parts: { ownerId: string; itemCount: number; totalCents: number }[];
 }
 
@@ -223,6 +224,7 @@ export class GroupOrderService {
         .where(and(eq(orders.groupId, id), isNull(orders.cancelledAt)))
         .orderBy(asc(orders.id)),
     ]);
+    const unpaid = row.mode === 'domicilio' && !feePaid;
     return {
       id,
       restaurantId: row.restaurantId,
@@ -231,7 +233,8 @@ export class GroupOrderService {
       address,
       open: this.isOpen(row),
       hostId: row.hostId,
-      feePending: row.mode === 'domicilio' && !feePaid && restaurant.deliveryFeeCents > 0,
+      feePending: unpaid && restaurant.deliveryFeeCents > 0,
+      ...(unpaid && !restaurant.deliveryFeeCents ? { freeDelivery: true as const } : {}),
       parts,
     };
   }

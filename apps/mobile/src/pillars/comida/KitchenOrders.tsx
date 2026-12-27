@@ -122,35 +122,46 @@ export function KitchenOrders({
   );
 }
 
-/** Lo que cocina ya no tiene que mirar: una línea por pedido. */
-export function FinishedOrders({ orders }: { orders: KitchenOrder[] }) {
+/** Una línea por pedido: qué llevaba y, si se devolvió algo, cuánto y por qué. */
+export function OrderLines({
+  orders,
+  when,
+}: {
+  orders: KitchenOrder[];
+  /** Cómo se dice cuándo se pidió. */
+  when: (iso: string) => string;
+}) {
   const { t } = useTranslation();
   const euros = useEuros();
+  return orders.map((order, i) => (
+    <ListItem
+      key={order.id}
+      fullText
+      title={t('comida.orderCode', { code: shortCode(order.id) })}
+      subtitle={[
+        t(statusKey(order)),
+        when(order.createdAt),
+        order.items.map((item) => `${item.quantity} × ${item.name}`).join(', '),
+        order.returnedCents && t('comida.owner.returned', { amount: euros(order.returnedCents) }),
+        order.complaint && t(issueReasonKey(order.complaint.reason, order.mode)),
+        order.complaint?.text,
+        order.underReview && t('comida.settle.disputed'),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      amount={euros(order.subtotalCents)}
+      last={i === orders.length - 1}
+    />
+  ));
+}
+
+/** Lo que cocina ya no tiene que preparar. */
+export function DoneOrders({ title, orders }: { title: string; orders: KitchenOrder[] }) {
   const time = useClock();
   if (!orders.length) return null;
   return (
-    <ListSection title={t('comida.owner.finished')}>
-      {orders.map((order, i) => (
-        <ListItem
-          key={order.id}
-          title={t('comida.orderCode', { code: shortCode(order.id) })}
-          subtitle={[
-            t(statusKey(order)),
-            time(order.createdAt),
-            ...(order.returnedCents
-              ? [t('comida.owner.returned', { amount: euros(order.returnedCents) })]
-              : []),
-            ...(order.complaint
-              ? [t(issueReasonKey(order.complaint.reason, order.mode)), order.complaint.text]
-              : []),
-            ...(order.underReview ? [t('comida.settle.disputed')] : []),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-          amount={euros(order.subtotalCents)}
-          last={i === orders.length - 1}
-        />
-      ))}
+    <ListSection title={title}>
+      <OrderLines orders={orders} when={time} />
     </ListSection>
   );
 }

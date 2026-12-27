@@ -12,7 +12,9 @@ export function FoodTerms() {
         label={t('comida.terms')}
         variant="ghost"
         small
-        onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'terminos' } })}
+        onPress={() =>
+          router.push({ pathname: '/legal/[doc]', params: { doc: 'terminos', pilar: 'comida' } })
+        }
       />
     </View>
   );

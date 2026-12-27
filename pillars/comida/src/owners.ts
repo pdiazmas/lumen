@@ -5,7 +5,9 @@ import {
   OWNED_RESTAURANTS_MAX,
   PANEL_GAPS,
   RESERVATION_TABLE_MINUTES,
+  type BookingDay,
   type ClaimAnswer,
+  type DayBookings,
   type DishInput,
   type KitchenOrder,
   type OwnedDish,
@@ -15,6 +17,7 @@ import {
   type RestaurantPanel,
   type TableBooking,
   type Venue,
+  type VenueOrders,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import {
@@ -28,7 +31,9 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lt,
   max,
+  sql,
   sum,
   type SQL,
 } from 'drizzle-orm';
@@ -51,8 +56,10 @@ import {
 } from './schema';
 import { rejectable, statusOf, timeline } from './timeline';
 
-/** Reservas que caben en el panel: más que las de un día lleno. */
-const PANEL_ROWS = 200;
+/** Mesas que trae el panel, por días enteros: las de los demás días se piden al abrirlos. */
+const PANEL_TABLES = 200;
+/** Pedidos de cada página del historial. */
+const HISTORY_ROWS = 30;
 /** Pedidos sin cancelar de un día en los que se buscan los que hay que preparar. */
 const KITCHEN_ROWS = 2000;
 /** De los pedidos que ya no hay que preparar, los últimos. */
@@ -144,7 +151,36 @@ export class OwnerService {
       .from(restaurants)
       .where(and(eq(restaurants.ownerId, ownerId), restaurants.active))
       .orderBy(asc(restaurants.id));
-    return this.cards(rows);
+    const work = await this.work(rows.map((row) => row.id));
+    return (await this.cards(rows)).map((card) => ({ ...card, ...work(card.id) }));
+  }
+
+  /** Lo que espera en cada local: con varios, dice en cuál hay que entrar (R6A-08). */
+  private async work(ids: string[]) {
+    const now = this.ctx.clock.now();
+    const [recent, claims] = await Promise.all([
+      this.ctx.db
+        .select()
+        .from(orders)
+        .where(
+          and(
+            inArray(orders.restaurantId, ids),
+            isNull(orders.cancelledAt),
+            gte(orders.createdAt, new Date(now.getTime() - DAY_MS)),
+          ),
+        ),
+      this.ctx.db
+        .select({ id: orders.restaurantId })
+        .from(issues)
+        .innerJoin(orders, eq(orders.id, issues.orderId))
+        .where(and(eq(issues.status, 'revision'), inArray(orders.restaurantId, ids))),
+    ]);
+    const cooking = recent.filter((row) => rejectable(row, now));
+    return (id: string) => {
+      const toPrepare = cooking.filter((row) => row.restaurantId === id).length;
+      const toAnswer = claims.filter((claim) => claim.id === id).length;
+      return { ...(toPrepare ? { toPrepare } : {}), ...(toAnswer ? { toAnswer } : {}) };
+    };
   }
 
   async create(ownerId: string, input: OwnedRestaurantInput): Promise<OwnedRestaurant> {
@@ -392,7 +428,8 @@ export class OwnerService {
 
   /**
    * Los pedidos de la cocina en el último día: primero todos los que hay que preparar, del que más
-   * lleva esperando al último, y después los últimos terminados o cancelados por el cliente. Los
+   * lleva esperando al último; luego los que ya han salido o esperan a que los recojan (R6A-01), y
+   * después los últimos terminados o cancelados por el cliente. Los
    * cancelados se piden aparte: no pueden quitarle el sitio a ninguno que haya que hacer (R4A-01).
    */
   private async kitchen(restaurantId: string, now: Date): Promise<KitchenOrder[]> {
@@ -414,12 +451,35 @@ export class OwnerService {
       lastDay(and(isNotNull(orders.cancelledAt), eq(orders.rejected, false))!, FINISHED_SHOWN),
     ]);
     const finished = (row: (typeof live)[number]) => statusOf(row, now) === 'entregado';
-    const rows = [
-      ...live.filter((row) => !finished(row)).reverse(),
+    const running = live.filter((row) => !finished(row)).reverse();
+    return this.kitchenView([
+      ...running.filter((row) => rejectable(row, now)),
+      ...running.filter((row) => !rejectable(row, now)),
       ...[...live.filter(finished), ...cancelled]
         .sort((a, b) => (a.id < b.id ? 1 : -1))
         .slice(0, FINISHED_SHOWN),
-    ];
+    ]);
+  }
+
+  /** Todos los pedidos del restaurante propio, del último al primero, por páginas (R6A-03). */
+  async orders(ownerId: string, restaurantId: string, before?: string): Promise<VenueOrders> {
+    await this.owned(ownerId, restaurantId);
+    const rows = await this.ctx.db
+      .select()
+      .from(orders)
+      .where(and(eq(orders.restaurantId, restaurantId), before ? lt(orders.id, before) : undefined))
+      .orderBy(desc(orders.id))
+      .limit(HISTORY_ROWS + 1);
+    const page = rows.slice(0, HISTORY_ROWS);
+    return {
+      orders: await this.kitchenView(page),
+      ...(rows.length > HISTORY_ROWS ? { next: page.at(-1)!.id } : {}),
+    };
+  }
+
+  /** Pedidos tal como los ve el restaurante: lo que lleva cada uno y nada de quien lo pidió. */
+  private async kitchenView(rows: (typeof orders.$inferSelect)[]): Promise<KitchenOrder[]> {
+    const now = this.ctx.clock.now();
     const lines = rows.length
       ? await this.ctx.db
           .select()
@@ -470,20 +530,41 @@ export class OwnerService {
     }));
   }
 
-  /** Las mesas ocupadas ahora y las que vienen, sin cancelar, por orden de llegada. */
-  private async bookings(restaurantId: string, now: LocalNow): Promise<TableBooking[]> {
+  /** Las mesas del restaurante sin cancelar que están ocupadas ahora o están por venir. */
+  private pendingTables(restaurantId: string, now: LocalNow) {
+    return and(
+      eq(reservations.restaurantId, restaurantId),
+      isNull(reservations.cancelledAt),
+      upcomingFrom({ ...now, minutes: now.minutes - RESERVATION_TABLE_MINUTES }),
+    );
+  }
+
+  /** Cuántas mesas y personas vienen cada día: el último no puede salir a medias (R6A-02). */
+  private async bookingDays(restaurantId: string, now: LocalNow): Promise<BookingDay[]> {
+    return this.ctx.db
+      .select({
+        date: reservations.day,
+        tables: count(),
+        // Quien ya ha llegado no se espera.
+        people: sql<number>`coalesce(sum(${reservations.partySize}) filter (where ${upcomingFrom(now)}), 0)::int`,
+      })
+      .from(reservations)
+      .where(this.pendingTables(restaurantId, now))
+      .groupBy(reservations.day)
+      .orderBy(asc(reservations.day));
+  }
+
+  /** Las mesas de esos días, por orden de llegada. */
+  private async bookings(
+    restaurantId: string,
+    now: LocalNow,
+    days: string[],
+  ): Promise<TableBooking[]> {
     const rows = await this.ctx.db
       .select()
       .from(reservations)
-      .where(
-        and(
-          eq(reservations.restaurantId, restaurantId),
-          isNull(reservations.cancelledAt),
-          upcomingFrom({ ...now, minutes: now.minutes - RESERVATION_TABLE_MINUTES }),
-        ),
-      )
-      .orderBy(asc(reservations.day), asc(reservations.minutes))
-      .limit(PANEL_ROWS);
+      .where(and(this.pendingTables(restaurantId, now), inArray(reservations.day, days)))
+      .orderBy(asc(reservations.day), asc(reservations.minutes));
     return rows.map((row) => ({
       id: row.id,
       date: row.day,
@@ -496,15 +577,31 @@ export class OwnerService {
     }));
   }
 
+  /** Las mesas de un día del restaurante propio. */
+  async dayBookings(ownerId: string, restaurantId: string, date: string): Promise<DayBookings> {
+    await this.owned(ownerId, restaurantId);
+    const now = localNow(this.ctx.clock.now());
+    return { reservations: await this.bookings(restaurantId, now, [date]) };
+  }
+
+  /** Los próximos días con mesas y las de los primeros, sin cortar ninguno. */
+  private async agenda(restaurantId: string, now: LocalNow) {
+    const bookingDays = await this.bookingDays(restaurantId, now);
+    let tables = 0;
+    const shown = bookingDays.filter((day, i) => (tables += day.tables) <= PANEL_TABLES || !i);
+    const days = shown.map(({ date }) => date);
+    return { bookingDays, reservations: await this.bookings(restaurantId, now, days) };
+  }
+
   async panel(ownerId: string, restaurantId: string): Promise<RestaurantPanel> {
     const row = await this.owned(ownerId, restaurantId);
     const now = this.ctx.clock.now();
-    const [[restaurant], kitchen, today, claims, tables, menu] = await Promise.all([
+    const [[restaurant], kitchen, today, claims, agenda, menu] = await Promise.all([
       this.cards([row]),
       this.kitchen(restaurantId, now),
       this.today(restaurantId, now),
-      this.orderService.claims('revision', restaurantId),
-      this.bookings(restaurantId, localNow(now)),
+      this.orderService.claims('revision', { restaurantId }),
+      this.agenda(restaurantId, localNow(now)),
       this.menu(restaurantId),
     ]);
     const gaps: Record<PanelGap, boolean> = {
@@ -535,7 +632,7 @@ export class OwnerService {
           }
         : {}),
       orders: kitchen,
-      reservations: tables,
+      ...agenda,
       dishes: menu,
     };
   }

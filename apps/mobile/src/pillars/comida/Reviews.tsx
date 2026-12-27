@@ -1,11 +1,12 @@
 import { REVIEW_TEXT_MAX, type Review } from '@lumen/contracts';
-import { Badge, Button, Card, EmptyState, IconButton, Text, space } from '@lumen/ui';
+import { Badge, Button, Card, Chip, EmptyState, IconButton, Text, space } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useResource } from '@/api/useResource';
+import { useFocusedList } from '@/api/useFocusedList';
 import { BackButton } from '@/shell/BackButton';
+import { LoadMore } from '@/shell/LoadMore';
 import { RatingSheet } from '@/shell/RatingSheet';
 import { ReportSheet } from '@/shell/ReportSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -103,13 +104,25 @@ export default function Reviews() {
   const { t } = useTranslation();
   const ratingLabel = useRatingLabel();
   const { id, responder } = useLocalSearchParams<{ id: string; responder?: string }>();
-  const { data, failed, missing, reload } = useResource(
-    useCallback(() => comidaApi.reviews(id), [id]),
+  const [pending, setPending] = useState(false);
+  const list = useFocusedList(
+    useCallback(
+      async (before?: string) => {
+        const { reviews, ...rest } = await comidaApi.reviews(id, {
+          before,
+          pending: pending ? '1' : undefined,
+        });
+        return { ...rest, items: reviews };
+      },
+      [id, pending],
+    ),
   );
+  const { first: data, failed, missing, reload } = list;
+  const reviews = list.items ?? [];
   const [writing, setWriting] = useState(false);
   const [replying, setReplying] = useState<Review | null>(null);
   const [reporting, setReporting] = useState<{ id: string; reply?: boolean } | null>(null);
-  const mine = data?.reviews.find((review) => review.mine);
+  const mine = reviews.find((review) => review.mine);
   return (
     <Screen
       onRefresh={reload}
@@ -138,7 +151,17 @@ export default function Reviews() {
           {t('comida.reviewsOnlyCustomers')}
         </Text>
       ) : null}
-      {data?.reviews.map((review) => (
+      {responder ? (
+        <View style={{ flexDirection: 'row', gap: space[2] }}>
+          <Chip label={t('comida.all')} selected={!pending} onPress={() => setPending(false)} />
+          <Chip
+            label={t('comida.owner.unanswered')}
+            selected={pending}
+            onPress={() => setPending(true)}
+          />
+        </View>
+      ) : null}
+      {reviews.map((review) => (
         <ReviewCard
           key={review.id}
           review={review}
@@ -147,11 +170,14 @@ export default function Reviews() {
           onReply={responder ? () => setReplying(review) : undefined}
         />
       ))}
-      {data && !data.reviews.length ? (
+      <LoadMore {...list} />
+      {data && !reviews.length ? (
         <EmptyState
           icon="estrella"
-          title={t('comida.noReviews')}
-          text={t(responder ? 'comida.noReviewsText' : 'comida.noReviewsGuest')}
+          title={t(pending ? 'comida.owner.allAnswered' : 'comida.noReviews')}
+          text={
+            pending ? undefined : t(responder ? 'comida.noReviewsText' : 'comida.noReviewsGuest')
+          }
         />
       ) : null}
       {writing ? (

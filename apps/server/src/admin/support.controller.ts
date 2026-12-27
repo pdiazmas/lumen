@@ -281,7 +281,7 @@ export class AdminSupportController {
 
   /** Una incidencia en ese estado que no es suya. */
   private async claim(me: StaffPrincipal, status: 'soporte' | 'denegada', id: string) {
-    const claim = (await this.comida?.orders.claims(status))?.find((c) => c.orderId === id);
+    const [claim] = (await this.comida?.orders.claims(status, { orderId: id })) ?? [];
     if (!this.comida || !claim) throw new LumenError('NOT_FOUND');
     await this.access.assertNotOwn(me, partiesOf(claim));
     return { comida: this.comida, claim };

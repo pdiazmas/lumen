@@ -397,7 +397,7 @@
         "title": "Fer servir les teves comandes per recomanar restaurants",
         "sub": "Només dins de Menjar",
         "ask": "Vols fer servir les teves comandes per recomanar-te restaurants?",
-        "text": "Menjar farà servir el que demanes per suggerir-te llocs semblants. Ningú més ho veurà. El que ja has demanat surt sempre a «Repeteix la comanda».",
+        "text": "Menjar farà servir el que demanes per suggerir-te llocs semblants. Ningú més ho veurà. El que ja has demanat surt sempre a «Demana un altre cop».",
         "data": "Historial de comandes",
         "user": "Menjar"
       }
@@ -3331,7 +3331,7 @@
     "instructions": "Instruccions de lliurament",
     "instructionsHelp": "Portal, pis, timbre o on deixar-ho.",
     "contactless": "Lliurament sense contacte",
-    "contactlessText": "T’ho deixen a la porta i t’avisen.",
+    "contactlessText": "T’ho deixen a la porta.",
     "manageAddresses": "Les meves adreces",
     "pickupAt": "Recollir a",
     "subtotal": "Subtotal",
@@ -3560,8 +3560,6 @@
       "serving": "Com serveix",
       "allergensTitle": "Declara tots els al·lèrgens",
       "editDish": "Edita el plat",
-      "editDishPick": "Edita un plat",
-      "editDishPickText": "Corregeix el nom, el preu o els al·lèrgens.",
       "bookingDiscount": "Descompte per reservar",
       "noDiscount": "Sense descompte",
       "missingTitle": "Completa la fitxa del teu local",
@@ -3592,7 +3590,7 @@
         "sin-gluten": "Porta gluten o en pot tenir traces: no pot ser sense gluten."
       },
       "removeDish": "Treu de la carta",
-      "removeDishText": "«{{name}}» deixa de sortir a la carta i no es pot recuperar. Si només s’ha acabat, marca’l com a esgotat al panell.",
+      "removeDishText": "«{{name}}» deixa de sortir a la carta i no es pot recuperar. Si només s’ha acabat, marca’l com a esgotat a la carta.",
       "onSale": "A la venda",
       "offSale": "Esgotat",
       "paused": "En pausa",
@@ -3616,14 +3614,29 @@
       "replyTo": "Respon a la ressenya de {{stars}}, {{date}}",
       "changeReplyTo": "Canvia la resposta a la ressenya de {{stars}}, {{date}}",
       "finished": "Acabats",
-      "allTables": "Mostra totes les taules",
       "readyFor": "Per a les {{time}}",
       "returned": "Tornat: {{amount}}",
       "cancelTableLate": "Aquesta taula ja no es pot cancel·lar: ha començat o l’han cancel·lada.",
       "deliveryFeeHelp": "El paga el client i és per a LUMEN, que fa el repartiment. No entra en els teus cobraments.",
       "costTitle": "Què costa",
-      "costText": "Obrir-lo és gratis. LUMEN es queda el {{percent}} % dels plats venuts i el preu de l’enviament, que paga el repartiment.",
-      "replyChanged": "La ressenya ha canviat mentre escrivies. Tanca-la i torna-la a llegir abans de respondre."
+      "costText": "Obrir-lo és gratis. LUMEN es queda el {{percent}} % dels plats venuts. L’enviament el paga el client i és per a LUMEN, que fa el repartiment.",
+      "replyChanged": "La ressenya ha canviat mentre escrivies. Tanca-la i torna-la a llegir abans de respondre.",
+      "orders": "Comandes",
+      "payouts": "Cobraments",
+      "editOne": "Edita {{name}}",
+      "findDish": "Cerca a la carta",
+      "noDish": "Cap plat es diu així.",
+      "noOrders": "Encara no hi ha comandes",
+      "noOrdersText": "Aquí veuràs totes les que entrin, amb el que portava cadascuna.",
+      "outOfKitchen": "Fora de la cuina",
+      "tables_one": "{{count}} taula",
+      "tables_other": "{{count}} taules",
+      "toPrepare_one": "{{count}} comanda per preparar",
+      "toPrepare_other": "{{count}} comandes per preparar",
+      "toAnswer_one": "{{count}} incidència per contestar",
+      "toAnswer_other": "{{count}} incidències per contestar",
+      "unanswered": "Sense contestar",
+      "allAnswered": "Totes estan contestades"
     },
     "settle": {
       "title": "Cobraments",
@@ -3699,12 +3712,14 @@
       "shareText": "Suma’t a la meva comanda de grup a {{name}}: {{link}}",
       "close": "Tanca el grup",
       "gone": "No trobem aquesta comanda de grup",
-      "goneText": "Pot ser que l’enllaç estigui malament o que ja no existeixi.",
+      "goneText": "Pot ser que l’enllaç estigui malament, que s’hagi tancat o que ja no existeixi.",
       "inCart": "Aquesta part va a una comanda de grup",
       "inCartText": "Va a l’adreça del grup. Només pagues la teva part.",
       "see": "Mostra el grup",
       "leave": "Surt del grup",
-      "inCartPickup": "Es recull al restaurant. Només pagues la teva part."
+      "inCartPickup": "Es recull al restaurant. Només pagues la teva part.",
+      "closeText": "Ningú més no podrà afegir la seva part i no es pot tornar a obrir. El que ja s’ha demanat continua endavant.",
+      "replaceText": "Ja tens plats d’un altre restaurant al cistell. En sumar-te a aquesta comanda es treuen."
     },
     "plan": {
       "title": "Planeja la cita",
@@ -3783,7 +3798,8 @@
       "disagreeText": "L’equip de LUMEN revisarà el cas i decidirà.",
       "disagreeWhy": "Què va passar",
       "disagreeHelp": "Opcional. Només ho llegeix l’equip de LUMEN.",
-      "ordered": "{{mode}} · comanda feta: {{time}}"
+      "ordered": "{{mode}} · comanda feta: {{time}}",
+      "more": "Es veuen les {{count}} que fa més temps que esperen. En contestar-les surten les altres."
     },
     "soldOut": "Aquest plat ja no està a la venda.",
     "loadingDish": "Carregant el plat…",
@@ -3828,7 +3844,7 @@
     "quoted": "«{{text}}»",
     "reserveAgainIn": "Reserva una altra vegada a {{name}}",
     "venueGone": "Ja no està disponible",
-    "venueGoneText": "A {{name}} ja no s’hi pot demanar per LUMEN. El teu carretó es queda com estava.",
+    "venueGoneText": "A {{name}} ja no s’hi pot demanar per LUMEN. El teu cistell es queda com estava.",
     "toDoor": "A domicili",
     "sortHow": {
       "recomendado": "Primer els oberts i, entre ells, els que fa més temps que són a LUMEN. Cap restaurant paga per sortir abans.",
@@ -3845,7 +3861,12 @@
     "tablesDropped": "Has cancel·lat diverses taules d’aquell dia en aquest restaurant. Tria un altre dia.",
     "terms": "Condicions de Menjar",
     "ticketPaid": "Pagat amb el compte de Banc de LUMEN",
-    "ticketClaim": "Problemes amb la comanda: a l’app, fins a {{hours}} hores després de rebre-la. Després, des d’Ajuda."
+    "ticketClaim": "Problemes amb la comanda: a l’app, fins a {{hours}} hores després de rebre-la. Després, des d’Ajuda.",
+    "tooMany_one": "Aquest restaurant només té {{count}} plaça.",
+    "tooMany_other": "Aquest restaurant només té {{count}} places.",
+    "noMenu": "Aquest restaurant encara no té plats a la venda.",
+    "keepAddress": "Desa aquesta adreça",
+    "keepAddressText": "Es desa en pagar a «Les meves adreces»."
   },
   "trabajo": {
     "search": "Cerca feina",

@@ -5,6 +5,8 @@ import {
   type MerchantCharge,
   type MerchantPayout,
   type MerchantRefund,
+  type DishInput,
+  type OwnedRestaurantInput,
 } from '@lumen/contracts';
 import { initCrypto, uuidv7 } from '@lumen/crypto';
 import { drizzle } from 'drizzle-orm/pglite';
@@ -125,4 +127,38 @@ export async function setupComida() {
     mayUseOrders: async (id) => !discreet.has(id),
   });
   return { ...env, wallet, inactive, discreet, blocks };
+}
+
+/** Casa Laia, abierta todo el día, con un fricandó a la venta. */
+export async function setupVenue(
+  ownerId: string,
+  { deliveryFeeCents, priceCents }: { deliveryFeeCents: number; priceCents: number },
+) {
+  const env = await setupComida();
+  const house: OwnedRestaurantInput = {
+    name: 'Casa Laia',
+    cuisine: 'catalana',
+    priceLevel: 2,
+    description: '',
+    address: 'Carrer de Baix 3',
+    prepMinutes: 20,
+    delivery: true,
+    pickup: true,
+    deliveryFeeCents,
+    opensAt: '00:00',
+    closesAt: '00:00',
+    seats: 60,
+  };
+  const stew: DishInput = {
+    section: 'Platos',
+    name: 'Fricandó',
+    description: '',
+    priceCents,
+    allergens: [],
+    traces: [],
+    diets: [],
+  };
+  const { id: venueId } = await env.comida.owners.create(ownerId, house);
+  const { id: stewId } = await env.comida.owners.addDish(ownerId, venueId, stew);
+  return { ...env, house, stew, venueId, stewId };
 }

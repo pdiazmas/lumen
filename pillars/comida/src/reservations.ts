@@ -136,6 +136,7 @@ export class ReservationService {
         free: taken(slot) + party <= restaurant.seats,
       })),
       discountPercent: restaurant.bookingDiscount,
+      seats: restaurant.seats,
     };
   }
 

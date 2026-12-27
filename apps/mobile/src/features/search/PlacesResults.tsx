@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
 import { ACCOUNT_LINKS } from '@/shell/accountLinks';
 import { ListSection } from '@/shell/ListSection';
+import { plainText } from '@/shell/plainText';
 import { useSettingsGroups } from '@/shell/settingsGroups';
 import type { SearchBlockProps } from '@/shell/useSearchResults';
 
@@ -16,9 +17,6 @@ interface Place {
   keywords?: string;
   href: Href;
 }
-
-/** Sin mayúsculas ni tildes, como buscan los demás bloques. */
-const plain = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 
 /** Las partes de la propia app (pilares, cuenta y ajustes): quien se pierde con los menús las busca. */
 export default function PlacesResults({ query, onFound }: SearchBlockProps) {
@@ -41,10 +39,10 @@ export default function PlacesResults({ query, onFound }: SearchBlockProps) {
       entries.map((entry) => ({ ...entry, subtitle: title })),
     ),
   ];
-  const words = plain(query).split(/\s+/).filter(Boolean);
+  const words = plainText(query).split(/\s+/).filter(Boolean);
   // Por el principio de cada palabra: «sa» no trae «Mensajes».
   const found = places.filter(({ title, keywords = '' }) => {
-    const names = plain(`${title} ${keywords}`).split(/\s+/);
+    const names = plainText(`${title} ${keywords}`).split(/\s+/);
     return words.every((word) => names.some((name) => name.startsWith(word)));
   });
   const count = found.length;

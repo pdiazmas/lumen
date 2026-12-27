@@ -48,7 +48,7 @@ export default function OpenRestaurant() {
   if (verified) return <Form />;
   return (
     <Screen header={<ScreenHeader title={t('comida.owner.open')} leading={<BackButton />} />}>
-      <VerifyFirst text={t('comida.owner.needVerified')} back="/comida/mis-restaurantes" />
+      <VerifyFirst text={t('comida.owner.needVerified')} back="/comida/abrir" />
     </Screen>
   );
 }

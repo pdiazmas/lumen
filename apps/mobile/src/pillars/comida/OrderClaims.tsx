@@ -1,4 +1,9 @@
-import { CLAIM_REVIEW_HOURS, ISSUE_TEXT_MAX, type OrderClaim } from '@lumen/contracts';
+import {
+  CLAIMS_SHOWN,
+  CLAIM_REVIEW_HOURS,
+  ISSUE_TEXT_MAX,
+  type OrderClaim,
+} from '@lumen/contracts';
 import { Badge, Button, Card, Text, TextField, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -105,6 +110,9 @@ export function OrderClaims({
             </Card>
           );
         })}
+        {claims.length >= CLAIMS_SHOWN ? (
+          <Text tone="inkMuted">{t('comida.claims.more', { count: CLAIMS_SHOWN })}</Text>
+        ) : null}
       </View>
       {answering ? (
         <ConfirmSheet

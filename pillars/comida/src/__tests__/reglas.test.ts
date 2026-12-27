@@ -1,6 +1,6 @@
-import type { DishInput, OrderCreate, OwnedRestaurantInput } from '@lumen/contracts';
+import type { OrderCreate } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { setupComida } from '../testing';
+import { setupVenue } from '../testing';
 
 /** Reglas que se podían quitar sin que fallara ninguna prueba (ronda 5, R5B). */
 
@@ -10,33 +10,8 @@ const POL = '01900000-0000-7000-8000-000000000003';
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const TOMORROW = '2026-12-22';
-const HOUSE: OwnedRestaurantInput = {
-  name: 'Casa Laia',
-  cuisine: 'catalana',
-  priceLevel: 2,
-  description: '',
-  address: 'Carrer de Baix 3',
-  prepMinutes: 20,
-  delivery: true,
-  pickup: true,
-  deliveryFeeCents: 200,
-  opensAt: '00:00',
-  closesAt: '00:00',
-  seats: 60,
-};
-const STEW: DishInput = {
-  section: 'Platos',
-  name: 'Fricandó',
-  description: '',
-  priceCents: 1205,
-  allergens: [],
-  traces: [],
-  diets: [],
-};
 
-let env: Awaited<ReturnType<typeof setupComida>>;
-let venueId: string;
-let stewId: string;
+let env: Awaited<ReturnType<typeof setupVenue>>;
 const comida = () => env.comida;
 const balance = (id: string) => env.wallet.balance(id);
 const later = (ms: number) => {
@@ -45,17 +20,15 @@ const later = (ms: number) => {
 const conflict = { code: 'CONFLICT' };
 
 beforeEach(async () => {
-  env = await setupComida();
-  venueId = (await comida().owners.create(LAIA, HOUSE)).id;
-  stewId = (await comida().owners.addDish(LAIA, venueId, STEW)).id;
+  env = await setupVenue(LAIA, { deliveryFeeCents: 200, priceCents: 1205 });
   env.wallet.balances.set(MARTA, 50_000).set(POL, 50_000);
 });
 afterEach(() => env.close());
 
 const meal = (change: Partial<OrderCreate> = {}): OrderCreate => ({
-  restaurantId: venueId,
+  restaurantId: env.venueId,
   mode: 'domicilio',
-  items: [{ dishId: stewId, quantity: 1, note: '' }],
+  items: [{ dishId: env.stewId, quantity: 1, note: '' }],
   address: 'Carrer Major 14',
   instructions: '',
   contactless: false,
@@ -67,25 +40,25 @@ const order = (who = MARTA, change: Partial<OrderCreate> = {}) =>
   comida().orders.create(who, meal(change));
 const group = () =>
   comida().groups.create(MARTA, {
-    restaurantId: venueId,
+    restaurantId: env.venueId,
     mode: 'domicilio',
     address: 'Carrer Nou 1',
   });
 const book = (time: string, partySize: number, date = TOMORROW, who = MARTA) =>
   comida().reservations.create(who, {
-    restaurantId: venueId,
+    restaurantId: env.venueId,
     date,
     time,
     partySize,
     occasion: 'ninguna',
     notes: '',
   });
-const settle = () => comida().settlements.settle(LAIA, venueId);
+const settle = () => comida().settlements.settle(LAIA, env.venueId);
 /** Un pedido con dirección y notas que, según quien lo hizo, no llegó. */
 const undelivered = async () => {
   const { id } = await order(MARTA, {
     instructions: 'Timbre 3B',
-    items: [{ dishId: stewId, quantity: 1, note: 'Alergia al cacahuete' }],
+    items: [{ dishId: env.stewId, quantity: 1, note: 'Alergia al cacahuete' }],
   });
   later(2 * HOUR);
   await comida().orders.report(MARTA, id, {
@@ -100,8 +73,8 @@ describe('Pagar', () => {
   test('O05: el tope de cancelados es de cada local', async () => {
     for (let i = 0; i < 3; i++) await comida().orders.cancel(MARTA, (await order()).id);
     await expect(order()).rejects.toMatchObject({ code: 'LIMIT_REACHED' });
-    const other = await comida().owners.create(LAIA, { ...HOUSE, name: 'Can Pol' });
-    const dish = await comida().owners.addDish(LAIA, other.id, STEW);
+    const other = await comida().owners.create(LAIA, { ...env.house, name: 'Can Pol' });
+    const dish = await comida().owners.addDish(LAIA, other.id, env.stew);
     await order(MARTA, {
       restaurantId: other.id,
       items: [{ dishId: dish.id, quantity: 1, note: '' }],
@@ -111,7 +84,7 @@ describe('Pagar', () => {
   test('O08: un plato que se agota mientras se cobra no se vende', async () => {
     const charge = env.wallet.charge.bind(env.wallet);
     jest.spyOn(env.wallet, 'charge').mockImplementationOnce(async (...args) => {
-      await comida().owners.setDishAvailable(LAIA, stewId, false);
+      await comida().owners.setDishAvailable(LAIA, env.stewId, false);
       return charge(...args);
     });
     await expect(order()).rejects.toMatchObject(conflict);
@@ -121,7 +94,7 @@ describe('Pagar', () => {
   test('O10: repetir la clave devuelve el pedido aunque el local ya no acepte más', async () => {
     const input = meal();
     const { id } = await comida().orders.create(MARTA, input);
-    await comida().owners.setPaused(LAIA, venueId, true);
+    await comida().owners.setPaused(LAIA, env.venueId, true);
     expect((await comida().orders.create(MARTA, input)).id).toBe(id);
   });
 
@@ -186,10 +159,12 @@ describe('Cobros del local', () => {
     await order();
     later(48 * HOUR);
     await expect(settle()).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    await expect(comida().closeVenue(LAIA, venueId)).rejects.toMatchObject({ code: 'ORDERS_OPEN' });
+    await expect(comida().closeVenue(LAIA, env.venueId)).rejects.toMatchObject({
+      code: 'ORDERS_OPEN',
+    });
     env.wallet.balances.set(LAIA, 0);
     expect(await settle()).toMatchObject({ paid: true });
-    await comida().closeVenue(LAIA, venueId);
+    await comida().closeVenue(LAIA, env.venueId);
   });
 
   test('S08: el pico de la comisión es para el restaurante', async () => {
@@ -210,7 +185,7 @@ describe('Cobros del local', () => {
 
   test('R04: lo que aceptó el local no gasta la devolución al momento', async () => {
     const report = async (reason: 'no-llego' | 'falta-algo') => {
-      const two = [stewId, stewId].map((dishId) => ({ dishId, quantity: 1, note: '' }));
+      const two = [env.stewId, env.stewId].map((dishId) => ({ dishId, quantity: 1, note: '' }));
       const { id } = await order(MARTA, { items: two, expectedTotalCents: 2610 });
       later(2 * HOUR);
       const items = reason === 'no-llego' ? [] : [0];
@@ -251,7 +226,7 @@ describe('Mesas', () => {
       for (const i of [1, 2, 3, 4, 5]) {
         const who = `01900000-0000-7000-8000-00000000020${i}`;
         await comida().reservations.create(who, {
-          restaurantId: venueId,
+          restaurantId: env.venueId,
           date: TOMORROW,
           time: '21:00',
           partySize: 12,
@@ -263,7 +238,7 @@ describe('Mesas', () => {
     const free = () =>
       env.client.query('update comida.reservations set cancelled_at = now(), venue_closed = false');
     await seat();
-    const wanted = { restaurantId: venueId, date: TOMORROW, time: '21:00', partySize: 2 };
+    const wanted = { restaurantId: env.venueId, date: TOMORROW, time: '21:00', partySize: 2 };
     await comida().waitlist.join(POL, wanted);
     await free();
     const [first] = await comida().waitlist.openings(POL);
@@ -280,24 +255,24 @@ describe('Baja, moderación y carta', () => {
   const reviewId = async (stars = 1) => {
     await order();
     later(2 * HOUR);
-    const { reviews } = await comida().reviews.save(MARTA, venueId, { stars, text: 'Frío.' });
+    const { reviews } = await comida().reviews.save(MARTA, env.venueId, { stars, text: 'Frío.' });
     return reviews.find(({ mine }) => mine)!.id;
   };
 
   test('D02: al irse quien vende se borra lo que explicó a soporte de sus clientes', async () => {
     const id = await undelivered();
     const answer = 'Se lo di en mano a Marta';
-    await comida().orders.answerClaim('revision', id, false, { restaurantId: venueId, answer });
+    await comida().orders.answerClaim('revision', id, false, { restaurantId: env.venueId, answer });
     await comida().purgeAccount(LAIA);
     const { rows } = await env.client.query('select venue_answer from comida.issues');
     expect(rows).toEqual([{ venue_answer: '' }]);
   });
 
   test('D03: con la carta llena no vuelve a la venta un plato retirado', async () => {
-    await comida().owners.setDishAvailable(LAIA, stewId, false);
+    await comida().owners.setDishAvailable(LAIA, env.stewId, false);
     for (let i = 0; i < 80; i++)
-      await comida().owners.addDish(LAIA, venueId, { ...STEW, name: `Plato ${i}` });
-    await expect(comida().owners.setDishAvailable(LAIA, stewId, true)).rejects.toMatchObject(
+      await comida().owners.addDish(LAIA, env.venueId, { ...env.stew, name: `Plato ${i}` });
+    await expect(comida().owners.setDishAvailable(LAIA, env.stewId, true)).rejects.toMatchObject(
       conflict,
     );
   });
@@ -305,17 +280,17 @@ describe('Baja, moderación y carta', () => {
   test('V03: la reseña que escribe una cuenta con una medida no cuenta en la nota', async () => {
     env.inactive.add(MARTA);
     await reviewId();
-    expect((await comida().reviews.list(venueId, POL)).rating).toBeNull();
+    expect((await comida().reviews.list(env.venueId, POL)).rating).toBeNull();
   });
 
   test('V05: borrar una reseña que después se retira no deja escribir otra al pasar el plazo', async () => {
     const id = await reviewId();
-    await comida().reviews.remove(MARTA, venueId);
+    await comida().reviews.remove(MARTA, env.venueId);
     await comida().moderation.remove('resena', id);
     later(400 * 24 * HOUR);
     await comida().purgeExpired();
     await expect(
-      comida().reviews.save(MARTA, venueId, { stars: 1, text: 'Otra vez.' }),
+      comida().reviews.save(MARTA, env.venueId, { stars: 1, text: 'Otra vez.' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
@@ -382,11 +357,11 @@ describe('Plazos de borrado (R5A-02, R5A-03, R5A-11)', () => {
   test('cerrar un local para siempre borra el texto de sus reseñas', async () => {
     await order();
     later(2 * HOUR);
-    await comida().reviews.save(MARTA, venueId, { stars: 4, text: 'Rico.' });
+    await comida().reviews.save(MARTA, env.venueId, { stars: 4, text: 'Rico.' });
     later(2 * DAY);
     env.wallet.balances.set(LAIA, 0);
     await settle();
-    await comida().closeVenue(LAIA, venueId);
+    await comida().closeVenue(LAIA, env.venueId);
     const { rows } = await env.client.query('select text from comida.reviews');
     expect(rows).toEqual([{ text: '' }]);
   });
@@ -395,19 +370,19 @@ describe('Plazos de borrado (R5A-02, R5A-03, R5A-11)', () => {
 describe('Lo que retira el equipo (R5A-09)', () => {
   const missing = { code: 'NOT_FOUND' };
   const listed = async () =>
-    (await comida().restaurants.list({}, POL)).some((card) => card.id === venueId);
+    (await comida().restaurants.list({}, POL)).some((card) => card.id === env.venueId);
 
   test('un local retirado no se ve ni vende, y vuelve si se le da la razón', async () => {
     const placed = await order();
-    await comida().moderation.remove('local', venueId);
+    await comida().moderation.remove('local', env.venueId);
     expect(await listed()).toBe(false);
-    await expect(comida().restaurants.get(venueId, POL)).rejects.toMatchObject(missing);
+    await expect(comida().restaurants.get(env.venueId, POL)).rejects.toMatchObject(missing);
     await expect(order()).rejects.toMatchObject(missing);
     await expect(book('14:00', 2)).rejects.toMatchObject(missing);
     // Lo pagado se sigue atendiendo, y quien lo lleva entra en su panel.
     expect((await comida().orders.get(MARTA, placed.id)).venueAddress).toBe('Carrer de Baix 3');
-    expect(await comida().owners.list(LAIA)).toMatchObject([{ id: venueId, open: false }]);
-    await comida().moderation.restore('local', venueId);
+    expect(await comida().owners.list(LAIA)).toMatchObject([{ id: env.venueId, open: false }]);
+    await comida().moderation.restore('local', env.venueId);
     expect(await listed()).toBe(true);
   });
 
@@ -430,18 +405,18 @@ describe('Lo que se dice de cada cosa (ronda 5)', () => {
     await order();
     later(48 * HOUR);
     expect(await settle()).toMatchObject({ grossCents: 1205, shippingCents: 200 });
-    const [row] = (await comida().settlements.list(LAIA, venueId)).settlements;
+    const [row] = (await comida().settlements.list(LAIA, env.venueId)).settlements;
     expect(row).toMatchObject({ shippingCents: 200 });
   });
 
   test('cada reseña dice si viene de un pedido o de una reserva', async () => {
     await order();
     later(26 * HOUR);
-    await comida().reviews.save(MARTA, venueId, { stars: 5, text: '' });
+    await comida().reviews.save(MARTA, env.venueId, { stars: 5, text: '' });
     await book('20:00', 2, TOMORROW, POL);
     later(24 * HOUR);
-    await comida().reviews.save(POL, venueId, { stars: 1, text: '' });
-    const { reviews } = await comida().reviews.list(venueId, LAIA);
+    await comida().reviews.save(POL, env.venueId, { stars: 1, text: '' });
+    const { reviews } = await comida().reviews.list(env.venueId, LAIA);
     expect(reviews.map(({ stars, from }) => [stars, from])).toEqual([
       [1, 'reserva'],
       [5, 'pedido'],
@@ -451,10 +426,13 @@ describe('Lo que se dice de cada cosa (ronda 5)', () => {
   test('no se contesta a una reseña que ha cambiado desde que se leyó', async () => {
     await order();
     later(2 * HOUR);
-    const { reviews } = await comida().reviews.save(MARTA, venueId, { stars: 5, text: 'Rico.' });
+    const { reviews } = await comida().reviews.save(MARTA, env.venueId, {
+      stars: 5,
+      text: 'Rico.',
+    });
     const [{ id, updatedAt }] = reviews as [(typeof reviews)[0]];
     later(MINUTE);
-    await comida().reviews.save(MARTA, venueId, { stars: 1, text: 'Me sentó mal.' });
+    await comida().reviews.save(MARTA, env.venueId, { stars: 1, text: 'Me sentó mal.' });
     const reply = (seen: Date) => comida().owners.reply(LAIA, id, '¡Gracias!', seen);
     await expect(reply(new Date(updatedAt))).rejects.toMatchObject(conflict);
     await reply(env.clock.now());

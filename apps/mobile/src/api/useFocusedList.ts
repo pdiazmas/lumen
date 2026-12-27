@@ -7,21 +7,24 @@ import { useFocusedResource } from './useFocusedResource';
  * elementos de una página a otra y no basta con refrescar la primera.
  * `fetchPage` debe ser estable (useCallback).
  */
-export function useFocusedList<T extends { id: string }>(
-  fetchPage: (after?: string) => Promise<{ items: T[]; next?: string }>,
+export function useFocusedList<Page extends { items: { id: string }[]; next?: string }>(
+  fetchPage: (after?: string) => Promise<Page>,
 ) {
+  type T = Page['items'][number];
   const pages = useRef(1);
   const load = useCallback(async () => {
     const items = new Map<string, T>();
+    let first: Page | undefined;
     let next: string | undefined;
     let left = pages.current;
     do {
       const page = await fetchPage(next);
+      first ??= page;
       for (const item of page.items) items.set(item.id, item);
       next = page.next;
       left -= 1;
     } while (next && left > 0);
-    return { items: [...items.values()], next: next ?? null, of: fetchPage };
+    return { items: [...items.values()], next: next ?? null, first: first!, of: fetchPage };
   }, [fetchPage]);
   // Otra lista empieza por su primera página.
   useEffect(() => {
@@ -41,6 +44,8 @@ export function useFocusedList<T extends { id: string }>(
   };
   return {
     items: data?.items ?? null,
+    /** La primera página entera, con lo que traiga además de la lista. */
+    first: data?.first ?? null,
     next: data?.next ?? null,
     failed,
     missing,

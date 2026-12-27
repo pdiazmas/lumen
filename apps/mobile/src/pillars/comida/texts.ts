@@ -63,8 +63,8 @@ export const issueReasonKey = (reason: IssueReason, mode?: OrderMode) =>
     ? 'comida.issue.notHanded'
     : `comida.issue.reason.${reason}`;
 
-/** «4F2A»: lo que se dice en el mostrador. Es el final del identificador; el principio es la fecha. */
-export const shortCode = (id: string) => id.slice(-4).toUpperCase();
+/** «4F2A1»: lo que se dice en el mostrador. Es el final del identificador; el principio es la fecha. */
+export const shortCode = (id: string) => id.slice(-5).toUpperCase();
 
 /** «Gluten, Lácteos». */
 export function useAllergenNames() {
