@@ -145,6 +145,7 @@ export function OrderLines({
         order.returnedCents && t('comida.owner.returned', { amount: euros(order.returnedCents) }),
         order.complaint && t(issueReasonKey(order.complaint.reason, order.mode)),
         order.complaint?.text,
+        order.verdict && t(`comida.owner.verdict.${order.verdict}`),
         order.underReview && t('comida.settle.disputed'),
       ]
         .filter(Boolean)

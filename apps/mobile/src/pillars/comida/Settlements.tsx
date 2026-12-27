@@ -33,7 +33,7 @@ import { commissionInvoice } from './ticket';
  */
 export default function Settlements() {
   const { t } = useTranslation();
-  const { id, nombre = '' } = useLocalSearchParams<{ id: string; nombre?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const euros = useEuros();
   const date = useFormatDate({ dateStyle: 'medium' });
   const { data, failed, missing, reload } = useFocusedResource(
@@ -95,7 +95,7 @@ export default function Settlements() {
         <Card>
           <View style={{ gap: space[1] }}>
             <Text variant="bodySm" tone="inkMuted">
-              {t('comida.settle.pending')}
+              {[data?.restaurantName, t('comida.settle.pending')].filter(Boolean).join(' · ')}
             </Text>
             <Text variant="amountXl">{amount}</Text>
             <Text variant="bodySm" tone="inkMuted">
@@ -146,7 +146,11 @@ export default function Settlements() {
                     label={t('comida.settle.shareInvoice', { date: date(settlement.createdAt) })}
                     onPress={() =>
                       void Share.share({
-                        message: commissionInvoice(nombre, settlement, { t, euros, date }),
+                        message: commissionInvoice(data.restaurantName ?? '', settlement, {
+                          t,
+                          euros,
+                          date,
+                        }),
                       })
                     }
                   />

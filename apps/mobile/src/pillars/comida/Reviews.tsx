@@ -32,9 +32,12 @@ function ReviewCard({
   return (
     <Card>
       <View style={{ gap: space[2] }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+        <View
+          style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] }}
+        >
           <Badge label={t('comida.stars', { count: review.stars })} icon="estrella" />
-          <View style={{ flex: 1 }}>
+          {/* Con letra grande baja de línea antes que quedarse en una columna. */}
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: AUTHOR_MIN }}>
             <Text variant="bodySm" tone="inkMuted">
               {[
                 review.mine && t('comida.yourReview'),
@@ -95,6 +98,9 @@ function ReviewCard({
     </Card>
   );
 }
+
+/** Lo mínimo para que el autor y la fecha se lean de corrido. */
+const AUTHOR_MIN = 140;
 
 /**
  * Reseñas de un restaurante (COM-06): solo de quien ha recibido un pedido o tenía reserva, y sin

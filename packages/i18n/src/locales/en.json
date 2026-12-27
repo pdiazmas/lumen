@@ -2080,7 +2080,9 @@
       "jobCollect": "Open your account to get paid for a shift",
       "jobCollectSub": "Without a Bank account, the company can’t pay you",
       "jobUnpaid": "A company closed without paying you for a shift",
-      "jobUnpaidSub": "It can no longer pay you through LUMEN. Keep the contract"
+      "jobUnpaidSub": "It can no longer pay you through LUMEN. Keep the contract",
+      "verdict": "LUMEN has decided on a complaint",
+      "verdictSub": "See how the order ended up"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -2661,7 +2663,8 @@
     "alreadyPlacedText": "The connection dropped and we didn’t see the reply. We haven’t charged you again and we’ve emptied your cart.",
     "seeOrder": "See the order",
     "alreadyPlacedKept": "The connection dropped and we didn’t see the reply. We haven’t charged you again. What you added later is still in your cart.",
-    "seeCart": "See the cart"
+    "seeCart": "See the cart",
+    "backToPayment": "Back to payment"
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -3609,8 +3612,8 @@
       "rejectLate": "That order can no longer be rejected: it has left or was cancelled.",
       "tablesOn_one": "Tables · {{day}} · {{count}} person",
       "tablesOn_other": "Tables · {{day}} · {{count}} people",
-      "cancelTableLabel": "Cancel the booking: {{when}}",
-      "cancelTableText": "{{when}}, {{people}}. We’ll let the guest know.",
+      "cancelTableLabel": "Cancel the booking: {{table}}",
+      "cancelTableText": "{{table}}. We’ll let the guest know.",
       "replyTo": "Reply to the {{stars}} review from {{date}}",
       "changeReplyTo": "Change the reply to the {{stars}} review from {{date}}",
       "finished": "Finished",
@@ -3636,7 +3639,12 @@
       "toAnswer_one": "{{count}} issue to answer",
       "toAnswer_other": "{{count}} issues to answer",
       "unanswered": "Unanswered",
-      "allAnswered": "All of them are answered"
+      "allAnswered": "All of them are answered",
+      "verdict": {
+        "devuelta": "LUMEN decided to refund it",
+        "denegada": "LUMEN decided not to refund it"
+      },
+      "tableOf": "table {{n}} of {{total}}"
     },
     "settle": {
       "title": "Payouts",
@@ -3778,7 +3786,8 @@
       "gone": "This list isn’t available",
       "goneText": "It may have been deleted or is no longer shared.",
       "yours": "Your lists",
-      "new": "New list"
+      "new": "New list",
+      "savedIn": "Saved to “{{name}}”"
     },
     "reserveAgain": "Book again",
     "reserveAgainAt": "Book again at {{name}}, last booked for {{when}}",

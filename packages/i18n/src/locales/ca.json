@@ -2080,7 +2080,9 @@
       "jobCollect": "Obre el teu compte per cobrar un torn",
       "jobCollectSub": "Sense un compte a Banc, l’empresa no te’l pot pagar",
       "jobUnpaid": "Una empresa ha tancat sense pagar-te un torn",
-      "jobUnpaidSub": "Ja no te’l pot pagar per LUMEN. Guarda el contracte"
+      "jobUnpaidSub": "Ja no te’l pot pagar per LUMEN. Guarda el contracte",
+      "verdict": "LUMEN ha decidit una incidència",
+      "verdictSub": "Mira com ha quedat la comanda"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -2661,7 +2663,8 @@
     "alreadyPlacedText": "Es va tallar la connexió i no vam veure la resposta. No t’hem cobrat una altra vegada i hem buidat el cistell.",
     "seeOrder": "Mostra la comanda",
     "alreadyPlacedKept": "Es va tallar la connexió i no vam veure la resposta. No t’hem cobrat una altra vegada. Al cistell hi queda el que vas afegir després.",
-    "seeCart": "Mostra el cistell"
+    "seeCart": "Mostra el cistell",
+    "backToPayment": "Torna al pagament"
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -3609,8 +3612,8 @@
       "rejectLate": "Aquesta comanda ja no es pot rebutjar: ha sortit o l’han cancel·lada.",
       "tablesOn_one": "Taules · {{day}} · {{count}} persona",
       "tablesOn_other": "Taules · {{day}} · {{count}} persones",
-      "cancelTableLabel": "Cancel·la la reserva: {{when}}",
-      "cancelTableText": "{{when}}, {{people}}. Avisem qui va reservar.",
+      "cancelTableLabel": "Cancel·la la reserva: {{table}}",
+      "cancelTableText": "{{table}}. Avisem qui va reservar.",
       "replyTo": "Respon a la ressenya de {{stars}}, {{date}}",
       "changeReplyTo": "Canvia la resposta a la ressenya de {{stars}}, {{date}}",
       "finished": "Acabats",
@@ -3636,7 +3639,12 @@
       "toAnswer_one": "{{count}} incidència per contestar",
       "toAnswer_other": "{{count}} incidències per contestar",
       "unanswered": "Sense contestar",
-      "allAnswered": "Totes estan contestades"
+      "allAnswered": "Totes estan contestades",
+      "verdict": {
+        "devuelta": "LUMEN va decidir tornar-ho",
+        "denegada": "LUMEN va decidir no tornar-ho"
+      },
+      "tableOf": "taula {{n}} de {{total}}"
     },
     "settle": {
       "title": "Cobraments",
@@ -3778,7 +3786,8 @@
       "gone": "Aquesta llista no està disponible",
       "goneText": "Pot ser que s’hagi esborrat o que ja no estigui compartida.",
       "yours": "Les teves llistes",
-      "new": "Llista nova"
+      "new": "Llista nova",
+      "savedIn": "Desat a «{{name}}»"
     },
     "reserveAgain": "Reserva una altra vegada",
     "reserveAgainAt": "Reserva una altra vegada a {{name}}, on vas ser {{when}}",

@@ -7,7 +7,11 @@ import { useAction } from '@/api/useAction';
 import { comidaApi } from './api';
 
 /** Nombre y botón para crear una lista; avisa de cuál es cuando ya existe. */
-export function NewList({ onCreated }: { onCreated: (id: string) => Promise<unknown> }) {
+export function NewList({
+  onCreated,
+}: {
+  onCreated: (id: string, name: string) => Promise<unknown>;
+}) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
   const input = FoodListInputSchema.safeParse({ name });
@@ -16,7 +20,7 @@ export function NewList({ onCreated }: { onCreated: (id: string) => Promise<unkn
     const { lists } = await comidaApi.createList(input.data.name);
     setName('');
     // No hay dos con el mismo nombre.
-    await onCreated(lists.find((list) => list.name === input.data.name)!.id);
+    await onCreated(lists.find((list) => list.name === input.data.name)!.id, input.data.name);
   });
   return (
     <View style={{ gap: space[3] }}>

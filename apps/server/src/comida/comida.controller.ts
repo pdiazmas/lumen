@@ -74,7 +74,7 @@ const REPORT_THROTTLE = perHour(20);
 /** Reclamar devuelve dinero: pocas por hora. */
 const ISSUE_THROTTLE = perHour(10);
 /** Lo que la primera app no conoce de un pedido. */
-const ORDER_LATER = ['answer', 'cuisine', 'allergens', 'traces', 'venueAddress'];
+const ORDER_LATER = ['answer', 'cuisine', 'allergens', 'traces', 'venueAddress', 'venueListed'];
 /** Lo que la primera app no conoce de las reseñas. */
 const REVIEW_LATER = ['from', 'next'];
 

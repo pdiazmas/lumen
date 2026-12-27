@@ -1,5 +1,5 @@
 import type { FoodList } from '@lumen/contracts';
-import { Checkbox, Sheet, StatusText, Text } from '@lumen/ui';
+import { Checkbox, Sheet, StatusText, Text, announce } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -61,9 +61,10 @@ export function ListsSheet({
       ) : null}
       {/* Se crea desde este restaurante: nace con él dentro. */}
       <NewList
-        onCreated={async (listId) => {
+        onCreated={async (listId, name) => {
           try {
             await comidaApi.setInList(listId, restaurantId, true);
+            announce(t('comida.lists.savedIn', { name }));
           } finally {
             await reload();
           }

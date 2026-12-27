@@ -1,5 +1,6 @@
 import {
   ORDER_ITEMS_MAX,
+  type Address,
   type Dish,
   type GroupOrder,
   type Order,
@@ -25,6 +26,8 @@ interface Cart {
   lines: CartLine[];
   /** Dónde entregar: se conserva entre pedidos mientras la app sigue abierta. */
   delivery: Delivery;
+  /** La dirección guardada de la que sale; `null` si se escribió a mano. */
+  addressId: string | null;
   /** Pedido de grupo al que se suma este carrito (COM-14); manda su dirección. */
   groupId: string | null;
   /** Cómo entregar la parte del grupo: a esa puerta no le valen las instrucciones de la propia casa. */
@@ -45,11 +48,14 @@ export interface Delivery extends Handover {
 
 const NO_HANDOVER: Handover = { instructions: '', contactless: false };
 
+const NO_DELIVERY: Delivery = { address: '', ...NO_HANDOVER };
+
 const EMPTY: Cart = {
   restaurantId: null,
   mode: 'domicilio',
   lines: [],
-  delivery: { address: '', ...NO_HANDOVER },
+  delivery: NO_DELIVERY,
+  addressId: null,
   groupId: null,
   part: NO_HANDOVER,
   gone: [],
@@ -80,7 +86,26 @@ export const resetCart = () => useCart.setState(EMPTY);
 onSignOut(resetCart);
 
 export const setDelivery = (change: Partial<Delivery>) =>
-  useCart.setState((cart) => ({ delivery: { ...cart.delivery, ...change } }));
+  useCart.setState((cart) => ({
+    delivery: { ...cart.delivery, ...change },
+    addressId: change.address === undefined ? cart.addressId : null,
+  }));
+
+/** Entregar en una dirección guardada. */
+export const deliverTo = ({ id, line, instructions, contactless }: Address) =>
+  useCart.setState({ delivery: { address: line, instructions, contactless }, addressId: id });
+
+/**
+ * Pone al día la entrega con las direcciones guardadas: con una sola, es esa mientras no haya otra
+ * puesta; la que se borró deja de valer, para no pagar un pedido que va a la casa anterior (R7A-01).
+ */
+export function syncAddresses(saved: Address[]) {
+  const { addressId, delivery } = useCart.getState();
+  const gone = addressId !== null && !saved.some(({ id }) => id === addressId);
+  if (delivery.address && !gone) return;
+  if (saved.length === 1) deliverTo(saved[0]!);
+  else if (gone) useCart.setState({ delivery: NO_DELIVERY, addressId: null });
+}
 
 export const setPart = (change: Partial<Handover>) =>
   useCart.setState((cart) => ({ part: { ...cart.part, ...change } }));
@@ -89,21 +114,22 @@ export const setMode = (mode: OrderMode) => useCart.setState({ mode });
 
 /**
  * Sumar el carrito a un pedido de grupo; lo que hubiera de otro restaurante se vacía. Quien lo abrió
- * lo recibe en la dirección que puso, con sus instrucciones; los demás, sin ninguna.
+ * lo recibe en la dirección que puso, con sus instrucciones si no la ha cambiado; los demás, sin ninguna.
  */
-export const joinGroup = (group: Pick<GroupOrder, 'id' | 'restaurantId' | 'host'>) =>
+export const joinGroup = (group: Pick<GroupOrder, 'id' | 'restaurantId' | 'host' | 'address'>) =>
   useCart.setState((cart) => ({
     groupId: group.id,
-    part: cart.groupId === group.id ? cart.part : group.host ? handoverOf(cart) : NO_HANDOVER,
+    part: cart.groupId === group.id ? cart.part : handoverOf(cart, group),
     restaurantId: group.restaurantId,
     lines: cart.restaurantId === group.restaurantId ? cart.lines : [],
     gone: [],
   }));
 
-const handoverOf = ({ delivery: { instructions, contactless } }: Cart): Handover => ({
-  instructions,
-  contactless,
-});
+const handoverOf = (
+  { delivery: { address, instructions, contactless } }: Cart,
+  group: Pick<GroupOrder, 'host' | 'address'>,
+): Handover =>
+  group.host && address.trim() === group.address ? { instructions, contactless } : NO_HANDOVER;
 
 export const leaveGroup = () => useCart.setState({ groupId: null });
 
@@ -143,6 +169,7 @@ export function repeatOrder(order: Order) {
   const lines = order.items.flatMap(({ dishId, name, quantity, note }) =>
     dishId ? [{ dishId, name, quantity, note }] : [],
   );
+  const ownAddress = order.mode === 'domicilio' && !!order.address && !order.groupId;
   const gone = order.items.flatMap((item) => (item.dishId ? [] : [item.name]));
   useCart.setState((cart) => ({
     restaurantId: order.restaurantId,
@@ -150,14 +177,14 @@ export function repeatOrder(order: Order) {
     lines,
     groupId: null,
     gone,
-    delivery:
-      order.mode === 'domicilio' && order.address && !order.groupId
-        ? {
-            address: order.address,
-            instructions: order.instructions,
-            contactless: order.contactless,
-          }
-        : cart.delivery,
+    delivery: ownAddress
+      ? {
+          address: order.address,
+          instructions: order.instructions,
+          contactless: order.contactless,
+        }
+      : cart.delivery,
+    addressId: ownAddress ? null : cart.addressId,
   }));
 }
 

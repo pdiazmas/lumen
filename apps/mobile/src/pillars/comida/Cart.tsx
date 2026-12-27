@@ -4,7 +4,6 @@ import {
   ADDRESS_MAX,
   ORDER_NOTE_MAX,
   ORDER_QUANTITY_MAX,
-  type Address,
 } from '@lumen/contracts';
 import {
   Button,
@@ -21,7 +20,7 @@ import {
   space,
 } from '@lumen/ui';
 import { router, usePathname } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -38,6 +37,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
 import {
   clearCart,
+  deliverTo,
   dropOrdered,
   joinGroup,
   leaveGroup,
@@ -46,6 +46,7 @@ import {
   setLine,
   setMode,
   setPart,
+  syncAddresses,
   useCart,
 } from './cartStore';
 import { FoodTerms } from './FoodTerms';
@@ -62,9 +63,6 @@ const ORDER_ERRORS = {
   LIMIT_REACHED: 'comida.cancelledToo',
 };
 const PART_ERRORS = { ...ORDER_ERRORS, LIMIT_REACHED: 'comida.partsLimit' };
-
-const deliverTo = ({ line, instructions, contactless }: Address) =>
-  setDelivery({ address: line, instructions, contactless });
 
 /**
  * Carrito y pago (m-com-carrito, m-com-pago; COM-10, 11, 24, 33). Los precios salen de la carta de
@@ -106,14 +104,9 @@ export default function Cart() {
   );
   const priced = restaurant ? priceCart(cart, restaurant, group) : null;
   const delivery = priced?.mode === 'domicilio';
-  // Con una sola dirección guardada, es esa; una vez puesta, la persona manda.
-  const suggested = useRef(false);
-  const only = saved?.addresses.length === 1 ? saved.addresses[0] : undefined;
   useEffect(() => {
-    if (!only || suggested.current) return;
-    suggested.current = true;
-    if (!useCart.getState().delivery.address) deliverTo(only);
-  }, [only]);
+    if (saved) syncAddresses(saved.addresses);
+  }, [saved]);
   const order = {
     restaurantId: restaurantId ?? '',
     mode: priced?.mode ?? cart.mode,

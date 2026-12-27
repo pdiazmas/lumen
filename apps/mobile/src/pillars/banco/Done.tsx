@@ -6,12 +6,13 @@ import { haptic } from '@/shell/haptics';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 
-/** Resultado de una operación (m-ban-enviado): qué ha pasado y un único botón para volver a Banco. */
+/** Resultado de una operación (m-ban-enviado): qué ha pasado y un único botón para volver. */
 export function Done({
   title,
   headline,
   text,
   repeated,
+  back = { label: 'banco.done', go: () => router.dismissTo('/banco') },
   children,
 }: {
   title: string;
@@ -19,6 +20,8 @@ export function Done({
   text: string;
   /** Ya estaba hecho de un intento anterior sin respuesta: se dice cuándo y se deja hacer otro. */
   repeated?: { at: string; onAgain: () => void } | false;
+  /** A dónde lleva el botón cuando la operación se abrió desde otro sitio, como una compra. */
+  back?: { label: string; go: () => void };
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -36,7 +39,7 @@ export function Done({
       header={<ScreenHeader title={title} />}
       footer={
         <>
-          <Button label={t('banco.done')} block onPress={() => router.dismissTo('/banco')} />
+          <Button label={t(back.label)} block onPress={back.go} />
           {repeated ? (
             <Button
               label={t('banco.repeated.again')}

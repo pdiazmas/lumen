@@ -504,12 +504,15 @@ export class OwnerService {
           )
       : [];
     const issueOf = new Map(reported.map((issue) => [issue.orderId, issue]));
-    /** Lo devuelto sin que nadie lo revisara: el restaurante lo paga y tiene que saber por qué. */
+    /** Lo ya decidido: qué se reclamó y, si no hubo acuerdo, qué decidió LUMEN (R7A-03). */
     const complaint = (id: string) => {
       const issue = issueOf.get(id);
-      return issue?.status === 'devuelta' && !issue.answeredAt
-        ? { complaint: { reason: issue.reason, text: issue.text } }
-        : {};
+      if (issue?.status !== 'devuelta' && issue?.status !== 'denegada') return {};
+      const byLumen = issue.status === 'denegada' || issue.rejectedAt;
+      return {
+        complaint: { reason: issue.reason, text: issue.text },
+        ...(byLumen ? { verdict: issue.status } : {}),
+      };
     };
     const returned = (row: (typeof rows)[number]) => row.subtotalCents - earnedCents(row);
     return rows.map((row) => ({

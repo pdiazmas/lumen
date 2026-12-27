@@ -370,6 +370,8 @@ export const OrderSchema = z
     cuisine: CuisineSchema.optional(),
     /** Dónde se recoge, aunque el local ya no se pueda abrir en la app. */
     venueAddress: z.string().optional(),
+    /** El local sigue en LUMEN: su ficha y sus reseñas se pueden abrir. */
+    venueListed: z.literal(true).optional(),
     mode: OrderModeSchema,
     status: OrderStatusSchema,
     items: z.array(OrderItemSchema),
@@ -761,8 +763,10 @@ export const KitchenOrderSchema = z
     returnedCents: z.number().int().positive().optional(),
     /** El equipo de LUMEN revisa su incidencia; no viene en los demás. */
     underReview: z.literal(true).optional(),
-    /** Lo que se le devolvió al momento al cliente, y por qué: el restaurante no llegó a revisarlo. */
+    /** Lo que se reclamó, si ya está decidido. */
     complaint: z.object({ reason: IssueReasonSchema, text: z.string() }).strict().optional(),
+    /** Lo que decidió LUMEN cuando el restaurante no estaba de acuerdo; no viene en los demás. */
+    verdict: z.enum(['devuelta', 'denegada']).optional(),
   })
   .strict();
 export type KitchenOrder = z.infer<typeof KitchenOrderSchema>;
@@ -899,6 +903,8 @@ export type Settlement = z.infer<typeof SettlementSchema>;
 const settlementSum = z.object({ orders: z.number().int(), netCents: z.number().int() }).strict();
 export const SettlementListSchema = z
   .object({
+    /** Para la factura: desde Banco se llega también a los cobros de un local ya cerrado. */
+    restaurantName: z.string().optional(),
     /** Lo que se cobraría ahora: pedidos entregados con el plazo de reclamación ya cerrado. */
     pending: settlementSum,
     /** Lo vendido que aún se puede reclamar, y lo que espera a que se resuelva una incidencia. */

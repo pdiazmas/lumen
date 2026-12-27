@@ -1,5 +1,6 @@
 import { TOPUP_SOURCES, type Movement, type TopupSource } from '@lumen/contracts';
 import { Button, Chip, ListItem, PaymentSheet, Text, type IconName } from '@lumen/ui';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -19,10 +20,12 @@ const SOURCE_ICONS: Record<TopupSource, IconName> = { tarjeta: 'tarjeta', monede
 
 /**
  * Recargar la cuenta (m-ban-recargar, BAN-11). En el banco de pruebas la recarga es simulada: no se
- * cobra a ninguna tarjeta. La hoja de pago pide confirmar antes de mover nada.
+ * cobra a ninguna tarjeta. La hoja de pago pide confirmar antes de mover nada. Con `volver` se abrió
+ * a mitad de una compra, y al acabar se regresa a ella (R7B-01).
  */
 export default function Topup() {
   const { t } = useTranslation();
+  const { volver } = useLocalSearchParams<{ volver?: string }>();
   const euros = useEuros();
   const [amount, setAmount] = useState('50');
   const [source, setSource] = useState<TopupSource>('tarjeta');
@@ -48,6 +51,14 @@ export default function Topup() {
         title={t('banco.topupDone')}
         headline={t('banco.topupDone')}
         text={t('banco.topupDoneText', { amount: euros(done.amountCents) })}
+        back={
+          volver
+            ? {
+                label: volver === 'compra' ? 'purchase.backToPayment' : 'banco.done',
+                go: () => router.back(),
+              }
+            : undefined
+        }
         repeated={topup.repeated && { at: done.at, onAgain: () => setDone(null) }}
       />
     );

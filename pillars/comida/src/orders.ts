@@ -143,6 +143,7 @@ export class OrderService {
         id: restaurants.id,
         cuisine: restaurants.cuisine,
         address: restaurants.address,
+        listed: sql<boolean>`${LISTED}`,
       })
       .from(restaurants)
       .where(inArray(restaurants.id, [...new Set(rows.map((row) => row.restaurantId))]));
@@ -170,6 +171,7 @@ export class OrderService {
         restaurantName: row.restaurantName,
         cuisine: venueOf.get(row.restaurantId)?.cuisine,
         venueAddress: venueOf.get(row.restaurantId)?.address,
+        ...(venueOf.get(row.restaurantId)?.listed ? { venueListed: true as const } : {}),
         mode: row.mode,
         status: statusOf(row, now),
         items: items.filter((item) => item.orderId === row.id).map(itemView),

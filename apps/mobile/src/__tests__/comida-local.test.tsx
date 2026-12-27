@@ -1,6 +1,14 @@
 import type { Dish, KitchenOrder, RestaurantPanel, Review } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
-import { joinGroup, resetCart, setDelivery, setLine, useCart } from '@/pillars/comida/cartStore';
+import {
+  deliverTo,
+  joinGroup,
+  resetCart,
+  setDelivery,
+  setLine,
+  syncAddresses,
+  useCart,
+} from '@/pillars/comida/cartStore';
 import { dayFromToday } from '@/pillars/comida/texts';
 import { CARD } from '@/testing/comidaFixtures';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
@@ -102,6 +110,12 @@ describe('Panel con mucho trabajo', () => {
     await press(/130 personas\. 65 mesas/);
     expect(await screen.findByText('Nota 22')).toBeTruthy();
     expect(calls.at(-1)?.path).toContain('/bookings');
+    // La misma fila lo recoge, y dice si está abierto (R7A-06).
+    const day = () => screen.getByRole('button', { name: /130 personas/ });
+    expect(day()).toBeExpanded();
+    await fireEvent.press(day());
+    expect(day()).toBeCollapsed();
+    expect(screen.queryByText('Nota 22')).toBeNull();
   });
 
   test('«Pedidos» enseña qué se devolvió y por qué, y sigue por páginas (R6A-03)', async () => {
@@ -227,7 +241,7 @@ describe('Pedido de grupo (R6B-01, R6B-11)', () => {
   });
 
   test('quien lo abrió conserva las suyas, y volver a entrar no borra lo escrito', () => {
-    setDelivery(mine);
+    setDelivery({ ...mine, address: GROUP.address });
     joinGroup({ ...GROUP, host: true });
     expect(useCart.getState().part).toEqual({ instructions: 'Timbre MARTA', contactless: true });
     setDelivery({ instructions: 'Otra cosa' });
@@ -259,6 +273,7 @@ describe('Pedido de grupo (R6B-01, R6B-11)', () => {
       contactless: false,
     });
     expect(screen).toHavePathname('/banco/recargar');
+    expect(screen).toHaveSearchParams({ volver: 'compra' });
   });
 
   test('sin envío que pagar lo dice, y sustituir otro carrito se pregunta', async () => {
@@ -317,4 +332,97 @@ test('las condiciones de Comida empiezan por lo de Comida (R6B-09)', async () =>
   expect(titles.findIndex((title) => /Comida/.test(title))).toBeLessThan(
     titles.indexOf('Qué es LUMEN'),
   );
+});
+
+describe('Dirección del carrito (R7A-01, R7B-04)', () => {
+  const home = {
+    id: id(91),
+    label: 'Casa',
+    line: 'Carrer Vell 1',
+    instructions: 'Timbre 3',
+    contactless: true,
+  };
+  const moved = { ...home, id: id(92), line: 'Carrer Nou 99', instructions: 'Timbre 1' };
+  const other = { ...home, id: id(93), line: 'Carrer Major 5' };
+  const address = () => useCart.getState().delivery.address;
+
+  test('la que se corrige borrándola y creándola otra vez se cambia en el carrito', () => {
+    syncAddresses([home]);
+    expect(address()).toBe(home.line);
+    syncAddresses([moved]);
+    expect(useCart.getState().delivery).toMatchObject({
+      address: moved.line,
+      instructions: 'Timbre 1',
+    });
+  });
+
+  test('si quedan varias, hay que elegir; la escrita a mano no se toca', () => {
+    deliverTo(home);
+    syncAddresses([moved, other]);
+    expect(useCart.getState().delivery).toEqual({
+      address: '',
+      instructions: '',
+      contactless: false,
+    });
+    setDelivery({ address: 'Plaça Sant Joan 3' });
+    syncAddresses([moved]);
+    expect(address()).toBe('Plaça Sant Joan 3');
+  });
+
+  test('las instrucciones de casa no van al grupo que se abrió para otra dirección', () => {
+    deliverTo(home);
+    joinGroup({ id: id(94), restaurantId: CARD.id, host: true, address: 'Rambla Ferran 2' });
+    expect(useCart.getState().part).toEqual({ instructions: '', contactless: false });
+  });
+});
+
+test('la hora de la reserva se puede guardar aunque ya no se ofrezca (R7A-02)', async () => {
+  const today = dayFromToday(0);
+  const booking = {
+    id: id(95),
+    restaurantId: CARD.id,
+    restaurantName: CARD.name,
+    address: 'Carrer Major 12, Lleida',
+    date: today,
+    time: '18:00',
+    partySize: 3,
+    occasion: 'ninguna' as const,
+    notes: '',
+    status: 'confirmada' as const,
+    discountPercent: 0,
+  };
+  const calls = mockServer({
+    '/v1/comida/reservations': [{ reservations: [booking] }],
+    [`/v1/comida/restaurants/${CARD.id}/availability`]: [
+      { slots: [{ time: '18:30', free: true }], discountPercent: 0 },
+      { slots: [{ time: '18:30', free: true }], discountPercent: 0 },
+    ],
+    '/v1/comida/waitlist': [{ entries: [] }],
+    [`/v1/comida/reservations/${booking.id}`]: [null],
+  });
+  await open(`/comida/reservar/${CARD.id}?reserva=${booking.id}`);
+  await press('2 personas');
+  await press('Guardar cambios');
+  await waitFor(() =>
+    expect(calls.find((c) => c.path.endsWith(booking.id))?.body).toMatchObject({
+      time: '18:00',
+      partySize: 2,
+    }),
+  );
+});
+
+test('dos mesas iguales no se confunden al cancelarlas (R7A-05)', async () => {
+  const day = '2027-01-10';
+  mockServer({
+    [VENUE]: [
+      {
+        ...PANEL,
+        reservations: [table(96, day), table(97, day)],
+        bookingDays: [{ date: day, tables: 2, people: 4 }],
+      },
+    ],
+  });
+  await open(`/comida/panel/${CARD.id}`);
+  await press(/^Cancelar la reserva: .*21:00, 2 personas, mesa 2 de 2$/);
+  expect(await screen.findByText(/mesa 2 de 2 · Nota 97\. Avisamos/)).toBeTruthy();
 });

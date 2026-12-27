@@ -143,6 +143,9 @@ test('Un local sin platos a la venta ni mesas no sale en la lista (R6B-08)', asy
   expect(await listed()).toBe(true);
   await comida().owners.setVenue(LAIA, env.venueId, { ...env.house, seats: 0 });
   expect(await listed()).toBe(false);
+  // Tampoco en la portada (R7B-02).
+  const { forYou } = await comida().home.modules(MARTA);
+  expect(ids(forYou)).not.toContain(env.venueId);
   await comida().owners.setDishAvailable(LAIA, env.stewId, true);
   expect(await listed()).toBe(true);
 });
@@ -150,4 +153,47 @@ test('Un local sin platos a la venta ni mesas no sale en la lista (R6B-08)', asy
 test('Las horas libres dicen cuántas plazas tiene el local (R6B-05)', async () => {
   const { seats } = await comida().reservations.availability(env.venueId, '2026-12-22', 2);
   expect(seats).toBe(60);
+});
+
+test('El restaurante sabe qué decidió LUMEN, y se le avisa una semana (R7A-03)', async () => {
+  const [refunded, denied, own] = [await order(), await order(), await order()];
+  env.clock.offsetMs += 90 * MINUTE;
+  for (const id of [refunded, denied, own])
+    await comida().orders.report(MARTA, id, { reason: 'no-llego', items: [], text: 'Esperé' });
+  await comida().owners.answerClaim(LAIA, own, { refund: true });
+  for (const id of [refunded, denied])
+    await comida().owners.answerClaim(LAIA, id, { refund: false, answer: 'Se entregó' });
+  await comida().orders.answerClaim('soporte', refunded, true);
+  await comida().orders.answerClaim('soporte', denied, false, { answer: 'Consta entregado' });
+  const seen = new Map(
+    (await comida().owners.orders(LAIA, env.venueId)).orders.map((o) => [o.id, o]),
+  );
+  const complaint = { reason: 'no-llego', text: 'Esperé' };
+  expect(seen.get(refunded)).toMatchObject({ complaint, verdict: 'devuelta', returnedCents: 1000 });
+  expect(seen.get(denied)).toMatchObject({ complaint, verdict: 'denegada' });
+  // La que devolvió el propio restaurante no la decidió LUMEN.
+  expect(seen.get(own)).toMatchObject({ complaint });
+  expect(seen.get(own)).not.toHaveProperty('verdict');
+  const verdicts = async () =>
+    (await comida().center.notices!({ accountId: LAIA, sessionId: 's' })).filter(
+      ({ kind }) => kind === 'comida.verdict',
+    );
+  expect((await verdicts()).map(({ id }) => id).sort()).toEqual(
+    [refunded, denied].map((id) => `comida.verdict:${id}`).sort(),
+  );
+  expect((await verdicts())[0]!.ref).toBe(env.venueId);
+  env.clock.offsetMs += 8 * 24 * 60 * MINUTE;
+  expect(await verdicts()).toEqual([]);
+});
+
+test('Un pedido dice si su local sigue en LUMEN, y los cobros, de quién son (R7B-03, R7A-04)', async () => {
+  const id = await order();
+  expect(await comida().orders.get(MARTA, id)).toMatchObject({ venueListed: true });
+  await env.client.query('update comida.restaurants set active = false where id = $1', [
+    env.venueId,
+  ]);
+  expect(await comida().orders.get(MARTA, id)).not.toHaveProperty('venueListed');
+  expect(await comida().settlements.list(LAIA, env.venueId)).toMatchObject({
+    restaurantName: 'Casa Laia',
+  });
 });

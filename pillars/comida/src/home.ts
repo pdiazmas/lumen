@@ -2,7 +2,7 @@ import { HOME_MODULE_MAX, type RestaurantCard } from '@lumen/contracts';
 import { and, desc, eq, gt, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import type { ComidaContext } from './context';
 import type { RestaurantRow, RestaurantService } from './restaurants';
-import { LISTED, orders, recommendations, restaurants } from './schema';
+import { LISTED, OFFERS, orders, recommendations, restaurants } from './schema';
 
 export interface FriendPick {
   restaurant: RestaurantCard;
@@ -24,7 +24,7 @@ export class HomeService {
     return this.ctx.db
       .select()
       .from(restaurants)
-      .where(and(LISTED, ...conditions))
+      .where(and(LISTED, OFFERS, ...conditions))
       .orderBy(desc(restaurants.bookingDiscount), restaurants.position)
       .limit(HOME_MODULE_MAX);
   }

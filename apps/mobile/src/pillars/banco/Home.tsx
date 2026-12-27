@@ -28,6 +28,8 @@ import { personName } from './useMovementText';
 
 const LATEST = 5;
 
+/** Al acabar se vuelve a esta portada tal como estaba: si se abrió desde una compra, con su flecha. */
+const TOPUP = { pathname: '/banco/recargar', params: { volver: 'banco' } } as const;
 const ACTIONS: { icon: IconName; label: string; href: Href }[] = [
   { icon: 'enviar', label: 'banco.send', href: '/banco/enviar' },
   {
@@ -35,7 +37,7 @@ const ACTIONS: { icon: IconName; label: string; href: Href }[] = [
     label: 'banco.request',
     href: { pathname: '/banco/enviar', params: { modo: 'pedir' } },
   },
-  { icon: 'anadir', label: 'banco.topup', href: '/banco/recargar' },
+  { icon: 'anadir', label: 'banco.topup', href: TOPUP },
 ];
 
 /** Lo único que se puede hacer con la cuenta limitada o sin verificar (EST3-03). */
@@ -181,11 +183,7 @@ export function Home({
           text={t('banco.noMovementsText')}
           action={
             limited ? undefined : (
-              <Button
-                label={t('banco.topup')}
-                small
-                onPress={() => router.push('/banco/recargar')}
-              />
+              <Button label={t('banco.topup')} small onPress={() => router.push(TOPUP)} />
             )
           }
         />

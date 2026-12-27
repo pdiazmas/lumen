@@ -92,7 +92,7 @@ function Management({
 }
 
 /** Lo que se abre a diario, arriba: con muchos pedidos, el final del panel queda lejos (R6A-06). */
-function Shortcuts({ id, name }: { id: string; name: string }) {
+function Shortcuts({ id }: { id: string }) {
   const { t } = useTranslation();
   const links = [
     { icon: 'comida', label: 'menu', href: { pathname: '/comida/carta/[id]', params: { id } } },
@@ -105,7 +105,7 @@ function Shortcuts({ id, name }: { id: string; name: string }) {
     {
       icon: 'banco',
       label: 'payouts',
-      href: { pathname: '/comida/liquidaciones/[id]', params: { id, nombre: name } },
+      href: { pathname: '/comida/liquidaciones/[id]', params: { id } },
     },
   ] as const;
   return (
@@ -171,7 +171,7 @@ export default function RestaurantPanel() {
               { label: t('comida.owner.salesToday'), value: euros(data.salesTodayCents) },
             ]}
           />
-          <Shortcuts id={id} name={data.restaurant.name} />
+          <Shortcuts id={id} />
           <View>
             <Switch
               label={t('comida.owner.takingOrders')}

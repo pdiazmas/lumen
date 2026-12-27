@@ -2080,7 +2080,9 @@
       "jobCollect": "Abre tu cuenta para cobrar un turno",
       "jobCollectSub": "Sin una cuenta en Banco, la empresa no te lo puede pagar",
       "jobUnpaid": "Una empresa ha cerrado sin pagarte un turno",
-      "jobUnpaidSub": "Ya no puede pagártelo por LUMEN. Guarda el contrato"
+      "jobUnpaidSub": "Ya no puede pagártelo por LUMEN. Guarda el contrato",
+      "verdict": "LUMEN ha decidido una incidencia",
+      "verdictSub": "Mira cómo ha quedado el pedido"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -2661,7 +2663,8 @@
     "alreadyPlacedText": "Se cortó la conexión y no vimos la respuesta. No te hemos cobrado otra vez y hemos vaciado el carrito.",
     "seeOrder": "Ver el pedido",
     "alreadyPlacedKept": "Se cortó la conexión y no vimos la respuesta. No te hemos cobrado otra vez. En el carrito queda lo que añadiste después.",
-    "seeCart": "Ver el carrito"
+    "seeCart": "Ver el carrito",
+    "backToPayment": "Volver al pago"
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -3609,8 +3612,8 @@
       "rejectLate": "Ese pedido ya no se puede rechazar: ha salido o lo han cancelado.",
       "tablesOn_one": "Mesas · {{day}} · {{count}} persona",
       "tablesOn_other": "Mesas · {{day}} · {{count}} personas",
-      "cancelTableLabel": "Cancelar la reserva: {{when}}",
-      "cancelTableText": "{{when}}, {{people}}. Avisamos a quien reservó.",
+      "cancelTableLabel": "Cancelar la reserva: {{table}}",
+      "cancelTableText": "{{table}}. Avisamos a quien reservó.",
       "replyTo": "Responder a la reseña de {{stars}} del {{date}}",
       "changeReplyTo": "Cambiar la respuesta a la reseña de {{stars}} del {{date}}",
       "finished": "Terminados",
@@ -3636,7 +3639,12 @@
       "toAnswer_one": "{{count}} incidencia por contestar",
       "toAnswer_other": "{{count}} incidencias por contestar",
       "unanswered": "Sin contestar",
-      "allAnswered": "Todas están contestadas"
+      "allAnswered": "Todas están contestadas",
+      "verdict": {
+        "devuelta": "LUMEN decidió devolverlo",
+        "denegada": "LUMEN decidió no devolverlo"
+      },
+      "tableOf": "mesa {{n}} de {{total}}"
     },
     "settle": {
       "title": "Cobros",
@@ -3778,7 +3786,8 @@
       "gone": "Esta lista no está disponible",
       "goneText": "Puede que se haya borrado o que ya no esté compartida.",
       "yours": "Tus listas",
-      "new": "Nueva lista"
+      "new": "Nueva lista",
+      "savedIn": "Guardado en «{{name}}»"
     },
     "reserveAgain": "Reservar otra vez",
     "reserveAgainAt": "Reservar otra vez en {{name}}, donde estuviste {{when}}",

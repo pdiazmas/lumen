@@ -46,6 +46,13 @@ const MODE: Record<StaffOrderClaim['orderedMode'], string> = {
 const history = ({ orders, claims }: StaffOrderClaim['venueHistory']) =>
   `${claims} de ${orders} pedidos con incidencia en ${CLAIM_HISTORY_DAYS} días`;
 
+/** El formulario se abre debajo de la tabla: se lleva allí a quien lo ha pedido (R7A-09). */
+const focusOnce = (field: HTMLTextAreaElement | null) => field?.focus();
+
+/** De quién es, para no confundir los botones de una fila con los de otra. */
+const claimName = ({ username, restaurantName }: StaffOrderClaim) =>
+  `${username ? `@${username}` : 'sin nombre'}, ${restaurantName}`;
+
 /** Denegar se explica: quien reclamó lo lee en su pedido (JOR-04). */
 function Denial({
   claim,
@@ -74,6 +81,7 @@ function Denial({
         {(control) => (
           <textarea
             {...control}
+            ref={focusOnce}
             maxLength={CLAIM_ANSWER_MAX}
             value={text}
             onChange={(e) => write(e.target.value)}
@@ -153,10 +161,16 @@ function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
                           small
                           variant="solid"
                           label="Devolver"
+                          about={claimName(claim)}
                           confirm={`Devolver ${formatEuros(claim.refundCents)}`}
                           onConfirm={() => decide(claim.orderId, { refund: true })}
                         />
-                        <Button small variant="secondary" onClick={() => setDenying(claim.orderId)}>
+                        <Button
+                          small
+                          variant="secondary"
+                          aria-label={`No devolver: ${claimName(claim)}`}
+                          onClick={() => setDenying(claim.orderId)}
+                        >
                           No devolver
                         </Button>
                       </div>
