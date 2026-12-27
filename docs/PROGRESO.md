@@ -1322,6 +1322,22 @@ migración de Trabajo `0014`.
 | Empresa        | TRA-14, TRA-20, EMP-03 | El panel dice en qué oferta hay gente nueva y cómo ven a la empresa. «Responde en» ya no premia callar.         |
 | Rendimiento    | TRV-13                 | Nombre de empresa ya normalizado y dos índices parciales, medidos con 50.000 ofertas.                           |
 
+Ronda 9: 19 hallazgos de dos auditores (datos y uniones con el resto de LUMEN; repaso de lo arreglado
+en las rondas 1 a 8, que sigue en pie), uno alto: con la cuenta restringida o cerrada no se podían
+pagar los turnos hechos ni, por eso, borrar la cuenta. Decisión D-247, sin migraciones.
+
+| Tema             | Requisitos     | Qué se ha arreglado                                                                                                                                    |
+| ---------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Irse de LUMEN    | NUC-14, TRA-27 | Los turnos hechos se pagan también con una medida. «Turnos sin pagar» se abre desde el borrado, que dice cuánto se debe y cuánto se dejaría de cobrar. |
+| Buscar           | TRA-05, TRA-07 | Las palabras cortas se buscan enteras; más plurales; «trabajo» a secas las enseña todas; el rango no es el oficio al recomendar.                       |
+| Alertas y turnos | TRA-13, TRA-24 | La alerta enseña lo nuevo delante, también en las páginas siguientes. El turno suelto sale por su día. El de noche no caduca a las doce.               |
+| Avisos           | TRV-06         | Aviso propio de oferta cerrada, que las apps antiguas saltan, también si caduca sin renovarse; y aviso a quien pasa a responder de una empresa.        |
+| Privacidad       | NUC-13, NUC-15 | De una cuenta con una medida la empresa solo ve el nombre. La copia dice qué conserva la empresa. Política y retención al día.                         |
+| Moderación       | TRA-36         | El caso enseña la oferta entera: empresa, sueldo, lugar y preguntas.                                                                                   |
+
+Queda fuera: avisar en Año Nuevo a quien espera en una oferta que baja del mínimo, y preguntar a los
+perfiles antiguos si de verdad buscan en Barcelona.
+
 ### Auditoría de Mensajes y llamadas (D-160)
 
 Pau, 24-12: diez rondas en cada ámbito, encontrar y arreglar.

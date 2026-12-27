@@ -28,6 +28,8 @@ export const bank = {
   meanwhile: null as (() => Promise<unknown>) | null,
   /** Personas sin cuenta en Banco. */
   without: new Set<string>(),
+  /** Lo que tiene cada persona en su cuenta. */
+  balanceCents: 100_000,
 };
 const wallet: WalletPort = {
   pay: async (payerId, payment) => {
@@ -42,6 +44,7 @@ const wallet: WalletPort = {
     return { id: payment.idempotencyKey };
   },
   canReceive: async (ids) => new Set(ids.filter((id) => !bank.without.has(id))),
+  balance: async (id) => (bank.without.has(id) ? 0 : bank.balanceCents),
 };
 export const trabajo = () => env.trabajo;
 /** El centro de avisos de una persona: qué tipo de aviso y con qué detalle. */
@@ -185,6 +188,7 @@ beforeEach(async () => {
     refusal: null,
     meanwhile: null,
     without: new Set(),
+    balanceCents: 100_000,
   });
   env = await createTestTrabajo(identity, wallet, database);
 });

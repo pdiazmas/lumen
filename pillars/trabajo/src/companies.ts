@@ -22,7 +22,7 @@ import {
   type TrabajoContext,
   type TrabajoDb,
 } from './context';
-import { hasUnpaid } from './debts';
+import { owedBy } from './debts';
 import { assertCompanyName, assertLegitimate, companyKey } from './fraud';
 import { overdue } from './contract-state';
 import { notPast } from './open-jobs';
@@ -260,7 +260,7 @@ export class CompanyService {
     if (!(await this.ctx.identity.activeAmong([accountId])).has(accountId)) {
       throw new LumenError('CONFLICT');
     }
-    if (await hasUnpaid(this.ctx, [companyId])) throw new LumenError('SHIFTS_UNPAID');
+    if ((await owedBy(this.ctx, [companyId])).length) throw new LumenError('SHIFTS_UNPAID');
     const name = (await this.profiles.get(accountId))?.name ?? '';
     await exclusively(this.ctx, `companies:${accountId}`, async (tx) => {
       if ((await this.owned(tx, accountId)) >= COMPANIES_PER_ACCOUNT) {

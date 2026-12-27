@@ -20,7 +20,7 @@ import {
   workDay,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { plain as plainColumn, plainContains } from '@lumen/search';
+import { plain as plainColumn } from '@lumen/search';
 import {
   and,
   count,
@@ -35,6 +35,7 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import { companyCard, type CompanyService } from './companies';
 import {
   atomically,
@@ -51,7 +52,7 @@ import { following, inOrder, pageOf, rankOf } from './ranked';
 import type { RatingService } from './ratings';
 import { applications, companies, contracts, jobs, reports } from './schema';
 import { clashes } from './shifts';
-import { sameTrade, searchWords, skillKey, type SearchWord } from './words';
+import { sameTrade, searchWords, skillKey, wordPattern, type SearchWord } from './words';
 
 export type JobRow = typeof jobs.$inferSelect;
 
@@ -64,17 +65,20 @@ const OPEN_JOBS_PER_COMPANY = 20;
 /** Pesos del encaje con el perfil (TRA-07): manda lo que sabes hacer. */
 const SCORE = { skill: 3, trade: 3, category: 2, province: 2, remote: 1 } as const;
 
+/** Si el texto, ya sin tildes ni mayúsculas, lleva esa palabra. */
+const hasWord = (column: SQL | PgColumn, form: string) => sql`${column} ~ ${wordPattern(form)}`;
+
 /** Si la oferta tiene la palabra en el texto, el sector, la jornada, el contrato, lo que pide o la empresa. */
 const says = ({ forms, categories, schedules, contracts: kinds }: SearchWord) =>
   or(
-    ...forms.map((form) => plainContains(jobs.searchText, form)),
+    ...forms.map((form) => hasWord(jobs.searchText, form)),
     categories.length ? inArray(jobs.category, categories) : undefined,
     schedules.length ? inArray(jobs.schedule, schedules) : undefined,
     kinds.length ? inArray(jobs.contract, kinds) : undefined,
-    sql`exists (select 1 from unnest(${jobs.skills}) skill where ${plainContains(plainColumn(sql`skill`), forms[0]!)})`,
+    sql`exists (select 1 from unnest(${jobs.skills}) skill where ${hasWord(plainColumn(sql`skill`), forms[0]!)})`,
     // El nombre de la empresa se lee en cada tarjeta: también se busca por él. Se resuelve una vez, no
     // por oferta.
-    sql`${jobs.companyId} = any(array(select ${companies.id} from ${companies} where ${plainContains(companies.searchName, forms[0]!)}))`,
+    sql`${jobs.companyId} = any(array(select ${companies.id} from ${companies} where ${hasWord(companies.searchName, forms[0]!)}))`,
   );
 
 /** Los turnos sin día, al final: se ordena por cuándo se trabaja. */
@@ -200,12 +204,16 @@ export class JobService {
     return { rows, next: last?.id };
   }
 
-  async search(viewerId: string, { after, ...query }: JobSearch): Promise<JobList> {
+  async search(viewerId: string, { after, order, ...query }: JobSearch): Promise<JobList> {
     const { rows, next } = await this.offered(
       viewerId,
       matching(query, this.ctx.clock.now()),
-      // De los turnos sueltos importa cuándo se trabaja, no cuándo se publicaron.
-      { after, byDay: query.schedule === 'horas' },
+      // De los turnos sueltos importa cuándo se trabaja, no cuándo se publicaron; en una alerta, lo
+      // nuevo va delante.
+      {
+        after,
+        byDay: order !== 'recientes' && (query.schedule === 'horas' || query.contract === 'turno'),
+      },
     );
     return { jobs: await this.cards(viewerId, rows), ...(next ? { next } : {}) };
   }

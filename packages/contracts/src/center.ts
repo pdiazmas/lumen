@@ -51,6 +51,8 @@ export const NOTICE_KINDS = [
   'banco.newPayee',
   'banco.scheduled',
   'trabajo.status',
+  'trabajo.closed',
+  'trabajo.owner',
   'trabajo.contract',
   'trabajo.invite',
   'trabajo.applicants',

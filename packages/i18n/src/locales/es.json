@@ -2073,8 +2073,10 @@
       "shiftOwed_one": "Un turno por pagar",
       "shiftOwed_other": "{{count}} turnos por pagar",
       "shiftOwedSub": "Ya se ha hecho y sigue pendiente",
-      "jobEnded": "Una oferta a la que te inscribiste se ha cerrado",
-      "jobEndedSub": "La empresa no llegó a decidir sobre tu candidatura"
+      "jobEnded": "Una oferta a la que te inscribiste ya no admite candidaturas",
+      "jobEndedSub": "La empresa no llegó a decidir sobre la tuya",
+      "jobOwner": "Ahora respondes de una empresa",
+      "jobOwnerSub": "Mira su equipo, sus ofertas y los turnos por pagar"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -2506,7 +2508,7 @@
           {
             "pillar": "trabajo",
             "heading": "En Trabajo",
-            "text": "Tu perfil profesional, tus candidaturas, cartas, alertas, contratos y valoraciones, y los equipos de empresa a los que perteneces. Cuando te inscribes, quien gestiona esa empresa ve tu perfil, tus respuestas y la nota media que te han puesto otras; si te selecciona, también tu usuario. Si te descarta, solo conserva tu nombre y tu titular. La empresa responde del uso que haga de esos datos en su selección. Las ofertas recomendadas se ordenan según tus habilidades, tu provincia y los sectores en los que te has inscrito."
+            "text": "Tu perfil profesional, tus candidaturas, cartas, alertas, contratos y valoraciones, y los equipos de empresa a los que perteneces. Cuando te inscribes, quien gestiona esa empresa ve tu perfil, tus respuestas y la nota media que te han puesto otras; si te selecciona, también tu usuario. Si te descarta, solo ve tu nombre y tu titular. Tú puedes seguir leyendo lo que enviaste hasta que retires la candidatura o borres la cuenta. Las notas que pusiste a una empresa siguen contando en su media, sin tu nombre. La empresa responde del uso que haga de esos datos en su selección. Las ofertas recomendadas se ordenan según tu titular, tus empleos, tus habilidades, tu provincia y los sectores en los que te has inscrito."
           },
           {
             "pillar": "tienda",
@@ -4313,7 +4315,7 @@
     "keepLetter": "Guardar como carta",
     "sentOnlyProfile": "Te inscribiste solo con tu perfil, sin carta ni preguntas.",
     "noLongerOpen": "Ya no admite candidaturas",
-    "noLongerOpenText": "La empresa la ha cerrado o ha pasado su fecha.",
+    "noLongerOpenText": "La empresa la ha cerrado, ha pasado su fecha o lleva tiempo sin renovarla.",
     "sendLink": "Enviar enlace",
     "freshApplicants_one": "{{count}} nueva",
     "freshApplicants_other": "{{count}} nuevas",
@@ -4322,7 +4324,21 @@
     "recommendedNeedsProfile": "Crea tu perfil profesional y te enseñaremos ofertas de lo tuyo.",
     "recommendedNoMatch": "Ahora no hay ofertas que encajen con tu perfil. Cuanto más cuentes sobre lo que sabes hacer, mejor acertaremos.",
     "improveProfile": "Completar perfil",
-    "keywords": "empleo ofertas currículum cv candidaturas turnos contratos nómina alertas cartas empresa"
+    "keywords": "empleo ofertas currículum cv candidaturas turnos contratos nómina alertas cartas empresa",
+    "away": "Ahora no está disponible",
+    "leaving": {
+      "title": "Turnos sin pagar",
+      "none": "No queda ningún turno por pagar",
+      "noneText": "Ni debes ninguno ni te deben ninguno.",
+      "toPay": "Los que debes",
+      "toCollect": "Los que te deben",
+      "owe_one": "Debes {{count}} turno: {{amount}}",
+      "owe_other": "Debes {{count}} turnos: {{amount}}",
+      "oweText": "Son trabajos ya hechos en tu empresa. Págalos antes de borrar la cuenta.",
+      "due_one": "Te deben {{count}} turno: {{amount}}",
+      "due_other": "Te deben {{count}} turnos: {{amount}}",
+      "dueText": "Si borras la cuenta ahora, la empresa ya no podrá pagártelo por LUMEN."
+    }
   },
   "tienda": {
     "loading": "Cargando el producto…",

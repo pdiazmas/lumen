@@ -480,6 +480,22 @@ describe('Peticiones, recibos, nómina y baja', () => {
     await expect(payroll(1_000_001)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
   });
 
+  test('una medida no quita la deuda: el turno se paga, y otro pago no', async () => {
+    await topup(LAIA, 5000);
+    const payment = { to: MARTA, amountCents: 2000, concept: 'Turno', idempotencyKey: uuidv7() };
+    for (const measure of [env.identity.restricted, env.identity.closed]) {
+      measure.add(LAIA);
+      const key = uuidv7();
+      await expect(
+        wallet().payments.payroll(LAIA, { ...payment, idempotencyKey: key }, `contrato:${key}`),
+      ).resolves.toMatchObject({ kind: 'nomina', amountCents: -2000 });
+      await expect(
+        wallet().payments.pay(LAIA, { ...payment, idempotencyKey: uuidv7() }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      measure.delete(LAIA);
+    }
+  });
+
   test('un turno se paga una vez aunque lo paguen dos personas del equipo (R4A-02)', async () => {
     env.identity.add(PEOPLE[0]!.id, PEOPLE[0]!.username);
     await wallet().accounts.open(PEOPLE[0]!.id, OPENING);

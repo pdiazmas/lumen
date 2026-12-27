@@ -294,8 +294,14 @@ export const JobQuerySchema = z
   .strict();
 export type JobQuery = z.infer<typeof JobQuerySchema>;
 
-/** Lo que se pide al servidor: la búsqueda y, si no es la primera página, desde dónde sigue. */
-export const JobSearchSchema = JobQuerySchema.extend({ after: IdSchema.optional() }).strict();
+/**
+ * Lo que se pide al servidor: la búsqueda y, si no es la primera página, desde dónde sigue. Los turnos
+ * salen por su día; con `order`, lo último publicado delante, como al abrir una alerta.
+ */
+export const JobSearchSchema = JobQuerySchema.extend({
+  after: IdSchema.optional(),
+  order: z.literal('recientes').optional(),
+}).strict();
 export type JobSearch = z.infer<typeof JobSearchSchema>;
 
 export const JobCreateSchema = z
@@ -521,6 +527,8 @@ export const ApplicantSchema = z
     workedBefore: z.number().int().optional(),
     /** Es la candidatura de quien mira, que entró en el equipo después: no decide sobre ella. */
     own: z.literal(true).optional(),
+    /** Su cuenta tiene una medida: solo queda el nombre, y lo único que se puede hacer es descartarla. */
+    away: z.literal(true).optional(),
   })
   .strict();
 export type Applicant = z.infer<typeof ApplicantSchema>;
@@ -672,6 +680,7 @@ const DaySchema = z.iso.date();
  * lo que no conoce: el servidor no se lo manda.
  */
 export const TRABAJO_LATER_FIELDS = [
+  'away',
   'unopened',
   'needsProfile',
   'noMatch',
@@ -760,6 +769,17 @@ export const WorkContractSchema = z
   })
   .strict();
 export type WorkContract = z.infer<typeof WorkContractSchema>;
+
+/** Turnos sin pagar que hay que mirar antes de borrar la cuenta. */
+export const WorkSettlementSchema = z
+  .object({
+    /** Los que deben las empresas de las que responde. */
+    toPay: z.array(WorkContractSchema),
+    /** Los que le deben a ella: sin cuenta ya no se le pueden pagar por LUMEN. */
+    toCollect: z.array(WorkContractSchema),
+  })
+  .strict();
+export type WorkSettlement = z.infer<typeof WorkSettlementSchema>;
 export const WorkContractListSchema = z
   .object({ contracts: z.array(WorkContractSchema), next: RankedCursorSchema.optional() })
   .strict();

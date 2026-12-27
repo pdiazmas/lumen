@@ -14,7 +14,7 @@ import { CompanyClosure } from './company-closure';
 import type { TrabajoContext } from './context';
 import { ContractService } from './contracts';
 import { cvFileName, cvPdf } from './cv';
-import { hasUnpaid } from './debts';
+import { mustPayFirst } from './debts';
 import { exportTrabajoRows } from './export';
 import { JobService } from './jobs';
 import { CoverLetterService } from './letters';
@@ -102,10 +102,10 @@ export function createTrabajo(ctx: TrabajoContext) {
 
     /**
      * Antes de borrar la cuenta (NUC-14): quien responde de una empresa paga primero los turnos que ya
-     * se han hecho. Si no, se los dejaría a quien la herede, o a nadie.
+     * se han hecho, mientras pueda. Si no, se los dejaría a quien la herede, o a nadie.
      */
     async assertSettled(accountId: string): Promise<void> {
-      if (await hasUnpaid(ctx, await companies.ownedIds(accountId))) {
+      if (await mustPayFirst(ctx, accountId, await companies.ownedIds(accountId))) {
         throw new LumenError('SHIFTS_UNPAID');
       }
     },

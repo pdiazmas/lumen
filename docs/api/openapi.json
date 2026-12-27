@@ -8680,6 +8680,8 @@
                               "banco.newPayee",
                               "banco.scheduled",
                               "trabajo.status",
+                              "trabajo.closed",
+                              "trabajo.owner",
                               "trabajo.contract",
                               "trabajo.invite",
                               "trabajo.applicants",
@@ -89804,6 +89806,17 @@
             "required": false,
             "name": "after",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recientes"
+              ]
+            },
+            "required": false,
+            "name": "order",
+            "in": "query"
           }
         ],
         "responses": {
@@ -94844,6 +94857,503 @@
         }
       }
     },
+    "/v1/trabajo/settlement": {
+      "get": {
+        "summary": "Turnos sin pagar antes de borrar la cuenta: los que se deben y los que le deben",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "toPay": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "side": {
+                            "type": "string",
+                            "enum": [
+                              "trabajador",
+                              "empresa"
+                            ]
+                          },
+                          "jobTitle": {
+                            "type": "string"
+                          },
+                          "companyId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "companyName": {
+                            "type": "string"
+                          },
+                          "workerName": {
+                            "type": "string"
+                          },
+                          "payCents": {
+                            "type": "integer"
+                          },
+                          "period": {
+                            "type": "string",
+                            "enum": [
+                              "anual",
+                              "hora"
+                            ]
+                          },
+                          "agreement": {
+                            "type": "string"
+                          },
+                          "hours": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "totalCents": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "startsOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "jobContract": {
+                            "type": "string",
+                            "enum": [
+                              "indefinido",
+                              "temporal",
+                              "turno"
+                            ]
+                          },
+                          "endsOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "terms": {
+                            "type": "string"
+                          },
+                          "companySignedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "workerSignedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "paidAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "cancelled": {
+                            "type": "object",
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "by": {
+                                "type": "string",
+                                "enum": [
+                                  "trabajador",
+                                  "empresa"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "at",
+                              "by"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "myRating": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "shiftPlan": {
+                            "type": "object",
+                            "properties": {
+                              "startsAt": {
+                                "type": "string",
+                                "format": "time"
+                              },
+                              "hours": {
+                                "type": "integer"
+                              },
+                              "place": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "startsAt",
+                              "hours",
+                              "place"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "releaseAskedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "expired": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "needsAccount": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "workerGone": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "side",
+                          "jobTitle",
+                          "companyId",
+                          "companyName",
+                          "workerName",
+                          "payCents",
+                          "period",
+                          "agreement",
+                          "hours",
+                          "totalCents",
+                          "startsOn",
+                          "terms",
+                          "companySignedAt",
+                          "workerSignedAt",
+                          "paidAt",
+                          "myRating"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "toCollect": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "side": {
+                            "type": "string",
+                            "enum": [
+                              "trabajador",
+                              "empresa"
+                            ]
+                          },
+                          "jobTitle": {
+                            "type": "string"
+                          },
+                          "companyId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "companyName": {
+                            "type": "string"
+                          },
+                          "workerName": {
+                            "type": "string"
+                          },
+                          "payCents": {
+                            "type": "integer"
+                          },
+                          "period": {
+                            "type": "string",
+                            "enum": [
+                              "anual",
+                              "hora"
+                            ]
+                          },
+                          "agreement": {
+                            "type": "string"
+                          },
+                          "hours": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "totalCents": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "startsOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "jobContract": {
+                            "type": "string",
+                            "enum": [
+                              "indefinido",
+                              "temporal",
+                              "turno"
+                            ]
+                          },
+                          "endsOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "terms": {
+                            "type": "string"
+                          },
+                          "companySignedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "workerSignedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "paidAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "cancelled": {
+                            "type": "object",
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "by": {
+                                "type": "string",
+                                "enum": [
+                                  "trabajador",
+                                  "empresa"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "at",
+                              "by"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "myRating": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "shiftPlan": {
+                            "type": "object",
+                            "properties": {
+                              "startsAt": {
+                                "type": "string",
+                                "format": "time"
+                              },
+                              "hours": {
+                                "type": "integer"
+                              },
+                              "place": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "startsAt",
+                              "hours",
+                              "place"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "releaseAskedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "expired": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "needsAccount": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "workerGone": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "side",
+                          "jobTitle",
+                          "companyId",
+                          "companyName",
+                          "workerName",
+                          "payCents",
+                          "period",
+                          "agreement",
+                          "hours",
+                          "totalCents",
+                          "startsOn",
+                          "terms",
+                          "companySignedAt",
+                          "workerSignedAt",
+                          "paidAt",
+                          "myRating"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "toPay",
+                    "toCollect"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/trabajo/contracts/{id}/signature": {
       "post": {
         "summary": "Firmar un contrato recibido",
@@ -99271,6 +99781,12 @@
                             "type": "integer"
                           },
                           "own": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "away": {
                             "type": "boolean",
                             "enum": [
                               true

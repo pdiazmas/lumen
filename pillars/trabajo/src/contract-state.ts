@@ -1,4 +1,4 @@
-import { and, sql, eq, gte, isNotNull, isNull, lt, lte, ne } from 'drizzle-orm';
+import { and, eq, gte, isNotNull, isNull, lt, lte, ne, sql } from 'drizzle-orm';
 import { contracts } from './schema';
 
 /** En qué punto está un contrato, dicho una sola vez para todas las consultas. */
@@ -20,6 +20,16 @@ export const notWorked = (today: string) =>
 
 /** El último día del turno: el de noche acaba al siguiente. Sin horario, el mismo en que empieza. */
 export const lastDay = sql<string>`to_char(${contracts.startsOn}::date + coalesce((${contracts.shiftPlan}->>'startsAt')::interval + make_interval(hours => coalesce(${contracts.hours}, (${contracts.shiftPlan}->>'hours')::int)) - interval '1 minute', interval '0'), 'YYYY-MM-DD')`;
+
+/** Aún se puede firmar: el turno de noche, hasta el día en que acaba. */
+export const signable = (today: string) => and(unsigned, gte(lastDay, today));
+/** Se pasó su día sin que nadie lo firmara. */
+export const lapsed = (today: string) => and(unsigned, lt(lastDay, today));
+
+/** Lo que se cobra por el turno entero; un puesto fijo no se paga por turnos. */
+export const shiftTotal = (
+  row: Pick<typeof contracts.$inferSelect, 'period' | 'hours' | 'payCents'>,
+) => (row.period === 'hora' && row.hours ? row.hours * row.payCents : null);
 
 /** Turno firmado que nadie ha pagado; sin nombre, la persona ya no tiene cuenta donde cobrarlo. */
 const unpaid = and(

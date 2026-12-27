@@ -10,6 +10,7 @@ import {
   type WorkContract,
   type WorkContractList,
   type WorkRating,
+  type WorkSettlement,
   workDay,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
@@ -22,7 +23,6 @@ import {
   inArray,
   isNotNull,
   isNull,
-  lt,
   ne,
   or,
   sql,
@@ -30,8 +30,18 @@ import {
 } from 'drizzle-orm';
 import type { CompanyService } from './companies';
 import { atomically, exclusively, type TrabajoContext } from './context';
-import { lastDay, notWorked, overdue, payable, signed, unsigned } from './contract-state';
-import { withAccount } from './debts';
+import {
+  lapsed,
+  lastDay,
+  notWorked,
+  overdue,
+  payable,
+  shiftTotal,
+  signable,
+  signed,
+  unsigned,
+} from './contract-state';
+import { owedBy, withAccount } from './debts';
 import { assertLegitimate } from './fraud';
 import { assertFloor, type JobRow, type JobService } from './jobs';
 import type { ProfileService } from './profiles';
@@ -54,14 +64,12 @@ const openFirst = (today: string, side: ContractSide): Ranking => ({
   id: contracts.id,
   rank: rankOf(sql`case
   when ${contracts.cancelledAt} is not null then 300000
-  when ${contracts.workerSignedAt} is null then case when ${contracts.startsOn} < ${today} then 300000 else 0 end
+  when ${contracts.workerSignedAt} is null then case when ${lastDay} < ${today} then 300000 else 0 end
   ${side === 'empresa' ? sql`when ${payable(today)} then 1` : sql`when ${overdue(today)} then 100000`}
   when ${contracts.paidAt} is null and ${lastDay} >= ${today} then ${contracts.startsOn}::date - date '2000-01-01'
   else 200000 end`),
 });
 const startError = { path: 'startsOn', message: 'Fuera de plazo.' };
-const shiftTotal = (row: Pick<ContractRow, 'period' | 'hours' | 'payCents'>) =>
-  row.period === 'hora' && row.hours ? row.hours * row.payCents : null;
 
 /** El horario con las horas firmadas, que mandan sobre las de la oferta. */
 const shiftFor = (plan: ShiftPlan | null, hours: number | null) =>
@@ -219,7 +227,7 @@ export class ContractService {
       await tx
         .update(contracts)
         .set({ cancelledAt: now, cancelledBy: 'empresa' })
-        .where(and(theirs, unsigned, lt(contracts.startsOn, this.today())));
+        .where(and(theirs, lapsed(this.today())));
       // Uno vivo por oferta y persona, aunque se haya retirado y vuelto a inscribir.
       const [live] = await tx
         .select()
@@ -300,6 +308,26 @@ export class ContractService {
     return this.page('trabajador', eq(contracts.workerId, workerId), after, size);
   }
 
+  /**
+   * Lo que queda por pagar antes de irse de LUMEN: los turnos que deben las empresas de las que
+   * responde, y los que le deben a ella.
+   */
+  async settlement(accountId: string): Promise<WorkSettlement> {
+    const [owed, due] = await Promise.all([
+      owedBy(this.ctx, await this.companies.ownedIds(accountId)),
+      this.ctx.db
+        .select()
+        .from(contracts)
+        .where(and(eq(contracts.workerId, accountId), payable(this.today())))
+        .orderBy(contracts.startsOn, contracts.id),
+    ]);
+    const [toPay, toCollect] = await Promise.all([
+      this.views('empresa', owed),
+      this.views('trabajador', due),
+    ]);
+    return { toPay, toCollect };
+  }
+
   private async page(
     side: ContractSide,
     where: SQL | undefined,
@@ -322,7 +350,7 @@ export class ContractService {
     return this.ctx.db
       .select({ id: contracts.id, at: contracts.companySignedAt })
       .from(contracts)
-      .where(and(eq(contracts.workerId, workerId), unsigned, gte(contracts.startsOn, this.today())))
+      .where(and(eq(contracts.workerId, workerId), signable(this.today())))
       .orderBy(desc(contracts.id))
       .limit(CONTRACTS_SHOWN);
   }

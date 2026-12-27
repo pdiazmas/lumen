@@ -19,6 +19,7 @@ import {
 import { uuidv7 } from '@lumen/crypto';
 import {
   and,
+  between,
   desc,
   eq,
   exists,
@@ -36,7 +37,7 @@ import type { CompanyService } from './companies';
 import { atomically, type TrabajoContext, type TrabajoDb } from './context';
 import { signed, unsigned } from './contract-state';
 import type { JobRow, JobService } from './jobs';
-import { notPast } from './open-jobs';
+import { notPast, staleAt } from './open-jobs';
 import type { ProfileService } from './profiles';
 import { following, inOrder, pageOf, rankOf, type Ranking } from './ranked';
 import type { RatingService } from './ratings';
@@ -52,11 +53,11 @@ const UNDECIDED: ApplicationStatus[] = ['enviada', 'vista', 'en-proceso'];
  * Lo que avanza, delante; detrás, lo de un turno que ya pasó, lo que acabó en contrato y lo
  * descartado. Abrir una nueva no la cambia de sitio.
  */
-const order = (today: string): Ranking => ({
+const order = (now: Date): Ranking => ({
   rank: rankOf(sql`case
   when ${applications.status} = 'descartada' then 5
   when ${applications.status} = 'finalista' and exists (select 1 from ${contracts} where ${contracts.applicationId} = ${applications.id} and ${signed}) then 4
-  when (select ${jobs.shiftDay} from ${jobs} where ${jobs.id} = ${applications.jobId}) < ${today} then 3
+  when exists (select 1 from ${jobs} where ${jobs.id} = ${applications.jobId} and ${jobs.shiftDay} < ${workDay(now)} and not ${notPast(now)}) then 3
   when ${applications.status} = 'finalista' then 0
   when ${applications.status} = 'en-proceso' then 1
   else 2 end`),
@@ -76,6 +77,9 @@ function assertAnswered(questions: JobQuestion[], answers: ApplicationCreate['an
     });
   if (!complete) throw new LumenError('VALIDATION_FAILED');
 }
+
+/** La app no admite un titular vacío. */
+const UNSAID = '–';
 
 /**
  * Lo justo para saber quién era una candidatura descartada, como estaba ese día. La primera app exige
@@ -159,7 +163,7 @@ export class ApplicationService {
   }
 
   private async page(where: SQL, after?: string, size = PAGE) {
-    const ranking = order(workDay(this.ctx.clock.now()));
+    const ranking = order(this.ctx.clock.now());
     const rows = await this.ctx.db
       .select({ rank: ranking.rank, row: applications })
       .from(applications)
@@ -179,8 +183,13 @@ export class ApplicationService {
     candidateId: string,
     since: Date,
   ): Promise<{ id: string; jobId: string; at: Date | null }[]> {
+    const now = this.ctx.clock.now();
     return this.ctx.db
-      .select({ id: applications.id, jobId: jobs.id, at: jobs.closedAt })
+      .select({
+        id: applications.id,
+        jobId: jobs.id,
+        at: sql`coalesce(${jobs.closedAt}, ${staleAt})`.mapWith(jobs.closedAt),
+      })
       .from(applications)
       .innerJoin(jobs, eq(jobs.id, applications.jobId))
       .where(
@@ -188,9 +197,17 @@ export class ApplicationService {
           eq(applications.candidateId, candidateId),
           inArray(applications.status, UNDECIDED),
           isNull(applications.withdrawnAt),
-          gte(jobs.closedAt, since),
-          // Las que ya habían pasado se cierran solas a ojos de todos: no es noticia.
-          notPast(this.ctx.clock.now()),
+          or(
+            // Las que ya habían pasado se cierran solas a ojos de todos: no es noticia.
+            and(gte(jobs.closedAt, since), notPast(now)),
+            // Nadie la renovó: para quien espera es lo mismo que si la hubieran cerrado.
+            and(
+              isNull(jobs.closedAt),
+              isNull(jobs.hiddenAt),
+              isNull(jobs.shiftDay),
+              between(staleAt, since.toISOString(), now.toISOString()),
+            ),
+          ),
         ),
       )
       .orderBy(desc(applications.id))
@@ -402,35 +419,47 @@ export class ApplicationService {
       this.ratings.workedAt(job.companyId, candidateIds, today),
       this.totals(ofJob),
     ]);
-    const unreachable = await this.unreachable(actorId, rows);
+    const [unreachable, restricted] = await Promise.all([
+      this.unreachable(actorId, rows),
+      this.ctx.identity.restrictedAmong(candidateIds),
+    ]);
     const questionText = new Map(job.questions.map((question) => [question.id, question.text]));
     const applicants = rows.flatMap((row): Applicant[] => {
       const profile = profiles.get(row.candidateId);
       // Sin perfil (cuenta dada de baja a medias) no hay nada que enseñar.
       if (!profile) return [];
       const discarded = row.status === 'descartada';
+      // Con una medida nadie ve su perfil, y la empresa tampoco: queda de quién era la candidatura.
+      const away = !discarded && restricted.has(row.candidateId);
+      const hidden = discarded || away;
       return [
         {
           id: row.id,
           status: row.status === 'enviada' ? 'vista' : row.status,
           createdAt: row.createdAt.toISOString(),
           // A quien ya se dijo que no se le deja de mirar: ni lo que mandó ni lo que cambie después.
-          profile: discarded ? justName(row.discardedAs ?? profile, job) : profile,
-          coverLetter: discarded ? '' : row.coverLetter,
-          answers: discarded
+          profile: hidden
+            ? justName(
+                discarded ? (row.discardedAs ?? profile) : { name: profile.name, headline: UNSAID },
+                job,
+              )
+            : profile,
+          ...(away ? { away: true as const } : {}),
+          coverLetter: hidden ? '' : row.coverLetter,
+          answers: hidden
             ? []
             : row.answers.map((entry) => ({
                 question: questionText.get(entry.questionId) ?? '',
                 answer: entry.answer,
               })),
-          rating: discarded ? null : (stars.get(row.candidateId) ?? null),
+          rating: hidden ? null : (stars.get(row.candidateId) ?? null),
           chatWith:
             CHAT_STATUSES.includes(row.status) && !unreachable.has(row.candidateId)
               ? row.candidateId
               : null,
           contracted: contracted.has(row.id),
           ...(hired.has(row.id) ? { hired: true as const } : {}),
-          ...(worked.has(row.candidateId) && !discarded
+          ...(worked.has(row.candidateId) && !hidden
             ? { workedBefore: worked.get(row.candidateId)! }
             : {}),
           ...(row.candidateId === actorId ? { own: true as const } : {}),
@@ -482,6 +511,13 @@ export class ApplicationService {
     if (row.candidateId === actorId) throw new LumenError('FORBIDDEN');
     if (row.status === status) return;
     if (!APPLICATION_NEXT[row.status].includes(status)) throw new LumenError('CONFLICT');
+    // A quien tiene una medida solo se le puede decir que no.
+    if (
+      status !== 'descartada' &&
+      (await this.ctx.identity.restrictedAmong([row.candidateId])).size
+    ) {
+      throw new LumenError('CONFLICT');
+    }
     const now = this.ctx.clock.now();
     const profile = status === 'descartada' ? await this.profiles.get(row.candidateId) : null;
     const discardedAs = profile && { name: profile.name, headline: profile.headline };

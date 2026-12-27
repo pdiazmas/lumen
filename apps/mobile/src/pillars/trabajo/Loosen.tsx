@@ -55,7 +55,7 @@ export function Loosen({ query, onDrop }: { query: JobQuery; onDrop: (key: Crite
   };
   if (!data?.length) return null;
   return (
-    <View style={{ gap: space[2] }}>
+    <View style={{ alignItems: 'center', gap: space[2] }}>
       {data.map(({ key, count, more }) => (
         <Button
           key={key}

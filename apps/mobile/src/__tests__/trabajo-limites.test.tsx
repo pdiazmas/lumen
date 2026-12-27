@@ -128,6 +128,14 @@ describe('Candidatos y contrato (TRA-12, TRA-14, TRA-26)', () => {
     await waitFor(() => expect(path()).toBe(`/mensajes/${APPLICANT.chatWith}?modo=work`));
   });
 
+  test('de quien tiene la cuenta cerrada queda el nombre, y solo se puede descartar', async () => {
+    const profile = { ...APPLICANT.profile, headline: '–' };
+    await open({ ...APPLICANT, status: 'vista', chatWith: null, profile, away: true });
+    expect(screen.getByText('Ahora no está disponible')).toBeTruthy();
+    expect(await button('Descartar: Marta Soler')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /finalista|perfil/i })).toBeNull();
+  });
+
   test('si mover de estado falla, se dice', async () => {
     await open({ ...APPLICANT, status: 'vista' }, JOB, serverFailure(500, 'INTERNAL'));
     await press('Marcar finalista: Marta Soler');

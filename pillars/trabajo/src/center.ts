@@ -69,6 +69,26 @@ export function trabajoCenterSource(
     return pending.filter((row) => !blocked.has(row.companyId));
   };
 
+  /** Empresas que han pasado a ser suyas: se la han dado, o quien respondía de ella se ha ido. */
+  const received = (accountId: string, since: Date) =>
+    ctx.db
+      .select({ id: activity.id, companyId: activity.companyId, at: activity.at })
+      .from(activity)
+      .innerJoin(
+        members,
+        and(eq(members.companyId, activity.companyId), eq(members.accountId, activity.subjectId)),
+      )
+      .where(
+        and(
+          eq(activity.subjectId, accountId),
+          inArray(activity.action, ['propiedad-heredada', 'propiedad-traspasada']),
+          eq(members.role, 'propietario'),
+          gt(activity.at, since),
+        ),
+      )
+      .orderBy(desc(activity.id))
+      .limit(ROWS_MAX);
+
   /** Lo que la empresa ha hecho con mis contratos: anular uno, o pedirme anular el que ya firmé. */
   const voided = (accountId: string, since: Date) =>
     ctx.db
@@ -234,11 +254,12 @@ export function trabajoCenterSource(
     topic: 'trabajo',
     async notices({ accountId }): Promise<Notice[]> {
       const since = new Date(ctx.clock.now().getTime() - RECENT_MS);
-      const [moved, ended, unsigned, invited, dropped, managed] = await Promise.all([
+      const [moved, ended, unsigned, invited, given, dropped, managed] = await Promise.all([
         applicationService.movedSince(accountId, since),
         applicationService.closedSince(accountId, since),
         contractService.unsignedFor(accountId),
         invitations(accountId),
+        received(accountId, since),
         voided(accountId, since),
         forManager(accountId, since),
       ]);
@@ -251,6 +272,9 @@ export function trabajoCenterSource(
         ...unsigned.map(({ id, at }) => noticeOf('trabajo.contract', id, { ref: id, at })),
         ...invited.map(({ companyId, at }) =>
           noticeOf('trabajo.invite', companyId, { ref: companyId, at }),
+        ),
+        ...given.map(({ id, companyId, at }) =>
+          noticeOf('trabajo.owner', id, { ref: companyId, at }),
         ),
         ...dropped
           // De varios anulados por la misma candidatura, el último.
@@ -276,7 +300,7 @@ export function trabajoCenterSource(
         ),
         // Cerrada sin decidir: quien espera respuesta tiene que saber que ya no la habrá.
         ...ended.map(({ id, jobId, at }) =>
-          noticeOf('trabajo.status', `${id}:cerrada`, { ref: jobId, detail: 'cerrada', at: at! }),
+          noticeOf('trabajo.closed', id, { ref: jobId, at: at! }),
         ),
         ...managed,
       ];

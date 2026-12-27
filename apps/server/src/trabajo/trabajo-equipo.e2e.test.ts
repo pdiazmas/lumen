@@ -88,10 +88,10 @@ describe('equipo, baja y pagos de Trabajo por la API (EMP-01, SEG-36, NUC-14, TR
     await invite(base, laia, 'polvidal', 'gestor').expect(404);
   });
 
-  test('la cuenta no se borra con un turno firmado sin pagar; pagado, la empresa pasa al equipo', async () => {
+  /** Laia debe a Marta el turno de hoy, y tiene justo para pagarlo. */
+  const owedShift = async () => {
     await start('', { trabajo: true, banco: true });
     const laia = await person('laiagiro');
-    const pol = await person('polvidal');
     const marta = await person('martasoler');
     for (const { auth } of [laia, marta]) {
       await http()
@@ -124,7 +124,12 @@ describe('equipo, baja y pagos de Trabajo por la API (EMP-01, SEG-36, NUC-14, TR
       .send({ startsOn: TODAY, hours: 5, terms: '' })
       .expect(201);
     await http().post(`/v1/trabajo/contracts/${contract.id}/signature`).set(marta.auth).expect(200);
+    return { laia, marta, base, contract };
+  };
 
+  test('la cuenta no se borra con un turno firmado sin pagar; pagado, la empresa pasa al equipo', async () => {
+    const { laia, base, contract } = await owedShift();
+    const pol = await person('polvidal');
     const leave = () => http().delete('/v1/account').set(laia.auth).send({ confirm: true });
     const refused = await leave().expect(409);
     expect(refused.body.error.code).toBe('SHIFTS_UNPAID');
@@ -139,6 +144,32 @@ describe('equipo, baja y pagos de Trabajo por la API (EMP-01, SEG-36, NUC-14, TR
     await http().post(invitation(base)).set(pol.auth).expect(204);
     await leave().expect(204);
     expect(await roles(pol)).toEqual(['propietario']);
+  });
+
+  test('con la cuenta cerrada se paga el turno que se debe, y entonces se borra', async () => {
+    const { laia, marta, contract } = await owedShift();
+    const settlement = async (auth: Person['auth']) =>
+      (await http().get('/v1/trabajo/settlement').set(auth).expect(200)).body;
+    expect(await settlement(marta.auth)).toMatchObject({
+      toPay: [],
+      toCollect: [{ id: contract.id }],
+    });
+    await identity().staff.close(laia.accountId);
+    const { accessToken } = await identity().sessions.open(laia.accountId, {
+      name: 'iPhone',
+      platform: 'ios',
+    });
+    const auth = { Authorization: `Bearer ${accessToken}` };
+    await http().get(`/v1/trabajo/contracts`).set(auth).expect(403);
+    expect((await settlement(auth)).toPay).toMatchObject([{ id: contract.id }]);
+    const leave = () => http().delete('/v1/account').set(auth).send({ confirm: true });
+    expect((await leave().expect(409)).body.error.code).toBe('SHIFTS_UNPAID');
+    await http()
+      .post(`/v1/trabajo/employer/contracts/${contract.id}/payment`)
+      .set(auth)
+      .send({ idempotencyKey: key(3) })
+      .expect(200);
+    await leave().expect(204);
   });
 
   test('se corrige la empresa y la oferta, se reabre y se traspasa; la app antigua no recibe lo nuevo', async () => {

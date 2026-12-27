@@ -73,7 +73,7 @@ export class AlertService {
       .where(and(eq(alerts.id, id), eq(alerts.ownerId, ownerId)));
     if (!row) throw new LumenError('NOT_FOUND');
     await this.ctx.db.update(alerts).set({ seenAt: this.ctx.clock.now() }).where(eq(alerts.id, id));
-    return this.jobs.search(ownerId, row.query);
+    return this.jobs.search(ownerId, { ...row.query, order: 'recientes' });
   }
 
   async remove(ownerId: string, id: string): Promise<void> {

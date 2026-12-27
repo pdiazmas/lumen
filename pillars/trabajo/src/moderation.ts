@@ -9,6 +9,7 @@ import {
 import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { CompanyService } from './companies';
 import { atomically, type TrabajoContext } from './context';
+import type { JobRow } from './jobs';
 import { companies, jobs, members, reports } from './schema';
 
 /**
@@ -121,7 +122,23 @@ export class TrabajoModeration implements ModerationEnforcer {
 
   private async aboutJob(id: string): Promise<string | null> {
     const row = await this.job(id);
-    return row ? `${row.title}\n\n${row.description}` : null;
+    return row ? this.jobText(row) : null;
+  }
+
+  /** Todo lo que la oferta enseña: lo que la hizo sospechosa puede estar en una pregunta o el lugar. */
+  private async jobText(row: JobRow): Promise<string> {
+    const company = (await this.companies.rows([row.companyId])).get(row.companyId);
+    return [
+      row.title,
+      company?.name,
+      `${row.salaryMinCents / 100} a ${row.salaryMaxCents / 100} €, ${row.salaryPeriod}, ${row.agreement}`,
+      row.description,
+      row.skills.join(', '),
+      row.shiftPlan?.place,
+      ...row.questions.map(({ text, options }) => [text, ...(options ?? [])].join(' · ')),
+    ]
+      .filter(Boolean)
+      .join('\n\n');
   }
 
   private async aboutCompany(id: string): Promise<string | null> {
@@ -168,7 +185,7 @@ export class TrabajoModeration implements ModerationEnforcer {
         });
       });
     }
-    return { ...owner, text: `${row.title}\n\n${row.description}` };
+    return { ...owner, text: await this.jobText(row) };
   }
 
   async purge(accountId: string): Promise<void> {
