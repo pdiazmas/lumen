@@ -95,16 +95,24 @@ function Management({
 function Shortcuts({ id }: { id: string }) {
   const { t } = useTranslation();
   const links = [
-    { icon: 'comida', label: 'menu', href: { pathname: '/comida/carta/[id]', params: { id } } },
-    { icon: 'recibo', label: 'orders', href: { pathname: '/comida/ventas/[id]', params: { id } } },
+    {
+      icon: 'comida',
+      label: 'comida.owner.menu',
+      href: { pathname: '/comida/carta/[id]', params: { id } },
+    },
+    {
+      icon: 'recibo',
+      label: 'comida.owner.orders',
+      href: { pathname: '/comida/ventas/[id]', params: { id } },
+    },
     {
       icon: 'estrella',
-      label: 'replies',
+      label: 'comida.owner.replies',
       href: { pathname: '/comida/resenas/[id]', params: { id, responder: '1' } },
     },
     {
       icon: 'banco',
-      label: 'payouts',
+      label: 'comida.settle.title',
       href: { pathname: '/comida/liquidaciones/[id]', params: { id } },
     },
   ] as const;
@@ -113,7 +121,7 @@ function Shortcuts({ id }: { id: string }) {
       {links.map(({ icon, label, href }) => (
         <Button
           key={label}
-          label={t(`comida.owner.${label}`)}
+          label={t(label)}
           icon={icon}
           variant="secondary"
           small

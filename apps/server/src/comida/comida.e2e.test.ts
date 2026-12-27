@@ -383,7 +383,19 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     // Aún no se ha entregado: la ruta contesta, y dice que no toca.
     const issue = { reason: 'no-llego', items: [], text: '' };
     await http().post(`${path}/issue`).set(me.auth).send(issue).expect(409);
+    // Quien se quedó sin respuesta al pagar puede saber si se hizo (R8A-02).
+    const paid = await http().get(`/v1/comida/purchases/${body.idempotencyKey}`).set(me.auth);
+    expect(paid.body).toEqual({ orderIds: [order.body.id] });
     await http().post(`${path}/cancellation`).set(me.auth).expect(200);
+  });
+
+  test('con Banco en pausa el restaurante tampoco cobra sus ventas (R8A-01)', async () => {
+    const me = await marta();
+    service<FlagService>(FlagService as never).pause(['banco']);
+    const path = `/v1/comida/owner/restaurants/${KEY(4)}/settlements`;
+    const off = await http().post(path).set(me.auth).expect(404);
+    expect(off.body.error.code).toBe('PILLAR_DISABLED');
+    expect((await http().get(path).set(me.auth).expect(404)).body.error.code).toBe('NOT_FOUND');
   });
 
   test('con el pilar apagado sus rutas no existen', async () => {

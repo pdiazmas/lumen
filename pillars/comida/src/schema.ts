@@ -22,6 +22,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { DAY_MS } from './localtime';
 
 /** Esquema de Comida, en su propia base de datos (NFR-08). */
 export const comida = pgSchema('comida');
@@ -234,10 +235,12 @@ export const issues = comida.table(
     /** Posiciones de los platos afectados. */
     positions: integer('positions').array().notNull(),
     createdAt: at('created_at').notNull(),
-    /** Las de antes de SEG-28 y las de platos concretos nacen devueltas. */
+    /** Nacen devueltas las de antes de SEG-28 y las pequeñas de platos concretos. */
     status: text('status').$type<IssueStatus>().notNull().default('devuelta'),
     /** Cuándo rechazó el restaurante lo reclamado; sin fecha, pasó a soporte por no contestar. */
     rejectedAt: at('rejected_at'),
+    /** Cuándo pasó a soporte: lo que se decida después lo decide LUMEN (R8A-03). */
+    escalatedAt: at('escalated_at'),
     /** Cuándo se devolvió algo que hubo que revisar; lo devuelto en el acto no lleva fecha. */
     answeredAt: at('answered_at'),
     /** Cuándo y por qué soporte no lo devolvió. */
@@ -252,6 +255,16 @@ export const issues = comida.table(
       .where(sql`${t.status} in ('revision', 'soporte')`),
   ],
 );
+
+/** El pedido tiene una incidencia sin resolver: aún puede devolverse, todo o en parte (SEG-28). */
+export const CLAIMED = sql`exists (select 1 from ${issues} where ${issues.orderId} = ${orders.id} and ${issues.status} in ('revision', 'soporte'))`;
+
+/** Se devolvió entero porque no llegó. */
+export const NEVER_ARRIVED = sql`exists (select 1 from ${issues} where ${issues.orderId} = ${orders.id} and ${issues.reason} = 'no-llego' and ${issues.status} = 'devuelta')`;
+
+/** Puede seguir en cocina: sin cancelar y de hace menos de un día, tarde lo que tarde el restaurante. */
+export const maybeCooking = (now: Date) =>
+  and(isNull(orders.cancelledAt), gt(orders.createdAt, new Date(now.getTime() - DAY_MS)));
 
 /** Liquidaciones al dueño del restaurante (COM-29). Lo calculado no se edita. */
 export const settlements = comida.table(

@@ -38,6 +38,7 @@ import { isVerified } from '../http/ports';
 import {
   CurrentPrincipal,
   IdParam,
+  NeedsPillar,
   PillarRoute,
   ZodBody,
   ZodQuery,
@@ -105,7 +106,7 @@ export class ComidaOwnerController {
   @WhilePaused()
   @LaterFields(...PANEL_LATER)
   panel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<RestaurantPanel> {
-    return this.comida.owners.panel(me.accountId, id);
+    return this.comida.panel.of(me.accountId, id);
   }
 
   /** Los pedidos de siempre, por páginas: qué llevaba cada uno y qué se devolvió. */
@@ -116,7 +117,7 @@ export class ComidaOwnerController {
     @IdParam('id') id: string,
     @ZodQuery(VenueOrdersQuerySchema) { before }: VenueOrdersQuery,
   ): Promise<VenueOrders> {
-    return this.comida.owners.orders(me.accountId, id, before);
+    return this.comida.panel.orders(me.accountId, id, before);
   }
 
   /** Las mesas de un día: las que el panel no trae. */
@@ -127,7 +128,7 @@ export class ComidaOwnerController {
     @IdParam('id') id: string,
     @ZodQuery(DayBookingsQuerySchema) { date }: DayBookingsQuery,
   ): Promise<DayBookings> {
-    return this.comida.owners.dayBookings(me.accountId, id, date);
+    return this.comida.panel.dayBookings(me.accountId, id, date);
   }
 
   @Get('restaurants/:id/settlements')
@@ -142,6 +143,7 @@ export class ComidaOwnerController {
   /** Cobra en la cuenta de Banco del dueño lo vendido y ya cerrado, sin la comisión (COM-29). */
   @Post('restaurants/:id/settlements')
   @LaterFields('shippingCents')
+  @NeedsPillar('banco')
   @Throttle(SETTLE_THROTTLE)
   settle(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Settlement> {
     return this.comida.settlements.settle(me.accountId, id);

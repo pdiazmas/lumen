@@ -1,19 +1,17 @@
 import {
   eachOrFail,
-  ISSUE_WINDOW_HOURS,
   LumenError,
   SETTLEMENT_COMMISSION_PERCENT,
   type Settlement,
   type SettlementList,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { sum, and, desc, eq, inArray, isNull, not, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, not, sql, sum } from 'drizzle-orm';
 import type { ComidaContext, ComidaDb, ComidaTx } from './context';
 import type { GroupOrderService } from './groups';
-import { HOUR_MS } from './localtime';
 import type { OwnerService } from './owners';
-import { issues, orders, restaurants, settlements } from './schema';
-import { timeline } from './timeline';
+import { CLAIMED, orders, restaurants, settlements } from './schema';
+import { isClosed } from './timeline';
 
 type OrderRow = typeof orders.$inferSelect;
 type SettlementRow = typeof settlements.$inferSelect;
@@ -33,33 +31,26 @@ export function earnedCents(order: OrderRow): number {
 }
 
 /** El envío guardado para un grupo que se quedó sin nadie: se devuelve aparte (R9A-01). */
-const feeBackCents = (order: OrderRow) => (order.feeRefundKey ? order.deliveryFeeCents : 0);
+export const feeBackCents = (order: OrderRow) => (order.feeRefundKey ? order.deliveryFeeCents : 0);
 
 /** Lo que se queda LUMEN de un pedido además de la comisión: el envío que no se devolvió. */
-const deliveryCents = (order: OrderRow) =>
+export const deliveryCents = (order: OrderRow) =>
   Math.max(0, order.totalCents - order.refundCents - feeBackCents(order) - earnedCents(order));
 
 /** Se canceló, pero su envío lo sigue usando el resto del grupo. */
 const isFeeInUse = (order: OrderRow) => order.feeKept && !order.feeRefundKey;
 
+/** La misma cuenta que `feeBackCents`, en SQL. */
+const FEE_BACK = sql`(case when ${orders.feeRefundKey} is null then 0 else ${orders.deliveryFeeCents} end)`;
 /** La misma cuenta que `earnedCents`, en SQL. */
 export const EARNED = sql`greatest(0, least(${orders.subtotalCents}, (case when ${orders.cancelledAt} is not null and not ${orders.feeKept} then ${orders.totalCents} else ${orders.subtotalCents} end) - ${orders.refundCents}))`;
 /** La misma cuenta que `deliveryCents`, en SQL. */
-const DELIVERY = sql`greatest(0, ${orders.totalCents} - ${orders.refundCents} - (case when ${orders.feeRefundKey} is null then 0 else ${orders.deliveryFeeCents} end) - ${EARNED})`;
+export const DELIVERY = sql`greatest(0, ${orders.totalCents} - ${orders.refundCents} - ${FEE_BACK} - ${EARNED})`;
 /** Queda algo por cobrar. */
 const EARNS = sql`${EARNED} > 0`;
 
 /** Queda algo del pedido sin devolver, aunque solo sea el envío. */
-const KEEPS = sql`${orders.totalCents} > ${orders.refundCents} + (case when ${orders.feeRefundKey} is null then 0 else ${orders.deliveryFeeCents} end)`;
-
-/** Con un «no llegó» sin resolver el pedido aún puede devolverse entero (COM-26, SEG-28). */
-const CLAIMED = sql`exists (select 1 from ${issues} where ${issues.orderId} = ${orders.id} and ${issues.status} in ('revision', 'soporte'))`;
-
-/** Un pedido se liquida cuando ya no puede cambiar: cancelado, o entregado y sin plazo de reclamar. */
-function closed(order: OrderRow, now: Date): boolean {
-  if (order.cancelledAt) return true;
-  return now.getTime() >= timeline(order).doneAt.getTime() + ISSUE_WINDOW_HOURS * HOUR_MS;
-}
+const KEEPS = sql`${orders.totalCents} > ${orders.refundCents} + ${FEE_BACK}`;
 
 const view = (row: SettlementRow, shippingCents = 0): Settlement => ({
   id: row.id,
@@ -116,13 +107,13 @@ export class SettlementService {
       )
       .orderBy(orders.id)
       .limit(BATCH);
-    // Mientras el resto del grupo se pueda ir, ese envío aún puede tener que devolverse.
+    // Mientras alguna parte del grupo se pueda ir o reclamar, ese envío aún puede tener que devolverse.
     const changing = await this.groups.changing(
       rows.filter(isFeeInUse).flatMap((row) => row.groupId ?? []),
       db,
     );
     const isFinal = (row: OrderRow) =>
-      closed(row, now) && !(isFeeInUse(row) && changing.has(row.groupId!));
+      isClosed(row, now) && !(isFeeInUse(row) && changing.has(row.groupId!));
     return rows.filter((row) => isFinal(row) && (earnedCents(row) > 0 || deliveryCents(row) > 0));
   }
 

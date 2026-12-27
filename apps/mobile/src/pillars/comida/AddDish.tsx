@@ -128,7 +128,7 @@ function DishForm({ restaurantId, dish }: { restaurantId: string; dish?: OwnedDi
         {...check('priceCents', t('comida.owner.priceError', { max: DISH_PRICE_MAX_CENTS / 100 }))}
       />
       <TextField
-        label={t('comida.owner.dishAbout')}
+        label={t('comida.owner.about')}
         value={description}
         onChangeText={setDescription}
         maxLength={ORDER_NOTE_MAX}

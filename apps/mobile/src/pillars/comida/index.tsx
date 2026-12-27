@@ -195,7 +195,11 @@ export default function ComidaPillar() {
         {data?.restaurants.length ? (
           <ListSection
             title={t(
-              saved ? 'comida.saved' : mode === 'domicilio' ? 'comida.toDoor' : 'comida.toPickUp',
+              saved
+                ? 'comida.saved'
+                : mode === 'domicilio'
+                  ? 'comida.mode.domicilio'
+                  : 'comida.toPickUp',
             )}
             action={
               // Los guardados van por cuándo se guardaron.

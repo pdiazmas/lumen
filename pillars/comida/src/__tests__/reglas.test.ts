@@ -61,7 +61,7 @@ const undelivered = async () => {
     items: [{ dishId: env.stewId, quantity: 1, note: 'Alergia al cacahuete' }],
   });
   later(2 * HOUR);
-  await comida().orders.report(MARTA, id, {
+  await comida().claims.report(MARTA, id, {
     reason: 'no-llego',
     items: [],
     text: 'Esperé en casa',
@@ -148,11 +148,11 @@ describe('Cobros del local', () => {
   test('R07: lo denegado y ya pagado al local no se reabre', async () => {
     env.wallet.balances.set(LAIA, 0);
     const id = await undelivered();
-    await comida().orders.answerClaim('revision', id, false);
-    await comida().orders.answerClaim('soporte', id, false, { answer: 'Consta entregado.' });
+    await comida().claims.answer('revision', id, false);
+    await comida().claims.answer('soporte', id, false, { answer: 'Consta entregado.' });
     later(48 * HOUR);
     await settle();
-    await expect(comida().orders.reopenClaim(id)).rejects.toMatchObject(conflict);
+    await expect(comida().claims.reopen(id)).rejects.toMatchObject(conflict);
   });
 
   test('S03, S06: una liquidación sin ingresar se ingresa al repetir y no deja cerrar', async () => {
@@ -189,10 +189,10 @@ describe('Cobros del local', () => {
       const { id } = await order(MARTA, { items: two, expectedTotalCents: 2610 });
       later(2 * HOUR);
       const items = reason === 'no-llego' ? [] : [0];
-      return comida().orders.report(MARTA, id, { reason, items, text: '' });
+      return comida().claims.report(MARTA, id, { reason, items, text: '' });
     };
     const lost = await report('no-llego');
-    await comida().orders.answerClaim('revision', lost.id, true);
+    await comida().claims.answer('revision', lost.id, true);
     expect((await report('falta-algo')).issue).toMatchObject({ refundCents: 1205 });
   });
 });
@@ -262,7 +262,7 @@ describe('Baja, moderación y carta', () => {
   test('D02: al irse quien vende se borra lo que explicó a soporte de sus clientes', async () => {
     const id = await undelivered();
     const answer = 'Se lo di en mano a Marta';
-    await comida().orders.answerClaim('revision', id, false, { restaurantId: env.venueId, answer });
+    await comida().claims.answer('revision', id, false, { restaurantId: env.venueId, answer });
     await comida().purgeAccount(LAIA);
     const { rows } = await env.client.query('select venue_answer from comida.issues');
     expect(rows).toEqual([{ venue_answer: '' }]);
@@ -324,7 +324,7 @@ describe('Plazos de borrado (R5A-02, R5A-03, R5A-11)', () => {
     await comida().purgeExpired();
     // Sigue en revisión: hace falta para decidir.
     expect(await kept()).toEqual([all]);
-    await comida().orders.answerClaim('revision', id, true);
+    await comida().claims.answer('revision', id, true);
     await comida().purgeExpired();
     expect(await kept()).toEqual(['|||Esperé en casa']);
     later(89 * DAY);

@@ -169,6 +169,13 @@
       "when": 1798386060423,
       "tag": "0023_retiradas",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798394755486,
+      "tag": "0024_escalada",
+      "breakpoints": true
     }
   ]
 }

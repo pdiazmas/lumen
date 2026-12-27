@@ -7,14 +7,14 @@ import {
   type OrderMode,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { lt, ne, and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, lt, ne, not, or, sql } from 'drizzle-orm';
 import type { ComidaContext, ComidaTx } from './context';
-import { DAY_MS, NOTES_KEPT_DAYS } from './localtime';
-import type { RestaurantService } from './restaurants';
-import { groupOrders, orderItems, orders } from './schema';
-import { rejectable, statusOf } from './timeline';
+import { DAY_MS, HOUR_MS, NOTES_KEPT_DAYS } from './localtime';
+import { type RestaurantService } from './restaurants';
+import { CLAIMED, groupOrders, NEVER_ARRIVED, orderItems, orders } from './schema';
+import { isClosed, statusOf } from './timeline';
 
-const OPEN_MS = GROUP_ORDER_HOURS * 3600_000;
+const OPEN_MS = GROUP_ORDER_HOURS * HOUR_MS;
 type GroupRow = typeof groupOrders.$inferSelect;
 
 /** Un pedido de grupo antes de ponerle nombres: de eso se encarga el servidor con el Núcleo. */
@@ -140,11 +140,16 @@ export class GroupOrderService {
   }
 
   /**
-   * Con el grupo bloqueado y una parte recién ida: si ya no queda ninguna no hay reparto, así que el
-   * envío que se había guardado para el resto también se devuelve (R9A-01). Devuelve de qué pedidos.
+   * Con el grupo bloqueado y una parte recién ida o devuelta porque no llegó: si no queda ninguna a la
+   * que se le llevara, no hubo reparto y el envío que se había guardado para el resto también se
+   * devuelve (R9A-01, R8A-04). Devuelve de qué pedidos.
    */
   async releaseFee(tx: ComidaTx, groupId: string): Promise<(typeof orders.$inferSelect)[]> {
-    if (await this.partCount(tx, groupId)) return [];
+    const delivered = await tx.$count(
+      orders,
+      and(eq(orders.groupId, groupId), isNull(orders.cancelledAt), not(NEVER_ARRIVED)),
+    );
+    if (delivered) return [];
     return tx
       .update(orders)
       .set({ feeRefundKey: sql`gen_random_uuid()` })
@@ -159,15 +164,16 @@ export class GroupOrderService {
       .returning();
   }
 
-  /** De estos grupos, los que tienen alguna parte que aún se puede ir. */
+  /** De estos grupos, los que tienen alguna parte que aún se puede ir o reclamar. */
   async changing(groupIds: string[], db: ComidaContext['db'] | ComidaTx): Promise<Set<string>> {
     if (!groupIds.length) return new Set();
     const now = this.ctx.clock.now();
     const parts = await db
-      .select()
+      .select({ part: orders, claimed: sql<boolean>`${CLAIMED}` })
       .from(orders)
       .where(and(inArray(orders.groupId, groupIds), isNull(orders.cancelledAt)));
-    return new Set(parts.filter((part) => rejectable(part, now)).map((part) => part.groupId!));
+    const open = parts.filter(({ part, claimed }) => claimed || !isClosed(part, now));
+    return new Set(open.flatMap(({ part }) => part.groupId ?? []));
   }
 
   /** Mientras se cancela una parte no entra ni sale otra: de ello depende quién paga el envío. */

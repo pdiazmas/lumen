@@ -94,7 +94,7 @@ const guest = (i: number) => {
   env.wallet.balances.set(id, 50_000);
   return id;
 };
-const panel = () => comida().owners.panel(LAIA, venueId);
+const panel = () => comida().panel.of(LAIA, venueId);
 const notices = async (accountId: string) =>
   (await comida().center.notices!({ accountId, sessionId: '' })).map((notice) => notice.kind);
 
@@ -380,7 +380,7 @@ describe('Mesas (COM-18, COM-31)', () => {
 
   test('el panel marca la mesa que ya ha llegado y quita la que ha terminado (R2B-09)', async () => {
     await book(MARTA, '14:00', 2, '2026-12-21');
-    const tables = async () => (await comida().owners.panel(LAIA, venueId)).reservations;
+    const tables = async () => (await comida().panel.of(LAIA, venueId)).reservations;
     expect((await tables())[0]).not.toHaveProperty('started');
     later(HOUR + 30 * 60_000);
     expect(await tables()).toMatchObject([{ time: '14:00', started: true }]);
@@ -393,7 +393,7 @@ describe('Mesas (COM-18, COM-31)', () => {
     await book(MARTA, '14:00');
     await comida().owners.setBookingDiscount(LAIA, venueId, 0);
     await book(MARTA, '21:00');
-    const { reservations } = await comida().owners.panel(LAIA, venueId);
+    const { reservations } = await comida().panel.of(LAIA, venueId);
     expect(reservations.map((table) => table.discountPercent)).toEqual([20, undefined]);
   });
 
@@ -435,7 +435,7 @@ describe('Avisos y copia de datos (TRV-04, NUC-13)', () => {
     await comida().owners.rejectOrder(LAIA, refused.id);
     expect(await notices(MARTA)).toEqual(['comida.rejected']);
     later(2 * HOUR);
-    await comida().orders.report(MARTA, kept.id, { reason: 'no-llego', items: [], text: '' });
+    await comida().claims.report(MARTA, kept.id, { reason: 'no-llego', items: [], text: '' });
     expect(await notices(LAIA)).toEqual(['comida.claim']);
     await comida().owners.answerClaim(LAIA, kept.id, { refund: true });
     expect(await notices(MARTA)).toEqual(['comida.rejected']);
@@ -642,7 +642,7 @@ describe('Quien usa Comida para hacer daño (ronda 4)', () => {
     });
     later(HOUR);
     const said = { reason: 'falta-algo', items: [0], text: 'Faltaba uno' } as const;
-    return comida().orders.report(who, id, { ...said, items: [...said.items] });
+    return comida().claims.report(who, id, { ...said, items: [...said.items] });
   };
 
   test('con muchas cuentas tampoco se come gratis siempre en el mismo sitio (R4A-06)', async () => {
@@ -663,7 +663,7 @@ describe('Quien usa Comida para hacer daño (ronda 4)', () => {
       const { id } = await order();
       later(2 * HOUR);
       const said = { reason: 'no-llego', items: [], text: '' } as const;
-      return () => comida().orders.report(MARTA, id, { ...said, items: [] });
+      return () => comida().claims.report(MARTA, id, { ...said, items: [] });
     };
     const before = await lost();
     expect((await before()).issue!.status).toBe('revision');
@@ -671,7 +671,7 @@ describe('Quien usa Comida para hacer daño (ronda 4)', () => {
     env.inactive.add(LAIA);
     expect((await after()).issue!.status).toBe('soporte');
     expect(await comida().escalateClaims()).toBe(1);
-    expect(await comida().orders.claims('soporte')).toHaveLength(2);
+    expect(await comida().claims.list('soporte')).toHaveLength(2);
   });
 
   test('lo pagado dice dónde se recoge aunque el local ya no se enseñe (R4B-02)', async () => {
@@ -703,15 +703,15 @@ describe('Quien usa Comida para hacer daño (ronda 4)', () => {
   test('soporte corrige un «no» dado por error mientras no se haya liquidado (R4A-10)', async () => {
     const { id } = await order();
     later(2 * HOUR);
-    const { orders } = comida();
-    await orders.report(MARTA, id, { reason: 'no-llego', items: [], text: '' });
-    await orders.answerClaim('revision', id, false);
-    await orders.answerClaim('soporte', id, false, { answer: 'Consta entregado.' });
-    expect(await orders.claims('denegada')).toMatchObject([{ answer: 'Consta entregado.' }]);
-    await orders.reopenClaim(id);
-    await expect(orders.reopenClaim(id)).rejects.toMatchObject({ code: 'CONFLICT' });
+    const { claims, orders } = comida();
+    await claims.report(MARTA, id, { reason: 'no-llego', items: [], text: '' });
+    await claims.answer('revision', id, false);
+    await claims.answer('soporte', id, false, { answer: 'Consta entregado.' });
+    expect(await claims.list('denegada')).toMatchObject([{ answer: 'Consta entregado.' }]);
+    await claims.reopen(id);
+    await expect(claims.reopen(id)).rejects.toMatchObject({ code: 'CONFLICT' });
     expect((await orders.get(MARTA, id)).issue).toMatchObject({ status: 'soporte' });
-    await orders.answerClaim('soporte', id, true);
+    await claims.answer('soporte', id, true);
     expect(env.wallet.balance(MARTA)).toBe(50_000);
   });
 

@@ -367,7 +367,7 @@ export default function Cart() {
             />
           ) : null}
           <Button
-            label={t('comida.manageAddresses')}
+            label={t('comida.addresses')}
             variant="ghost"
             onPress={() => router.push('/comida/direcciones')}
           />

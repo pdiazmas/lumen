@@ -398,6 +398,7 @@ export class ComidaController {
 
   /** Lo que se hizo con la clave de una compra que se quedó sin respuesta (R9B-01). */
   @Get('purchases/:key')
+  @WhilePaused()
   async placed(
     @CurrentPrincipal() me: Principal,
     @IdParam('key') key: string,
@@ -435,6 +436,6 @@ export class ComidaController {
     @IdParam('id') id: string,
     @ZodBody(OrderIssueInputSchema) body: OrderIssueInput,
   ): Promise<Order> {
-    return this.comida.orders.report(me.accountId, id, body);
+    return this.comida.claims.report(me.accountId, id, body);
   }
 }

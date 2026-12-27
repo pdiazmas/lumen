@@ -464,6 +464,26 @@ describe('Carrito y pago (COM-10, COM-11, COM-24, COM-33)', () => {
     expect(useCart.getState().lines).toEqual([]);
   });
 
+  test.each([
+    [
+      'y aquella compra llegó, se enseña',
+      [{ orderIds: [order().id] }],
+      /Tu compra anterior sí se hizo/,
+    ],
+    ['y no se hizo, se dice que no se ha cobrado', [{ orderIds: [] }], /No se ha cobrado nada/],
+    ['y no se puede saber, no se dice que no', [noAnswer()], /no se hará dos veces/],
+  ])('si al repetir está todo en pausa %s (R8A-02)', async (_what, placed, message) => {
+    const { idempotencyKey } = await payWithoutAnswer();
+    await openCart({
+      '/v1/comida/orders': [serverFailure(404, 'PILLAR_DISABLED')],
+      [`/v1/comida/purchases/${idempotencyKey}`]: placed,
+      [`/v1/comida/orders/${order().id}`]: [order()],
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Pagar 29,00 €' }));
+    await fireEvent.press(confirm());
+    expect(await screen.findByText(message)).toBeTruthy();
+  });
+
   test('si aquella compra aún se está cobrando, no se paga otra (R10A-04)', async () => {
     const { idempotencyKey } = await payWithoutAnswer();
     const again = await openCart({
@@ -1573,7 +1593,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     expect(await screen.findByText('1 pedido cerrado')).toBeTruthy();
     // Lo que aún no se puede cobrar, con su motivo (R2B-03).
     expect(screen.getByText('En plazo de reclamación')).toBeTruthy();
-    expect(screen.getByText('En revisión por LUMEN')).toBeTruthy();
+    expect(screen.getByText('Con una incidencia abierta')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Cobrar 21,60 €' }));
     await fireEvent.press(screen.getAllByRole('button', { name: 'Cobrar 21,60 €' })[0]!);
     expect(await screen.findByText(/1 pedido · comisión 2,40 €/)).toBeTruthy();

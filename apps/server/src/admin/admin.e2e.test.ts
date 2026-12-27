@@ -543,7 +543,7 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     expect((await http().get('/v1/admin/people/kyc').set(ops).expect(200)).body).toEqual([]);
     // Un pedido suyo y otro hecho en su restaurante.
     const [order, hers] = [randomUUID(), randomUUID()];
-    jest.spyOn(service<Comida>(COMIDA).orders, 'claims').mockResolvedValue([
+    jest.spyOn(service<Comida>(COMIDA).claims, 'list').mockResolvedValue([
       { orderId: order, customerId: ana.accountId, venueOwnerId: randomUUID() },
       { orderId: hers, customerId: randomUUID(), venueOwnerId: ana.accountId },
     ] as never);
