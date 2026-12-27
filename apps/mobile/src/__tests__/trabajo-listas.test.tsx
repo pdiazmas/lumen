@@ -85,6 +85,7 @@ describe('Listas por páginas', () => {
     expect(Object.fromEntries(new URLSearchParams(query))).toEqual({
       q: 'barra',
       after: other(9),
+      order: 'recientes',
     });
   });
 

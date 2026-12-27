@@ -39,6 +39,8 @@ export interface WalletPort {
   ): Promise<{ id: string }>;
   /** De estas personas, las que tienen dónde cobrar. */
   canReceive(accountIds: string[]): Promise<Set<string>>;
+  /** Lo que tiene en su cuenta; 0 si no tiene cuenta. */
+  balance(accountId: string): Promise<number>;
 }
 
 export interface TrabajoContext {

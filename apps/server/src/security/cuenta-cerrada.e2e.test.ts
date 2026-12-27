@@ -43,6 +43,10 @@ const OPEN_WHEN_CLOSED = [
   'delete /v1/banco/pots/{id}',
   'post /v1/banco/transfers',
   'post /v1/banco/transfers/check',
+  // Pagar los turnos ya hechos: sin eso no se puede borrar (NUC-14).
+  'get /v1/trabajo/settlement',
+  'post /v1/trabajo/contracts/{id}/cancellation',
+  'post /v1/trabajo/employer/contracts/{id}/payment',
 ].sort();
 
 describe('cuenta cerrada por moderación (DSA art. 17 y 20, RGPD art. 15 y 17)', () => {

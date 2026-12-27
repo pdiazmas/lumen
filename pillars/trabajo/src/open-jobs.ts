@@ -18,6 +18,9 @@ const openSince = (now: Date) => new Date(now.getTime() - JOB_OPEN_DAYS * DAY_MS
 const fullTimeFloor = (now: Date) =>
   salaryFloorCents({ schedule: 'completa', period: 'anual' }, workDay(now));
 
+/** Cuándo dejó de verse un puesto que nadie renovó. */
+export const staleAt = sql<Date>`(coalesce(${jobs.renewedAt}, ${jobs.publishedAt}) + make_interval(days => ${JOB_OPEN_DAYS}))`;
+
 /** El turno no ha acabado; un puesto fijo no pasa. */
 export const notPast = (now: Date): SQL =>
   or(

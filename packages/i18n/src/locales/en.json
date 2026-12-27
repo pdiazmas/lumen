@@ -2073,8 +2073,10 @@
       "shiftOwed_one": "A shift to pay",
       "shiftOwed_other": "{{count}} shifts to pay",
       "shiftOwedSub": "It’s done and still unpaid",
-      "jobEnded": "A job you applied for has closed",
-      "jobEndedSub": "The company never decided on your application"
+      "jobEnded": "A job you applied to no longer takes applications",
+      "jobEndedSub": "The company never decided on yours",
+      "jobOwner": "You are now responsible for a company",
+      "jobOwnerSub": "Check its team, its jobs and any unpaid shifts"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -2506,7 +2508,7 @@
           {
             "pillar": "trabajo",
             "heading": "In Work",
-            "text": "Your professional profile, your applications, letters, alerts, contracts and ratings, and the company teams you belong to. When you apply, whoever manages that company sees your profile, your answers and the average rating others gave you; if they select you, your username too. If they turn you down, they only keep your name and headline. The company is responsible for how it uses that data when hiring. Recommended jobs are ordered by your skills, your province and the sectors you have applied to."
+            "text": "Your professional profile, your applications, letters, alerts, contracts and ratings, and the company teams you belong to. When you apply, whoever manages that company sees your profile, your answers and the average rating others gave you; if they select you, your username too. If they turn you down, they only see your name and headline. You can keep reading what you sent until you withdraw the application or delete your account. Ratings you gave a company still count in its average, without your name. The company is responsible for how it uses that data when hiring. Recommended jobs are ordered by your headline, your past jobs, your skills, your province and the sectors you have applied to."
           },
           {
             "pillar": "tienda",
@@ -4313,7 +4315,7 @@
     "keepLetter": "Save as a letter",
     "sentOnlyProfile": "You applied with your profile only, with no letter or questions.",
     "noLongerOpen": "No longer accepting applications",
-    "noLongerOpenText": "The company closed it or its date has passed.",
+    "noLongerOpenText": "The company closed it, its date has passed or nobody has renewed it for a while.",
     "sendLink": "Send link",
     "freshApplicants_one": "{{count}} new",
     "freshApplicants_other": "{{count}} new",
@@ -4322,7 +4324,21 @@
     "recommendedNeedsProfile": "Create your professional profile and we’ll show you jobs in your field.",
     "recommendedNoMatch": "No jobs match your profile right now. The more you say about what you can do, the better the matches.",
     "improveProfile": "Complete profile",
-    "keywords": "job jobs work employment resume cv applications shifts contracts payslip alerts letters company"
+    "keywords": "job jobs work employment resume cv applications shifts contracts payslip alerts letters company",
+    "away": "Not available right now",
+    "leaving": {
+      "title": "Unpaid shifts",
+      "none": "No shifts left to pay",
+      "noneText": "You don’t owe any and nobody owes you any.",
+      "toPay": "You owe",
+      "toCollect": "Owed to you",
+      "owe_one": "You owe {{count}} shift: {{amount}}",
+      "owe_other": "You owe {{count}} shifts: {{amount}}",
+      "oweText": "This work has already been done at your company. Pay for it before deleting your account.",
+      "due_one": "You are owed {{count}} shift: {{amount}}",
+      "due_other": "You are owed {{count}} shifts: {{amount}}",
+      "dueText": "If you delete your account now, the company can no longer pay you through LUMEN."
+    }
   },
   "tienda": {
     "loading": "Loading the product…",

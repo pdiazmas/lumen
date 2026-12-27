@@ -20,6 +20,7 @@ import {
   MyCompanySchema,
   WorkContractListSchema,
   WorkContractSchema,
+  WorkSettlementSchema,
   WorkProfileSchema,
   WorkProfileStateSchema,
   type ApplicationCreate,
@@ -99,6 +100,7 @@ export const trabajoApi = {
     authedRequest(`${BASE}/companies/${id(companyId)}`, { schema: CompanySchema }),
   contracts: (after?: string) =>
     authedRequest(`${BASE}/contracts${toQuery({ after })}`, { schema: WorkContractListSchema }),
+  settlement: () => authedRequest(`${BASE}/settlement`, { schema: WorkSettlementSchema }),
   sign: (contractId: string) =>
     authedRequest(`${BASE}/contracts/${id(contractId)}/signature`, {
       method: 'POST',

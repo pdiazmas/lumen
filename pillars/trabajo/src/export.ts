@@ -52,9 +52,15 @@ export async function exportTrabajoRows({ db }: TrabajoContext, accountId: strin
       .innerJoin(s.contracts, eq(s.contracts.id, s.ratings.contractId))
       .where(eq(s.contracts.workerId, accountId)),
     db
-      .select({ job: s.jobs.title, withdrawnAt: s.applications.withdrawnAt })
+      .select({
+        job: s.jobs.title,
+        company: s.companies.name,
+        status: s.applications.status,
+        withdrawnAt: s.applications.withdrawnAt,
+      })
       .from(s.applications)
       .innerJoin(s.jobs, eq(s.jobs.id, s.applications.jobId))
+      .innerJoin(s.companies, eq(s.companies.id, s.jobs.companyId))
       .where(and(eq(s.applications.candidateId, accountId), isNotNull(s.applications.withdrawnAt))),
     collectExport(OWN, ([table, owner]) => db.select().from(table).where(eq(owner, accountId))),
   ]);
@@ -68,6 +74,9 @@ export async function exportTrabajoRows({ db }: TrabajoContext, accountId: strin
         answer,
       })),
       createdAt: form.createdAt,
+      ...(form.respondedAt ? { respondedAt: form.respondedAt } : {}),
+      // Lo único que sigue viendo la empresa de quien descartó, como estaba ese día.
+      ...(form.discardedAs ? { keptByCompany: form.discardedAs } : {}),
     })),
     // De a quién se invitó o se quitó solo consta que se hizo: ese dato es de la otra persona.
     companyActivity: activity.map(({ company, row }) => ({

@@ -14,6 +14,7 @@ import { ListSection } from '@/shell/ListSection';
 import { LoadMore, type Paged } from '@/shell/LoadMore';
 import { RatingSheet } from '@/shell/RatingSheet';
 import { useConfirmedAction } from '@/shell/useConfirmedAction';
+import { useSession } from '@/state/session';
 import { trabajoApi } from './api';
 import { ContractDetails, useContractTexts } from './ContractDetails';
 import {
@@ -45,6 +46,8 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
   const worker = contract.side === 'trabajador';
   const state = stateOf(contract);
   const owed = state === 'owed';
+  // Con la cuenta cerrada solo se resuelve lo que se debe.
+  const closed = useSession((s) => s.account?.status === 'closed');
   // Lo que está por venir, con el día de la semana y la hora; de lo ya cerrado basta la fecha.
   const when = isFinished(contract)
     ? texts.starts(contract)
@@ -136,7 +139,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
               }}
             />
           ) : null}
-          {isRateable(contract) ? (
+          {isRateable(contract) && !closed ? (
             <Button
               label={t('trabajo.rate.action')}
               variant="secondary"

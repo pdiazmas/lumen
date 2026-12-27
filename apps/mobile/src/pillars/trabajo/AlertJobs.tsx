@@ -12,7 +12,7 @@ async function jobsOf(id: string, after?: string) {
   }
   const alert = (await trabajoApi.alerts()).alerts.find((saved) => saved.id === id);
   if (!alert) return { items: [] };
-  const { jobs, next } = await trabajoApi.jobs({ ...alert.query, after });
+  const { jobs, next } = await trabajoApi.jobs({ ...alert.query, after, order: 'recientes' });
   return { items: jobs, next };
 }
 

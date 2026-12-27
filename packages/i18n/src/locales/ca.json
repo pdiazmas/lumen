@@ -2073,8 +2073,10 @@
       "shiftOwed_one": "Un torn per pagar",
       "shiftOwed_other": "{{count}} torns per pagar",
       "shiftOwedSub": "Ja s’ha fet i segueix pendent",
-      "jobEnded": "S’ha tancat una oferta a què et vas inscriure",
-      "jobEndedSub": "L’empresa no va arribar a decidir sobre la teva candidatura"
+      "jobEnded": "Una oferta a la qual et vas inscriure ja no admet candidatures",
+      "jobEndedSub": "L’empresa no va arribar a decidir sobre la teva",
+      "jobOwner": "Ara respons d’una empresa",
+      "jobOwnerSub": "Mira’n l’equip, les ofertes i els torns per pagar"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -2506,7 +2508,7 @@
           {
             "pillar": "trabajo",
             "heading": "A Feina",
-            "text": "El teu perfil professional, les teves candidatures, cartes, alertes, contractes i valoracions, i els equips d’empresa als quals pertanys. Quan t’inscrius, qui gestiona aquella empresa veu el teu perfil, les teves respostes i la nota mitjana que t’han posat altres; si et selecciona, també el teu usuari. Si et descarta, només conserva el teu nom i el teu titular. L’empresa respon de l’ús que faci d’aquestes dades en la seva selecció. Les ofertes recomanades s’ordenen segons les teves habilitats, la teva província i els sectors en què t’has inscrit."
+            "text": "El teu perfil professional, les teves candidatures, cartes, alertes, contractes i valoracions, i els equips d’empresa als quals pertanys. Quan t’inscrius, qui gestiona aquella empresa veu el teu perfil, les teves respostes i la nota mitjana que t’han posat altres; si et selecciona, també el teu usuari. Si et descarta, només veu el teu nom i el teu titular. Tu pots continuar llegint el que vas enviar fins que retiris la candidatura o esborris el compte. Les notes que vas posar a una empresa continuen comptant en la seva mitjana, sense el teu nom. L’empresa respon de l’ús que faci d’aquestes dades en la seva selecció. Les ofertes recomanades s’ordenen segons el teu titular, les teves feines, les teves habilitats, la teva província i els sectors en què t’has inscrit."
           },
           {
             "pillar": "tienda",
@@ -4313,7 +4315,7 @@
     "keepLetter": "Desar com a carta",
     "sentOnlyProfile": "T’hi vas inscriure només amb el perfil, sense carta ni preguntes.",
     "noLongerOpen": "Ja no admet candidatures",
-    "noLongerOpenText": "L’empresa l’ha tancada o n’ha passat la data.",
+    "noLongerOpenText": "L’empresa l’ha tancada, n’ha passat la data o fa temps que no la renova.",
     "sendLink": "Enviar enllaç",
     "freshApplicants_one": "{{count}} nova",
     "freshApplicants_other": "{{count}} noves",
@@ -4322,7 +4324,21 @@
     "recommendedNeedsProfile": "Crea el teu perfil professional i t’ensenyarem ofertes del que fas.",
     "recommendedNoMatch": "Ara no hi ha ofertes que encaixin amb el teu perfil. Com més expliquis què saps fer, millor encertarem.",
     "improveProfile": "Completar perfil",
-    "keywords": "feina ocupació ofertes currículum cv candidatures torns contractes nòmina alertes cartes empresa"
+    "keywords": "feina ocupació ofertes currículum cv candidatures torns contractes nòmina alertes cartes empresa",
+    "away": "Ara no està disponible",
+    "leaving": {
+      "title": "Torns sense pagar",
+      "none": "No queda cap torn per pagar",
+      "noneText": "Ni en deus cap ni te’n deuen cap.",
+      "toPay": "Els que deus",
+      "toCollect": "Els que et deuen",
+      "owe_one": "Deus {{count}} torn: {{amount}}",
+      "owe_other": "Deus {{count}} torns: {{amount}}",
+      "oweText": "Són feines ja fetes a la teva empresa. Paga-les abans d’esborrar el compte.",
+      "due_one": "Et deuen {{count}} torn: {{amount}}",
+      "due_other": "Et deuen {{count}} torns: {{amount}}",
+      "dueText": "Si esborres el compte ara, l’empresa ja no t’ho podrà pagar per LUMEN."
+    }
   },
   "tienda": {
     "loading": "Carregant el producte…",

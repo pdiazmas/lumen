@@ -69,21 +69,22 @@ function ApplicantCard({
     await setStatus(status);
     onChanged();
   });
-  // De quien se descartó, el servidor solo manda el nombre y el titular.
-  const discarded = applicant.status === 'descartada';
+  // De quien se descartó, el servidor solo manda el nombre y el titular; de quien no está, el nombre.
+  const hidden = applicant.status === 'descartada' || applicant.away;
   const [discarding, setDiscarding] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const latest = profile.experience[0];
   // Plegada, lo justo para comparar personas; el resto, en el perfil completo.
   const skills = expanded ? profile.skills : profile.skills.slice(0, SKILLS_FOLDED);
   const [contracting, setContracting] = useState(false);
-  const canContract = applicant.status === 'finalista' && !applicant.contracted && !applicant.own;
+  const canContract =
+    applicant.status === 'finalista' && !applicant.contracted && !applicant.own && !applicant.away;
   // Con un contrato vivo solo cabe descartar; firmado, o si es la propia, no se decide nada.
   const moves =
     applicant.hired || applicant.own
       ? []
       : APPLICATION_NEXT[applicant.status].filter(
-          (status) => status === 'descartada' || !applicant.contracted,
+          (status) => status === 'descartada' || !(applicant.contracted || applicant.away),
         );
   // De finalista a en proceso es dar un paso atrás: se puede, pero no compite con contratar.
   const isBack = (status: Next) => applicant.status === 'finalista' && status === 'en-proceso';
@@ -94,7 +95,7 @@ function ApplicantCard({
       <View style={{ gap: space[2] }}>
         <CardHeading
           title={profile.name}
-          subtitle={profile.headline}
+          subtitle={applicant.away ? t('trabajo.away') : profile.headline}
           trailing={
             applicant.hired ? (
               <Badge label={t('trabajo.hired')} tone="success" />
@@ -120,7 +121,7 @@ function ApplicantCard({
             ) : null}
           </View>
         ) : null}
-        {discarded ? null : (
+        {hidden ? null : (
           <Text variant="bodySm" tone="inkMuted">
             {[
               t(`trabajo.province.${profile.province}`),
@@ -142,7 +143,7 @@ function ApplicantCard({
           </View>
         ) : null}
         {expanded ? <ApplicantProfile profile={profile} /> : null}
-        {discarded ? null : (
+        {hidden ? null : (
           <Button
             label={t(expanded ? 'trabajo.hideProfile' : 'trabajo.showProfile')}
             variant="ghost"

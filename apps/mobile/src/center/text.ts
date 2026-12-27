@@ -112,13 +112,14 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
         subtitle: t('center.notice.scheduledFailedSub'),
       };
     case 'trabajo.status':
-      if (notice.detail === 'cerrada') {
-        return { title: t('center.notice.jobEnded'), subtitle: t('center.notice.jobEndedSub') };
-      }
       return {
         title: t('center.notice.jobStatus', { status: t(`trabajo.status.${notice.detail}`) }),
         subtitle: topic,
       };
+    case 'trabajo.closed':
+      return { title: t('center.notice.jobEnded'), subtitle: t('center.notice.jobEndedSub') };
+    case 'trabajo.owner':
+      return { title: t('center.notice.jobOwner'), subtitle: t('center.notice.jobOwnerSub') };
     case 'trabajo.contract':
       return { title: t('center.notice.contract'), subtitle: t('center.notice.contractSub') };
     case 'comida.table':
@@ -250,6 +251,7 @@ export function noticeTarget(notice: Notice): Href {
     case 'banco.scheduledFailed':
       return '/banco/programados';
     case 'trabajo.status':
+    case 'trabajo.closed':
       return notice.ref
         ? { pathname: '/trabajo/oferta/[id]', params: { id: notice.ref } }
         : section('/trabajo/candidaturas');
@@ -263,6 +265,7 @@ export function noticeTarget(notice: Notice): Href {
       return notice.ref
         ? { pathname: '/trabajo/candidatos/[id]', params: { id: notice.ref } }
         : '/trabajo/empresas';
+    case 'trabajo.owner':
     case 'trabajo.owed':
     case 'trabajo.signed':
       return notice.ref

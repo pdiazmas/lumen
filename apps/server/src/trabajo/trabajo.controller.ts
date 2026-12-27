@@ -54,6 +54,7 @@ import {
   type ShiftPayment,
   type WorkContract,
   type WorkContractList,
+  type WorkSettlement,
   type WorkProfile,
   type WorkProfileInput,
   type WorkProfileState,
@@ -85,7 +86,7 @@ import {
   type Principal,
 } from '../http/pillar';
 import { LaterFields } from '../http/later-fields';
-import { RecentlyConfirmed } from '../security/decorators';
+import { AllowClosed, RecentlyConfirmed } from '../security/decorators';
 import { COMIDA } from '../comida/tokens';
 import { ReportForwarder } from '../moderation/forwarder';
 import { TRABAJO } from './tokens';
@@ -273,6 +274,13 @@ export class TrabajoController {
     return this.trabajo.contracts.listMine(me.accountId, after);
   }
 
+  /** También con la cuenta cerrada: para borrarla hay que haber pagado lo que se debe. */
+  @Get('settlement')
+  @AllowClosed()
+  settlement(@CurrentPrincipal() me: Principal): Promise<WorkSettlement> {
+    return this.trabajo.contracts.settlement(me.accountId);
+  }
+
   @Post('contracts/:id/signature')
   @HttpCode(200)
   @Throttle(WRITE_THROTTLE)
@@ -282,6 +290,7 @@ export class TrabajoController {
 
   /** Rechaza, renuncia, anula o pide anular, según quién lo pide y si ya está firmado. */
   @Post('contracts/:id/cancellation')
+  @AllowClosed()
   @HttpCode(200)
   @Throttle(WRITE_THROTTLE)
   cancel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<WorkContract> {
@@ -543,6 +552,7 @@ export class TrabajoCompanyController {
 
   /** No tiene tope diario: antes de pagar se confirma la identidad (R7A-05). */
   @Post('contracts/:id/payment')
+  @AllowClosed()
   @RecentlyConfirmed()
   @NeedsPillar('banco')
   @HttpCode(200)

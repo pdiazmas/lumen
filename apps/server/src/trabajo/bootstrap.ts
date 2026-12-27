@@ -46,6 +46,8 @@ export const trabajoWalletPort = (wallet: Wallet): WalletPort => ({
     const accounts = await wallet.accounts.byOwners(ids);
     return new Set(accounts.flatMap(({ ownerId }) => ownerId ?? []));
   },
+  balance: async (accountId) =>
+    (await wallet.accounts.status(accountId)).account?.balanceCents ?? 0,
 });
 
 /** Restaurantes de prueba que son también empresas de prueba: comparten nombre (TRA-29). */

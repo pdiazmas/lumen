@@ -15,7 +15,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import type { TrabajoContext } from './context';
-import { signed } from './contract-state';
+import { lastDay, signed } from './contract-state';
 import { contracts, ratings } from './schema';
 
 /** Medias de las valoraciones mutuas (TRA-28): a la empresa la valora quien trabajó, y al revés. */
@@ -95,7 +95,7 @@ export class RatingService {
 
   /** Candidaturas con contrato en pie, para no ofrecer enviarlo dos veces; el caducado no cuenta. */
   contracted(applicationIds: string[], today: string): Promise<Set<string>> {
-    const inTime = or(isNotNull(contracts.workerSignedAt), gte(contracts.startsOn, today))!;
+    const inTime = or(isNotNull(contracts.workerSignedAt), gte(lastDay, today))!;
     return this.withContract(applicationIds, inTime);
   }
 

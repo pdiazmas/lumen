@@ -102,8 +102,8 @@ describe('Primera vez en Trabajo', () => {
   test('el aviso de una oferta cerrada sin decidir se entiende', () => {
     const notice = {
       id: 'x',
-      kind: 'trabajo.status' as const,
-      detail: 'cerrada',
+      kind: 'trabajo.closed' as const,
+      detail: null,
       ref: JOB.id,
       others: 0,
       actors: [],
@@ -111,7 +111,7 @@ describe('Primera vez en Trabajo', () => {
       read: false,
     };
     const { title } = noticeText(notice as never, i18n.t, { euros: String, date: String });
-    expect(title).toBe('Una oferta a la que te inscribiste se ha cerrado');
+    expect(title).toBe('Una oferta a la que te inscribiste ya no admite candidaturas');
   });
 });
 

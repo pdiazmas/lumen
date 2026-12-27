@@ -22,7 +22,7 @@ import {
   type TrabajoContext,
   type TrabajoDb,
 } from './context';
-import { hasUnpaid } from './debts';
+import { owedBy } from './debts';
 import { assertCompanyName, assertLegitimate, companyKey } from './fraud';
 import { overdue } from './contract-state';
 import { notPast } from './open-jobs';
@@ -260,7 +260,7 @@ export class CompanyService {
     if (!(await this.ctx.identity.activeAmong([accountId])).has(accountId)) {
       throw new LumenError('CONFLICT');
     }
-    if (await hasUnpaid(this.ctx, [companyId])) throw new LumenError('SHIFTS_UNPAID');
+    if ((await owedBy(this.ctx, [companyId])).length) throw new LumenError('SHIFTS_UNPAID');
     const name = (await this.profiles.get(accountId))?.name ?? '';
     await exclusively(this.ctx, `companies:${accountId}`, async (tx) => {
       if ((await this.owned(tx, accountId)) >= COMPANIES_PER_ACCOUNT) {
@@ -590,6 +590,15 @@ export class CompanyService {
     if ((await this.ctx.identity.restrictedAmong([accountId])).size) {
       throw new LumenError('FORBIDDEN');
     }
+  }
+
+  /**
+   * Quien paga un turno. Con una medida, solo quien responde de la empresa, que es quien lo debe: en
+   * la de otra persona se siguen firmando contratos, y serían una salida para su dinero.
+   */
+  async assertPayer(accountId: string, companyId: string): Promise<void> {
+    await this.assertManager(accountId, companyId);
+    if ((await this.role(accountId, companyId)) !== 'propietario') await this.assertFree(accountId);
   }
 
   /** Publicar, mirar candidaturas y contratar en nombre de la empresa. */

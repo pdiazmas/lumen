@@ -140,6 +140,7 @@ import {
   StatementSchema,
   TopupCreateSchema,
   WorkContractListSchema,
+  WorkSettlementSchema,
   WorkContractSchema,
   WorkProfileInputSchema,
   WorkProfileSchema,
@@ -1007,6 +1008,13 @@ export const TRABAJO_ROUTES = routes([
     CompanySchema,
   ],
   ['get', '/v1/trabajo/contracts', 'Contratos recibidos', undefined, WorkContractListSchema],
+  [
+    'get',
+    '/v1/trabajo/settlement',
+    'Turnos sin pagar antes de borrar la cuenta: los que se deben y los que le deben',
+    undefined,
+    WorkSettlementSchema,
+  ],
   [
     'post',
     '/v1/trabajo/contracts/{id}/signature',
