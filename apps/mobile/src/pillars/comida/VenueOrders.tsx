@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useFocusedList } from '@/api/useFocusedList';
+import { useGrowingList } from '@/api/useGrowingList';
 import { BackButton } from '@/shell/BackButton';
 import { LoadMore } from '@/shell/LoadMore';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -19,7 +19,7 @@ export default function VenueOrders() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const when = useFormatDate({ dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' });
-  const list = useFocusedList(
+  const list = useGrowingList(
     useCallback(
       async (before?: string) => {
         const { orders, next } = await comidaApi.venueOrders(id, before);

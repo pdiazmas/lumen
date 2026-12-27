@@ -45,6 +45,8 @@ export const ERROR_CODES = [
   'SALARY_BELOW_MINIMUM',
   'JOB_HAS_APPLICANTS',
   'COMPANY_UNSEEN',
+  /** Otra cuenta ya tiene abierto un restaurante con ese nombre en esa dirección. */
+  'VENUE_EXISTS',
   'APP_OUTDATED',
   'INTERNAL',
 ] as const;
@@ -108,6 +110,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   SALARY_BELOW_MINIMUM: 409,
   JOB_HAS_APPLICANTS: 409,
   COMPANY_UNSEEN: 409,
+  VENUE_EXISTS: 409,
   APP_OUTDATED: 426,
   INTERNAL: 500,
 };
@@ -157,6 +160,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   SALARY_BELOW_MINIMUM: 'El sueldo de la oferta no llega al mínimo de ese día.',
   JOB_HAS_APPLICANTS: 'Ya hay personas inscritas: eso no se puede cambiar.',
   COMPANY_UNSEEN: 'La empresa no está visible ahora mismo.',
+  VENUE_EXISTS: 'Ya hay un restaurante con ese nombre en esa dirección.',
   APP_OUTDATED: 'Actualiza LUMEN para seguir.',
   INTERNAL: 'Algo ha ido mal. Inténtalo de nuevo.',
 };

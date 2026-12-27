@@ -1,4 +1,4 @@
-import { ORDER_NOTE_MAX, ORDER_QUANTITY_MAX, type Dish } from '@lumen/contracts';
+import { ORDER_NOTE_MAX, ORDER_QUANTITY_MAX, type Dish, type Restaurant } from '@lumen/contracts';
 import { Badge, Button, Sheet, Text, TextField, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +6,8 @@ import { View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
 import { QuantityStepper } from '@/shell/QuantityStepper';
 import { canAddLine, setLine, useCart } from './cartStore';
-import { useAllergenNames } from './texts';
+import { OwnVenue } from './OwnVenue';
+import { useAllergenNames, useOpening } from './texts';
 
 /**
  * Un plato antes de añadirlo (m-com-plato; COM-23): los alérgenos van siempre, también cuando no
@@ -14,21 +15,21 @@ import { useAllergenNames } from './texts';
  */
 export function DishSheet({
   dish,
-  restaurantId,
-  orderable,
+  restaurant,
   onClose,
   onAdded,
 }: {
   dish: Dish;
-  restaurantId: string;
-  /** Con el restaurante cerrado la carta se puede leer, pero no pedir. */
-  orderable: boolean;
+  /** Cerrado, o siendo de quien mira, la carta se puede leer, pero no pedir. */
+  restaurant: Pick<Restaurant, 'id' | 'open' | 'opensAt' | 'closesAt' | 'mine'>;
   onClose: () => void;
   /** Tras ponerlo en el carrito, ya con la hoja cerrada. */
   onAdded?: () => void;
 }) {
   const { t } = useTranslation();
   const euros = useEuros();
+  const opening = useOpening();
+  const { id: restaurantId } = restaurant;
   const cart = useCart();
   const current =
     cart.restaurantId === restaurantId ? cart.lines.find((l) => l.dishId === dish.id) : undefined;
@@ -70,7 +71,9 @@ export function DishSheet({
           </Text>
         ) : null}
       </View>
-      {orderable ? (
+      {restaurant.mine ? (
+        <OwnVenue id={restaurantId} onLeave={onClose} />
+      ) : restaurant.open ? (
         <>
           <TextField
             label={t('comida.kitchenNote')}
@@ -101,7 +104,7 @@ export function DishSheet({
         </>
       ) : (
         <Text variant="bodySm" tone="inkMuted" align="center">
-          {t('comida.closedNow')}
+          {t('comida.closedNow', { state: opening(restaurant) })}
         </Text>
       )}
     </Sheet>

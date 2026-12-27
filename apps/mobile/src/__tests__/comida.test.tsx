@@ -253,7 +253,9 @@ describe('Carta y plato (COM-04, COM-23)', () => {
       screen.getByText('El restaurante dice que no lleva ninguno de los 14 alérgenos.'),
     ).toBeTruthy();
     expect(screen.getByText('Vegano')).toBeTruthy();
-    expect(screen.getByText(/Ahora está cerrado/)).toBeTruthy();
+    expect(
+      screen.getByText('Cerrado · abre a las 13:00. Puedes ver la carta, pero no pedir.'),
+    ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Añadir ·/ })).toBeNull();
   });
 });
@@ -1760,9 +1762,10 @@ describe('Planificador de cita (CIT-25)', () => {
       await screen.findByText('Sitios que recomiendan personas a las que sigues.'),
     ).toBeTruthy();
     // Sin elegir sitio no se propone nada.
-    await fireEvent.press(screen.getByRole('button', { name: 'Escribirlo en el chat' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Elige un sitio' }));
     expect(takeChatDraft(PEER)).toBeNull();
     await fireEvent.press(screen.getByText('Can Segre'));
+    expect(screen.getByRole('button', { name: 'Elige una hora' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: '13:30' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Escribirlo en el chat' }));
     // Solo lo recoge el chat de esa persona, y una vez.

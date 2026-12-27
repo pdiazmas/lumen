@@ -11,6 +11,7 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { setupComida } from '../testing';
+import { localNow } from '../localtime';
 import { isOpen } from '../restaurants';
 import { earnedCents } from '../settlements';
 
@@ -133,7 +134,7 @@ describe('Restaurantes y carta (COM-02, COM-04, COM-23)', () => {
   });
 
   test('el horario entiende los cierres pasada la medianoche', () => {
-    const at = (time: string) => new Date(`2026-12-21T${time}:00+01:00`);
+    const at = (time: string) => localNow(new Date(`2026-12-21T${time}:00+01:00`));
     const late = { opensAt: 13 * 60, closesAt: 30 };
     expect(isOpen(late, at('23:50'))).toBe(true);
     expect(isOpen(late, at('00:20'))).toBe(true);

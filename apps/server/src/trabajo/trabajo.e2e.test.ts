@@ -332,7 +332,10 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
       seats: 0,
     };
     const own = await http().post('/v1/comida/owner/restaurants').set(laia.auth).send(house);
-    const foreign = await http().post('/v1/comida/owner/restaurants').set(marta.auth).send(house);
+    const foreign = await http()
+      .post('/v1/comida/owner/restaurants')
+      .set(marta.auth)
+      .send({ ...house, address: 'Carrer de la Pau 9' });
     expect([own.status, foreign.status]).toEqual([201, 201]);
     const link = (restaurantId: string | null) =>
       http().put(`${base}/restaurant`).set(laia.auth).send({ restaurantId });

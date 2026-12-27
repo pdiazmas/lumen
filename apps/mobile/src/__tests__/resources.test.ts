@@ -1,7 +1,10 @@
 /** Las cargas compartidas: qué pasa si las respuestas llegan tarde, repetidas o no llegan. */
+import { AppState } from 'react-native';
 import { ApiError } from '@/api/client';
 import { usePaged, type Page } from '@/api/usePaged';
+import { usePolling } from '@/api/usePolling';
 import { useResource } from '@/api/useResource';
+import { renderRouter as renderWithFakeTimers } from 'expo-router/testing-library';
 import { act, renderHook } from '@/testing/render';
 
 /** Una respuesta que se da cuando la prueba quiere. */
@@ -36,6 +39,25 @@ test.each([
   expect(result.current).toMatchObject({ failed: true, missing: false, data: null });
   await act(async () => void (await jest.advanceTimersByTimeAsync(4_000)));
   expect(result.current).toMatchObject({ failed: false, data: 'ya está' });
+  jest.useRealTimers();
+});
+
+test('con la red lenta, el sondeo espera a la respuesta anterior (R9B-01)', async () => {
+  AppState.currentState = 'active';
+  const slow = Promise.withResolvers<void>();
+  const load = jest.fn(async () => undefined).mockReturnValueOnce(slow.promise as never);
+  // El de Expo, sin envolver: deja puestos los temporizadores simulados desde el principio.
+  await renderWithFakeTimers({
+    index: function Polled() {
+      usePolling(load, 1_000);
+      return null;
+    },
+  });
+  await act(async () => void (await jest.advanceTimersByTimeAsync(5_000)));
+  expect(load).toHaveBeenCalledTimes(1);
+  await act(async () => slow.resolve());
+  await act(async () => void (await jest.advanceTimersByTimeAsync(2_000)));
+  expect(load).toHaveBeenCalledTimes(3);
   jest.useRealTimers();
 });
 

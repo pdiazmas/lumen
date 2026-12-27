@@ -54,6 +54,7 @@ export const QUERIES: Record<string, z.ZodObject> = {
   'get /v1/comida/orders': OrderListQuerySchema,
   'get /v1/comida/owner/restaurants/{id}/bookings': DayBookingsQuerySchema,
   'get /v1/comida/owner/restaurants/{id}/orders': VenueOrdersQuerySchema,
+  'get /v1/comida/owner/restaurants/{id}/settlements': VenueOrdersQuerySchema,
   'get /v1/comida/restaurants': RestaurantQuerySchema,
   'get /v1/comida/restaurants/{id}/availability': AvailabilityQuerySchema,
   'get /v1/comida/restaurants/{id}/reviews': ReviewListQuerySchema,

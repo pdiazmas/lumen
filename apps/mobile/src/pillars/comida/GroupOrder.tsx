@@ -26,6 +26,8 @@ export default function GroupOrderScreen() {
   const { data, failed, missing, reload } = useFocusedResource(
     useCallback(() => comidaApi.group(id), [id]),
   );
+  /** Su parte ya está en el carrito: lo que falta es pagarla. */
+  const inCart = useCart((cart) => cart.groupId === id && cart.lines.length > 0);
   const [closing, setClosing] = useState(false);
   const [replacing, setReplacing] = useState(false);
   const header = <ScreenHeader title={t('comida.group.title')} leading={<BackButton />} />;
@@ -61,10 +63,16 @@ export default function GroupOrderScreen() {
       footer={
         data.open ? (
           <Button
-            label={t(mine ? 'comida.group.addMore' : 'comida.group.addMine')}
-            icon="anadir"
+            label={t(
+              inCart
+                ? 'comida.group.seeCart'
+                : mine
+                  ? 'comida.group.addMore'
+                  : 'comida.group.addMine',
+            )}
+            icon={inCart ? 'carrito' : 'anadir'}
             block
-            onPress={ask}
+            onPress={inCart ? () => router.push('/comida/carrito') : ask}
           />
         ) : undefined
       }

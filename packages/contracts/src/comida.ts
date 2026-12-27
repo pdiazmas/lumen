@@ -114,6 +114,8 @@ export const RestaurantCardSchema = z
     bookingDiscountPercent: z.number().int().min(0).max(BOOKING_DISCOUNT_MAX),
     /** Lo recomiendo a quienes me siguen (COM-08). */
     recommended: z.boolean(),
+    /** Su dirección, si en la misma lista hay otro que se llama igual. */
+    where: z.string().optional(),
   })
   .strict();
 export type RestaurantCard = z.infer<typeof RestaurantCardSchema>;
@@ -162,6 +164,8 @@ export const RestaurantSchema = RestaurantCardSchema.extend({
   description: z.string(),
   address: z.string(),
   sections: z.array(z.object({ name: z.string(), dishes: z.array(DishSchema) }).strict()),
+  /** Lo gestiona quien pregunta: en su propio restaurante no puede pedir. */
+  mine: z.literal(true).optional(),
 }).strict();
 export type Restaurant = z.infer<typeof RestaurantSchema>;
 
@@ -372,6 +376,8 @@ export const OrderSchema = z
     venueAddress: z.string().optional(),
     /** El local sigue en LUMEN: su ficha y sus reseñas se pueden abrir. */
     venueListed: z.literal(true).optional(),
+    /** Ya tiene su reseña de este restaurante: escribirla otra vez la cambia. */
+    reviewed: z.literal(true).optional(),
     mode: OrderModeSchema,
     status: OrderStatusSchema,
     items: z.array(OrderItemSchema),
@@ -528,6 +534,7 @@ export const AvailabilitySchema = z
     discountPercent: z.number().int().min(0).max(BOOKING_DISCOUNT_MAX),
     /** Las plazas del local: un grupo mayor no cabe a ninguna hora ni aunque se libere una mesa. */
     seats: z.number().int().optional(),
+    restaurantName: z.string().optional(),
   })
   .strict();
 export type Availability = z.infer<typeof AvailabilitySchema>;
@@ -910,7 +917,11 @@ export const SettlementListSchema = z
     /** Lo vendido que aún se puede reclamar, y lo que espera a que se resuelva una incidencia. */
     waiting: settlementSum.optional(),
     disputed: settlementSum.optional(),
+    /** Hay más pedidos por cobrar de los que caben en una liquidación: salen al cobrar esta. */
+    more: z.literal(true).optional(),
     settlements: z.array(SettlementSchema),
+    /** La última que se ve, si hay anteriores: se piden con `before`. */
+    next: IdSchema.optional(),
   })
   .strict();
 export type SettlementList = z.infer<typeof SettlementListSchema>;

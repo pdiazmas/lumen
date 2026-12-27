@@ -24,17 +24,22 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import type { ComidaContext } from './context';
-import { clockText, localNow } from './localtime';
+import { clockText, localNow, type LocalNow } from './localtime';
 import type { ReviewService } from './reviews';
 import { LISTED, OFFERS, dishes, favorites, recommendations, restaurants } from './schema';
 
 export type RestaurantRow = typeof restaurants.$inferSelect;
 export type DishRow = typeof dishes.$inferSelect;
 
-/** `true` si está dentro del horario; abrir y cerrar a la misma hora es no cerrar nunca. */
-export function isOpen(row: Pick<RestaurantRow, 'opensAt' | 'closesAt'>, now: Date): boolean {
+/**
+ * `true` si está dentro del horario; abrir y cerrar a la misma hora es no cerrar nunca. La hora llega
+ * ya calculada: con miles de locales, sacarla para cada uno era la mitad de lo que tarda la lista.
+ */
+export function isOpen(
+  row: Pick<RestaurantRow, 'opensAt' | 'closesAt'>,
+  { minutes }: Pick<LocalNow, 'minutes'>,
+): boolean {
   if (row.opensAt === row.closesAt) return true;
-  const { minutes } = localNow(now);
   return row.opensAt < row.closesAt
     ? minutes >= row.opensAt && minutes < row.closesAt
     : minutes >= row.opensAt || minutes < row.closesAt;
@@ -43,8 +48,10 @@ export function isOpen(row: Pick<RestaurantRow, 'opensAt' | 'closesAt'>, now: Da
 /** Acepta pedidos ahora: dentro de su horario y sin la pausa puesta. */
 export const takesOrders = (
   row: Pick<RestaurantRow, 'opensAt' | 'closesAt' | 'paused'>,
-  now: Date,
+  now: Pick<LocalNow, 'minutes'>,
 ): boolean => !row.paused && isOpen(row, now);
+
+const bare = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 
 const dishView = (row: DishRow): Dish => ({
   id: row.id,
@@ -90,7 +97,10 @@ export class RestaurantService {
       marked(favorites),
       marked(recommendations),
     ]);
-    const now = this.ctx.clock.now();
+    const now = localNow(this.ctx.clock.now());
+    const names = rows.map((row) => bare(row.name));
+    const isRepeated = (name: string) =>
+      names.indexOf(bare(name)) !== names.lastIndexOf(bare(name));
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
@@ -108,6 +118,7 @@ export class RestaurantService {
       reservable: row.seats > 0,
       bookingDiscountPercent: row.seats > 0 ? row.bookingDiscount : 0,
       recommended: praised.has(row.id),
+      ...(isRepeated(row.name) ? { where: row.address } : {}),
     }));
   }
 
@@ -124,7 +135,6 @@ export class RestaurantService {
           .where(and(eq(dishes.restaurantId, restaurants.id), dishes.available, condition)),
       );
     const q = query.q?.trim();
-    const bare = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
     // «vegan» también encuentra los locales con platos de la dieta «vegano», y «japonés», los de
     // cocina «japonesa».
     const starting = <T extends string>(options: readonly T[], word: string) => {
@@ -161,7 +171,7 @@ export class RestaurantService {
         ),
       )
       .orderBy(asc(restaurants.position));
-    const now = this.ctx.clock.now();
+    const now = localNow(this.ctx.clock.now());
     const ranked = await this.ranked(rows, query.sort);
     const shown = [
       ...ranked.filter((row) => takesOrders(row, now)),
@@ -279,7 +289,7 @@ export class RestaurantService {
       .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
       .where(and(which, dishes.available, LISTED))
       .orderBy(asc(dishes.position));
-    const now = this.ctx.clock.now();
+    const now = localNow(this.ctx.clock.now());
     return (await this.attended(rows))
       .filter(({ venue }) => !onlyOpen || takesOrders(venue, now))
       .map(({ dish, venue }) => ({
@@ -309,6 +319,7 @@ export class RestaurantService {
       description: row.description,
       address: row.address,
       sections: [...sections].map(([name, list]) => ({ name, dishes: list })),
+      ...(row.ownerId === viewerId ? { mine: true as const } : {}),
     };
   }
 }

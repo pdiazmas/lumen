@@ -16,12 +16,13 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, View } from 'react-native';
 import { useAction } from '@/api/useAction';
-import { useFocusedResource } from '@/api/useFocusedResource';
+import { useGrowingList } from '@/api/useGrowingList';
 import { ACCOUNT_AND_BACK } from '@/purchases/usePayButton';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
+import { LoadMore } from '@/shell/LoadMore';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { comidaApi } from './api';
@@ -36,9 +37,17 @@ export default function Settlements() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const euros = useEuros();
   const date = useFormatDate({ dateStyle: 'medium' });
-  const { data, failed, missing, reload } = useFocusedResource(
-    useCallback(() => comidaApi.settlements(id), [id]),
+  const list = useGrowingList(
+    useCallback(
+      async (before?: string) => {
+        const { settlements, ...rest } = await comidaApi.settlements(id, before);
+        return { items: settlements, ...rest };
+      },
+      [id],
+    ),
   );
+  const { first: data, failed, missing, reload } = list;
+  const settlements = list.items ?? [];
   const [confirming, setConfirming] = useState(false);
   const collect = useAction(async () => {
     setConfirming(false);
@@ -50,7 +59,7 @@ export default function Settlements() {
   });
   const pending = data?.pending;
   /** Ya liquidado, pero sin ingresar: sigue por cobrar. */
-  const stuck = data?.settlements.filter((settlement) => !settlement.paid) ?? [];
+  const stuck = settlements.filter((settlement) => !settlement.paid);
   const owed = stuck.reduce((sum, { netCents }) => sum + netCents, pending?.netCents ?? 0);
   const owedOrders = stuck.reduce((sum, row) => sum + row.orders, pending?.orders ?? 0);
   const needsAccount = collect.errorCode === 'NOT_FOUND';
@@ -104,6 +113,7 @@ export default function Settlements() {
           </View>
         </Card>
       ) : null}
+      {data?.more ? <Text>{t('comida.settle.batch')}</Text> : null}
       {held.length ? (
         <View>
           {held.map((sum, i) => (
@@ -123,9 +133,9 @@ export default function Settlements() {
         })}
       </Text>
       <StatusText message={needsAccount ? t('comida.settle.needAccount') : collect.error} />
-      {data?.settlements.length ? (
+      {data && settlements.length ? (
         <ListSection title={t('comida.settle.history')}>
-          {data.settlements.map((settlement, i) => (
+          {settlements.map((settlement, i) => (
             <ListItem
               key={settlement.id}
               title={`${date(settlement.createdAt)} · ${euros(settlement.netCents)}`}
@@ -158,12 +168,13 @@ export default function Settlements() {
                   <Badge label={t('comida.settle.unpaid')} tone="warning" />
                 )
               }
-              last={i === data.settlements.length - 1}
+              last={i === settlements.length - 1}
             />
           ))}
         </ListSection>
       ) : null}
-      {data && !data.settlements.length ? (
+      <LoadMore {...list} />
+      {data && !settlements.length ? (
         <EmptyState
           icon="banco"
           title={t('comida.settle.none')}

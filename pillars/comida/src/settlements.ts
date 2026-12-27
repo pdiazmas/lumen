@@ -6,9 +6,10 @@ import {
   type SettlementList,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, inArray, isNull, not, sql, sum } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, lt, not, or, sql, sum } from 'drizzle-orm';
 import type { ComidaContext, ComidaDb, ComidaTx } from './context';
 import type { GroupOrderService } from './groups';
+import { DAY_MS } from './localtime';
 import type { OwnerService } from './owners';
 import { CLAIMED, orders, restaurants, settlements } from './schema';
 import { isClosed } from './timeline';
@@ -19,6 +20,8 @@ type SettlementRow = typeof settlements.$inferSelect;
 const SHOWN = 50;
 /** Pedidos que entran como mucho en una liquidación; el resto, en la siguiente. */
 const BATCH = 5_000;
+/** Pasado este tiempo, un pedido ya no se puede reclamar, tarde lo que tarde en llegar. */
+const RECENT_MS = 3 * DAY_MS;
 
 /**
  * Lo que el restaurante gana con un pedido: sus platos, menos lo devuelto al cliente. El envío no
@@ -90,7 +93,7 @@ export class SettlementService {
    * Pedidos cerrados que aún no se han liquidado, sin reclamar, y dejan algo al restaurante o, si
    * solo queda el envío, a LUMEN.
    */
-  private async due(db: ComidaDb | ComidaTx, restaurantId: string): Promise<OrderRow[]> {
+  private async due(db: ComidaDb | ComidaTx, restaurantId: string) {
     const now = this.ctx.clock.now();
     const rows = await db
       .select()
@@ -114,28 +117,47 @@ export class SettlementService {
     );
     const isFinal = (row: OrderRow) =>
       isClosed(row, now) && !(isFeeInUse(row) && changing.has(row.groupId!));
-    return rows.filter((row) => isFinal(row) && (earnedCents(row) > 0 || deliveryCents(row) > 0));
+    return {
+      due: rows.filter((row) => isFinal(row) && (earnedCents(row) > 0 || deliveryCents(row) > 0)),
+      more: rows.length === BATCH,
+    };
   }
 
-  async list(ownerId: string, restaurantId: string): Promise<SettlementList> {
+  async list(ownerId: string, restaurantId: string, before?: string): Promise<SettlementList> {
     const { name } = await this.owners.owned(ownerId, restaurantId, true);
-    const [due, unsettled, rows] = await Promise.all([
+    const now = this.ctx.clock.now();
+    const [{ due, more }, unsettled, rows] = await Promise.all([
       this.due(this.ctx.db, restaurantId),
       this.ctx.db
         .select({ order: orders, disputed: sql<boolean>`${CLAIMED}` })
         .from(orders)
-        .where(and(eq(orders.restaurantId, restaurantId), isNull(orders.settlementId), EARNS))
-        .orderBy(orders.id)
-        .limit(BATCH),
+        // Lo que no está en la tanda ni reclamado solo puede ser reciente: se puede contar entero.
+        .where(
+          and(
+            eq(orders.restaurantId, restaurantId),
+            isNull(orders.settlementId),
+            EARNS,
+            or(CLAIMED, gt(orders.createdAt, new Date(now.getTime() - RECENT_MS))),
+          ),
+        ),
       this.ctx.db
         .select()
         .from(settlements)
-        .where(eq(settlements.restaurantId, restaurantId))
+        .where(
+          and(
+            eq(settlements.restaurantId, restaurantId),
+            before ? lt(settlements.id, before) : undefined,
+          ),
+        )
         .orderBy(desc(settlements.id))
-        .limit(SHOWN),
+        .limit(SHOWN + 1),
     ]);
     const ready = new Set(due.map((order) => order.id));
-    const later = unsettled.filter(({ order }) => !ready.has(order.id));
+    const page = rows.slice(0, SHOWN);
+    // Con más de una tanda, lo ya cerrado que no cabe en esta se cobra en la siguiente.
+    const later = unsettled.filter(
+      ({ order, disputed }) => !ready.has(order.id) && (disputed || !more || !isClosed(order, now)),
+    );
     const summary = (list: OrderRow[]) => {
       const { orders: count, netCents } = totals(list);
       return { orders: count, netCents };
@@ -147,7 +169,9 @@ export class SettlementService {
       pending: summary(due),
       waiting: sold(false),
       disputed: sold(true),
-      settlements: await this.views(rows),
+      ...(more ? { more: true as const } : {}),
+      settlements: await this.views(page),
+      ...(rows.length > SHOWN ? { next: page.at(-1)!.id } : {}),
     };
   }
 
@@ -256,7 +280,7 @@ export class SettlementService {
       // El restaurante se bloquea para que dos liquidaciones a la vez no cojan los mismos pedidos.
       await tx.select().from(restaurants).where(eq(restaurants.id, restaurantId)).for('update');
       // Y los pedidos: reclamar bloquea el suyo, así que lo que se lee después ya cuenta cada reclamo.
-      const ids = (await this.due(tx, restaurantId)).map((order) => order.id);
+      const ids = (await this.due(tx, restaurantId)).due.map((order) => order.id);
       const locked = await tx
         .select({ id: orders.id })
         .from(orders)
@@ -264,7 +288,7 @@ export class SettlementService {
         .orderBy(orders.id)
         .for('update');
       const mine = new Set(locked.map((order) => order.id));
-      const due = (await this.due(tx, restaurantId)).filter((order) => mine.has(order.id));
+      const due = (await this.due(tx, restaurantId)).due.filter((order) => mine.has(order.id));
       if (!totals(due).netCents) throw new LumenError('CONFLICT');
       const row: SettlementRow = {
         id: uuidv7(),

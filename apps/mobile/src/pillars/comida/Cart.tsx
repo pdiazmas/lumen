@@ -52,7 +52,8 @@ import {
 import { FoodTerms } from './FoodTerms';
 import { GroupNotice } from './GroupNotice';
 import { ModeChips } from './ModeChips';
-import { cancellationText, useAllergenLine } from './texts';
+import { OwnVenue } from './OwnVenue';
+import { cancellationText, useAllergenLine, useOpening } from './texts';
 
 const ADDRESS_MIN = 5;
 const CART_PATH = '/comida/carrito';
@@ -72,6 +73,7 @@ export default function Cart() {
   const { t } = useTranslation();
   const euros = useEuros();
   const allergenLine = useAllergenLine();
+  const opening = useOpening();
   const path = usePathname();
   const cart = useCart();
   const { restaurantId } = cart;
@@ -230,11 +232,9 @@ export default function Cart() {
   // Sin saber cómo va el grupo no se sabe a dónde se entrega ni quién paga el envío.
   const ready = restaurant.open && located && (!groupId || group?.open === true);
   // El botón dice qué falta: la explicación, más abajo, puede no verse.
-  const blocked = !restaurant.open
-    ? 'comida.cartClosed'
-    : located
-      ? 'comida.pay'
-      : 'comida.pickAddress';
+  const payLabel = !restaurant.open
+    ? opening(restaurant)
+    : t(located ? 'comida.pay' : 'comida.pickAddress', { amount: euros(priced.totalCents) });
   const handover = (
     <>
       <TextField
@@ -261,11 +261,11 @@ export default function Cart() {
     <Screen
       header={header}
       footer={
-        <Button
-          label={t(blocked, { amount: euros(priced.totalCents) })}
-          block
-          onPress={ready ? confirm : undefined}
-        />
+        restaurant.mine ? (
+          <OwnVenue id={restaurant.id} />
+        ) : (
+          <Button label={payLabel} block onPress={ready ? confirm : undefined} />
+        )
       }
     >
       <View style={{ gap: space[3] }}>
@@ -290,7 +290,9 @@ export default function Cart() {
         ) : (
           <Text tone="inkMuted">{t(`comida.only.${priced.mode}`)}</Text>
         )}
-        {restaurant.open ? null : <Text tone="danger">{t('comida.closedNow')}</Text>}
+        {restaurant.open ? null : (
+          <Text tone="danger">{t('comida.closedNow', { state: opening(restaurant) })}</Text>
+        )}
       </View>
       {priced.gone.length ? (
         <SecurityAlert
@@ -383,7 +385,7 @@ export default function Cart() {
         <KeyValue label={t('comida.total')} value={euros(priced.totalCents)} last strong />
       </View>
       <FoodTerms />
-      {group ? null : (
+      {group || restaurant.mine ? null : (
         <Button
           label={t('comida.group.start')}
           icon="perfil"

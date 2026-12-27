@@ -28,8 +28,7 @@ export default function ShopSheet({
     return (
       <DishSheet
         dish={dish}
-        restaurantId={venueId}
-        orderable={data.open}
+        restaurant={data}
         onClose={onClose}
         onAdded={() => router.push('/comida/carrito')}
       />

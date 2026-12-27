@@ -11,6 +11,7 @@ import {
 } from '@/pillars/comida/cartStore';
 import { cancellationText, claimUntil, dayFromToday } from '@/pillars/comida/texts';
 import { CARD } from '@/testing/comidaFixtures';
+import { orderTicket } from '@/pillars/comida/ticket';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
 /** Un local con mucho trabajo y los pasos que dejaban a medias (ronda 6). */
@@ -134,11 +135,7 @@ describe('Panel con mucho trabajo', () => {
       complaint: { reason: 'falta-algo', text: 'Sin el postre' },
     });
     mockServer({
-      [`${VENUE}/orders`]: [
-        { orders: [refunded], next: refunded.id },
-        { orders: [refunded], next: refunded.id },
-        { orders: [kitchen(30)] },
-      ],
+      [`${VENUE}/orders`]: [{ orders: [refunded], next: refunded.id }, { orders: [kitchen(30)] }],
     });
     await open(`/comida/ventas/${CARD.id}`);
     expect(await screen.findByText(/Devuelto: 4,00\s€ · Falta algo · Sin el postre/)).toBeTruthy();
@@ -241,6 +238,14 @@ describe('Pedido de grupo (R6B-01, R6B-11)', () => {
   };
   const mine = { address: 'Carrer Nou 3', instructions: 'Timbre MARTA', contactless: true };
 
+  const openGroup = () => {
+    mockServer({
+      [`/v1/comida/groups/${GROUP.id}`]: [GROUP],
+      [`/v1/comida/restaurants/${CARD.id}`]: [RESTAURANT],
+    });
+    return open(`/comida/grupo/${GROUP.id}`);
+  };
+
   test('las instrucciones de mi casa no van a la de quien abrió el grupo', () => {
     setDelivery(mine);
     joinGroup(GROUP);
@@ -284,13 +289,17 @@ describe('Pedido de grupo (R6B-01, R6B-11)', () => {
     expect(screen).toHaveSearchParams({ volver: 'compra' });
   });
 
+  test('con mi parte ya en el carrito, el grupo lleva a él (R9A-11)', async () => {
+    joinGroup(GROUP);
+    setLine(CARD.id, { dishId: DISH.id, name: DISH.name, quantity: 1, note: '' });
+    await openGroup();
+    await press('Ver mi parte en el carrito');
+    expect(screen).toHavePathname('/comida/carrito');
+  });
+
   test('sin envío que pagar lo dice, y sustituir otro carrito se pregunta', async () => {
     setLine(id(99), { dishId: DISH.id, name: DISH.name, quantity: 1, note: '' });
-    mockServer({
-      [`/v1/comida/groups/${GROUP.id}`]: [GROUP],
-      [`/v1/comida/restaurants/${CARD.id}`]: [RESTAURANT],
-    });
-    await open(`/comida/grupo/${GROUP.id}`);
+    await openGroup();
     expect(await screen.findByText('Envío gratis')).toBeTruthy();
     await press('Añadir mi parte');
     expect(await screen.findByText(/^Ya tienes platos de otro restaurante/)).toBeTruthy();
@@ -474,4 +483,105 @@ test('cancelar solo habla del envío si se paga (R8B-06)', () => {
   expect(key(0, id(1))).toBe('comida.cancellationPickup');
   expect(key(250)).toBe('comida.cancellationDelivery');
   expect(key(250, id(1))).toBe('comida.cancellationGroupFee');
+});
+
+describe('Mi propio restaurante, visto como cliente (R9A-02, R9A-06)', () => {
+  const path = `/v1/comida/restaurants/${CARD.id}`;
+
+  test('un plato dice por qué no se puede pedir y lleva al panel', async () => {
+    mockServer({ [path]: [{ ...RESTAURANT, mine: true }], [`${VENUE}/panel`]: [PANEL] });
+    await open(`/comida/restaurante/${CARD.id}`);
+    await fireEvent.press(await screen.findByText('Fricandó'));
+    expect(screen.getByText('Es tu restaurante: no puedes pedir en él.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Añadir ·/ })).toBeNull();
+    await press('Panel del restaurante');
+    expect(screen).toHavePathname(`/comida/panel/${CARD.id}`);
+    // La hoja del plato no se queda delante (R10B-01).
+    expect(screen.queryByText('Es tu restaurante: no puedes pedir en él.')).toBeNull();
+  });
+
+  test('el carrito no deja pagar en él', async () => {
+    setLine(CARD.id, { dishId: DISH.id, name: DISH.name, quantity: 1, note: '' });
+    mockServer({ [path]: [{ ...RESTAURANT, mine: true }] });
+    await open('/comida/carrito');
+    expect(await screen.findByRole('button', { name: 'Panel del restaurante' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Pagar/ })).toBeNull();
+  });
+
+  test('en pausa, el carrito no dice que esté cerrado', async () => {
+    setLine(CARD.id, { dishId: DISH.id, name: DISH.name, quantity: 1, note: '' });
+    mockServer({ [path]: [{ ...RESTAURANT, open: false, opensAt: undefined }] });
+    await open('/comida/carrito');
+    expect(await screen.findByRole('button', { name: 'Ahora no acepta pedidos' })).toBeTruthy();
+    expect(screen.queryByText(/errado/)).toBeNull();
+  });
+});
+
+test('la carta dice la dieta de cada plato sin abrirlo (R9A-03)', async () => {
+  const sections = [{ name: 'Platos', dishes: [{ ...DISH, diets: ['vegano', 'sin-gluten'] }] }];
+  mockServer({ [`/v1/comida/restaurants/${CARD.id}`]: [{ ...RESTAURANT, sections }] });
+  await open(`/comida/restaurante/${CARD.id}`);
+  expect(await screen.findByText('Vegano · Sin gluten')).toBeTruthy();
+});
+
+test('los cobros de antes se piden con «Ver más», y se dice si no caben en uno (R9B-02, R9B-04)', async () => {
+  const settled = (n: number, netCents: number) => ({
+    id: id(n),
+    orders: 1,
+    grossCents: 1000,
+    commissionCents: 100,
+    netCents,
+    paid: true,
+    createdAt: '2026-12-22T10:00:00.000Z',
+  });
+  const pending = { orders: 5000, netCents: 100_000 };
+  const calls = mockServer({
+    [`${VENUE}/settlements`]: [
+      { pending, more: true, settlements: [settled(82, 900)], next: id(82) },
+      { pending, settlements: [settled(81, 800)] },
+    ],
+  });
+  await open(`/comida/liquidaciones/${CARD.id}`);
+  expect(await screen.findByText(/Al cobrar estos, saldrán los siguientes/)).toBeTruthy();
+  await press('Ver más');
+  expect(await screen.findByText(/8,00/)).toBeTruthy();
+  expect(screen.getByText(/9,00/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Ver más' })).toBeNull();
+  expect(calls).toHaveLength(2);
+});
+
+test('el ticket de un pedido cancelado lo dice, y no habla de cancelar ni de reclamar (R9A-08)', () => {
+  const ticket = (status: 'cancelado' | 'entregado') =>
+    orderTicket(
+      {
+        id: id(91),
+        restaurantId: CARD.id,
+        restaurantName: CARD.name,
+        mode: 'recoger',
+        status,
+        items: [],
+        address: '',
+        instructions: '',
+        contactless: false,
+        subtotalCents: 1000,
+        deliveryFeeCents: 0,
+        totalCents: 1000,
+        refundedCents: 0,
+        acceptedAt: '2026-12-21T20:02:00.000Z',
+        readyAt: '2026-12-21T20:22:00.000Z',
+        etaAt: '2026-12-21T20:22:00.000Z',
+        cancellation: { allowed: false, refundCents: 0 },
+        issue: null,
+        canReport: false,
+        rejected: false,
+        courier: null,
+        groupId: null,
+        createdAt: '2026-12-21T20:00:00.000Z',
+      },
+      { t: ((key: string) => key) as never, euros: String, date: String, allergenLine: () => '' },
+    );
+  expect(ticket('cancelado')).toContain('comida.status.cancelado');
+  expect(ticket('cancelado')).not.toMatch(/ticketClaim|cancellation/);
+  expect(ticket('entregado')).toMatch(/ticketClaim/);
+  expect(ticket('entregado')).not.toContain('comida.status.cancelado');
 });

@@ -5,8 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 import { comidaApi } from './api';
 
-/** Se contesta a lo que se ha leído: si la reseña cambia entre medias, no se envía. */
-const REPLY_ERRORS = { CONFLICT: 'comida.owner.replyChanged' };
+const REPLY_ERRORS = {
+  /** Se contesta a lo que se ha leído: si la reseña cambia entre medias, no se envía. */
+  CONFLICT: 'comida.owner.replyChanged',
+  FORBIDDEN: 'comida.owner.replyRemoved',
+};
 
 /** Respuesta pública del restaurante a una reseña (EMP-05); guardarla vacía la quita. */
 export function ReplySheet({

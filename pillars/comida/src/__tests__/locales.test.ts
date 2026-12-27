@@ -150,8 +150,9 @@ describe('Ficha y carta (COM-23, COM-28)', () => {
     expect((await comida().owners.addDish(LAIA, venueId, soup)).id).toBe(first.id);
     later(3 * MINUTE);
     expect((await comida().owners.addDish(LAIA, venueId, soup)).id).not.toBe(first.id);
-    const venue = await comida().owners.create(POL, HOUSE);
-    expect((await comida().owners.create(POL, HOUSE)).id).toBe(venue.id);
+    const corner = { ...HOUSE, address: 'Carrer de la Pau 9' };
+    const venue = await comida().owners.create(POL, corner);
+    expect((await comida().owners.create(POL, corner)).id).toBe(venue.id);
     await comida().lists.create(MARTA, 'Cenas');
     expect(await comida().lists.create(MARTA, 'Cenas')).toHaveLength(1);
   });

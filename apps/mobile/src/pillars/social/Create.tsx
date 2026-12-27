@@ -36,7 +36,7 @@ export default function Create() {
       header={
         <ScreenHeader
           title={t('social.newPost')}
-          leading={<CloseButton to="/social" onClose={clearDraft} />}
+          leading={<CloseButton to="/social" back={!!etiqueta} onClose={clearDraft} />}
           actions={
             <>
               {photos.length < POST_MEDIA_MAX ? (

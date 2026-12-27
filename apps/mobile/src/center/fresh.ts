@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef } from 'react';
 import { create } from 'zustand';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { onSignOut } from '@/state/session';
@@ -19,7 +20,8 @@ export const noticesArrived = () =>
 
 /**
  * Como useFocusedResource, para lo que cambia cuando llega un aviso (la campana, el saldo de Inicio,
- * el propio centro): se pone al día en ese momento, sin esperar a que se vuelva a entrar.
+ * el propio centro): se pone al día en ese momento, sin esperar a que se vuelva a entrar. Tapada por
+ * otra pantalla no pide nada: ya lo hará al volver.
  */
 export function useFreshResource<T>(load: () => Promise<T>) {
   const resource = useFocusedResource(load);
@@ -27,10 +29,19 @@ export function useFreshResource<T>(load: () => Promise<T>) {
   const arrivals = useFreshNotices((s) => s.arrivals);
   // Los que llegaron antes de abrir la pantalla ya vienen en su primera carga.
   const known = useRef(arrivals);
+  const inFront = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      inFront.current = true;
+      return () => {
+        inFront.current = false;
+      };
+    }, []),
+  );
   useEffect(() => {
     if (known.current === arrivals) return;
     known.current = arrivals;
-    void reload();
+    if (inFront.current) void reload();
   }, [arrivals, reload]);
   return resource;
 }
