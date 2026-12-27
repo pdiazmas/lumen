@@ -149,13 +149,18 @@ const all = [...npmPackages(sourceMap()), ...rustCrates(), ...nativeExtras()];
 const unique = [...new Map(all.map((p) => [`${p.name}@${p.version}`, p])).values()].sort((a, b) =>
   a.name.localeCompare(b.name),
 );
-// Muchas licencias son idénticas (Apache-2.0 entera, por ejemplo): se guardan una vez.
-const texts = [];
+// Casi todas repiten los mismos párrafos y solo cambia el titular: cada uno se guarda una vez. Dos
+// que solo se diferencian en dónde cortan las líneas son el mismo.
+const paragraphs = [];
 const index = new Map();
 const packages = unique.map(({ text, ...p }) => {
   const body = text ?? `${p.license}. El paquete no incluye el texto de la licencia.`;
-  if (!index.has(body)) index.set(body, texts.push(body) - 1);
-  return { ...p, text: index.get(body) };
+  const ids = body.split('\n\n').map((paragraph) => {
+    const key = paragraph.replace(/\s+/g, ' ');
+    if (!index.has(key)) index.set(key, paragraphs.push(paragraph) - 1);
+    return index.get(key);
+  });
+  return { ...p, text: ids };
 });
-writeFileSync(out, `${JSON.stringify({ texts, packages })}\n`);
-console.log(`${packages.length} paquetes, ${texts.length} textos distintos → ${out}`);
+writeFileSync(out, `${JSON.stringify({ paragraphs, packages })}\n`);
+console.log(`${packages.length} paquetes, ${paragraphs.length} párrafos distintos → ${out}`);
