@@ -1,4 +1,5 @@
 import {
+  eachOrFail,
   ISSUE_WINDOW_HOURS,
   LumenError,
   SETTLEMENT_COMMISSION_PERCENT,
@@ -6,10 +7,11 @@ import {
   type SettlementList,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, not, or, sql } from 'drizzle-orm';
 import type { ComidaContext, ComidaDb, ComidaTx } from './context';
+import type { GroupOrderService } from './groups';
 import type { OwnerService } from './owners';
-import { orders, restaurants, settlements } from './schema';
+import { issues, orders, restaurants, settlements } from './schema';
 import { timeline } from './timeline';
 
 type OrderRow = typeof orders.$inferSelect;
@@ -25,14 +27,26 @@ const BATCH = 500;
  * es suyo. Si se canceló con la comida ya en cocina, los platos se le pagan igual (COM-38).
  */
 export function earnedCents(order: OrderRow): number {
-  const kept = order.cancelledAt
-    ? order.totalCents - order.refundCents
-    : order.subtotalCents - order.refundCents;
+  const returnsFee = order.cancelledAt && !order.feeKept;
+  const kept = (returnsFee ? order.totalCents : order.subtotalCents) - order.refundCents;
   return Math.max(0, Math.min(order.subtotalCents, kept));
 }
 
+/** El envío guardado para un grupo que se quedó sin nadie: se devuelve aparte (R9A-01). */
+const feeBackCents = (order: OrderRow) => (order.feeRefundKey ? order.deliveryFeeCents : 0);
+
+/** Lo que se queda LUMEN de un pedido además de la comisión: el envío que no se devolvió. */
+const deliveryCents = (order: OrderRow) =>
+  Math.max(0, order.totalCents - order.refundCents - feeBackCents(order) - earnedCents(order));
+
+/** Se canceló, pero su envío lo sigue usando el resto del grupo. */
+const isFeeInUse = (order: OrderRow) => order.feeKept && !order.feeRefundKey;
+
 /** La misma cuenta que `earnedCents`, en SQL: queda algo por cobrar. */
-const EARNS = sql`(case when ${orders.cancelledAt} is not null then ${orders.totalCents} else ${orders.subtotalCents} end) > ${orders.refundCents}`;
+const EARNS = sql`(case when ${orders.cancelledAt} is not null and not ${orders.feeKept} then ${orders.totalCents} else ${orders.subtotalCents} end) > ${orders.refundCents}`;
+
+/** Con un «no llegó» sin resolver el pedido aún puede devolverse entero (COM-26, SEG-28). */
+const CLAIMED = sql`exists (select 1 from ${issues} where ${issues.orderId} = ${orders.id} and ${issues.status} in ('revision', 'soporte'))`;
 
 /** Un pedido se liquida cuando ya no puede cambiar: cancelado, o entregado y sin plazo de reclamar. */
 function closed(order: OrderRow, now: Date): boolean {
@@ -55,7 +69,7 @@ function totals(rows: OrderRow[]) {
   const grossCents = rows.reduce((sum, row) => sum + earnedCents(row), 0);
   const commissionCents = Math.floor((grossCents * SETTLEMENT_COMMISSION_PERCENT) / 100);
   return {
-    orders: rows.length,
+    orders: rows.filter((row) => earnedCents(row) > 0).length,
     grossCents,
     commissionCents,
     netCents: grossCents - commissionCents,
@@ -70,9 +84,13 @@ export class SettlementService {
   constructor(
     private readonly ctx: ComidaContext,
     private readonly owners: OwnerService,
+    private readonly groups: GroupOrderService,
   ) {}
 
-  /** Pedidos cerrados que aún no se han liquidado y dejan algo al restaurante. */
+  /**
+   * Pedidos cerrados que aún no se han liquidado, sin reclamar, y dejan algo al restaurante o, si se
+   * canceló con el envío pagado para su grupo, a LUMEN.
+   */
   private async due(db: ComidaDb | ComidaTx, restaurantId: string): Promise<OrderRow[]> {
     const now = this.ctx.clock.now();
     const rows = await db
@@ -80,10 +98,24 @@ export class SettlementService {
       .from(orders)
       // Lo que no deja nada al restaurante (devuelto entero) no entra en el lote: si no, 500
       // pedidos así taparían para siempre los que sí hay que liquidar.
-      .where(and(eq(orders.restaurantId, restaurantId), isNull(orders.settlementId), EARNS))
+      .where(
+        and(
+          eq(orders.restaurantId, restaurantId),
+          isNull(orders.settlementId),
+          or(EARNS, and(orders.feeKept, isNull(orders.feeRefundKey))),
+          not(CLAIMED),
+        ),
+      )
       .orderBy(orders.id)
       .limit(BATCH);
-    return rows.filter((row) => closed(row, now) && earnedCents(row) > 0);
+    // Mientras el resto del grupo se pueda ir, ese envío aún puede tener que devolverse.
+    const changing = await this.groups.changing(
+      rows.filter(isFeeInUse).flatMap((row) => row.groupId ?? []),
+      db,
+    );
+    const isFinal = (row: OrderRow) =>
+      closed(row, now) && !(isFeeInUse(row) && changing.has(row.groupId!));
+    return rows.filter((row) => isFinal(row) && (earnedCents(row) > 0 || isFeeInUse(row)));
   }
 
   async list(ownerId: string, restaurantId: string): Promise<SettlementList> {
@@ -101,15 +133,81 @@ export class SettlementService {
     return { pending: { orders: count, netCents }, settlements: rows.map(view) };
   }
 
+  /**
+   * Antes de una baja: se ingresa lo que ya se puede liquidar de sus restaurantes, porque después no
+   * habría a quién. Con ventas que aún pueden cambiar, o sin cuenta donde ingresarlo, no hay baja.
+   */
+  async cashOut(ownerId: string): Promise<void> {
+    const own = await this.ctx.db
+      .select({ id: restaurants.id })
+      .from(restaurants)
+      .where(eq(restaurants.ownerId, ownerId));
+    for (const { id } of own) {
+      while (await this.owes(id)) {
+        await this.settle(ownerId, id).catch((error: unknown) => {
+          throw error instanceof LumenError ? new LumenError('ORDERS_OPEN') : error;
+        });
+      }
+    }
+  }
+
+  /** Si queda algo de este restaurante por ingresar, se pueda ya o no. */
+  private async owes(restaurantId: string): Promise<boolean> {
+    const [[stuck], [sold]] = await Promise.all([
+      this.ctx.db
+        .select({ id: settlements.id })
+        .from(settlements)
+        .where(and(eq(settlements.restaurantId, restaurantId), isNull(settlements.payoutId)))
+        .limit(1),
+      this.ctx.db
+        .select({ id: orders.id })
+        .from(orders)
+        .where(and(eq(orders.restaurantId, restaurantId), isNull(orders.settlementId), EARNS))
+        .limit(1),
+    ]);
+    return !!stuck || !!sold;
+  }
+
+  /** Lo cobrado que aún no se ha devuelto ni ingresado: tiene que estar en la cuenta `comercios`. */
+  async heldCents(): Promise<number> {
+    const [row] = await this.ctx.db
+      .select({
+        total: sql<string>`coalesce(sum(${orders.totalCents} - (case when ${orders.refundId} is null then 0 else ${orders.refundCents} end) - (case when ${orders.feeRefundId} is null then 0 else ${orders.deliveryFeeCents} end)), 0)`,
+      })
+      .from(orders)
+      .leftJoin(settlements, eq(settlements.id, orders.settlementId))
+      .where(isNull(settlements.payoutId));
+    return Number(row!.total);
+  }
+
   /** Ingresa una liquidación ya escrita. La clave es su identificador: repetirlo no paga dos veces. */
   private async pay(row: SettlementRow, merchant: string): Promise<SettlementRow> {
+    const included = await this.ctx.db.select().from(orders).where(eq(orders.settlementId, row.id));
     const { id: payoutId } = await this.ctx.wallet.payout(row.payeeId, {
       amountCents: row.netCents,
+      feeCents: included.reduce((sum, order) => sum + deliveryCents(order), row.commissionCents),
       merchant,
       idempotencyKey: row.id,
     });
     await this.ctx.db.update(settlements).set({ payoutId }).where(eq(settlements.id, row.id));
     return { ...row, payoutId };
+  }
+
+  /**
+   * Ingresa las liquidaciones escritas que se quedaron a medias (R10A-06). Se llama cada hora. Si el
+   * dueño aún no tiene cuenta de Banco no es un fallo: se ingresan cuando la abra.
+   */
+  async settlePayouts(): Promise<number> {
+    const unpaid = await this.ctx.db
+      .select({ row: settlements, merchant: restaurants.name })
+      .from(settlements)
+      .innerJoin(restaurants, eq(restaurants.id, settlements.restaurantId))
+      .where(isNull(settlements.payoutId));
+    return eachOrFail(unpaid, async ({ row, merchant }) => {
+      await this.pay(row, merchant).catch((error: unknown) => {
+        if (!(error instanceof LumenError && error.code === 'NOT_FOUND')) throw error;
+      });
+    });
   }
 
   /**
@@ -127,8 +225,17 @@ export class SettlementService {
     const created = await this.ctx.db.transaction(async (tx) => {
       // El restaurante se bloquea para que dos liquidaciones a la vez no cojan los mismos pedidos.
       await tx.select().from(restaurants).where(eq(restaurants.id, restaurantId)).for('update');
-      const due = await this.due(tx, restaurantId);
-      if (!due.length) throw new LumenError('CONFLICT');
+      // Y los pedidos: reclamar bloquea el suyo, así que lo que se lee después ya cuenta cada reclamo.
+      const ids = (await this.due(tx, restaurantId)).map((order) => order.id);
+      const locked = await tx
+        .select({ id: orders.id })
+        .from(orders)
+        .where(inArray(orders.id, ids))
+        .orderBy(orders.id)
+        .for('update');
+      const mine = new Set(locked.map((order) => order.id));
+      const due = (await this.due(tx, restaurantId)).filter((order) => mine.has(order.id));
+      if (!totals(due).netCents) throw new LumenError('CONFLICT');
       const row: SettlementRow = {
         id: uuidv7(),
         restaurantId,

@@ -1,17 +1,15 @@
 import type { RatingSummary, ShopOrderItem, ShopOrderStatus } from '@lumen/contracts';
 import { useTranslation } from 'react-i18next';
 import { useEuros } from '@/purchases/useEuros';
+import { useDecimal } from '@/shell/useDecimal';
 
 /** «4,8 · 12 vendidos», con lo que haya. */
 export function useProductFacts() {
-  const { t, i18n } = useTranslation();
-  const decimal = new Intl.NumberFormat(i18n.language, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
+  const { t } = useTranslation();
+  const decimal = useDecimal();
   return ({ rating, sold }: { rating: RatingSummary | null; sold: number }) =>
     [
-      rating && `★ ${decimal.format(rating.average)} (${rating.count})`,
+      rating && `★ ${decimal(rating.average)} (${rating.count})`,
       sold > 0 && t('tienda.sold', { count: sold }),
     ]
       .filter(Boolean)

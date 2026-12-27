@@ -1,12 +1,8 @@
 import { ACCESS_TTL_SECONDS, REFRESH_RETRY_SECONDS } from '../sessions';
-import { setupIdentity, signUp } from '../testing';
+import { signUp } from '../testing';
+import { freshIdentity } from './env';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
   test('el token de acceso caduca a los 15 minutos', async () => {
@@ -25,7 +21,9 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
   test('reutilizar un refresco ya usado revoca la sesión entera', async () => {
     const { tokens } = await signUp(env);
     const next = await env.identity.sessions.refresh(tokens.refreshToken);
-    env.clock.advance(REFRESH_RETRY_SECONDS + 1);
+    env.clock.advance(1);
+    await env.identity.sessions.authenticate(next.accessToken);
+    env.clock.advance(REFRESH_RETRY_SECONDS);
     await expect(env.identity.sessions.refresh(tokens.refreshToken)).rejects.toMatchObject({
       code: 'UNAUTHENTICATED',
     });
@@ -35,17 +33,50 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
     });
   });
 
-  test('repetir enseguida un refresco cuya respuesta se perdió da tokens nuevos y anula los primeros (ROB-20)', async () => {
+  test.each([
+    ['enseguida', 0],
+    // Nadie ha usado lo entregado: la respuesta no llegó, por mucho que se tarde (D-224).
+    ['horas después', 5 * 3600],
+  ])(
+    'repetir %s un refresco cuya respuesta se perdió da tokens nuevos y anula los primeros (ROB-20)',
+    async (_when, wait) => {
+      const { tokens } = await signUp(env);
+      const lost = await env.identity.sessions.refresh(tokens.refreshToken);
+      env.clock.advance(wait);
+      const again = await env.identity.sessions.refresh(tokens.refreshToken);
+      expect(await env.identity.sessions.authenticate(lost.accessToken)).toBeNull();
+      expect(await env.identity.sessions.authenticate(again.accessToken)).not.toBeNull();
+      // Solo queda una cadena viva: usar la anulada, aunque sea enseguida, cuenta como robo (ROB-20b).
+      await expect(env.identity.sessions.refresh(lost.refreshToken)).rejects.toMatchObject({
+        code: 'UNAUTHENTICATED',
+      });
+      expect(await env.identity.sessions.authenticate(again.accessToken)).toBeNull();
+    },
+  );
+
+  test('perder dos respuestas seguidas no es un robo si nadie ha usado lo entregado (SEC-10)', async () => {
     const { tokens } = await signUp(env);
-    const lost = await env.identity.sessions.refresh(tokens.refreshToken);
-    const again = await env.identity.sessions.refresh(tokens.refreshToken);
-    expect(await env.identity.sessions.authenticate(lost.accessToken)).toBeNull();
-    expect(await env.identity.sessions.authenticate(again.accessToken)).not.toBeNull();
-    // Solo queda una cadena viva: usar la anulada, aunque sea enseguida, cuenta como robo (ROB-20b).
-    await expect(env.identity.sessions.refresh(lost.refreshToken)).rejects.toMatchObject({
+    await env.identity.sessions.refresh(tokens.refreshToken);
+    env.clock.advance(3600);
+    await env.identity.sessions.refresh(tokens.refreshToken);
+    env.clock.advance(3600);
+    const third = await env.identity.sessions.refresh(tokens.refreshToken);
+    expect(await env.identity.sessions.authenticate(third.accessToken)).not.toBeNull();
+  });
+
+  test('repetir un refresco robado cierra la sesión aunque el acceso usado ya se haya borrado (SEC-10)', async () => {
+    const { tokens } = await signUp(env);
+    const next = await env.identity.sessions.refresh(tokens.refreshToken);
+    env.clock.advance(60);
+    await env.identity.sessions.authenticate(next.accessToken);
+    env.clock.advance(2 * 24 * 3600);
+    await env.identity.retention.purgeExpired();
+    await expect(env.identity.sessions.refresh(tokens.refreshToken)).rejects.toMatchObject({
       code: 'UNAUTHENTICATED',
     });
-    expect(await env.identity.sessions.authenticate(again.accessToken)).toBeNull();
+    await expect(env.identity.sessions.refresh(next.refreshToken)).rejects.toMatchObject({
+      code: 'UNAUTHENTICATED',
+    });
   });
 
   test('dos refrescos a la vez con el mismo token: solo vale lo que recibe el último (SEC-10)', async () => {
@@ -97,12 +128,31 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
 describe('avisos de seguridad para el centro (TRV-04)', () => {
   test('avisa de las sesiones nuevas en otros aparatos, no de la que se está usando', async () => {
     const phone = await signUp(env);
-    await signUp(env, { name: 'MacBook Air', platform: 'desktop' });
+    env.clock.advance(60);
+    const laptop = await signUp(env, { name: 'MacBook Air', platform: 'desktop' });
     const principal = (await env.identity.sessions.authenticate(phone.tokens.accessToken))!;
     const notices = await env.identity.center.notices!(principal);
+    // Quien acaba de entrar no recibe como nuevas las sesiones que ya estaban abiertas.
+    const newest = (await env.identity.sessions.authenticate(laptop.tokens.accessToken))!;
+    expect(await env.identity.center.notices!(newest)).toEqual([]);
     expect(notices.map((n) => [n.kind, n.detail])).toEqual([['seguridad.session', 'MacBook Air']]);
     await env.identity.sessions.closeOthers(principal);
-    expect(await env.identity.center.notices!(principal)).toEqual([]);
+    // Ya cerrada sigue avisando: quien entra en una cuenta ajena y sale no borra su rastro.
+    expect(await env.identity.center.notices!(principal)).toMatchObject([
+      { kind: 'seguridad.session', ref: null },
+    ]);
+  });
+
+  test('cambiar cómo se entra se avisa a los contactos de la cuenta', async () => {
+    const { tokens } = await signUp(env);
+    const { accountId } = (await env.identity.sessions.authenticate(tokens.accessToken))!;
+    const told = () =>
+      env.sender.sent.filter(({ template }) => template === 'access_changed').length;
+    const before = told();
+    await env.identity.secondFactor.enable(accountId, { password: 'correcta caballo pila' });
+    expect(told()).toBe(before + 1);
+    await env.identity.secondFactor.disable(accountId);
+    expect(told()).toBe(before + 2);
   });
 
   test('recuerda cuándo se vio el centro sin tocar las preferencias', async () => {

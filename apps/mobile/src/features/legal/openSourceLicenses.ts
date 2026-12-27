@@ -14,7 +14,7 @@ export const LICENSES: OpenSourceLicense[] = data.packages.map((p) => ({
   name: p.name,
   version: p.version,
   license: p.license,
-  text: data.texts[p.text] ?? '',
+  text: p.text.map((id) => data.paragraphs[id]).join('\n\n'),
 }));
 
 export const findLicense = (id: string) => LICENSES.find((l) => l.id === id);

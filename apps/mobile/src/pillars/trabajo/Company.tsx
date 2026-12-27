@@ -23,6 +23,7 @@ export default function Company() {
     <Screen
       onRefresh={reload}
       failed={failed && !company}
+      loading={!company && !failed}
       header={<ScreenHeader title={t('trabajo.company')} leading={<BackButton />} />}
     >
       {company ? (

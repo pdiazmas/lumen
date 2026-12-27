@@ -16,6 +16,7 @@ export function PurchaseSheet({
   todayCents,
   monthlyCents,
   renewal,
+  isStillWanted,
   onBought,
   onClose,
 }: {
@@ -26,13 +27,15 @@ export function PurchaseSheet({
   monthlyCents: number;
   /** Desde cuándo se cobra el precio mensual, ya formateado. */
   renewal: string;
+  /** Se mira justo antes de cobrar: puede haberse comprado en otro móvil. */
+  isStillWanted?: () => Promise<boolean>;
   onBought: (purchase: Awaited<ReturnType<typeof buy>>) => Promise<void>;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const euros = useEuros();
   const confirm = useAction(async () => {
-    await onBought(await buy(productId));
+    if ((await isStillWanted?.()) ?? true) await onBought(await buy(productId));
     onClose();
   });
   return (

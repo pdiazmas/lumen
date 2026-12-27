@@ -8,7 +8,9 @@ import { createTienda, TIENDA_MIGRATIONS, type TiendaContext, type TiendaDb } fr
 import * as schema from './schema';
 
 /** La cartera y la identidad las pone quien prueba (las reales en las pruebas del servidor). */
-export async function createTestTienda(ports: Pick<TiendaContext, 'wallet' | 'isVerified'>) {
+export async function createTestTienda(
+  ports: Pick<TiendaContext, 'wallet' | 'isVerified' | 'activeAmong'>,
+) {
   await initCrypto();
   const client = new PGlite();
   const db = drizzle({ client, schema });

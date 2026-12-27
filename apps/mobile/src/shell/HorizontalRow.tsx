@@ -1,11 +1,13 @@
 import { space } from '@lumen/ui';
 import type { ReactNode } from 'react';
-import { ScrollView, type AccessibilityRole } from 'react-native';
+import { ScrollView, View, type AccessibilityRole } from 'react-native';
 import { useScreenMargin } from './Screen';
+import { useIsDesktop } from './useLayout';
 
 /**
  * Fila que se desplaza de lado (filtros, historias): empieza en la línea del contenido y sale por
- * los dos bordes de la pantalla, en vez de cortarse en el margen.
+ * los dos bordes de la pantalla, en vez de cortarse en el margen. En ordenador, donde la rueda del
+ * ratón no la movería, ocupa las líneas que haga falta.
  */
 export function HorizontalRow({
   children,
@@ -17,14 +19,26 @@ export function HorizontalRow({
   role?: AccessibilityRole;
 }) {
   const margin = useScreenMargin();
+  if (useIsDesktop())
+    return (
+      <View accessibilityRole={role} style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
+        {children}
+      </View>
+    );
   return (
     <ScrollView
       horizontal
       accessibilityRole={role}
       keyboardShouldPersistTaps="handled"
       showsHorizontalScrollIndicator={false}
-      style={{ marginHorizontal: -margin, flexGrow: 0 }}
-      contentContainerStyle={{ paddingHorizontal: margin, gap, alignItems: 'flex-start' }}
+      // Un poco más alta de lo que ocupa: el margen para tocar de una pastilla no se corta en el borde.
+      style={{ marginHorizontal: -margin, marginVertical: -space[1], flexGrow: 0 }}
+      contentContainerStyle={{
+        paddingHorizontal: margin,
+        paddingVertical: space[1],
+        gap,
+        alignItems: 'flex-start',
+      }}
     >
       {children}
     </ScrollView>

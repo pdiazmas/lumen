@@ -1,5 +1,4 @@
 import {
-  JOB_REPORTS_TO_HIDE,
   LumenError,
   salaryFloorCents,
   type ApplicationStatus,
@@ -8,31 +7,18 @@ import {
   type JobCard,
   type JobCreate,
   type JobQuery,
-  type JobReport,
   type WorkProfile,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import {
-  and,
-  count,
-  desc,
-  eq,
-  gt,
-  gte,
-  ilike,
-  inArray,
-  isNull,
-  or,
-  sql,
-  type SQL,
-} from 'drizzle-orm';
+import { containsWords, everyWord } from '@lumen/search';
+import { and, count, desc, eq, gt, gte, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { companyCard, type CompanyService } from './companies';
 import { exclusively, type TrabajoContext } from './context';
 import { asksForbidden, assertLegitimate } from './fraud';
 import { workDay } from './localtime';
 import type { ProfileService } from './profiles';
 import type { RatingService } from './ratings';
-import { applications, jobs, reports } from './schema';
+import { applications, companies, jobs } from './schema';
 
 export type JobRow = typeof jobs.$inferSelect;
 
@@ -43,7 +29,6 @@ const OPEN_JOBS_PER_COMPANY = 20;
 /** Pesos del encaje con el perfil (TRA-07): manda lo que sabes hacer. */
 const SCORE = { skill: 3, category: 2, province: 2, remote: 1 } as const;
 
-const escapeLike = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
 /** Ofertas en las que hoy alguien se puede inscribir: un turno que ya pasó no cuenta. */
 export const openOn = (today: string): SQL =>
   and(
@@ -54,7 +39,6 @@ export const openOn = (today: string): SQL =>
 
 /** Condiciones de una búsqueda, compartidas por el listado y las alertas (TRA-05, TRA-13). */
 export function matching(query: JobQuery, today: string): SQL | undefined {
-  const pattern = query.q ? `%${escapeLike(query.q)}%` : null;
   return and(
     openOn(today),
     query.category ? eq(jobs.category, query.category) : undefined,
@@ -66,7 +50,15 @@ export function matching(query: JobQuery, today: string): SQL | undefined {
     query.minSalaryCents
       ? and(eq(jobs.salaryPeriod, 'anual'), gte(jobs.salaryMaxCents, query.minSalaryCents))
       : undefined,
-    pattern ? or(ilike(jobs.title, pattern), ilike(jobs.description, pattern)) : undefined,
+    query.q
+      ? everyWord(query.q, (word) =>
+          or(
+            containsWords([jobs.title, jobs.description, jobs.province], word),
+            // El nombre de la empresa se lee en cada tarjeta: también se busca por él.
+            sql`exists (select 1 from ${companies} where ${companies.id} = ${jobs.companyId} and ${containsWords(companies.name, word)})`,
+          ),
+        )
+      : undefined,
   );
 }
 
@@ -134,17 +126,31 @@ export class JobService {
       .limit(JOBS_SHOWN);
   }
 
+  /** Ofertas abiertas de empresas que alguien puede atender. */
+  private async offered(viewerId: string, where: SQL | undefined): Promise<JobRow[]> {
+    const rows = await this.found(where);
+    const closed = await this.companies.unattended(viewerId, [
+      ...new Set(rows.map((row) => row.companyId)),
+    ]);
+    return rows.filter((row) => !closed.has(row.companyId));
+  }
+
   async search(viewerId: string, query: JobQuery): Promise<JobCard[]> {
-    return this.cards(viewerId, await this.found(matching(query, this.today())));
+    return this.cards(viewerId, await this.offered(viewerId, matching(query, this.today())));
   }
 
   /** Cuántas ofertas de la búsqueda se publicaron después de `since`. */
-  async freshCount(query: JobQuery, since: Date): Promise<number> {
-    const [row] = await this.ctx.db
-      .select({ total: count() })
+  async freshCount(viewerId: string, query: JobQuery, since: Date): Promise<number> {
+    const fresh = await this.ctx.db
+      .select({ companyId: jobs.companyId, total: count() })
       .from(jobs)
-      .where(and(matching(query, this.today()), gt(jobs.publishedAt, since)));
-    return row?.total ?? 0;
+      .where(and(matching(query, this.today()), gt(jobs.publishedAt, since)))
+      .groupBy(jobs.companyId);
+    const closed = await this.companies.unattended(
+      viewerId,
+      fresh.map((row) => row.companyId),
+    );
+    return fresh.reduce((sum, row) => sum + (closed.has(row.companyId) ? 0 : row.total), 0);
   }
 
   /**
@@ -154,7 +160,7 @@ export class JobService {
   async recommended(viewerId: string): Promise<JobCard[]> {
     const [profile, rows, past, own] = await Promise.all([
       this.profiles.get(viewerId),
-      this.found(openOn(this.today())),
+      this.offered(viewerId, openOn(this.today())),
       this.ctx.db
         .select({ category: jobs.category })
         .from(applications)
@@ -188,12 +194,17 @@ export class JobService {
     return row;
   }
 
-  /** La ficha de una oferta retirada solo la ve quien ya se inscribió o la gestiona. */
+  /**
+   * La ficha de una oferta retirada, o de una empresa que nadie atiende, solo la ve quien ya se
+   * inscribió o la gestiona.
+   */
   async get(viewerId: string, id: string): Promise<Job> {
     const row = await this.row(id);
     const [card] = await this.cards(viewerId, [row]);
     const team = row.hiddenAt ? await this.companies.isMember(viewerId, row.companyId) : false;
-    if (row.hiddenAt && !card!.applied && !team) throw new LumenError('NOT_FOUND');
+    // Retirada o sin nadie que la atienda: la siguen viendo quien se inscribió y su equipo.
+    const gone = row.hiddenAt ? !team : await this.isUnattended(viewerId, row.companyId);
+    if (gone && !card!.applied) throw new LumenError('NOT_FOUND');
     return {
       ...card!,
       ...(team ? { underReview: true as const } : {}),
@@ -203,19 +214,24 @@ export class JobService {
     };
   }
 
+  async isUnattended(viewerId: string, companyId: string): Promise<boolean> {
+    return (await this.companies.unattended(viewerId, [companyId])).has(companyId);
+  }
+
   /** Ofertas abiertas de las empresas enlazadas con un restaurante de Comida (TRA-29). */
   async ofRestaurant(viewerId: string, restaurantId: string): Promise<JobCard[]> {
     const ids = await this.companies.idsOfRestaurant(restaurantId);
     if (!ids.length) return [];
     return this.cards(
       viewerId,
-      await this.found(and(openOn(this.today()), inArray(jobs.companyId, ids))),
+      await this.offered(viewerId, and(openOn(this.today()), inArray(jobs.companyId, ids))),
     );
   }
 
   /** Página de empresa con sus ofertas abiertas (TRA-22). */
   async company(viewerId: string, companyId: string): Promise<Company> {
     const row = await this.companies.row(companyId);
+    if (await this.isUnattended(viewerId, companyId)) throw new LumenError('NOT_FOUND');
     return {
       ...companyCard(row),
       description: row.description,
@@ -258,6 +274,7 @@ export class JobService {
       publishedAt: this.ctx.clock.now(),
       closedAt: null,
       hiddenAt: null,
+      reviewedAt: null,
     };
     await exclusively(this.ctx, `jobs:${companyId}`, async (tx) => {
       const [open] = await tx
@@ -289,46 +306,6 @@ export class JobService {
     if (row.closedAt) return;
     await this.ctx.db.update(jobs).set({ closedAt: this.ctx.clock.now() }).where(eq(jobs.id, id));
     await this.companies.log(row.companyId, actorId, 'oferta-cerrada', row.title);
-  }
-
-  /**
-   * Denuncia de una oferta (TRA-36). Cada persona cuenta una vez; al llegar al umbral la oferta
-   * se retira de la búsqueda hasta que alguien de LUMEN la revise.
-   */
-  async report(reporterId: string, id: string, { reason }: JobReport): Promise<void> {
-    const row = await this.row(id);
-    // El equipo no denuncia lo suyo: para retirar una oferta propia, la cierra.
-    if (await this.companies.isMember(reporterId, row.companyId)) throw new LumenError('FORBIDDEN');
-    await this.ctx.db
-      .insert(reports)
-      .values({ jobId: id, reporterId, reason, at: this.ctx.clock.now() })
-      .onConflictDoNothing();
-    const [{ total } = { total: 0 }] = await this.ctx.db
-      .select({ total: count() })
-      .from(reports)
-      .where(eq(reports.jobId, id));
-    if (total < JOB_REPORTS_TO_HIDE) return;
-    const hidden = await this.ctx.db
-      .update(jobs)
-      .set({ hiddenAt: this.ctx.clock.now() })
-      .where(and(eq(jobs.id, id), isNull(jobs.hiddenAt)))
-      .returning({ id: jobs.id });
-    // La empresa ve en su registro que se ha retirado; nunca quién la denunció.
-    if (hidden.length) await this.companies.log(row.companyId, null, 'oferta-retirada', row.title);
-  }
-
-  /** Denuncias que ha puesto una persona: para su copia de datos. */
-  async reportsBy(reporterId: string) {
-    const rows = await this.ctx.db
-      .select({ job: jobs.title, reason: reports.reason, at: reports.at })
-      .from(reports)
-      .innerJoin(jobs, eq(jobs.id, reports.jobId))
-      .where(eq(reports.reporterId, reporterId));
-    return rows.map((row) => ({ ...row, at: row.at.toISOString() }));
-  }
-
-  async purge(accountId: string): Promise<void> {
-    await this.ctx.db.delete(reports).where(eq(reports.reporterId, accountId));
   }
 }
 

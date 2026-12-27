@@ -24,6 +24,7 @@ import {
   type Principal,
 } from '../http/pillar';
 import { ReportForwarder } from '../moderation/forwarder';
+import { FileUpload } from '../security/throttling';
 import { TIENDA } from './tokens';
 
 const SHOP_THROTTLE = perHour(20);
@@ -57,6 +58,7 @@ export class TiendaSellerController {
 
   /** Foto en bruto: el servidor la limpia y la vuelve a codificar (SEC-31). */
   @Put('media/photo')
+  @FileUpload()
   @Throttle(PHOTO_THROTTLE)
   uploadPhoto(@CurrentPrincipal() me: Principal, @Req() req: Request): Promise<ProductPhoto> {
     return this.tienda.photos.upload(me.accountId, req);

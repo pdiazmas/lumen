@@ -32,7 +32,7 @@ export class AlertService {
       rows.map(async (row) => ({
         id: row.id,
         query: row.query,
-        fresh: await this.jobs.freshCount(row.query, row.seenAt),
+        fresh: await this.jobs.freshCount(ownerId, row.query, row.seenAt),
       })),
     );
   }
@@ -52,7 +52,7 @@ export class AlertService {
       await tx.insert(alerts).values({ ...created, ownerId, query });
       return created;
     });
-    return { id: row.id, query, fresh: await this.jobs.freshCount(query, row.seenAt) };
+    return { id: row.id, query, fresh: await this.jobs.freshCount(ownerId, query, row.seenAt) };
   }
 
   /** Abre la alerta: devuelve sus ofertas y pone el contador de nuevas a cero. */

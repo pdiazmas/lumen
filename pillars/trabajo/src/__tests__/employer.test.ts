@@ -281,10 +281,10 @@ describe('Oferta retirada por denuncias (TRA-36)', () => {
   it('el equipo la ve «en revisión», queda en su registro y no se puede contratar por ella', async () => {
     const { applicationId, company, job: published } = await finalist();
     await expect(
-      trabajo().jobs.report(LAIA, published.id, { reason: 'falsa' }),
+      trabajo().moderation.report(LAIA, published.id, { reason: 'falsa' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     for (const n of [5, 6, 7]) {
-      await trabajo().jobs.report(`01900000-0000-7000-8000-00000000000${n}`, published.id, {
+      await trabajo().moderation.report(`01900000-0000-7000-8000-00000000000${n}`, published.id, {
         reason: 'falsa',
       });
     }
@@ -318,20 +318,15 @@ describe('Copia de datos entera (NUC-13)', () => {
       answers: [{ questionId: published.questions[0]!.id, answer: 'Sí' }],
     });
     const { id } = await job('Mozo o moza de almacén');
-    await trabajo().jobs.report(MARTA, id, { reason: 'falsa' });
+    await trabajo().moderation.report(MARTA, id, { reason: 'falsa' });
     later(DAY);
     expect(await trabajo().exportAccount(MARTA)).toMatchObject({
-      applications: [
-        {
-          company: 'Taverna Laia',
-          coverLetter: 'Me encantaría.',
-          answers: [{ question: '¿Tienes carné de manipulador?', answer: 'Sí' }],
-        },
-      ],
-      reports: [{ job: 'Mozo o moza de almacén', reason: 'falsa' }],
+      applications: [{ company: 'Taverna Laia', status: 'enviada' }],
+      applicationForms: [{ coverLetter: 'Me encantaría.', answers: [{ answer: 'Sí' }] }],
+      reports: [{ reason: 'falsa' }],
     });
-    expect((await trabajo().exportAccount(LAIA))?.companies).toEqual([
-      { name: 'Taverna Laia', role: 'propietario' },
+    expect((await trabajo().exportAccount(LAIA))?.teams).toEqual([
+      { company: 'Taverna Laia', role: 'propietario', pending: false },
     ]);
   });
 });

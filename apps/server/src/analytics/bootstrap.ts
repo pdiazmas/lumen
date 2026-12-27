@@ -3,7 +3,6 @@ import {
   analyticsSchema,
   createAnalytics,
   type Analytics,
-  type AnalyticsDb,
 } from '@lumen/analytics';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
@@ -18,7 +17,7 @@ export async function bootstrapAnalytics(config: AppConfig): Promise<{ analytics
   );
   return {
     analytics: createAnalytics({
-      db: db as unknown as AnalyticsDb,
+      db,
       clock: { now: () => new Date() },
     }),
   };

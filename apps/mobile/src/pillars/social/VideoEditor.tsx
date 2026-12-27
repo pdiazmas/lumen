@@ -1,14 +1,14 @@
-import { OVERLAY_MAX, VIDEO_MAX_SECONDS, type SubtitleCue } from '@lumen/contracts';
+import { MUSIC_TEXT_MAX, OVERLAY_MAX, SUBTITLE_TEXT_MAX, type SubtitleCue } from '@lumen/contracts';
 import { Button, Chip, EmptyState, IconButton, Text, TextField, onMedia, space } from '@lumen/ui';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { setVideoEdit, usePostDraft, type VideoEdit } from './draft';
+import { lengthOf, setVideoEdit, trimEnd, trimStart, usePostDraft, type VideoEdit } from './draft';
 import { FilterChips, FilterPreview } from './FilterChips';
 import { generateSubtitles } from './subtitles';
 
@@ -59,16 +59,18 @@ function TrimRow({
 
 function TrimPanel({ edit, duration }: { edit: VideoEdit; duration: number }) {
   const { t } = useTranslation();
-  const setStart = (start: number) =>
-    setVideoEdit({ start: Math.min(Math.max(0, start), edit.end - 1) });
-  const setEnd = (end: number) =>
-    setVideoEdit({
-      end: Math.max(Math.min(duration, end, edit.start + VIDEO_MAX_SECONDS), edit.start + 1),
-    });
   return (
     <View style={{ gap: space[2] }}>
-      <TrimRow label={t('social.trimStart')} value={edit.start} onChange={setStart} />
-      <TrimRow label={t('social.trimEnd')} value={edit.end} onChange={setEnd} />
+      <TrimRow
+        label={t('social.trimStart')}
+        value={edit.start}
+        onChange={(value) => setVideoEdit(trimStart(edit, duration, value))}
+      />
+      <TrimRow
+        label={t('social.trimEnd')}
+        value={edit.end}
+        onChange={(value) => setVideoEdit(trimEnd(edit, duration, value))}
+      />
     </View>
   );
 }
@@ -105,6 +107,7 @@ function SubtitlesPanel({ uri, edit }: { uri: string; edit: VideoEdit }) {
               label={clock(cue.startMs / 1000)}
               value={cue.text}
               onChangeText={(text) => update(i, { text })}
+              maxLength={SUBTITLE_TEXT_MAX}
             />
           </View>
           <IconButton
@@ -126,7 +129,18 @@ export default function VideoEditor() {
   const [tool, setTool] = useState<Tool>('recortar');
   const player = useVideoPlayer(video?.uri ?? null, (p) => {
     p.loop = true;
+    p.timeUpdateEventInterval = 0.25;
   });
+  // La vista previa enseña solo el trozo elegido: al pasar del fin, vuelve al inicio.
+  const start = edit?.start ?? 0;
+  const end = edit?.end ?? 0;
+  useEffect(() => {
+    player.currentTime = start;
+    const subscription = player.addListener('timeUpdate', ({ currentTime }) => {
+      if (end && (currentTime >= end || currentTime < start - 1)) player.currentTime = start;
+    });
+    return () => subscription.remove();
+  }, [player, start, end]);
   const header = <ScreenHeader title={t('social.videoEditor')} leading={<BackButton />} />;
   if (!video || !edit) {
     return (
@@ -146,12 +160,19 @@ export default function VideoEditor() {
       </Screen>
     );
   }
-  const duration = video.durationMs / 1000;
+  const duration = lengthOf(video);
   return (
     <Screen
       header={header}
       footer={
-        <Button label={t('social.next')} block onPress={() => router.push('/social/publicar')} />
+        <Button
+          label={t('social.next')}
+          block
+          onPress={() => {
+            player.pause();
+            router.push('/social/publicar');
+          }}
+        />
       }
     >
       <View style={{ aspectRatio: 9 / 16, maxHeight: 420, borderRadius: 16, overflow: 'hidden' }}>
@@ -214,6 +235,7 @@ export default function VideoEditor() {
             onChangeText={(title) =>
               setVideoEdit({ music: { title, artist: edit.music?.artist ?? '' } })
             }
+            maxLength={MUSIC_TEXT_MAX}
           />
           <TextField
             label={t('social.songArtist')}
@@ -221,6 +243,7 @@ export default function VideoEditor() {
             onChangeText={(artist) =>
               setVideoEdit({ music: { title: edit.music?.title ?? '', artist } })
             }
+            maxLength={MUSIC_TEXT_MAX}
           />
         </View>
       ) : null}

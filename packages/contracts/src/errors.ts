@@ -17,6 +17,9 @@ export const ERROR_CODES = [
   'DELIVERY_FAILED',
   'USERNAME_TAKEN',
   'ACCOUNT_FROZEN',
+  'ACCOUNT_CLOSED',
+  /** Tiene apagado el modo en el que quiere publicar (NUC-09). */
+  'MODE_DISABLED',
   'DEVICES_CHANGED',
   'INSUFFICIENT_FUNDS',
   'CARD_DECLINED',
@@ -27,15 +30,16 @@ export const ERROR_CODES = [
   'ORDERS_OPEN',
   'PASSKEY_REQUIRED',
   'CONFIRMATION_REQUIRED',
+  'OWN_ACCOUNT',
   'RESERVATIONS_LIMIT',
   'SLOT_FULL',
   'PROFILE_REQUIRED',
   'JOB_CLOSED',
   'LIMIT_REACHED',
   'CONTENT_REJECTED',
-  'PAYMENT_PENDING',
   'PAYEE_UNAVAILABLE',
   'SHIFTS_UNPAID',
+  'APP_OUTDATED',
   'INTERNAL',
 ] as const;
 export const ErrorCodeSchema = z.enum(ERROR_CODES);
@@ -71,6 +75,8 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   DELIVERY_FAILED: 503,
   USERNAME_TAKEN: 409,
   ACCOUNT_FROZEN: 423,
+  ACCOUNT_CLOSED: 403,
+  MODE_DISABLED: 409,
   DEVICES_CHANGED: 409,
   INSUFFICIENT_FUNDS: 402,
   CARD_DECLINED: 402,
@@ -81,15 +87,16 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   ORDERS_OPEN: 409,
   PASSKEY_REQUIRED: 403,
   CONFIRMATION_REQUIRED: 403,
+  OWN_ACCOUNT: 403,
   RESERVATIONS_LIMIT: 409,
   SLOT_FULL: 409,
   PROFILE_REQUIRED: 409,
   JOB_CLOSED: 409,
   LIMIT_REACHED: 409,
   CONTENT_REJECTED: 422,
-  PAYMENT_PENDING: 409,
   PAYEE_UNAVAILABLE: 409,
   SHIFTS_UNPAID: 409,
+  APP_OUTDATED: 426,
   INTERNAL: 500,
 };
 
@@ -110,6 +117,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   DELIVERY_FAILED: 'No hemos podido enviar el código.',
   USERNAME_TAKEN: 'Ese nombre de usuario no está disponible.',
   ACCOUNT_FROZEN: 'La cuenta está congelada.',
+  ACCOUNT_CLOSED: 'La cuenta está cerrada.',
+  MODE_DISABLED: 'Este modo está desactivado.',
   DEVICES_CHANGED: 'Los dispositivos del destinatario han cambiado.',
   INSUFFICIENT_FUNDS: 'No hay saldo suficiente.',
   CARD_DECLINED: 'La tarjeta ha rechazado el pago.',
@@ -118,7 +127,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   TRANSFER_WAIT:
     'Las transferencias a otros bancos se activan unos días después de abrir la cuenta.',
   BALANCE_REMAINING: 'Deja a cero tu cuenta de Banco y tus huchas antes de borrar la cuenta.',
-  ORDERS_OPEN: 'Tienes pedidos de la Tienda con dinero pendiente.',
+  OWN_ACCOUNT: 'Te afecta a ti: lo tiene que llevar otra persona del equipo.',
+  ORDERS_OPEN: 'Tienes pedidos con dinero pendiente.',
   PASSKEY_REQUIRED: 'Para gestionar una empresa hace falta una passkey.',
   CONFIRMATION_REQUIRED: 'Confirma que eres tú para seguir.',
   RESERVATIONS_LIMIT: 'Ya tienes el máximo de reservas activas.',
@@ -127,9 +137,9 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   JOB_CLOSED: 'Esta oferta ya no admite candidaturas.',
   LIMIT_REACHED: 'Has llegado al máximo permitido.',
   CONTENT_REJECTED: 'El texto pide algo que no se puede pedir en LUMEN.',
-  PAYMENT_PENDING: 'Otra persona del equipo ya está haciendo este pago.',
   PAYEE_UNAVAILABLE: 'La otra persona no puede recibir el pago en su cuenta LUMEN.',
   SHIFTS_UNPAID: 'Tu empresa tiene turnos firmados sin pagar.',
+  APP_OUTDATED: 'Actualiza LUMEN para seguir.',
   INTERNAL: 'Algo ha ido mal. Inténtalo de nuevo.',
 };
 
@@ -138,6 +148,8 @@ export class LumenError extends Error {
     public readonly code: ErrorCode,
     message?: string,
     public readonly fields?: { path: string; message: string }[],
+    /** Segundos que hay que esperar para repetir, si se saben. */
+    public readonly retryAfter?: number,
   ) {
     super(message ?? ERROR_MESSAGES[code]);
     this.name = 'LumenError';

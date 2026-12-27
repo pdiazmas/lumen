@@ -1,9 +1,11 @@
 export * from './tokens';
 export * from './contrast';
 export * from './theme';
-export { UiLabelsProvider, type UiLabels } from './labels';
+export { UiLabelsProvider, useUiLabels, type UiLabels } from './labels';
 export { orbitaSkin, skinExtraIcons, type ActiveSkin, type Skin, type SkinIconName } from './skin';
 export { Text, type LmTextProps } from './components/Text';
+export { announce } from './components/announce';
+export { StatusText, useAnnouncement } from './components/StatusText';
 export {
   Icon,
   iconNames,
@@ -19,6 +21,7 @@ export { BalanceCard, type BalanceCardProps } from './components/BalanceCard';
 export { Button, type ButtonProps, type ButtonVariant } from './components/Button';
 export { Card, type CardProps } from './components/Card';
 export { ChatBubble, E2eNotice, type ChatBubbleProps } from './components/ChatBubble';
+export { Dot } from './components/Dot';
 export { Chip } from './components/Chip';
 export { ConsentSheet, type ConsentSheetProps } from './components/ConsentSheet';
 export { EmptyState } from './components/EmptyState';
@@ -27,7 +30,13 @@ export { ModeSwitcher, type Mode } from './components/ModeSwitcher';
 export { OtpField, type OtpFieldProps } from './components/OtpField';
 export { PaymentSheet, type PaymentSheetProps } from './components/PaymentSheet';
 export { SecurityAlert, type AlertTone, type SecurityAlertProps } from './components/SecurityAlert';
-export { Sheet, KeyValue, SheetInsetContext, type SheetProps } from './components/Sheet';
+export {
+  Sheet,
+  KeyValue,
+  SheetCoverContext,
+  SheetInsetContext,
+  type SheetProps,
+} from './components/Sheet';
 export { Switch, type SwitchProps } from './components/Switch';
 export { Checkbox, type CheckboxProps } from './components/Checkbox';
 export { TabBar, type TabItem } from './components/TabBar';

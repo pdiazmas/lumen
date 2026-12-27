@@ -2,7 +2,13 @@ import { existsSync, mkdtempSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openMessagingStore, wipeMessagingStore } from '@/messaging/sqliteStore';
-import type { StoredMessage } from '@/messaging/store';
+import {
+  type Conversation,
+  type MessagingStore,
+  type StoredMessage,
+  HELD_PER_SENDER,
+} from '@/messaging/store';
+import { MemoryMessagingStore } from '@/testing/memoryStore';
 
 /**
  * La base local sobre SQLite de verdad: lo que solo se ve con transacciones reales (ROB-01, 02, 09).
@@ -96,7 +102,7 @@ test('lo guardado durante una transacción ajena que falla no se pierde', async 
   await turn();
   await store.saveChat({ peerId: PEER, timer: null, hidden: true, accepted: true });
   expect(await failing).toBe('fallo');
-  expect((await store.getChat(PEER))?.hidden).toBe(true);
+  expect((await store.getChat('social', PEER))?.hidden).toBe(true);
   expect(await store.loadRecords()).toEqual({});
 });
 
@@ -112,4 +118,93 @@ test('una base que se quedó de otra cuenta se borra al abrirla; la propia se co
   await (await openMessagingStore(ME)).saveMessages([message(1)]);
   expect(await (await openMessagingStore(ME)).allMessages()).toHaveLength(1);
   expect(await (await openMessagingStore(PEER)).allMessages()).toEqual([]);
+});
+
+test('la bandeja, la página de un chat y los caducados salen igual que recorriendo el historial', async () => {
+  const store = await openMessagingStore(ME);
+  const memory = new MemoryMessagingStore();
+  const messages = Array.from({ length: 300 }, (_, i): StoredMessage => ({
+    ...message(i),
+    // Siete chats en dos modos, con horas repetidas, leídos, propios y temporales mezclados.
+    peerId: id(800 + (i % 7)),
+    mode: i % 5 ? 'social' : 'work',
+    sentAt: new Date(1.7e12 + ((i * 37) % 90) * 1000).toISOString(),
+    mine: i % 4 === 0,
+    read: i % 3 === 0,
+    ...(i % 11 ? {} : { expiresAt: new Date(1.7e12 + i * 1000).toISOString() }),
+  }));
+  for (const target of [store, memory]) await target.saveMessages(messages);
+  const now = new Date(1.7e12 + 150_000).toISOString();
+  const everything = async (s: MessagingStore) => ({
+    social: await s.listConversations('social'),
+    work: await s.listConversations('work'),
+    dating: await s.listConversations('dating'),
+    page: await s.recentMessages('social', id(803), 10),
+    expired: (await s.expiredMessages(now)).map((m) => m.id).sort(),
+    read: await s.markRead('social', id(803)),
+    again: await s.markRead('social', id(803)),
+  });
+  const byPeer = (list: Conversation[]) =>
+    [...list].sort((a, b) => a.peerId.localeCompare(b.peerId));
+  const [real, expected] = [await everything(store), await everything(memory)];
+  for (const mode of ['social', 'work'] as const) real[mode] = byPeer(real[mode]);
+  for (const mode of ['social', 'work'] as const) expected[mode] = byPeer(expected[mode]);
+  expect(real).toEqual(expected);
+  expect(real.page).toHaveLength(10);
+  expect(real.read.length).toBeGreaterThan(0);
+  expect(real.again).toEqual([]);
+});
+
+test('lo retenido y los archivos compartidos dan lo mismo que en memoria (SEC2-10, SEC2-16)', async () => {
+  const uuid = (n: number) => `01900000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+  const [target, laia, eva, file] = [uuid(1), uuid(2), uuid(3), uuid(4)];
+  const run = async (store: MessagingStore) => {
+    const hold = (n: number, senderId: string) =>
+      store.hold({
+        id: uuid(1000 + n),
+        targetId: target,
+        senderId,
+        peerId: senderId,
+        content: {} as never,
+      });
+    await hold(0, laia);
+    for (let n = 1; n <= HELD_PER_SENDER + 10; n++) await hold(n, eva);
+    await store.dropHeld(uuid(1010 + HELD_PER_SENDER));
+    await store.saveMessages([
+      {
+        id: uuid(5),
+        peerId: laia,
+        senderId: laia,
+        mode: 'social',
+        mine: false,
+        sentAt: '2026-01-01T00:00:00.000Z',
+        read: true,
+        body: {
+          kind: 'attachment',
+          attachment: { id: file, key: 'k', size: 1, type: 'image', mime: 'image/jpeg' },
+        },
+        reactions: {},
+      },
+    ]);
+    const used = [await store.usesAttachment(file), await store.usesAttachment(uuid(6))];
+    await store.deleteMessages([uuid(5)]);
+    return {
+      held: (await store.listHeld(target)).map((h) => h.id),
+      used: [...used, await store.usesAttachment(file)],
+    };
+  };
+  const real = await run(await openMessagingStore(ME));
+  expect(real).toEqual(await run(new MemoryMessagingStore()));
+  expect([real.held.length, real.used]).toEqual([HELD_PER_SENDER, [true, false, false]]);
+});
+
+test('guardar otra vez un mensaje no pisa lo que ya le ha pasado, y cambiar uno borrado no lo revive', async () => {
+  for (const store of [await openMessagingStore(ME), new MemoryMessagingStore()]) {
+    await store.saveMessages([message(77)]);
+    await store.updateMessage({ ...message(77), body: { kind: 'deleted' } });
+    await store.saveMessages([message(77)]);
+    expect((await store.getMessage(id(77)))!.body).toEqual({ kind: 'deleted' });
+    await store.updateMessage(message(78));
+    expect(await store.getMessage(id(78))).toBeNull();
+  }
 });

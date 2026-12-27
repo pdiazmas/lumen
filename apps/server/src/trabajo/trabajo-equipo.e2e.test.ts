@@ -1,17 +1,6 @@
 import { citasAppHarness } from '../testing/citas-app';
+import { JOB_PROFILE } from '../testing/trabajo';
 
-const PROFILE = {
-  name: 'Marta Soler',
-  headline: 'Camarera con cinco años de sala',
-  about: '',
-  province: 'lleida',
-  experience: [],
-  education: [],
-  skills: ['sala'],
-  languages: [],
-  availability: 'inmediata',
-  openToWork: true,
-};
 /** El hoy del reloj de prueba de Trabajo. */
 const TODAY = '2026-12-21';
 const SHIFT = {
@@ -38,7 +27,7 @@ describe('equipo, baja y pagos de Trabajo por la API (EMP-01, SEG-36, NUC-14, TR
     await http()
       .put('/v1/trabajo/profile')
       .set(someone.auth)
-      .send({ ...PROFILE, name: username })
+      .send({ ...JOB_PROFILE, name: username })
       .expect(200);
     return someone;
   };

@@ -81,6 +81,9 @@ export const envelopes = messaging.table(
   },
   (t) => [
     index('envelopes_inbox').on(t.recipientId, t.recipientDeviceId, t.id),
+    index('envelopes_created').on(t.createdAt),
+    index('envelopes_sender').on(t.senderId),
+    index('envelopes_waiting').on(t.recipientId, t.recipientDeviceId, t.senderId, t.id),
     ofDevice(t.recipientId, t.recipientDeviceId),
   ],
 );
@@ -92,6 +95,16 @@ export const backups = messaging.table('backups', {
   size: bigint('size', { mode: 'number' }).notNull(),
   updatedAt: ts('updated_at').notNull(),
 });
+
+/**
+ * Archivos de copias que sobran o que aún no constan en `backups`: subidos a medias, o sustituidos. Se
+ * apuntan antes de subir, para que un corte no deje ninguno sin dueño (SRV-08).
+ */
+export const looseBackups = messaging.table(
+  'loose_backups',
+  { objectKey: text('object_key').primaryKey(), createdAt: ts('created_at').notNull() },
+  (t) => [index('loose_backups_created').on(t.createdAt)],
+);
 
 /** Adjuntos cifrados en el móvil (MSG-09). Quien los descarga solo necesita el id; la clave va en el mensaje. */
 export const attachments = messaging.table(
@@ -123,7 +136,10 @@ export const reports = messaging.table(
     evidence: jsonb('evidence').$type<{ sentAt: string; text: string }[]>().notNull(),
     createdAt: ts('created_at').notNull(),
   },
-  (t) => [index('reports_reported').on(t.reportedId, t.createdAt)],
+  (t) => [
+    index('reports_reported').on(t.reportedId, t.createdAt),
+    index('reports_reporter').on(t.reporterId),
+  ],
 );
 
 /**

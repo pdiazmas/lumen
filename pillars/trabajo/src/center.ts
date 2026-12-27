@@ -1,148 +1,126 @@
-import type { CenterSource, Notice } from '@lumen/contracts';
-import { and, count, eq, gte, inArray, isNotNull, isNull, max, or } from 'drizzle-orm';
+import { noticeOf, noticePerRef, type CenterSource, type Notice } from '@lumen/contracts';
+import { and, desc, eq, gt, inArray, ne, or } from 'drizzle-orm';
 import type { ApplicationService } from './applications';
-import { unsigned, type CompanyService } from './companies';
+import { MANAGERS } from './companies';
 import type { TrabajoContext } from './context';
-import { applications, companies, contracts, jobs, members } from './schema';
+import type { ContractService } from './contracts';
+import { activity, applications, contracts, jobs, members } from './schema';
 
 const RECENT_MS = 7 * 24 * 3600_000;
-
-type Base = Pick<Notice, 'id' | 'kind' | 'ref' | 'detail'> & { at: Date; others?: number };
-const notice = ({ at, others = 0, ...base }: Base): Notice => ({
-  ...base,
-  topic: 'trabajo',
-  actors: [],
-  others,
-  at: at.toISOString(),
-});
+const ROWS_MAX = 200;
 
 /**
- * Lo que Trabajo aporta al centro del Núcleo (TRV-04), de la última semana. A quien busca empleo:
- * cambios de sus candidaturas, contratos por firmar e invitaciones a un equipo. A quien gestiona una
- * empresa: candidatos sin mirar y respuestas a sus contratos. Nunca viaja el nombre de un candidato.
+ * Lo que Trabajo aporta al centro del Núcleo (TRV-04). A quien busca: las candidaturas cuyo estado ha
+ * cambiado esta semana, los contratos que esperan firma y las invitaciones a un equipo sin contestar.
+ * A quien gestiona una empresa: las candidaturas nuevas de cada oferta y los contratos firmados o
+ * rechazados.
+ * Viaja el estado y a qué lleva; nada del texto de la oferta ni del contrato, ni quién se inscribe.
  */
 export function trabajoCenterSource(
   ctx: TrabajoContext,
   applicationService: ApplicationService,
-  companyService: CompanyService,
+  contractService: ContractService,
 ): CenterSource {
-  const personal = async (accountId: string, since: Date): Promise<Notice[]> => {
-    const [moved, offered, invited] = await Promise.all([
-      applicationService.movedSince(accountId, since),
-      ctx.db
-        .select({ id: contracts.id, at: contracts.companySignedAt })
-        .from(contracts)
-        .where(
-          and(eq(contracts.workerId, accountId), unsigned, gte(contracts.companySignedAt, since)),
+  /** Invitaciones sin contestar, con la fecha en que se hicieron: el aviso se va al responder. */
+  const invitations = (accountId: string) =>
+    ctx.db
+      .selectDistinctOn([members.companyId], { companyId: members.companyId, at: activity.at })
+      .from(members)
+      .innerJoin(
+        activity,
+        and(
+          eq(activity.companyId, members.companyId),
+          eq(activity.subjectId, members.accountId),
+          eq(activity.action, 'miembro-invitado'),
         ),
-      ctx.db
-        .select({ id: companies.id, name: companies.name, at: members.invitedAt })
-        .from(members)
-        .innerJoin(companies, eq(companies.id, members.companyId))
-        .where(
-          and(
-            eq(members.accountId, accountId),
-            eq(members.pending, true),
-            gte(members.invitedAt, since),
-          ),
-        ),
-    ]);
-    return [
-      ...moved.map((item) =>
-        notice({
-          // El estado va en el id: cada cambio es un aviso nuevo.
-          id: `trabajo.status:${item.id}:${item.status}`,
-          kind: 'trabajo.status',
-          ref: item.jobId,
-          detail: item.status,
-          at: item.updatedAt,
-        }),
-      ),
-      ...offered.map(({ id, at }) =>
-        notice({
-          id: `trabajo.contract:${id}`,
-          kind: 'trabajo.contract',
-          ref: id,
-          detail: null,
-          at,
-        }),
-      ),
-      ...invited.map(({ id, name, at }) =>
-        notice({
-          id: `trabajo.invitation:${id}:${at!.getTime()}`,
-          kind: 'trabajo.invitation',
-          ref: id,
-          detail: name,
-          at: at!,
-        }),
-      ),
-    ];
-  };
+      )
+      .where(and(eq(members.accountId, accountId), members.pending))
+      .orderBy(members.companyId, desc(activity.at));
 
-  const managing = async (accountId: string, since: Date): Promise<Notice[]> => {
-    const managed = await companyService.managedIds(accountId);
-    if (!managed.length) return [];
+  async function forManager(accountId: string, since: Date): Promise<Notice[]> {
+    const managed = ctx.db
+      .select({ id: members.companyId })
+      .from(members)
+      .where(
+        and(
+          eq(members.accountId, accountId),
+          eq(members.pending, false),
+          inArray(members.role, MANAGERS),
+        ),
+      );
     const [waiting, answered] = await Promise.all([
       ctx.db
-        .select({ jobId: jobs.id, total: count(), at: max(applications.createdAt) })
+        .select({ id: applications.id, ref: applications.jobId, at: applications.createdAt })
         .from(applications)
         .innerJoin(jobs, eq(jobs.id, applications.jobId))
         .where(
           and(
             inArray(jobs.companyId, managed),
             eq(applications.status, 'enviada'),
-            gte(applications.createdAt, since),
+            gt(applications.createdAt, since),
           ),
         )
-        .groupBy(jobs.id),
+        .orderBy(desc(applications.id))
+        .limit(ROWS_MAX),
       ctx.db
-        .select()
+        .select({
+          id: contracts.id,
+          companyId: contracts.companyId,
+          signedAt: contracts.workerSignedAt,
+          cancelledAt: contracts.cancelledAt,
+        })
         .from(contracts)
         .where(
           and(
             inArray(contracts.companyId, managed),
+            ne(contracts.workerId, accountId),
             or(
-              and(isNotNull(contracts.workerSignedAt), gte(contracts.workerSignedAt, since)),
-              and(
-                eq(contracts.cancelledBy, 'trabajador'),
-                isNull(contracts.workerSignedAt),
-                gte(contracts.cancelledAt, since),
-              ),
+              gt(contracts.workerSignedAt, since),
+              and(eq(contracts.cancelledBy, 'trabajador'), gt(contracts.cancelledAt, since)),
             ),
           ),
-        ),
+        )
+        .orderBy(desc(contracts.id))
+        .limit(ROWS_MAX),
     ]);
     return [
-      ...waiting.map(({ jobId, total, at }) =>
-        notice({
-          id: `trabajo.applicants:${jobId}:${at!.getTime()}`,
-          kind: 'trabajo.applicants',
-          ref: jobId,
-          detail: null,
-          others: total,
-          at: at!,
+      ...noticePerRef('trabajo.applicants', waiting),
+      ...answered.map(({ id, companyId, signedAt, cancelledAt }) =>
+        noticeOf('trabajo.signed', id, {
+          ref: companyId,
+          detail: signedAt ? 'firmado' : 'rechazado',
+          at: signedAt ?? cancelledAt!,
         }),
       ),
-      ...answered
-        .filter((row) => row.workerId !== accountId)
-        .map((row) =>
-          notice({
-            id: `trabajo.signed:${row.id}`,
-            kind: 'trabajo.signed',
-            ref: row.companyId,
-            detail: row.workerSignedAt ? 'firmado' : 'rechazado',
-            at: row.workerSignedAt ?? row.cancelledAt!,
-          }),
-        ),
     ];
-  };
+  }
 
   return {
     topic: 'trabajo',
     async notices({ accountId }): Promise<Notice[]> {
       const since = new Date(ctx.clock.now().getTime() - RECENT_MS);
-      const parts = await Promise.all([personal(accountId, since), managing(accountId, since)]);
-      return parts.flat();
+      const [moved, unsigned, invited, managed] = await Promise.all([
+        applicationService.movedSince(accountId, since),
+        contractService.unsignedFor(accountId),
+        invitations(accountId),
+        forManager(accountId, since),
+      ]);
+      return [
+        // El aviso se va al firmar.
+        ...unsigned.map(({ id, at }) => noticeOf('trabajo.contract', id, { ref: id, at })),
+        ...invited.map(({ companyId, at }) =>
+          noticeOf('trabajo.invite', companyId, { ref: companyId, at }),
+        ),
+        ...moved.map((item) =>
+          // El estado va en la clave: cada cambio es un aviso nuevo.
+          noticeOf('trabajo.status', `${item.id}:${item.status}`, {
+            ref: item.jobId,
+            detail: item.status,
+            at: item.updatedAt,
+          }),
+        ),
+        ...managed,
+      ];
     },
   };
 }

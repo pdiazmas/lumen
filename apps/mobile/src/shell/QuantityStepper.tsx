@@ -1,4 +1,4 @@
-import { IconButton, Text, radius, space, useTheme } from '@lumen/ui';
+import { announce, IconButton, Text, radius, space, useTheme } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -18,7 +18,12 @@ export function QuantityStepper({
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const step = (delta: number) => onChange(Math.min(max, Math.max(min, value + delta)));
+  const step = (delta: number) => {
+    const next = Math.min(max, Math.max(min, value + delta));
+    onChange(next);
+    // El foco se queda en el botón: sin decirlo, no se sabe cuántos van.
+    announce(t('common.stepper.quantity', { count: next }));
+  };
   return (
     <View
       style={{
@@ -33,7 +38,8 @@ export function QuantityStepper({
       <IconButton
         icon="menos"
         label={t('common.stepper.less', { name })}
-        onPress={value > min ? () => step(-1) : undefined}
+        disabled={value <= min}
+        onPress={() => step(-1)}
       />
       <Text variant="titleSm" accessibilityLabel={t('common.stepper.quantity', { count: value })}>
         {value}
@@ -41,7 +47,8 @@ export function QuantityStepper({
       <IconButton
         icon="anadir"
         label={t('common.stepper.more', { name })}
-        onPress={value < max ? () => step(1) : undefined}
+        disabled={value >= max}
+        onPress={() => step(1)}
       />
     </View>
   );

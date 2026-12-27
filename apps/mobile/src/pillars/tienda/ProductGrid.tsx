@@ -1,10 +1,12 @@
 import type { ProductCard, ProductQuery } from '@lumen/contracts';
-import { Button, EmptyState, space } from '@lumen/ui';
+import { EmptyState, space } from '@lumen/ui';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
 import { LoadError } from '@/shell/LoadError';
+import { LoadMore } from '@/shell/LoadMore';
+import { Loading } from '@/shell/Loading';
 import { useOnScreenEnd } from '@/shell/Screen';
 import { tiendaApi } from './api';
 import { ProductTile } from './ProductTile';
@@ -16,7 +18,7 @@ const pairs = (products: ProductCard[]) =>
 /** Productos en dos columnas, con más al llegar al final. `query` debe ser estable (useMemo). */
 export function ProductGrid({ query }: { query: Partial<ProductQuery> }) {
   const { t } = useTranslation();
-  const { items, next, loaded, failed, busy, reload, more } = usePaged<ProductCard>(
+  const paged = usePaged<ProductCard>(
     useCallback(
       async (cursor) => {
         const { products, nextPage } = await tiendaApi.products({
@@ -28,9 +30,11 @@ export function ProductGrid({ query }: { query: Partial<ProductQuery> }) {
       [query],
     ),
   );
+  const { items, next, loaded, failed, reload, more } = paged;
   useOnScreenEnd(next ? more : null);
   if (failed) return <LoadError onRetry={reload} />;
-  if (loaded && !items.length) {
+  if (!loaded) return <Loading />;
+  if (!items.length) {
     return (
       <EmptyState
         icon={query.saved ? 'guardar' : 'buscar'}
@@ -47,9 +51,7 @@ export function ProductGrid({ query }: { query: Partial<ProductQuery> }) {
           {right ? <ProductTile product={right} /> : <View style={{ flex: 1 }} />}
         </View>
       ))}
-      {next ? (
-        <Button label={t('tienda.more')} variant="ghost" loading={busy} onPress={more} />
-      ) : null}
+      <LoadMore {...paged} />
     </View>
   );
 }

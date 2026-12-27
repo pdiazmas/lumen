@@ -3,11 +3,20 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { ListSection } from '@/shell/ListSection';
+import { ApiError } from '@/api/client';
 import { useSearchResults, type SearchBlockProps } from '@/shell/useSearchResults';
 import { trabajoApi } from './api';
 
 const SHOWN = 5;
-const search = async (q: string) => (await trabajoApi.jobs({ q })).jobs.slice(0, SHOWN);
+/** Sin la edad verificada, Trabajo no enseña ofertas (NUC-06): no aporta nada, pero no ha fallado. */
+const search = async (q: string) => {
+  try {
+    return (await trabajoApi.jobs({ q })).jobs.slice(0, SHOWN);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403) return [];
+    throw error;
+  }
+};
 
 /** Lo que Trabajo aporta a la búsqueda global (TRV-05): ofertas abiertas que casan con el texto. */
 export default function TrabajoSearchResults({ query, onFound }: SearchBlockProps) {

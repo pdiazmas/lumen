@@ -21,10 +21,11 @@ describe('la identidad vista desde Trabajo (EMP-09)', () => {
 });
 
 describe('la Cartera vista desde Trabajo (TRA-27)', () => {
-  test('busca el pago de un turno por la persona que lo pagó y su clave', async () => {
-    const findPayroll = jest.fn(async () => ({ id: 'movimiento' }));
-    const port = trabajoWalletPort({ payments: { findPayroll } } as unknown as Wallet);
-    expect(await port.findPayment('laia', 'contrato')).toEqual({ id: 'movimiento' });
-    expect(findPayroll).toHaveBeenCalledWith('laia', 'contrato');
+  test('el contrato va como origen de la nómina: la Cartera lo paga una sola vez', async () => {
+    const payroll = jest.fn(async () => ({ id: 'movimiento' }));
+    const port = trabajoWalletPort({ payments: { payroll } } as unknown as Wallet);
+    const payment = { to: 'marta', amountCents: 5500, concept: 'Barra', idempotencyKey: 'c1' };
+    expect(await port.pay('laia', payment)).toEqual({ id: 'movimiento' });
+    expect(payroll).toHaveBeenCalledWith('laia', payment, 'contrato:c1');
   });
 });

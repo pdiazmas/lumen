@@ -11,6 +11,8 @@ type ExportedBody =
 export type ExportedMessage = Omit<StoredMessage, 'body'> & {
   /** Nombre de la persona o del grupo con quien es la conversación. */
   with: string;
+  /** Nombre de quien lo escribió. */
+  from: string;
   body: ExportedBody;
 };
 
@@ -24,18 +26,33 @@ function withoutKeys(body: MessageBody): ExportedBody {
   return { ...body, attachment };
 }
 
-/** Mensajes de este móvil para «Descargar mis datos»: con quién es cada uno y sin claves. */
+/** Quién aparece en un mensaje además de quien escribe: reacciones, votos, asistencia y avisos. */
+const mentioned = ({ senderId, body, reactions, votes, rsvps }: StoredMessage): string[] => [
+  senderId,
+  ...Object.keys({ ...reactions, ...votes, ...rsvps }),
+  ...(body.kind === 'system' ? [body.actorId, ...body.targetIds] : []),
+];
+
+/**
+ * Mensajes de este móvil para «Descargar mis datos»: con quién es cada uno, quién lo escribió y sin
+ * claves. `people` dice de quién es cada identificador de reacciones, votos y avisos.
+ */
 export async function exportMessages(
   runtime: Pick<MessagingRuntime, 'allMessages' | 'displayName'>,
-): Promise<ExportedMessage[]> {
+): Promise<{ messages: ExportedMessage[]; people: Record<string, string> }> {
   const messages = await runtime.allMessages();
-  const names = new Map<string, string>();
-  for (const peerId of new Set(messages.map((m) => m.peerId))) {
-    names.set(peerId, await runtime.displayName(peerId).catch(() => peerId));
-  }
-  return messages.map((m) => ({
-    ...m,
-    with: names.get(m.peerId) ?? m.peerId,
-    body: withoutKeys(m.body),
-  }));
+  const name = (id: string) => runtime.displayName(id).catch(() => id);
+  const people: Record<string, string> = {};
+  for (const id of new Set(messages.flatMap(mentioned))) people[id] = await name(id);
+  const chats = new Map<string, string>();
+  for (const id of new Set(messages.map((m) => m.peerId))) chats.set(id, await name(id));
+  return {
+    people,
+    messages: messages.map((m) => ({
+      ...m,
+      with: chats.get(m.peerId)!,
+      from: people[m.senderId]!,
+      body: withoutKeys(m.body),
+    })),
+  };
 }

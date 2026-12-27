@@ -15,7 +15,7 @@ const rank = (key: string) => {
   return at < 0 ? PREFERRED.length : at;
 };
 
-/** Reparte los pilares entre la barra y la hoja de «Más». */
+/** Reparte los pilares entre la barra y el menú en órbita de «Más». */
 export function splitBar<T extends { key: string }>(pillars: T[]): { bar: T[]; more: T[] } {
   const ordered = [...pillars].sort((a, b) => rank(a.key) - rank(b.key));
   return { bar: ordered.slice(0, SLOTS), more: ordered.slice(SLOTS) };

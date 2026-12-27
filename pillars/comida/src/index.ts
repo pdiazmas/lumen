@@ -1,7 +1,10 @@
+import { isEmptyCopy, WHOLE_COPY } from '@lumen/contracts';
 import { AddressService } from './addresses';
 import type { ComidaContext } from './context';
+import { exportComidaRows } from './export';
 import { GroupOrderService } from './groups';
 import { HomeService } from './home';
+import { ComidaModeration } from './moderation';
 import { OrderService } from './orders';
 import { OwnerService } from './owners';
 import { SettlementService } from './settlements';
@@ -11,6 +14,7 @@ import { ReviewService } from './reviews';
 import { demoVenueId, seedDemo } from './seed';
 
 export * from './context';
+export { COMIDA_COPY } from './export';
 export * as comidaSchema from './schema';
 import { FoodListService } from './lists';
 import { WaitlistService } from './waitlist';
@@ -31,7 +35,7 @@ export function createComida(ctx: ComidaContext) {
   const orders = new OrderService(ctx, restaurants, groups);
   const addresses = new AddressService(ctx);
   const owners = new OwnerService(ctx, reviews, orders);
-  const settlements = new SettlementService(ctx, owners);
+  const settlements = new SettlementService(ctx, owners, groups);
   return {
     ctx,
     restaurants,
@@ -40,10 +44,11 @@ export function createComida(ctx: ComidaContext) {
     orders,
     addresses,
     reviews,
+    moderation: new ComidaModeration(ctx),
     reservations,
     waitlist: waiting,
-    /** Avisos para el centro del Núcleo: horas en espera que ya tienen sitio. */
-    center: comidaCenterSource(ctx, waiting),
+    /** Avisos para el centro del Núcleo, a quien pide y a quien lleva un restaurante. */
+    center: comidaCenterSource(ctx, waiting, orders),
     lists,
     owners,
     settlements,
@@ -53,30 +58,40 @@ export function createComida(ctx: ComidaContext) {
     /** Reintenta las devoluciones pendientes. Se llama cada hora desde el servidor. */
     settleRefunds: () => orders.settleRefunds(),
     settleIntents: () => orders.settleIntents(),
+    settlePayouts: () => settlements.settlePayouts(),
+    /** Lo que impide la baja: un «no llegó» sin resolver o una devolución por hacer. */
+    async assertSettled(accountId: string): Promise<void> {
+      await orders.assertSettled(accountId);
+      await settlements.cashOut(accountId);
+    },
+    /** Las reseñas que borró su autora, pasado el plazo en que pueden hacer falta como prueba. */
+    purgeReviews: () => reviews.purgeDeleted(),
     /** Los «no llegó» que el restaurante no contesta a tiempo pasan a soporte (SEG-28). */
     escalateClaims: () => orders.escalateClaims(),
 
     /** Copia de los datos de Comida de una cuenta (NUC-13). */
     async exportAccount(accountId: string) {
-      const [saved, history, booked, liked, own] = await Promise.all([
+      const [saved, history, booked, liked, own, { listed, ...rows }] = await Promise.all([
         addresses.list(accountId),
-        orders.list(accountId),
-        reservations.list(accountId),
+        orders.list(accountId, WHOLE_COPY),
+        reservations.list(accountId, WHOLE_COPY),
         restaurants.favorites(accountId),
         lists.list(accountId),
+        exportComidaRows(ctx, accountId),
       ]);
-      if (![saved, history, booked, liked, own].some((part) => part.length)) return null;
-      return {
+      const copy = {
+        ...rows,
         addresses: saved,
         orders: history,
         reservations: booked,
         favorites: liked.map((restaurant) => restaurant.name),
-        lists: own.map(({ name, shared, restaurantIds }) => ({
+        lists: own.map(({ id, name, shared }) => ({
           name,
           shared,
-          restaurants: restaurantIds.length,
+          restaurants: listed.filter(({ listId }) => listId === id).map((item) => item.name),
         })),
       };
+      return isEmptyCopy(copy) ? null : copy;
     },
 
     /**

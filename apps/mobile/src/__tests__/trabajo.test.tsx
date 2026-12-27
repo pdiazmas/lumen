@@ -10,7 +10,8 @@ import * as Sharing from 'expo-sharing';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { dayFromToday } from '@/shell/calendarDay';
 import { withSearch } from '@/pillars/trabajo/recentSearches';
-import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import { confirmationReplies, mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import { useSession } from '@/state/session';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
 const COMPANY = {
@@ -255,7 +256,16 @@ describe('Ficha de la oferta (TRA-10, TRA-15, TRA-20, TRA-36)', () => {
     });
   });
 
+  test('sin la edad verificada no se dice que la oferta ha cerrado: se lleva a verificarla (V5-06)', async () => {
+    useSession.setState({ account: { ...useSession.getState().account!, verified: false } });
+    mockServer({ [JOB_PATH]: [serverFailure(403, 'FORBIDDEN')] });
+    await renderRouter(routes(), { initialUrl: `/trabajo/oferta/${CARD.id}` });
+    expect(await screen.findByRole('button', { name: 'Verificar' })).toBeTruthy();
+    expect(screen.queryByText('Esta oferta ya no está')).toBeNull();
+  });
+
   test('una oferta retirada lo dice', async () => {
+    useSession.setState({ account: { ...useSession.getState().account!, verified: true } });
     mockServer({ [JOB_PATH]: [serverFailure(404, 'NOT_FOUND')] });
     await renderRouter(routes(), { initialUrl: `/trabajo/oferta/${CARD.id}` });
     expect(await screen.findByText('Esta oferta ya no está')).toBeTruthy();
@@ -266,13 +276,20 @@ describe('Candidaturas y alertas (TRA-12, TRA-13)', () => {
   test('enseña el estado de cada candidatura y retirarla pide confirmación', async () => {
     const calls = mockServer({
       '/v1/trabajo/applications': [{ applications: [application()] }, { applications: [] }],
+      '/v1/trabajo/contracts': [{ contracts: [] }, { contracts: [] }],
     });
     await renderRouter(routes(), { initialUrl: '/trabajo/candidaturas' });
     expect(await screen.findByText('En proceso')).toBeTruthy();
     expect(screen.getByText('Can Segre · Lleida · Jornada completa')).toBeTruthy();
     const withdraw = 'Retirar la candidatura a Camarero o camarera de sala';
+    // Fuera de la tarjeta que se toca entera: VoiceOver no entra en los botones de dentro de otro.
+    let parent = screen.getByRole('button', { name: withdraw }).parent;
+    while (parent) {
+      expect(parent.props.accessibilityRole).not.toBe('button');
+      parent = parent.parent;
+    }
     await fireEvent.press(screen.getByRole('button', { name: withdraw }));
-    await fireEvent.press(screen.getAllByRole('button', { name: withdraw }).at(-1)!);
+    await fireEvent.press(screen.getByRole('button', { name: 'Retirar' }));
     expect(await screen.findByText('Aún no te has inscrito')).toBeTruthy();
     expect(calls.some((c) => c.path === `/v1/trabajo/applications/${application().id}`)).toBe(true);
   });
@@ -452,8 +469,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     expect(calls.find((c) => c.body)?.body).toEqual({ username: 'polvidal', role: 'empleado' });
     await fireEvent.press(screen.getByRole('button', { name: 'Quitar a Pol Vidal del equipo' }));
     // Quitar pide confirmación.
-    const confirm = await screen.findAllByRole('button', { name: 'Quitar a Pol Vidal del equipo' });
-    await fireEvent.press(confirm.at(-1)!);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Quitar' }));
     await waitFor(() => expect(screen.queryByText('Pol Vidal')).toBeNull());
     expect(calls.some((c) => c.path === `${TEAM}/${pol.accountId}`)).toBe(true);
   });
@@ -578,7 +594,11 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
         { contracts: [signed] },
         { contracts: [{ ...signed, paidAt: '2026-12-22T11:00:00.000Z' }] },
       ],
-      [`/v1/trabajo/employer/contracts/${signed.id}/payment`]: [signed],
+      [`/v1/trabajo/employer/contracts/${signed.id}/payment`]: [
+        serverFailure(403, 'CONFIRMATION_REQUIRED'),
+        signed,
+      ],
+      ...confirmationReplies(),
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}` });
     await fireEvent.press(
@@ -589,6 +609,12 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     expect(await screen.findByText('Pagar el turno')).toBeTruthy();
     expect(screen.getByText(/^5 horas a 11,00\s€$/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Pagar' }));
+    // El servidor pide confirmar la identidad antes de pagar (R7A-05): después se paga solo.
+    await fireEvent.changeText(await screen.findByLabelText('Código de verificación'), '123456');
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Ver contratos anteriores (1)' }),
+    );
     expect(await screen.findByText('Pagado')).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/payment'))?.body).toEqual({
       idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
@@ -660,9 +686,7 @@ describe('CV en PDF y cartas de presentación (TRA-02)', () => {
       text: 'Llevo cinco años en sala.',
     });
     await fireEvent.press(screen.getByRole('button', { name: 'Borrar la carta Hostelería' }));
-    await fireEvent.press(
-      (await screen.findAllByRole('button', { name: 'Borrar la carta Hostelería' })).at(-1)!,
-    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Eliminar' }));
     await waitFor(() =>
       expect(calls.some((c) => c.path === `/v1/trabajo/letters/${LETTER.id}`)).toBe(true),
     );

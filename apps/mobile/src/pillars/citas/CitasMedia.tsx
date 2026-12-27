@@ -52,12 +52,20 @@ export function VoiceAnswer({ id, durationMs }: { id: string; durationMs: number
   const source = useAuthedSource(citasMediaUrl(id));
   const player = useAudioPlayer(source);
   const status = useAudioPlayerStatus(player);
+  // Al acabar se queda en el final: para oírla otra vez hay que volver al principio.
+  const play = async () => {
+    if (status.didJustFinish || (status.duration > 0 && status.currentTime >= status.duration))
+      await player.seekTo(0);
+    player.play();
+  };
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
       <IconButton
         icon={status.playing ? 'pausa' : 'reproducir'}
-        label={status.playing ? t('messages.pause') : t('messages.play')}
-        onPress={() => (status.playing ? player.pause() : player.play())}
+        label={
+          status.playing ? t('messages.pause') : t('citas.playVoice', { time: clock(durationMs) })
+        }
+        onPress={() => (status.playing ? player.pause() : void play())}
       />
       <View style={{ flex: 1, gap: space[1] }}>
         <ProgressBar value={durationMs ? (status.currentTime * 1000) / durationMs : 0} tone="ink" />

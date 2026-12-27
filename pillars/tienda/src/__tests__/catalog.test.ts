@@ -25,6 +25,7 @@ describe('Catálogo de la Tienda', () => {
     expect(await names({ category: 'moda' })).toEqual(['Camiseta']);
     expect(await names({ shopId: shop.id, sort: 'nuevo' })).toEqual(['Plato 100%', 'Taza']);
     expect(await names({ q: 'nord' })).toEqual(['Camiseta']);
+    expect(await names({ q: 'camiseta nord' })).toEqual(['Camiseta']);
     // El comodín de SQL se busca como texto.
     expect(await names({ q: '%' })).toEqual(['Plato 100%']);
   });
@@ -70,6 +71,35 @@ describe('Catálogo de la Tienda', () => {
     await hidden();
     await env.tienda.moderation.restore('producto', id);
     expect(await names()).toEqual(['Taza de barro']);
+  });
+
+  test('la tienda de una cuenta congelada, restringida o cerrada no vende hasta que vuelve', async () => {
+    const shop = await env.openShop(ANA, 'Barro y Sal');
+    const { id, variants } = await env.sell(ANA);
+    const { catalog } = env.tienda;
+    env.inactive.add(ANA);
+    expect(await names()).toEqual([]);
+    expect(await catalog.cart(CARLA, [variants[0]!.id])).toEqual([]);
+    await expect(catalog.get(CARLA, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(catalog.shop(CARLA, shop.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(
+      env.buy(env.order([{ variantId: variants[0]!.id, quantity: 1 }], 1_200)),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(await catalog.promoted({ ids: [id] })).toEqual([]);
+    // Quien vende sigue viendo lo suyo.
+    expect((await catalog.shop(ANA, shop.id)).mine).toBe(true);
+    env.inactive.delete(ANA);
+    expect(await names()).toEqual(['Taza de barro']);
+  });
+
+  test('una página entera de una cuenta con una medida no esconde lo que hay detrás (RES-05)', async () => {
+    await env.openShop(BLAI, 'Moda Nord');
+    await env.sell(BLAI, { name: 'Bufanda' });
+    env.later(1_000);
+    await env.openShop(ANA, 'Barro y Sal');
+    for (let i = 0; i < 20; i += 1) await env.sell(ANA, { name: `Taza ${i}` });
+    env.inactive.add(ANA);
+    expect(await names()).toEqual(['Bufanda']);
   });
 });
 
@@ -140,7 +170,8 @@ describe('Vender', () => {
     const filed = await moderation.report(CARLA, id, report);
     expect(filed.sellerId).toBe(ANA);
     expect(await moderation.evidence('producto', id, [filed.id])).toMatchObject({
-      text: 'Taza de barro\n\nHecha a mano\n\nEs una copia',
+      text: 'Taza de barro\n\nHecha a mano',
+      told: ['Es una copia'],
     });
     for (const [who, what] of [
       [ANA, id],

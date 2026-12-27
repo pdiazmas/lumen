@@ -1,5 +1,6 @@
 import type { Activity, Story } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { AppState, type AppStateStatus } from 'react-native';
+import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { usePreferences } from '@/state/preferences';
 import { mockServer, routes, signedIn } from '@/testing/router';
 import { JORDI, LAIA, page, photo, post, POST_ID } from '@/testing/socialFixtures';
@@ -115,6 +116,7 @@ describe('Nueva publicación (SOC-04)', () => {
     await waitFor(() =>
       expect(calls.find((c) => c.path === '/v1/social/posts')?.body).toEqual({
         mediaIds: ['01900000-0000-7000-8000-0000000000a2', '01900000-0000-7000-8000-0000000000a1'],
+        alts: {},
         caption: 'Lleida #Nadal',
         location: 'Seu Vella',
         hideLikes: false,
@@ -170,7 +172,7 @@ describe('Etiquetas y actividad (SOC-30)', () => {
   test('la actividad agrupa me gusta, menciones y solicitudes', async () => {
     const now = new Date().toISOString();
     const activity: Activity = {
-      requests: [{ ...LAIA, following: 'none' }],
+      requests: [{ ...LAIA, following: 'none', private: false }],
       items: [
         { kind: 'like', postId: POST_ID, cover: null, actors: [LAIA], others: 12, at: now },
         {
@@ -188,14 +190,14 @@ describe('Etiquetas y actividad (SOC-30)', () => {
       '/v1/social/activity': [activity, { requests: [], items: activity.items }],
     });
     await renderRouter(routes(), { initialUrl: '/social/actividad' });
-    expect(await screen.findByText('A Laia Giró y 12 más les gusta tu foto')).toBeTruthy();
+    expect(await screen.findByText('A Laia Giró y 12 más les gusta tu publicación')).toBeTruthy();
     expect(screen.getByText('Jordi Mas te ha mencionado')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Aceptar' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Aceptar, / }));
     await waitFor(() => expect(screen.queryByText('Solicitudes de seguimiento')).toBeNull());
     expect(calls.some((c) => c.path === `/v1/social/follow-requests/${LAIA.accountId}`)).toBe(true);
     // El filtro por tipo deja solo lo de ese tipo.
     await fireEvent.press(screen.getByRole('button', { name: 'Menciones' }));
-    expect(screen.queryByText('A Laia Giró y 12 más les gusta tu foto')).toBeNull();
+    expect(screen.queryByText('A Laia Giró y 12 más les gusta tu publicación')).toBeNull();
     expect(screen.getByText('Jordi Mas te ha mencionado')).toBeTruthy();
   });
 });
@@ -244,8 +246,10 @@ describe('Historias (SOC-08)', () => {
       ],
     });
     await renderRouter(routes(), { initialUrl: '/social' });
-    expect(await screen.findByRole('button', { name: 'Tu historia' })).toBeTruthy();
-    await fireEvent.press(await screen.findByRole('button', { name: 'Laia' }));
+    expect(await screen.findByRole('button', { name: 'Tu historia, añadir' })).toBeTruthy();
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Historia de Laia Giró, sin ver' }),
+    );
 
     expect(await screen.findByRole('header', { name: 'Historia de Laia Giró' })).toBeTruthy();
     expect(screen.getByLabelText('Paso 1 de 2')).toBeTruthy();
@@ -282,7 +286,7 @@ describe('Historias (SOC-08)', () => {
   test('nueva historia con encuesta solo para mejores amigos', async () => {
     const calls = mockServer({ '/v1/social/stories': [story(3, { author: ME, own: true })] });
     await renderRouter(routes(), { initialUrl: '/social/nueva-historia' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir fotos' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir foto' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Encuesta' }));
     await fireEvent.changeText(screen.getByLabelText('Pregunta de la encuesta'), '¿Sushi o pizza?');
     await fireEvent.changeText(screen.getByLabelText('Opción 1'), 'Sushi');
@@ -302,7 +306,7 @@ describe('Historias (SOC-08)', () => {
   test('un enlace que no es https no se puede añadir', async () => {
     mockServer({});
     await renderRouter(routes(), { initialUrl: '/social/nueva-historia' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir fotos' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir foto' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Enlace' }));
     await fireEvent.changeText(screen.getByLabelText('Enlace (https://…)'), 'http://x.test');
     await fireEvent.press(screen.getByRole('button', { name: 'Añadir' }));
@@ -392,6 +396,41 @@ describe('Reels y editor de vídeo (SOC-05, SOC-06, SOC-31)', () => {
     await fireEvent.press(play);
     expect(await screen.findByText('Hola a todos')).toBeTruthy();
     expect(useVideoPlayer).toHaveBeenCalled();
+  });
+
+  test('un vídeo se para y se sigue con un botón, no solo tocándolo (NFR-13)', async () => {
+    const { useVideoPlayer } = require('expo-video');
+    const player = { play: jest.fn(), pause: jest.fn(), addListener: () => ({ remove() {} }) };
+    useVideoPlayer.mockReturnValue(player);
+    mockServer({ '/v1/social/reels': [page([reel])] });
+    await renderRouter(routes(), { initialUrl: '/social/reels' });
+    await waitFor(() => expect(player.play).toHaveBeenCalled());
+    player.pause.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pausar' }));
+    expect(player.pause).toHaveBeenCalled();
+    player.play.mockClear();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Reproducir' })[0]!);
+    expect(player.play).toHaveBeenCalled();
+  });
+
+  test('al volver a la app, el vídeo que el sistema paró sigue solo', async () => {
+    const { useVideoPlayer } = require('expo-video');
+    const player = { play: jest.fn(), pause: jest.fn(), addListener: () => ({ remove() {} }) };
+    useVideoPlayer.mockReturnValue(player);
+    const listen = jest.spyOn(AppState, 'addEventListener');
+    const go = (state: AppStateStatus) =>
+      act(async () => {
+        AppState.currentState = state;
+        for (const [, tell] of listen.mock.calls) tell(state);
+      });
+    AppState.currentState = 'active';
+    mockServer({ '/v1/social/reels': [page([reel])] });
+    await renderRouter(routes(), { initialUrl: '/social/reels' });
+    await waitFor(() => expect(player.play).toHaveBeenCalled());
+    await go('background');
+    player.play.mockClear();
+    await go('active');
+    expect(player.play).toHaveBeenCalled();
   });
 
   test('recortar, texto, música y filtro, y publicar el reel', async () => {

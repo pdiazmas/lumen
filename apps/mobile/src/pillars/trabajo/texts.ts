@@ -9,15 +9,17 @@ import type { BadgeTone } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { useEuros } from '@/purchases/useEuros';
 import { useDayLabel } from '@/shell/calendarDay';
+import { useIntlLocale } from '@/shell/useIntlLocale';
 
 /** «19.500 € – 21.500 € brutos al año», o una sola cifra si la banda no tiene recorrido (TRA-33). */
 export function useSalary() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const locale = useIntlLocale();
   return (salary: Salary) => {
     // El año, en euros enteros; la hora, con céntimos solo si los hay: «11 €», «11,50 €».
     const cents =
       salary.period === 'hora' && (salary.minCents % 100 !== 0 || salary.maxCents % 100 !== 0);
-    const format = new Intl.NumberFormat(i18n.language, {
+    const format = new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: 'EUR',
       minimumFractionDigits: cents ? 2 : 0,

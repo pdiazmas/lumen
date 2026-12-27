@@ -8,6 +8,55 @@
       "when": 1797818545293,
       "tag": "0000_casos",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798160158708,
+      "tag": "0001_cola",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798161662140,
+      "tag": "0002_avisos",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798166424825,
+      "tag": "0003_revision",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798170967193,
+      "tag": "0004_segunda-persona",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798174195046,
+      "tag": "0005_cuentas-borradas",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798188828420,
+      "tag": "0006_caso-leido",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798193107177,
+      "tag": "0007_texto-denunciado",
+      "breakpoints": true
     }
   ]
 }

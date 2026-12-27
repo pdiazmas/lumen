@@ -23,7 +23,9 @@ export default function GroupOrderScreen() {
   const { t } = useTranslation();
   const euros = useEuros();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, failed, reload } = useFocusedResource(useCallback(() => comidaApi.group(id), [id]));
+  const { data, failed, missing, reload } = useFocusedResource(
+    useCallback(() => comidaApi.group(id), [id]),
+  );
   const close = useAction(async () => {
     await comidaApi.closeGroup(id);
     await reload();
@@ -31,8 +33,8 @@ export default function GroupOrderScreen() {
   const header = <ScreenHeader title={t('comida.group.title')} leading={<BackButton />} />;
   if (!data) {
     return (
-      <Screen header={header} onRefresh={reload}>
-        {failed ? (
+      <Screen header={header} onRefresh={reload} failed={failed && !missing} loading={!failed}>
+        {missing ? (
           <EmptyState
             icon="carrito"
             title={t('comida.group.gone')}

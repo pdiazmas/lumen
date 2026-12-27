@@ -1,5 +1,7 @@
 export * from './pillars';
 export * from './errors';
+export * from './response';
+export * from './batch';
 export * from './common';
 export * from './providers';
 export * from './identity';
@@ -26,3 +28,4 @@ export * from './admin';
 export * from './support';
 export * from './plus';
 export * from './analytics';
+export * from './contact-details';

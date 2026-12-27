@@ -41,7 +41,9 @@ for (const platform of platforms) {
   for (const f of files(out)) {
     if (!/\.(js|hbc)$/.test(f)) continue;
     const text = readFileSync(f, 'latin1');
-    for (const p of ALL) if (text.includes(`lumen-pillar-module:${p}`)) found.add(p);
+    // La marca de cada pilar o una llamada a sus rutas: también cuenta código fuera de su carpeta.
+    for (const p of ALL)
+      if (text.includes(`lumen-pillar-module:${p}`) || text.includes(`/v1/${p}`)) found.add(p);
   }
   const leaked = [...found].filter((p) => !PUBLIC.includes(p));
   const missing = PUBLIC.filter((p) => !found.has(p));

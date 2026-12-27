@@ -1,6 +1,6 @@
 import { LumenError, WAITLIST_MAX, type WaitlistEntry, type WaitlistJoin } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, eq, gte } from 'drizzle-orm';
+import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import type { ComidaContext } from './context';
 import { clockMinutes, clockText, localNow } from './localtime';
 import type { ReservationService } from './reservations';
@@ -27,6 +27,38 @@ export class WaitlistService {
 
   /** Las esperas de hoy en adelante, de la más cercana a la más lejana. */
   async list(ownerId: string): Promise<WaitlistEntry[]> {
+    return (await this.current(ownerId)).map(({ entry }) => entry);
+  }
+
+  /**
+   * Las que ya tienen sitio y desde cuándo. La fecha se apunta la primera vez que se ve libre y se
+   * olvida si se vuelve a llenar: el mismo hueco no avisa dos veces.
+   */
+  async openings(ownerId: string): Promise<{ entry: WaitlistEntry; since: Date }[]> {
+    const now = this.ctx.clock.now();
+    const entries = await this.current(ownerId);
+    const checked = await Promise.all(
+      entries.map(async ({ entry, freeSince }) => {
+        if (entry.free === (freeSince !== null)) return { entry, freeSince };
+        // Dos lecturas a la vez (Inicio y los avisos) se quedan con la misma fecha: la primera.
+        const [saved] = await this.ctx.db
+          .update(waitlist)
+          .set({
+            freeSince: entry.free
+              ? sql`coalesce(${waitlist.freeSince}, ${sql.param(now, waitlist.freeSince)})`
+              : null,
+          })
+          .where(eq(waitlist.id, entry.id))
+          .returning({ freeSince: waitlist.freeSince });
+        return { entry, freeSince: saved?.freeSince ?? null };
+      }),
+    );
+    return checked.flatMap(({ entry, freeSince }) =>
+      entry.free && freeSince ? [{ entry, since: freeSince }] : [],
+    );
+  }
+
+  private async current(ownerId: string) {
     const { day } = localNow(this.ctx.clock.now());
     const rows = await this.ctx.db
       .select({ entry: waitlist, restaurantName: restaurants.name })
@@ -41,11 +73,26 @@ export class WaitlistService {
           time: clockText(entry.minutes),
           partySize: entry.partySize,
         };
-        const free = await this.freeAt(when, entry.restaurantId);
+        // Un restaurante que ha dejado de atender no estropea la lista de los demás.
+        const free = await this.freeAt(when, entry.restaurantId).catch((error: unknown) => {
+          if (error instanceof LumenError && error.code === 'NOT_FOUND') return undefined;
+          throw error;
+        });
         // Una hora que ya no se puede pedir (ha pasado) no se enseña.
         return free === undefined
           ? []
-          : [{ id: entry.id, restaurantId: entry.restaurantId, restaurantName, ...when, free }];
+          : [
+              {
+                entry: {
+                  id: entry.id,
+                  restaurantId: entry.restaurantId,
+                  restaurantName,
+                  ...when,
+                  free,
+                },
+                freeSince: entry.freeSince,
+              },
+            ];
       }),
     );
     return entries.flat();

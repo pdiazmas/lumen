@@ -1,13 +1,9 @@
-import { setupIdentity, signUp } from '../testing';
+import { signUp } from '../testing';
+import { freshIdentity, type IdentityEnv } from './env';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
-async function verifyWith(outcome: Env['verifier']['outcome']) {
+async function verifyWith(outcome: IdentityEnv['verifier']['outcome']) {
   env.verifier.outcome = outcome;
   const { account } = await signUp(env);
   const { sessionId } = await env.identity.verification.start(account.id);
@@ -39,6 +35,15 @@ describe('verificación de identidad y edad (NUC-05, NUC-06, NUC-07)', () => {
     ['needs_review', 'pending'],
   ] as const)('resultado %s → estado %s', async (outcome, state) => {
     expect((await verifyWith(outcome)).result.verification).toBe(state);
+  });
+
+  test('mientras una persona la revisa, volver a empezar sigue con la misma', async () => {
+    env.verifier.outcome = 'needs_review';
+    const { account } = await signUp(env);
+    const first = await env.identity.verification.start(account.id);
+    await env.identity.verification.complete(account.id, first.sessionId);
+    expect(await env.identity.verification.start(account.id)).toEqual(first);
+    expect(await env.identity.staff.verificationHistory(account.id)).toHaveLength(1);
   });
 
   test('no se puede completar la sesión de verificación de otra cuenta', async () => {

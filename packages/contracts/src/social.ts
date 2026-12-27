@@ -7,11 +7,20 @@ export const BIO_MAX = 150;
 /** Mejores amigos: una lista reducida (SOC-03). */
 export const BEST_FRIENDS_MAX = 100;
 
-/** Enlace público: solo https con dominio, sin usuario ni contraseña. */
+/**
+ * Enlace público: solo https con dominio, sin usuario ni contraseña. Un dominio con letras de otro
+ * alfabeto se guarda en su forma técnica (xn--…), para que no pase por otro que se le parece.
+ */
 export const LinkSchema = z
   .url({ protocol: /^https$/, hostname: z.regexes.domain })
   .max(200)
-  .refine(withoutCredentials);
+  .refine(withoutCredentials)
+  .transform((url) => (/^[\x21-\x7e]*$/.test(hostPart(url)) ? url : new URL(url).href));
+
+/** Lo escrito entre `https://` y la ruta. */
+function hostPart(url: string) {
+  return url.replace(/^https:\/\//i, '').split(/[/?#]/)[0]!;
+}
 
 /** Zod sigue comprobando aunque el formato ya haya fallado: una URL inválida no debe lanzar. */
 function withoutCredentials(url: string) {
@@ -72,6 +81,8 @@ export type SocialCard = z.infer<typeof SocialCardSchema>;
 /** Alguien en una lista de seguidores, seguidos o solicitudes, con tu relación con él. */
 export const SocialPersonSchema = SocialCardSchema.extend({
   following: FollowStateSchema,
+  /** Cuenta privada: dejar de seguirla obliga a pedir permiso otra vez. */
+  private: z.boolean(),
 }).strict();
 export type SocialPerson = z.infer<typeof SocialPersonSchema>;
 
@@ -83,6 +94,12 @@ export type PeoplePage = z.infer<typeof PeoplePageSchema>;
 /** Paginación por cursor opaco (fecha e id del último). */
 export const PageQuerySchema = z.object({ cursor: z.string().max(120).optional() }).strict();
 export type PageQuery = z.infer<typeof PageQuerySchema>;
+
+/** Seguidores o seguidos, con un texto para buscar entre ellos por nombre o @usuario. */
+export const PeopleQuerySchema = PageQuerySchema.extend({
+  q: z.string().trim().min(1).max(40).optional(),
+}).strict();
+export type PeopleQuery = z.infer<typeof PeopleQuerySchema>;
 
 /** Reels recomendados (`para-ti`) o solo de las cuentas que se siguen, del más reciente al más antiguo. */
 export const ReelsQuerySchema = PageQuerySchema.extend({

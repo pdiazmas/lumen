@@ -5,8 +5,8 @@ import {
   type BankStatus,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
-import type { WalletContext } from './context';
+import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import type { WalletContext, WalletTx } from './context';
 import type { AccountRow, Ledger } from './ledger';
 import { accounts, type SystemAccount } from './schema';
 
@@ -27,6 +27,13 @@ export class AccountService {
     return row ?? null;
   }
 
+  /** La cuenta de una persona, también si ya la cerró: para el dinero que vuelve. */
+  async everOf(ownerId: string): Promise<AccountRow> {
+    const [row] = await this.ctx.db.select().from(accounts).where(eq(accounts.ownerId, ownerId));
+    if (!row) throw new LumenError('NOT_FOUND');
+    return row;
+  }
+
   async byOwners(ownerIds: string[]): Promise<AccountRow[]> {
     if (!ownerIds.length) return [];
     return this.ctx.db
@@ -43,9 +50,44 @@ export class AccountService {
   }
 
   /**
-   * La cuenta de quien va a mover dinero. La verificación de edad se mira cada vez (NUC-06): si se
-   * retira, la cuenta deja de pagar, de ser cobrada y de recibir liquidaciones desde cualquier
-   * pilar, también desde los que no son Banco (Comida, eventos de Social).
+   * Bloquea la cuenta abierta de una persona hasta que acabe la transacción. Con ella bloqueada se
+   * cuentan sus tarjetas, huchas o pagos programados sin que otra petición añada uno a la vez.
+   */
+  async lock(tx: WalletTx, ownerId: string): Promise<AccountRow> {
+    const [row] = await tx
+      .select()
+      .from(accounts)
+      .where(and(eq(accounts.ownerId, ownerId), isNull(accounts.closedAt)))
+      .for('no key update');
+    if (!row) throw new LumenError('NOT_FOUND');
+    return row;
+  }
+
+  /**
+   * Bloquea las cuentas de varias personas a la vez, en el mismo orden que el libro: así pedir dinero
+   * y pagarlo a la vez no se esperan la una a la otra.
+   */
+  async lockAll(tx: WalletTx, ownerIds: string[]): Promise<void> {
+    const rows = await tx
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(and(inArray(accounts.ownerId, ownerIds), isNull(accounts.closedAt)))
+      .orderBy(asc(accounts.id))
+      .for('no key update');
+    if (rows.length !== new Set(ownerIds).size) throw new LumenError('NOT_FOUND');
+  }
+
+  /** La cuenta de LUMEN con ese IBAN, también si ya está cerrada; `null` si es de otro banco. */
+  async byIban(iban: string): Promise<AccountRow | null> {
+    const [row] = await this.ctx.db.select().from(accounts).where(eq(accounts.iban, iban));
+    return row ?? null;
+  }
+
+  /**
+   * La cuenta de quien va a pagar a alguien o a meter dinero. La verificación de edad y las medidas de
+   * moderación se miran cada vez (NUC-06): sin una o con otra no se paga ni se recarga desde ningún
+   * pilar. Lo que ya es suyo (liquidaciones, nóminas, devoluciones) le sigue llegando y se lo puede
+   * llevar a otro banco (EST3-03).
    */
   async requireVerified(ownerId: string): Promise<AccountRow> {
     const [row, [profile]] = await Promise.all([
@@ -87,13 +129,14 @@ export class AccountService {
   }
 
   async status(ownerId: string): Promise<BankStatus> {
-    const [row, [profile]] = await Promise.all([
+    const [row, { verified, restricted }] = await Promise.all([
       this.find(ownerId),
-      this.ctx.identity.profiles([ownerId]),
+      this.ctx.identity.standing(ownerId),
     ]);
     return {
       account: row ? await this.view(row) : null,
-      verified: profile?.verified ?? false,
+      verified,
+      ...(restricted ? { restricted: true as const } : {}),
       sandbox: this.ctx.bank.sandbox,
     };
   }
@@ -115,7 +158,17 @@ export class AccountService {
         employment: input.employment,
         openedAt: this.ctx.clock.now(),
       })
-      .onConflictDoNothing()
+      // Quien se dio de baja y sigue en LUMEN (la baja se cortó a medias) vuelve a abrir la suya.
+      .onConflictDoUpdate({
+        target: accounts.ownerId,
+        set: {
+          closedAt: null,
+          address: input.address,
+          employment: input.employment,
+          openedAt: this.ctx.clock.now(),
+        },
+        setWhere: isNotNull(accounts.closedAt),
+      })
       .returning();
     // Dos altas a la vez: gana la primera y la segunda se entera.
     if (!row) throw new LumenError('CONFLICT');

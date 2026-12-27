@@ -72,13 +72,13 @@ export class ApplicationService {
     }));
   }
 
-  async list(candidateId: string): Promise<Application[]> {
+  async list(candidateId: string, limit = APPLICATIONS_SHOWN): Promise<Application[]> {
     const rows = await this.ctx.db
       .select()
       .from(applications)
       .where(eq(applications.candidateId, candidateId))
       .orderBy(desc(applications.id))
-      .limit(APPLICATIONS_SHOWN);
+      .limit(limit);
     return this.views(candidateId, rows);
   }
 
@@ -112,7 +112,9 @@ export class ApplicationService {
    */
   async apply(candidateId: string, jobId: string, input: ApplicationCreate): Promise<Application> {
     const job = await this.jobs.row(jobId);
-    if (!this.jobs.isOpen(job)) throw new LumenError('JOB_CLOSED');
+    if (!this.jobs.isOpen(job) || (await this.jobs.isUnattended(candidateId, job.companyId))) {
+      throw new LumenError('JOB_CLOSED');
+    }
     // Quien gestiona la empresa no se inscribe en sus propias ofertas.
     if (await this.companies.isMember(candidateId, job.companyId))
       throw new LumenError('FORBIDDEN');
@@ -264,31 +266,6 @@ export class ApplicationService {
       });
     });
     if (!row.respondedAt) await this.companies.refreshResponseTime(job.companyId);
-  }
-
-  /** Todas las candidaturas de una persona, con lo que escribió en ellas: para su copia de datos. */
-  async exported(candidateId: string) {
-    const rows = await this.ctx.db
-      .select()
-      .from(applications)
-      .where(eq(applications.candidateId, candidateId))
-      .orderBy(desc(applications.id));
-    const offers = await this.jobs.rowsOf(rows.map((row) => row.jobId));
-    const owners = await this.companies.rows([...new Set(offers.map((job) => job.companyId))]);
-    return rows.map((row, i) => {
-      const job = offers[i]!;
-      return {
-        job: job.title,
-        company: owners.get(job.companyId)!.name,
-        status: row.status,
-        createdAt: row.createdAt.toISOString(),
-        coverLetter: row.coverLetter,
-        answers: row.answers.map((entry) => ({
-          question: job.questions.find((question) => question.id === entry.questionId)?.text ?? '',
-          answer: entry.answer,
-        })),
-      };
-    });
   }
 
   async purge(candidateId: string): Promise<void> {

@@ -18,56 +18,25 @@ import {
   profile,
   signedShift,
   trabajo,
+  sentShift,
 } from './harness';
 
-const MINUTE = 60_000;
 const actions = async (companyId: string) =>
   (await trabajo().companies.activity(LAIA, companyId)).map((entry) => entry.action);
 const contractOf = async (workerId = MARTA) => (await trabajo().contracts.listMine(workerId))[0]!;
 
-describe('Pago del turno: primero se reserva y solo consta pagado si la Cartera lo confirma (TRA-27)', () => {
-  it('si la respuesta se pierde, no consta pagado hasta que el repaso lo comprueba', async () => {
+describe('Pago del turno: solo consta pagado si la Cartera lo confirma (TRA-27)', () => {
+  it('si la respuesta se pierde, no consta pagado; al repetirlo consta, sin pagar otra vez', async () => {
     const { id, company } = await signedShift();
     later(UNTIL_SHIFT);
     bank.answerLost = true;
     await expect(trabajo().contracts.pay(LAIA, id)).rejects.toBeTruthy();
-    expect(await contractOf()).toMatchObject({ paidAt: null, paying: true });
+    expect((await contractOf()).paidAt).toBeNull();
     expect((await trabajo().stats.ofCompany(LAIA, company.id)).paidCents).toBe(0);
-    // Un pago en curso se deja en paz; pasados dos minutos se pregunta a la Cartera.
-    expect(await trabajo().contracts.settlePayments()).toBe(0);
-    later(3 * MINUTE);
-    expect(await trabajo().contracts.settlePayments()).toBe(1);
-    const settled = await contractOf();
-    expect(settled.paidAt).toBeTruthy();
-    expect(settled).not.toHaveProperty('paying');
+    bank.answerLost = false;
+    expect((await trabajo().contracts.pay(LAIA, id)).paidAt).toBeTruthy();
     expect(bank.paid).toHaveLength(1);
     expect((await actions(company.id)).filter((a) => a === 'turno-pagado')).toHaveLength(1);
-  });
-
-  it('si la Cartera no llegó a pagar, el repaso deja el turno libre', async () => {
-    const { id } = await signedShift();
-    later(UNTIL_SHIFT);
-    bank.down = true;
-    await expect(trabajo().contracts.pay(LAIA, id)).rejects.toBeTruthy();
-    later(3 * MINUTE);
-    expect(await trabajo().contracts.settlePayments()).toBe(0);
-    expect(await contractOf()).not.toHaveProperty('paying');
-  });
-
-  it('otra persona del equipo no paga a la vez, y puede cuando lo anterior se aclara', async () => {
-    const { id, company } = await signedShift();
-    await join(company.id, POL, 'pol');
-    later(UNTIL_SHIFT);
-    bank.down = true;
-    await expect(trabajo().contracts.pay(LAIA, id)).rejects.toBeTruthy();
-    bank.down = false;
-    await expect(trabajo().contracts.pay(POL, id)).rejects.toMatchObject({
-      code: 'PAYMENT_PENDING',
-    });
-    expect(bank.paid).toHaveLength(0);
-    later(3 * MINUTE);
-    expect((await trabajo().contracts.pay(POL, id)).paidAt).toBeTruthy();
-    expect(bank.paid).toMatchObject([{ payerId: POL }]);
   });
 
   it('si el primer pago sí se hizo, la segunda persona lo ve pagado y no paga otra vez', async () => {
@@ -77,7 +46,6 @@ describe('Pago del turno: primero se reserva y solo consta pagado si la Cartera 
     bank.answerLost = true;
     await expect(trabajo().contracts.pay(LAIA, id)).rejects.toBeTruthy();
     bank.answerLost = false;
-    later(3 * MINUTE);
     expect((await trabajo().contracts.pay(POL, id)).paidAt).toBeTruthy();
     expect(bank.paid).toMatchObject([{ payerId: LAIA }]);
   });
@@ -88,16 +56,16 @@ describe('Pago del turno: primero se reserva y solo consta pagado si la Cartera 
     later(UNTIL_SHIFT);
     await Promise.allSettled([trabajo().contracts.pay(LAIA, id), trabajo().contracts.pay(POL, id)]);
     expect(bank.paid).toHaveLength(1);
+    expect((await actions(company.id)).filter((a) => a === 'turno-pagado')).toHaveLength(1);
   });
 
-  it('un «no» de la Cartera libera el turno y llega con su motivo', async () => {
+  it('un «no» de la Cartera llega con su motivo', async () => {
     const { id } = await signedShift();
     later(UNTIL_SHIFT);
     bank.refusal = new LumenError('INSUFFICIENT_FUNDS');
     await expect(trabajo().contracts.pay(LAIA, id)).rejects.toMatchObject({
       code: 'INSUFFICIENT_FUNDS',
     });
-    expect(await contractOf()).not.toHaveProperty('paying');
     // Quien trabajó no tiene cuenta donde cobrar: se dice eso, no «no encontrado».
     bank.refusal = new LumenError('NOT_FOUND');
     await expect(trabajo().contracts.pay(LAIA, id)).rejects.toMatchObject({
@@ -107,15 +75,8 @@ describe('Pago del turno: primero se reserva y solo consta pagado si la Cartera 
 });
 
 describe('Vida del contrato (TRA-26)', () => {
-  const sent = async () => {
-    const found = await finalist();
-    await trabajo().applications.setStatus(LAIA, found.applicationId, 'finalista');
-    const { id } = await trabajo().contracts.offer(LAIA, found.applicationId, OFFER);
-    return { ...found, id };
-  };
-
   it('la persona lo rechaza y la empresa puede enviar otro; el rechazado no se firma', async () => {
-    const { id, applicationId, company } = await sent();
+    const { id, applicationId, company } = await sentShift();
     await expect(trabajo().contracts.cancel(POL, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     const refused = await trabajo().contracts.cancel(MARTA, id);
     expect(refused.cancelled?.by).toBe('trabajador');
@@ -131,7 +92,7 @@ describe('Vida del contrato (TRA-26)', () => {
   });
 
   it('la empresa lo anula antes de la firma, y firmado ya no lo toca nadie', async () => {
-    const { id, applicationId } = await sent();
+    const { id, applicationId } = await sentShift();
     expect((await trabajo().contracts.cancel(LAIA, id)).cancelled?.by).toBe('empresa');
     const { id: next } = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
     await trabajo().contracts.sign(MARTA, next);
@@ -153,14 +114,14 @@ describe('Vida del contrato (TRA-26)', () => {
     ['retirar la candidatura', (id: string) => trabajo().applications.withdraw(MARTA, id)],
     ['descartarla', (id: string) => trabajo().applications.setStatus(LAIA, id, 'descartada')],
   ])('%s deja sin efecto el contrato por firmar', async (_name, end) => {
-    const { id, applicationId } = await sent();
+    const { id, applicationId } = await sentShift();
     await end(applicationId);
     expect((await contractOf()).cancelled).toBeTruthy();
     await expect(trabajo().contracts.sign(MARTA, id)).rejects.toMatchObject({ code: 'CONFLICT' });
   });
 
   it('retirarse y volver a inscribirse no abre un segundo contrato vivo', async () => {
-    const { id: contractId, job, applicationId } = await sent();
+    const { id: contractId, job, applicationId } = await sentShift();
     await trabajo().contracts.sign(MARTA, contractId);
     await env.client.query(`delete from trabajo.applications where id = $1`, [applicationId]);
     const again = await trabajo().applications.apply(MARTA, job.id, {
@@ -243,7 +204,7 @@ describe('Vida del contrato (TRA-26)', () => {
   });
 
   it('un empleado ve lo suyo, pero no toca contratos: para él no existen', async () => {
-    const { id, company } = await sent();
+    const { id, company } = await sentShift();
     await join(company.id, POL, 'pol', 'empleado');
     await expect(trabajo().contracts.cancel(POL, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(trabajo().contracts.ofCompany(POL, company.id)).rejects.toMatchObject({
@@ -324,7 +285,7 @@ describe('Avisos del centro (TRV-04)', () => {
   it('avisa a la empresa de candidatos y firmas, y a la persona de su contrato e invitaciones', async () => {
     const { applicationId, company, job } = await finalist();
     expect(await notices(LAIA)).toEqual([
-      { kind: 'trabajo.applicants', ref: job.id, detail: null, others: 1 },
+      { kind: 'trabajo.applicants', ref: job.id, detail: null, others: 0 },
     ]);
     await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
     const { id } = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
@@ -343,12 +304,12 @@ describe('Avisos del centro (TRV-04)', () => {
     await trabajo().profiles.save(POL, profile({ name: 'Pol' }));
     await trabajo().companies.addMember(LAIA, company.id, { username: 'pol', role: 'gestor' });
     expect(await notices(POL)).toEqual([
-      { kind: 'trabajo.invitation', ref: company.id, detail: 'Taverna Laia', others: 0 },
+      { kind: 'trabajo.invite', ref: company.id, detail: null, others: 0 },
     ]);
     later(8 * DAY);
-    expect([...(await notices(LAIA)), ...(await notices(MARTA)), ...(await notices(POL))]).toEqual(
-      [],
-    );
+    expect([...(await notices(LAIA)), ...(await notices(MARTA))]).toEqual([]);
+    // Una invitación sin contestar no caduca a la semana.
+    expect(await notices(POL)).toHaveLength(1);
   });
 
   it('dice a la empresa que el contrato se ha rechazado', async () => {

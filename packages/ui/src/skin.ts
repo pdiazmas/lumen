@@ -44,10 +44,22 @@ interface OrbitaPalette extends SkinExtras {
   /** Un paso por encima de `surface`: controles apagados y fondos sobre una superficie. */
   raised: string;
   border: string;
+  /** Lo que se escribe sobre `danger` y sobre la marca de verificado. */
+  onAccent: string;
+  /** Fondo del botón principal: con texto blanco encima. */
+  button: string;
   danger: string;
   success: string;
   scrim: string;
 }
+
+const WHITE = '#FFFFFF';
+
+/**
+ * Borde de lo que se marca (casillas, interruptores, casillas de código). Órbita lo lleva más
+ * claro; aquí se oscurece lo justo para que se vea (WCAG 1.4.11, 3:1), igual en los dos temas.
+ */
+const CONTROL_BORDER = '#7A7A86';
 
 const light: OrbitaPalette = {
   bg: '#FFFFFF',
@@ -56,10 +68,12 @@ const light: OrbitaPalette = {
   line: '#EDEDF0',
   surface: '#F1F1F4',
   raised: '#E6E6EB',
-  border: '#DADAE0',
+  border: CONTROL_BORDER,
+  onAccent: WHITE,
+  button: '#3D5AFE',
   link: '#2A44D9',
   danger: '#C4122E',
-  success: '#00875F',
+  success: '#006B4B',
   accent: '#FF3D57',
   primary: '#3D5AFE',
   scrim: '#00000073',
@@ -73,7 +87,9 @@ const dark: OrbitaPalette = {
   line: '#24242B',
   surface: '#1C1C22',
   raised: '#2A2A32',
-  border: '#34343D',
+  border: CONTROL_BORDER,
+  onAccent: '#111114',
+  button: '#3D5AFE',
   link: '#8FA3FF',
   danger: '#FF6B7D',
   success: '#3DD598',
@@ -82,8 +98,6 @@ const dark: OrbitaPalette = {
   scrim: '#00000099',
   close: '#00C389',
 };
-
-const WHITE = '#FFFFFF';
 
 /** La paleta de Órbita repartida en los nombres de color de LUMEN. */
 function toColors(p: OrbitaPalette): Colors {
@@ -97,11 +111,11 @@ function toColors(p: OrbitaPalette): Colors {
     inkMuted: p.muted,
     inkSubtle: p.muted,
     inkInverse: p.bg,
-    brand: p.primary,
+    brand: p.button,
     brandInk: WHITE,
     brandText: p.link,
     brandSoft: p.surface,
-    onAccent: WHITE,
+    onAccent: p.onAccent,
     success: p.success,
     successSoft: p.surface,
     warning: p.ink,

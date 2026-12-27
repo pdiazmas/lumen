@@ -40,7 +40,7 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
     );
     expect(second).toBe(first);
     await moderation.intake.report(report());
-    const [item] = await moderation.cases.queue();
+    const [item] = (await moderation.cases.queue()).cases;
     expect(item).toMatchObject({ id: first, reports: 2, urgent: true, detection: 'usuario' });
     expect(item!.ref).toMatch(/^M-\d+$/);
   });
@@ -56,7 +56,7 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
       'Gana dinero rápido, haz clic aquí',
     );
     expect(caseId).not.toBeNull();
-    expect((await moderation.cases.queue())[0]).toMatchObject({
+    expect((await moderation.cases.queue()).cases[0]).toMatchObject({
       detection: 'automatica',
       reason: 'spam',
     });
@@ -92,6 +92,99 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
     });
   });
 
+  it('una cuenta verificada como menor abre un solo caso, primero en la cola (LEG-02)', async () => {
+    const { moderation, clock } = await createTestModeration();
+    const found = (accountId: string) => ({ accountId, since: clock.now() });
+    const adrian = found(ADRIAN);
+    await moderation.intake.minors([]);
+    await moderation.intake.minors([adrian]);
+    await moderation.intake.minors([adrian, found(LAIA)]);
+    const { cases: open } = await moderation.cases.queue();
+    expect(open).toHaveLength(2);
+    expect(open[0]).toMatchObject({
+      origin: 'nucleo',
+      target: 'cuenta',
+      reason: 'menor',
+      detection: 'automatica',
+    });
+    const own = open.find(({ accountId }) => accountId === ADRIAN)!;
+    await moderation.decisions.decide(own.id, MOD_A, {
+      action: 'sin-infraccion',
+      ground: 'condiciones',
+      statement: 'La cuenta ya no entra en los pilares para mayores.',
+    });
+    // Resuelto, no se vuelve a abrir en cada pasada.
+    await moderation.intake.minors([adrian]);
+    expect((await moderation.cases.queue()).total).toBe(1);
+    // Repetida y otra vez menor: es un resultado nuevo.
+    clock.offsetMs += 60_000;
+    await moderation.intake.minors([found(ADRIAN)]);
+    expect((await moderation.cases.queue()).total).toBe(2);
+  });
+
+  it('una denuncia de «menor» ya resuelta no tapa lo que diga la verificación (ESP9-02)', async () => {
+    const { moderation, clock } = await createTestModeration();
+    const target = { origin: 'nucleo', target: 'cuenta', targetId: ADRIAN } as const;
+    const reported = await moderation.intake.report(report({ ...target, reason: 'menor' }));
+    await moderation.decisions.decide(reported, MOD_A, {
+      action: 'sin-infraccion',
+      ground: 'condiciones',
+      statement: 'No hay nada que lo indique en su perfil.',
+    });
+    const minor = { accountId: ADRIAN, since: clock.now() };
+    await moderation.intake.minors([minor]);
+    await moderation.intake.minors([minor]);
+    const { cases: open } = await moderation.cases.queue();
+    expect(open).toMatchObject([{ accountId: ADRIAN, detection: 'automatica' }]);
+    expect((await moderation.cases.detail(open[0]!.id)).revision).toBe(0);
+  });
+
+  it('un aviso de «menor» cerrado no cuenta como resultado de la verificación (REG10-01)', async () => {
+    const { moderation, clock } = await createTestModeration({
+      webHosts: ['lumen.app'],
+      accountByUsername: async () => ADRIAN,
+    });
+    const caseId = await moderation.intake.notice(
+      {
+        url: 'https://lumen.app/u/adrian',
+        explanation: 'Parece menor de edad y está en la app.',
+        name: null,
+        email: null,
+        childAbuse: true,
+        goodFaith: true,
+        language: 'es',
+      },
+      null,
+    );
+    const minor = { accountId: ADRIAN, since: clock.now() };
+    await moderation.intake.minors([minor]);
+    expect((await moderation.cases.queue()).cases).toMatchObject([{ id: caseId }]);
+    await moderation.decisions.decide(caseId, MOD_A, {
+      action: 'sin-infraccion',
+      ground: 'condiciones',
+      statement: 'No hay nada que lo indique en su perfil.',
+    });
+    await moderation.intake.minors([minor]);
+    await moderation.intake.minors([minor]);
+    expect((await moderation.cases.queue()).cases).toMatchObject([{ detection: 'automatica' }]);
+  });
+
+  it('corregir un «menor» obliga a releer el caso, y con una medida puesta lo devuelve a la cola (ESP9-03)', async () => {
+    const { moderation, clock } = await createTestModeration();
+    await moderation.intake.minors([{ accountId: ADRIAN, since: clock.now() }]);
+    const { id } = (await moderation.cases.queue()).cases[0]!;
+    await moderation.decisions.minorCorrected(ADRIAN);
+    expect((await moderation.cases.detail(id)).revision).toBe(1);
+    await moderation.decisions.decide(id, MOD_A, {
+      action: 'restringir',
+      ground: 'condiciones',
+      statement: 'La verificación dice que es menor de edad.',
+    });
+    expect((await moderation.cases.queue()).total).toBe(0);
+    await moderation.decisions.minorCorrected(ADRIAN);
+    expect((await moderation.cases.queue()).cases).toMatchObject([{ id }]);
+  });
+
   it('reclamar: una vez, dentro de plazo y solo quien está implicado', async () => {
     const { moderation, clock } = await createTestModeration();
     const caseId = await moderation.intake.report(report());
@@ -103,10 +196,16 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
     await expect(moderation.decisions.appeal(LAIA, caseId, text)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
+    const decidedAt = clock.now().getTime();
+    clock.offsetMs = (APPEAL_WINDOW_DAYS - 1) * 86_400_000;
     await moderation.decisions.appeal(ADRIAN, caseId, text);
     await expect(moderation.decisions.appeal(ADRIAN, caseId, text)).rejects.toMatchObject({
       code: 'CONFLICT',
     });
+    // El plazo que se enseña es el que se aplica.
+    const { appealUntil } = (await moderation.mine.get(ADRIAN)).decisions[0]!.decision!;
+    const shown = new Date(appealUntil).getTime() - decidedAt;
+    expect(Math.round(shown / 86_400_000)).toBe(APPEAL_WINDOW_DAYS);
     clock.offsetMs = (APPEAL_WINDOW_DAYS + 1) * 86_400_000;
     await expect(moderation.decisions.appeal(MARTA, caseId, text)).rejects.toMatchObject({
       code: 'CONFLICT',
@@ -145,7 +244,7 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
       outcome: 'revocada',
       resolution: 'Hay indicios de estafa: el caso vuelve a revisión.',
     });
-    expect((await moderation.cases.queue()).map((c) => c.id)).toEqual([caseId]);
+    expect((await moderation.cases.queue()).cases.map((c) => c.id)).toEqual([caseId]);
   });
 
   it('cada persona ve sus denuncias y las decisiones sobre lo suyo, también en el centro', async () => {
@@ -157,13 +256,14 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
     });
     await moderation.decisions.decide(caseId, MOD_A, remove);
     const marta = await moderation.mine.get(MARTA);
-    expect(marta.reports[0]!.decision).toMatchObject({ action: 'retirar', ground: 'condiciones' });
+    // A quien denunció, el resultado; los motivos pueden llevar datos de la otra persona (PRI-05).
+    expect(marta.reports[0]!.decision).toMatchObject({ action: 'retirar', statement: '' });
     const adrian = await moderation.mine.get(ADRIAN);
-    expect(adrian.decisions).toHaveLength(1);
+    expect(adrian.decisions).toMatchObject([{ decision: { statement: remove.statement } }]);
     expect(adrian.reports).toHaveLength(0);
     const notices = await moderation.center.notices!({ accountId: ADRIAN, sessionId: 's' });
     expect(notices[0]).toMatchObject({
-      kind: 'seguridad.decision',
+      kind: 'seguridad.measure',
       ref: caseId,
       detail: 'retirar',
     });
@@ -184,7 +284,7 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
     );
     const detail = await moderation.cases.detail(caseId);
     expect(detail.case).toMatchObject({ target: 'enlace', detection: 'aviso', urgent: true });
-    expect(detail.notice?.url).toBe('https://lumen.example/social/p/1');
+    expect(detail.notices[0]?.url).toBe('https://lumen.example/social/p/1');
   });
 
   it('el informe de transparencia cuenta casos, decisiones y reclamaciones del periodo', async () => {
@@ -210,8 +310,8 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
     const { cases, decisions } = await moderation.cases.byAccount(ADRIAN);
     expect(cases.map((c) => c.id).sort()).toEqual([caseId, other].sort());
     expect(decisions).toHaveLength(1);
-    const [open] = await moderation.cases.queue();
+    const [open] = (await moderation.cases.queue()).cases;
     expect(await moderation.cases.openRefs(ADRIAN)).toEqual([open!.ref]);
-    expect((await moderation.cases.reportCounts([ADRIAN])).get(ADRIAN)).toBe(3);
+    expect((await moderation.cases.reportCounts([ADRIAN])).get(ADRIAN)).toBe(2);
   });
 });

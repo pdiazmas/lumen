@@ -1,8 +1,10 @@
 import {
+  MediaPosterQuerySchema,
   PhotoUploadQuerySchema,
   VideoDetailsSchema,
   VideoUploadQuerySchema,
   type Media,
+  type MediaPosterQuery,
   type PhotoUploadQuery,
   type VideoDetails,
   type VideoUploadQuery,
@@ -24,7 +26,8 @@ import type { Request, Response } from 'express';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { PillarRoute } from '../security/decorators';
 import { ZodBody, ZodQuery } from '../security/validation';
-import { MEDIA_CACHE, parseRange, sendMedia } from '../http/media';
+import { disconnection, MEDIA_CACHE, parseRange, sendMedia } from '../http/media';
+import { FileUpload } from '../security/throttling';
 import { IdParam, perHour } from '../http/routes';
 import { SOCIAL } from './tokens';
 
@@ -41,6 +44,7 @@ export class SocialMediaController {
 
   /** Foto en bruto: el servidor aplica el filtro, la limpia y la vuelve a codificar. */
   @Put()
+  @FileUpload()
   @Throttle(UPLOAD_THROTTLE)
   upload(
     @CurrentPrincipal() me: Principal,
@@ -52,13 +56,14 @@ export class SocialMediaController {
 
   /** Vídeo en bruto: recorte, filtro y recodificación sin metadatos (SOC-05, SOC-06). */
   @Put('video')
+  @FileUpload()
   @Throttle(VIDEO_THROTTLE)
   uploadVideo(
     @CurrentPrincipal() me: Principal,
     @Req() req: Request,
     @ZodQuery(VideoUploadQuerySchema) query: VideoUploadQuery,
   ): Promise<Media> {
-    return this.social.media.uploadVideo(me.accountId, req, query);
+    return this.social.media.uploadVideo(me.accountId, req, query, disconnection(req));
   }
 
   @Put(':id/details')
@@ -87,8 +92,13 @@ export class SocialMediaController {
   @Get(':id/poster')
   @Throttle(MEDIA_THROTTLE)
   @Header('Cache-Control', MEDIA_CACHE)
-  async poster(@CurrentPrincipal() me: Principal, @IdParam('id') id: string) {
-    return new StreamableFile(await this.social.media.poster(me.accountId, id), {
+  async poster(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodQuery(MediaPosterQuerySchema) query: MediaPosterQuery,
+  ) {
+    const full = query.tamano === 'completa';
+    return new StreamableFile(await this.social.media.poster(me.accountId, id, full), {
       type: 'image/jpeg',
     });
   }

@@ -17,6 +17,10 @@ import * as schema from './schema';
 export class FakeIdentity implements IdentityPort {
   readonly accounts = new Map<string, PublicProfile>();
   readonly blocks = new Set<string>();
+  /** Cuentas cerradas por moderación. */
+  readonly closed = new Set<string>();
+  /** Cuentas con una medida: las demás no las ven. */
+  readonly restricted = new Set<string>();
 
   add(accountId: string, username: string, verified = true) {
     this.accounts.set(accountId, { accountId, username, displayName: null, verified });
@@ -28,7 +32,20 @@ export class FakeIdentity implements IdentityPort {
     this.blocks.add(`${a}:${b}`);
   }
   async profiles(ids: string[]) {
-    return ids.flatMap((id) => this.accounts.get(id) ?? []);
+    return ids.flatMap((id) =>
+      this.restricted.has(id) || this.closed.has(id) ? [] : (this.accounts.get(id) ?? []),
+    );
+  }
+  async standing(id: string) {
+    const own = this.accounts.get(id);
+    return {
+      name: own?.displayName ?? own?.username ?? '',
+      verified: own?.verified ?? false,
+      restricted: this.restricted.has(id) || this.closed.has(id),
+    };
+  }
+  async isOpen(accountId: string) {
+    return this.accounts.has(accountId) && !this.closed.has(accountId);
   }
   async isBlockedBetween(a: string, b: string) {
     return this.blocks.has(`${a}:${b}`) || this.blocks.has(`${b}:${a}`);
@@ -48,12 +65,22 @@ export class FakeIdentity implements IdentityPort {
   }
 }
 
+/** Una base con las migraciones ya pasadas: copiarla cuesta diez veces menos que montarla otra vez. */
+let migrated: Promise<File | Blob> | undefined;
+const migratedDatabase = () =>
+  (migrated ??= (async () => {
+    const client = new PGlite();
+    await migrate(drizzle({ client }), { migrationsFolder: WALLET_MIGRATIONS });
+    const copy = await client.dumpDataDir('none');
+    await client.close();
+    return copy;
+  })());
+
 /** La Cartera sobre PGlite con la identidad que se le pase (real en las pruebas del servidor). */
 export async function createTestWallet(identity: IdentityPort) {
   await initCrypto();
-  const client = new PGlite();
+  const client = new PGlite({ loadDataDir: await migratedDatabase() });
   const db = drizzle({ client, schema });
-  await migrate(db, { migrationsFolder: WALLET_MIGRATIONS });
   const clock = { offsetMs: 0, now: () => new Date(Date.now() + clock.offsetMs) };
   const wallet = createWallet({
     db: db as unknown as WalletDb,

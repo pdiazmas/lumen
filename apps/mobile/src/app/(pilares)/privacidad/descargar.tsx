@@ -1,16 +1,16 @@
 import { EXPORT_SECTION_PILLAR, EXPORT_SECTIONS, type ExportSection } from '@lumen/contracts';
-import { Button, Checkbox, Text } from '@lumen/ui';
+import { Button, Checkbox, StatusText, Text } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { privacyApi } from '@/api/privacy';
-import { useAction } from '@/api/useAction';
 import { exportMessages } from '@/features/privacy/exportMessages';
 import { saveExport } from '@/features/privacy/saveExport';
 import { useMessaging } from '@/messaging/state';
 import { compiledPillars } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useConfirmedAction } from '@/shell/useConfirmedAction';
 
 /** Solo se ofrecen las partes de los pilares que trae esta versión de la app. */
 const available = (): ExportSection[] => {
@@ -32,13 +32,14 @@ export default function DescargarDatos() {
   const [withMessages, setWithMessages] = useState(true);
   const toggle = (section: ExportSection, on: boolean) =>
     setSelected((s) => (on ? [...s, section] : s.filter((x) => x !== section)));
-  const { run, busy, error } = useAction(async () => {
+  const { run, busy, error, sheet } = useConfirmedAction(async () => {
+    setReady(false);
     const data = selected.length ? await privacyApi.exportData({ sections: selected }) : null;
-    const messages = runtime && withMessages ? await exportMessages(runtime) : undefined;
+    const chats = runtime && withMessages ? await exportMessages(runtime) : undefined;
     await saveExport({
       generatedAt: data?.generatedAt ?? new Date().toISOString(),
       sections: data?.sections ?? {},
-      messages,
+      ...chats,
     });
     setReady(true);
   });
@@ -79,12 +80,12 @@ export default function DescargarDatos() {
           {t('privacy.messagesSectionHelp')}
         </Text>
       ) : null}
-      {ready ? <Text tone="success">{t('privacy.downloadReady')}</Text> : null}
-      {error ? (
-        <Text variant="bodySm" tone="danger">
-          {error}
-        </Text>
-      ) : null}
+      <StatusText
+        variant="bodySm"
+        tone={error ? 'danger' : 'inkMuted'}
+        message={error ?? (ready ? t('privacy.downloadReady') : null)}
+      />
+      {sheet}
     </Screen>
   );
 }

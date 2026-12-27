@@ -1,19 +1,8 @@
 import type { Trabajo } from '@lumen/trabajo';
 import { citasAppHarness } from '../testing/citas-app';
+import { JOB_PROFILE } from '../testing/trabajo';
 import { TRABAJO } from './tokens';
 
-const PROFILE = {
-  name: 'Marta Soler',
-  headline: 'Camarera con cinco años de sala',
-  about: '',
-  province: 'lleida',
-  experience: [],
-  education: [],
-  skills: [],
-  languages: [],
-  availability: 'inmediata',
-  openToWork: true,
-};
 const TODAY = '2026-12-21';
 const key = (n: number) => `01900000-0000-7000-8000-00000000050${n}`;
 
@@ -30,7 +19,7 @@ describe('un pago hecho no se repite aunque el reintento se rechace (TRA-27)', (
     for (const [i, username] of ['laiagiro', 'polvidal', 'martasoler'].entries()) {
       const { auth, accountId } = await user(username);
       await verify(auth);
-      await http().put('/v1/trabajo/profile').set(auth).send(PROFILE).expect(200);
+      await http().put('/v1/trabajo/profile').set(auth).send(JOB_PROFILE).expect(200);
       await http()
         .post('/v1/banco/account')
         .set(auth)

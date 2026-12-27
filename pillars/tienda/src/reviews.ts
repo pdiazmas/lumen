@@ -27,19 +27,31 @@ export class ProductReviewService {
     return rows.some(({ order }) => deliveryOf(order, now));
   }
 
+  /** La que moderación le retiró no se puede cambiar por otra. */
+  private async wasRemoved(authorId: string, productId: string): Promise<boolean> {
+    const [row] = await this.ctx.db
+      .select({ removedAt: reviews.removedAt })
+      .from(reviews)
+      .where(and(eq(reviews.productId, productId), eq(reviews.authorId, authorId)));
+    return Boolean(row?.removedAt);
+  }
+
   async list(viewerId: string, productId: string): Promise<ProductReviews> {
-    const [rows, canReview] = await Promise.all([
+    const [rows, received, removed] = await Promise.all([
       this.ctx.db
         .select()
         .from(reviews)
-        .where(eq(reviews.productId, productId))
+        .where(and(eq(reviews.productId, productId), isNull(reviews.removedAt)))
         .orderBy(desc(reviews.updatedAt))
         .limit(SHOWN),
       this.received(viewerId, productId),
+      this.wasRemoved(viewerId, productId),
     ]);
+    const active = await this.ctx.activeAmong(rows.map(({ authorId }) => authorId));
+    const visible = rows.filter(({ authorId }) => authorId === viewerId || active.has(authorId));
     return {
-      canReview,
-      reviews: rows.map(({ id, stars, text, authorId, updatedAt }) => ({
+      canReview: received && !removed,
+      reviews: visible.map(({ id, stars, text, authorId, updatedAt }) => ({
         id,
         stars,
         text,
@@ -51,7 +63,8 @@ export class ProductReviewService {
 
   /** Una por persona y producto: escribir otra cambia la que había. */
   async save(authorId: string, productId: string, input: ProductReviewInput): Promise<void> {
-    if (!(await this.received(authorId, productId))) throw new LumenError('FORBIDDEN');
+    if (!(await this.received(authorId, productId)) || (await this.wasRemoved(authorId, productId)))
+      throw new LumenError('FORBIDDEN');
     const change = { ...input, updatedAt: this.ctx.clock.now() };
     await this.ctx.db
       .insert(reviews)

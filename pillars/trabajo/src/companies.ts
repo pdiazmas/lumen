@@ -26,7 +26,7 @@ const ACTIVITY_SHOWN = 100;
 /** Respuestas que cuentan para el tiempo de respuesta: las de los últimos meses. */
 const RESPONSES_DAYS = 90;
 /** Roles que publican ofertas y mueven candidaturas; «empleado» solo consulta (EMP-01). */
-const MANAGERS: CompanyRole[] = ['propietario', 'gestor'];
+export const MANAGERS: CompanyRole[] = ['propietario', 'gestor'];
 
 /** Un contrato que aún se puede rechazar o anular. */
 export const unsigned = and(isNull(contracts.workerSignedAt), isNull(contracts.cancelledAt));
@@ -135,6 +135,27 @@ export class CompanyService {
     return Boolean(member);
   }
 
+  /**
+   * De estas empresas, las que no puede atender nadie: todos sus propietarios tienen la cuenta
+   * congelada o con una medida de moderación. Su equipo las sigue viendo.
+   */
+  async unattended(viewerId: string, companyIds: string[]): Promise<Set<string>> {
+    if (!companyIds.length) return new Set();
+    const team = await this.ctx.db
+      .select({ id: members.companyId, accountId: members.accountId, role: members.role })
+      .from(members)
+      .where(and(inArray(members.companyId, companyIds), eq(members.pending, false)));
+    const owners = team.filter((member) => member.role === 'propietario');
+    const active = await this.ctx.identity.activeAmong([
+      ...new Set(owners.map((o) => o.accountId)),
+    ]);
+    const seen = new Set([
+      ...owners.filter((owner) => active.has(owner.accountId)).map((owner) => owner.id),
+      ...team.filter((member) => member.accountId === viewerId).map((member) => member.id),
+    ]);
+    return new Set(owners.map((owner) => owner.id).filter((id) => !seen.has(id)));
+  }
+
   /** El rol de la cuenta en la empresa; para quien no es miembro, la empresa no existe. */
   async role(accountId: string, companyId: string): Promise<CompanyRole> {
     const [member] = await this.ctx.db
@@ -217,7 +238,6 @@ export class CompanyService {
         role,
         pending: true,
         username,
-        invitedAt: this.ctx.clock.now(),
       });
       await this.log(companyId, ownerId, 'miembro-invitado', `@${username}`, {
         db: tx,
@@ -236,7 +256,7 @@ export class CompanyService {
     const rows = accept
       ? await this.ctx.db
           .update(members)
-          .set({ pending: false, username: null, invitedAt: null })
+          .set({ pending: false, username: null })
           .where(invited)
           .returning()
       : await this.ctx.db.delete(members).where(invited).returning({ username: members.username });
@@ -463,7 +483,10 @@ export class CompanyService {
         .update(activity)
         .set({ actorId: null, actorName: '' })
         .where(eq(activity.actorId, accountId));
-      await tx.update(activity).set({ subject: '' }).where(eq(activity.subjectId, accountId));
+      await tx
+        .update(activity)
+        .set({ subject: '', subjectId: null })
+        .where(eq(activity.subjectId, accountId));
     });
   }
 }

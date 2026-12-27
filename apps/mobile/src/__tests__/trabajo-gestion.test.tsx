@@ -4,6 +4,7 @@ import { dayFromToday } from '@/shell/calendarDay';
 import { i18n } from '@/shell/i18n';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { TEST_ACCOUNT, mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import { fillShift } from '@/testing/trabajoForms';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
 const COMPANY = {
@@ -103,6 +104,9 @@ describe('Contratos (TRA-26, TRA-27, TRA-28)', () => {
     const cancelled = () => calls.some((c) => c.path.endsWith('/cancellation'));
     expect(cancelled()).toBe(false);
     await fireEvent.press(await screen.findByRole('button', { name: 'Rechazar contrato' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Ver contratos anteriores (1)' }),
+    );
     expect(await screen.findByText('Rechazado')).toBeTruthy();
     expect(cancelled()).toBe(true);
     expect(screen.queryByRole('button', { name: /^Revisar y firmar/ })).toBeNull();
@@ -138,7 +142,7 @@ describe('Contratos (TRA-26, TRA-27, TRA-28)', () => {
     expect(await screen.findByText('Pendiente de firma')).toBeTruthy();
   });
 
-  test('la empresa no puede pagar antes del día del turno ni un pago que ya está en curso', async () => {
+  test('la empresa no puede pagar antes del día del turno', async () => {
     const signed = {
       ...CONTRACT,
       side: 'empresa' as const,
@@ -149,16 +153,12 @@ describe('Contratos (TRA-26, TRA-27, TRA-28)', () => {
       [`${PANEL}/jobs`]: [{ jobs: [] }],
       [`${PANEL}/contracts`]: [
         {
-          contracts: [
-            signed,
-            { ...signed, id: id('005f8'), startsOn: dayFromToday(0), paying: true },
-          ],
+          contracts: [signed],
         },
       ],
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}` });
     expect(await screen.findByText(/^Se podrá pagar desde el /)).toBeTruthy();
-    expect(screen.getByText('Pago en curso')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Pagar / })).toBeNull();
   });
 });
@@ -190,7 +190,7 @@ describe('Candidatos (TRA-12)', () => {
     const calls = await open(APPLICANT, { ...APPLICANT, status: 'descartada' });
     await fireEvent.press(screen.getByRole('button', { name: 'Descartar: Marta Soler' }));
     expect(calls.some((c) => c.body)).toBe(false);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Descartar a Marta Soler' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Descartar' }));
     expect(await screen.findByText('Descartada')).toBeTruthy();
     expect(calls.find((c) => c.body)?.body).toEqual({ status: 'descartada' });
   });
@@ -204,26 +204,16 @@ describe('Candidatos (TRA-12)', () => {
 });
 
 describe('Publicar (TRA-16, TRA-24, TRA-33)', () => {
-  const fill = async (day: string, pay: string) => {
-    await fireEvent.changeText(await screen.findByLabelText('Puesto'), 'Refuerzo de barra');
-    await fireEvent.changeText(screen.getByLabelText('Descripción'), 'Barra y terraza.');
-    await fireEvent.press(screen.getByRole('button', { name: 'Turno suelto' }));
-    await fireEvent.changeText(await screen.findByLabelText('Día del turno'), day);
-    await fireEvent.changeText(screen.getByLabelText('Bruto por hora (€)'), pay);
-    await fireEvent.changeText(screen.getByLabelText('Convenio aplicable'), 'Hostelería');
-  };
-  const typed = (day: string) => day.split('-').reverse().join('');
-
   test('un turno exige un día que no haya pasado y el salario mínimo, y siempre es por horas', async () => {
     const calls = mockServer({ [MINE]: [mine('gestor')], [`${PANEL}/jobs`]: [JOB] });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/publicar` });
-    await fill(typed(dayFromToday(-1)), '3');
+    await fillShift(dayFromToday(-1), '3');
     expect(screen.queryByRole('button', { name: 'Media jornada' })).toBeNull();
     expect(screen.getByText('Elige un día de hoy en adelante')).toBeTruthy();
     expect(screen.getByText(/^Como mínimo .*el salario mínimo$/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar oferta' }));
     expect(calls.some((c) => c.body)).toBe(false);
-    await fill(typed(dayFromToday(2)), '12,50');
+    await fillShift(dayFromToday(2), '12,50');
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar oferta' }));
     await waitFor(() => expect(calls.some((c) => c.body)).toBe(true));
     expect(calls.find((c) => c.body)?.body).toMatchObject({
@@ -240,7 +230,7 @@ describe('Publicar (TRA-16, TRA-24, TRA-33)', () => {
       [`${PANEL}/jobs`]: [serverFailure(422, 'CONTENT_REJECTED')],
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/publicar` });
-    await fill(typed(dayFromToday(1)), '12');
+    await fillShift(dayFromToday(1), '12');
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar oferta' }));
     expect(await screen.findByText('No se puede publicar')).toBeTruthy();
   });
@@ -282,7 +272,7 @@ describe('Equipo (EMP-01)', () => {
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/equipo` });
     expect(
-      await screen.findByRole('button', { name: 'Cancelar la invitación de polvidal' }),
+      await screen.findByRole('button', { name: 'Anular la invitación de polvidal' }),
     ).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Usuario de LUMEN'), 'martasoler');
     await fireEvent.press(screen.getByRole('button', { name: 'Invitar al equipo' }));
@@ -343,7 +333,11 @@ describe('Avisos de Trabajo en el centro (TRV-04)', () => {
   });
 
   test.each<[Partial<Notice>, string, unknown]>([
-    [{ kind: 'trabajo.contract' }, 'Tienes un contrato por firmar', '/trabajo/candidaturas'],
+    [
+      { kind: 'trabajo.contract' },
+      'Tienes un contrato por firmar',
+      { pathname: '/trabajo/candidaturas', params: { volver: '1' } },
+    ],
     [
       { kind: 'trabajo.signed', detail: 'firmado' },
       'Han firmado tu contrato',
@@ -355,17 +349,17 @@ describe('Avisos de Trabajo en el centro (TRV-04)', () => {
       '/trabajo/empresas',
     ],
     [
-      { kind: 'trabajo.invitation', detail: 'Can Segre' },
-      'Can Segre te invita a su equipo',
+      { kind: 'trabajo.invite', ref: null },
+      'Te invitan al equipo de una empresa',
       '/trabajo/empresas',
     ],
     [
       { kind: 'trabajo.applicants', others: 3 },
-      'Tienes 3 candidaturas nuevas',
+      '4 candidaturas nuevas',
       { pathname: '/trabajo/candidatos/[id]', params: { id: COMPANY.id } },
     ],
   ])('%j', (change, title, target) => {
-    expect(noticeText(notice(change), i18n.t, String).title).toBe(title);
+    expect(noticeText(notice(change), i18n.t, { euros: String, date: String }).title).toBe(title);
     expect(noticeTarget(notice(change))).toEqual(target);
   });
 });

@@ -1,0 +1,12 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+
+/** Rellena el formulario de publicar con un turno suelto: el día, `AAAA-MM-DD`, y lo que se paga. */
+export async function fillShift(day: string, pay: string) {
+  await fireEvent.changeText(await screen.findByLabelText('Puesto'), 'Refuerzo de barra');
+  await fireEvent.changeText(screen.getByLabelText('Descripción'), 'Barra y terraza.');
+  await fireEvent.press(screen.getByRole('button', { name: 'Turno suelto' }));
+  const typed = day.split('-').reverse().join('');
+  await fireEvent.changeText(await screen.findByLabelText('Día del turno'), typed);
+  await fireEvent.changeText(screen.getByLabelText('Bruto por hora (€)'), pay);
+  await fireEvent.changeText(screen.getByLabelText('Convenio aplicable'), 'Hostelería');
+}

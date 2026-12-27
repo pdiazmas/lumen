@@ -9,6 +9,7 @@ import {
   serverFailure,
   signedIn,
 } from '@/testing/router';
+import { fillShift } from '@/testing/trabajoForms';
 import { useSession } from '@/state/session';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
@@ -239,17 +240,6 @@ describe('Candidatos y contrato (TRA-12, TRA-14, TRA-26)', () => {
 });
 
 describe('Publicar (TRA-24, TRA-33)', () => {
-  const fill = async (day: string, pay: string) => {
-    await fireEvent.changeText(await screen.findByLabelText('Puesto'), 'Refuerzo de barra');
-    await fireEvent.changeText(screen.getByLabelText('Descripción'), 'Barra y terraza.');
-    await fireEvent.press(screen.getByRole('button', { name: 'Turno suelto' }));
-    await fireEvent.changeText(
-      await screen.findByLabelText('Día del turno'),
-      day.split('-').reverse().join(''),
-    );
-    await fireEvent.changeText(screen.getByLabelText('Bruto por hora (€)'), pay);
-    await fireEvent.changeText(screen.getByLabelText('Convenio aplicable'), 'Hostelería');
-  };
   const start = async () => {
     const calls = mockServer({ [MINE]: [mine('gestor')], [`${PANEL}/jobs`]: [JOB] });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/publicar` });
@@ -262,7 +252,7 @@ describe('Publicar (TRA-24, TRA-33)', () => {
     ['solo el día ha pasado', () => dayFromToday(-1), '15'],
   ])('no publica si %s', async (_name, day, pay) => {
     const calls = await start();
-    await fill(day(), pay);
+    await fillShift(day(), pay);
     await press('Publicar oferta');
     expect(calls.some((c) => c.body)).toBe(false);
   });
@@ -283,9 +273,9 @@ describe('Publicar (TRA-24, TRA-33)', () => {
 
     test('el mínimo es el del año del turno, no el del día en que se publica', async () => {
       await start();
-      await fill('2026-12-31', '7,40');
+      await fillShift('2026-12-31', '7,40');
       expect(screen.queryByText(/^Como mínimo/)).toBeNull();
-      await fill('2027-01-02', '7,40');
+      await fillShift('2027-01-02', '7,40');
       expect(screen.getByText(/^Como mínimo 7,61/)).toBeTruthy();
     });
   });
@@ -308,7 +298,7 @@ describe('Panel y equipo (EMP-01)', () => {
     await press('Cerrar la oferta Refuerzo de barra');
     const closing = `/v1/trabajo/employer/jobs/${JOB.id}/closing`;
     expect(sent(closing)).toEqual([]);
-    await confirm('Cerrar la oferta Refuerzo de barra');
+    await confirm('Cerrar oferta');
     expect(await screen.findByText('Cerrada')).toBeTruthy();
     expect(sent(closing)).toEqual(['POST']);
   });
@@ -328,7 +318,7 @@ describe('Panel y equipo (EMP-01)', () => {
     mockServer({ [TEAM]: [{ members }], [MINE]: [mine('gestor')] });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/equipo` });
     expect(await screen.findByText('Laia Giró')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^(Quitar|Cancelar)/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Quitar|Anular)/ })).toBeNull();
     expect(screen.queryByLabelText('Usuario de LUMEN')).toBeNull();
   });
 
@@ -341,9 +331,9 @@ describe('Panel y equipo (EMP-01)', () => {
     await fireEvent.changeText(await screen.findByLabelText('Usuario de LUMEN'), 'polvidal');
     await press('Invitar al equipo');
     expect(await screen.findByText('Ya está en el equipo o invitada')).toBeTruthy();
-    await press('Cancelar la invitación de @polvidal');
+    await press('Anular la invitación de @polvidal');
     expect(await screen.findByText(/^Ya no podrá aceptarla/)).toBeTruthy();
-    await confirm('Cancelar la invitación de @polvidal');
+    await confirm('Anular');
     await waitFor(() => expect(screen.queryByText('@polvidal')).toBeNull());
     expect(sent(`${TEAM}/${members[2]!.accountId}`)).toEqual(['DELETE']);
   });

@@ -123,6 +123,7 @@ function ManagerPanel({ id, title, canLeave }: { id: string; title: string; canL
     <Screen
       onRefresh={reload}
       failed={jobs.failed && !jobs.data}
+      loading={!jobs.data && !jobs.failed}
       missing={jobs.missing}
       header={<ScreenHeader title={title} leading={<BackButton />} />}
       footer={

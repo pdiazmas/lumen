@@ -3,16 +3,58 @@ import {
   FRAUD_NEW_PAYEES_MAX,
   FRAUD_WINDOW_MINUTES,
   LumenError,
+  NEW_PAYEE_NOTICE_CENTS,
   STAFF_CALL_MINUTES,
   type BankSecurity,
+  type MovementKind,
 } from '@lumen/contracts';
-import { and, eq, gte, lt, sql } from 'drizzle-orm';
-import type { WalletContext } from './context';
-import type { AccountRow } from './ledger';
-import { paymentHolds, staffCalls, transfers } from './schema';
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  like,
+  lt,
+  not,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import { idFrom } from './calendar';
+import type { WalletContext, WalletDb, WalletTx } from './context';
+import {
+  accounts,
+  paymentHolds,
+  scheduledPayments,
+  sepaTransfers,
+  staffCalls,
+  transfers,
+} from './schema';
 
 const MINUTE_MS = 60_000;
-/** Lo que cuenta para los topes: dinero que sale hacia otras personas o hacia otros bancos. */
+/** Envíos: dinero que la persona manda a otra o a otro banco. */
+export const SENDINGS: MovementKind[] = ['pago', 'transferencia'];
+/** Lo que cuenta para los topes: también lo pagado en otro pilar, que acaba en la cuenta de alguien. */
+export const OUTFLOWS: MovementKind[] = [...SENDINGS, 'compra'];
+/** Origen de lo que paga un pago programado: ya pasó por la regla al programarlo. */
+export const SCHEDULED_ORIGIN = 'programado:';
+
+/** Un envío a punto de salir: de qué cuenta y hacia qué cuenta o IBAN. */
+export interface Outflow {
+  ownerId: string;
+  accountId: string;
+  payee: string;
+}
+
+/** El envío que hace saltar la regla. Quien abre la transacción apunta la parada al deshacerla. */
+export class SuspiciousPayment extends LumenError {
+  constructor(readonly ownerId: string) {
+    super('PAYMENTS_HELD');
+  }
+}
 
 /**
  * Seguridad de la cuenta (BAN-31, BAN-32): para los envíos cuando el patrón es de fraude y dice si
@@ -22,58 +64,148 @@ const MINUTE_MS = 60_000;
 export class FraudGuard {
   constructor(private readonly ctx: WalletContext) {}
 
-  private async hold(ownerId: string) {
-    const [hold] = await this.ctx.db
-      .select({ until: paymentHolds.until, clearedAt: paymentHolds.clearedAt })
+  private async current(ownerId: string, db: WalletDb | WalletTx) {
+    const [hold] = await db
+      .select({
+        until: paymentHolds.until,
+        createdAt: paymentHolds.createdAt,
+        clearedAt: paymentHolds.clearedAt,
+      })
       .from(paymentHolds)
       .where(eq(paymentHolds.ownerId, ownerId));
     return hold;
   }
 
-  private async heldUntil(ownerId: string): Promise<Date | null> {
-    const hold = await this.hold(ownerId);
-    return hold && hold.until > this.ctx.clock.now() ? hold.until : null;
+  /** Los envíos parados ahora mismo: desde cuándo y hasta cuándo. */
+  async activeHold(
+    ownerId: string,
+    db: WalletDb | WalletTx = this.ctx.db,
+  ): Promise<{ since: Date; until: Date } | null> {
+    const hold = await this.current(ownerId, db);
+    return hold && hold.until > this.ctx.clock.now()
+      ? { since: hold.createdAt, until: hold.until }
+      : null;
   }
 
-  /** Con los envíos parados no sale dinero hacia otras personas ni hacia otros bancos. */
-  async assertFree(ownerId: string): Promise<void> {
-    if (await this.heldUntil(ownerId)) throw new LumenError('PAYMENTS_HELD');
+  /** Con los envíos parados no sale dinero hacia otras personas, otros bancos ni otros pilares. */
+  async assertFree(ownerId: string, db: WalletDb | WalletTx): Promise<void> {
+    if (await this.activeHold(ownerId, db)) throw new LumenError('PAYMENTS_HELD');
   }
 
   /**
-   * Antes de pagar a una persona. Si ya se ha pagado hace poco a varias personas nuevas y esta
-   * también lo es, los envíos se paran y este pago no sale.
+   * Antes de un envío o de programar uno, con la cuenta ya bloqueada: así varios a la vez no se
+   * cuelan. Si hace poco se ha enviado a varios destinos nuevos y este también lo es, no sale y los
+   * envíos se paran. Cuentan igual los pagos, las transferencias a un IBAN y lo que se programa.
    */
-  async beforePayment(from: AccountRow, to: AccountRow): Promise<void> {
-    const now = this.ctx.clock.now();
-    const hold = await this.hold(from.ownerId!);
-    if (hold && hold.until > now) throw new LumenError('PAYMENTS_HELD');
-    // Lo pagado antes de que la persona dijera «he sido yo» ya no cuenta.
-    const since = new Date(
-      Math.max(now.getTime() - FRAUD_WINDOW_MINUTES * MINUTE_MS, hold?.clearedAt?.getTime() ?? 0),
+  async screen(tx: WalletTx, { ownerId, accountId, payee }: Outflow): Promise<void> {
+    await this.assertFree(ownerId, tx);
+    const windowStart = this.ctx.clock.now().getTime() - FRAUD_WINDOW_MINUTES * MINUTE_MS;
+    // Lo enviado antes de que la persona dijera «he sido yo» ya no cuenta.
+    const clearedAt = (await this.current(ownerId, tx))?.clearedAt?.getTime() ?? 0;
+    const since = new Date(Math.max(windowStart, clearedAt));
+    const recent = await this.payeesSince(tx, ownerId, accountId, since);
+    recent.add(payee);
+    // Casi siempre se acaba aquí, sin mirar todo lo que la cuenta ha enviado alguna vez.
+    if (recent.size <= FRAUD_NEW_PAYEES_MAX) return;
+    const known = await this.knownBefore(tx, accountId, since, [...recent]);
+    if (!known.has(payee) && recent.size - known.size > FRAUD_NEW_PAYEES_MAX) {
+      throw new SuspiciousPayment(ownerId);
+    }
+  }
+
+  /** A quién se envía: la cuenta de LUMEN o, si el dinero sale a otro banco, el IBAN. */
+  private readonly payeeOf = sql<string>`case when ${accounts.system} is null then ${transfers.creditAccountId}::text else ${sepaTransfers.iban} end`;
+
+  private sentFrom(accountId: string, extra: SQL | undefined) {
+    return and(eq(transfers.debitAccountId, accountId), inArray(transfers.kind, SENDINGS), extra);
+  }
+
+  private sendings(tx: WalletDb | WalletTx, accountId: string, extra: SQL | undefined) {
+    return tx
+      .selectDistinct({ payee: this.payeeOf })
+      .from(transfers)
+      .innerJoin(accounts, eq(accounts.id, transfers.creditAccountId))
+      .leftJoin(sepaTransfers, eq(sepaTransfers.transferId, transfers.id))
+      .where(this.sentFrom(accountId, extra));
+  }
+
+  /** Lo que no salió de un pago programado. */
+  private readonly byHand = or(
+    isNull(transfers.origin),
+    not(like(transfers.origin, `${SCHEDULED_ORIGIN}%`)),
+  );
+
+  /**
+   * Lo enviado desde una fecha a quien nunca se había enviado nada, si ya suma un importe que
+   * importa: el envío con el que llegó a él y el total hasta entonces. Quien no haya sido se entera
+   * (R7A-02).
+   */
+  async newPayees(accountId: string, since: Date) {
+    const rows = await this.ctx.db
+      .select({
+        id: transfers.id,
+        payee: this.payeeOf,
+        amountCents: transfers.amountCents,
+        at: transfers.createdAt,
+      })
+      .from(transfers)
+      .innerJoin(accounts, eq(accounts.id, transfers.creditAccountId))
+      .leftJoin(sepaTransfers, eq(sepaTransfers.transferId, transfers.id))
+      .where(this.sentFrom(accountId, and(gte(transfers.id, idFrom(since)), this.byHand)))
+      .orderBy(asc(transfers.id));
+    const sent = new Map<string, number>();
+    const reached = rows.flatMap((row) => {
+      const before = sent.get(row.payee) ?? 0;
+      const amountCents = before + row.amountCents;
+      sent.set(row.payee, amountCents);
+      const reaches = before < NEW_PAYEE_NOTICE_CENTS && amountCents >= NEW_PAYEE_NOTICE_CENTS;
+      return reaches ? [{ ...row, amountCents }] : [];
+    });
+    if (!reached.length) return [];
+    const payees = reached.map(({ payee }) => payee);
+    const known = await this.knownBefore(this.ctx.db, accountId, since, payees);
+    return reached.filter(({ payee }) => !known.has(payee));
+  }
+
+  private async payeesSince(tx: WalletTx, ownerId: string, accountId: string, since: Date) {
+    const sent = await this.sendings(
+      tx,
+      accountId,
+      and(gte(transfers.id, idFrom(since)), this.byHand),
     );
-    const paid = (when: ReturnType<typeof and>) =>
-      this.ctx.db
-        .selectDistinct({ accountId: transfers.creditAccountId })
-        .from(transfers)
-        .where(and(eq(transfers.debitAccountId, from.id), eq(transfers.kind, 'pago'), when));
-    const [recent, known] = await Promise.all([
-      paid(gte(transfers.createdAt, since)),
-      paid(lt(transfers.createdAt, since)),
-    ]);
-    const knownIds = new Set(known.map((row) => row.accountId));
-    const fresh = recent.filter((row) => !knownIds.has(row.accountId));
-    const isNew = !knownIds.has(to.id) && !fresh.some((row) => row.accountId === to.id);
-    if (!isNew || fresh.length < FRAUD_NEW_PAYEES_MAX) return;
-    const until = new Date(now.getTime() + FRAUD_HOLD_MINUTES * MINUTE_MS);
+    const planned = await tx
+      .selectDistinct({ payee: sql<string>`${accounts.id}::text` })
+      .from(scheduledPayments)
+      .innerJoin(accounts, eq(accounts.ownerId, scheduledPayments.payeeId))
+      .where(and(eq(scheduledPayments.ownerId, ownerId), gte(scheduledPayments.createdAt, since)));
+    return new Set([...sent, ...planned].map((row) => row.payee));
+  }
+
+  private async knownBefore(
+    tx: WalletDb | WalletTx,
+    accountId: string,
+    since: Date,
+    payees: string[],
+  ) {
+    const rows = await this.sendings(
+      tx,
+      accountId,
+      and(lt(transfers.id, idFrom(since)), inArray(this.payeeOf, payees)),
+    );
+    return new Set(rows.map((row) => row.payee));
+  }
+
+  /** Para los envíos un rato. Se apunta fuera de la transacción del envío, que se ha deshecho. */
+  async hold(ownerId: string): Promise<void> {
+    const createdAt = this.ctx.clock.now();
+    const until = new Date(createdAt.getTime() + FRAUD_HOLD_MINUTES * MINUTE_MS);
     await this.ctx.db
       .insert(paymentHolds)
-      .values({ ownerId: from.ownerId!, until, createdAt: now })
+      .values({ ownerId, until, createdAt })
       .onConflictDoUpdate({
         target: paymentHolds.ownerId,
-        set: { until, createdAt: now, clearedAt: null },
+        set: { until, createdAt, clearedAt: null },
       });
-    throw new LumenError('PAYMENTS_HELD');
   }
 
   /** «He sido yo»: la persona, con su sesión, vuelve a permitir los envíos. */
@@ -97,16 +229,14 @@ export class FraudGuard {
 
   async state(ownerId: string): Promise<BankSecurity> {
     const [held, [call]] = await Promise.all([
-      this.heldUntil(ownerId),
+      this.activeHold(ownerId),
       this.ctx.db
         .select({ startedAt: staffCalls.startedAt })
         .from(staffCalls)
-        .where(
-          and(eq(staffCalls.ownerId, ownerId), sql`${staffCalls.until} > ${this.ctx.clock.now()}`),
-        ),
+        .where(and(eq(staffCalls.ownerId, ownerId), gt(staffCalls.until, this.ctx.clock.now()))),
     ]);
     return {
-      heldUntil: held?.toISOString() ?? null,
+      heldUntil: held?.until.toISOString() ?? null,
       staffCallSince: call?.startedAt.toISOString() ?? null,
     };
   }

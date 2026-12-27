@@ -1,4 +1,4 @@
-import { LumenError, type JobCreate } from '@lumen/contracts';
+import type { JobCreate } from '@lumen/contracts';
 import { asksForbidden } from '../fraud';
 import {
   DAY,
@@ -19,22 +19,14 @@ import {
   later,
   offer,
   profile,
+  sentShift,
   signedShift,
   trabajo,
 } from './harness';
 
-const MINUTE = 60_000;
 /** Del 21-12 a las 13:00 a las 00:30 del día siguiente en Madrid: en UTC aún es la víspera. */
 const PAST_MIDNIGHT = 11.5 * HOUR;
 const EMPTY = { coverLetter: '', answers: [] };
-const contractOf = async (workerId = MARTA) => (await trabajo().contracts.listMine(workerId))[0]!;
-/** Un contrato de turno enviado a Marta y aún sin firmar. */
-const sentShift = async () => {
-  const found = await finalist();
-  await trabajo().applications.setStatus(LAIA, found.applicationId, 'finalista');
-  const { id } = await trabajo().contracts.offer(LAIA, found.applicationId, OFFER);
-  return { ...found, id };
-};
 /** Marta, finalista de una oferta fija de Laia. */
 const steadyFinalist = async () => {
   const company = await laiaCompany();
@@ -44,17 +36,6 @@ const steadyFinalist = async () => {
   await trabajo().applications.setStatus(LAIA, id, 'finalista');
   return { company, applicationId: id };
 };
-/** Una promesa que se resuelve o se rechaza cuando lo dice la prueba. */
-const deferred = <T>() => {
-  let resolve!: (value: T) => void;
-  let reject!: (error: unknown) => void;
-  const promise = new Promise<T>((yes, no) => {
-    resolve = yes;
-    reject = no;
-  });
-  return { promise, resolve, reject };
-};
-
 describe('Pago del turno: lo que otra regla tapaba (TRA-27)', () => {
   it('sin firmar no se paga ni siquiera el día del turno', async () => {
     const { id } = await sentShift();
@@ -76,43 +57,6 @@ describe('Pago del turno: lo que otra regla tapaba (TRA-27)', () => {
     expect((await trabajo().contracts.rate(MARTA, id, { stars: 5, comment: '' })).myRating).toBe(5);
   });
 
-  it('un fallo interno de la Cartera no dice si pagó: el turno sigue reservado', async () => {
-    const { id } = await signedShift();
-    later(UNTIL_SHIFT);
-    bank.refusal = new LumenError('INTERNAL');
-    await expect(trabajo().contracts.pay(LAIA, id)).rejects.toMatchObject({ code: 'INTERNAL' });
-    expect(await contractOf()).toMatchObject({ paidAt: null, paying: true });
-  });
-
-  it('el «no» que llega tarde de un intento viejo no suelta el que está en curso', async () => {
-    const { id, company } = await signedShift();
-    await join(company.id, POL, 'pol');
-    later(UNTIL_SHIFT);
-    const attempts = [deferred<{ id: string }>(), deferred<{ id: string }>()];
-    const reached = [deferred<void>(), deferred<void>()];
-    let asked = 0;
-    trabajo().ctx.wallet = {
-      pay: (): Promise<{ id: string }> => {
-        const n = asked++;
-        reached[n]!.resolve();
-        return attempts[n]!.promise;
-      },
-      findPayment: async () => null,
-    };
-    const first = trabajo().contracts.pay(LAIA, id);
-    await reached[0]!.promise;
-    later(MINUTE);
-    const second = trabajo().contracts.pay(LAIA, id);
-    await reached[1]!.promise;
-    attempts[0]!.reject(new LumenError('INSUFFICIENT_FUNDS'));
-    await expect(first).rejects.toMatchObject({ code: 'INSUFFICIENT_FUNDS' });
-    await expect(trabajo().contracts.pay(POL, id)).rejects.toMatchObject({
-      code: 'PAYMENT_PENDING',
-    });
-    attempts[1]!.resolve({ id });
-    expect((await second).paidAt).toBeTruthy();
-  });
-
   it('dos toques a la vez dejan un solo apunte en el registro', async () => {
     const { id, company } = await signedShift();
     later(UNTIL_SHIFT);
@@ -121,35 +65,13 @@ describe('Pago del turno: lo que otra regla tapaba (TRA-27)', () => {
     expect(log.filter((entry) => entry.action === 'turno-pagado')).toHaveLength(1);
   });
 
-  it('un pago que no se puede repasar no deja sin repasar a los demás', async () => {
-    const { id, job: shift } = await signedShift();
-    await trabajo().profiles.save(POL, profile({ name: 'Pol' }));
-    const other = await trabajo().applications.apply(POL, shift.id, EMPTY);
-    await trabajo().applications.setStatus(LAIA, other.id, 'finalista');
-    const { id: second } = await trabajo().contracts.offer(LAIA, other.id, OFFER);
-    await trabajo().contracts.sign(POL, second);
-    later(UNTIL_SHIFT);
-    bank.down = true;
-    for (const each of [id, second]) {
-      await expect(trabajo().contracts.pay(LAIA, each)).rejects.toBeTruthy();
-    }
-    later(3 * MINUTE);
-    let asked = 0;
-    trabajo().ctx.wallet!.findPayment = async (_payer, key) => {
-      if (asked++ === 0) throw new Error('Cartera caída');
-      return { id: key };
-    };
-    expect(await trabajo().contracts.settlePayments()).toBe(1);
-  });
-
-  it('con Banco apagado se dice, y el turno no queda reservado', async () => {
+  it('con Banco apagado se dice', async () => {
     const { id } = await signedShift();
     later(UNTIL_SHIFT);
     trabajo().ctx.wallet = undefined;
     await expect(trabajo().contracts.pay(LAIA, id)).rejects.toMatchObject({
       code: 'PILLAR_DISABLED',
     });
-    expect(await contractOf()).not.toHaveProperty('paying');
   });
 });
 
@@ -348,7 +270,7 @@ describe('Quién manda en la empresa (EMP-01, EMP-09, SEG-36)', () => {
     const kinds = async () =>
       (await trabajo().center.notices!({ accountId: POL, sessionId: 's' })).map((n) => n.kind);
     await invite(company.id);
-    expect(await kinds()).toEqual(['trabajo.invitation']);
+    expect(await kinds()).toEqual(['trabajo.invite']);
     await trabajo().companies.removeMember(LAIA, company.id, POL);
     await join(company.id, POL, 'pol', 'empleado');
     expect(await kinds()).toEqual([]);

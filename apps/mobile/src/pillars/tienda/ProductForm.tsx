@@ -216,6 +216,7 @@ export default function ProductForm() {
     <Screen
       onRefresh={reload}
       failed={failed}
+      loading={!failed}
       missing={!!data}
       header={<ScreenHeader title={t('tienda.sell.editProduct')} leading={<BackButton />} />}
     >

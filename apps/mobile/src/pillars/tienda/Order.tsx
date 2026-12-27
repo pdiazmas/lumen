@@ -39,6 +39,7 @@ export default function Order() {
       <Screen
         onRefresh={reload}
         failed={failed}
+        loading={!failed}
         missing={missing}
         header={<ScreenHeader title={t('tienda.order')} leading={<BackButton />} />}
       >

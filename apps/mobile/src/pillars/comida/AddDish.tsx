@@ -43,7 +43,9 @@ export default function AddDish() {
           />
         }
         failed={failed}
-        missing={missing}
+        loading={!failed}
+        // Con la carta delante y sin ese plato, es que ya no está.
+        missing={missing || !!data}
         onRefresh={reload}
       >
         {null}

@@ -65,7 +65,6 @@ export const members = trabajo.table(
     pending: boolean('pending').notNull().default(false),
     /** El usuario que se escribió al invitar: es lo que ve la empresa hasta que la persona acepta. */
     username: text('username'),
-    invitedAt: at('invited_at'),
   },
   (t) => [
     primaryKey({ columns: [t.companyId, t.accountId] }),
@@ -98,6 +97,8 @@ export const jobs = trabajo.table(
     closedAt: at('closed_at'),
     /** Retirada por denuncias hasta que la revise una persona (TRA-36). */
     hiddenAt: at('hidden_at'),
+    /** Cuándo la dio por buena una persona de LUMEN: ya no la retiran solas las denuncias. */
+    reviewedAt: at('reviewed_at'),
   },
   (t) => [
     index('jobs_company_idx').on(t.companyId, t.id),
@@ -169,7 +170,7 @@ export const activity = trabajo.table(
     actorName: text('actor_name').notNull(),
     action: text('action').notNull(),
     subject: text('subject').notNull(),
-    /** Persona de la que habla el apunte, para borrar su nombre en la baja. */
+    /** La persona que nombra `subject`, si nombra a una: al darse de baja se borra (PRO-04). */
     subjectId: uuid('subject_id'),
     at: at('at').notNull(),
   },
@@ -203,9 +204,6 @@ export const contracts = trabajo.table(
     companySignedBy: uuid('company_signed_by'),
     companySignedAt: at('company_signed_at').notNull(),
     workerSignedAt: at('worker_signed_at'),
-    /** Quién empezó el pago y cuándo: reserva el turno hasta que la Cartera lo confirma. */
-    paymentBy: uuid('payment_by'),
-    paymentStartedAt: at('payment_started_at'),
     paidAt: at('paid_at'),
     /** Movimiento de la Cartera con el que se pagó el turno (TRA-27). */
     paymentId: uuid('payment_id'),

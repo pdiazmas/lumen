@@ -1,5 +1,5 @@
 import type { PublicProfile } from '@lumen/contracts';
-import { Button, ListItem, Text, TextField, space } from '@lumen/ui';
+import { Button, EmptyState, ListItem, Text, TextField, space, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,10 +8,15 @@ import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
+import { LoadError } from '@/shell/LoadError';
+import { Loading } from '@/shell/Loading';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useSession } from '@/state/session';
 import { PersonAvatar } from './PersonAvatar';
 import { socialApi } from './api';
+import { leave } from './navigation';
 import { nameOf } from './profileName';
+import { usePeople } from './usePeople';
 
 function People({
   title,
@@ -70,21 +75,23 @@ export default function BestFriends() {
     );
   const save = useAction(async () => {
     await socialApi.setBestFriends(list.map((p) => p.accountId));
-    router.back();
+    leave();
   });
-  const q = query.trim().toLowerCase().replace(/^@/, '');
-  const matches = (p: PublicProfile) =>
-    p.username.includes(q) || (p.displayName ?? '').toLowerCase().includes(q);
+  // Al buscar se mira entre toda la gente que sigues, no solo entre las sugerencias.
+  const me = useSession((s) => s.account?.id ?? '');
+  const searching = !!query.trim();
+  const { items, loaded, failed: searchFailed, reload: retry } = usePeople(me, 'seguidos', query);
   const known = [...(data?.friends ?? []), ...(data?.suggestions ?? [])];
-  const suggestions = known.filter((p) => !selected.has(p.accountId) && matches(p));
+  const suggestions = known.filter((p) => !selected.has(p.accountId));
   return (
     <Screen
       failed={failed && !data}
+      loading={!data && !failed}
       onRefresh={reload}
       header={<ScreenHeader title={t('social.bestFriends')} leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>
-          {save.error ? <Text tone="danger">{t('social.saveFailed')}</Text> : null}
+          <StatusText message={save.error ? t('social.saveFailed') : null} />
           <Button
             label={t('social.save')}
             block
@@ -101,19 +108,50 @@ export default function BestFriends() {
         value={query}
         onChangeText={setQuery}
         autoCapitalize="none"
+        maxLength={40}
       />
-      <People
-        title={t('social.inList', { count: list.length })}
-        people={list.filter(matches)}
-        selected={selected}
-        onToggle={toggle}
-      />
-      <People
-        title={t('social.suggested')}
-        people={suggestions}
-        selected={selected}
-        onToggle={toggle}
-      />
+      {searching ? (
+        <>
+          {searchFailed ? <LoadError onRetry={retry} /> : null}
+          {!loaded && !searchFailed ? <Loading /> : null}
+          {loaded && !items.length ? <Text tone="inkMuted">{t('social.noResults')}</Text> : null}
+          <People
+            title={t('social.following')}
+            people={items}
+            selected={selected}
+            onToggle={toggle}
+          />
+        </>
+      ) : (
+        <>
+          {data && !known.length ? (
+            <EmptyState
+              icon="perfil"
+              title={t('social.noFollowingMine')}
+              text={t('social.bestFriendsEmpty')}
+              action={
+                <Button
+                  label={t('social.explore')}
+                  variant="secondary"
+                  onPress={() => router.push('/social/explorar')}
+                />
+              }
+            />
+          ) : null}
+          <People
+            title={t('social.inList', { count: list.length })}
+            people={list}
+            selected={selected}
+            onToggle={toggle}
+          />
+          <People
+            title={t('social.suggested')}
+            people={suggestions}
+            selected={selected}
+            onToggle={toggle}
+          />
+        </>
+      )}
     </Screen>
   );
 }

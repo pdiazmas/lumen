@@ -92,7 +92,7 @@ export class ReservationService {
   }
 
   async availability(restaurantId: string, date: string, party: number): Promise<Availability> {
-    const restaurant = await this.restaurantService.row(restaurantId);
+    const restaurant = await this.restaurantService.venue(restaurantId);
     const taken = await this.taken(this.ctx.db, restaurantId, date);
     return {
       slots: this.bookable(restaurant, date).map((slot) => ({
@@ -134,7 +134,7 @@ export class ReservationService {
     return this.view(row, await this.restaurantService.row(row.restaurantId));
   }
 
-  async list(ownerId: string): Promise<Reservation[]> {
+  async list(ownerId: string, max = RESERVATIONS_SHOWN): Promise<Reservation[]> {
     const { day } = localNow(this.ctx.clock.now());
     const pending = and(isNull(reservations.cancelledAt), gte(reservations.day, day));
     const select = () =>
@@ -147,11 +147,11 @@ export class ReservationService {
     const upcoming = await select()
       .where(and(eq(reservations.ownerId, ownerId), pending))
       .orderBy(asc(reservations.day), asc(reservations.minutes))
-      .limit(RESERVATIONS_SHOWN);
+      .limit(max);
     const history = await select()
       .where(and(eq(reservations.ownerId, ownerId), not(pending!)))
       .orderBy(desc(reservations.day), asc(reservations.minutes))
-      .limit(RESERVATIONS_SHOWN - upcoming.length);
+      .limit(max - upcoming.length);
     return [...upcoming, ...history].map((row) => this.view(row.reservation, row));
   }
 
@@ -159,6 +159,7 @@ export class ReservationService {
     const { day } = localNow(this.ctx.clock.now());
     const createdAt = this.ctx.clock.now();
     let id = uuidv7(createdAt.getTime());
+    await this.restaurantService.venue(input.restaurantId);
     await this.ctx.db.transaction(async (tx) => {
       // Repetir la misma reserva (un reintento con mala red) devuelve la que ya hay: una sola mesa.
       // Se mira antes de comprobar el sitio (la suya ya lo ocupa) y otra vez con el local bloqueado,
@@ -234,6 +235,7 @@ export class ReservationService {
   async update(ownerId: string, id: string, input: ReservationUpdate): Promise<Reservation> {
     const current = await this.one(ownerId, id);
     if (current.status !== 'confirmada') throw new LumenError('CONFLICT');
+    await this.restaurantService.venue(current.restaurantId);
     await this.ctx.db.transaction(async (tx) => {
       const { minutes } = await this.hold(tx, current.restaurantId, input, id);
       await tx

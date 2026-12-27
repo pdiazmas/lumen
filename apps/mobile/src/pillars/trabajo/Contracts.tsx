@@ -14,14 +14,14 @@ import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { RatingSheet } from '@/shell/RatingSheet';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { trabajoApi } from './api';
 
-type State = 'owed' | 'pending' | 'signed' | 'paying' | 'paid' | 'cancelled' | 'refused';
+type State = 'owed' | 'pending' | 'signed' | 'paid' | 'cancelled' | 'refused';
 
 const STATE_TONE: Record<State, BadgeTone> = {
   pending: 'warning',
   signed: 'success',
-  paying: 'warning',
   paid: 'success',
   owed: 'warning',
   cancelled: 'neutral',
@@ -34,7 +34,6 @@ function stateOf(contract: WorkContract): State {
     return contract.cancelled.by === 'trabajador' ? 'refused' : 'cancelled';
   }
   if (contract.paidAt) return 'paid';
-  if (contract.paying) return 'paying';
   if (!contract.workerSignedAt) return 'pending';
   // Un turno hecho y sin pagar no es lo mismo que uno por venir. A quien trabajó se le dice «Firmado».
   const due =
@@ -157,11 +156,15 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
     setSheet(null);
     onChanged();
   };
-  const pay = useAction(async () => {
-    await trabajoApi.payShift(contract.id, { idempotencyKey: key.current! });
-    haptic.success();
-    done();
-  });
+  const pay = useConfirmedAction(
+    async () => {
+      await trabajoApi.payShift(contract.id, { idempotencyKey: key.current! });
+      haptic.success();
+      done();
+    },
+    undefined,
+    { reason: 'trabajo.confirmForPay' },
+  );
   const party = texts.party(contract);
   const worker = contract.side === 'trabajador';
   const state = stateOf(contract);
@@ -188,11 +191,6 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
         {upcoming ? (
           <Text variant="bodySm" tone="inkMuted">
             {t('trabajo.deal.payFrom', { day: texts.starts(contract) })}
-          </Text>
-        ) : null}
-        {state === 'paying' && !worker ? (
-          <Text variant="bodySm" tone="inkMuted">
-            {t('trabajo.deal.payingText')}
           </Text>
         ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
@@ -254,6 +252,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
       {sheet === 'cancel' ? (
         <ConfirmSheet
           title={t(worker ? 'trabajo.deal.refuse' : 'trabajo.deal.void')}
+          cancelLabel={t('trabajo.deal.keep')}
           text={t(worker ? 'trabajo.deal.refuseText' : 'trabajo.deal.voidText', named)}
           onConfirm={async () => {
             await trabajoApi.cancelContract(contract.id);
@@ -297,7 +296,9 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
           onClose={() => setSheet(null)}
           loading={pay.busy}
           error={pay.error}
-        />
+        >
+          {pay.sheet}
+        </PaymentSheet>
       ) : null}
     </Card>
   );

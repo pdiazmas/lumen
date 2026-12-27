@@ -56,9 +56,12 @@ class LedgerDouble implements TiendaWallet {
 /** Una Tienda limpia por prueba, con dos personas que venden (Ana y Blai) y dos que compran. */
 export async function setupTienda() {
   const wallet = new LedgerDouble();
+  /** Cuentas congeladas o con una medida de moderación. */
+  const inactive = new Set<string>();
   const { tienda, clock, close } = await createTestTienda({
     wallet,
     isVerified: async (id) => id !== DANI,
+    activeAmong: async (ids) => new Set(ids.filter((id) => !inactive.has(id))),
   });
   const image = await sharp({
     create: { width: 40, height: 40, channels: 3, background: '#888' },
@@ -95,7 +98,7 @@ export async function setupTienda() {
   const later = (ms: number) => {
     clock.offsetMs += ms;
   };
-  return { tienda, close, wallet, openShop, photo, sell, order, buy, later };
+  return { tienda, close, wallet, inactive, openShop, photo, sell, order, buy, later };
 }
 
 export type TiendaEnv = Awaited<ReturnType<typeof setupTienda>>;

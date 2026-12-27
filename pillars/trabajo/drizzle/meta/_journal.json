@@ -47,8 +47,29 @@
     {
       "idx": 6,
       "version": "7",
-      "when": 1798139381280,
-      "tag": "0006_auditoria",
+      "when": 1798161661302,
+      "tag": "0006_revision",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798208899882,
+      "tag": "0007_nombre_en_actividad",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798212446930,
+      "tag": "0008_nombres_antiguos",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798351947338,
+      "tag": "0009_contratos_y_equipo",
       "breakpoints": true
     }
   ]

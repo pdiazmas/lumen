@@ -7,7 +7,7 @@ import {
   type GroupOrderCreate,
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
-import type { Social } from '@lumen/social';
+import type { IdentityPort, Social } from '@lumen/social';
 import { Controller, Delete, Get, HttpCode, Inject, Optional, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -19,6 +19,7 @@ import {
   type Principal,
 } from '../http/pillar';
 import { IDENTITY } from '../identity/tokens';
+import { socialIdentityPort } from '../social/bootstrap';
 import { SOCIAL } from '../social/tokens';
 import { COMIDA } from './tokens';
 
@@ -34,11 +35,16 @@ const GROUP_THROTTLE = perHour(20);
 @Controller('v1/comida')
 @PillarRoute('comida')
 export class ComidaHomeController {
+  private readonly people: Pick<IdentityPort, 'profiles'>;
+
   constructor(
     @Inject(COMIDA) private readonly comida: Comida,
     @Inject(IDENTITY) private readonly identity: Identity,
     @Optional() @Inject(SOCIAL) private readonly social?: Social,
-  ) {}
+  ) {
+    // Quien ha apagado Social tampoco sale nombrado aquí (NUC-09).
+    this.people = socialIdentityPort(identity);
+  }
 
   @Get('home')
   async home(@CurrentPrincipal() me: Principal): Promise<ComidaHome> {
@@ -49,7 +55,7 @@ export class ComidaHomeController {
     ]);
     const shown = picks.flatMap((pick) => pick.by.slice(0, HOME_FRIENDS_SHOWN));
     const profiles = new Map(
-      (await this.identity.directory.profiles([...new Set(shown)])).map((p) => [p.accountId, p]),
+      (await this.people.profiles([...new Set(shown)], me.accountId)).map((p) => [p.accountId, p]),
     );
     const friends = picks.flatMap(({ restaurant, by }) => {
       const people = by.slice(0, HOME_FRIENDS_SHOWN).flatMap((id) => profiles.get(id) ?? []);

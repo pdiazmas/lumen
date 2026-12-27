@@ -6,7 +6,7 @@ import {
   type WorkRating,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { unsigned, type CompanyService } from './companies';
 import { exclusively, type TrabajoContext } from './context';
 import { assertLegitimate } from './fraud';
@@ -20,8 +20,6 @@ type ContractRow = typeof contracts.$inferSelect;
 const CONTRACTS_SHOWN = 100;
 /** Con cuánta antelación se puede firmar un contrato que no es de un turno suelto. */
 const START_MAX_DAYS = 366;
-/** Lo que se deja a un pago en curso antes de preguntar a la Cartera si llegó a hacerse. */
-const PAYMENT_GRACE_MS = 2 * 60_000;
 /** Lo que espera algo de alguien va antes que lo ya cerrado, para que nunca se quede fuera. */
 const openFirst = sql`case
   when ${contracts.cancelledAt} is not null then 2
@@ -79,7 +77,6 @@ export class ContractService {
       ...(row.cancelledAt
         ? { cancelled: { at: row.cancelledAt.toISOString(), by: row.cancelledBy ?? 'empresa' } }
         : {}),
-      ...(row.paymentBy && !row.paidAt ? { paying: true as const } : {}),
       myRating: stars.get(row.id) ?? null,
     }));
   }
@@ -149,8 +146,6 @@ export class ContractService {
       companySignedBy: actorId,
       companySignedAt: this.ctx.clock.now(),
       workerSignedAt: null,
-      paymentBy: null,
-      paymentStartedAt: null,
       paidAt: null,
       paymentId: null,
       cancelledAt: null,
@@ -192,18 +187,24 @@ export class ContractService {
     if (!valid) throw new LumenError('VALIDATION_FAILED', undefined, [startError]);
   }
 
-  /** Los contratos de una persona; con `limit` a `null`, todos (copia de datos). */
-  async listMine(
-    workerId: string,
-    limit: number | null = CONTRACTS_SHOWN,
-  ): Promise<WorkContract[]> {
-    const query = this.ctx.db
+  async listMine(workerId: string, max = CONTRACTS_SHOWN): Promise<WorkContract[]> {
+    const rows = await this.ctx.db
       .select()
       .from(contracts)
       .where(eq(contracts.workerId, workerId))
-      .orderBy(openFirst, desc(contracts.id));
-    const rows = await (limit === null ? query : query.limit(limit));
+      .orderBy(openFirst, desc(contracts.id))
+      .limit(max);
     return this.views('trabajador', rows);
+  }
+
+  /** Contratos enviados que esperan la firma de la persona, para el centro de avisos. */
+  unsignedFor(workerId: string): Promise<{ id: string; at: Date }[]> {
+    return this.ctx.db
+      .select({ id: contracts.id, at: contracts.companySignedAt })
+      .from(contracts)
+      .where(and(eq(contracts.workerId, workerId), unsigned))
+      .orderBy(desc(contracts.id))
+      .limit(CONTRACTS_SHOWN);
   }
 
   async ofCompany(actorId: string, companyId: string): Promise<WorkContract[]> {
@@ -260,8 +261,10 @@ export class ContractService {
 
   /**
    * Paga el turno a la cuenta LUMEN de quien lo hizo (TRA-27). El importe lo calcula el servidor:
-   * horas por precio de la hora. Paga quien gestiona la empresa, desde su cuenta de Banco, a partir
-   * del día del turno. Primero se reserva y solo consta pagado cuando la Cartera lo confirma.
+   * horas por precio de la hora. Paga quien gestiona la empresa, desde su cuenta de Banco y a partir
+   * del día del turno. El contrato hace de clave de la operación: la Cartera no lo paga dos veces,
+   * tampoco si lo intentan dos gestores o si la respuesta se perdió. Solo consta pagado cuando ella
+   * lo confirma (PRI-13).
    */
   async pay(actorId: string, id: string): Promise<WorkContract> {
     const row = await this.row(id);
@@ -273,26 +276,6 @@ export class ContractService {
       throw new LumenError('CONFLICT');
     }
     if (!this.ctx.wallet) throw new LumenError('PILLAR_DISABLED');
-    // Lo que otra persona del equipo dejó a medias se aclara antes de empezar otro pago.
-    if (row.paymentBy && row.paymentBy !== actorId) await this.settle(row);
-    // La clave de la Cartera es de cada pagador: dos gestores a la vez no se frenarían entre sí, así
-    // que solo uno reserva el turno. El mismo puede repetir: es el mismo movimiento.
-    const [claimed] = await this.ctx.db
-      .update(contracts)
-      .set({ paymentBy: actorId, paymentStartedAt: now })
-      .where(
-        and(
-          eq(contracts.id, id),
-          isNull(contracts.paidAt),
-          or(isNull(contracts.paymentBy), eq(contracts.paymentBy, actorId)),
-        ),
-      )
-      .returning({ id: contracts.id });
-    if (!claimed) {
-      const current = await this.row(id);
-      if (current.paidAt) return this.view('empresa', current);
-      throw new LumenError('PAYMENT_PENDING');
-    }
     const payment = await this.ctx.wallet
       .pay(actorId, {
         to: row.workerId,
@@ -300,71 +283,18 @@ export class ContractService {
         concept: row.jobTitle.slice(0, 140),
         idempotencyKey: id,
       })
-      .catch(async (error: unknown) => {
-        // La Cartera ha dicho que no: el turno vuelve a estar libre. Cualquier otro fallo no dice si
-        // el dinero se movió, y la reserva se queda hasta que `settlePayments` lo compruebe.
-        if (!(error instanceof LumenError) || error.code === 'INTERNAL') throw error;
-        // Un intento anterior pudo pagar sin que llegara la respuesta: ese «no» es solo del reintento.
-        const done = await this.ctx.wallet!.findPayment(actorId, id);
-        if (done) return done;
-        await this.release(id, now);
-        throw error.code === 'NOT_FOUND' ? new LumenError('PAYEE_UNAVAILABLE') : error;
+      .catch((error: unknown) => {
+        const missing = error instanceof LumenError && error.code === 'NOT_FOUND';
+        throw missing ? new LumenError('PAYEE_UNAVAILABLE') : error;
       });
-    await this.confirm(row, actorId, payment.id);
-    return this.view('empresa', await this.row(id));
-  }
-
-  /** Deja libre un turno reservado, salvo que se haya vuelto a intentar después. */
-  private async release(id: string, startedAt: Date): Promise<void> {
-    await this.ctx.db
+    const [paid] = await this.ctx.db
       .update(contracts)
-      .set({ paymentBy: null, paymentStartedAt: null })
-      .where(
-        and(
-          eq(contracts.id, id),
-          isNull(contracts.paidAt),
-          eq(contracts.paymentStartedAt, startedAt),
-        ),
-      );
-  }
-
-  /** Apunta el turno como pagado, una sola vez. */
-  private async confirm(row: ContractRow, payerId: string, paymentId: string): Promise<void> {
-    const [confirmed] = await this.ctx.db
-      .update(contracts)
-      .set({ paidAt: this.ctx.clock.now(), paymentId, paymentBy: payerId })
-      .where(and(eq(contracts.id, row.id), isNull(contracts.paidAt)))
-      .returning({ id: contracts.id });
-    if (confirmed) {
-      await this.companies.log(row.companyId, payerId, 'turno-pagado', row.jobTitle);
-    }
-  }
-
-  /** Aclara un pago que se quedó a medias: si la Cartera lo hizo, consta pagado; si no, queda libre. */
-  private async settle(row: ContractRow): Promise<boolean> {
-    const { paymentBy, paymentStartedAt } = row;
-    const overdue = this.ctx.clock.now().getTime() - PAYMENT_GRACE_MS;
-    if (!this.ctx.wallet || !paymentBy || !paymentStartedAt || row.paidAt) return false;
-    if (paymentStartedAt.getTime() > overdue) return false;
-    const payment = await this.ctx.wallet.findPayment(paymentBy, row.id);
-    if (payment) await this.confirm(row, paymentBy, payment.id);
-    else await this.release(row.id, paymentStartedAt);
-    return payment !== null;
-  }
-
-  /** Repasa los pagos a medias, por si el servidor se paró entre la Cartera y Trabajo. */
-  async settlePayments(): Promise<number> {
-    const before = new Date(this.ctx.clock.now().getTime() - PAYMENT_GRACE_MS);
-    const stale = await this.ctx.db
-      .select()
-      .from(contracts)
-      .where(and(isNull(contracts.paidAt), lt(contracts.paymentStartedAt, before)));
-    let confirmed = 0;
-    for (const row of stale) {
-      // Uno que falla no deja sin repasar a los demás; vuelve a tocarle en la siguiente pasada.
-      confirmed += (await this.settle(row).catch(() => false)) ? 1 : 0;
-    }
-    return confirmed;
+      .set({ paidAt: this.ctx.clock.now(), paymentId: payment.id })
+      .where(and(eq(contracts.id, id), isNull(contracts.paidAt)))
+      .returning();
+    if (!paid) return this.view('empresa', await this.row(id));
+    await this.companies.log(row.companyId, actorId, 'turno-pagado', row.jobTitle);
+    return this.view('empresa', paid);
   }
 
   /** Turnos firmados y sin pagar de unas empresas, con la persona que los hizo aún en LUMEN. */
@@ -434,26 +364,5 @@ export class ContractService {
         .set({ companySignedBy: null })
         .where(eq(contracts.companySignedBy, accountId));
     });
-  }
-
-  /** Valoraciones que ha recibido una persona, con su comentario: para su copia de datos. */
-  async ratingsAbout(workerId: string) {
-    const rows = await this.ctx.db
-      .select({
-        job: contracts.jobTitle,
-        side: ratings.side,
-        stars: ratings.stars,
-        comment: ratings.comment,
-        at: ratings.at,
-      })
-      .from(ratings)
-      .innerJoin(contracts, eq(contracts.id, ratings.contractId))
-      .where(eq(contracts.workerId, workerId))
-      .orderBy(desc(ratings.at));
-    return rows.map(({ side, at, ...rating }) => ({
-      ...rating,
-      by: side,
-      at: at.toISOString(),
-    }));
   }
 }

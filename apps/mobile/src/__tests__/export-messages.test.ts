@@ -25,18 +25,22 @@ const messages: StoredMessage[] = [
 
 describe('mensajes en la copia de datos (NUC-17)', () => {
   test('dicen con quién son y no llevan la clave de los archivos', async () => {
-    const exported = await exportMessages({
+    const { messages: exported, people } = await exportMessages({
       allMessages: async () => messages,
       displayName: async () => 'Laia',
     });
     expect(exported.map((m) => m.with)).toEqual(['Laia', 'Laia']);
+    expect(exported.map((m) => m.from)).toEqual(['Laia', 'Laia']);
+    expect(people).toEqual({ p1: 'Laia' });
     expect(exported[0]?.body).toEqual({ kind: 'text', text: 'Hola' });
     expect(JSON.stringify(exported)).not.toContain('clave-secreta');
     expect(exported[1]?.body).toMatchObject({ attachment: { id: 'a1', type: 'voice' } });
   });
 
   test('si no se puede saber el nombre, queda el identificador', async () => {
-    const [first] = await exportMessages({
+    const {
+      messages: [first],
+    } = await exportMessages({
       allMessages: async () => messages,
       displayName: () => Promise.reject(new Error('sin red')),
     });

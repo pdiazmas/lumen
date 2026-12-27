@@ -24,5 +24,7 @@ export interface TiendaContext {
   blobs: BlobStore;
   /** Si es una persona adulta verificada (NUC-06): hace falta para vender. */
   isVerified(accountId: string): Promise<boolean>;
+  /** De estas cuentas, las que pueden atender una venta: ni congeladas ni con una medida. */
+  activeAmong(accountIds: string[]): Promise<Set<string>>;
   clock: { now(): Date };
 }

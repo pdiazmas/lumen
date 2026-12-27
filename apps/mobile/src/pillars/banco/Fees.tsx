@@ -1,3 +1,4 @@
+import { SPENDING_LIMITS } from '@lumen/contracts';
 import { SecurityAlert, Text } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { useEuros } from '@/purchases/useEuros';
@@ -14,12 +15,21 @@ const FREE = ['account', 'card', 'people', 'transfer', 'instant', 'pots', 'atm']
  */
 export default function Fees() {
   const { t } = useTranslation();
-  const free = useEuros()(0);
+  const euros = useEuros();
+  const free = euros(0);
   return (
     <Screen header={<ScreenHeader title={t('banco.fees.title')} leading={<BackButton />} />}>
       <SecurityAlert tone="info" title={t('banco.sandboxTitle')} text={t('banco.sandboxText')} />
       <ListSection title={t('banco.fees.table')}>
         <Details rows={FREE.map((key) => ({ label: t(`banco.fees.${key}`), value: free }))} />
+      </ListSection>
+      <ListSection title={t('banco.fees.limits')}>
+        <Details
+          rows={[
+            { label: t('banco.fees.perDay'), value: euros(SPENDING_LIMITS.dailyCents) },
+            { label: t('banco.fees.perMonth'), value: euros(SPENDING_LIMITS.monthlyCents) },
+          ]}
+        />
       </ListSection>
       <ListSection title={t('banco.fees.custodyTitle')}>
         <Text>{t('banco.fees.custodyText')}</Text>

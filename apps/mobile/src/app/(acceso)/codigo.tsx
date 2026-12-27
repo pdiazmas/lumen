@@ -1,27 +1,16 @@
-import { Button, OtpField, SecurityAlert, Text } from '@lumen/ui';
+import { Button, OtpField, SecurityAlert, StatusText, Text } from '@lumen/ui';
 import { Redirect, router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { completeSignIn } from '@/api/completeSignIn';
+import { ApiError } from '@/api/client';
 import { authApi } from '@/api/identity';
 import { useAction } from '@/api/useAction';
+import { ResendCode } from '@/features/access/ResendCode';
 import { AuthScreen } from '@/shell/AuthScreen';
 import { useAccessFlow } from '@/state/accessFlow';
 
 const CODE_LENGTH = 6;
-
-/** Segundos que faltan. Vuelve a empezar con cada código pedido, aunque la espera sea la misma. */
-function useCountdown(seconds: number, challengeId: string | null) {
-  const [left, setLeft] = useState(seconds);
-  useEffect(() => {
-    setLeft(seconds);
-    const timer = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
-    return () => clearInterval(timer);
-  }, [seconds, challengeId]);
-  return left;
-}
-
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 /** Introduce el código (m-nuc-codigo). Al completar las seis cifras se comprueba solo. */
 export default function Codigo() {
@@ -30,21 +19,27 @@ export default function Codigo() {
   const [code, setCode] = useState('');
   /** Solo se enseña el resultado de lo último que se ha hecho. */
   const [last, setLast] = useState<'verify' | 'resend'>('verify');
-  const left = useCountdown(resendAfterSeconds, challengeId);
 
   const verify = useAction(async (typed: string) => {
     setLast('verify');
     try {
-      await completeSignIn(await authApi.verifyCode(challengeId!, typed));
+      await completeSignIn(await authApi.verifyCode(challengeId ?? '', typed));
     } catch (error) {
-      setCode('');
+      // Si el servidor no ha llegado a mirarlo (sin red, caído), el código sigue valiendo.
+      const unread =
+        error instanceof ApiError &&
+        (error.code === 'NETWORK' || error.code === 'RATE_LIMITED' || error.status >= 500);
+      if (!unread) setCode('');
       throw error;
     }
   });
   const resend = useAction(async () => {
     setLast('resend');
-    const res = await authApi.startCode(request!);
-    setChallenge(request!, res.challengeId, res.resendAfterSeconds);
+    if (!request) return;
+    const res = await authApi.startCode(request);
+    // Ha vuelto a cambiar el contacto: el código que espera ya es de otro (ESP9-06).
+    if (useAccessFlow.getState().request !== request) return;
+    setChallenge(request, res.challengeId, res.resendAfterSeconds);
     setCode('');
   });
   const type = (typed: string) => {
@@ -78,16 +73,9 @@ export default function Codigo() {
         value={code}
         onChange={type}
         autoFocus
+        error={error}
       />
-      {error || notice ? (
-        <Text
-          variant="bodySm"
-          tone={error ? 'danger' : 'inkMuted'}
-          accessibilityLiveRegion="polite"
-        >
-          {error ?? notice}
-        </Text>
-      ) : null}
+      <StatusText variant="bodySm" tone="inkMuted" message={error ? null : notice} />
       {last === 'verify' && verify.errorCode === 'ACCOUNT_NOT_FOUND' ? (
         <Button
           label={t('welcome.createAccount')}
@@ -95,24 +83,22 @@ export default function Codigo() {
           onPress={() => router.replace('/registro')}
         />
       ) : null}
-      {left > 0 ? (
-        <Text variant="bodySm" tone="inkMuted">
-          {t('auth.resendIn', { time: mmss(left) })}
-        </Text>
-      ) : (
-        <Button
-          label={t('auth.resend')}
-          variant="ghost"
-          small
-          loading={resend.busy}
-          onPress={() => void resend.run()}
-        />
-      )}
+      <ResendCode
+        sent={{ challengeId: challengeId ?? '', resendAfterSeconds }}
+        busy={resend.busy}
+        onPress={() => void resend.run()}
+      />
       <Button
         label={t(channel === 'email' ? 'auth.changeEmail' : 'auth.changePhone')}
         variant="ghost"
         small
         onPress={() => router.back()}
+      />
+      <Button
+        label={t('auth.cantSignIn')}
+        variant="ghost"
+        small
+        onPress={() => router.push('/recuperar')}
       />
       <SecurityAlert
         tone="info"

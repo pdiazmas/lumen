@@ -1,5 +1,5 @@
 {
-  "id": "a93d7e2a-b409-4b72-be9f-38787e80d7bf",
+  "id": "b4f4ffd1-dd91-432d-b3f2-146d99d1bb0b",
   "prevId": "c3c1186a-1eb2-4d18-9a9f-be8f40409d87",
   "version": "7",
   "dialect": "postgresql",
@@ -43,12 +43,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "subject_id": {
-          "name": "subject_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         },
         "at": {
           "name": "at",
@@ -208,12 +202,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
-        },
-        "responded_at": {
-          "name": "responded_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -446,18 +434,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "payment_by": {
-          "name": "payment_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "payment_started_at": {
-          "name": "payment_started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "paid_at": {
           "name": "paid_at",
           "type": "timestamp with time zone",
@@ -469,23 +445,11 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
-        },
-        "cancelled_at": {
-          "name": "cancelled_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cancelled_by": {
-          "name": "cancelled_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
-        "contracts_application_live_idx": {
-          "name": "contracts_application_live_idx",
+        "contracts_application_idx": {
+          "name": "contracts_application_idx",
           "columns": [
             {
               "expression": "application_id",
@@ -495,28 +459,6 @@
             }
           ],
           "isUnique": true,
-          "where": "\"trabajo\".\"contracts\".\"cancelled_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "contracts_job_idx": {
-          "name": "contracts_job_idx",
-          "columns": [
-            {
-              "expression": "job_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "worker_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -773,6 +715,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "reviewed_at": {
+          "name": "reviewed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -872,18 +820,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "username": {
-          "name": "username",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "invited_at": {
-          "name": "invited_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {

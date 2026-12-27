@@ -544,8 +544,6 @@ export const WorkContractSchema = z
     paidAt: IsoDateTimeSchema.nullable(),
     /** Rechazado por la persona o anulado por la empresa antes de firmarse. */
     cancelled: z.object({ at: IsoDateTimeSchema, by: ContractSideSchema }).strict().optional(),
-    /** Hay un pago empezado que la Cartera aún no ha confirmado. */
-    paying: z.literal(true).optional(),
     /** Estrellas que he puesto yo a la otra parte, si ya he valorado. */
     myRating: z.number().int().nullable(),
   })

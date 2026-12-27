@@ -25,6 +25,13 @@ config.resolver.assetExts.push('wasm');
 const pillarsDir = path.join(__dirname, 'src', 'pillars');
 const stub = path.join(pillarsDir, 'disabled.tsx');
 
+/**
+ * Lo que el móvil nunca usa y Metro metería igual, que no deja fuera lo que solo se importa si hace falta
+ * (NFR-17). libsodium: allí todo el cifrado va por el núcleo nativo. Los idiomas de zod: sus mensajes
+ * no se enseñan, y el inglés lo carga aparte.
+ */
+const UNUSED_ON_PHONE = /\/(libsodium-wrappers-sumo|zod\/v4\/locales\/index\.js$)/;
+
 const upstream = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const resolved = upstream
@@ -35,6 +42,12 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     if (ALL.includes(pillar) && !enabled.includes(pillar))
       return { type: 'sourceFile', filePath: stub };
   }
+  if (
+    platform !== 'web' &&
+    resolved.type === 'sourceFile' &&
+    UNUSED_ON_PHONE.test(resolved.filePath)
+  )
+    return { type: 'empty' };
   return resolved;
 };
 

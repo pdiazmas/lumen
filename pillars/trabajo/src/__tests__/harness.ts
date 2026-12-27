@@ -29,15 +29,13 @@ const wallet: WalletPort = {
   pay: async (payerId, payment) => {
     if (bank.down) throw new Error('Cartera caída');
     if (bank.refusal) throw bank.refusal;
-    // Como la Cartera de verdad, la clave es de cada pagador: repetirla no paga dos veces.
-    if (!(await wallet.findPayment(payerId, payment.idempotencyKey))) {
+    // Como la Cartera de verdad, el turno es de toda la empresa: lo pague quien lo pague, una vez.
+    if (!bank.paid.some((done) => done.idempotencyKey === payment.idempotencyKey)) {
       bank.paid.push({ payerId, ...payment });
     }
     if (bank.answerLost) throw new Error('Conexión cortada');
     return { id: payment.idempotencyKey };
   },
-  findPayment: async (payerId, key) =>
-    bank.paid.some((p) => p.payerId === payerId && p.idempotencyKey === key) ? { id: key } : null,
 };
 export const trabajo = () => env.trabajo;
 export const later = (ms: number) => {
@@ -145,3 +143,11 @@ beforeEach(async () => {
   env = await createTestTrabajo(identity, wallet);
 });
 afterEach(() => env.close());
+
+/** El turno de Laia, enviado a Marta como contrato y aún sin firmar. */
+export const sentShift = async () => {
+  const found = await finalist();
+  await trabajo().applications.setStatus(LAIA, found.applicationId, 'finalista');
+  const { id } = await trabajo().contracts.offer(LAIA, found.applicationId, OFFER);
+  return { ...found, id };
+};

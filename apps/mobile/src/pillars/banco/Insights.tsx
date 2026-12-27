@@ -1,13 +1,13 @@
 import { BUDGET_WARNING_RATIO, type MonthSummary } from '@lumen/contracts';
-import { Button, Chip, ListItem, SecurityAlert, Sheet, Text, space } from '@lumen/ui';
+import { Button, Chip, ListItem, SecurityAlert, Sheet, Text, space, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
-import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
+import { euroText } from '@/shell/euroCents';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -16,9 +16,9 @@ import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { monthsAgo, parseAmount } from './money';
 import { ProgressBar } from './ProgressBar';
+import { useBalance } from './useBalance';
 
 const MONTHS_SHOWN = 6;
-const MONTHS = Array.from({ length: MONTHS_SHOWN }, (_, i) => monthsAgo(i));
 
 /** «diciembre de 2026» para un mes `AAAA-MM`. */
 export function useMonthLabel() {
@@ -36,7 +36,7 @@ function BudgetSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [amount, setAmount] = useState(current ? String(current / 100) : '');
+  const [amount, setAmount] = useState(current ? euroText(current) : '');
   const cents = parseAmount(amount);
   const save = useAction(async (limitCents: number | null) => {
     await bancoApi.setBudget(limitCents);
@@ -45,7 +45,7 @@ function BudgetSheet({
   return (
     <Sheet visible title={t('banco.budgetTitle')} onClose={onClose}>
       <AmountField help={t('banco.budgetHelp')} value={amount} onChangeText={setAmount} />
-      {save.error ? <Text tone="danger">{save.error}</Text> : null}
+      <StatusText message={save.error} />
       <Button
         label={t('banco.budgetSave')}
         block
@@ -66,7 +66,7 @@ function BudgetSheet({
 
 function Budget({ summary, onEdit }: { summary: MonthSummary; onEdit: () => void }) {
   const { t } = useTranslation();
-  const euros = useEuros();
+  const { spoken } = useBalance();
   const { budgetCents, spentCents } = summary;
   if (budgetCents === null) {
     return (
@@ -83,10 +83,10 @@ function Budget({ summary, onEdit }: { summary: MonthSummary; onEdit: () => void
   const ratio = spentCents / budgetCents;
   return (
     <View style={{ gap: space[2] }}>
-      <ProgressBar value={ratio} />
+      <ProgressBar value={ratio} label={t('banco.budgetTitle')} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text variant="bodySm" tone="inkMuted">
-          {t('banco.budgetOf', { spent: euros(spentCents), limit: euros(budgetCents) })}
+          {t('banco.budgetOf', { spent: spoken(spentCents), limit: spoken(budgetCents) })}
         </Text>
         <Button label={t('banco.budgetChange')} variant="ghost" small onPress={onEdit} />
       </View>
@@ -107,19 +107,24 @@ function Budget({ summary, onEdit }: { summary: MonthSummary; onEdit: () => void
  */
 export default function Insights() {
   const { t } = useTranslation();
-  const euros = useEuros();
+  const { shown, spoken } = useBalance();
   const monthLabel = useMonthLabel();
-  const [month, setMonth] = useState(MONTHS[0]!);
+  const months = Array.from({ length: MONTHS_SHOWN }, (_, i) => monthsAgo(i));
+  const [month, setMonth] = useState(months[0]!);
   const [editing, setEditing] = useState(false);
-  const { data, failed, reload } = useResource(useCallback(() => bancoApi.summary(month), [month]));
+  const summary = useResource(useCallback(() => bancoApi.summary(month), [month]));
+  const { failed, reload } = summary;
+  // Al cambiar de mes, lo del anterior no puede verse con el nombre del nuevo.
+  const data = summary.data?.month === month ? summary.data : null;
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('banco.insights')} leading={<BackButton />} />}
     >
       <HorizontalRow>
-        {MONTHS.map((item) => (
+        {months.map((item) => (
           <Chip
             key={item}
             label={monthLabel(item)}
@@ -134,14 +139,18 @@ export default function Insights() {
             <Text variant="bodySm" tone="inkMuted">
               {t('banco.spent')}
             </Text>
-            <Text variant="amountXl" accessibilityRole="header">
-              {euros(data.spentCents)}
+            <Text
+              variant="amountXl"
+              accessibilityRole="header"
+              accessibilityLabel={spoken(data.spentCents)}
+            >
+              {shown(data.spentCents)}
             </Text>
             <Text tone="inkMuted">
-              {t('banco.received', { amount: euros(data.receivedCents) })}
+              {t('banco.received', { amount: spoken(data.receivedCents) })}
             </Text>
           </View>
-          {month === MONTHS[0] ? <Budget summary={data} onEdit={() => setEditing(true)} /> : null}
+          {month === months[0] ? <Budget summary={data} onEdit={() => setEditing(true)} /> : null}
           {data.byKind.length ? (
             <ListSection title={t('banco.spentOn')}>
               <View style={{ gap: space[3] }}>
@@ -149,9 +158,12 @@ export default function Insights() {
                   <View key={item.kind} style={{ gap: space[1] }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                       <Text>{t(`banco.kind.${item.kind}`)}</Text>
-                      <Text>{euros(item.cents)}</Text>
+                      <Text accessibilityLabel={spoken(item.cents)}>{shown(item.cents)}</Text>
                     </View>
-                    <ProgressBar value={item.cents / data.spentCents} />
+                    <ProgressBar
+                      value={item.cents / data.spentCents}
+                      label={t(`banco.kind.${item.kind}`)}
+                    />
                   </View>
                 ))}
               </View>

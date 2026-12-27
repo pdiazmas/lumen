@@ -37,6 +37,7 @@ export default function Letters() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('trabajo.letters.title')} leading={<BackButton />} />}
     >
       {data && !letters.length ? (
@@ -70,6 +71,7 @@ export default function Letters() {
           title={t('trabajo.letters.delete', { name: removing.title })}
           confirmLabel={t('trabajo.deleteAction')}
           text={t('trabajo.letters.deleteText')}
+          danger
           onConfirm={() => remove(removing)}
           onClose={() => setRemoving(null)}
         />

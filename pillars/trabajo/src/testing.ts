@@ -16,6 +16,8 @@ import * as schema from './schema';
 export function fakeIdentity() {
   const unverified = new Set<string>();
   const withoutPasskey = new Set<string>();
+  /** Cuentas congeladas o con una medida de moderación. */
+  const inactive = new Set<string>();
   /** Nombre de usuario → cuenta, para sumar gente al equipo de una empresa. */
   const usernames = new Map<string, string>();
   /** Parejas de cuentas con bloqueo entre ellas, escritas `a|b`. */
@@ -23,6 +25,8 @@ export function fakeIdentity() {
   return {
     unverified,
     withoutPasskey,
+    inactive,
+    activeAmong: async (ids: string[]) => new Set(ids.filter((id) => !inactive.has(id))),
     isVerified: async (id: string) => !unverified.has(id),
     hasPasskey: async (id: string) => !withoutPasskey.has(id),
     accountByUsername: async (username: string) => usernames.get(username) ?? null,

@@ -1,17 +1,6 @@
 import { citasAppHarness } from '../testing/citas-app';
+import { JOB_PROFILE } from '../testing/trabajo';
 
-const PROFILE = {
-  name: 'Marta Soler',
-  headline: 'Camarera con cinco años de sala',
-  about: '',
-  province: 'lleida',
-  experience: [],
-  education: [],
-  skills: ['sala'],
-  languages: [],
-  availability: 'inmediata',
-  openToWork: true,
-};
 /** El hoy del reloj de prueba de Trabajo: el turno se firma, se paga y se valora el mismo día. */
 const TODAY = '2026-12-21';
 const OFFER = {
@@ -69,14 +58,14 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
   test('el perfil exige identidad verificada y rechaza campos desconocidos', async () => {
     await start('', { trabajo: true });
     const me = await user('martasoler');
-    await http().put('/v1/trabajo/profile').set(me.auth).send(PROFILE).expect(403);
+    await http().put('/v1/trabajo/profile').set(me.auth).send(JOB_PROFILE).expect(403);
     await verify(me.auth);
     await http()
       .put('/v1/trabajo/profile')
       .set(me.auth)
-      .send({ ...PROFILE, datingBio: 'no' })
+      .send({ ...JOB_PROFILE, datingBio: 'no' })
       .expect(400);
-    await http().put('/v1/trabajo/profile').set(me.auth).send(PROFILE).expect(200);
+    await http().put('/v1/trabajo/profile').set(me.auth).send(JOB_PROFILE).expect(200);
     const state = await http().get('/v1/trabajo/profile').set(me.auth).expect(200);
     expect(state.body.profile).toMatchObject({ name: 'Marta Soler', openToWork: true });
   });
@@ -85,11 +74,11 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
     await start('', { trabajo: true });
     const marta = await verified('martasoler');
     const laia = await verified('laiagiro');
-    await http().put('/v1/trabajo/profile').set(marta.auth).send(PROFILE).expect(200);
+    await http().put('/v1/trabajo/profile').set(marta.auth).send(JOB_PROFILE).expect(200);
     await http()
       .put('/v1/trabajo/profile')
       .set(laia.auth)
-      .send({ ...PROFILE, name: 'Laia Giró' })
+      .send({ ...JOB_PROFILE, name: 'Laia Giró' })
       .expect(200);
 
     const company = await tavern(laia.auth);
@@ -197,8 +186,8 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
       .set(laia.auth)
       .send({ amountCents: 10_000, source: 'tarjeta', idempotencyKey: key(1) })
       .expect(201);
-    await http().put('/v1/trabajo/profile').set(marta.auth).send(PROFILE).expect(200);
-    await http().put('/v1/trabajo/profile').set(laia.auth).send(PROFILE).expect(200);
+    await http().put('/v1/trabajo/profile').set(marta.auth).send(JOB_PROFILE).expect(200);
+    await http().put('/v1/trabajo/profile').set(laia.auth).send(JOB_PROFILE).expect(200);
     const company = await tavern(laia.auth);
     const shift = {
       ...OFFER,
@@ -300,7 +289,7 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
     await start('', { trabajo: true, comida: true });
     const laia = await verified('laiagiro');
     const marta = await verified('martasoler');
-    await http().put('/v1/trabajo/profile').set(laia.auth).send(PROFILE).expect(200);
+    await http().put('/v1/trabajo/profile').set(laia.auth).send(JOB_PROFILE).expect(200);
     const company = await tavern(laia.auth);
     const base = `/v1/trabajo/employer/companies/${company.body.id}`;
     await http().post(`${base}/jobs`).set(laia.auth).send(OFFER).expect(201);
@@ -337,7 +326,7 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
     await start('', { trabajo: true });
     const me = await verified('martasoler');
     await http().get('/v1/trabajo/profile/cv').set(me.auth).expect(404);
-    await http().put('/v1/trabajo/profile').set(me.auth).send(PROFILE).expect(200);
+    await http().put('/v1/trabajo/profile').set(me.auth).send(JOB_PROFILE).expect(200);
     const cv = await http().get('/v1/trabajo/profile/cv?lang=ca').set(me.auth).expect(200);
     expect(cv.body.fileName).toMatch(/^cv-[a-z0-9-]+\.pdf$/);
     expect(Buffer.from(cv.body.base64, 'base64').subarray(0, 8).toString()).toBe('%PDF-1.4');
