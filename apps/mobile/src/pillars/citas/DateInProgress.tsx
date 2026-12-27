@@ -11,6 +11,7 @@ import { useMessaging, useMessagingData } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useReloadAt } from '@/shell/useReloadAt';
 import { useFormatDate } from '@/shell/useFormatDate';
 import {
   askAgain,
@@ -264,7 +265,10 @@ export default function DateInProgress() {
   const runtime = useMessaging((s) => s.runtime);
   const plan = data?.plan;
   // Con otra pregunta en camino, la cita sigue aunque sea larga.
-  const phase = plan && !data.next ? datePhase(plan) : 'inProgress';
+  const elapsed = plan ? datePhase(plan) : 'inProgress';
+  const phase = elapsed === 'over' && data?.next ? 'inProgress' : elapsed;
+  // El cambio a «Cita en curso» y «¿Todo bien?» tienen que salir a su hora también a quien ya está mirando la cita.
+  useReloadAt((phase === 'planned' ? plan?.startsAt : data?.next) ?? null, reload);
   if (plan && runtime)
     return (
       <InProgress
