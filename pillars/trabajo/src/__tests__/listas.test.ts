@@ -15,6 +15,8 @@ import {
   noticesOf,
   offer,
   profile,
+  respondIn,
+  responseHours,
   search,
   sentShift,
   signedShift,
@@ -192,14 +194,11 @@ describe('Lo que se deja de ver', () => {
   });
 
   it('«Responde en» se calla si hace meses que no contesta', async () => {
-    const { company, applicationId } = await finalist();
-    later(DAY);
-    await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
-    const hours = async () =>
-      (await trabajo().companies.mine(LAIA)).find((c) => c.id === company.id)!.responseHours;
-    expect(await hours()).toBe(24);
+    const { job } = await finalist();
+    await respondIn(job.id, [24, 24, 24, 24, 24]);
+    expect(await responseHours()).toBe(24);
     later(91 * DAY);
-    expect(await hours()).toBeNull();
+    expect(await responseHours()).toBeNull();
   });
 });
 

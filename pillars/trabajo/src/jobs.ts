@@ -20,7 +20,7 @@ import {
   workDay,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { containsWords, everyWord, plainContains } from '@lumen/search';
+import { plain as plainColumn, plainContains } from '@lumen/search';
 import {
   and,
   count,
@@ -51,6 +51,7 @@ import { following, inOrder, pageOf, rankOf } from './ranked';
 import type { RatingService } from './ratings';
 import { applications, companies, contracts, jobs, reports } from './schema';
 import { clashes } from './shifts';
+import { sameTrade, searchWords, skillKey, type SearchWord } from './words';
 
 export type JobRow = typeof jobs.$inferSelect;
 
@@ -61,7 +62,23 @@ const RECOMMENDED_SHOWN = 10;
 /** Ofertas abiertas a la vez por empresa. */
 const OPEN_JOBS_PER_COMPANY = 20;
 /** Pesos del encaje con el perfil (TRA-07): manda lo que sabes hacer. */
-const SCORE = { skill: 3, category: 2, province: 2, remote: 1 } as const;
+const SCORE = { skill: 3, trade: 3, category: 2, province: 2, remote: 1 } as const;
+
+/** Si la oferta tiene la palabra en el texto, el sector, la jornada, el contrato, lo que pide o la empresa. */
+const says = ({ forms, categories, schedules, contracts: kinds }: SearchWord) =>
+  or(
+    ...forms.map((form) => plainContains(jobs.searchText, form)),
+    categories.length ? inArray(jobs.category, categories) : undefined,
+    schedules.length ? inArray(jobs.schedule, schedules) : undefined,
+    kinds.length ? inArray(jobs.contract, kinds) : undefined,
+    sql`exists (select 1 from unnest(${jobs.skills}) skill where ${plainContains(plainColumn(sql`skill`), forms[0]!)})`,
+    // El nombre de la empresa se lee en cada tarjeta: también se busca por él. Se resuelve una vez, no
+    // por oferta.
+    sql`${jobs.companyId} = any(array(select ${companies.id} from ${companies} where ${plainContains(companies.searchName, forms[0]!)}))`,
+  );
+
+/** Los turnos sin día, al final: se ordena por cuándo se trabaja. */
+const shiftOrder = sql`coalesce(${jobs.shiftDay}, '9999')`;
 
 /** Condiciones de una búsqueda, compartidas por el listado y las alertas (TRA-05, TRA-13). */
 export function matching(query: JobQuery, now: Date): SQL | undefined {
@@ -76,16 +93,7 @@ export function matching(query: JobQuery, now: Date): SQL | undefined {
     query.minSalaryCents
       ? and(eq(jobs.salaryPeriod, 'anual'), gte(jobs.salaryMaxCents, query.minSalaryCents))
       : undefined,
-    query.q
-      ? everyWord(query.q, (word) =>
-          or(
-            plainContains(jobs.searchText, word),
-            // El nombre de la empresa se lee en cada tarjeta: también se busca por él. Se resuelve una
-            // vez, no por oferta.
-            sql`${jobs.companyId} = any(array(select ${companies.id} from ${companies} where ${containsWords(companies.name, word)}))`,
-          ),
-        )
-      : undefined,
+    ...(query.q ? searchWords(query.q).map(says) : []),
   );
 }
 
@@ -150,15 +158,16 @@ export class JobService {
   private isPast = ({ shiftDay, shiftPlan }: JobRow): boolean =>
     Boolean(shiftDay && isShiftOver(shiftDay, shiftPlan, this.ctx.clock.now()));
 
-  /** Las más recientes primero; con `after`, las que siguen a esa oferta. */
-  private found(where: SQL | undefined, after?: JobRow): Promise<JobRow[]> {
-    const older =
-      after && sql`(${jobs.publishedAt}, ${jobs.id}) < (${after.publishedAt}, ${after.id})`;
+  /** Las más recientes primero, o los turnos por su día; con `after`, las que siguen a esa oferta. */
+  private found(where: SQL | undefined, byDay: boolean, after?: JobRow): Promise<JobRow[]> {
+    const rest = byDay
+      ? after && sql`(${shiftOrder}, ${jobs.id}) > (${after.shiftDay ?? '9999'}, ${after.id})`
+      : after && sql`(${jobs.publishedAt}, ${jobs.id}) < (${after.publishedAt}, ${after.id})`;
     return this.ctx.db
       .select()
       .from(jobs)
-      .where(and(where, older))
-      .orderBy(desc(jobs.publishedAt), desc(jobs.id))
+      .where(and(where, rest))
+      .orderBy(...(byDay ? [shiftOrder, jobs.id] : [desc(jobs.publishedAt), desc(jobs.id)]))
       .limit(JOBS_SHOWN);
   }
 
@@ -169,12 +178,12 @@ export class JobService {
   private async offered(
     viewerId: string,
     where: SQL | undefined,
-    after?: string,
+    { after, byDay = false }: { after?: string; byDay?: boolean } = {},
   ): Promise<{ rows: JobRow[]; next?: string }> {
     const rows: JobRow[] = [];
     let last = after ? await this.row(after) : undefined;
     for (let round = 0; round < ROUNDS_MAX; round += 1) {
-      const batch = await this.found(where, last);
+      const batch = await this.found(where, byDay, last);
       const closed = await this.companies.unattended(
         [...new Set(batch.map((row) => row.companyId))],
         viewerId,
@@ -195,7 +204,8 @@ export class JobService {
     const { rows, next } = await this.offered(
       viewerId,
       matching(query, this.ctx.clock.now()),
-      after,
+      // De los turnos sueltos importa cuándo se trabaja, no cuándo se publicaron.
+      { after, byDay: query.schedule === 'horas' },
     );
     return { jobs: await this.cards(viewerId, rows), ...(next ? { next } : {}) };
   }
@@ -216,10 +226,10 @@ export class JobService {
   }
 
   /**
-   * Ofertas recomendadas (TRA-07): puntúa cada oferta abierta por habilidades en común, sectores
-   * a los que ya te has inscrito y provincia. Sin perfil ni candidaturas, las más recientes.
+   * Ofertas recomendadas (TRA-07): las de tu oficio, las que piden algo que sabes hacer y las de los
+   * sectores a los que ya te has inscrito; la provincia ordena. Sin perfil, las más recientes.
    */
-  async recommended(viewerId: string): Promise<JobCard[]> {
+  async recommended(viewerId: string): Promise<JobList> {
     const [profile, { rows }, past, own] = await Promise.all([
       this.profiles.get(viewerId),
       this.offered(viewerId, openAt(this.ctx.clock.now())),
@@ -237,9 +247,16 @@ export class JobService {
     );
     const skillsOf = new Map(rows.map((row) => [row.id, row.skills]));
     const categories = new Set(past.map((row) => row.category));
-    const score = (card: JobCard) => jobScore(card, skillsOf.get(card.id)!, profile, categories);
-    // El orden de llegada (más reciente primero) desempata: `sort` es estable.
-    return [...cards].sort((a, b) => score(b) - score(a)).slice(0, RECOMMENDED_SHOWN);
+    if (!profile) return { jobs: cards.slice(0, RECOMMENDED_SHOWN), needsProfile: true };
+    const fitting = cards
+      .map((card) => ({ card, score: jobScore(card, skillsOf.get(card.id)!, profile, categories) }))
+      .filter(({ score }) => score > 0)
+      // El orden de llegada (más reciente primero) desempata: `sort` es estable.
+      .sort((a, b) => b.score - a.score);
+    return {
+      jobs: fitting.slice(0, RECOMMENDED_SHOWN).map(({ card }) => card),
+      ...(cards.length && !fitting.length ? { noMatch: true as const } : {}),
+    };
   }
 
   /** Filas en el mismo orden que los identificadores pedidos. */
@@ -459,7 +476,7 @@ export class JobService {
 
   /** Ofertas de la empresa para su equipo: delante, las que hoy admiten a gente. */
   async ofCompany(actorId: string, companyId: string, after?: string): Promise<JobList> {
-    await this.companies.role(actorId, companyId);
+    const role = await this.companies.role(actorId, companyId);
     const order = {
       rank: rankOf(sql`case when ${openAt(this.ctx.clock.now())} then 0 else 1 end`),
       id: jobs.id,
@@ -474,6 +491,8 @@ export class JobService {
       JOBS_SHOWN,
     );
     const cards = await this.cards(actorId, rows);
+    // Lo que hay por mirar solo se lo dice a quien puede mirarlo.
+    const unopened = role === 'empleado' ? new Map<string, number>() : await this.unopened(rows);
     const hired = rows.length
       ? await this.ctx.db
           .select({ jobId: contracts.jobId, total: count() })
@@ -494,11 +513,24 @@ export class JobService {
       cards.map(async (card, i) => ({
         ...card,
         ...(hires.has(card.id) ? { hires: hires.get(card.id)! } : {}),
+        ...(unopened.has(card.id) ? { unopened: unopened.get(card.id)! } : {}),
         ...(rows[i]!.hiddenAt ? await this.withdrawn(rows[i]!) : {}),
         ...visibility(rows[i]!, this.ctx.clock.now()),
       })),
     );
     return { jobs: shown, ...(next ? { next } : {}) };
+  }
+
+  /** Candidaturas de cada oferta que nadie ha abierto; en un turno pasado ya no hay nada que decidir. */
+  private async unopened(rows: JobRow[]): Promise<Map<string, number>> {
+    const ids = rows.filter((row) => !this.isPast(row)).map((row) => row.id);
+    if (!ids.length) return new Map();
+    const waiting = await this.ctx.db
+      .select({ jobId: applications.jobId, total: count() })
+      .from(applications)
+      .where(and(inArray(applications.jobId, ids), eq(applications.status, 'enviada')))
+      .groupBy(applications.jobId);
+    return new Map(waiting.map((row) => [row.jobId, row.total]));
   }
 
   async close(actorId: string, id: string): Promise<void> {
@@ -592,15 +624,21 @@ const sameQuestion = (a: JobCreate['questions'][number], b: JobCreate['questions
 export function jobScore(
   card: JobCard,
   skills: string[],
-  profile: WorkProfile | null,
+  profile: WorkProfile,
   categories: Set<string>,
 ): number {
-  const known = new Set(profile?.skills ?? []);
-  const shared = skills.filter((skill) => known.has(skill)).length;
-  return (
+  const known = new Set(profile.skills.map(skillKey));
+  const shared = skills.filter((skill) => known.has(skillKey(skill))).length;
+  const trade = sameTrade(card.title, [
+    profile.headline,
+    ...profile.experience.map(({ role }) => role),
+  ]);
+  const fit =
     shared * SCORE.skill +
-    (categories.has(card.category) ? SCORE.category : 0) +
-    (profile && card.province === profile.province ? SCORE.province : 0) +
-    (profile && card.province === 'remoto' ? SCORE.remote : 0)
-  );
+    (trade ? SCORE.trade : 0) +
+    (categories.has(card.category) ? SCORE.category : 0);
+  // Estar cerca no basta: a una enfermera no le sirve un puesto de programadora al lado de casa.
+  if (!fit) return 0;
+  const near = card.province === profile.province ? SCORE.province : 0;
+  return fit + near + (card.province === 'remoto' ? SCORE.remote : 0);
 }

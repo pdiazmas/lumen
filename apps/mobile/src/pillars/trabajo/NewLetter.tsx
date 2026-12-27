@@ -8,17 +8,20 @@ import { trabajoApi } from './api';
 /** Hoja para escribir una carta nueva y ponerle un nombre que solo ve su dueña. */
 export function NewLetter({
   visible,
+  text: written = '',
   onSaved,
   onClose,
 }: {
   /** Cerrada, conserva lo escrito. */
   visible: boolean;
+  /** Lo que ya estaba escrito en otra parte. */
+  text?: string;
   onSaved: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(written);
   const save = useAction(async () => {
     await trabajoApi.addLetter({ title, text });
     announce(t('trabajo.said.letterSaved'));

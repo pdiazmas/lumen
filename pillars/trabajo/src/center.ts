@@ -36,7 +36,7 @@ function outcome(row: Record<'signedAt' | 'askedAt' | 'cancelledAt', Date | null
 
 /**
  * Lo que Trabajo aporta al centro del Núcleo (TRV-04). A quien busca: las candidaturas cuyo estado ha
- * cambiado esta semana, los contratos que esperan firma y las invitaciones a un equipo sin contestar.
+ * cambiado esta semana o cuya oferta se ha cerrado sin decidir, los contratos que esperan firma y las invitaciones a un equipo sin contestar.
  * A quien gestiona una empresa: las candidaturas nuevas de cada oferta, los contratos firmados o
  * rechazados, los turnos por pagar y las ofertas retiradas por denuncias.
  * Viaja el estado y a qué lleva; nada del texto de la oferta ni del contrato, ni quién se inscribe.
@@ -234,8 +234,9 @@ export function trabajoCenterSource(
     topic: 'trabajo',
     async notices({ accountId }): Promise<Notice[]> {
       const since = new Date(ctx.clock.now().getTime() - RECENT_MS);
-      const [moved, unsigned, invited, dropped, managed] = await Promise.all([
+      const [moved, ended, unsigned, invited, dropped, managed] = await Promise.all([
         applicationService.movedSince(accountId, since),
+        applicationService.closedSince(accountId, since),
         contractService.unsignedFor(accountId),
         invitations(accountId),
         voided(accountId, since),
@@ -272,6 +273,10 @@ export function trabajoCenterSource(
             detail: item.status,
             at: item.updatedAt,
           }),
+        ),
+        // Cerrada sin decidir: quien espera respuesta tiene que saber que ya no la habrá.
+        ...ended.map(({ id, jobId, at }) =>
+          noticeOf('trabajo.status', `${id}:cerrada`, { ref: jobId, detail: 'cerrada', at: at! }),
         ),
         ...managed,
       ];

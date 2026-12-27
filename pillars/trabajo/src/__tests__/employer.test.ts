@@ -2,6 +2,7 @@ import { JobCreateSchema, MINIMUM_WAGE, salaryFloorCents, type JobCreate } from 
 import { assertCompanyName, asksForbidden, looksFraudulent } from '../fraud';
 import {
   DAY,
+  HOUR,
   LAIA,
   MARTA,
   POL,
@@ -15,8 +16,10 @@ import {
   later,
   offer,
   profile,
-  trabajo,
+  respondIn,
+  responseHours,
   search,
+  trabajo,
 } from './harness';
 
 const HOURLY = { minCents: 1100, maxCents: 1300, period: 'hora' as const, agreement: 'Hostelería' };
@@ -30,6 +33,8 @@ const shift = (change: Partial<JobCreate> = {}) =>
     salary: HOURLY,
     ...change,
   });
+
+const OTHER = '01900000-0000-7000-8000-000000000004';
 
 describe('Filtro de fraude y de preguntas (TRA-36)', () => {
   it.each([
@@ -181,25 +186,37 @@ describe('Estados de una candidatura (TRA-12, TRA-20)', () => {
   it('el tiempo de respuesta es la mediana de lo que tarda en decidir', async () => {
     const company = await laiaCompany();
     const { id } = await trabajo().jobs.publish(LAIA, company.id, offer({ questions: [] }));
-    const people = [MARTA, POL, '01900000-0000-7000-8000-000000000004'];
-    const sent = [];
-    for (const person of people) {
-      await trabajo().profiles.save(person, profile());
-      sent.push(await trabajo().applications.apply(person, id, { coverLetter: '', answers: [] }));
-    }
-    const hours = [2, 4, 100];
-    let passed = 0;
-    for (const [i, application] of sent.entries()) {
-      later((hours[i]! - passed) * 3_600_000);
-      passed = hours[i]!;
-      await trabajo().applications.setStatus(LAIA, application.id, 'en-proceso');
-    }
-    const shown = async () => (await trabajo().companies.mine(LAIA))[0]!.responseHours;
-    expect(await shown()).toBe(4);
+    const sent = await respondIn(id, [2, 3, 4, 50]);
+    // Con cuatro respuestas aún no se dice nada.
+    expect(await responseHours()).toBeNull();
+    await respondIn(
+      (await trabajo().jobs.publish(LAIA, company.id, offer({ questions: [], title: 'Pinche' })))
+        .id,
+      [60],
+    );
+    expect(await responseHours()).toBe(4);
     // Pasar a finalista no es otra respuesta.
-    later(50 * 3_600_000);
+    later(50 * HOUR);
     await trabajo().applications.setStatus(LAIA, sent[0]!.id, 'finalista');
-    expect(await shown()).toBe(4);
+    expect(await responseHours()).toBe(4);
+  });
+
+  it('lo que nadie contesta también cuenta, y lo de hace meses ya no', async () => {
+    const company = await laiaCompany();
+    const publish = async (title: string) =>
+      (await trabajo().jobs.publish(LAIA, company.id, offer({ questions: [], title }))).id;
+    const silent = await publish('Pinche');
+    for (const who of [MARTA, POL, OTHER]) {
+      await trabajo().profiles.save(who, profile());
+      await trabajo().applications.apply(who, silent, { coverLetter: '', answers: [] });
+    }
+    later(8 * DAY);
+    await respondIn(await publish('Cocinera'), [1, 1]);
+    // Dos contestadas en una hora y tres que llevan más de una semana esperando.
+    expect(await responseHours()).toBeGreaterThan(7 * 24);
+    later(100 * DAY);
+    await respondIn(await publish('Camarero'), [5, 5, 5, 5, 5]);
+    expect(await responseHours()).toBe(5);
   });
 
   it('retirar la de otra persona es «no encontrada», aunque ya esté contratada', async () => {

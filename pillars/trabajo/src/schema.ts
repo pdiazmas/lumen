@@ -48,6 +48,10 @@ export const companies = trabajo.table('companies', {
   sector: text('sector').$type<JobCategory>().notNull(),
   city: text('city').notNull(),
   description: text('description').notNull(),
+  /** El nombre como se busca, ya sin tildes ni mayúsculas. */
+  searchName: text('search_name')
+    .notNull()
+    .generatedAlwaysAs((): SQL => plain(companies.name)),
   /** Insignia de reclutador verificado: la pone LUMEN, nunca la empresa (TRA-20). */
   verified: boolean('verified').notNull().default(false),
   responseHours: integer('response_hours'),
@@ -123,6 +127,10 @@ export const jobs = trabajo.table(
   (t) => [
     index('jobs_company_idx').on(t.companyId, t.id),
     index('jobs_published_idx').on(t.publishedAt),
+    // Lo que enseña la página de una empresa, sin recorrer las ofertas de las demás.
+    index('jobs_company_open_idx')
+      .on(t.companyId, t.publishedAt.desc(), t.id.desc())
+      .where(sql`${t.closedAt} is null and ${t.hiddenAt} is null`),
     // Una oferta sin salario no se publica (TRA-33): también lo impide la base de datos.
     check('jobs_salary_positive', sql`${t.salaryMinCents} > 0`),
     check('jobs_salary_band', sql`${t.salaryMaxCents} >= ${t.salaryMinCents}`),
@@ -156,6 +164,10 @@ export const applications = trabajo.table(
   (t) => [
     uniqueIndex('applications_once_idx').on(t.jobId, t.candidateId),
     index('applications_candidate_idx').on(t.candidateId, t.id),
+    // Las que nadie ha abierto son pocas: el panel y los avisos las cuentan sin leer las demás.
+    index('applications_new_idx')
+      .on(t.jobId, t.createdAt)
+      .where(sql`${t.status} = 'enviada'`),
   ],
 );
 

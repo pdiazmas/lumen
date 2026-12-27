@@ -2072,7 +2072,9 @@
       "jobHidden": "Una de les teves ofertes ja no es veu",
       "shiftOwed_one": "Un torn per pagar",
       "shiftOwed_other": "{{count}} torns per pagar",
-      "shiftOwedSub": "Ja s’ha fet i segueix pendent"
+      "shiftOwedSub": "Ja s’ha fet i segueix pendent",
+      "jobEnded": "S’ha tancat una oferta a què et vas inscriure",
+      "jobEndedSub": "L’empresa no va arribar a decidir sobre la teva candidatura"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -4299,7 +4301,28 @@
     "belowMinimumText": "El salari mínim ha pujat i aquesta oferta no es veu. Edita-la i apuja el sou.",
     "stale": "Caducada",
     "staleText": "Fa més de {{count}} dies que està publicada i ha deixat de veure’s. Si la plaça continua lliure, reobre-la.",
-    "expiresOn": "Es veu fins al {{day}}"
+    "expiresOn": "Es veu fins al {{day}}",
+    "loosen_one": "Treure {{what}} · {{count}} oferta",
+    "loosen_other": "Treure {{what}} · {{count}} ofertes",
+    "loosenMore": "Treure {{what}} · més de {{count}} ofertes",
+    "loosenSalary": "«des de {{amount}}»",
+    "similar": "Ofertes semblants",
+    "sentTo": "El que vas enviar a {{title}}",
+    "seeSent": "Veure què vaig enviar",
+    "seeSentTo": "Veure què vaig enviar a {{title}}",
+    "keepLetter": "Desar com a carta",
+    "sentOnlyProfile": "T’hi vas inscriure només amb el perfil, sense carta ni preguntes.",
+    "noLongerOpen": "Ja no admet candidatures",
+    "noLongerOpenText": "L’empresa l’ha tancada o n’ha passat la data.",
+    "sendLink": "Enviar enllaç",
+    "freshApplicants_one": "{{count}} nova",
+    "freshApplicants_other": "{{count}} noves",
+    "seenAs": "Així et veuen els candidats",
+    "seenAsNothing": "Encara sense valoracions ni temps de resposta",
+    "recommendedNeedsProfile": "Crea el teu perfil professional i t’ensenyarem ofertes del que fas.",
+    "recommendedNoMatch": "Ara no hi ha ofertes que encaixin amb el teu perfil. Com més expliquis què saps fer, millor encertarem.",
+    "improveProfile": "Completar perfil",
+    "keywords": "feina ocupació ofertes currículum cv candidatures torns contractes nòmina alertes cartes empresa"
   },
   "tienda": {
     "loading": "Carregant el producte…",

@@ -15,14 +15,19 @@ import {
 } from './texts';
 
 /** Una oferta en una lista: el salario va siempre a la vista (TRA-33). */
-export function JobRow({ job }: { job: JobCard }) {
+export function JobRow({ job, onOpen }: { job: JobCard; onOpen?: () => void }) {
   const { t } = useTranslation();
   const salary = useSalary();
   const summary = useJobSummary();
   const dayLabel = useWorkDayLabel();
   const shiftHours = useShiftHours();
   return (
-    <Card onPress={() => router.push({ pathname: '/trabajo/oferta/[id]', params: { id: job.id } })}>
+    <Card
+      onPress={() => {
+        onOpen?.();
+        router.push({ pathname: '/trabajo/oferta/[id]', params: { id: job.id } });
+      }}
+    >
       <View style={{ flexDirection: 'row', gap: space[4] }}>
         <Photo source={jobPhoto(job.category)} thumb="lg" dimmed={!job.open} />
         <View style={{ flex: 1, gap: space[1] }}>
@@ -57,11 +62,11 @@ export function JobRow({ job }: { job: JobCard }) {
   );
 }
 
-export function JobRows({ jobs }: { jobs: JobCard[] }) {
+export function JobRows({ jobs, onOpen }: { jobs: JobCard[]; onOpen?: () => void }) {
   return (
     <View style={{ gap: space[3] }}>
       {jobs.map((job) => (
-        <JobRow key={job.id} job={job} />
+        <JobRow key={job.id} job={job} onOpen={onOpen} />
       ))}
     </View>
   );

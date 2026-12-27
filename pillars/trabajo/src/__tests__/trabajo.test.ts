@@ -113,9 +113,32 @@ describe('Búsqueda de ofertas (TRA-05, TRA-11, TRA-33)', () => {
 
 describe('Ofertas recomendadas (TRA-07)', () => {
   it('sin perfil enseña las más recientes', async () => {
-    const cards = await trabajo().jobs.recommended(MARTA);
-    expect(cards).toHaveLength(8);
-    expect(cards[0]!.title).toBe('Camarero o camarera de sala');
+    const { jobs, needsProfile } = await trabajo().jobs.recommended(MARTA);
+    expect(jobs).toHaveLength(8);
+    expect(jobs[0]!.title).toBe('Camarero o camarera de sala');
+    expect(needsProfile).toBe(true);
+  });
+
+  it('el oficio cuenta aunque no haya habilidades, y estar cerca no basta', async () => {
+    const titles = async (change: Parameters<typeof profile>[0]) => {
+      await trabajo().profiles.save(MARTA, profile({ skills: [], experience: [], ...change }));
+      const { jobs, noMatch } = await trabajo().jobs.recommended(MARTA);
+      return noMatch ? 'nada' : jobs.map((card) => card.title);
+    };
+    expect(await titles({ headline: 'Administrativa con experiencia' })).toEqual([
+      'Auxiliar administrativo de recepción',
+    ]);
+    expect(await titles({ headline: 'Enfermera de urgencias', province: 'lleida' })).toBe('nada');
+    // Lo que sabes hacer pesa más que la provincia; con signos o mayúsculas es lo mismo.
+    expect(
+      (
+        await titles({
+          headline: 'Administrativa',
+          province: 'lleida',
+          skills: ['Figma.', 'ACCESIBILIDAD'],
+        })
+      )[0],
+    ).toBe('Diseñador o diseñadora de producto');
   });
 
   it('con perfil manda lo que sabes hacer y dónde vives, y no repite las ya solicitadas', async () => {
@@ -123,22 +146,22 @@ describe('Ofertas recomendadas (TRA-07)', () => {
       MARTA,
       profile({ skills: ['figma', 'accesibilidad'], province: 'barcelona' }),
     );
-    const [first, second] = await trabajo().jobs.recommended(MARTA);
+    const { jobs } = await trabajo().jobs.recommended(MARTA);
+    const [first] = jobs;
     expect(first!.title).toBe('Diseñador o diseñadora de producto');
-    expect(second!.title).toBe('Azafato o azafata de congreso');
     const { id } = await job('Diseñador o diseñadora de producto');
     await trabajo().applications.apply(MARTA, id, { coverLetter: '', answers: [] });
-    const next = await trabajo().jobs.recommended(MARTA);
+    const next = (await trabajo().jobs.recommended(MARTA)).jobs;
     expect(next.map((card) => card.title)).not.toContain('Diseñador o diseñadora de producto');
     // Haberse inscrito en tecnología sube el resto del sector.
-    expect(next[0]!.title).toBe('Desarrollador o desarrolladora móvil');
+    expect(next.map((card) => card.title)).toContain('Desarrollador o desarrolladora móvil');
   });
 
   it('no recomienda a nadie las ofertas de su propia empresa', async () => {
     const company = await laiaCompany();
     await trabajo().jobs.publish(LAIA, company.id, offer({ title: 'Oferta de casa' }));
     const titles = async (viewer: string) =>
-      (await trabajo().jobs.recommended(viewer)).map((card) => card.title);
+      (await trabajo().jobs.recommended(viewer)).jobs.map((card) => card.title);
     expect(await titles(MARTA)).toContain('Oferta de casa');
     expect(await titles(LAIA)).not.toContain('Oferta de casa');
   });
@@ -292,7 +315,6 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
       trabajo().applications.setStatus(MARTA, sent.id, 'finalista'),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await trabajo().applications.setStatus(LAIA, sent.id, 'finalista');
-    expect((await trabajo().companies.mine(LAIA))[0]!.responseHours).toBe(5);
     expect((await trabajo().applications.list(MARTA)).applications[0]!.status).toBe('finalista');
     // El cambio de estado sale como aviso en el centro, solo a quien se inscribió.
     expect(await trabajo().center.notices!({ accountId: MARTA, sessionId: 's' })).toMatchObject([

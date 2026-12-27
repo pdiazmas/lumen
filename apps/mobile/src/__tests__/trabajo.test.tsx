@@ -116,7 +116,8 @@ describe('Portada de Trabajo (TRA-05, TRA-07, TRA-13, TRA-33)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/trabajo' });
     expect(await screen.findByText('Recomendadas para ti')).toBeTruthy();
-    expect(screen.getByText('2 ofertas recientes')).toBeTruthy();
+    // La recomendada no se repite debajo.
+    expect(screen.getByText('1 oferta reciente')).toBeTruthy();
     expect(screen.getAllByText(/19\.500\s€ – 21\.500\s€ brutos al año/).length).toBeGreaterThan(0);
     expect(screen.getByText(/^11\s€ brutos por hora$/)).toBeTruthy();
     expect(screen.getAllByText('4 personas inscritas').length).toBeGreaterThan(0);

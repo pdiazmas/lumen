@@ -230,6 +230,8 @@ export const JobCardSchema = z
     signed: z.literal(true).optional(),
     /** Personas ya contratadas; solo lo ve el equipo de la empresa. */
     hires: z.number().int().optional(),
+    /** Candidaturas que nadie de la empresa ha abierto; solo lo ve quien la gestiona. */
+    unopened: z.number().int().optional(),
     /** Retirada por denuncias mientras LUMEN la revisa; solo lo ve el equipo de la empresa. */
     underReview: z.literal(true).optional(),
     /** Retirada por una persona de LUMEN: ya no hay nada pendiente de revisar. */
@@ -265,7 +267,14 @@ export type Job = z.infer<typeof JobSchema>;
 
 /** `next` pide la página siguiente; sin él, no hay más. */
 export const JobListSchema = z
-  .object({ jobs: z.array(JobCardSchema), next: z.string().optional() })
+  .object({
+    jobs: z.array(JobCardSchema),
+    next: z.string().optional(),
+    /** Solo en las recomendadas: sin perfil no se sabe a qué se dedica la persona. */
+    needsProfile: z.literal(true).optional(),
+    /** Solo en las recomendadas: hay ofertas, pero ninguna encaja con el perfil. */
+    noMatch: z.literal(true).optional(),
+  })
   .strict();
 export type JobList = z.infer<typeof JobListSchema>;
 
@@ -410,6 +419,15 @@ export const ApplicationListSchema = z
   .object({ applications: z.array(ApplicationSchema), next: RankedCursorSchema.optional() })
   .strict();
 export type ApplicationList = z.infer<typeof ApplicationListSchema>;
+
+/** Lo que la persona envió al inscribirse: antes de una entrevista conviene volver a leerlo. */
+export const SentApplicationSchema = z
+  .object({
+    coverLetter: z.string(),
+    answers: z.array(z.object({ question: z.string(), answer: z.string() }).strict()),
+  })
+  .strict();
+export type SentApplication = z.infer<typeof SentApplicationSchema>;
 
 /* ---------- Alertas (TRA-13) ---------- */
 
@@ -654,6 +672,9 @@ const DaySchema = z.iso.date();
  * lo que no conoce: el servidor no se lo manda.
  */
 export const TRABAJO_LATER_FIELDS = [
+  'unopened',
+  'needsProfile',
+  'noMatch',
   'shiftPlan',
   'signed',
   'hires',

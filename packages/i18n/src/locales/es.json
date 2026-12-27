@@ -2072,7 +2072,9 @@
       "jobHidden": "Una de tus ofertas ya no se ve",
       "shiftOwed_one": "Un turno por pagar",
       "shiftOwed_other": "{{count}} turnos por pagar",
-      "shiftOwedSub": "Ya se ha hecho y sigue pendiente"
+      "shiftOwedSub": "Ya se ha hecho y sigue pendiente",
+      "jobEnded": "Una oferta a la que te inscribiste se ha cerrado",
+      "jobEndedSub": "La empresa no llegó a decidir sobre tu candidatura"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -4299,7 +4301,28 @@
     "belowMinimumText": "El salario mínimo ha subido y esta oferta no se ve. Edítala y sube el sueldo.",
     "stale": "Caducada",
     "staleText": "Lleva más de {{count}} días publicada y ha dejado de verse. Si el puesto sigue libre, reábrela.",
-    "expiresOn": "Se ve hasta el {{day}}"
+    "expiresOn": "Se ve hasta el {{day}}",
+    "loosen_one": "Quitar {{what}} · {{count}} oferta",
+    "loosen_other": "Quitar {{what}} · {{count}} ofertas",
+    "loosenMore": "Quitar {{what}} · más de {{count}} ofertas",
+    "loosenSalary": "«desde {{amount}}»",
+    "similar": "Ofertas parecidas",
+    "sentTo": "Lo que enviaste a {{title}}",
+    "seeSent": "Ver lo que envié",
+    "seeSentTo": "Ver lo que envié a {{title}}",
+    "keepLetter": "Guardar como carta",
+    "sentOnlyProfile": "Te inscribiste solo con tu perfil, sin carta ni preguntas.",
+    "noLongerOpen": "Ya no admite candidaturas",
+    "noLongerOpenText": "La empresa la ha cerrado o ha pasado su fecha.",
+    "sendLink": "Enviar enlace",
+    "freshApplicants_one": "{{count}} nueva",
+    "freshApplicants_other": "{{count}} nuevas",
+    "seenAs": "Así te ven los candidatos",
+    "seenAsNothing": "Aún sin valoraciones ni tiempo de respuesta",
+    "recommendedNeedsProfile": "Crea tu perfil profesional y te enseñaremos ofertas de lo tuyo.",
+    "recommendedNoMatch": "Ahora no hay ofertas que encajen con tu perfil. Cuanto más cuentes sobre lo que sabes hacer, mejor acertaremos.",
+    "improveProfile": "Completar perfil",
+    "keywords": "empleo ofertas currículum cv candidaturas turnos contratos nómina alertas cartas empresa"
   },
   "tienda": {
     "loading": "Cargando el producto…",

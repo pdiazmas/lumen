@@ -21,7 +21,7 @@ import { isOwed } from './contractState';
 import { ContractList } from './Contracts';
 import { JobRows } from './JobRow';
 import { contractsOf, jobsOfCompany } from './lists';
-import { jobStateKey, useShiftWhen, useWorkDayLabel } from './texts';
+import { jobStateKey, useResponds, useShiftWhen, useWorkDayLabel } from './texts';
 
 /** Salir del equipo por decisión propia; el propietario no puede (EMP-01). */
 function LeaveCompany({ id }: { id: string }) {
@@ -119,6 +119,7 @@ function ManagerPanel({
   const stats = useFocusedResource(useCallback(() => trabajoApi.stats(id), [id]));
   const euros = useEuros();
   const shiftWhen = useShiftWhen();
+  const responds = useResponds();
   const dayLabel = useWorkDayLabel();
   const [editing, setEditing] = useState(false);
   const [closing, setClosing] = useState<JobCard | null>(null);
@@ -128,6 +129,7 @@ function ManagerPanel({
   const inscribed = (job: JobCard) =>
     [
       // Delante, lo que decide: si se corta, que sea el día.
+      job.unopened ? t('trabajo.freshApplicants', { count: job.unopened }) : null,
       job.hires ? t('trabajo.hires', { count: job.hires }) : null,
       t('trabajo.applicants', { count: job.applicants }),
       shiftWhen(job),
@@ -172,6 +174,23 @@ function ManagerPanel({
             { label: t('trabajo.stats.contracts'), value: String(stats.data.contractsSigned) },
             { label: t('trabajo.stats.paid'), value: euros(stats.data.paidCents) },
           ]}
+        />
+      ) : null}
+      {company ? (
+        <ListItem
+          icon="perfil"
+          title={t('trabajo.seenAs')}
+          subtitle={
+            [
+              stats.data?.rating ? t('trabajo.rate.summary', stats.data.rating) : null,
+              company.responseHours === null ? null : responds(company.responseHours),
+            ]
+              .filter(Boolean)
+              .join(' · ') || t('trabajo.seenAsNothing')
+          }
+          chevron
+          last
+          onPress={() => router.push({ pathname: '/trabajo/empresa/[id]', params: { id } })}
         />
       ) : null}
       {/* Lo que se debe, antes que nada: debajo de las ofertas no se veía. */}

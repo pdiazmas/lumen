@@ -28,6 +28,7 @@ import {
   type Application,
   type ApplicationCreate,
   type ApplicationList,
+  type SentApplication,
   type ApplicationStatusUpdate,
   type Company,
   type CompanyActivityList,
@@ -143,8 +144,8 @@ export class TrabajoController {
   }
 
   @Get('jobs/recommended')
-  async recommended(@CurrentPrincipal() me: Principal): Promise<JobList> {
-    return { jobs: await this.trabajo.jobs.recommended(me.accountId) };
+  recommended(@CurrentPrincipal() me: Principal): Promise<JobList> {
+    return this.trabajo.jobs.recommended(me.accountId);
   }
 
   @Get('jobs/:id')
@@ -210,6 +211,11 @@ export class TrabajoController {
     @ZodQuery(RankedPageQuerySchema) { after }: RankedPageQuery,
   ): Promise<ApplicationList> {
     return this.trabajo.applications.list(me.accountId, after);
+  }
+
+  @Get('applications/:id')
+  sent(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<SentApplication> {
+    return this.trabajo.applications.sent(me.accountId, id);
   }
 
   @Delete('applications/:id')

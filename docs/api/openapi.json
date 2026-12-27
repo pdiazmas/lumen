@@ -87655,6 +87655,9 @@
                           "hires": {
                             "type": "integer"
                           },
+                          "unopened": {
+                            "type": "integer"
+                          },
                           "underReview": {
                             "type": "boolean",
                             "enum": [
@@ -87704,6 +87707,18 @@
                     },
                     "next": {
                       "type": "string"
+                    },
+                    "needsProfile": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "noMatch": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     }
                   },
                   "required": [
@@ -89991,6 +90006,9 @@
                           "hires": {
                             "type": "integer"
                           },
+                          "unopened": {
+                            "type": "integer"
+                          },
                           "underReview": {
                             "type": "boolean",
                             "enum": [
@@ -90040,6 +90058,18 @@
                     },
                     "next": {
                       "type": "string"
+                    },
+                    "needsProfile": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "noMatch": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     }
                   },
                   "required": [
@@ -90361,6 +90391,9 @@
                           "hires": {
                             "type": "integer"
                           },
+                          "unopened": {
+                            "type": "integer"
+                          },
                           "underReview": {
                             "type": "boolean",
                             "enum": [
@@ -90410,6 +90443,18 @@
                     },
                     "next": {
                       "type": "string"
+                    },
+                    "needsProfile": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "noMatch": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     }
                   },
                   "required": [
@@ -90734,6 +90779,9 @@
                       ]
                     },
                     "hires": {
+                      "type": "integer"
+                    },
+                    "unopened": {
                       "type": "integer"
                     },
                     "underReview": {
@@ -91214,6 +91262,9 @@
                           ]
                         },
                         "hires": {
+                          "type": "integer"
+                        },
+                        "unopened": {
                           "type": "integer"
                         },
                         "underReview": {
@@ -91930,6 +91981,9 @@
                               "hires": {
                                 "type": "integer"
                               },
+                              "unopened": {
+                                "type": "integer"
+                              },
                               "underReview": {
                                 "type": "boolean",
                                 "enum": [
@@ -92132,6 +92186,165 @@
       }
     },
     "/v1/trabajo/applications/{id}": {
+      "get": {
+        "summary": "La carta y las respuestas de una candidatura propia",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "coverLetter": {
+                      "type": "string"
+                    },
+                    "answers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "question": {
+                            "type": "string"
+                          },
+                          "answer": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "question",
+                          "answer"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "coverLetter",
+                    "answers"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "summary": "Retirar una candidatura",
         "security": [
@@ -92965,6 +93178,9 @@
                           "hires": {
                             "type": "integer"
                           },
+                          "unopened": {
+                            "type": "integer"
+                          },
                           "underReview": {
                             "type": "boolean",
                             "enum": [
@@ -93014,6 +93230,18 @@
                     },
                     "next": {
                       "type": "string"
+                    },
+                    "needsProfile": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "noMatch": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     }
                   },
                   "required": [
@@ -94117,6 +94345,9 @@
                             ]
                           },
                           "hires": {
+                            "type": "integer"
+                          },
+                          "unopened": {
                             "type": "integer"
                           },
                           "underReview": {
@@ -96263,6 +96494,9 @@
                           "hires": {
                             "type": "integer"
                           },
+                          "unopened": {
+                            "type": "integer"
+                          },
                           "underReview": {
                             "type": "boolean",
                             "enum": [
@@ -96312,6 +96546,18 @@
                     },
                     "next": {
                       "type": "string"
+                    },
+                    "needsProfile": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "noMatch": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     }
                   },
                   "required": [
@@ -96813,6 +97059,9 @@
                       ]
                     },
                     "hires": {
+                      "type": "integer"
+                    },
+                    "unopened": {
                       "type": "integer"
                     },
                     "underReview": {
@@ -98242,6 +98491,9 @@
                       ]
                     },
                     "hires": {
+                      "type": "integer"
+                    },
+                    "unopened": {
                       "type": "integer"
                     },
                     "underReview": {

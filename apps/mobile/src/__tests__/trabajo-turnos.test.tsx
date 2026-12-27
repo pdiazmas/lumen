@@ -213,6 +213,9 @@ describe('Primer perfil', () => {
     await open(`/trabajo/perfil?oferta=${JOB.id}`);
     await fireEvent.changeText(await screen.findByLabelText('Titular'), PROFILE.headline);
     await fireEvent.changeText(screen.getByLabelText(/^Nombre/), PROFILE.name);
+    // La provincia se elige: no se da por supuesta.
+    expect(await screen.findByText('Te falta: Dónde')).toBeTruthy();
+    await press('Lleida');
     await press('Guardar');
     expect(await screen.findByText('Barra y terraza.')).toBeTruthy();
   });
