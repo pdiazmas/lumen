@@ -40,7 +40,7 @@ export class CitasModeration implements ModerationEnforcer {
     sourceIds: string[],
   ): Promise<CaseEvidence> {
     const reports = await this.stored.ofCase(accountId, sourceIds);
-    const row = await this.profiles.legible(accountId);
+    const row = await this.profiles.row(accountId);
     const versions = [...reports.map((r) => r.profile), row ? reviewable(row) : undefined];
     const texts = new Set(versions.flatMap((v) => v?.text || []));
     const [account] = await this.ctx.identity.anyProfiles([accountId]);

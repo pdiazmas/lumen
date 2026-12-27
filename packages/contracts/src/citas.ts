@@ -343,8 +343,8 @@ export const MatchSchema = z
     theirItem: LikedItemSchema.nullable(),
     theirComment: z.string().nullable(),
     /** Lo que te gustó de su perfil y lo que le escribiste. */
-    myItem: LikedItemSchema.nullable(),
-    myComment: z.string().nullable(),
+    myItem: LikedItemSchema.nullable().default(null),
+    myComment: z.string().nullable().default(null),
   })
   .strict();
 export type Match = z.infer<typeof MatchSchema>;

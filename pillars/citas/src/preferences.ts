@@ -51,7 +51,17 @@ export class PreferencesService {
       .select()
       .from(preferences)
       .where(eq(preferences.accountId, accountId));
-    return row ? this.open(row) : null;
+    return row ? this.legible(row) : null;
+  }
+
+  /** Unas dañadas son como si no estuvieran: al guardarlas otra vez quedan bien. */
+  private legible(row: typeof preferences.$inferSelect): DatingPreferences | null {
+    try {
+      return this.open(row);
+    } catch {
+      this.ctx.warn?.('Citas: hay unas preferencias que no se pueden descifrar');
+      return null;
+    }
   }
 
   /**
@@ -64,13 +74,11 @@ export class PreferencesService {
       ? await this.ctx.db.select().from(preferences).where(inArray(preferences.accountId, ids))
       : [];
     const found = new Map([...ages].map(([id, age]) => [id, defaultPreferences(age)]));
-    for (const row of rows)
-      try {
-        found.set(row.accountId, this.open(row));
-      } catch {
-        this.ctx.warn?.('Citas: hay unas preferencias que no se pueden descifrar');
-        found.delete(row.accountId);
-      }
+    for (const row of rows) {
+      const wanted = this.legible(row);
+      if (wanted) found.set(row.accountId, wanted);
+      else found.delete(row.accountId);
+    }
     return found;
   }
 

@@ -221,7 +221,7 @@ export class MatchService {
   }
 
   /** Los que caben en la lista, por fecha, aunque el tope guarde antes los destacados. */
-  async waiting(viewerId: string): Promise<Admirer[]> {
+  private async waiting(viewerId: string): Promise<Admirer[]> {
     return (await this.admirers(viewerId))
       .slice(0, LIST_MAX)
       .sort((a, b) => b.like.createdAt.getTime() - a.like.createdAt.getTime());

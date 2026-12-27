@@ -87,11 +87,14 @@ export class DiscoveryService {
     // En pausa o retirado por moderación no se reparten tarjetas (SEG-63).
     if (!account?.verified || me.paused || me.removedAt) return { cards: [], superlikesLeft };
     const today = this.ctx.clock.now();
-    const [stored, perks, admirers] = await Promise.all([
-      this.preferences.get(viewerId, ageOn(me.birthDate, today)),
+    const [wanted, perks, admirers] = await Promise.all([
+      this.preferences.many(new Map([[viewerId, ageOn(me.birthDate, today)]])),
       this.plans.perks(viewerId),
       this.matches.admirers(viewerId),
     ]);
+    const stored = wanted.get(viewerId);
+    // Con las suyas dañadas no se le enseña a quien quizá excluyó: antes tiene que guardarlas otra vez.
+    if (!stored) return { cards: [], superlikesLeft };
     // Quien busca amistad puede ver solo a quien busca lo mismo sin pagar: si no, elegirlo no sirve.
     const mine = perks.filters || isOnlyFriends(me, stored) ? stored : withoutIntentions(stored);
     const reach = widest(mine);

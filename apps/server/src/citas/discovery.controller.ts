@@ -89,6 +89,7 @@ export class CitasDiscoveryController extends CitasEndpoints {
   }
 
   @Get('matches')
+  @LaterFields('myItem', 'myComment')
   @Throttle(READ_THROTTLE)
   async matches(@CurrentPrincipal() me: Principal): Promise<Matches> {
     await this.citas.profiles.seen(me.accountId);
@@ -115,6 +116,7 @@ export class CitasDiscoveryController extends CitasEndpoints {
   }
 
   @Get('matches/:accountId')
+  @LaterFields('myItem', 'myComment')
   @Throttle(READ_THROTTLE)
   async match(
     @CurrentPrincipal() me: Principal,

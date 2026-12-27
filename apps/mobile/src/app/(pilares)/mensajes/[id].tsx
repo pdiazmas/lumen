@@ -30,6 +30,7 @@ import { NotSentError, sendErrorKey } from '@/messaging/sendFailure';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
+import { useLeavePerson } from '@/shell/navigation';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { SHEET_CLOSE_MS } from '@/features/messaging/sheetClose';
 import { useFormatBytes } from '@/shell/useFormatBytes';
@@ -52,6 +53,7 @@ function ClosedFooter({ text }: { text: string }) {
 function ChatScreen({ runtime, peerId, mode }: ChatScope) {
   const { t } = useTranslation();
   const formatBytes = useFormatBytes();
+  const leave = useLeavePerson(peerId, '/mensajes');
   const [draft, setDraft] = useState<Draft>({ kind: 'new' });
   const [actionsFor, setActionsFor] = useState<StoredMessage | null>(null);
   const [attaching, setAttaching] = useState(false);
@@ -211,7 +213,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
           onDone={(alsoBlocked) => {
             setReporting(null);
             // En Citas el chat se ha borrado: no hay nada que seguir viendo aquí.
-            if (runtime.rules(mode).onPart) return router.back();
+            if (runtime.rules(mode).onPart) return leave();
             setReported(true);
             // En un grupo se bloquea a su autor, no al grupo.
             if (alsoBlocked && !group) setBlocked(true);

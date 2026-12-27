@@ -188,18 +188,23 @@ export const likes = citas.table(
 );
 
 /**
- * Likes destacados gastados (CIT-07). Aparte de los likes, para que deshacer un match, denunciar o
- * bloquear no los devuelva. Solo cuentan los de los últimos 7 días; los demás se borran.
+ * Lo gastado de un tope, aparte de los likes: deshacer un match, denunciar, bloquear o borrar el
+ * perfil no lo devuelve. Pasado el plazo del tope, se borra.
  */
-export const superlikeUses = citas.table(
-  'superlike_uses',
-  {
-    id: uuid('id').primaryKey(),
-    accountId: uuid('account_id').notNull(),
-    usedAt: ts('used_at').notNull(),
-  },
-  (t) => [index('superlike_uses_account').on(t.accountId, t.usedAt)],
-);
+const uses = (name: string) =>
+  citas.table(
+    name,
+    {
+      id: uuid('id').primaryKey(),
+      accountId: uuid('account_id').notNull(),
+      usedAt: ts('used_at').notNull(),
+    },
+    (t) => [index(`${name}_account`).on(t.accountId, t.usedAt)],
+  );
+/** Likes destacados de los últimos 7 días (CIT-07). */
+export const superlikeUses = uses('superlike_uses');
+/** Likes a gente nueva del último día. */
+export const likeUses = uses('like_uses');
 
 /** Perfiles descartados: no vuelven a salir en Descubrir (CIT-05). */
 export const passes = citas.table(

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   contactDetailIn,
   datingName,
@@ -5,7 +6,7 @@ import {
   LikeRequestSchema,
 } from '@lumen/contracts';
 import { LIKES_PER_DAY } from '../likes';
-import { likes } from '../schema';
+import { likes, likeUses } from '../schema';
 import { createDatingProfile, PEOPLE, setupDaters } from '../testing';
 
 const { marta, laia, jordi } = PEOPLE;
@@ -156,6 +157,34 @@ describe('irse y volver no sirve para volver a escribir a nadie (CIT-24)', () =>
     expect(await env.discovered(MARTA_AGAIN)).toEqual([laia]);
   });
 
+  test.each([
+    ['quien denunció', marta, jordi],
+    ['quien fue denunciado', jordi, marta],
+  ])(
+    'si las dos borran la cuenta y %s se fue antes, vuelven ya separadas',
+    async (_, first, last) => {
+      const gone = [first, last];
+      const digest = (id: string) => [`de ${id}`];
+      for (const id of gone) env.identity.digests.set(id, digest(id));
+      await report(marta, await env.idOf(jordi));
+      for (const id of gone) {
+        await env.citas.purgeAccount(id);
+        env.identity.accounts.delete(id);
+        env.identity.digests.delete(id);
+      }
+      // Vuelven en el mismo orden, y quien vuelve antes no abre Citas otra vez.
+      const back = [AGAIN, '01900000-0000-7000-8000-00000000000b'];
+      for (const [i, id] of back.entries()) {
+        env.identity.add(id, `vuelve${i}`, 'Vuelve');
+        env.identity.digests.set(id, digest(gone[i]!));
+        const { former } = await env.citas.profiles.status(id);
+        await createDatingProfile(env.citas, id, former ?? {});
+      }
+      expect(await env.discovered(back[0]!)).toEqual([laia]);
+      expect(await env.discovered(back[1]!)).toEqual([laia]);
+    },
+  );
+
   test('sin nada pendiente no se recuerda nada, y lo demás caduca al año', async () => {
     await comeBack();
     expect(await env.db.query.traces.findMany()).toEqual([]);
@@ -203,21 +232,30 @@ test('la copia de datos no delata por ausencia a quien ha denunciado (NUC-17)', 
   expect(passes.map((p) => p.targetId).sort()).toEqual([...ids].sort());
 });
 
+/** Likes ya dados a gente nueva. */
+const spent = (times: number, usedAt: Date) =>
+  env.db
+    .insert(likeUses)
+    .values(Array.from({ length: times }, () => ({ id: randomUUID(), accountId: marta, usedAt })));
+
 test('hay un tope de likes al día, que no cuenta para contestar', async () => {
-  const createdAt = env.clock.now();
-  await env.db.insert(likes).values(
-    Array.from({ length: LIKES_PER_DAY }, (_, i) => ({
-      likerId: marta,
-      targetId: `01900000-0000-7000-9000-${String(i).padStart(12, '0')}`,
-      superlike: false,
-      createdAt,
-    })),
-  );
+  await spent(LIKES_PER_DAY, env.clock.now());
   await expect(env.like(marta, laia)).rejects.toMatchObject({ code: 'RATE_LIMITED' });
   await env.like(jordi, marta);
   expect((await env.like(marta, jordi)).match).toBe(true);
   env.clock.offsetMs += DAY_MS + 1000;
   expect((await env.like(marta, laia)).match).toBe(false);
+  // Lo de ayer ya no cuenta y se borra.
+  await env.citas.purgeExpired();
+  expect(await env.db.select().from(likeUses)).toHaveLength(1);
+});
+
+test('borrar y rehacer el perfil no da más likes (REG-01)', async () => {
+  await spent(LIKES_PER_DAY - 1, env.clock.now());
+  await env.like(marta, laia);
+  await env.citas.profiles.remove(marta);
+  await createDatingProfile(env.citas, marta);
+  await expect(env.like(marta, laia)).rejects.toMatchObject({ code: 'RATE_LIMITED' });
 });
 
 test('el equipo ve el nombre, la edad y el género que declara (TRV-07)', async () => {
@@ -275,18 +313,11 @@ test('un usuario puesto como nombre no se enseña en Citas', async () => {
 
 test('contestar a quien ya te ha dado like no alarga la espera del siguiente (CIT-07)', async () => {
   const ago = (hours: number) => new Date(env.clock.now().getTime() - hours * 3600_000);
-  const today = Array.from({ length: LIKES_PER_DAY }, (_, i) => ({
-    likerId: marta,
-    targetId: `01900000-0000-7000-9000-${String(i).padStart(12, '0')}`,
-    comment: null,
-    superlike: false,
-    createdAt: ago(i ? 1 : 20),
-  }));
-  const answered = [
-    { ...today[0]!, likerId: laia, targetId: marta, createdAt: ago(3) },
-    { ...today[0]!, targetId: laia, createdAt: ago(0) },
-  ];
-  await env.db.insert(likes).values([...today, ...answered]);
+  await spent(1, ago(20));
+  await spent(LIKES_PER_DAY - 1, ago(1));
+  const like = { likerId: laia, targetId: marta, superlike: false, createdAt: ago(3) };
+  await env.db.insert(likes).values(like);
+  await env.like(marta, laia);
   // Faltan 4 horas para que venza el primero de los que cuentan, no 23.
   const refused: { retryAfter?: number } = await env.like(marta, jordi).catch((e) => e);
   expect(refused.retryAfter).toBeGreaterThan(3 * 3600);

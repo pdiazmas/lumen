@@ -24,6 +24,8 @@ export interface DatePlan {
   checkAt: string | null;
   /** Se pidió la pregunta y el móvil no deja programarla: la pantalla no puede prometerla. */
   checkDenied?: boolean;
+  /** Cuándo pidió ayuda por última vez, para que lo siga viendo al volver a la pantalla. */
+  helpedAt?: string;
 }
 
 /** Cuándo es la próxima cita: con dos semanas de margen, el día de la semana no basta. */
@@ -76,20 +78,49 @@ export async function activeDate(): Promise<DatePlan | null> {
   return null;
 }
 
-/** La cita y qué pasa ahora con la pregunta, que no se promete si se ha quitado el permiso. */
-export async function currentDate() {
-  const plan = await activeDate();
-  if (!plan) return { plan, asked: false };
-  if (!plan.checkAt) return { plan, asked: false };
-  // Cuenta desde que se pregunta: en una cita larga, la segunda pregunta llega pasadas las doce horas.
-  const elapsed = Date.now() - Date.parse(plan.checkAt);
-  if (elapsed >= 0) return { plan, asked: elapsed < OVER_MS };
-  const allowed = await Notifications.getPermissionsAsync().then(
+/** Cambia algo de la cita guardada, si sigue ahí. */
+async function change(values: Partial<DatePlan>): Promise<void> {
+  const saved = await stored.load();
+  if (saved) await stored.save({ ...saved, ...values });
+}
+
+const isAllowed = () =>
+  Notifications.getPermissionsAsync().then(
     ({ granted }) => granted,
     () => true,
   );
-  return { plan: allowed ? plan : { ...plan, checkAt: null, checkDenied: true }, asked: false };
+
+/** Se pidió sin permiso y ya lo hay: se programa como si lo hubiera habido desde el principio. */
+async function askAfterAll(plan: DatePlan, body: string): Promise<DatePlan> {
+  if (!(await isAllowed())) return plan;
+  const first = Date.parse(plan.startsAt) + CHECK_AFTER_MS;
+  const now = Date.now();
+  const checkAt = new Date(first > now ? first : now + CHECK_AFTER_MS).toISOString();
+  if (!(await scheduleCheck(checkAt, body))) return plan;
+  const asked = { checkAt, checkDenied: false };
+  await change(asked);
+  return { ...plan, ...asked };
 }
+
+/**
+ * La cita y qué pasa ahora con la pregunta, que no se promete si se ha quitado el permiso. `asked`: ya
+ * se ha preguntado. `next`: cuándo se va a preguntar.
+ */
+export async function currentDate(
+  body: string,
+): Promise<{ plan: DatePlan | null; asked: boolean; next: string | null }> {
+  const saved = await activeDate();
+  const plan = saved?.checkDenied ? await askAfterAll(saved, body) : saved;
+  if (!plan?.checkAt) return { plan, asked: false, next: null };
+  // Cuenta desde que se pregunta: en una cita larga, la segunda pregunta llega pasadas las doce horas.
+  const elapsed = Date.now() - Date.parse(plan.checkAt);
+  if (elapsed >= 0) return { plan, asked: elapsed < OVER_MS, next: null };
+  if (await isAllowed()) return { plan, asked: false, next: plan.checkAt };
+  return { plan: { ...plan, checkDenied: true }, asked: false, next: null };
+}
+
+/** Ha pedido ayuda ahora. */
+export const noteHelp = () => change({ helpedAt: new Date().toISOString() });
 
 export async function lastContact(): Promise<PublicProfile | null> {
   const saved = await trusted.load();
@@ -156,12 +187,11 @@ export async function startDate(
 }
 
 /** «Todo bien, seguimos»: se vuelve a preguntar dentro de otras dos horas. */
-export async function askAgain(plan: DatePlan, body: string): Promise<void> {
-  const accountId = useSession.getState().account?.id;
+export async function askAgain(body: string): Promise<void> {
   const checkAt = new Date(Date.now() + CHECK_AFTER_MS).toISOString();
   await silence();
   const asked = await scheduleCheck(checkAt, body);
-  await stored.save({ ...plan, accountId, checkAt: asked ? checkAt : null, checkDenied: !asked });
+  await change({ checkAt: asked ? checkAt : null, checkDenied: !asked });
 }
 
 /** Termina o cancela la cita. Con `text`, antes le dice al contacto cómo ha quedado; si eso falla, no termina. */

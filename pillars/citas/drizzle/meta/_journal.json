@@ -85,6 +85,13 @@
       "when": 1798338876619,
       "tag": "0011_borrado_de_fotos",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798347014276,
+      "tag": "0012_topes_de_likes",
+      "breakpoints": true
     }
   ]
 }
