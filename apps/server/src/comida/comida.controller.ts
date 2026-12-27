@@ -74,7 +74,15 @@ const REPORT_THROTTLE = perHour(20);
 /** Reclamar devuelve dinero: pocas por hora. */
 const ISSUE_THROTTLE = perHour(10);
 /** Lo que la primera app no conoce de un pedido. */
-const ORDER_LATER = ['answer', 'cuisine', 'allergens', 'traces', 'venueAddress', 'venueListed'];
+const ORDER_LATER = [
+  'answer',
+  'cuisine',
+  'allergens',
+  'traces',
+  'venueAddress',
+  'venueListed',
+  'reviewed',
+];
 /** Lo que la primera app no conoce de las reseñas. */
 const REVIEW_LATER = ['from', 'next'];
 
@@ -84,7 +92,7 @@ const REVIEW_LATER = ['from', 'next'];
  * que ya se ha pagado o reservado se sigue viendo, cancelando y reclamando (D-233).
  */
 @Controller('v1/comida')
-@LaterFields('opensAt')
+@LaterFields('opensAt', 'where')
 @PillarRoute('comida')
 export class ComidaController {
   constructor(
@@ -107,6 +115,7 @@ export class ComidaController {
   }
 
   @Get('restaurants/:id')
+  @LaterFields('mine')
   restaurant(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Restaurant> {
     return this.comida.restaurants.get(id, me.accountId);
   }
@@ -220,7 +229,7 @@ export class ComidaController {
   }
 
   @Get('restaurants/:id/availability')
-  @LaterFields('seats')
+  @LaterFields('seats', 'restaurantName')
   availability(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,

@@ -37,6 +37,7 @@ const MESSAGE_KEYS: ErrorMessages = {
   QUESTION_NOT_ALLOWED: 'trabajo.errors.questionNotAllowed',
   SHIFT_OVERLAP: 'trabajo.errors.shiftOverlap',
   COMPANY_UNSEEN: 'trabajo.errors.companyUnseen',
+  VENUE_EXISTS: 'comida.owner.exists',
   LIMIT_REACHED: 'errors.limitReached',
   CONTENT_REJECTED: 'errors.contentRejected',
   NETWORK: 'errors.offline',

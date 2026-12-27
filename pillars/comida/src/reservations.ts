@@ -137,6 +137,7 @@ export class ReservationService {
       })),
       discountPercent: restaurant.bookingDiscount,
       seats: restaurant.seats,
+      restaurantName: restaurant.name,
     };
   }
 

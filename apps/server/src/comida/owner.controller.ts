@@ -132,12 +132,13 @@ export class ComidaOwnerController {
   }
 
   @Get('restaurants/:id/settlements')
-  @LaterFields('waiting', 'disputed', 'shippingCents', 'restaurantName')
+  @LaterFields('waiting', 'disputed', 'shippingCents', 'restaurantName', 'more', 'next')
   settlements(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
+    @ZodQuery(VenueOrdersQuerySchema) { before }: VenueOrdersQuery,
   ): Promise<SettlementList> {
-    return this.comida.settlements.list(me.accountId, id);
+    return this.comida.settlements.list(me.accountId, id, before);
   }
 
   /** Cobra en la cuenta de Banco del dueño lo vendido y ya cerrado, sin la comisión (COM-29). */

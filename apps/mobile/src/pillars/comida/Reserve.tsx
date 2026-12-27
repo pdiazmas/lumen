@@ -62,12 +62,15 @@ function ReserveForm({
   const [time, setTime] = useState<string | null>(preset?.time ?? null);
   const [occasion, setOccasion] = useState<Occasion>(current?.occasion ?? 'ninguna');
   const [notes, setNotes] = useState(current?.notes ?? '');
+  /** Se queda al cambiar de día, mientras llegan las horas. */
+  const [venue, setVenue] = useState(current?.restaurantName);
   // Las horas de otro día o de otros comensales no valen: pueden estar llenas.
   const { data, failed, missing, reload } = useResourceFor(
-    useCallback(
-      () => comidaApi.availability(restaurantId, date, party, current?.id),
-      [restaurantId, date, party, current?.id],
-    ),
+    useCallback(async () => {
+      const found = await comidaApi.availability(restaurantId, date, party, current?.id);
+      setVenue(found.restaurantName);
+      return found;
+    }, [restaurantId, date, party, current?.id]),
   );
   const { data: waitlist, reload: reloadWaitlist } = useResource(comidaApi.waitlist);
   // La hora elegida solo vale si sigue libre con este día y estos comensales (la mía, si no somos más).
@@ -151,6 +154,11 @@ function ReserveForm({
         </View>
       }
     >
+      {venue ? (
+        <Text variant="titleLg" accessibilityRole="header">
+          {venue}
+        </Text>
+      ) : null}
       {data && current && current.discountPercent > data.discountPercent ? (
         <SecurityAlert
           tone="info"

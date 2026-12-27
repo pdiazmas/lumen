@@ -13,7 +13,7 @@ import {
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { DAY_MS, MINUTE_MS, NOTES_KEPT_DAYS } from './localtime';
+import { DAY_MS, localNow, MINUTE_MS, NOTES_KEPT_DAYS } from './localtime';
 import type { ComidaContext, ComidaTx } from './context';
 import type { GroupOrderService } from './groups';
 import { REFUND_DUE, type RefundService } from './refunds';
@@ -27,6 +27,7 @@ import {
   orderItems,
   orders,
   restaurants,
+  reviews,
   settlements,
 } from './schema';
 import {
@@ -110,6 +111,18 @@ export class OrderService {
       .from(restaurants)
       .where(inArray(restaurants.id, [...new Set(rows.map((row) => row.restaurantId))]));
     const venueOf = new Map(venues.map((venue) => [venue.id, venue]));
+    const written = await this.ctx.db
+      .select({ venue: reviews.restaurantId, author: reviews.authorId })
+      .from(reviews)
+      .where(
+        and(
+          inArray(reviews.restaurantId, [...venueOf.keys()]),
+          inArray(reviews.authorId, [...new Set(rows.map((row) => row.ownerId))]),
+          isNull(reviews.deletedAt),
+        ),
+      );
+    const isReviewed = (row: OrderRow) =>
+      written.some(({ venue, author }) => venue === row.restaurantId && author === row.ownerId);
     const itemView = (item: ItemRow): OrderItem => ({
       name: item.name,
       quantity: item.quantity,
@@ -134,6 +147,7 @@ export class OrderService {
         cuisine: venueOf.get(row.restaurantId)?.cuisine,
         venueAddress: venueOf.get(row.restaurantId)?.address,
         ...(venueOf.get(row.restaurantId)?.listed ? { venueListed: true as const } : {}),
+        ...(isReviewed(row) ? { reviewed: true as const } : {}),
         mode: row.mode,
         status: statusOf(row, now),
         items: items.filter((item) => item.orderId === row.id).map(itemView),
@@ -272,7 +286,7 @@ export class OrderService {
     const mode = group?.mode ?? input.mode;
     const offered = mode === 'domicilio' ? restaurant.delivery : restaurant.pickup;
     if (!offered) throw new LumenError('VALIDATION_FAILED');
-    if (!takesOrders(restaurant, this.ctx.clock.now())) throw new LumenError('CONFLICT');
+    if (!takesOrders(restaurant, localNow(this.ctx.clock.now()))) throw new LumenError('CONFLICT');
     await this.assertServes(ownerId, restaurant.id);
     const menu = await this.restaurants.dishRows(
       restaurant.id,

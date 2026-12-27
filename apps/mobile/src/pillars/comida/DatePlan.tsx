@@ -109,7 +109,7 @@ export default function DatePlan() {
       footer={
         options.length ? (
           <Button
-            label={t('comida.plan.propose')}
+            label={t(!chosen ? 'comida.plan.pick' : at ? 'comida.plan.propose' : 'comida.pickTime')}
             variant="primary"
             block
             onPress={chosen && at ? propose : undefined}
@@ -138,7 +138,9 @@ export default function DatePlan() {
                 key={restaurant.id}
                 icon="comida"
                 title={restaurant.name}
-                subtitle={day === 0 ? `${note} · ${opening(restaurant)}` : note}
+                subtitle={[note, restaurant.where, day === 0 && opening(restaurant)]
+                  .filter(Boolean)
+                  .join(' · ')}
                 selected={picked === restaurant.id}
                 last={i === options.length - 1}
                 onPress={() => setPicked(restaurant.id)}

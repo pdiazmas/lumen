@@ -215,7 +215,12 @@ export default function Restaurant() {
             <ListItem
               key={item.id}
               title={inCart.has(item.id) ? `${inCart.get(item.id)} × ${item.name}` : item.name}
-              subtitle={item.description}
+              subtitle={[
+                item.diets.map((diet) => t(`comida.diet.${diet}`)).join(' · '),
+                item.description,
+              ]
+                .filter(Boolean)
+                .join('\n')}
               amount={euros(item.priceCents)}
               last={i === section.dishes.length - 1}
               onPress={() => setDish(item)}
@@ -225,12 +230,7 @@ export default function Restaurant() {
       ))}
       {restaurant.sections.length ? null : <Text tone="inkMuted">{t('comida.noMenu')}</Text>}
       {dish ? (
-        <DishSheet
-          dish={dish}
-          restaurantId={restaurant.id}
-          orderable={restaurant.open}
-          onClose={() => setDish(null)}
-        />
+        <DishSheet dish={dish} restaurant={restaurant} onClose={() => setDish(null)} />
       ) : null}
       <View style={{ alignItems: 'flex-start' }}>
         <Button

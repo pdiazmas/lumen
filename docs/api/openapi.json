@@ -156,6 +156,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -304,6 +305,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -438,6 +440,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -651,6 +654,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -965,6 +969,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -1256,6 +1261,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -1388,6 +1394,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -1702,6 +1709,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -1863,6 +1871,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -2049,6 +2058,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -2183,6 +2193,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -2324,6 +2335,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -2461,6 +2473,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -2601,6 +2614,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -2714,6 +2728,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -2865,6 +2880,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -3042,6 +3058,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -3157,6 +3174,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -3325,6 +3343,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -3465,6 +3484,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -3601,6 +3621,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -3726,6 +3747,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -3877,6 +3899,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -4085,6 +4108,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -4233,6 +4257,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -4358,6 +4383,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -4521,6 +4547,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -4634,6 +4661,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -4759,6 +4787,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -4891,6 +4920,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -5039,6 +5069,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -5218,6 +5249,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -5434,6 +5466,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -5601,6 +5634,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -5810,6 +5844,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -5975,6 +6010,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -6152,6 +6188,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -6315,6 +6352,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -6447,6 +6485,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -6572,6 +6611,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -6739,6 +6779,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -6958,6 +6999,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -7073,6 +7115,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -7260,6 +7303,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -7402,6 +7446,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -7515,6 +7560,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -7667,6 +7713,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -7836,6 +7883,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -7997,6 +8045,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -8305,6 +8354,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -8540,6 +8590,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -8856,6 +8907,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -8987,6 +9039,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -9157,6 +9210,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -9340,6 +9394,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -9497,6 +9552,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -9711,6 +9767,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -9895,6 +9952,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -10024,6 +10082,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -10246,6 +10305,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -10411,6 +10471,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -10601,6 +10662,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -10787,6 +10849,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -10926,6 +10989,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -11075,6 +11139,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -11190,6 +11255,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -11311,6 +11377,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -11424,6 +11491,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -11556,6 +11624,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -11689,6 +11758,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -11875,6 +11945,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -12007,6 +12078,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -12154,6 +12226,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -12403,6 +12476,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -12697,6 +12771,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -12956,6 +13031,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -13172,6 +13248,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -13388,6 +13465,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -13534,6 +13612,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -13657,6 +13736,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -13782,6 +13862,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -13980,6 +14061,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -14105,6 +14187,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -14228,6 +14311,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -14435,6 +14519,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -14663,6 +14748,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -14934,6 +15020,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -15145,6 +15232,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -15286,6 +15374,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -15524,6 +15613,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -15779,6 +15869,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -15925,6 +16016,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -16083,6 +16175,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -16196,6 +16289,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -16644,6 +16738,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -17123,6 +17218,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -17271,6 +17367,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -18102,6 +18199,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -18249,6 +18347,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -18392,6 +18491,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -18515,6 +18615,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -18958,6 +19059,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -19464,6 +19566,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -19879,6 +19982,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -20365,6 +20469,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -20488,6 +20593,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -20931,6 +21037,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -21391,6 +21498,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -21539,6 +21647,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -21685,6 +21794,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -21917,6 +22027,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -22139,6 +22250,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -22264,6 +22376,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -22389,6 +22502,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -22512,6 +22626,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -22659,6 +22774,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -22782,6 +22898,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -22963,6 +23080,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -23407,6 +23525,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -23575,6 +23694,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -23700,6 +23820,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -23843,6 +23964,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -23992,6 +24114,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -24448,6 +24571,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -24597,6 +24721,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -24744,6 +24869,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -25372,6 +25498,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -25999,6 +26126,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -26513,6 +26641,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -26974,6 +27103,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -27445,6 +27575,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -27904,6 +28035,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -28027,6 +28159,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -28152,6 +28285,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -28630,6 +28764,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -28775,6 +28910,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -29020,6 +29156,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -29190,6 +29327,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -29682,6 +29820,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -30202,6 +30341,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -30325,6 +30465,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -30837,6 +30978,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -31287,6 +31429,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -31506,6 +31649,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -31951,6 +32095,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -32250,6 +32395,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -32585,6 +32731,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -32882,6 +33029,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -33005,6 +33153,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -33324,6 +33473,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -33449,6 +33599,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -33771,6 +33922,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -34227,6 +34379,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -34374,6 +34527,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -34497,6 +34651,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -34961,6 +35116,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -35404,6 +35560,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -35842,6 +35999,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -35985,6 +36143,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -36110,6 +36269,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -36543,6 +36703,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -36978,6 +37139,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -37176,6 +37338,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -37428,6 +37591,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -37647,6 +37811,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -37814,6 +37979,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -37946,6 +38112,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -38071,6 +38238,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -38238,6 +38406,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -38363,6 +38532,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -38486,6 +38656,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -38692,6 +38863,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -38817,6 +38989,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -38940,6 +39113,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -39261,6 +39435,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -39434,6 +39609,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -39874,6 +40050,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -40425,6 +40602,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -40538,6 +40716,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -40833,6 +41012,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -41074,6 +41254,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -41221,6 +41402,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -41368,6 +41550,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -41509,6 +41692,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -41650,6 +41834,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -42053,6 +42238,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -42278,6 +42464,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -42412,6 +42599,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -42856,6 +43044,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -42999,6 +43188,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -43171,6 +43361,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -43608,6 +43799,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -43731,6 +43923,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -43928,6 +44121,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -44065,6 +44259,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -44451,6 +44646,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -44615,6 +44811,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -44747,6 +44944,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -44934,6 +45132,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -45047,6 +45246,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -45172,6 +45372,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -45333,6 +45534,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -45446,6 +45648,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -45616,6 +45819,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -46042,6 +46246,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -46211,6 +46416,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -46401,6 +46607,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -46572,6 +46779,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -46732,6 +46940,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -46936,6 +47145,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -47096,6 +47306,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -47293,6 +47504,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -47427,6 +47639,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -47612,6 +47825,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -47813,6 +48027,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -48062,6 +48277,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -48320,6 +48536,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -48469,6 +48686,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -48602,6 +48820,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -48797,6 +49016,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -48957,6 +49177,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -49070,6 +49291,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -49223,6 +49445,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -49364,6 +49587,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -49511,6 +49735,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -49673,6 +49898,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -49818,6 +50044,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -49990,6 +50217,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -50216,6 +50444,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -50341,6 +50570,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -50466,6 +50696,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -50613,6 +50844,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -50738,6 +50970,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -50899,6 +51132,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -51155,6 +51389,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -51403,6 +51638,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -51575,6 +51811,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -51720,6 +51957,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -51845,6 +52083,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -52030,6 +52269,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -52229,6 +52469,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -52630,6 +52871,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -52755,6 +52997,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -52880,6 +53123,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -53005,6 +53249,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -53283,6 +53528,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -53663,6 +53909,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -53929,6 +54176,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -54213,6 +54461,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -54361,6 +54610,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -54509,6 +54759,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -54809,6 +55060,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -55069,6 +55321,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -55212,6 +55465,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -55953,6 +56207,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -56094,6 +56349,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -56263,6 +56519,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -56416,6 +56673,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -56653,6 +56911,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -56814,6 +57073,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -56956,6 +57216,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -57216,6 +57477,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -57369,6 +57631,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -57607,6 +57870,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -57831,6 +58095,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -57974,6 +58239,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -58356,6 +58622,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -58479,6 +58746,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -58629,6 +58897,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -58773,6 +59042,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -58898,6 +59168,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -59023,6 +59294,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -59148,6 +59420,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -59403,6 +59676,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -59574,6 +59848,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -59829,6 +60104,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -59954,6 +60230,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -60217,6 +60494,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -60387,6 +60665,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -60568,6 +60847,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -60832,6 +61112,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -61052,6 +61333,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -61302,6 +61584,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -61484,6 +61767,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -61727,6 +62011,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -61929,6 +62214,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -62099,6 +62385,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -62343,6 +62630,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -62543,6 +62831,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -62762,6 +63051,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -63001,6 +63291,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -63126,6 +63417,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -63251,6 +63543,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -63480,6 +63773,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -63717,6 +64011,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -63956,6 +64251,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -64183,6 +64479,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -64458,6 +64755,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -64581,6 +64879,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -64774,6 +65073,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -65001,6 +65301,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -65150,6 +65451,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -65425,6 +65727,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -65593,6 +65896,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -65774,6 +66078,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -65961,6 +66266,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -66148,6 +66454,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -66273,6 +66580,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -66420,6 +66728,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -66671,6 +66980,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -66837,6 +67147,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -66985,6 +67296,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -67116,6 +67428,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -67249,6 +67562,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -67457,6 +67771,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -67698,6 +68013,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -67823,6 +68139,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -68003,6 +68320,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -68184,6 +68502,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -68392,6 +68711,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -68535,6 +68855,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -68650,6 +68971,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -68846,6 +69168,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -68989,6 +69312,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -69228,6 +69552,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -69467,6 +69792,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -69607,6 +69933,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -69742,6 +70069,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -69971,6 +70299,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -70195,6 +70524,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -70443,6 +70773,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -70634,6 +70965,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -70884,6 +71216,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -71022,6 +71355,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -71253,6 +71587,9 @@
                           },
                           "recommended": {
                             "type": "boolean"
+                          },
+                          "where": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -71339,6 +71676,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -71504,6 +71842,9 @@
                           },
                           "recommended": {
                             "type": "boolean"
+                          },
+                          "where": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -71627,6 +71968,9 @@
                           },
                           "recommended": {
                             "type": "boolean"
+                          },
+                          "where": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -71753,6 +72097,9 @@
                           },
                           "recommended": {
                             "type": "boolean"
+                          },
+                          "where": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -71879,6 +72226,9 @@
                               },
                               "recommended": {
                                 "type": "boolean"
+                              },
+                              "where": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -72011,6 +72361,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -72136,6 +72487,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -72259,6 +72611,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -72404,6 +72757,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -72663,6 +73017,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -72900,6 +73255,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -73025,6 +73381,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -73245,6 +73602,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -73470,6 +73828,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -73613,6 +73972,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -73738,6 +74098,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -74356,6 +74717,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -74481,6 +74843,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -74702,6 +75065,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -74827,6 +75191,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -74992,6 +75357,9 @@
                           },
                           "recommended": {
                             "type": "boolean"
+                          },
+                          "where": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -75078,6 +75446,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -75249,6 +75618,9 @@
                     "recommended": {
                       "type": "boolean"
                     },
+                    "where": {
+                      "type": "string"
+                    },
                     "description": {
                       "type": "string"
                     },
@@ -75356,6 +75728,12 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "mine": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     }
                   },
                   "required": [
@@ -75438,6 +75816,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -75563,6 +75942,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -75686,6 +76066,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -75924,6 +76305,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -76167,6 +76549,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -76290,6 +76673,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -76440,6 +76824,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -76590,6 +76975,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -76740,6 +77126,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -76890,6 +77277,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -77017,6 +77405,9 @@
                     },
                     "seats": {
                       "type": "integer"
+                    },
+                    "restaurantName": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -77083,6 +77474,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -77292,6 +77684,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -77538,6 +77931,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -77743,6 +78137,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -78036,6 +78431,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -78310,6 +78706,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -78511,6 +78908,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -78829,6 +79227,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -78893,6 +79292,15 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "before",
+            "in": "query"
           }
         ],
         "responses": {
@@ -78954,6 +79362,12 @@
                       ],
                       "additionalProperties": false
                     },
+                    "more": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "settlements": {
                       "type": "array",
                       "items": {
@@ -78997,6 +79411,10 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "next": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
@@ -79063,6 +79481,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -79231,6 +79650,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -79356,6 +79776,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -79503,6 +79924,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -79646,6 +80068,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -79794,6 +80217,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -80047,6 +80471,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -80254,6 +80679,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -80414,6 +80840,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -80592,6 +81019,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -80780,6 +81208,9 @@
                           },
                           "recommended": {
                             "type": "boolean"
+                          },
+                          "where": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -80870,6 +81301,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -80993,6 +81425,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -81136,6 +81569,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -81269,6 +81703,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -81400,6 +81835,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -81573,6 +82009,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -81779,6 +82216,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -81904,6 +82342,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -82064,6 +82503,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -82245,6 +82685,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -82370,6 +82811,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -82486,6 +82928,12 @@
                             "type": "string"
                           },
                           "venueListed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "reviewed": {
                             "type": "boolean",
                             "enum": [
                               true
@@ -82805,6 +83253,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -83055,6 +83504,12 @@
                         true
                       ]
                     },
+                    "reviewed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "mode": {
                       "type": "string",
                       "enum": [
@@ -83362,6 +83817,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -83507,6 +83963,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -83612,413 +84069,7 @@
                         true
                       ]
                     },
-                    "mode": {
-                      "type": "string",
-                      "enum": [
-                        "domicilio",
-                        "recoger"
-                      ]
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "recibido",
-                        "en-cocina",
-                        "en-camino",
-                        "listo",
-                        "entregado",
-                        "cancelado"
-                      ]
-                    },
-                    "items": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "name": {
-                            "type": "string"
-                          },
-                          "quantity": {
-                            "type": "integer"
-                          },
-                          "unitPriceCents": {
-                            "type": "integer"
-                          },
-                          "note": {
-                            "type": "string"
-                          },
-                          "dishId": {
-                            "type": [
-                              "string",
-                              "null"
-                            ],
-                            "format": "uuid"
-                          },
-                          "allergens": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "enum": [
-                                "gluten",
-                                "crustaceos",
-                                "huevos",
-                                "pescado",
-                                "cacahuetes",
-                                "soja",
-                                "lacteos",
-                                "frutos-secos",
-                                "apio",
-                                "mostaza",
-                                "sesamo",
-                                "sulfitos",
-                                "altramuces",
-                                "moluscos"
-                              ]
-                            }
-                          },
-                          "traces": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "enum": [
-                                "gluten",
-                                "crustaceos",
-                                "huevos",
-                                "pescado",
-                                "cacahuetes",
-                                "soja",
-                                "lacteos",
-                                "frutos-secos",
-                                "apio",
-                                "mostaza",
-                                "sesamo",
-                                "sulfitos",
-                                "altramuces",
-                                "moluscos"
-                              ]
-                            }
-                          }
-                        },
-                        "required": [
-                          "name",
-                          "quantity",
-                          "unitPriceCents",
-                          "note",
-                          "dishId"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "address": {
-                      "type": "string"
-                    },
-                    "instructions": {
-                      "type": "string"
-                    },
-                    "contactless": {
-                      "type": "boolean"
-                    },
-                    "subtotalCents": {
-                      "type": "integer"
-                    },
-                    "deliveryFeeCents": {
-                      "type": "integer"
-                    },
-                    "totalCents": {
-                      "type": "integer"
-                    },
-                    "refundedCents": {
-                      "type": "integer"
-                    },
-                    "acceptedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "readyAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "etaAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "cancellation": {
-                      "type": "object",
-                      "properties": {
-                        "allowed": {
-                          "type": "boolean"
-                        },
-                        "refundCents": {
-                          "type": "integer"
-                        }
-                      },
-                      "required": [
-                        "allowed",
-                        "refundCents"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "issue": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
-                        "reason": {
-                          "type": "string",
-                          "enum": [
-                            "no-llego",
-                            "falta-algo",
-                            "llego-mal"
-                          ]
-                        },
-                        "refundCents": {
-                          "type": "integer"
-                        },
-                        "createdAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": [
-                            "revision",
-                            "soporte",
-                            "devuelta",
-                            "denegada"
-                          ]
-                        },
-                        "answer": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "reason",
-                        "refundCents",
-                        "createdAt"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "canReport": {
-                      "type": "boolean"
-                    },
-                    "rejected": {
-                      "type": "boolean"
-                    },
-                    "courier": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
-                        "progress": {
-                          "type": "number",
-                          "minimum": 0,
-                          "maximum": 1
-                        }
-                      },
-                      "required": [
-                        "progress"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "groupId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "format": "uuid"
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "restaurantId",
-                    "restaurantName",
-                    "mode",
-                    "status",
-                    "items",
-                    "address",
-                    "instructions",
-                    "contactless",
-                    "subtotalCents",
-                    "deliveryFeeCents",
-                    "totalCents",
-                    "refundedCents",
-                    "acceptedAt",
-                    "readyAt",
-                    "etaAt",
-                    "cancellation",
-                    "issue",
-                    "canReport",
-                    "rejected",
-                    "courier",
-                    "groupId",
-                    "createdAt"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "BAD_REQUEST",
-                            "VALIDATION_FAILED",
-                            "UNAUTHENTICATED",
-                            "FORBIDDEN",
-                            "NOT_FOUND",
-                            "CONFLICT",
-                            "PAYLOAD_TOO_LARGE",
-                            "RATE_LIMITED",
-                            "PILLAR_DISABLED",
-                            "INVALID_CREDENTIALS",
-                            "CHALLENGE_EXPIRED",
-                            "ACCOUNT_NOT_FOUND",
-                            "DELIVERY_FAILED",
-                            "USERNAME_TAKEN",
-                            "ACCOUNT_FROZEN",
-                            "ACCOUNT_CLOSED",
-                            "MODE_DISABLED",
-                            "DEVICES_CHANGED",
-                            "INSUFFICIENT_FUNDS",
-                            "CARD_DECLINED",
-                            "PAYMENTS_HELD",
-                            "SPENDING_LIMIT",
-                            "TRANSFER_WAIT",
-                            "BALANCE_REMAINING",
-                            "ORDERS_OPEN",
-                            "PASSKEY_REQUIRED",
-                            "CONFIRMATION_REQUIRED",
-                            "OWN_ACCOUNT",
-                            "RESERVATIONS_LIMIT",
-                            "SLOT_FULL",
-                            "PROFILE_REQUIRED",
-                            "JOB_CLOSED",
-                            "LIMIT_REACHED",
-                            "CONTENT_REJECTED",
-                            "PAYEE_UNAVAILABLE",
-                            "PAYER_UNAVAILABLE",
-                            "QUESTION_NOT_ALLOWED",
-                            "SHIFT_OVERLAP",
-                            "SHIFTS_UNPAID",
-                            "SALARY_BELOW_MINIMUM",
-                            "JOB_HAS_APPLICANTS",
-                            "COMPANY_UNSEEN",
-                            "APP_OUTDATED",
-                            "INTERNAL"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "path": {
-                                "type": "string"
-                              },
-                              "message": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "path",
-                              "message"
-                            ],
-                            "additionalProperties": false
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/comida/orders/{id}/cancellation": {
-      "post": {
-        "summary": "Cancelar un pedido a tiempo, con su reembolso",
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "required": true,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "restaurantId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "restaurantName": {
-                      "type": "string"
-                    },
-                    "cuisine": {
-                      "type": "string",
-                      "enum": [
-                        "catalana",
-                        "japonesa",
-                        "brasa",
-                        "vegana",
-                        "italiana",
-                        "mediterranea"
-                      ]
-                    },
-                    "venueAddress": {
-                      "type": "string"
-                    },
-                    "venueListed": {
+                    "reviewed": {
                       "type": "boolean",
                       "enum": [
                         true
@@ -84331,6 +84382,426 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comida/orders/{id}/cancellation": {
+      "post": {
+        "summary": "Cancelar un pedido a tiempo, con su reembolso",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "restaurantId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "restaurantName": {
+                      "type": "string"
+                    },
+                    "cuisine": {
+                      "type": "string",
+                      "enum": [
+                        "catalana",
+                        "japonesa",
+                        "brasa",
+                        "vegana",
+                        "italiana",
+                        "mediterranea"
+                      ]
+                    },
+                    "venueAddress": {
+                      "type": "string"
+                    },
+                    "venueListed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "reviewed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "domicilio",
+                        "recoger"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "recibido",
+                        "en-cocina",
+                        "en-camino",
+                        "listo",
+                        "entregado",
+                        "cancelado"
+                      ]
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "type": "integer"
+                          },
+                          "unitPriceCents": {
+                            "type": "integer"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "dishId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "allergens": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "gluten",
+                                "crustaceos",
+                                "huevos",
+                                "pescado",
+                                "cacahuetes",
+                                "soja",
+                                "lacteos",
+                                "frutos-secos",
+                                "apio",
+                                "mostaza",
+                                "sesamo",
+                                "sulfitos",
+                                "altramuces",
+                                "moluscos"
+                              ]
+                            }
+                          },
+                          "traces": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "gluten",
+                                "crustaceos",
+                                "huevos",
+                                "pescado",
+                                "cacahuetes",
+                                "soja",
+                                "lacteos",
+                                "frutos-secos",
+                                "apio",
+                                "mostaza",
+                                "sesamo",
+                                "sulfitos",
+                                "altramuces",
+                                "moluscos"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "quantity",
+                          "unitPriceCents",
+                          "note",
+                          "dishId"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "address": {
+                      "type": "string"
+                    },
+                    "instructions": {
+                      "type": "string"
+                    },
+                    "contactless": {
+                      "type": "boolean"
+                    },
+                    "subtotalCents": {
+                      "type": "integer"
+                    },
+                    "deliveryFeeCents": {
+                      "type": "integer"
+                    },
+                    "totalCents": {
+                      "type": "integer"
+                    },
+                    "refundedCents": {
+                      "type": "integer"
+                    },
+                    "acceptedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "readyAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "etaAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "cancellation": {
+                      "type": "object",
+                      "properties": {
+                        "allowed": {
+                          "type": "boolean"
+                        },
+                        "refundCents": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "allowed",
+                        "refundCents"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "issue": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "no-llego",
+                            "falta-algo",
+                            "llego-mal"
+                          ]
+                        },
+                        "refundCents": {
+                          "type": "integer"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "revision",
+                            "soporte",
+                            "devuelta",
+                            "denegada"
+                          ]
+                        },
+                        "answer": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "reason",
+                        "refundCents",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "canReport": {
+                      "type": "boolean"
+                    },
+                    "rejected": {
+                      "type": "boolean"
+                    },
+                    "courier": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "progress": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "required": [
+                        "progress"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "groupId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "restaurantId",
+                    "restaurantName",
+                    "mode",
+                    "status",
+                    "items",
+                    "address",
+                    "instructions",
+                    "contactless",
+                    "subtotalCents",
+                    "deliveryFeeCents",
+                    "totalCents",
+                    "refundedCents",
+                    "acceptedAt",
+                    "readyAt",
+                    "etaAt",
+                    "cancellation",
+                    "issue",
+                    "canReport",
+                    "rejected",
+                    "courier",
+                    "groupId",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -84473,6 +84944,12 @@
                         true
                       ]
                     },
+                    "reviewed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "mode": {
                       "type": "string",
                       "enum": [
@@ -84780,6 +85257,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -85075,6 +85553,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -85354,6 +85833,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -85479,6 +85959,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -85602,6 +86083,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -85779,6 +86261,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -85981,6 +86464,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -86136,6 +86620,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -86286,6 +86771,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -86448,6 +86934,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -86675,6 +87162,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -86990,6 +87478,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -87135,6 +87624,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -87384,6 +87874,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -87631,6 +88122,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -87878,6 +88370,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -88125,6 +88618,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -88391,6 +88885,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -88772,6 +89267,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -88961,6 +89457,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -89093,6 +89590,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -89226,6 +89724,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -89425,6 +89924,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -89634,6 +90134,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -89777,6 +90278,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -89921,6 +90423,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -90046,6 +90549,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -90171,6 +90675,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -90572,6 +91077,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -90719,6 +91225,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -90892,6 +91399,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -91042,6 +91550,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -91262,6 +91771,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -91387,6 +91897,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -91510,6 +92021,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -91665,6 +92177,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -91796,6 +92309,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -92116,6 +92630,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -92579,6 +93094,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -93093,6 +93609,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -93484,6 +94001,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -93924,6 +94442,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -94385,6 +94904,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -94534,6 +95054,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -94683,6 +95204,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -95119,6 +95641,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -95280,6 +95803,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -95403,6 +95927,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -95619,6 +96144,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -95894,6 +96420,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -96295,6 +96822,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -96420,6 +96948,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -96571,6 +97100,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -96723,6 +97253,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -96887,6 +97418,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -97012,6 +97544,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -97463,6 +97996,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -97796,6 +98330,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -98496,6 +99031,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -98812,6 +99348,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -99128,6 +99665,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -99467,6 +100005,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -99687,6 +100226,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -99937,6 +100477,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -100347,6 +100888,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -100964,6 +101506,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -101144,6 +101687,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -101382,6 +101926,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -101644,6 +102189,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -101788,6 +102334,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -102407,6 +102954,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -102532,6 +103080,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -102657,6 +103206,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -103126,6 +103676,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -103275,6 +103826,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -103627,6 +104179,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -103968,6 +104521,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]
@@ -104303,6 +104857,7 @@
                             "SALARY_BELOW_MINIMUM",
                             "JOB_HAS_APPLICANTS",
                             "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
                             "APP_OUTDATED",
                             "INTERNAL"
                           ]

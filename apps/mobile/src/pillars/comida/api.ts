@@ -57,10 +57,9 @@ export const comidaApi = {
     authedRequest(`${BASE}/addresses`, { method: 'POST', body, schema: AddressSchema }),
   deleteAddress: (addressId: string) =>
     authedRequest(`${BASE}/addresses/${id(addressId)}`, { method: 'DELETE' }),
-  orders: () => authedRequest(`${BASE}/orders`, { schema: OrderListSchema }),
-  /** Los anteriores a uno que ya se ve. */
-  ordersBefore: (orderId: string) =>
-    authedRequest(`${BASE}/orders?before=${id(orderId)}`, { schema: OrderListSchema }),
+  /** Los últimos, o los anteriores a uno que ya se ve. */
+  orders: (before?: string) =>
+    authedRequest(`${BASE}/orders${toQuery({ before })}`, { schema: OrderListSchema }),
   /** Para las portadas: basta con lo último. */
   recentOrders: () => authedRequest(`${BASE}/orders?limit=5`, { schema: OrderListSchema }),
   order: (orderId: string) =>
@@ -189,10 +188,13 @@ export const comidaApi = {
     authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/bookings${toQuery({ date })}`, {
       schema: DayBookingsSchema,
     }),
-  settlements: (restaurantId: string) =>
-    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/settlements`, {
-      schema: SettlementListSchema,
-    }),
+  settlements: (restaurantId: string, before?: string) =>
+    authedRequest(
+      `${BASE}/owner/restaurants/${id(restaurantId)}/settlements${toQuery({ before })}`,
+      {
+        schema: SettlementListSchema,
+      },
+    ),
   settle: (restaurantId: string) =>
     authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/settlements`, {
       method: 'POST',

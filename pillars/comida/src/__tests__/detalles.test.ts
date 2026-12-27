@@ -223,3 +223,60 @@ test('En pausa no se dice a qué hora abre, y sin mesas no se anuncia su descuen
   await comida().owners.setPaused(LAIA, env.venueId, true);
   expect(await card()).not.toHaveProperty('opensAt');
 });
+
+describe('Dos locales que no se distinguen (R9A-05)', () => {
+  const taken = { code: 'VENUE_EXISTS' };
+
+  test('nadie abre otro con el nombre y la dirección de uno abierto, ni cambia el suyo para serlo', async () => {
+    const { owners } = comida();
+    const copy = {
+      ...env.house,
+      name: `  ${env.house.name.toUpperCase()}`.trim(),
+      address: `${env.house.address}.`,
+    };
+    await expect(owners.create(POL, copy)).rejects.toMatchObject(taken);
+    const other = await owners.create(POL, { ...env.house, address: 'Carrer de la Pau 9' });
+    await expect(owners.setVenue(POL, other.id, copy)).rejects.toMatchObject(taken);
+    // El propio se sigue pudiendo corregir.
+    await owners.setVenue(LAIA, env.venueId, { ...env.house, seats: 12 });
+  });
+
+  test('si solo comparten el nombre, la lista dice dónde está cada uno', async () => {
+    const address = 'Carrer de la Pau 9';
+    const other = await comida().owners.create(POL, { ...env.house, address });
+    await env.client.query(
+      `insert into comida.dishes select gen_random_uuid(), $1, section, name, description, price_cents, allergens, traces, diets, position, available from comida.dishes where restaurant_id = $2`,
+      [other.id, env.venueId],
+    );
+    const found = await comida().restaurants.list({ q: env.house.name }, MARTA);
+    expect(found.map(({ where }) => where).sort()).toEqual([address, env.house.address].sort());
+    const [alone] = await comida().restaurants.list({ q: 'forno' }, MARTA);
+    expect(alone).not.toHaveProperty('where');
+  });
+});
+
+test('La ficha dice si el local es de quien la mira, y el pedido, si ya tiene su reseña (R9A-02, R9A-04)', async () => {
+  expect(await comida().restaurants.get(env.venueId, LAIA)).toMatchObject({ mine: true });
+  expect(await comida().restaurants.get(env.venueId, MARTA)).not.toHaveProperty('mine');
+  const { id } = await order();
+  later(2 * HOUR);
+  expect(await comida().orders.get(MARTA, id)).not.toHaveProperty('reviewed');
+  await comida().reviews.save(MARTA, env.venueId, { stars: 5, text: '' });
+  expect(await comida().orders.get(MARTA, id)).toMatchObject({ reviewed: true });
+  await comida().reviews.remove(MARTA, env.venueId);
+  expect(await comida().orders.get(MARTA, id)).not.toHaveProperty('reviewed');
+});
+
+test('Los cobros anteriores a los 50 últimos se piden por páginas (R9B-02)', async () => {
+  await env.client.query(
+    `insert into comida.settlements (id, restaurant_id, payee_id, orders, gross_cents, commission_cents, net_cents, payout_id, created_at)
+     select ('01900000-0000-7000-8000-' || lpad(n::text, 12, '0'))::uuid, $1, $2, 1, 1000, 100, 900, gen_random_uuid(), now()
+     from generate_series(1, 53) n`,
+    [env.venueId, LAIA],
+  );
+  const first = await comida().settlements.list(LAIA, env.venueId);
+  expect(first.settlements).toHaveLength(50);
+  const rest = await comida().settlements.list(LAIA, env.venueId, first.next);
+  expect(rest.settlements).toHaveLength(3);
+  expect(rest).not.toHaveProperty('next');
+});

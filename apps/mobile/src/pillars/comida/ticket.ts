@@ -26,6 +26,7 @@ export function orderTicket(
   order: Order,
   { t, euros, date, allergenLine }: TicketFormat & Allergens,
 ): string {
+  const cancelled = order.status === 'cancelado';
   const items = order.items.flatMap(({ allergens, traces, ...item }) => [
     `${item.quantity} × ${item.name}  ${euros(item.quantity * item.unitPriceCents)}`,
     ...(allergens && traces ? [`  ${allergenLine({ allergens, traces })}`] : []),
@@ -35,6 +36,7 @@ export function orderTicket(
     ...(order.venueAddress ? [order.venueAddress] : []),
     `${t('comida.orderCode', { code: shortCode(order.id) })} · ${date(order.createdAt)}`,
     t(`comida.mode.${order.mode}`),
+    ...(cancelled ? [t('comida.status.cancelado')] : []),
     ...items,
     `${t('comida.subtotal')}: ${euros(order.subtotalCents)}`,
     ...(order.deliveryFeeCents
@@ -43,8 +45,13 @@ export function orderTicket(
     `${t('comida.total')}: ${euros(order.totalCents)}`,
     ...(order.refundedCents ? [`${t('comida.refunded')}: ${euros(order.refundedCents)}`] : []),
     t('comida.ticketPaid'),
-    `${t('comida.cancellation')}: ${cancellationText(order, t)}`,
-    t('comida.ticketClaim', { hours: ISSUE_WINDOW_HOURS }),
+    // De un pedido cancelado no hay nada que cancelar ni que reclamar.
+    ...(cancelled
+      ? []
+      : [
+          `${t('comida.cancellation')}: ${cancellationText(order, t)}`,
+          t('comida.ticketClaim', { hours: ISSUE_WINDOW_HOURS }),
+        ]),
     t('comida.ticketNote'),
   ].join('\n');
 }

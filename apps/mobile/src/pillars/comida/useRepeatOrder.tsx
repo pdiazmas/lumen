@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/api/client';
+import { useAction } from '@/api/useAction';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { comidaApi } from './api';
 import { repeatOrder, useCart } from './cartStore';
@@ -18,7 +19,7 @@ const isGone = (restaurantId: string) =>
 /**
  * Repetir un pedido y abrir el carrito. Si ya había algo en él, antes se pregunta: repetir lo
  * sustituye. Si el local ha cerrado se dice y el carrito se queda como estaba. `sheet` es lo que haya
- * que preguntar o decir, para pintarlo en la pantalla.
+ * que preguntar o decir, para pintarlo en la pantalla; `repeating`, el pedido que se está mirando.
  */
 export function useRepeatOrder() {
   const { t } = useTranslation();
@@ -28,10 +29,13 @@ export function useRepeatOrder() {
     repeatOrder(order);
     router.push('/comida/carrito');
   };
-  const repeat = async (order: Order) => {
-    if (await isGone(order.restaurantId)) return setClosed(order.restaurantName);
+  const [repeating, setRepeating] = useState<string | null>(null);
+  const look = useAction(async (order: Order) => {
+    setRepeating(order.id);
+    const gone = await isGone(order.restaurantId).finally(() => setRepeating(null));
+    if (gone) return setClosed(order.restaurantName);
     return useCart.getState().lines.length ? setAsking(order) : go(order);
-  };
+  });
   const close = () => setClosed(null);
   const sheet = closed ? (
     <Sheet visible title={t('comida.venueGone')} onClose={close}>
@@ -49,5 +53,5 @@ export function useRepeatOrder() {
       onClose={() => setAsking(null)}
     />
   ) : null;
-  return { repeat: (order: Order) => void repeat(order), sheet };
+  return { repeat: (order: Order) => void look.run(order), repeating, sheet };
 }

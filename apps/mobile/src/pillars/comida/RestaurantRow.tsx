@@ -37,6 +37,11 @@ export function RestaurantRow({
           <Text variant="bodySm" tone="inkMuted">
             {summary(restaurant, served)}
           </Text>
+          {restaurant.where ? (
+            <Text variant="bodySm" tone="inkMuted">
+              {restaurant.where}
+            </Text>
+          ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
             {restaurant.open ? null : <Badge label={opening(restaurant)} />}
             {restaurant.rating ? (

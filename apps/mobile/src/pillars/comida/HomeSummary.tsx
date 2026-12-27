@@ -16,7 +16,7 @@ export default function ComidaHomeSummary() {
   const { t } = useTranslation();
   const status = useOrderStatus();
   const { data } = useFreshResource(comidaApi.recentOrders);
-  const { repeat, sheet } = useRepeatOrder();
+  const { repeat, repeating, sheet } = useRepeatOrder();
   if (!data) return null;
   const active = data.orders.find(isActive);
   const [last] = data.orders;
@@ -43,6 +43,7 @@ export default function ComidaHomeSummary() {
             label={t('comida.homeRepeat')}
             variant="solid"
             small
+            loading={repeating !== null}
             onPress={() => repeat(last)}
           />
         </View>

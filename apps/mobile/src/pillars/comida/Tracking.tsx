@@ -175,7 +175,7 @@ export default function Tracking() {
   usePolling(reload, REFRESH_MS, active);
   // El pedido avanza solo, sin que nadie toque nada.
   useSayChange(order ? t(statusKey(order)) : null);
-  const { repeat, sheet } = useRepeatOrder();
+  const { repeat, repeating, sheet } = useRepeatOrder();
 
   if (!order) {
     return (
@@ -227,7 +227,12 @@ export default function Tracking() {
       }
       footer={
         active ? undefined : (
-          <Button label={t('comida.repeat')} block onPress={() => repeat(order)} />
+          <Button
+            label={t('comida.repeat')}
+            block
+            loading={repeating !== null}
+            onPress={() => repeat(order)}
+          />
         )
       }
     >
@@ -359,7 +364,7 @@ export default function Tracking() {
       ) : null}
       {order.status === 'entregado' && order.venueListed ? (
         <Button
-          label={t('comida.writeReview')}
+          label={t(order.reviewed ? 'comida.changeReview' : 'comida.writeReview')}
           icon="estrella"
           variant="secondary"
           block

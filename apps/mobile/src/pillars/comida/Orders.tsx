@@ -1,11 +1,9 @@
 import { ORDERS_SHOWN, type Order } from '@lumen/contracts';
 import { Button, EmptyState, ListItem } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
-import { useFocusedResource } from '@/api/useFocusedResource';
+import { useGrowingList } from '@/api/useGrowingList';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
@@ -21,10 +19,13 @@ import { useRepeatOrder } from './useRepeatOrder';
 function OrderRows({
   title,
   orders,
+  repeating,
   onRepeat,
 }: {
   title: string;
   orders: Order[];
+  /** El que se está mirando si se puede repetir. */
+  repeating: string | null;
   onRepeat: (order: Order) => void;
 }) {
   const { t } = useTranslation();
@@ -56,6 +57,7 @@ function OrderRows({
                   accessibilityLabel={`${t('comida.repeat')}, ${order.restaurantName}, ${moment(order.createdAt)}`}
                   variant="ghost"
                   small
+                  loading={repeating === order.id}
                   onPress={() => onRepeat(order)}
                 />
               </View>
@@ -67,45 +69,40 @@ function OrderRows({
   );
 }
 
+const ordersPage = async (before?: string) => {
+  const { orders } = await comidaApi.orders(before);
+  return { items: orders, next: orders.length < ORDERS_SHOWN ? undefined : orders.at(-1)?.id };
+};
+
 /** Mis pedidos (m-com-pedidos): los que están en marcha y los anteriores, que se pueden repetir. */
 export default function Orders() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useFocusedResource(comidaApi.orders);
-  /** Todo lo que se veía al pedir más: lo reciente se pone al día aparte. */
-  const [older, setOlder] = useState<Order[]>([]);
-  const [ended, setEnded] = useState(false);
-  const recent = data?.orders ?? [];
-  const known = new Set(recent.map((order) => order.id));
-  const orders = [...recent, ...older.filter((order) => !known.has(order.id))];
-  const last = !ended && orders.length >= ORDERS_SHOWN ? orders.at(-1)! : null;
-  const more = useAction(async (before: string) => {
-    const page = await comidaApi.ordersBefore(before);
-    setOlder([...orders, ...page.orders]);
-    setEnded(page.orders.length < ORDERS_SHOWN);
-  });
-  const { repeat, sheet } = useRepeatOrder();
+  const list = useGrowingList(ordersPage);
+  const orders = list.items ?? [];
+  const { repeat, repeating, sheet } = useRepeatOrder();
   return (
     <Screen
-      onRefresh={reload}
-      failed={failed && !data}
-      stale={failed && !!data}
-      loading={!data && !failed}
+      onRefresh={list.reload}
+      failed={list.failed && !list.items}
+      stale={list.failed && !!list.items}
+      loading={!list.items && !list.failed}
       header={<ScreenHeader title={t('comida.orders')} leading={<BackButton />} />}
     >
-      <OrderRows title={t('comida.ongoing')} orders={orders.filter(isActive)} onRepeat={repeat} />
+      <OrderRows
+        title={t('comida.ongoing')}
+        orders={orders.filter(isActive)}
+        repeating={repeating}
+        onRepeat={repeat}
+      />
       <OrderRows
         title={t('comida.past')}
         orders={orders.filter((order) => !isActive(order))}
+        repeating={repeating}
         onRepeat={repeat}
       />
-      <LoadMore
-        next={last?.id ?? null}
-        moreFailed={!!more.error}
-        busy={more.busy}
-        more={() => last && void more.run(last.id)}
-      />
+      <LoadMore {...list} />
       {sheet}
-      {data && !orders.length ? (
+      {list.items && !orders.length ? (
         <EmptyState icon="comida" title={t('comida.noOrders')} text={t('comida.noOrdersText')} />
       ) : null}
     </Screen>
