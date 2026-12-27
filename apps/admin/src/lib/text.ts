@@ -1,16 +1,18 @@
-import type {
-  AnalyticsEventName,
-  DecisionAction,
-  DecisionGround,
-  Detection,
-  IssueReason,
-  ModerationOrigin,
-  ModerationReason,
-  ModerationTarget,
-  QueueName,
-  StaffAccount,
-  StaffRole,
-  VerificationState,
+import {
+  CLAIM_HISTORY_DAYS,
+  type AnalyticsEventName,
+  type DecisionAction,
+  type DecisionGround,
+  type Detection,
+  type IssueReason,
+  type ModerationOrigin,
+  type ModerationReason,
+  type ModerationTarget,
+  type QueueName,
+  type StaffAccount,
+  type StaffOrderClaim,
+  type StaffRole,
+  type VerificationState,
 } from '@lumen/contracts';
 
 /** Textos del panel interno. Solo en español: lo usa el equipo de operaciones (D-99). */
@@ -157,6 +159,10 @@ const timeFormat = new Intl.DateTimeFormat('es-ES', { hour: 'numeric', minute: '
 export const formatDate = (iso: string) => dateFormat.format(new Date(iso));
 export const formatDateTime = (iso: string) =>
   `${dateFormat.format(new Date(iso))}, ${timeFormat.format(new Date(iso))}`;
+
+/** Cuánto reclama una persona, o cuánto le reclaman a un local o a una tienda, frente a lo que pide. */
+export const claimsOf = ({ orders, claims }: StaffOrderClaim['venueHistory']) =>
+  `${claims} de ${orders} pedidos con incidencia en ${CLAIM_HISTORY_DAYS} días`;
 
 const euroFormat = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 /** Importe en céntimos como «30,90 €». */

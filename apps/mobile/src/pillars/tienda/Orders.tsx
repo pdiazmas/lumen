@@ -1,6 +1,7 @@
 import type { ShopOrder } from '@lumen/contracts';
 import { Button, EmptyState, StatusText } from '@lumen/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFocusedList } from '@/api/useFocusedList';
 import { useEuros } from '@/purchases/useEuros';
@@ -42,6 +43,9 @@ export default function Orders() {
   const { hecha } = useLocalSearchParams<{ hecha?: string }>();
   const list = useFocusedList(ordersPage);
   const orders = list.items;
+  // Al volver más tarde ya no viene de comprar.
+  const [seen, setSeen] = useState(false);
+  useFocusEffect(useCallback(() => () => setSeen(true), []));
   return (
     <Screen
       onRefresh={list.reload}
@@ -49,7 +53,7 @@ export default function Orders() {
       stale={list.failed && !!orders && !list.moreFailed}
       header={<ScreenHeader title={t('tienda.orders')} leading={<BackButton />} />}
     >
-      <StatusText tone="ink" message={hecha ? t('tienda.purchaseDone') : null} />
+      <StatusText tone="ink" message={hecha && !seen ? t('tienda.purchaseDone') : null} />
       {orders ? (
         <>
           <Rows title={t('tienda.ongoing')} orders={orders.filter(isOngoing)} />

@@ -88,7 +88,11 @@ export default function TiendaPillar() {
             />
           }
         >
-          <ProductGrid key={version} query={query} />
+          <ProductGrid
+            key={version}
+            query={query}
+            onClear={() => setFilters({ ...NO_FILTERS, sort: filters.sort })}
+          />
         </ListSection>
         {filtering ? (
           <FiltersSheet

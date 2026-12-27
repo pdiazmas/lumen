@@ -1,4 +1,9 @@
-import type { ModerationCase, QueueStats, StaffRole } from '@lumen/contracts';
+import {
+  shopOrderNumber,
+  type ModerationCase,
+  type QueueStats,
+  type StaffRole,
+} from '@lumen/contracts';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import AccessLog from '@/app/(panel)/accesos/page';
@@ -866,7 +871,7 @@ describe('cola de soporte (TRV-08)', () => {
     // Sin un motivo que se pueda leer no se deniega (JOR-04).
     click('No devolver: @marta, Can Segre');
     click('Denegar la devolución');
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Explica por qué/);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/explícalo/);
     click('Cancelar');
     expect(screen.getByText(/2 × Arroz de montaña/)).toBeTruthy();
     expect(screen.getByText(/15,45.*de.*30,90/)).toBeTruthy();
@@ -884,7 +889,9 @@ describe('cola de soporte (TRV-08)', () => {
   test('un desacuerdo de la Tienda enseña las dos versiones y se decide (TIE-06)', async () => {
     const dispute = {
       orderId: ID,
+      status: 'incidencia',
       shopName: 'Taller Nou',
+      ...{ buyer: 'marta', seller: null },
       items: [{ name: 'Taza de gres', quantity: 1 }],
       totalCents: 2150,
       kind: 'incidencia',
@@ -894,13 +901,16 @@ describe('cola de soporte (TRV-08)', () => {
       returnTracking: '',
       customerHistory: { orders: 6, claims: 4 },
       shopHistory: { orders: 80, claims: 1 },
-      disputedAt: NOW,
+      ...{ createdAt: NOW, shippedAt: NOW, deliveredAt: null, claimedAt: NOW, disputedAt: NOW },
+      ...{ returnAskedAt: null, returnSentAt: null, decidedAt: null, decisionText: '' },
     };
+    const number = shopOrderNumber(ID);
     const decide = `POST admin/support/shop-disputes/${ID}`;
     const calls = mockApi({
       'GET admin/support/order-claims': { body: [] },
       'GET admin/support/cases': { body: { cases: [], total: 0 } },
       'GET admin/support/shop-disputes': [{ body: [dispute] }, { body: [] }],
+      [`GET admin/support/shop-orders?n=${number.toLowerCase()}`]: { body: [dispute] },
       [decide]: DONE,
     });
     render(<SupportPage />);
@@ -908,12 +918,14 @@ describe('cola de soporte (TRV-08)', () => {
     expect(screen.getByText('No está en el buzón.')).toBeTruthy();
     expect(screen.getByText('Consta como entregado.')).toBeTruthy();
     expect(screen.getByText('4 de 6 pedidos con incidencia en 90 días')).toBeTruthy();
-    click('Dar la razón a la tienda: Taller Nou');
+    expect(screen.getByText('@marta')).toBeTruthy();
+    expect(screen.getByText(/^Enviado:/)).toBeTruthy();
+    click(`Dar la razón a la tienda: Taller Nou, ${number}`);
     // Quien compró lee por qué: sin explicarlo no se decide.
     click('Dar la razón a la tienda');
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Explica por qué/);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/explícalo/);
     expect(calls.some((call) => call.route === decide)).toBe(false);
-    fireEvent.change(screen.getByLabelText(/Por qué no se devuelve/), {
+    fireEvent.change(screen.getByLabelText(/Por qué se decide así/), {
       target: { value: 'El transportista lo entregó.' },
     });
     click('Dar la razón a la tienda');
@@ -921,6 +933,13 @@ describe('cola de soporte (TRV-08)', () => {
     expect(calls.find((call) => call.route === decide)).toMatchObject({
       body: { refund: false, answer: 'El transportista lo entregó.' },
     });
+    // Quien escribe a soporte da el número que ve en su app (R3A-07).
+    expect(screen.queryByText(number)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Número de pedido de la Tienda'), {
+      target: { value: number },
+    });
+    fireEvent.submit(screen.getByLabelText('Número de pedido de la Tienda').closest('form')!);
+    expect(await screen.findByText(number)).toBeTruthy();
   });
 });
 

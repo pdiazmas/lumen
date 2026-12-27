@@ -9,6 +9,7 @@ export const SHOP: Shop = {
   shippingCents: 350,
   dispatchDays: 2,
   mine: false,
+  paused: false,
   problemPercent: null,
 };
 export const PRODUCT_CARD: ProductCard = {
@@ -47,6 +48,7 @@ const ORDER = {
       photoId: PRODUCT.photoId,
       quantity: 1,
       unitPriceCents: 1800,
+      reviewed: false,
     },
   ],
   recipient: 'Laia Puig',
@@ -67,6 +69,7 @@ const ORDER = {
   disputeText: '',
   upheld: false,
   decided: false,
+  decisionText: '',
   shipBy: '2026-12-31T10:00:00.000Z',
   deadline: '2026-12-31T10:00:00.000Z',
 };
@@ -77,7 +80,7 @@ export const SHOP_ORDER: ShopOrder = {
   returnUntil: null,
   canClaim: false,
   claimFrom: null,
-  decisionText: '',
+  returnLapsed: false,
   returnAddress: '',
   refundedCents: 0,
 };

@@ -35,6 +35,7 @@ export default function ShopFront() {
       {data ? (
         <>
           <View style={{ gap: space[2] }}>
+            {data.paused ? <Text>{t('tienda.shopPaused')}</Text> : null}
             {data.description ? <Text>{data.description}</Text> : null}
             <Text variant="bodySm" tone="inkMuted">
               {`${shipping(data.shippingCents)} · ${t('tienda.dispatch', { count: data.dispatchDays })}`}
@@ -51,9 +52,11 @@ export default function ShopFront() {
               </View>
             )}
           </View>
-          <ListSection title={t('tienda.products')}>
-            <ProductGrid query={query} />
-          </ListSection>
+          {data.paused ? null : (
+            <ListSection title={t('tienda.products')}>
+              <ProductGrid query={query} />
+            </ListSection>
+          )}
         </>
       ) : failed ? null : (
         <GridSkeleton />

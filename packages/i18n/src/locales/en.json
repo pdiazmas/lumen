@@ -489,7 +489,8 @@
     "consentsEditIntro": "The essentials are always on. You decide the rest, and it’s saved right away.",
     "recoveryOpen": "Someone is recovering this account. It can’t be deleted until that ends: check Security.",
     "deleteSubscriptions": "If you pay for LUMEN Plus or a Dating plan, it stops renewing. If you want a refund for the unused part, ask in Help and support first.",
-    "shiftsUnpaid": "Your company has signed shifts left to pay. Pay them before deleting your account."
+    "shiftsUnpaid": "Your company has signed shifts left to pay. Pay them before deleting your account.",
+    "openPurchases": "If you have purchases on the way or still returnable, wait until they finish: without an account you can’t report them missing or return them."
   },
   "onboarding": {
     "title": "Your pillars, one account",
@@ -1510,7 +1511,7 @@
       "privateText": "Only your followers will see these ads. Make it public to reach more people.",
       "noShopReels": "First publish a reel that shows what you sell.",
       "buyName": "Buy {{name}}",
-      "commission": "You only pay if it sells: {{total}}% of each sale, which is the usual {{base}}% plus {{extra}}% for the ad. Anything bought within {{count}} days of opening it counts as its sale.",
+      "commission": "You only pay if it sells: {{total}}% of the price of what is sold, which is the usual {{base}}% plus {{extra}}% for the ad. Anything bought within {{count}} days of opening it counts as its sale.",
       "commissionPaid": "fee {{amount}}",
       "sales_one": "{{count}} sale for {{amount}}",
       "sales_other": "{{count}} sales for {{amount}}",
@@ -1519,7 +1520,9 @@
         "pausado": "Paused",
         "sin-producto": "Not running: the product is not on sale",
         "sin-reel": "Not running: the reel is archived or removed"
-      }
+      },
+      "searchProduct": "Search for a product",
+      "noMatch": "No product has that name."
     },
     "story": {
       "openOwn": "Your story, view",
@@ -2114,7 +2117,19 @@
       "shopDelivered": "We marked your order as delivered",
       "shopDeliveredSub": "If you don’t have it, tell us now",
       "shopVerdict": "LUMEN has reviewed your order",
-      "saleVerdict": "LUMEN has reviewed one of your sales"
+      "saleVerdict": "LUMEN has reviewed one of your sales",
+      "shopReview": "LUMEN is reviewing your order",
+      "shopReviewSub": "The shop didn’t reply in time",
+      "saleReview": "LUMEN is reviewing one of your sales",
+      "saleReviewSub": "You can still explain your side",
+      "returnReady": "You can now send your return",
+      "returnReadySub": "The shop gave its address",
+      "returnEnding": "Your return period is ending",
+      "returnEndingSub": "Send it and say so in the order",
+      "returnLapsed": "Your return has been closed",
+      "returnLapsedSub": "You didn’t say in time that you had sent it",
+      "recalled": "We removed something you bought",
+      "recalledSub": "Stop using it if it doesn’t seem safe and check the order"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -2229,7 +2244,7 @@
     },
     "measure": {
       "retirar": "We removed the content.",
-      "restringir": "We restricted your account: other people can’t see it, you can’t write or call, and what you sell or offer is no longer available. Anything you’re owed in the Shop waits until it is lifted.",
+      "restringir": "We restricted your account: other people can’t see it, you can’t write or call, and what you sell or offer is no longer available. What you already shipped in the Shop is paid on its usual date.",
       "cerrar": "We closed your account.",
       "avisar": "This is a warning: your account stays the same.",
       "sin-infraccion": "We reviewed it and it does not break our rules."
@@ -2529,6 +2544,16 @@
             "text": "You are responsible for what you publish, for the allergens and for the food you serve. LUMEN keeps {{foodCommission}}% of the dishes and the delivery fee, and each order can be collected {{claimHours}} hours after delivery. An issue about part of an order of up to €{{autoRefund}} may be refunded at once without asking you; you have {{reviewHours}} hours to answer the rest and, if you do not, LUMEN decides. Restaurants are listed in order: open ones first and, among them, those that have been here longest; people can sort them by rating, price or speed, and nobody pays to appear earlier. If we remove the venue or restrict your account, it stops being listed, we tell you why and you can appeal."
           },
           {
+            "pillar": "tienda",
+            "heading": "Shop: if you buy",
+            "text": "Each shop is your seller and is responsible for what it ships; LUMEN takes payment, holds the money until the return period ends and helps if there is a problem. The shop has {{shipDays}} days to ship; if it does not, the order is cancelled and we refund you in full. You can cancel free of charge until it ships. If it does not arrive, you can report it from day {{missingDays}} after shipping: the shop has {{answerDays}} days to reply and, if you disagree, the LUMEN team decides. You have {{returnDays}} days from receiving it to return it without giving a reason, and {{returnDays}} more to send it. You pay for the return postage unless it arrived damaged or is not what you bought. All of this is on top of your legal rights."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "Shop: if you sell",
+            "text": "You are responsible for what you publish: that it is yours, legal and as described, and for accepting the returns the law requires. LUMEN keeps {{shopCommission}}% of the price of the products and {{adCommission}}% more if the purchase comes from an ad; the delivery fee is all yours. You get paid when the return period ends. If you do not answer a claim or a return in time, we may refund the buyer. “For you” orders products by what each person has bought and saved, by sales and by how new they are, and nobody pays to appear earlier; ads are labelled. If we remove a product or your shop, they stop being listed and we cancel what you have not shipped; if we restrict your account, you stop selling. In both cases we tell you why and you can appeal."
+          },
+          {
             "heading": "Changes",
             "text": "If we change these terms we’ll tell you in advance and ask you to accept them again."
           }
@@ -2569,7 +2594,7 @@
           {
             "pillar": "tienda",
             "heading": "In the Shop",
-            "text": "Your purchases, your sales and the delivery address, which your seller sees."
+            "text": "Your purchases, sales, reviews, saved products and delivery address. Your seller sees your name and address while they have to ship to you, and what you write when you claim or return. If you sell, people returning something see your return address. Reviews appear without your name. If there is a disagreement, the LUMEN team reads what each side says and sees your usernames. “For you” uses what you have bought and saved. If you open the product in an ad, we note it and, if you buy it within the next {{adDays}} days, it is used to charge the shop its commission; the shop only sees total sales."
           },
           {
             "heading": "What for",
@@ -2581,7 +2606,7 @@
           },
           {
             "heading": "How long we keep it",
-            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales, contracts and moderation decisions remain without your contact details, although notes you wrote on payments and your business name may still be there. The name and email of anyone who reports illegal content are erased six months after the decision. What you write to support without signing in is erased 90 days after it is resolved, or after six months if it goes unanswered; you can ask us to erase it sooner. For an account closed for breaking the rules we keep a fingerprint of its contact for one year, which cannot be read back, so that another one is not opened with it. In Dating, if there was a report, a block, an unmatch or your profile was taken down, we keep for a year, encrypted, who it was with and fingerprints of the contacts, so it still applies if someone comes back with another account. In Food, the address and notes of each order or booking are erased after 30 days, and what you write in an issue, 90 days after it is decided; if the issue is still open, we wait until it is decided. When you delete your account, your bookings are erased too."
+            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales, contracts and moderation decisions remain without your contact details, although notes you wrote on payments and your business name may still be there. The name and email of anyone who reports illegal content are erased six months after the decision. What you write to support without signing in is erased 90 days after it is resolved, or after six months if it goes unanswered; you can ask us to erase it sooner. For an account closed for breaking the rules we keep a fingerprint of its contact for one year, which cannot be read back, so that another one is not opened with it. In Dating, if there was a report, a block, an unmatch or your profile was taken down, we keep for a year, encrypted, who it was with and fingerprints of the contacts, so it still applies if someone comes back with another account. In Food, the address and notes of each order or booking are erased after 30 days, and what you write in an issue, 90 days after it is decided; if the issue is still open, we wait until it is decided. When you delete your account, your bookings are erased too. In the Shop, the address and what is written in a claim or a return are deleted 90 days after the order closes."
           },
           {
             "heading": "Your rights",
@@ -2672,7 +2697,7 @@
           {
             "pillar": "tienda",
             "heading": "Selling in the Shop",
-            "text": "The seller pays {{shopCommission}}% of each sale and, if the purchase comes from an ad, {{adCommission}}% more. Buyers pay no commission."
+            "text": "The seller pays {{shopCommission}}% of the price of the products, not counting delivery, and, if the purchase comes from an ad, {{adCommission}}% more. Buyers pay no commission."
           }
         ]
       }
@@ -4686,7 +4711,7 @@
     "sell": {
       "title": "Sell",
       "start": "Open your shop",
-      "startText": "Upload your products and sell them here and in your reels. Opening is free: LUMEN keeps {{percent}}% of each sale.",
+      "startText": "Upload your products and sell them here and in your reels. Opening it is free: LUMEN keeps {{percent}}% of the price of what you sell.",
       "open": "Open my shop",
       "edit": "Shop details",
       "shopName": "Shop name",
@@ -4766,7 +4791,8 @@
         "cancelledBy": {
           "comprador": "The buyer cancelled it before it shipped.",
           "tienda": "You said you couldn’t ship it.",
-          "plazo": "It wasn’t shipped in time and cancelled automatically."
+          "plazo": "It wasn’t shipped in time and cancelled automatically.",
+          "lumen": "LUMEN removed the product. Don’t ship it."
         },
         "returnedBy": {
           "tienda": "We refunded the buyer.",
@@ -4774,7 +4800,8 @@
           "lumen": "LUMEN decided to refund the buyer."
         },
         "noAddress": "The buyer wants to return it and doesn’t know where. Add your address before {{date}} or we refund them.",
-        "decided": "LUMEN reviewed it and considers the order delivered. You get paid when the return period ends."
+        "decided": "LUMEN reviewed it and considers the order delivered. You get paid when the return period ends.",
+        "review": "You didn’t reply in time and the LUMEN team is reviewing it. You can still explain your side."
       },
       "allSales": "All sales",
       "newestFirst": "Newest first",
@@ -4812,7 +4839,23 @@
         "optionName": "Name every option.",
         "shopName": "Add the shop name.",
         "returnAddress": "Add the full address for returns."
-      }
+      },
+      "explain": "Explain my side",
+      "onHoliday": "On holiday",
+      "onHolidayText": "Your products and ads stop showing. Orders in progress carry on: handle them in time.",
+      "pausedShop": "Your shop is on holiday",
+      "pausedShopText": "Nobody can buy until you reopen it in your shop details.",
+      "shopRemoved": "LUMEN removed your shop",
+      "shopRemovedText": "Nobody can see it or buy from it. Orders already shipped carry on. The decision has the reason and how to appeal.",
+      "seeDecision": "See the decision",
+      "allPending": "See all {{count}} to handle",
+      "dueFirst": "Due soonest first",
+      "nothingPending": "Nothing to handle",
+      "nothingPendingText": "Orders waiting for you show up here.",
+      "moreProducts": "See more products",
+      "published": "Published. It’s now on sale.",
+      "seeIt": "See it",
+      "advertise": "Advertise it in a reel"
     },
     "orderBy": "Sort by",
     "filters": "Sort and filter",
@@ -4869,7 +4912,7 @@
       "enviado": "It shipped on {{day}}. Let us know when you have it; if you don’t, we mark it as delivered on {{date}}.",
       "entregado": "We hope you like it.",
       "upheld": "The LUMEN team reviewed it and sided with {{shop}}. If you disagree, write to us from “Get help”.",
-      "incidencia": "{{shop}} has to reply by {{date}} at the latest. If they don’t, we refund you {{amount}}.",
+      "incidencia": "{{shop}} has to reply by {{date}} at the latest. If they don’t, we refund you {{amount}} or the LUMEN team reviews it.",
       "disputed": "{{shop}} disagrees. The LUMEN team is reviewing it and will let you know.",
       "devolucion": "Send it to {{shop}} by {{date}} at the latest and tap “I’ve sent it”. We refund you {{amount}} when they receive it.",
       "noAddress": "{{shop}} has until {{date}} to tell you where to send it. If they don’t, we refund you {{amount}}.",
@@ -4879,16 +4922,18 @@
       "cancelledBy": {
         "comprador": "You cancelled it.",
         "tienda": "{{shop}} couldn’t ship it.",
-        "plazo": "{{shop}} didn’t ship it in time."
+        "plazo": "{{shop}} didn’t ship it in time.",
+        "lumen": "We removed this product from the Shop."
       },
       "assumed": "It shipped 10 days ago, so we marked it as delivered. If you don’t have it, tap “It hasn’t arrived”.",
       "decided": "The LUMEN team reviewed it and considers the order delivered. If you disagree, write to us from “Get help”.",
-      "review": "The LUMEN team is reviewing it and will let you know.",
+      "review": "{{shop}} hasn’t replied. The LUMEN team is reviewing it and will let you know.",
       "returnedBy": {
         "tienda": "{{shop}} agreed to refund you.",
         "plazo": "{{shop}} didn’t reply in time.",
         "lumen": "The LUMEN team sided with you."
-      }
+      },
+      "returnLapsed": "The return was closed because you didn’t tell us in time that you had sent it. If you did send it, write to us from “Get help”."
     },
     "shopSays": "{{shop}} says: “{{text}}”",
     "returnTo": "Send it to",
@@ -4905,7 +4950,7 @@
     "helpSubject": "Order {{number}}",
     "cancelNo": "Keep the order",
     "claim": "It hasn’t arrived",
-    "claimText": "We let {{shop}} know. If they don’t solve it in 7 days, we refund you {{amount}}.",
+    "claimText": "We let {{shop}} know; they have 7 days to reply. If they don’t solve it, we refund you {{amount}} or the LUMEN team reviews it.",
     "claimSend": "Tell the shop",
     "whatHappened": "What happened",
     "sent": "I’ve sent it",
@@ -4935,7 +4980,13 @@
       "suplantacion": "It’s counterfeit",
       "sexual": "Sexual content",
       "otro": "Something else"
-    }
+    },
+    "noFiltered": "Nothing matches those filters. Clear them to see more products.",
+    "rated": "My review",
+    "ratedName": "Edit my review of {{name}}",
+    "allReviews": "All",
+    "starsCount": "{{stars}} ★ ({{count}})",
+    "shopPaused": "On holiday: not selling right now. Orders already placed carry on."
   },
   "contacts": {
     "title": "Email and phone",

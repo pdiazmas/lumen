@@ -489,7 +489,8 @@
     "consentsEditIntro": "L’imprescindible està sempre actiu. La resta ho decideixes tu, i es desa a l’instant.",
     "recoveryOpen": "Algú està recuperant aquest compte. No es pot esborrar fins que acabi: mira-ho a Seguretat.",
     "deleteSubscriptions": "Si pagues LUMEN Plus o un pla de Cites, deixa de renovar-se. Si vols que et tornem la part sense fer servir, demana-ho abans a Ajuda i suport.",
-    "shiftsUnpaid": "La teva empresa té torns signats sense pagar. Paga’ls abans d’esborrar el compte."
+    "shiftsUnpaid": "La teva empresa té torns signats sense pagar. Paga’ls abans d’esborrar el compte.",
+    "openPurchases": "Si tens compres en camí o en termini de devolució, espera que acabin: sense compte no podràs dir que no han arribat ni tornar-les."
   },
   "onboarding": {
     "title": "Els teus pilars, un sol compte",
@@ -1510,7 +1511,7 @@
       "privateText": "Només els teus seguidors veuran aquests anuncis. Fes-lo públic per arribar a més gent.",
       "noShopReels": "Primer publica un reel on es vegi el que vens.",
       "buyName": "Compra {{name}}",
-      "commission": "Només pagues si ven: el {{total}} % de cada venda, que és el {{base}} % de sempre i un {{extra}} % per l’anunci. Compta com a venda seva el que es compri en els {{count}} dies següents a obrir-lo.",
+      "commission": "Només pagues si ven: el {{total}} % del preu del que es ven, que és el {{base}} % de sempre i un {{extra}} % per l’anunci. Compta com a venda seva el que es compri en els {{count}} dies següents a obrir-lo.",
       "commissionPaid": "comissió {{amount}}",
       "sales_one": "{{count}} venda per {{amount}}",
       "sales_other": "{{count}} vendes per {{amount}}",
@@ -1519,7 +1520,9 @@
         "pausado": "En pausa",
         "sin-producto": "No surt: el producte no està a la venda",
         "sin-reel": "No surt: el reel està arxivat o retirat"
-      }
+      },
+      "searchProduct": "Cerca un producte",
+      "noMatch": "Cap producte es diu així."
     },
     "story": {
       "openOwn": "La teva història, veure",
@@ -2114,7 +2117,19 @@
       "shopDelivered": "Donem per lliurada la teva comanda",
       "shopDeliveredSub": "Si no la tens, digues-ho ara",
       "shopVerdict": "LUMEN ha revisat la teva comanda",
-      "saleVerdict": "LUMEN ha revisat una de les teves vendes"
+      "saleVerdict": "LUMEN ha revisat una de les teves vendes",
+      "shopReview": "LUMEN està revisant la teva comanda",
+      "shopReviewSub": "La botiga no va contestar a temps",
+      "saleReview": "LUMEN està revisant una de les teves vendes",
+      "saleReviewSub": "Encara pots explicar la teva versió",
+      "returnReady": "Ja pots enviar la teva devolució",
+      "returnReadySub": "La botiga ha donat la seva adreça",
+      "returnEnding": "S’acaba el termini de la teva devolució",
+      "returnEndingSub": "Envia’l i digues-ho a la comanda",
+      "returnLapsed": "La teva devolució s’ha tancat",
+      "returnLapsedSub": "No vas dir a temps que l’havies enviat",
+      "recalled": "Hem retirat alguna cosa que vas comprar",
+      "recalledSub": "Deixa d’usar-lo si no et sembla segur i mira la comanda"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -2229,7 +2244,7 @@
     },
     "measure": {
       "retirar": "Hem retirat el contingut.",
-      "restringir": "Hem restringit el teu compte: les altres persones no el veuen, no pots escriure ni trucar, i el que vens o ofereixes deixa d’estar disponible. El que tinguis per cobrar a la Botiga espera fins que s’aixequi.",
+      "restringir": "Hem restringit el teu compte: les altres persones no el veuen, no pots escriure ni trucar, i el que vens o ofereixes deixa d’estar disponible. El que ja vas enviar a la Botiga ho cobres en la seva data.",
       "cerrar": "Hem tancat el teu compte.",
       "avisar": "És un avís: el teu compte continua igual.",
       "sin-infraccion": "Ho hem revisat i no incompleix les nostres normes."
@@ -2529,6 +2544,16 @@
             "text": "Respons del que publiques, dels al·lèrgens i del menjar que serveixes. LUMEN es queda el {{foodCommission}} % dels plats i el preu de l’enviament, i cada comanda es pot cobrar {{claimHours}} hores després de lliurar-se. Una incidència per part d’una comanda de fins a {{autoRefund}} € es pot tornar al moment sense preguntar-te; les altres tens {{reviewHours}} hores per respondre-les i, si no, decideix LUMEN. Els restaurants surten per ordre: primer els oberts i, entre ells, els que fa més temps que hi són; qui busca els pot ordenar per nota, preu o rapidesa, i ningú paga per sortir abans. Si retirem el local o restringim el teu compte, deixa de sortir, et diem el motiu i pots reclamar."
           },
           {
+            "pillar": "tienda",
+            "heading": "Botiga: si compres",
+            "text": "Cada botiga és qui et ven i respon del que envia; LUMEN cobra, guarda els diners fins que acaba el termini de devolució i ajuda si hi ha un problema. La botiga té {{shipDays}} dies per enviar-ho; si no, es cancel·la i t’ho tornem tot. Pots cancel·lar sense cost mentre no hagi sortit. Si no arriba, ho pots dir des del dia {{missingDays}} d’enviament: la botiga té {{answerDays}} dies per contestar i, si no us poseu d’acord, decideix l’equip de LUMEN. Tens {{returnDays}} dies des que ho reps per tornar-ho sense donar motius, i {{returnDays}} més per enviar-ho. L’enviament de tornada el pagues tu, llevat que hagi arribat malament o no sigui el que vas comprar. Tot això se suma als drets que et dona la llei."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "Botiga: si vens",
+            "text": "Respons del que publiques, que sigui teu, legal i tal com el descrius, i d’acceptar les devolucions que mana la llei. LUMEN es queda el {{shopCommission}} % del preu dels productes i un {{adCommission}} % més si la compra arriba des d’un anunci; l’enviament és tot teu. Cobres quan acaba el termini de devolució. Si no contestes a temps una reclamació o una devolució, podem tornar els diners a qui va comprar. «Per a tu» ordena els productes pel que cada persona ha comprat i desat, per vendes i per novetat, i ningú paga per sortir abans; els anuncis van marcats. Si retirem un producte o la teva botiga, deixen de sortir i cancel·lem el que no hagis enviat; si restringim el teu compte, deixes de vendre. En els dos casos et diem el motiu i pots reclamar."
+          },
+          {
             "heading": "Canvis",
             "text": "Si canviem aquests termes t’avisarem abans i et demanarem que els tornis a acceptar."
           }
@@ -2569,7 +2594,7 @@
           {
             "pillar": "tienda",
             "heading": "A la Botiga",
-            "text": "Les teves compres, les teves vendes i l’adreça d’enviament, que veu qui et ven."
+            "text": "Les teves compres, vendes, opinions, productes desats i la teva adreça d’enviament. Qui et ven veu el teu nom i la teva adreça mentre t’ho ha d’enviar, i el que expliquis en reclamar o tornar. Si vens, qui et torna alguna cosa veu la teva adreça de devolucions. Les opinions surten sense el teu nom. Si hi ha un desacord, l’equip de LUMEN llegeix el que diu cada part i veu els vostres usuaris. «Per a tu» fa servir el que has comprat i desat. Si obres el producte d’un anunci, ho apuntem i, si el compres en els {{adDays}} dies següents, serveix per cobrar la comissió a la botiga, que només veu el total de vendes."
           },
           {
             "heading": "Per a què",
@@ -2581,7 +2606,7 @@
           },
           {
             "heading": "Quant de temps les desem",
-            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes, els contractes i les decisions de moderació queden sense les teves dades de contacte, tot i que els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir. El que escrius a suport sense entrar al teu compte s’esborra 90 dies després de resoldre-ho, o al cap de sis mesos si queda sense resposta; ens pots demanar que ho esborrem abans. D’un compte tancat per incomplir les normes desem un any una empremta del contacte, que no permet llegir-lo, perquè no se n’obri un altre amb ell. A Cites, si hi va haver una denúncia, un bloqueig, un match desfet o la retirada del teu perfil, desem un any, xifrat, amb qui i les empremtes dels contactes, perquè continuï valent si algú torna amb un altre compte. A Menjar, l’adreça i les notes de cada comanda o reserva s’esborren al cap de 30 dies, i el que escrius en una incidència, 90 dies després de decidir-la; si la incidència continua oberta, s’espera que es decideixi. En esborrar el compte s’esborren també les teves reserves."
+            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes, els contractes i les decisions de moderació queden sense les teves dades de contacte, tot i que els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir. El que escrius a suport sense entrar al teu compte s’esborra 90 dies després de resoldre-ho, o al cap de sis mesos si queda sense resposta; ens pots demanar que ho esborrem abans. D’un compte tancat per incomplir les normes desem un any una empremta del contacte, que no permet llegir-lo, perquè no se n’obri un altre amb ell. A Cites, si hi va haver una denúncia, un bloqueig, un match desfet o la retirada del teu perfil, desem un any, xifrat, amb qui i les empremtes dels contactes, perquè continuï valent si algú torna amb un altre compte. A Menjar, l’adreça i les notes de cada comanda o reserva s’esborren al cap de 30 dies, i el que escrius en una incidència, 90 dies després de decidir-la; si la incidència continua oberta, s’espera que es decideixi. En esborrar el compte s’esborren també les teves reserves. A la Botiga, l’adreça i el que s’explica en una reclamació o una devolució s’esborren 90 dies després de tancar-se la comanda."
           },
           {
             "heading": "Els teus drets",
@@ -2672,7 +2697,7 @@
           {
             "pillar": "tienda",
             "heading": "Vendre a la Botiga",
-            "text": "Qui ven paga el {{shopCommission}} % de cada venda i, si la compra arriba des d’un anunci, un {{adCommission}} % més. Qui compra no paga comissió."
+            "text": "Qui ven paga el {{shopCommission}} % del preu dels productes, sense comptar l’enviament, i, si la compra arriba des d’un anunci, un {{adCommission}} % més. Qui compra no paga comissió."
           }
         ]
       }
@@ -4686,7 +4711,7 @@
     "sell": {
       "title": "Vendre",
       "start": "Obre la teva botiga",
-      "startText": "Puja els teus productes i ven-los aquí i als teus reels. Obrir-la és gratis: LUMEN es queda el {{percent}} % de cada venda.",
+      "startText": "Puja els teus productes i ven-los aquí i als teus reels. Obrir-la és gratis: LUMEN es queda el {{percent}} % del preu del que venguis.",
       "open": "Obre la meva botiga",
       "edit": "Dades de la botiga",
       "shopName": "Nom de la botiga",
@@ -4766,7 +4791,8 @@
         "cancelledBy": {
           "comprador": "Qui va comprar ho va cancel·lar abans que sortís.",
           "tienda": "Vas dir que no el podies enviar.",
-          "plazo": "No es va enviar a temps i es va cancel·lar sol."
+          "plazo": "No es va enviar a temps i es va cancel·lar sol.",
+          "lumen": "LUMEN ha retirat el producte. No l’enviïs."
         },
         "returnedBy": {
           "tienda": "Hem tornat els diners a qui va comprar.",
@@ -4774,7 +4800,8 @@
           "lumen": "LUMEN ha decidit tornar els diners a qui va comprar."
         },
         "noAddress": "Qui va comprar ho vol tornar i no sap on. Afegeix la teva adreça abans del {{date}} o tornem els diners.",
-        "decided": "LUMEN ho ha revisat i dona la comanda per lliurada. Cobres quan acaba el termini de devolució."
+        "decided": "LUMEN ho ha revisat i dona la comanda per lliurada. Cobres quan acaba el termini de devolució.",
+        "review": "No vas contestar a temps i ho està revisant l’equip de LUMEN. Encara pots explicar la teva versió."
       },
       "allSales": "Totes les vendes",
       "newestFirst": "De l’última a la primera",
@@ -4812,7 +4839,23 @@
         "optionName": "Falta el nom d’alguna opció.",
         "shopName": "Falta el nom de la botiga.",
         "returnAddress": "Falta l’adreça completa per a devolucions."
-      }
+      },
+      "explain": "Explica la meva versió",
+      "onHoliday": "De vacances",
+      "onHolidayText": "Els teus productes i anuncis deixen de sortir. Les comandes en marxa segueixen: atén-les a temps.",
+      "pausedShop": "La teva botiga està de vacances",
+      "pausedShopText": "Ningú no pot comprar fins que la tornis a obrir a les dades de la botiga.",
+      "shopRemoved": "LUMEN ha retirat la teva botiga",
+      "shopRemovedText": "Ningú no la veu ni hi pot comprar. Les comandes ja enviades segueixen el seu curs. A la decisió tens el motiu i com reclamar.",
+      "seeDecision": "Veure la decisió",
+      "allPending": "Veure les {{count}} per atendre",
+      "dueFirst": "El que venç abans, primer",
+      "nothingPending": "Res per atendre",
+      "nothingPendingText": "Aquí surten les comandes que esperen alguna cosa de tu.",
+      "moreProducts": "Veure més productes",
+      "published": "Publicat. Ja és a la venda.",
+      "seeIt": "Veure’l",
+      "advertise": "Anuncia’l en un reel"
     },
     "orderBy": "Ordre",
     "filters": "Ordena i filtra",
@@ -4869,7 +4912,7 @@
       "enviado": "Va sortir el {{day}}. Avisa’ns quan el tinguis; si no dius res, el {{date}} el donem per lliurat.",
       "entregado": "Esperem que t’agradi.",
       "upheld": "L’equip de LUMEN ho ha revisat i ha donat la raó a {{shop}}. Si no hi estàs d’acord, escriu-nos des de «Demana ajuda».",
-      "incidencia": "{{shop}} t’ha de contestar com a molt tard el {{date}}. Si no ho fa, et tornem {{amount}}.",
+      "incidencia": "{{shop}} t’ha de contestar com a molt tard el {{date}}. Si no ho fa, et tornem {{amount}} o ho revisa l’equip de LUMEN.",
       "disputed": "{{shop}} no hi està d’acord. Ho revisa l’equip de LUMEN i t’avisarem.",
       "devolucion": "Envia’l a {{shop}} com a molt tard el {{date}} i toca «Ja l’he enviat». Et tornem {{amount}} quan el rebi.",
       "noAddress": "{{shop}} té fins al {{date}} per dir-te on enviar-lo. Si no ho fa, et tornem {{amount}}.",
@@ -4879,16 +4922,18 @@
       "cancelledBy": {
         "comprador": "El vas cancel·lar tu.",
         "tienda": "{{shop}} no el podia enviar.",
-        "plazo": "{{shop}} no el va enviar a temps."
+        "plazo": "{{shop}} no el va enviar a temps.",
+        "lumen": "Hem retirat aquest producte de la Botiga."
       },
       "assumed": "Han passat 10 dies des que va sortir i el donem per lliurat. Si no el tens, toca «No m’ha arribat».",
       "decided": "L’equip de LUMEN ho ha revisat i dona la comanda per lliurada. Si no hi estàs d’acord, escriu-nos des de «Demana ajuda».",
-      "review": "Ho revisa l’equip de LUMEN i t’avisarem.",
+      "review": "{{shop}} no ha contestat. Ho revisa l’equip de LUMEN i t’avisarem.",
       "returnedBy": {
         "tienda": "{{shop}} ha acceptat tornar-te els diners.",
         "plazo": "{{shop}} no va contestar a temps.",
         "lumen": "L’equip de LUMEN t’ha donat la raó."
-      }
+      },
+      "returnLapsed": "La devolució es va tancar perquè no ens vas dir a temps que l’havies enviat. Si ja l’has enviat, escriu-nos des de «Demana ajuda»."
     },
     "shopSays": "{{shop}} diu: «{{text}}»",
     "returnTo": "Envia’l a",
@@ -4905,7 +4950,7 @@
     "helpSubject": "Comanda {{number}}",
     "cancelNo": "No la cancel·lis",
     "claim": "No m’ha arribat",
-    "claimText": "Avisem {{shop}}. Si no ho resol en 7 dies, et tornem {{amount}}.",
+    "claimText": "Avisem {{shop}}, que té 7 dies per contestar. Si no ho resol, et tornem {{amount}} o ho revisa l’equip de LUMEN.",
     "claimSend": "Avisa la botiga",
     "whatHappened": "Què ha passat",
     "sent": "Ja l’he enviat",
@@ -4935,7 +4980,13 @@
       "suplantacion": "És una imitació",
       "sexual": "Contingut sexual",
       "otro": "Un altre motiu"
-    }
+    },
+    "noFiltered": "Res no compleix aquests filtres. Treu-los per veure més productes.",
+    "rated": "La meva opinió",
+    "ratedName": "Canvia la meva opinió sobre {{name}}",
+    "allReviews": "Totes",
+    "starsCount": "{{stars}} ★ ({{count}})",
+    "shopPaused": "De vacances: ara no ven. Les comandes ja fetes segueixen el seu curs."
   },
   "contacts": {
     "title": "Correu i telèfon",

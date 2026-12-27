@@ -1,4 +1,4 @@
-import type { ShopOrder } from '@lumen/contracts';
+import { shopOrderNumber, type ShopOrder } from '@lumen/contracts';
 import { Button, KeyValue, StatusText, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -17,7 +17,7 @@ import { OrderActions, ReceivedButton } from './OrderActions';
 import { ProductRow } from './ProductRow';
 import { ReviewFromOrder } from './ReviewSheet';
 import { RowSkeleton } from './skeletons';
-import { inReview, itemTitle, openProduct, orderNumber, useOrderText } from './texts';
+import { itemTitle, openProduct, useOrderText } from './texts';
 import { useOrderStep } from './useOrderStep';
 
 /** Cuánto del camino lleva: solo mientras el pedido va hacia quien compró. */
@@ -28,7 +28,13 @@ const PROGRESS: Partial<Record<ShopOrder['status'], number>> = {
 };
 
 /** Lo comprado, cada cosa con su ficha y, si ya ha llegado, con «Opinar». */
-function Items({ order: { items, status } }: { order: ShopOrder }) {
+function Items({
+  order: { items, status },
+  onReviewed,
+}: {
+  order: ShopOrder;
+  onReviewed: () => void;
+}) {
   const { t } = useTranslation();
   const euros = useEuros();
   const [rating, setRating] = useState<string | null>(null);
@@ -47,8 +53,10 @@ function Items({ order: { items, status } }: { order: ShopOrder }) {
           trailing={
             status === 'entregado' ? (
               <Button
-                label={t('tienda.rate')}
-                accessibilityLabel={t('tienda.rateName', { name: item.name })}
+                label={t(item.reviewed ? 'tienda.rated' : 'tienda.rate')}
+                accessibilityLabel={t(item.reviewed ? 'tienda.ratedName' : 'tienda.rateName', {
+                  name: item.name,
+                })}
                 variant="secondary"
                 small
                 onPress={() => setRating(item.productId)}
@@ -62,9 +70,10 @@ function Items({ order: { items, status } }: { order: ShopOrder }) {
         <ReviewFromOrder
           productId={rating}
           onClose={() => setRating(null)}
-          onChanged={(_reviews, what) => {
+          onChanged={(what) => {
             setDone(what);
             setRating(null);
+            onReviewed();
           }}
         />
       ) : null}
@@ -91,7 +100,7 @@ function Details({ order }: { order: ShopOrder }) {
       {order.returnTracking ? (
         <CopyRow label={t('tienda.returnTracking')} value={order.returnTracking} />
       ) : null}
-      <KeyValue label={t('tienda.orderNumber')} value={orderNumber(order.id)} />
+      <KeyValue label={t('tienda.orderNumber')} value={shopOrderNumber(order.id)} />
       {dates.map(([key, date]) =>
         date ? <KeyValue key={key} label={t(`tienda.${key}`)} value={day(date)} /> : null,
       )}
@@ -135,7 +144,7 @@ export default function Order() {
   const { status, shopName } = order;
   const progress = PROGRESS[status];
   // También con una reclamación en marcha: si al final llega, se dice y se cierra.
-  const arriving = status === 'enviado' || (status === 'incidencia' && !inReview(order));
+  const arriving = status === 'enviado' || status === 'incidencia';
   const actions = {
     order,
     onStep: (step: () => Promise<ShopOrder>) => take(async () => replace(await step())),
@@ -143,13 +152,21 @@ export default function Order() {
   return (
     <Screen
       onRefresh={reload}
+      // Tras un paso se vuelve arriba, donde pone en qué ha quedado.
+      resetKey={`${status} ${order.returnSentAt} ${order.deadline}`}
       header={<ScreenHeader title={shopName} leading={<BackButton />} />}
       footer={arriving ? <ReceivedButton {...actions} /> : undefined}
     >
       <View style={{ gap: space[2] }}>
         <StatusText
           tone="ink"
-          message={moved ? t('tienda.moved') : hecha ? t('tienda.purchaseDone') : null}
+          message={
+            moved
+              ? t('tienda.moved')
+              : hecha && status === 'preparando'
+                ? t('tienda.purchaseDone')
+                : null
+          }
         />
         {/* Con letra grande se encoge antes de partir una palabra. */}
         <Text
@@ -169,7 +186,7 @@ export default function Order() {
         ) : null}
         {progress ? <ProgressBar value={progress} tone="ink" /> : null}
       </View>
-      <Items order={order} />
+      <Items order={order} onReviewed={() => void reload()} />
       <Details order={order} />
       <OrderActions {...actions} />
       <Button
@@ -181,7 +198,7 @@ export default function Order() {
             pathname: '/ayuda/nuevo',
             params: {
               tema: 'tienda',
-              asunto: t('tienda.helpSubject', { number: orderNumber(id) }),
+              asunto: t('tienda.helpSubject', { number: shopOrderNumber(id) }),
             },
           })
         }

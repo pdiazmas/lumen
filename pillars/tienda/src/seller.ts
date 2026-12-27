@@ -1,10 +1,12 @@
 import {
   LumenError,
   ORDERS_PAGE,
+  PANEL_WAITING,
   PRODUCT_STOCK_MAX,
   SHOP_PRODUCTS_MAX,
   type OwnProduct,
   type ProductInput,
+  type SalesQuery,
   type SellerNeed,
   type SellerOrder,
   type SellerOrderPage,
@@ -13,13 +15,25 @@ import {
   type ShopInput,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, desc, eq, isNotNull, isNull, notInArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  isNotNull,
+  isNull,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { shopView, type CatalogService } from './catalog';
 import type { TiendaContext, TiendaTx } from './context';
 import { orderView, SOLD_OUT, type ShopOrderService } from './orders';
 import type { PhotoService } from './photos';
 import { orderItems, orders, products, shops, variants } from './schema';
-import { netOf, payAt, shipBy, statusOf, waitsForShop, type OrderRow } from './status';
+import { deadlineOf, netOf, payAt, shipBy, statusOf, waitsForShop, type OrderRow } from './status';
 
 type ProductRow = typeof products.$inferSelect;
 
@@ -85,12 +99,27 @@ export class SellerService {
     return shopView(row!, ownerId);
   }
 
+  /** Sin exigir que pueda vender: con una medida también tiene que recuperar lo que le devuelven. */
+  async saveReturnAddress(ownerId: string, returnAddress: string): Promise<void> {
+    const { id } = await this.requireShop(ownerId);
+    await this.ctx.db.update(shops).set({ returnAddress }).where(eq(shops.id, id));
+    await this.orderService.setReturnAddress(id, returnAddress);
+  }
+
+  /** Vacaciones: deja de vender sin tocar sus productos ni los pedidos en marcha. */
+  async pause(ownerId: string, paused: boolean): Promise<void> {
+    const { id } = await this.requireShop(ownerId);
+    if (!paused) await this.requireSeller(ownerId);
+    await this.ctx.db.update(shops).set({ paused }).where(eq(shops.id, id));
+  }
+
   async panel(ownerId: string): Promise<SellerPanel> {
     const [shop, needs] = await Promise.all([this.shopOf(ownerId), this.needs(ownerId)]);
     if (!shop) {
       return {
         shop: null,
         returnAddress: '',
+        shopRemoved: false,
         needs,
         pending: 0,
         toCollectCents: 0,
@@ -101,8 +130,7 @@ export class SellerService {
     }
     const now = this.ctx.clock.now();
     const own = eq(orders.shopId, shop.id);
-    const open = and(own, isNull(orders.refundId), isNull(orders.payoutId));
-    const [[totals], unfinished, latest, onSale] = await Promise.all([
+    const [[totals], waiting, latest, onSale] = await Promise.all([
       this.ctx.db
         .select({
           toCollect: sumOf(
@@ -112,30 +140,20 @@ export class SellerService {
         })
         .from(orders)
         .where(own),
-      this.ctx.db
-        .select()
-        .from(orders)
-        .where(
-          and(
-            open,
-            or(
-              isNull(orders.shippedAt),
-              isNotNull(orders.claimedAt),
-              isNotNull(orders.returnAskedAt),
-            ),
-          ),
-        )
-        .orderBy(desc(orders.createdAt), desc(orders.id)),
+      this.waiting(shop.id, now),
       this.page(shop.id, 0),
-      this.products(shop.id),
+      this.products(eq(products.shopId, shop.id)),
     ]);
     // Lo que espera algo de la tienda va siempre y lo primero, por antiguo que sea.
-    const waiting = unfinished.filter((row) => waitsForShop(row, now));
     const listed = new Set(waiting.map((row) => row.id));
-    const shown = [...waiting, ...latest.rows.filter((row) => !listed.has(row.id))];
+    const shown = [
+      ...waiting.slice(0, PANEL_WAITING),
+      ...latest.rows.filter((row) => !listed.has(row.id)),
+    ];
     return {
       shop: shopView(shop, ownerId),
       returnAddress: shop.returnAddress,
+      shopRemoved: !!shop.removedAt,
       needs,
       pending: waiting.length,
       toCollectCents: totals!.toCollect,
@@ -143,6 +161,28 @@ export class SellerService {
       orders: await this.orderViews(shown, now),
       products: onSale,
     };
+  }
+
+  /** Los que esperan algo de la tienda, primero el que vence antes. */
+  private async waiting(shopId: string, now: Date): Promise<OrderRow[]> {
+    const rows = await this.ctx.db
+      .select()
+      .from(orders)
+      .where(
+        and(
+          eq(orders.shopId, shopId),
+          isNull(orders.refundId),
+          isNull(orders.payoutId),
+          or(
+            isNull(orders.shippedAt),
+            isNotNull(orders.claimedAt),
+            isNotNull(orders.returnAskedAt),
+          ),
+        ),
+      )
+      .orderBy(asc(orders.createdAt), asc(orders.id));
+    const until = (row: OrderRow) => deadlineOf(row, now)?.getTime() ?? 0;
+    return rows.filter((row) => waitsForShop(row, now)).sort((a, b) => until(a) - until(b));
   }
 
   private async page(shopId: string, page: number) {
@@ -159,11 +199,20 @@ export class SellerService {
     };
   }
 
-  /** Todas las ventas, de la más nueva a la más antigua. */
-  async sales(ownerId: string, page: number): Promise<SellerOrderPage> {
-    const shop = await this.requireShop(ownerId);
-    const { rows, nextPage } = await this.page(shop.id, page);
-    return { orders: await this.orderViews(rows, this.ctx.clock.now()), nextPage };
+  /** Todas las ventas, de la más nueva a la más antigua, o solo las que esperan algo. */
+  async sales(ownerId: string, { page, waiting }: SalesQuery): Promise<SellerOrderPage> {
+    const { id } = await this.requireShop(ownerId);
+    const now = this.ctx.clock.now();
+    if (!waiting) {
+      const { rows, nextPage } = await this.page(id, page);
+      return { orders: await this.orderViews(rows, now), nextPage };
+    }
+    const all = await this.waiting(id, now);
+    const end = (page + 1) * ORDERS_PAGE;
+    return {
+      orders: await this.orderViews(all.slice(end - ORDERS_PAGE, end), now),
+      nextPage: end < all.length ? page + 1 : null,
+    };
   }
 
   private async orderViews(rows: OrderRow[], now: Date): Promise<SellerOrder[]> {
@@ -188,11 +237,19 @@ export class SellerService {
     });
   }
 
-  private async products(shopId: string): Promise<OwnProduct[]> {
+  /** Uno solo, para editarlo sin traer toda la tienda. */
+  async product(ownerId: string, id: string): Promise<OwnProduct> {
+    const shop = await this.requireShop(ownerId);
+    const [found] = await this.products(and(eq(products.shopId, shop.id), eq(products.id, id)));
+    if (!found) throw new LumenError('NOT_FOUND');
+    return found;
+  }
+
+  private async products(which: SQL | undefined): Promise<OwnProduct[]> {
     const rows = await this.ctx.db
       .select()
       .from(products)
-      .where(eq(products.shopId, shopId))
+      .where(which)
       .orderBy(desc(products.createdAt), desc(products.id));
     if (!rows.length) return [];
     const options = await this.catalog.variantsOf(rows.map((row) => row.id));
@@ -350,14 +407,17 @@ export class SellerService {
     });
   }
 
-  /** No está de acuerdo: se para todo hasta que decida el equipo de LUMEN. */
+  /**
+   * No está de acuerdo: se para todo hasta que decida el equipo de LUMEN. Si ya lo mira porque no
+   * contestó a tiempo, aún puede contar su versión.
+   */
   dispute(ownerId: string, orderId: string, disputeText: string): Promise<void> {
     return this.move(ownerId, orderId, (row, now) => {
-      if (row.disputedAt) return null;
+      if (row.disputedAt && row.disputeText) return null;
       const status = statusOf(row, now);
       const arrived = status === 'devolucion' && row.returnSentAt;
       if (status !== 'incidencia' && !arrived) throw new LumenError('CONFLICT');
-      return { disputedAt: now, disputeText };
+      return { disputedAt: row.disputedAt ?? now, disputeText };
     });
   }
 

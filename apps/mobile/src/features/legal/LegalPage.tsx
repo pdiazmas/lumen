@@ -3,7 +3,12 @@ import {
   ISSUE_WINDOW_HOURS,
   CLAIM_REVIEW_HOURS,
   AUTO_REFUND_MAX_CENTS,
+  AD_ATTRIBUTION_DAYS,
   AD_COMMISSION_PERCENT,
+  CLAIM_AFTER_DAYS,
+  CLAIM_LIMIT_DAYS,
+  RETURN_DAYS,
+  SHIP_LIMIT_DAYS,
   SETTLEMENT_COMMISSION_PERCENT,
   SHOP_COMMISSION_PERCENT,
 } from '@lumen/contracts';
@@ -41,6 +46,11 @@ export default function LegalPage() {
     claimHours: ISSUE_WINDOW_HOURS,
     reviewHours: CLAIM_REVIEW_HOURS,
     autoRefund: AUTO_REFUND_MAX_CENTS / 100,
+    shipDays: SHIP_LIMIT_DAYS,
+    missingDays: CLAIM_AFTER_DAYS,
+    answerDays: CLAIM_LIMIT_DAYS,
+    returnDays: RETURN_DAYS,
+    adDays: AD_ATTRIBUTION_DAYS,
   }) as Section[];
   const pillars: readonly string[] = compiledPillars();
   const valid = sections.filter((s) => !s.pillar || pillars.includes(s.pillar));

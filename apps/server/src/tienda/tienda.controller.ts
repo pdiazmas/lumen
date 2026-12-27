@@ -4,6 +4,7 @@ import {
   ProductQuerySchema,
   ProductReportSchema,
   ProductReviewInputSchema,
+  ProductReviewQuerySchema,
   PurchaseCreateSchema,
   ReturnRequestSchema,
   ShipmentSchema,
@@ -15,6 +16,7 @@ import {
   type ProductQuery,
   type ProductReport,
   type ProductReviewInput,
+  type ProductReviewQuery,
   type ProductReviews,
   type PurchaseCreate,
   type ReturnRequest,
@@ -82,7 +84,7 @@ export class TiendaController {
     @Optional() @Inject(SOCIAL) private readonly social?: Social,
   ) {}
 
-  @LaterFields('shippingCents')
+  @LaterFields('shippingCents', 'taste')
   @Get('products')
   @Throttle(BROWSE_THROTTLE)
   products(
@@ -92,7 +94,7 @@ export class TiendaController {
     return this.tienda.catalog.list(me.accountId, query);
   }
 
-  @LaterFields('problemPercent')
+  @LaterFields('problemPercent', 'paused')
   @Get('products/:id')
   @Throttle(BROWSE_THROTTLE)
   product(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Product> {
@@ -111,13 +113,17 @@ export class TiendaController {
     return this.tienda.catalog.setSaved(me.accountId, id, false);
   }
 
-  @LaterFields('returned')
+  @LaterFields('returned', 'counts', 'nextPage')
   @Get('products/:id/reviews')
-  reviews(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ProductReviews> {
-    return this.tienda.reviews.list(me.accountId, id);
+  reviews(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodQuery(ProductReviewQuerySchema) query: ProductReviewQuery,
+  ): Promise<ProductReviews> {
+    return this.tienda.reviews.list(me.accountId, id, query);
   }
 
-  @LaterFields('returned')
+  @LaterFields('returned', 'counts', 'nextPage')
   @Put('products/:id/review')
   @Throttle(REVIEW_THROTTLE)
   async review(
@@ -133,7 +139,7 @@ export class TiendaController {
     return this.tienda.reviews.list(me.accountId, id);
   }
 
-  @LaterFields('returned')
+  @LaterFields('returned', 'counts', 'nextPage')
   @Delete('products/:id/review')
   @Throttle(REVIEW_THROTTLE)
   async removeReview(
@@ -196,7 +202,7 @@ export class TiendaController {
     );
   }
 
-  @LaterFields('problemPercent')
+  @LaterFields('problemPercent', 'paused')
   @Get('shops/:id')
   shop(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Shop> {
     return this.tienda.catalog.shop(me.accountId, id);
@@ -216,7 +222,7 @@ export class TiendaController {
   }
 
   /** El carrito vive en el móvil: esto le dice qué cuesta y qué queda ahora. */
-  @LaterFields('problemPercent')
+  @LaterFields('problemPercent', 'paused')
   @Post('cart')
   @HttpCode(200)
   @Throttle(BROWSE_THROTTLE)

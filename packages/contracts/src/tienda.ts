@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CentsSchema, IdempotencyKeySchema } from './banco';
-import { claimHistory } from './comida';
+import { CLAIM_ANSWER_MAX, claimHistory } from './comida';
 import {
   IdSchema,
   IsoDateTimeSchema,
@@ -65,6 +65,8 @@ export type ProductSort = z.infer<typeof ProductSortSchema>;
 export const PRODUCTS_PAGE = 20;
 export const PRODUCT_PAGES_MAX = 50;
 
+/** La primera página se ordenó sin gustos: que los de después no la desordenen. */
+export const NO_TASTE = '-';
 export const ProductQuerySchema = z
   .object({
     q: z.string().trim().max(40).optional(),
@@ -76,12 +78,22 @@ export const ProductQuerySchema = z
     freeShipping: z.literal('1').optional(),
     maxPriceCents: z.coerce.number().int().min(1).max(PRODUCT_PRICE_MAX_CENTS).optional(),
     sort: ProductSortSchema.default('recomendado'),
+    /** Los gustos con los que se ordenó la primera página, para que las siguientes sigan igual. */
+    taste: z
+      .string()
+      .transform((list) => (list === NO_TASTE ? [] : list.split(',')))
+      .pipe(z.array(ShopCategorySchema).max(SHOP_CATEGORIES.length))
+      .optional(),
     page: z.coerce.number().int().min(0).max(PRODUCT_PAGES_MAX).default(0),
   })
   .strict();
 export type ProductQuery = z.infer<typeof ProductQuerySchema>;
 export const ProductListSchema = z
-  .object({ products: z.array(ProductCardSchema), nextPage: z.number().int().nullable() })
+  .object({
+    products: z.array(ProductCardSchema),
+    nextPage: z.number().int().nullable(),
+    taste: z.array(ShopCategorySchema).default([]),
+  })
   .strict();
 export type ProductList = z.infer<typeof ProductListSchema>;
 
@@ -97,6 +109,8 @@ export const ShopSchema = z
     dispatchDays: z.number().int(),
     /** Es de quien pregunta: puede gestionarla, pero no comprarse a sí mismo. */
     mine: z.boolean(),
+    /** Está de vacaciones: no vende nada, y sus pedidos siguen su curso. */
+    paused: z.boolean().default(false),
     /**
      * De cada cien pedidos recientes, los que la tienda no envió o no llegaron. Solo en su página y en
      * las fichas, y con bastantes pedidos para que diga algo.
@@ -145,9 +159,22 @@ export const ProductReviewsSchema = z
         .strict(),
     ),
     canReview: z.boolean(),
+    /** Cuántas cuentan en la nota con cada número de estrellas, de una a cinco. */
+    counts: z.array(z.number().int()).default([]),
+    nextPage: z.number().int().nullable().default(null),
   })
   .strict();
 export type ProductReviews = z.infer<typeof ProductReviewsSchema>;
+
+export const REVIEWS_PAGE = 20;
+export const ProductReviewQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(0).max(500).default(0),
+    /** Solo las de ese número de estrellas. */
+    stars: z.coerce.number().int().min(1).max(5).optional(),
+  })
+  .strict();
+export type ProductReviewQuery = z.infer<typeof ProductReviewQuerySchema>;
 
 export const PRODUCT_REPORT_REASONS = [
   'fraude',
@@ -253,8 +280,15 @@ export const CLAIM_LIMIT_DAYS = 7;
 export const SILENT_REFUNDS_MAX = 3;
 export const SILENT_REFUND_DAYS = 30;
 
-/** Quién cerró un pedido sin servirlo: una de las partes o el plazo para enviarlo. */
-export const ORDER_CANCELLERS = ['comprador', 'tienda', 'plazo'] as const;
+/** Días antes de que venza una devolución sin mandar en los que se recuerda. */
+export const RETURN_REMIND_DAYS = 3;
+/** Días que se espera a ingresar a la tienda después de darle la razón, por si hay que corregirlo. */
+export const UPHELD_HOLD_DAYS = 7;
+/** Días que se avisa de que un producto comprado se ha retirado (DSA art. 32: seis meses). */
+export const RECALL_DAYS = 183;
+
+/** Quién cerró un pedido sin servirlo: una de las partes, el plazo para enviarlo o moderación. */
+export const ORDER_CANCELLERS = ['comprador', 'tienda', 'plazo', 'lumen'] as const;
 export const OrderCancellerSchema = z.enum(ORDER_CANCELLERS);
 export type OrderCanceller = z.infer<typeof OrderCancellerSchema>;
 /** Quién dio por buena una devolución: la tienda, su silencio o el equipo de LUMEN. */
@@ -282,6 +316,8 @@ export const ShopOrderItemSchema = z
     photoId: IdSchema,
     quantity: z.number().int(),
     unitPriceCents: z.number().int(),
+    /** Quien lo compró ya ha dejado su opinión. */
+    reviewed: z.boolean().default(false),
   })
   .strict();
 export type ShopOrderItem = z.infer<typeof ShopOrderItemSchema>;
@@ -313,8 +349,9 @@ const orderFields = {
   disputeText: z.string().default(''),
   /** LUMEN dio la razón a la tienda: ya no se devuelve. */
   upheld: z.boolean().default(false),
-  /** LUMEN ya ha decidido un desacuerdo de este pedido. */
+  /** LUMEN ya ha decidido un desacuerdo de este pedido, y qué dijo a las dos partes. */
   decided: z.boolean().default(false),
+  decisionText: z.string().default(''),
   /** Hasta cuándo dura el paso de ahora; nulo si no hay plazo o lo decide LUMEN. */
   deadline: IsoDateTimeSchema.nullable().default(null),
 };
@@ -332,8 +369,8 @@ export const ShopOrderSchema = z
     canClaim: z.boolean().default(false),
     /** De camino: desde cuándo se podrá decir. */
     claimFrom: IsoDateTimeSchema.nullable().default(null),
-    /** Por qué LUMEN dio la razón a la tienda. */
-    decisionText: z.string().default(''),
+    /** Pidió devolverlo y no lo mandó a tiempo: la devolución se cerró. */
+    returnLapsed: z.boolean().default(false),
     /** A dónde se manda la devolución, solo mientras hace falta. */
     returnAddress: z.string().default(''),
     refundedCents: z.number().int(),
@@ -347,6 +384,11 @@ export const OrderPageQuerySchema = z
   .object({ page: z.coerce.number().int().min(0).max(500).default(0) })
   .strict();
 export type OrderPageQuery = z.infer<typeof OrderPageQuerySchema>;
+/** Las ventas: todas o solo las que esperan algo de la tienda, lo que vence antes primero. */
+export const SalesQuerySchema = OrderPageQuerySchema.extend({
+  waiting: z.literal('1').optional(),
+}).strict();
+export type SalesQuery = z.infer<typeof SalesQuerySchema>;
 export const ShopOrderPageSchema = z
   .object({ orders: z.array(ShopOrderSchema), nextPage: z.number().int().nullable().default(null) })
   .strict();
@@ -359,19 +401,19 @@ export const SHOP_COMMISSION_PERCENT = 10;
 /** Comisión añadida cuando la venta sale de un anuncio (EMP-06). */
 export const AD_COMMISSION_PERCENT = 5;
 
-/** Letras y números que se confunden con las de «LUMEN» (también griegas y cirílicas). */
+/** Un nombre de tienda solo lleva letras latinas: las de otros alfabetos imitan nombres ajenos. */
+const LATIN_NAME = /^[\p{Script=Latin}\p{M}\P{L}]*$/u;
+/** Las latinas y los números que se confunden con las de «LUMEN». */
 const LOOKALIKES: Record<string, string> = {
   '1': 'l',
   i: 'l',
   '|': 'l',
   '3': 'e',
-  е: 'e',
-  ε: 'e',
-  υ: 'u',
-  м: 'm',
-  μ: 'm',
-  п: 'n',
-  η: 'n',
+  ʟ: 'l',
+  ᴜ: 'u',
+  ᴍ: 'm',
+  ᴇ: 'e',
+  ɴ: 'n',
 };
 /** Un nombre que haría pasar la tienda por la propia LUMEN; «Volumen» sí se puede. */
 export function isReservedShopName(name: string): boolean {
@@ -380,7 +422,7 @@ export function isReservedShopName(name: string): boolean {
     .join('')
     .replace(/\p{M}/gu, '')
     .split(/[^a-z]+/);
-  return words.includes('lumen') || words.join('').startsWith('lumen');
+  return !LATIN_NAME.test(name) || words.includes('lumen') || words.join('').startsWith('lumen');
 }
 
 export const ShopInputSchema = z
@@ -394,6 +436,13 @@ export const ShopInputSchema = z
   })
   .strict();
 export type ShopInput = z.infer<typeof ShopInputSchema>;
+/** Solo la dirección de las devoluciones: se puede poner también cuando ya no se puede vender. */
+export const ReturnAddressSchema = z
+  .object({ returnAddress: visibleText(SHIPPING_ADDRESS_MAX, 5) })
+  .strict();
+export type ReturnAddress = z.infer<typeof ReturnAddressSchema>;
+export const ShopPauseSchema = z.object({ paused: z.boolean() }).strict();
+export type ShopPause = z.infer<typeof ShopPauseSchema>;
 
 export const ProductInputSchema = z
   .object({
@@ -453,6 +502,9 @@ export const OwnProductSchema = z
   .strict();
 export type OwnProduct = z.infer<typeof OwnProductSchema>;
 
+/** Las que esperan algo que lleva el panel; las demás, en su lista. */
+export const PANEL_WAITING = 10;
+
 /** Un pedido visto por quien vende: a dónde enviarlo, solo mientras hace falta. */
 export const SellerOrderSchema = z
   .object({
@@ -486,6 +538,8 @@ export const SellerPanelSchema = z
     /** Nula si aún no ha abierto su tienda. */
     shop: ShopSchema.nullable(),
     returnAddress: z.string().default(''),
+    /** La ha retirado moderación: nadie la ve. */
+    shopRemoved: z.boolean().default(false),
     needs: SellerNeedSchema.nullable().default(null),
     /** Pedidos que esperan algo de la tienda: enviarlos, contestar o confirmar una devolución. */
     pending: z.number().int(),
@@ -500,14 +554,19 @@ export type SellerPanel = z.infer<typeof SellerPanelSchema>;
 
 /* ---------- Soporte ---------- */
 
-/** Un pedido en el que comprador y tienda no están de acuerdo: decide el equipo, sin datos de entrega. */
-export const StaffShopDisputeSchema = z
+/** Un pedido de la Tienda como lo ve el equipo: lo que ha pasado y qué dice cada parte, sin a dónde va. */
+export const StaffShopOrderSchema = z
   .object({
     orderId: IdSchema,
+    status: ShopOrderStatusSchema,
     shopName: z.string(),
+    /** Los nombres de usuario de las dos partes; nulos si ya no tienen cuenta. */
+    buyer: z.string().nullable(),
+    seller: z.string().nullable(),
     items: z.array(z.object({ name: z.string(), quantity: z.number().int() }).strict()),
     totalCents: z.number().int(),
-    kind: z.enum(['incidencia', 'devolucion']),
+    /** Qué se reclamó; nulo si nadie ha pedido nada. */
+    kind: z.enum(['incidencia', 'devolucion']).nullable(),
     buyerText: z.string(),
     /** Vacío si la tienda no contestó. */
     shopText: z.string(),
@@ -516,7 +575,36 @@ export const StaffShopDisputeSchema = z
     /** Pedidos y problemas de los últimos `CLAIM_HISTORY_DAYS`, de quien compró y de la tienda. */
     customerHistory: claimHistory,
     shopHistory: claimHistory,
-    disputedAt: IsoDateTimeSchema,
+    createdAt: IsoDateTimeSchema,
+    shippedAt: IsoDateTimeSchema.nullable(),
+    deliveredAt: IsoDateTimeSchema.nullable(),
+    claimedAt: IsoDateTimeSchema.nullable(),
+    returnAskedAt: IsoDateTimeSchema.nullable(),
+    returnSentAt: IsoDateTimeSchema.nullable(),
+    disputedAt: IsoDateTimeSchema.nullable(),
+    /** Cuándo y por qué decidió el equipo. */
+    decidedAt: IsoDateTimeSchema.nullable(),
+    decisionText: z.string(),
   })
   .strict();
-export type StaffShopDispute = z.infer<typeof StaffShopDisputeSchema>;
+export type StaffShopOrder = z.infer<typeof StaffShopOrderSchema>;
+
+/** El número de pedido que ven las dos partes: el final de su identificador. */
+export const SHOP_ORDER_NUMBER_LENGTH = 8;
+export const shopOrderNumber = (id: string) => id.slice(-SHOP_ORDER_NUMBER_LENGTH).toUpperCase();
+export const ShopOrderNumberSchema = z
+  .object({
+    n: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[0-9a-f]{8}$/),
+  })
+  .strict();
+export type ShopOrderNumber = z.infer<typeof ShopOrderNumberSchema>;
+
+/** Lo que decide el equipo entre comprador y tienda: las dos partes leen por qué. */
+export const StaffShopAnswerSchema = z
+  .object({ refund: z.boolean(), answer: visibleText(CLAIM_ANSWER_MAX, 10) })
+  .strict();
+export type StaffShopAnswer = z.infer<typeof StaffShopAnswerSchema>;

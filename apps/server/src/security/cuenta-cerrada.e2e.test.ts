@@ -60,6 +60,7 @@ const OPEN_WHEN_CLOSED = [
   'post /v1/tienda/orders/{id}/return',
   'post /v1/tienda/orders/{id}/return/shipment',
   'post /v1/tienda/seller/orders/{id}/dispute',
+  'put /v1/tienda/seller/return-address',
   'post /v1/tienda/seller/orders/{id}/rejection',
   'post /v1/tienda/seller/orders/{id}/return',
   'post /v1/tienda/seller/orders/{id}/shipment',

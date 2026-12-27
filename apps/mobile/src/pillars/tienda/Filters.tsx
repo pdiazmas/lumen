@@ -30,7 +30,32 @@ export function FiltersSheet({
   const maxPriceCents = euroCents(price) || undefined;
   const wrong = !!price.trim() && !maxPriceCents;
   return (
-    <Sheet visible title={t('tienda.filters')} onClose={onClose}>
+    <Sheet
+      visible
+      title={t('tienda.filters')}
+      onClose={onClose}
+      footer={
+        <>
+          <Button
+            label={t('tienda.apply')}
+            block
+            onPress={
+              wrong
+                ? undefined
+                : () => onApply({ sort, freeShipping: free ? '1' : undefined, maxPriceCents })
+            }
+          />
+          {JSON.stringify(filters) === JSON.stringify(NO_FILTERS) ? null : (
+            <Button
+              label={t('tienda.clearFilters')}
+              variant="ghost"
+              block
+              onPress={() => onApply(NO_FILTERS)}
+            />
+          )}
+        </>
+      }
+    >
       <ListSection radiogroup title={t('tienda.orderBy')}>
         {PRODUCT_SORTS.map((item, i) => (
           <ListItem
@@ -53,23 +78,6 @@ export function FiltersSheet({
       <View>
         <Switch label={t('tienda.onlyFree')} value={free} onChange={setFree} last />
       </View>
-      <Button
-        label={t('tienda.apply')}
-        block
-        onPress={
-          wrong
-            ? undefined
-            : () => onApply({ sort, freeShipping: free ? '1' : undefined, maxPriceCents })
-        }
-      />
-      {JSON.stringify(filters) === JSON.stringify(NO_FILTERS) ? null : (
-        <Button
-          label={t('tienda.clearFilters')}
-          variant="ghost"
-          block
-          onPress={() => onApply(NO_FILTERS)}
-        />
-      )}
     </Sheet>
   );
 }

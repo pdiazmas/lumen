@@ -37,6 +37,9 @@ import {
   TaggedQuerySchema,
   TransparencyPeriodSchema,
   VideoUploadQuerySchema,
+  ProductReviewQuerySchema,
+  SalesQuerySchema,
+  ShopOrderNumberSchema,
 } from '@lumen/contracts';
 import { z } from 'zod';
 
@@ -54,7 +57,9 @@ export const QUERIES: Record<string, z.ZodObject> = {
   'get /v1/banco/summary': MonthQuerySchema,
   'get /v1/comida/orders': OrderListQuerySchema,
   'get /v1/tienda/orders': OrderPageQuerySchema,
-  'get /v1/tienda/seller/orders': OrderPageQuerySchema,
+  'get /v1/tienda/seller/orders': SalesQuerySchema,
+  'get /v1/tienda/products/{id}/reviews': ProductReviewQuerySchema,
+  'get /v1/admin/support/shop-orders': ShopOrderNumberSchema,
   'get /v1/comida/owner/restaurants/{id}/bookings': DayBookingsQuerySchema,
   'get /v1/comida/owner/restaurants/{id}/orders': VenueOrdersQuerySchema,
   'get /v1/comida/owner/restaurants/{id}/settlements': VenueOrdersQuerySchema,

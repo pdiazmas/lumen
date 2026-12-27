@@ -1,4 +1,6 @@
+import { SHIPPING_ADDRESS_MAX } from '@lumen/contracts';
 import { Button, Sheet, StatusText, Text, TextField } from '@lumen/ui';
+import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 
@@ -57,5 +59,26 @@ export function TextSheet({
         onPress={typed.length >= min ? () => void send.run() : undefined}
       />
     </Sheet>
+  );
+}
+
+/** Lo que hace falta para que una dirección se entienda: calle, número, código y ciudad. */
+export const RETURN_ADDRESS_MIN = 10;
+
+/** Decir a dónde se mandan las devoluciones, sin pasar por los demás datos de la tienda. */
+export function ReturnAddressSheet(
+  sheet: Pick<ComponentProps<typeof TextSheet>, 'value' | 'onChange' | 'onSend' | 'onClose'>,
+) {
+  const { t } = useTranslation();
+  return (
+    <TextSheet
+      {...sheet}
+      title={t('tienda.sell.addAddressGo')}
+      text={t('tienda.sell.addAddressText')}
+      label={t('tienda.sell.returnAddress')}
+      min={RETURN_ADDRESS_MIN}
+      max={SHIPPING_ADDRESS_MAX}
+      sendLabel={t('common.save')}
+    />
   );
 }

@@ -32,6 +32,8 @@ export const shops = tienda.table('shops', {
   plain: text('plain')
     .notNull()
     .generatedAlwaysAs((): SQL => plain(shops.name)),
+  /** De vacaciones: no vende, pero sigue atendiendo lo vendido. */
+  paused: boolean('paused').notNull().default(false),
   /** La ha retirado moderación: no se ve ni se compra nada suyo. */
   removedAt: at('removed_at'),
   createdAt: at('created_at').notNull(),
@@ -188,12 +190,14 @@ export const orders = tienda.table(
     returnText: text('return_text').notNull().default(''),
     /** A dónde se manda, como la tenía la tienda; vacía mientras no la ponga. */
     returnAddress: text('return_address').notNull().default(''),
+    /** Cuándo puso o cambió esa dirección con la devolución ya pedida. */
+    returnAddressAt: at('return_address_at'),
     returnSentAt: at('return_sent_at'),
     returnTracking: text('return_tracking').notNull().default(''),
     /** La tienda no está de acuerdo: decide el equipo de LUMEN. */
     disputedAt: at('disputed_at'),
     disputeText: text('dispute_text').notNull().default(''),
-    /** Cuándo decidió el equipo, y qué le dijo a quien compró si dio la razón a la tienda. */
+    /** Cuándo decidió el equipo, y qué les dijo a las dos partes. */
     decidedAt: at('decided_at'),
     decisionText: text('decision_text').notNull().default(''),
     /** El equipo dio la razón a la tienda en una devolución: se le ingresa y ya no se devuelve. */
@@ -213,6 +217,8 @@ export const orders = tienda.table(
     index('orders_seller').on(t.sellerId),
     index('orders_purchase').on(t.purchaseId),
     index('orders_settled').on(t.settledAt),
+    // El número que da quien escribe a soporte: el final del identificador.
+    index('orders_number').on(sql`right(${t.id}::text, 8)`),
     // Lo que repasa el servidor cada hora: lo que aún no está ni devuelto ni ingresado.
     index('orders_open')
       .on(t.createdAt)

@@ -1,11 +1,16 @@
-import { LumenError, type ProductReviewInput, type ProductReviews } from '@lumen/contracts';
+import {
+  LumenError,
+  REVIEWS_PAGE,
+  type ProductReviewInput,
+  type ProductReviewQuery,
+  type ProductReviews,
+} from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
+import { COUNTED_REVIEW } from './catalog';
 import type { TiendaContext } from './context';
 import { orderItems, orders, products, reviews } from './schema';
 import { deliveryOf } from './status';
-
-const SHOWN = 30;
 
 /** Opiniones verificadas: solo de quien ha recibido el producto y no ha cancelado su pedido. */
 export class ProductReviewService {
@@ -38,8 +43,12 @@ export class ProductReviewService {
   }
 
   /** La propia va la primera, para encontrarla y cambiarla. */
-  async list(viewerId: string, productId: string): Promise<ProductReviews> {
-    const [rows, received, removed] = await Promise.all([
+  async list(
+    viewerId: string,
+    productId: string,
+    { page = 0, stars }: Partial<ProductReviewQuery> = {},
+  ): Promise<ProductReviews> {
+    const [rows, received, removed, byStars] = await Promise.all([
       this.ctx.db
         .select({ review: reviews })
         .from(reviews)
@@ -49,19 +58,33 @@ export class ProductReviewService {
             eq(reviews.productId, productId),
             isNull(products.removedAt),
             isNull(reviews.removedAt),
+            stars ? eq(reviews.stars, stars) : undefined,
           ),
         )
-        .orderBy(desc(sql`${reviews.authorId} = ${viewerId}`), desc(reviews.updatedAt))
-        .limit(SHOWN),
+        .orderBy(
+          desc(sql`${reviews.authorId} = ${viewerId}`),
+          desc(reviews.updatedAt),
+          desc(reviews.id),
+        )
+        .limit(REVIEWS_PAGE + 1)
+        .offset(page * REVIEWS_PAGE),
       this.received(viewerId, productId),
       this.wasRemoved(viewerId, productId),
+      this.ctx.db
+        .select({ stars: reviews.stars, count: count() })
+        .from(reviews)
+        .where(and(eq(reviews.productId, productId), COUNTED_REVIEW))
+        .groupBy(reviews.stars),
     ]);
+    const counted = new Map(byStars.map((row) => [row.stars, row.count]));
     const active = await this.ctx.people.active(rows.map(({ review }) => review.authorId));
-    const visible = rows.filter(
-      ({ review: { authorId } }) => authorId === viewerId || active.has(authorId),
-    );
+    const visible = rows
+      .slice(0, REVIEWS_PAGE)
+      .filter(({ review: { authorId } }) => authorId === viewerId || active.has(authorId));
     return {
       canReview: received.length > 0 && !removed,
+      counts: [1, 2, 3, 4, 5].map((n) => counted.get(n) ?? 0),
+      nextPage: rows.length > REVIEWS_PAGE ? page + 1 : null,
       reviews: visible.map(({ review }) => ({
         id: review.id,
         stars: review.stars,

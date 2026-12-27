@@ -62,6 +62,38 @@ describe('Catálogo de la Tienda', () => {
     expect((await list({ saved: '1' })).products).toEqual([]);
   });
 
+  test('los gustos de la primera página valen para las demás, y al buscar manda el nombre', async () => {
+    await env.openShop(ANA, 'Barro y Sal', 400);
+    const lamp = await env.sell(ANA, { name: 'Lámpara', description: 'Va con la taza' });
+    await env.buy(env.order([{ variantId: lamp.variants[0]!.id, quantity: 1 }], 2_400));
+    const cup = await env.sell(ANA, { name: 'Taza azul', category: 'moda' });
+    const query = { sort: 'recomendado', page: 0 } as const;
+    const names = async (more: object) =>
+      (await env.tienda.catalog.list(BLAI, { ...query, ...more })).products.map((p) => p.name);
+    expect(await names({ q: 'taza' })).toEqual(['Taza azul', 'Lámpara']);
+    await env.tienda.catalog.setSaved(BLAI, cup.id, true);
+    expect(await names({})).toEqual(['Taza azul', 'Lámpara']);
+    expect(await names({ taste: [] })).toEqual(['Lámpara', 'Taza azul']);
+  });
+
+  test('de vacaciones no vende nada, pero sigue atendiendo sus pedidos', async () => {
+    await env.openShop(ANA, 'Barro y Sal', 400);
+    const cup = await env.sell(ANA);
+    const input = env.order([{ variantId: cup.variants[0]!.id, quantity: 1 }], 2_400);
+    const [order] = await env.buy(input);
+    await env.tienda.seller.pause(ANA, true);
+    await expect(env.tienda.catalog.get(CARLA, cup.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(env.buy({ ...input, idempotencyKey: cup.id })).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    expect(await env.tienda.catalog.shop(CARLA, cup.shop.id)).toMatchObject({ paused: true });
+    await env.tienda.seller.ship(ANA, order!.id, '');
+    await env.tienda.seller.pause(ANA, false);
+    expect((await env.tienda.catalog.get(CARLA, cup.id)).name).toBe('Taza de barro');
+  });
+
   test('lo pausado y lo retirado por moderación no se ve ni se compra', async () => {
     await env.openShop(ANA, 'Barro y Sal');
     const { id, variants } = await env.sell(ANA);
