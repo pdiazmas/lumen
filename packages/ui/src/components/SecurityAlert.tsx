@@ -55,9 +55,16 @@ export function SecurityAlert({
       }}
     >
       <Icon name={icon ?? defaultIcon[tone]} tone={tone === 'info' ? 'ink' : tone} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="label">{title}</Text>
-        <Text variant="bodySm">{text}</Text>
+      <View style={{ flex: 1 }}>
+        {/* Con botones, el aviso se lee de una vez y ellos aparte. */}
+        <View
+          accessible={!!actions}
+          accessibilityLabel={actions ? `${title}. ${text}` : undefined}
+          style={{ gap: 2 }}
+        >
+          <Text variant="label">{title}</Text>
+          <Text variant="bodySm">{text}</Text>
+        </View>
         {actions ? (
           <View
             style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[3] }}

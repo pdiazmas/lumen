@@ -28,10 +28,12 @@ export function ReportSheet({ runtime, message, onClose, onDone }: ReportSheetPr
   const name = usePeerName(message.senderId);
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [block, setBlock] = useState(true);
+  /** En Citas el chat desaparece al denunciar: antes de salir se dice qué pasa ahora. */
+  const [sentAbout, setSentAbout] = useState<string | null>(null);
   const send = useAction(async (chosen: ReportReason) => {
     const { mode, senderId } = message;
     const messages = await runtime.reportEvidence(message, MAX_REPORT_MESSAGES);
-    const { report = reportApi.send } = runtime.rules(mode);
+    const { report = reportApi.send, onPart } = runtime.rules(mode);
     const filed = report({ accountId: senderId, reason: chosen, messages });
     // Que deje de escribir no depende de la denuncia: si falla, se bloquea igual y se repite (PRI2-03).
     // Va después porque a quien ya no se ve en Citas no siempre se le puede denunciar.
@@ -39,8 +41,20 @@ export function ReportSheet({ runtime, message, onClose, onDone }: ReportSheetPr
     if (block) await blockAccount(senderId);
     if (sent.status === 'rejected') throw sent.reason;
     await runtime.partWays(senderId, mode);
-    onDone(block);
+    if (onPart) setSentAbout(name);
+    else onDone(block);
   });
+  if (sentAbout !== null) {
+    const leave = () => onDone(block);
+    return (
+      <Sheet visible title={t('citas.reportSentTitle')} onClose={leave}>
+        <Text>
+          {t(block ? 'citas.reportSentBlocked' : 'citas.reportSentText', { name: sentAbout })}
+        </Text>
+        <Button label={t('citas.reportSentDone')} block onPress={leave} />
+      </Sheet>
+    );
+  }
   return (
     <Sheet visible title={t('messages.reportTitle', { name })} onClose={onClose}>
       <ReportReasons value={reason} onChange={setReason} />

@@ -93,11 +93,11 @@ export function ProfileView({
       <CitasPhoto
         id={id}
         label={t('citas.photoOf', { n, total: profile.photos.length, name })}
-        // Cuadrada: cabe entera sobre los botones fijos de abajo y deja ver que el perfil sigue.
+        // Cuadrada: deja ver que el perfil sigue. Su botón va arriba, que los fijos no tapan.
         style={{ width: '100%', aspectRatio: 1, borderRadius: radius.lg }}
       />
       {onLike ? (
-        <View style={{ position: 'absolute', bottom: space[2], right: space[2] }}>
+        <View style={{ position: 'absolute', top: space[2], right: space[2] }}>
           <IconButton
             icon="me-gusta"
             label={t('citas.likePhoto', { n })}

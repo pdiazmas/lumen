@@ -36,6 +36,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LoadError } from './LoadError';
 import { Loading } from './Loading';
+import { useSystemAccessibility } from '@/state/systemAccessibility';
 import { useKeyboardVisible } from './useKeyboardVisible';
 import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
@@ -279,8 +280,11 @@ export function Screen({
   const reveal = useRevealFocusedInput(scroll);
   const [track] = useState(chromeScrollTracker);
   const [headerHeight, setHeaderHeight] = useState(HEADER_MIN_HEIGHT);
-  // En una sección, las pestañas y el título van sobre el cuerpo, que empieza debajo de ellos.
-  const overlay = paged ? tabs + (header ? headerHeight : 0) : 0;
+  // En una sección, las pestañas y el título van sobre el cuerpo, que empieza debajo de ellos. Con
+  // lector de pantalla van antes: lo superpuesto se leería mezclado con el cuerpo.
+  const listening = useSystemAccessibility((s) => s.screenReader);
+  const floating = paged && !listening;
+  const overlay = floating ? tabs + (header ? headerHeight : 0) : 0;
   const atEnd = useRef(true);
   const lastY = useRef(0);
   const onEnd = useRef<EndHandler>(null);
@@ -288,8 +292,12 @@ export function Screen({
   const frame = useRef(0);
   const [refreshing, setRefreshing] = useState(false);
   useEffect(() => {
+    // El aviso de que ya está arriba llega tarde: si antes cambia el alto, contaría como estar abajo.
+    atEnd.current = !!followEnd;
+    lastY.current = 0;
+    endFired.current = false;
     scroll.current?.scrollTo({ y: 0, animated: false });
-  }, [resetKey]);
+  }, [resetKey, followEnd]);
   useReselect(() => {
     if (followEnd || section?.active === false) return;
     scroll.current?.scrollTo({ y: 0, animated: !reduceMotion });
@@ -330,7 +338,7 @@ export function Screen({
       <Animated.View
         onStartShouldSetResponder={() => true}
         onResponderRelease={Keyboard.dismiss}
-        onLayout={paged ? (e) => setHeaderHeight(e.nativeEvent.layout.height) : undefined}
+        onLayout={floating ? (e) => setHeaderHeight(e.nativeEvent.layout.height) : undefined}
         style={[
           {
             // La cabecera de Órbita ya trae su línea.
@@ -338,7 +346,7 @@ export function Screen({
             borderBottomColor: scrolled && header ? colors.border : 'transparent',
           },
           // En una sección, el título se esconde con las pestañas al bajar, sin mover el cuerpo.
-          paged && header
+          floating && header
             ? {
                 position: 'absolute',
                 top: tabs,

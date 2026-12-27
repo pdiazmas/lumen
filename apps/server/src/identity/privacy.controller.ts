@@ -121,7 +121,7 @@ export class PrivacyController {
   ): Promise<void> {
     // Con una recuperación en marcha, borrarla sería la forma de pararla del ladrón.
     await this.identity.recovery.assertMayStop(me);
-    // Nadie más escribe con esta cuenta mientras se vacía (CAR-03).
-    await this.deletion.run(me.accountId, () => this.identity.sessions.closeOthers(me));
+    // Nadie escribe con esta cuenta mientras se vacía, tampoco desde aquí (CAR-03, FIN-02).
+    await this.deletion.run(me.accountId, () => this.identity.sessions.closeAll(me.accountId));
   }
 }
