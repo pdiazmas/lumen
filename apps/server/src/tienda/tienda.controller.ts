@@ -84,7 +84,7 @@ export class TiendaController {
     @Optional() @Inject(SOCIAL) private readonly social?: Social,
   ) {}
 
-  @LaterFields('shippingCents', 'taste')
+  @LaterFields('shippingCents', 'taste', 'paused')
   @Get('products')
   @Throttle(BROWSE_THROTTLE)
   products(

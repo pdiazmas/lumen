@@ -25,7 +25,13 @@ const PRODUCT = {
   venueId: VENUE_ID,
   venueName: 'Can Segre',
 };
-const AD: ReelAd = { id: id('00ad1'), post: reel('00c01'), product: PRODUCT, personalized: true };
+const AD: ReelAd = {
+  id: id('00ad1'),
+  post: reel('00c01'),
+  product: PRODUCT,
+  personalized: true,
+  consented: true,
+};
 const RESTAURANT: Restaurant = {
   ...CARD,
   description: 'Cocina catalana de mercado.',
@@ -158,6 +164,14 @@ describe('anuncio dentro de Reels (EMP-06)', () => {
     expect(calls.filter((c) => c.path === EVENTS).at(-1)?.body).toEqual({ event: 'oculto' });
   });
 
+  test('con el permiso dado y sin gustos que casen no pide aceptarlo otra vez', async () => {
+    await open({ '/v1/social/reels/ads': [{ ads: [{ ...AD, personalized: false }], every: 1 }] });
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Publicidad. ¿Por qué veo este anuncio?' }),
+    );
+    expect(await screen.findByText(/ha salido sin usar tus gustos/)).toBeTruthy();
+  });
+
   test('si el plato ya no está, lo dice en vez de venderlo', async () => {
     await open({ [`/v1/comida/restaurants/${VENUE_ID}`]: [{ ...RESTAURANT, sections: [] }] });
     await fireEvent.press(await screen.findByRole('button', { name: 'Comprar Fricandó' }));
@@ -186,6 +200,7 @@ describe('anuncios de un restaurante (EMP-06)', () => {
   };
   const venue = (change: Partial<VenueAds> = {}): VenueAds => ({
     ads: [],
+    stopped: [],
     reels: [reel('00c01')],
     products: [PRODUCT],
     privateAccount: false,
@@ -229,5 +244,86 @@ describe('anuncios de un restaurante (EMP-06)', () => {
     expect(await screen.findByText('Tu cuenta es privada')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Crear un reel' }));
     await waitFor(() => expect(screen).toHavePathname('/social/crear'));
+  });
+});
+
+describe('anuncios de una tienda (EMP-06)', () => {
+  const { id: productId, name, priceCents, shop, photoId } = SHOP_PRODUCT;
+  const ADS = `/v1/social/venues/${shop.id}/ads`;
+  const product = {
+    kind: 'producto' as const,
+    id: productId,
+    name,
+    priceCents,
+    venueId: shop.id,
+    venueName: shop.name,
+    photoId,
+    shippingCents: 0,
+  };
+  const ad: VenueAds['ads'][number] = {
+    id: AD.id,
+    post: AD.post,
+    product,
+    active: true,
+    state: 'activo',
+    views: 3,
+    opens: 2,
+    sales: 2,
+    salesCents: 3600,
+    commissionCents: 180,
+  };
+  const venue = (change: Partial<VenueAds> = {}): VenueAds => ({
+    ads: [],
+    stopped: [],
+    reels: [reel('00c01'), reel('00c02')],
+    products: [product],
+    privateAccount: false,
+    ...change,
+  });
+  const initialUrl = `/social/anuncios/${shop.id}?nombre=Taller%20Nou&tipo=tienda`;
+
+  test('con el reel y el producto ya elegidos solo falta publicarlo, con su coste a la vista', async () => {
+    const calls = mockServer({ [ADS]: [venue(), null, venue()] });
+    const chosen = `&producto=${productId}&reel=${id('00c02')}`;
+    await renderRouter(routes(), { initialUrl: initialUrl + chosen });
+    expect(await screen.findByText(/^Si vende, pagas el 15 %/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar anuncio' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === ADS && c.body)?.body).toEqual({
+        postId: id('00c02'),
+        productId,
+      }),
+    );
+  });
+
+  test('de vacaciones se distingue cada anuncio y se dice por qué no hay otro', async () => {
+    mockServer({
+      [ADS]: [venue({ products: [], ads: [{ ...ad, state: 'vacaciones' }] })],
+    });
+    await renderRouter(routes(), { initialUrl });
+    expect(await screen.findByRole('switch', { name: /Taza de gres/ })).toBeTruthy();
+    expect(screen.getByText(/tu tienda está de vacaciones/)).toBeTruthy();
+    expect(screen.getByText(/termina las vacaciones de la tienda/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Nuevo anuncio' })).toBeNull();
+  });
+
+  test('al quitarlo dice que aún puede cobrarse y lo deja en «Anteriores»', async () => {
+    mockServer({ [ADS]: [venue({ ads: [ad] }), venue({ stopped: [ad] })] });
+    await renderRouter(routes(), { initialUrl });
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Quitar anuncio Taza de gres' }),
+    );
+    expect(await screen.findByText(/esa venta aún lleva el 5 % del anuncio/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Quitar anuncio' }));
+    expect(await screen.findByText('Anteriores')).toBeTruthy();
+    expect(screen.getByText(/2 unidades vendidas por 36,00 € · comisión del anuncio/)).toBeTruthy();
+  });
+
+  test('«Crear un reel» abre la cámara para grabarlo', async () => {
+    mockServer({ [ADS]: [venue({ reels: [] })] });
+    await renderRouter(routes(), { initialUrl });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Crear un reel' }));
+    await waitFor(() => expect(screen).toHavePathname('/social/camara'));
+    expect(screen).toHaveSearchParams({ id: shop.id, modo: 'reel' });
   });
 });

@@ -54,6 +54,7 @@ const OPEN_WHEN_CLOSED = [
   'get /v1/tienda/purchases/{key}',
   'get /v1/tienda/seller',
   'get /v1/tienda/seller/orders',
+  'get /v1/tienda/seller/orders/{id}',
   'post /v1/tienda/orders/{id}/cancellation',
   'post /v1/tienda/orders/{id}/claim',
   'post /v1/tienda/orders/{id}/reception',

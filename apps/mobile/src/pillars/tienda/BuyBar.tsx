@@ -48,7 +48,9 @@ export function BuyBar({
       />
     );
   }
-  if (product.soldOut) return <Button label={t('tienda.soldOut')} block />;
+  if (product.soldOut) {
+    return <Button label={t(product.paused ? 'tienda.onHoliday' : 'tienda.soldOut')} block />;
+  }
   return (
     <View style={{ gap: space[2] }}>
       {added || full ? (

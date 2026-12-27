@@ -6,7 +6,7 @@ import { refreshAccount } from '@/api/refreshAccount';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
+import { verifiedUses } from '@/pillars/names';
 import { verificationExit } from '@/features/kyc/exit';
 import { useSession } from '@/state/session';
 
@@ -48,7 +48,7 @@ export default function VerificacionEstado() {
       <EmptyState
         icon={ICONS[state]}
         title={t(`kyc.${state}`)}
-        text={t(`kyc.${state}Text`, { pillars: pillarList(t, VERIFIED_PILLARS) })}
+        text={t(`kyc.${state}Text`, { pillars: verifiedUses(t) })}
         action={
           state === 'underage' ? (
             <Button

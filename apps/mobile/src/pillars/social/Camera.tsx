@@ -1,7 +1,7 @@
 import { POST_MEDIA_MAX, VIDEO_MAX_SECONDS, type Filter } from '@lumen/contracts';
 import { Button, EmptyState, IconButton, ModeSwitcher, Text, space, StatusText } from '@lumen/ui';
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -22,7 +22,8 @@ export default function Camera() {
   const camera = useRef<CameraView>(null);
   const [camPermission, requestCam] = useCameraPermissions();
   const [micPermission, requestMic] = useMicrophonePermissions();
-  const [mode, setMode] = useState<Mode>('foto');
+  const { modo } = useLocalSearchParams<{ modo?: string }>();
+  const [mode, setMode] = useState<Mode>(modo === 'reel' ? 'reel' : 'foto');
   const [filter, setFilter] = useState<Filter>('normal');
   const [facing, setFacing] = useState<'back' | 'front'>('back');
   const [recording, setRecording] = useState(false);

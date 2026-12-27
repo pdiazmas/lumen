@@ -6,6 +6,7 @@ import {
   SHOP_PROBLEMS_MIN_ORDERS,
   type AdProduct,
   type CartItem,
+  type OffSale,
   type Product,
   type ProductCard,
   type ProductList,
@@ -31,7 +32,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { plain } from '@lumen/search';
-import type { TiendaContext, TiendaTx } from './context';
+import type { TiendaContext } from './context';
 import { orderItems, orders, products, reviews, saved, shops, variants } from './schema';
 import { matching } from './search';
 import { DAY_MS } from './status';
@@ -41,13 +42,10 @@ type ShopRow = typeof shops.$inferSelect;
 type Listed = { product: ProductRow; shop: ShopRow };
 
 const OPEN_SHOP = and(isNotNull(shops.ownerId), isNull(shops.removedAt));
-/** A la venta: encendido, sin retirar y con la tienda abierta. */
-const ON_SALE = and(
-  products.active,
-  isNull(products.removedAt),
-  OPEN_SHOP,
-  eq(shops.paused, false),
-);
+/** Se puede ver: encendido, sin retirar y con la tienda abierta. */
+const VISIBLE = and(products.active, isNull(products.removedAt), OPEN_SHOP);
+/** A la venta: además, la tienda no está de vacaciones. */
+const ON_SALE = and(VISIBLE, eq(shops.paused, false));
 
 const LATEST = desc(products.createdAt);
 /** Lo agotado se ve, pero después de lo que se puede comprar. */
@@ -72,6 +70,21 @@ export const shopView = (
   mine: row.ownerId === viewerId,
   paused: row.paused,
   problemPercent,
+});
+
+/** De vacaciones no queda nada que comprar, tenga lo que tenga. */
+const inStock = ({ stock }: { stock: number }, shop: ShopRow) => (shop.paused ? 0 : stock);
+
+/** Un producto como lo enseña un anuncio. */
+const advertised = ({ product, shop }: Listed): AdProduct => ({
+  kind: 'producto',
+  id: product.id,
+  name: product.name,
+  priceCents: product.priceCents,
+  venueId: shop.id,
+  venueName: shop.name,
+  photoId: product.photoIds[0]!,
+  shippingCents: shop.shippingCents,
 });
 
 /** Como mucho dos seguidos de la misma tienda, con lo agotado detrás: una sola no llena la portada. */
@@ -171,7 +184,8 @@ export class CatalogService {
     const rows = await this.listed()
       .where(
         and(
-          ON_SALE,
+          // Lo que guardó sigue ahí mientras la tienda está de vacaciones.
+          query.saved ? VISIBLE : ON_SALE,
           await this.notBlocked(viewerId),
           query.category ? eq(products.category, query.category) : undefined,
           query.shopId ? eq(products.shopId, query.shopId) : undefined,
@@ -216,7 +230,8 @@ export class CatalogService {
       sold: product.sold,
       rating: ratings.get(product.id) ?? null,
       saved: isSaved.has(product.id),
-      soldOut: product.soldOut,
+      soldOut: product.soldOut || shop.paused,
+      paused: shop.paused,
     }));
   }
 
@@ -236,7 +251,7 @@ export class CatalogService {
   async get(viewerId: string, id: string): Promise<Product> {
     const [row] = await this.sellable(
       viewerId,
-      await this.listed().where(and(eq(products.id, id), ON_SALE, await this.notBlocked(viewerId))),
+      await this.listed().where(and(eq(products.id, id), VISIBLE, await this.notBlocked(viewerId))),
     );
     if (!row) throw new LumenError('NOT_FOUND');
     const [[card], options, problems] = await Promise.all([
@@ -248,13 +263,17 @@ export class CatalogService {
       ...card!,
       description: row.product.description,
       photoIds: row.product.photoIds,
-      variants: options.map(({ id: variantId, name, stock }) => ({ id: variantId, name, stock })),
+      variants: options.map((option) => ({
+        id: option.id,
+        name: option.name,
+        stock: inStock(option, row.shop),
+      })),
       shop: shopView(row.shop, viewerId, problems),
     };
   }
 
   /** De cada cien pedidos recientes de una tienda, los que no envió o no llegaron (R2A-21). */
-  private async problemPercent(shopId: string): Promise<number | null> {
+  async problemPercent(shopId: string): Promise<number | null> {
     const since = new Date(this.ctx.clock.now().getTime() - SHOP_PROBLEMS_DAYS * DAY_MS);
     const failed = or(
       inArray(orders.cancelledBy, ['tienda', 'plazo']),
@@ -298,16 +317,6 @@ export class CatalogService {
     return shopView(row.shop, viewerId, await this.problemPercent(id));
   }
 
-  /** Quien vende en este momento: es quien cobrará el pedido. */
-  async sellerOf(tx: TiendaTx, shopId: string): Promise<string> {
-    const [row] = await tx
-      .select({ ownerId: shops.ownerId })
-      .from(shops)
-      .where(eq(shops.id, shopId));
-    if (!row?.ownerId) throw new LumenError('CONFLICT');
-    return row.ownerId;
-  }
-
   async setSaved(accountId: string, productId: string, on: boolean): Promise<void> {
     if (!on) {
       await this.ctx.db
@@ -319,7 +328,7 @@ export class CatalogService {
     await this.ctx.db.insert(saved).values({ accountId, productId }).onConflictDoNothing();
   }
 
-  /** Lo que sigue a la venta de unas opciones, con su precio y existencias de ahora. */
+  /** Lo que sigue publicado de unas opciones, con su precio y existencias de ahora. */
   async cart(viewerId: string, variantIds: string[]): Promise<CartItem[]> {
     if (!variantIds.length) return [];
     const rows = await this.sellable(
@@ -329,12 +338,12 @@ export class CatalogService {
         .from(variants)
         .innerJoin(products, eq(products.id, variants.productId))
         .innerJoin(shops, eq(shops.id, products.shopId))
-        .where(and(inArray(variants.id, variantIds), ON_SALE, await this.notBlocked(viewerId))),
+        .where(and(inArray(variants.id, variantIds), VISIBLE, await this.notBlocked(viewerId))),
     );
     return rows.map(({ variant, product, shop }) => ({
       variantId: variant.id,
       variantName: variant.name,
-      stock: variant.stock,
+      stock: inStock(variant, shop),
       productId: product.id,
       productName: product.name,
       photoId: product.photoIds[0]!,
@@ -353,15 +362,18 @@ export class CatalogService {
         .where(and(ON_SALE, chosen, eq(products.soldOut, false)))
         .orderBy(LATEST),
     );
-    return rows.map(({ product, shop }) => ({
-      kind: 'producto',
-      id: product.id,
-      name: product.name,
-      priceCents: product.priceCents,
-      venueId: shop.id,
-      venueName: shop.name,
-      photoId: product.photoIds[0]!,
-      shippingCents: shop.shippingCents,
-    }));
+    return rows.map(advertised);
+  }
+
+  /** Los de una tienda que ahora no se pueden comprar, y por qué: quien se anuncia sabe qué arreglar. */
+  async unsold(shopId: string): Promise<OffSale[]> {
+    const rows = await this.listed().where(eq(products.shopId, shopId));
+    return rows.flatMap((row) => {
+      const { product, shop } = row;
+      const isListed = product.active && !product.removedAt;
+      if (isListed && !shop.paused && !product.soldOut) return [];
+      const why = !isListed ? 'sin-producto' : shop.paused ? 'vacaciones' : 'agotado';
+      return [{ product: advertised(row), why }];
+    });
   }
 }

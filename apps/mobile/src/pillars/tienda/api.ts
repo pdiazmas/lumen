@@ -9,6 +9,7 @@ import {
   ProductSchema,
   SellerPanelSchema,
   SellerOrderPageSchema,
+  SellerOrderSchema,
   ShopOrderPageSchema,
   ShopOrderSchema,
   ShopOrdersSchema,
@@ -110,6 +111,7 @@ export const sellerApi = {
     authedRequest(`${BASE}/seller/orders${toQuery({ page, waiting })}`, {
       schema: SellerOrderPageSchema,
     }),
+  sale: (id: string) => authedRequest(at('seller/orders', id), { schema: SellerOrderSchema }),
   product: (id: string) => authedRequest(at('seller/products', id), { schema: OwnProductSchema }),
   /** Crea o cambia: el identificador lo pone el móvil, y repetir un envío cortado no duplica nada. */
   saveProduct: (id: string, body: ProductInput) =>

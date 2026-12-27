@@ -8764,7 +8764,8 @@
                               "tienda.returnReady",
                               "tienda.returnEnding",
                               "tienda.returnLapsed",
-                              "tienda.recalled"
+                              "tienda.recalled",
+                              "tienda.dispatch"
                             ]
                           },
                           "actors": {
@@ -17157,6 +17158,10 @@
                           },
                           "personalized": {
                             "type": "boolean"
+                          },
+                          "consented": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -17812,8 +17817,10 @@
                             "enum": [
                               "activo",
                               "pausado",
+                              "sin-reel",
                               "sin-producto",
-                              "sin-reel"
+                              "agotado",
+                              "vacaciones"
                             ],
                             "default": "activo"
                           },
@@ -17846,6 +17853,395 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "stopped": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "post": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "author": {
+                                "type": "object",
+                                "properties": {
+                                  "accountId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "username": {
+                                    "type": "string"
+                                  },
+                                  "displayName": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "verified": {
+                                    "type": "boolean"
+                                  },
+                                  "photo": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uuid"
+                                  }
+                                },
+                                "required": [
+                                  "accountId",
+                                  "username",
+                                  "displayName",
+                                  "verified",
+                                  "photo"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "collaborators": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "accountId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "username": {
+                                      "type": "string"
+                                    },
+                                    "displayName": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "verified": {
+                                      "type": "boolean"
+                                    },
+                                    "photo": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "format": "uuid"
+                                    }
+                                  },
+                                  "required": [
+                                    "accountId",
+                                    "username",
+                                    "displayName",
+                                    "verified",
+                                    "photo"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "media": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "foto",
+                                        "video"
+                                      ]
+                                    },
+                                    "width": {
+                                      "type": "integer"
+                                    },
+                                    "height": {
+                                      "type": "integer"
+                                    },
+                                    "durationMs": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "subtitles": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "startMs": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "endMs": {
+                                            "type": "integer",
+                                            "minimum": 1
+                                          },
+                                          "text": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 120
+                                          }
+                                        },
+                                        "required": [
+                                          "startMs",
+                                          "endMs",
+                                          "text"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "overlay": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "alt": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "kind",
+                                    "width",
+                                    "height",
+                                    "durationMs",
+                                    "subtitles",
+                                    "overlay"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "caption": {
+                                "type": "string"
+                              },
+                              "location": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "aiGenerated": {
+                                "type": "boolean"
+                              },
+                              "hideLikes": {
+                                "type": "boolean"
+                              },
+                              "reel": {
+                                "type": "boolean"
+                              },
+                              "music": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "title": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 60
+                                  },
+                                  "artist": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 60
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "artist"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "lumenTag": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "restaurante",
+                                      "oferta"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "likes": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "comments": {
+                                "type": "integer"
+                              },
+                              "liked": {
+                                "type": "boolean"
+                              },
+                              "saved": {
+                                "type": "boolean"
+                              },
+                              "reposted": {
+                                "type": "boolean"
+                              },
+                              "archived": {
+                                "type": "boolean"
+                              },
+                              "removed": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              },
+                              "own": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "author",
+                              "collaborators",
+                              "media",
+                              "caption",
+                              "location",
+                              "aiGenerated",
+                              "hideLikes",
+                              "reel",
+                              "music",
+                              "lumenTag",
+                              "createdAt",
+                              "likes",
+                              "comments",
+                              "liked",
+                              "saved",
+                              "reposted",
+                              "archived",
+                              "own"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "product": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "plato",
+                                  "producto"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "priceCents": {
+                                "type": "integer"
+                              },
+                              "venueId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "venueName": {
+                                "type": "string"
+                              },
+                              "photoId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "shippingCents": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "name",
+                              "priceCents",
+                              "venueId",
+                              "venueName"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "active": {
+                            "type": "boolean"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "activo",
+                              "pausado",
+                              "sin-reel",
+                              "sin-producto",
+                              "agotado",
+                              "vacaciones"
+                            ],
+                            "default": "activo"
+                          },
+                          "views": {
+                            "type": "integer"
+                          },
+                          "opens": {
+                            "type": "integer"
+                          },
+                          "sales": {
+                            "type": "integer",
+                            "default": 0
+                          },
+                          "salesCents": {
+                            "type": "integer",
+                            "default": 0
+                          },
+                          "commissionCents": {
+                            "type": "integer",
+                            "default": 0
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "post",
+                          "product",
+                          "active",
+                          "views",
+                          "opens"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "default": []
                     },
                     "reels": {
                       "type": "array",
@@ -55780,6 +56176,22 @@
                           "items": {
                             "type": "string"
                           }
+                        },
+                        "cancels": {
+                          "type": "object",
+                          "properties": {
+                            "orders": {
+                              "type": "integer"
+                            },
+                            "cents": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "orders",
+                            "cents"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -60523,6 +60935,9 @@
                       },
                       "decisionText": {
                         "type": "string"
+                      },
+                      "canReview": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -60548,7 +60963,8 @@
                       "returnSentAt",
                       "disputedAt",
                       "decidedAt",
-                      "decisionText"
+                      "decisionText",
+                      "canReview"
                     ],
                     "additionalProperties": false
                   }
@@ -60841,6 +61257,9 @@
                       },
                       "decisionText": {
                         "type": "string"
+                      },
+                      "canReview": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -60866,7 +61285,8 @@
                       "returnSentAt",
                       "disputedAt",
                       "decidedAt",
-                      "decisionText"
+                      "decisionText",
+                      "canReview"
                     ],
                     "additionalProperties": false
                   }
@@ -61170,6 +61590,9 @@
                       },
                       "decisionText": {
                         "type": "string"
+                      },
+                      "canReview": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -61195,7 +61618,8 @@
                       "returnSentAt",
                       "disputedAt",
                       "decidedAt",
-                      "decisionText"
+                      "decisionText",
+                      "canReview"
                     ],
                     "additionalProperties": false
                   }
@@ -61310,6 +61734,132 @@
     "/v1/admin/support/shop-disputes/{id}/reopen": {
       "post": {
         "summary": "Volver a mirar uno decidido por error, si no se ha ingresado",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/support/shop-orders/{id}/review": {
+      "post": {
+        "summary": "Pasar a revisión una devolución que caducó aunque se había mandado",
         "security": [
           {
             "staff": []
@@ -86802,6 +87352,10 @@
                           },
                           "soldOut": {
                             "type": "boolean"
+                          },
+                          "paused": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -87046,6 +87600,10 @@
                     },
                     "soldOut": {
                       "type": "boolean"
+                    },
+                    "paused": {
+                      "type": "boolean",
+                      "default": false
                     },
                     "description": {
                       "type": "string"
@@ -89155,6 +89713,10 @@
                                 "reviewed": {
                                   "type": "boolean",
                                   "default": false
+                                },
+                                "recalled": {
+                                  "type": "boolean",
+                                  "default": false
                                 }
                               },
                               "required": [
@@ -89268,6 +89830,14 @@
                           "decisionText": {
                             "type": "string",
                             "default": ""
+                          },
+                          "promisedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "default": null
                           },
                           "deadline": {
                             "type": [
@@ -89683,6 +90253,10 @@
                                 "reviewed": {
                                   "type": "boolean",
                                   "default": false
+                                },
+                                "recalled": {
+                                  "type": "boolean",
+                                  "default": false
                                 }
                               },
                               "required": [
@@ -89796,6 +90370,14 @@
                           "decisionText": {
                             "type": "string",
                             "default": ""
+                          },
+                          "promisedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "default": null
                           },
                           "deadline": {
                             "type": [
@@ -90061,6 +90643,10 @@
                           "reviewed": {
                             "type": "boolean",
                             "default": false
+                          },
+                          "recalled": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -90174,6 +90760,14 @@
                     "decisionText": {
                       "type": "string",
                       "default": ""
+                    },
+                    "promisedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
                     },
                     "deadline": {
                       "type": [
@@ -90425,6 +91019,10 @@
                           "reviewed": {
                             "type": "boolean",
                             "default": false
+                          },
+                          "recalled": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -90538,6 +91136,14 @@
                     "decisionText": {
                       "type": "string",
                       "default": ""
+                    },
+                    "promisedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
                     },
                     "deadline": {
                       "type": [
@@ -90789,6 +91395,10 @@
                           "reviewed": {
                             "type": "boolean",
                             "default": false
+                          },
+                          "recalled": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -90902,6 +91512,14 @@
                     "decisionText": {
                       "type": "string",
                       "default": ""
+                    },
+                    "promisedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
                     },
                     "deadline": {
                       "type": [
@@ -91172,6 +91790,10 @@
                           "reviewed": {
                             "type": "boolean",
                             "default": false
+                          },
+                          "recalled": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -91285,6 +91907,14 @@
                     "decisionText": {
                       "type": "string",
                       "default": ""
+                    },
+                    "promisedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
                     },
                     "deadline": {
                       "type": [
@@ -91534,6 +92164,10 @@
                           "reviewed": {
                             "type": "boolean",
                             "default": false
+                          },
+                          "recalled": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -91647,6 +92281,14 @@
                     "decisionText": {
                       "type": "string",
                       "default": ""
+                    },
+                    "promisedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
                     },
                     "deadline": {
                       "type": [
@@ -91917,6 +92559,10 @@
                           "reviewed": {
                             "type": "boolean",
                             "default": false
+                          },
+                          "recalled": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -92030,6 +92676,14 @@
                     "decisionText": {
                       "type": "string",
                       "default": ""
+                    },
+                    "promisedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
                     },
                     "deadline": {
                       "type": [
@@ -92300,6 +92954,10 @@
                           "reviewed": {
                             "type": "boolean",
                             "default": false
+                          },
+                          "recalled": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -92413,6 +93071,14 @@
                     "decisionText": {
                       "type": "string",
                       "default": ""
+                    },
+                    "promisedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
                     },
                     "deadline": {
                       "type": [
@@ -92735,6 +93401,10 @@
                                 "reviewed": {
                                   "type": "boolean",
                                   "default": false
+                                },
+                                "recalled": {
+                                  "type": "boolean",
+                                  "default": false
                                 }
                               },
                               "required": [
@@ -92848,6 +93518,14 @@
                           "decisionText": {
                             "type": "string",
                             "default": ""
+                          },
+                          "promisedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "default": null
                           },
                           "deadline": {
                             "type": [
@@ -93203,6 +93881,10 @@
                                 "reviewed": {
                                   "type": "boolean",
                                   "default": false
+                                },
+                                "recalled": {
+                                  "type": "boolean",
+                                  "default": false
                                 }
                               },
                               "required": [
@@ -93317,6 +93999,14 @@
                             "type": "string",
                             "default": ""
                           },
+                          "promisedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "default": null
+                          },
                           "deadline": {
                             "type": [
                               "string",
@@ -93380,6 +94070,365 @@
                   "required": [
                     "orders",
                     "nextPage"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tienda/seller/orders/{id}": {
+      "get": {
+        "summary": "Una venta propia",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "preparando",
+                        "enviado",
+                        "entregado",
+                        "cancelado",
+                        "incidencia",
+                        "devolucion",
+                        "devuelto"
+                      ]
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "variantId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "variantName": {
+                            "type": "string"
+                          },
+                          "photoId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "quantity": {
+                            "type": "integer"
+                          },
+                          "unitPriceCents": {
+                            "type": "integer"
+                          },
+                          "reviewed": {
+                            "type": "boolean",
+                            "default": false
+                          },
+                          "recalled": {
+                            "type": "boolean",
+                            "default": false
+                          }
+                        },
+                        "required": [
+                          "productId",
+                          "name",
+                          "variantName",
+                          "photoId",
+                          "quantity",
+                          "unitPriceCents"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "recipient": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "string"
+                    },
+                    "subtotalCents": {
+                      "type": "integer"
+                    },
+                    "shippingCents": {
+                      "type": "integer"
+                    },
+                    "totalCents": {
+                      "type": "integer"
+                    },
+                    "tracking": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "shippedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
+                    },
+                    "deliveredAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
+                    },
+                    "cancelledBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "comprador",
+                        "tienda",
+                        "plazo",
+                        "lumen",
+                        null
+                      ],
+                      "default": null
+                    },
+                    "returnedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "tienda",
+                        "plazo",
+                        "lumen",
+                        null
+                      ],
+                      "default": null
+                    },
+                    "claimText": {
+                      "type": "string",
+                      "default": ""
+                    },
+                    "returnText": {
+                      "type": "string",
+                      "default": ""
+                    },
+                    "returnSentAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
+                    },
+                    "returnTracking": {
+                      "type": "string",
+                      "default": ""
+                    },
+                    "disputeText": {
+                      "type": "string",
+                      "default": ""
+                    },
+                    "upheld": {
+                      "type": "boolean",
+                      "default": false
+                    },
+                    "decided": {
+                      "type": "boolean",
+                      "default": false
+                    },
+                    "decisionText": {
+                      "type": "string",
+                      "default": ""
+                    },
+                    "promisedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
+                    },
+                    "deadline": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
+                    },
+                    "netCents": {
+                      "type": "integer"
+                    },
+                    "adCommissionCents": {
+                      "type": "integer"
+                    },
+                    "shipBy": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "payAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
+                    },
+                    "paid": {
+                      "type": "boolean"
+                    },
+                    "waiting": {
+                      "type": "boolean",
+                      "default": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "items",
+                    "recipient",
+                    "address",
+                    "subtotalCents",
+                    "shippingCents",
+                    "totalCents",
+                    "tracking",
+                    "createdAt",
+                    "netCents",
+                    "adCommissionCents",
+                    "shipBy",
+                    "paid"
                   ],
                   "additionalProperties": false
                 }

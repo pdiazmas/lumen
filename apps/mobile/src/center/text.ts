@@ -230,7 +230,15 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
         subtitle: topic,
       };
     case 'tienda.paid':
-      return { title: t('center.notice.shopPaid'), subtitle: t('center.notice.shopPaidSub') };
+      return {
+        title: t('center.notice.shopPaid', { count: notice.others + 1 }),
+        subtitle: t('center.notice.shopPaidSub'),
+      };
+    case 'tienda.dispatch':
+      return {
+        title: t('center.notice.shopDispatch'),
+        subtitle: t('center.notice.shopDispatchSub'),
+      };
     case 'tienda.order':
       return { title: t('center.notice.shopOrder'), subtitle: t('center.notice.shopOrderSub') };
     case 'tienda.return':
@@ -357,13 +365,18 @@ export function noticeTarget(notice: Notice): Href {
     case 'tienda.returnEnding':
     case 'tienda.returnLapsed':
     case 'tienda.recalled':
-      if (isSale(notice)) return '/tienda/ventas';
+      if (isSale(notice)) {
+        return notice.ref
+          ? { pathname: '/tienda/ventas', params: { venta: notice.ref } }
+          : '/tienda/ventas';
+      }
       return notice.ref
         ? { pathname: '/tienda/pedido/[id]', params: { id: notice.ref } }
         : '/tienda/pedidos';
     case 'tienda.order':
     case 'tienda.return':
     case 'tienda.claim':
+    case 'tienda.dispatch':
       return section('/tienda/vender');
     case 'tienda.paid':
       return '/tienda/ventas';

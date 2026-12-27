@@ -105,6 +105,7 @@ export default function Product() {
           <PhotoPager photoIds={product.photoIds} name={product.name} />
           <Heading product={product} />
           <StatusText message={save.error} />
+          {product.paused ? <Text>{t('tienda.shopPaused')}</Text> : null}
           {choice.picker}
           {product.description ? <Text>{product.description}</Text> : null}
           <Terms shop={product.shop} />

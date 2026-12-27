@@ -22,8 +22,8 @@ import {
   useTheme,
   StatusText,
 } from '@lumen/ui';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -38,6 +38,7 @@ import { ProductPhoto } from '@/shell/ProductSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { shareToSocial } from '@/shell/shareToSocial';
 import { adsApi } from './api';
+import { setDraftAd } from './draft';
 import { MediaImage } from './MediaImage';
 
 /** Portada vertical de un reel, en miniatura. */
@@ -56,6 +57,7 @@ function NewAdSheet({
   venue,
   venueId,
   shop,
+  first,
   onClose,
   onCreated,
 }: {
@@ -63,20 +65,41 @@ function NewAdSheet({
   venueId: string;
   /** Es una tienda: las ventas del anuncio llevan comisión. */
   shop: boolean;
+  /** Lo que ya viene elegido: el reel recién publicado o el producto recién puesto a la venta. */
+  first: { reel?: string; producto?: string };
   onClose: () => void;
   onCreated: () => Promise<void>;
 }) {
   const { t } = useTranslation();
   const euros = useEuros();
   const { colors } = useTheme();
-  const [postId, setPostId] = useState(venue.reels[0]?.id ?? '');
-  const [productId, setProductId] = useState<string | null>(null);
+  const [pickedPost, setPostId] = useState<string | null>(null);
+  const [pickedProduct, setProductId] = useState<string | null>(null);
+  const known = (list: { id: string }[], id?: string) => list.find((item) => item.id === id)?.id;
+  const postId = pickedPost ?? known(venue.reels, first.reel) ?? venue.reels[0]!.id;
+  const productId = pickedProduct ?? known(venue.products, first.producto);
   const [search, setSearch] = useState('');
   const products = venue.products.filter(({ name }) =>
     plainText(name).includes(plainText(search.trim())),
   );
-  const shown = products.slice(0, PRODUCTS_SHOWN);
+  // Lo que ya viene elegido, a la vista.
+  const shown = [...products]
+    .sort((a, b) => Number(b.id === first.producto) - Number(a.id === first.producto))
+    .slice(0, PRODUCTS_SHOWN);
   const repeated = venue.ads.some((ad) => ad.post.id === postId && ad.product?.id === productId);
+  const total = SHOP_COMMISSION_PERCENT + AD_COMMISSION_PERCENT;
+  // Lo que falta o lo que cuesta, junto al botón: con muchos productos, abajo no se vería.
+  const hint = repeated
+    ? t('social.ads.repeated')
+    : !productId
+      ? t('social.ads.missingProduct')
+      : shop
+        ? t('social.ads.cost', {
+            total,
+            base: SHOP_COMMISSION_PERCENT,
+            extra: AD_COMMISSION_PERCENT,
+          })
+        : null;
   const create = useAction(async () => {
     await adsApi.create(venueId, { postId, productId: productId! });
     await onCreated();
@@ -90,6 +113,7 @@ function NewAdSheet({
       footer={
         <>
           <StatusText message={create.error} />
+          <StatusText tone="inkMuted" align="center" message={create.error ? null : hint} />
           <Button
             label={t('social.ads.publish')}
             block
@@ -161,11 +185,10 @@ function NewAdSheet({
       </ListSection>
       <Text variant="bodySm" tone="inkMuted">
         {[
-          t(repeated ? 'social.ads.repeated' : 'social.ads.newText'),
+          t('social.ads.newText'),
           shop &&
-            !repeated &&
             t('social.ads.commission', {
-              total: SHOP_COMMISSION_PERCENT + AD_COMMISSION_PERCENT,
+              total,
               base: SHOP_COMMISSION_PERCENT,
               extra: AD_COMMISSION_PERCENT,
               count: AD_ATTRIBUTION_DAYS,
@@ -175,6 +198,42 @@ function NewAdSheet({
           .join(' ')}
       </Text>
     </Sheet>
+  );
+}
+
+/** «120 vistas · 3 veces abierto · 2 unidades vendidas por 36,00 €». */
+function useAdFigures(shop: boolean) {
+  const { t } = useTranslation();
+  const euros = useEuros();
+  return (ad: VenueAd) =>
+    [
+      t('social.ads.views', { count: ad.views }),
+      t('social.ads.opens', { count: ad.opens }),
+      shop && t('social.ads.sales', { count: ad.sales, amount: euros(ad.salesCents) }),
+      ad.commissionCents > 0 &&
+        t('social.ads.commissionPaid', { amount: euros(ad.commissionCents) }),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+}
+
+/** Los que se han quitado hace poco: quien los abrió aún puede comprar, y se ve lo que venden. */
+function StoppedAds({ ads, shop }: { ads: VenueAd[]; shop: boolean }) {
+  const { t } = useTranslation();
+  const figures = useAdFigures(shop);
+  if (!ads.length) return null;
+  return (
+    <ListSection title={t('social.ads.stopped')}>
+      {ads.map((ad, i) => (
+        <ListItem
+          key={ad.id}
+          title={ad.product?.name ?? t('social.ads.soldOut')}
+          subtitle={figures(ad)}
+          fullText
+          last={i === ads.length - 1}
+        />
+      ))}
+    </ListSection>
   );
 }
 
@@ -195,17 +254,9 @@ function AdRow({
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
-  const euros = useEuros();
   const { colors } = useTheme();
-  const { product, state } = ad;
-  const name = product?.name ?? t('social.ads.soldOut');
-  const facts = [
-    t(`social.ads.state.${state}`),
-    t('social.ads.views', { count: ad.views }),
-    t('social.ads.opens', { count: ad.opens }),
-    shop && t('social.ads.sales', { count: ad.sales, amount: euros(ad.salesCents) }),
-    ad.commissionCents > 0 && t('social.ads.commissionPaid', { amount: euros(ad.commissionCents) }),
-  ];
+  const name = ad.product?.name ?? t('social.ads.soldOut');
+  const facts = `${t(`social.ads.state.${ad.state}`)} · ${useAdFigures(shop)(ad)}`;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
       <View
@@ -221,7 +272,7 @@ function AdRow({
       <View style={{ flex: 1 }}>
         <Switch
           label={name}
-          description={facts.filter(Boolean).join(' · ')}
+          description={facts}
           value={ad.active}
           disabled={busy}
           onChange={onToggle}
@@ -243,16 +294,26 @@ export default function VenueAds() {
     id,
     nombre = '',
     tipo,
+    producto,
+    reel,
   } = useLocalSearchParams<{
     id: string;
     nombre?: string;
     tipo?: string;
+    producto?: string;
+    reel?: string;
   }>();
   const shop = tipo === 'tienda';
   const { data, failed, missing, reload } = useFocusedResource(
     useCallback(() => adsApi.ofVenue(id), [id]),
   );
   const [creating, setCreating] = useState(false);
+  // Se llega con algo ya elegido: a terminarlo.
+  useEffect(() => {
+    if (producto || reel) setCreating(true);
+  }, [producto, reel]);
+  // De vuelta aquí, el siguiente reel ya no es para este anuncio.
+  useFocusEffect(useCallback(() => setDraftAd(null), []));
   const [removing, setRemoving] = useState<string | null>(null);
   const toggle = useAction(async (adId: string, active: boolean) => {
     await adsApi.setActive(adId, active);
@@ -260,10 +321,14 @@ export default function VenueAds() {
   });
   const ready = !!data?.reels.length && !!data.products.length;
   // El reel de un restaurante tiene que etiquetarlo; el de una tienda puede ser cualquiera suyo.
-  const newReel = () =>
-    shop ? router.push('/social/crear') : shareToSocial({ kind: 'restaurante', id }, nombre);
+  const newReel = () => {
+    setDraftAd({ id, nombre, tipo, producto });
+    if (shop) router.push({ pathname: '/social/camara', params: { modo: 'reel' } });
+    else shareToSocial({ kind: 'restaurante', id }, nombre);
+  };
   const noReels = shop ? 'social.ads.noShopReels' : 'social.ads.noReels';
-  const missingText = data?.products.length ? noReels : 'social.ads.noProducts';
+  const noProducts = shop ? 'social.ads.nothingOnSale' : 'social.ads.noProducts';
+  const missingText = data?.products.length ? noReels : noProducts;
   return (
     <Screen
       onRefresh={reload}
@@ -298,6 +363,7 @@ export default function VenueAds() {
           text={t(ready ? 'social.ads.emptyText' : missingText)}
         />
       ) : null}
+      {data?.ads.length && !ready ? <Text tone="inkMuted">{t(missingText)}</Text> : null}
       <StatusText message={toggle.error} />
       {data?.ads.map((ad, i) => (
         <AdRow
@@ -310,11 +376,13 @@ export default function VenueAds() {
           onRemove={() => setRemoving(ad.id)}
         />
       ))}
-      {data && creating ? (
+      {data ? <StoppedAds ads={data.stopped} shop={shop} /> : null}
+      {ready && creating ? (
         <NewAdSheet
           venue={data}
           venueId={id}
           shop={shop}
+          first={{ reel, producto }}
           onClose={() => setCreating(false)}
           onCreated={async () => {
             setCreating(false);
@@ -325,7 +393,10 @@ export default function VenueAds() {
       {removing ? (
         <ConfirmSheet
           title={t('social.ads.remove')}
-          text={t('social.ads.removeText')}
+          text={t(shop ? 'social.ads.removeShopText' : 'social.ads.removeText', {
+            count: AD_ATTRIBUTION_DAYS,
+            percent: AD_COMMISSION_PERCENT,
+          })}
           onClose={() => setRemoving(null)}
           onConfirm={async () => {
             await adsApi.remove(removing);

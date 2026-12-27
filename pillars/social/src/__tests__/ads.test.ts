@@ -236,6 +236,18 @@ describe('Anuncios en Reels (EMP-06)', () => {
     expect((await mine(LAIA)).ads).toMatchObject([{ state: 'sin-reel' }]);
   });
 
+  test('lo que no se vende conserva su nombre y su motivo, y lo quitado se ve una semana', async () => {
+    await advertise(LAIA, 10);
+    const [, ...rest] = MENU;
+    const offSale = [{ product: product(10), why: 'vacaciones' as const }];
+    const paused = await social().ads.ofVenue(LAIA, { ...venue(rest), offSale });
+    expect(paused.ads).toMatchObject([{ state: 'vacaciones', product: { name: 'Plato 10' } }]);
+    await social().ads.remove(LAIA, paused.ads[0]!.id);
+    expect(await mine(LAIA)).toMatchObject({ ads: [], stopped: [{ id: paused.ads[0]!.id }] });
+    later(8 * 24 * HOUR);
+    expect((await mine(LAIA)).stopped).toEqual([]);
+  });
+
   test('todo se va con la cuenta', async () => {
     await advertise(LAIA, 10);
     const [ad] = (await adsFor(MARTA)).ads;

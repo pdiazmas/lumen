@@ -224,12 +224,17 @@ function Dating({
   );
 }
 
+/** El número de pedido de la Tienda que la app pone en el asunto al pedir ayuda. */
+const orderIn = ({ topic, subject }: StaffSupportCase) =>
+  topic === 'tienda' ? (/\b[0-9A-F]{8}\b/.exec(subject)?.[0] ?? null) : null;
+
 /** Un caso de soporte: la conversación entera y lo que se puede hacer con ella. */
 export default function SupportCasePage() {
   const { id } = useParams<{ id: string }>();
   const thread = useResource(() => api<StaffSupportThread>('GET', `support/cases/${id}`), [id]);
   const { result, run } = useAction(thread.reload);
   const ref = thread.data?.case.ref;
+  const order = thread.data && orderIn(thread.data.case);
   return (
     <Page title={ref ? `Caso ${ref}` : 'Caso de soporte'} about={ref}>
       <TemporaryAccess />
@@ -246,6 +251,11 @@ export default function SupportCasePage() {
                   href={`/usuarios/${item.accountId}?caso=${item.ref}`}
                 >
                   Ver ficha
+                </Link>
+              ) : null}
+              {order ? (
+                <Link className="btn btn--secondary btn--sm" href={`/soporte?pedido=${order}`}>
+                  Ver el pedido
                 </Link>
               ) : null}
               {messages.length > LONG && item.status !== 'resuelto' ? (

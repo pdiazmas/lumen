@@ -7,6 +7,7 @@ import {
   type StaffSupportQueue,
 } from '@lumen/contracts';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { CaseLookup, Reopen } from '@/components/CaseLookup';
 import { Explain } from '@/components/Explain';
@@ -249,13 +250,13 @@ function DeniedClaims() {
 }
 
 /** Verlos pide un acceso que acabó al cerrarlos; reabrir uno cerrado por error, no. */
-function Resolved() {
+function Resolved({ onReopen }: { onReopen: () => void }) {
   const list = useResource(() => api<StaffSupportCase[]>('GET', 'support/cases/resolved'), []);
   const { result, run } = useAction(list.reload);
   return (
     <>
       <DeniedClaims />
-      <DecidedDisputes />
+      <DecidedDisputes onReopen={onReopen} />
       <Loaded resource={list}>
         {(cases) => (
           <Cases
@@ -279,7 +280,9 @@ const VIEWS = [
 
 /** Cola de soporte (d-adm-soporte): primero lo que más lleva esperando. */
 export default function SupportPage() {
-  const [view, setView] = useState<(typeof VIEWS)[number][0]>('abiertos');
+  /** Un caso que habla de un pedido trae aquí su número. */
+  const asked = useSearchParams().get('pedido') ?? '';
+  const [view, setView] = useState<(typeof VIEWS)[number][0]>(asked ? 'tienda' : 'abiertos');
   const claims = useResource(() => api<StaffOrderClaim[]>('GET', 'support/order-claims'), []);
   const disputes = useResource(() => api<StaffShopOrder[]>('GET', 'support/shop-disputes'), []);
   const waiting = { abiertos: null, pedidos: claims.data, tienda: disputes.data, resueltos: null };
@@ -294,11 +297,11 @@ export default function SupportPage() {
         <OrderClaims claims={claims} />
       ) : view === 'tienda' ? (
         <>
-          <ShopOrderLookup />
+          <ShopOrderLookup initial={asked} onReview={disputes.reload} />
           <ShopDisputes disputes={disputes} />
         </>
       ) : (
-        <Resolved />
+        <Resolved onReopen={disputes.reload} />
       )}
     </Page>
   );

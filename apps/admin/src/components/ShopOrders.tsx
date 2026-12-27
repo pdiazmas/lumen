@@ -5,10 +5,19 @@ import {
   type StaffShopAnswer,
   type StaffShopOrder,
 } from '@lumen/contracts';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Reopen } from '@/components/CaseLookup';
 import { Explain } from '@/components/Explain';
-import { Badge, Button, Loaded, Quote, Result, SearchForm, Table } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  ConfirmButton,
+  Loaded,
+  Quote,
+  Result,
+  SearchForm,
+  Table,
+} from '@/components/ui';
 import { api } from '@/lib/api';
 import { claimsOf, formatDateTime, formatEuros } from '@/lib/text';
 import { useAction } from '@/lib/useAction';
@@ -147,7 +156,7 @@ export function ShopDisputes({ disputes }: { disputes: Resource<StaffShopOrder[]
                   about={`${formatEuros(order.totalCents)} de ${named(order)}`}
                   label="Por qué se decide así"
                   hint="Lo leen quien compró y la tienda."
-                  draft={`tienda.${order.orderId}`}
+                  draft={`tienda.${order.orderId}.${chosen.outcome.refund ? 'devolver' : 'negar'}`}
                   onSend={async (answer) => {
                     const { refund, done } = chosen.outcome;
                     const body: StaffShopAnswer = { refund, answer };
@@ -171,9 +180,12 @@ export function ShopDisputes({ disputes }: { disputes: Resource<StaffShopOrder[]
 }
 
 /** Los decididos a favor de la tienda: se corrigen mientras no se le haya ingresado. */
-export function DecidedDisputes() {
+export function DecidedDisputes({ onReopen }: { onReopen: () => void }) {
   const list = useResource(() => api<StaffShopOrder[]>('GET', `${PATH}/decided`), []);
-  const { result, run } = useAction(list.reload);
+  const { result, run } = useAction(() => {
+    list.reload();
+    onReopen();
+  });
   return (
     <>
       <Loaded resource={list}>
@@ -199,10 +211,29 @@ export function DecidedDisputes() {
   );
 }
 
-/** El pedido del que habla quien escribe, por el número que ve en su app. Solo para mirar. */
-export function ShopOrderLookup() {
+/**
+ * El pedido del que habla quien escribe, por el número que ve en su app. Solo se puede hacer algo si
+ * mandó de vuelta el producto sin decirlo y la devolución caducó.
+ */
+export function ShopOrderLookup({
+  initial,
+  onReview,
+}: {
+  /** El número que venía en el caso de soporte. */
+  initial: string;
+  onReview: () => void;
+}) {
   const { result, run } = useAction();
   const [found, setFound] = useState<StaffShopOrder[] | null>(null);
+  const review = async ({ orderId }: StaffShopOrder) => {
+    const done = await run(
+      () => api('POST', `support/shop-orders/${orderId}/review`),
+      'En revisión: decídelo abajo.',
+    );
+    if (!done) return;
+    setFound(null);
+    onReview();
+  };
   const search = async (text: string) => {
     setFound(null);
     const query = ShopOrderNumberSchema.safeParse({ n: text });
@@ -215,15 +246,34 @@ export function ShopOrderLookup() {
         : 'El número tiene ocho letras y cifras.',
     );
   };
+  useEffect(() => {
+    if (initial) void search(initial);
+    // Solo al llegar desde un caso: después manda lo que se busque.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <>
-      <SearchForm label="Número de pedido de la Tienda" onSearch={search} />
+      <SearchForm label="Número de pedido de la Tienda" initial={initial} onSearch={search} />
       <Result value={result} />
       {found ? (
         <Orders
           label="Pedido encontrado"
           empty="No hay ningún pedido con ese número."
           orders={found}
+          action={
+            found.some((order) => order.canReview)
+              ? (order) => (
+                  <ConfirmButton
+                    small
+                    variant="secondary"
+                    label="Pasar a revisión"
+                    about={named(order)}
+                    confirm="Consta que lo mandó de vuelta: parar el ingreso y decidirlo"
+                    onConfirm={() => review(order)}
+                  />
+                )
+              : undefined
+          }
         />
       ) : null}
     </>

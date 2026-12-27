@@ -34,6 +34,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  min,
   ne,
   or,
   sql,
@@ -44,6 +45,7 @@ import type { TiendaContext, TiendaTx } from './context';
 import { orderItems, orders, products, purchases, reviews, shops, variants } from './schema';
 import {
   canClaim,
+  canReview,
   claimFrom,
   DAY_MS,
   deadlineOf,
@@ -51,6 +53,7 @@ import {
   netOf,
   overdue,
   payable,
+  promisedDay,
   returnLapsedAt,
   returnUntil,
   shipBy,
@@ -65,6 +68,8 @@ type Line = PurchaseLine & { item: CartItem };
 type Next = (row: OrderRow, now: Date) => Partial<OrderRow> | null;
 /** Un pedido para el equipo: de quién es cada parte lo cambia el servidor por su nombre. */
 type StaffRow = Omit<StaffShopOrder, 'buyer' | 'seller'> & { buyerId: string; sellerId: string };
+/** De qué son unos pedidos: de un producto o de una tienda entera. */
+export type SoldOf = { productId: string } | { shopId: string };
 /** El anuncio que trajo a quien compra hasta cada producto, por identificador del producto (EMP-06). */
 export type AdsOfProducts = (productIds: string[]) => Promise<Map<string, string>>;
 
@@ -93,6 +98,12 @@ const HAS_DELIVERY_DATA = or(
   ...(Object.keys(NO_DELIVERY_DATA) as (keyof typeof NO_DELIVERY_DATA)[]).map((name) =>
     ne(orders[name], ''),
   ),
+);
+/** Lo que decide el equipo y aún no ha decidido. */
+const DISPUTED = and(
+  isNotNull(orders.disputedAt),
+  isNull(orders.upheldAt),
+  isNull(orders.returnedAt),
 );
 /** Sin unidades de ninguna opción. */
 export const SOLD_OUT = sql<boolean>`not exists (select 1 from ${variants} where ${variants.productId} = ${products.id} and ${variants.stock} > 0)`;
@@ -288,6 +299,10 @@ export class ShopOrderService {
     if (row.paymentId) return;
     await tx.update(purchases).set({ paymentId }).where(eq(purchases.id, purchaseId));
     await this.takeStock(tx, groups.flat());
+    const sellers = await this.lockShops(
+      tx,
+      groups.map((lines) => lines[0]!.item.shop.id),
+    );
     const createdAt = this.ctx.clock.now();
     for (const lines of groups) {
       const { shop } = lines[0]!.item;
@@ -297,7 +312,7 @@ export class ShopOrderService {
         purchaseId,
         buyerId,
         shopId: shop.id,
-        sellerId: await this.catalog.sellerOf(tx, shop.id),
+        sellerId: sellers.get(shop.id)!,
         shopName: shop.name,
         recipient,
         address,
@@ -306,6 +321,7 @@ export class ShopOrderService {
         commissionCents: percent(amount(lines), SHOP_COMMISSION_PERCENT),
         adCommissionCents: lines.reduce((sum, line) => sum + adCommission(line, ads), 0),
         createdAt,
+        promisedBy: promisedDay(createdAt, shop.dispatchDays),
       });
       await tx.insert(orderItems).values(
         lines.map((line) => ({
@@ -322,6 +338,25 @@ export class ShopOrderService {
         })),
       );
     }
+  }
+
+  /**
+   * Quien vende en cada tienda: es quien cobrará. Bloqueadas, para que una que se cierra, se retira o
+   * se va de vacaciones mientras se paga no se quede con un pedido (R4A-12).
+   */
+  private async lockShops(tx: TiendaTx, ids: string[]): Promise<Map<string, string>> {
+    const rows = await tx
+      .select()
+      .from(shops)
+      .where(inArray(shops.id, ids))
+      .orderBy(asc(shops.id))
+      .for('share');
+    return new Map(
+      rows.map(({ id, ownerId, removedAt, paused }) => {
+        if (!ownerId || removedAt || paused) throw new LumenError('CONFLICT');
+        return [id, ownerId];
+      }),
+    );
   }
 
   /** Aparta las unidades, si todo sigue costando lo mismo y queda. */
@@ -414,6 +449,7 @@ export class ShopOrderService {
         quantity: row.quantity,
         unitPriceCents: row.unitPriceCents,
         reviewed: false,
+        recalled: false,
       });
     }
     return byOrder;
@@ -423,20 +459,24 @@ export class ShopOrderService {
   private async views(rows: OrderRow[]): Promise<ShopOrder[]> {
     if (!rows.length) return [];
     const now = this.ctx.clock.now();
-    const [items, written] = await Promise.all([
-      this.itemsOf(rows.map((row) => row.id)),
+    const items = await this.itemsOf(rows.map((row) => row.id));
+    const bought = [...items.values()].flat().map((item) => item.productId);
+    const [removed, written] = await Promise.all([
+      this.removedProducts(bought),
       this.ctx.db
         .select({ productId: reviews.productId })
         .from(reviews)
         .where(eq(reviews.authorId, rows[0]!.buyerId)),
     ]);
     const reviewed = new Set(written.map((review) => review.productId));
+    const itemsIn = (row: OrderRow) =>
+      items.get(row.id)!.map((item) => ({
+        ...item,
+        reviewed: reviewed.has(item.productId),
+        recalled: !!row.shippedAt && !row.returnedAt && removed.has(item.productId),
+      }));
     return rows.map((row) => ({
-      ...orderView(
-        row,
-        items.get(row.id)!.map((item) => ({ ...item, reviewed: reviewed.has(item.productId) })),
-        now,
-      ),
+      ...orderView(row, itemsIn(row), now),
       canClaim: canClaim(row, now),
       claimFrom: iso(claimFrom(row, now)),
       returnLapsed: !!returnLapsedAt(row, now),
@@ -447,6 +487,21 @@ export class ShopOrderService {
       returnUntil: iso(returnUntil(row, now)),
       refundedCents: row.refundId ? totalOf(row) : 0,
     }));
+  }
+
+  /** De esos productos, los que ha retirado moderación, solos o con su tienda. */
+  private async removedProducts(ids: string[]): Promise<Set<string>> {
+    const rows = await this.ctx.db
+      .select({ id: products.id })
+      .from(products)
+      .innerJoin(shops, eq(shops.id, products.shopId))
+      .where(
+        and(
+          inArray(products.id, ids),
+          or(isNotNull(products.removedAt), isNotNull(shops.removedAt)),
+        ),
+      );
+    return new Set(rows.map((row) => row.id));
   }
 
   private async ofPurchase(purchaseId: string): Promise<ShopOrder[]> {
@@ -497,7 +552,7 @@ export class ShopOrderService {
       );
     const [first, second] = found;
     if (!first) return null;
-    if (first.payoutId === movementId) return { pillar: 'tienda', kind: 'ventas', id: null };
+    if (first.payoutId === movementId) return { pillar: 'tienda', kind: 'ventas', id: first.id };
     // Una compra en varias tiendas es un solo cobro con un pedido por tienda.
     return second
       ? { pillar: 'tienda', kind: 'pedidos', id: null }
@@ -658,24 +713,26 @@ export class ShopOrderService {
    * esperaban empiezan a contar ahora: sin ella no había a dónde enviarlo (R2A-06).
    */
   async setReturnAddress(shopId: string, returnAddress: string): Promise<void> {
-    const now = this.ctx.clock.now().toISOString();
+    const now = this.ctx.clock.now();
+    const waiting = and(
+      eq(orders.shopId, shopId),
+      isNotNull(orders.returnAskedAt),
+      isNull(orders.returnSentAt),
+      isNull(orders.returnedAt),
+      isNull(orders.settledAt),
+      ne(orders.returnAddress, returnAddress),
+    );
+    const rows = await this.ctx.db.select().from(orders).where(waiting);
+    // La que ya caducó no se abre por cambiar la dirección.
+    const open = rows.filter((row) => !returnLapsedAt(row, now)).map((row) => row.id);
     await this.ctx.db
       .update(orders)
       .set({
         returnAddress,
-        returnAddressAt: this.ctx.clock.now(),
-        returnAskedAt: sql`case when ${orders.returnAddress} = '' then ${now}::timestamptz else ${orders.returnAskedAt} end`,
+        returnAddressAt: now,
+        returnAskedAt: sql`case when ${orders.returnAddress} = '' then ${now.toISOString()}::timestamptz else ${orders.returnAskedAt} end`,
       })
-      .where(
-        and(
-          eq(orders.shopId, shopId),
-          isNotNull(orders.returnAskedAt),
-          isNull(orders.returnSentAt),
-          isNull(orders.returnedAt),
-          isNull(orders.settledAt),
-          ne(orders.returnAddress, returnAddress),
-        ),
-      );
+      .where(and(waiting, inArray(orders.id, open)));
   }
 
   /** Lo ha mandado de vuelta: desde aquí corre el plazo de la tienda para confirmarlo. */
@@ -725,15 +782,7 @@ export class ShopOrderService {
 
   /** Los pedidos en los que las partes no se ponen de acuerdo, para el equipo de soporte. */
   disputes(id?: string): Promise<StaffRow[]> {
-    return this.forStaff(
-      and(
-        isNotNull(orders.disputedAt),
-        isNull(orders.upheldAt),
-        isNull(orders.returnedAt),
-        id ? eq(orders.id, id) : undefined,
-      ),
-      asc(orders.disputedAt),
-    );
+    return this.forStaff(and(DISPUTED, id ? eq(orders.id, id) : undefined), asc(orders.disputedAt));
   }
 
   /** Los decididos a favor de la tienda que aún no se le han ingresado: se pueden corregir. */
@@ -749,6 +798,19 @@ export class ShopOrderService {
       ),
       desc(orders.decidedAt),
     );
+  }
+
+  byId(id: string): Promise<StaffRow[]> {
+    return this.forStaff(eq(orders.id, id), desc(orders.createdAt));
+  }
+
+  /** Cuántos esperan al equipo, y desde cuándo el que más. */
+  async disputeStats(): Promise<{ pending: number; oldest: Date | null }> {
+    const [row] = await this.ctx.db
+      .select({ pending: count(), oldest: min(orders.disputedAt) })
+      .from(orders)
+      .where(DISPUTED);
+    return row!;
   }
 
   /** Los pedidos con ese número, que es el final de su identificador. */
@@ -803,6 +865,7 @@ export class ShopOrderService {
         disputedAt: iso(row.disputedAt),
         decidedAt: iso(row.decidedAt),
         decisionText: row.decisionText,
+        canReview: canReview(row, now),
       };
     });
   }
@@ -849,7 +912,7 @@ export class ShopOrderService {
   async reopen(id: string): Promise<void> {
     await this.change(id, (row, now) => {
       if (!row.decidedAt || row.returnedAt || row.payoutId) throw new LumenError('NOT_FOUND');
-      const open = { decidedAt: null, decisionText: '', disputedAt: now };
+      const open = { decidedAt: null, decisionText: '', disputedAt: now, reviewedAt: now };
       if (row.upheldAt) return { ...open, upheldAt: null };
       // Se discutía que hubiera llegado. Si después pidió devolverlo, ya dijo que lo tiene.
       if (row.returnAskedAt) throw new LumenError('CONFLICT');
@@ -857,8 +920,33 @@ export class ShopOrderService {
     });
   }
 
+  /**
+   * La devolución caducó porque quien compró no dijo que la había mandado. Si lo demuestra a tiempo,
+   * cuenta como enviada y lo decide el equipo (R4A-02).
+   */
+  async review(id: string): Promise<void> {
+    await this.change(id, (row, now) => {
+      if (!canReview(row, now)) throw new LumenError('NOT_FOUND');
+      return { returnSentAt: now, disputedAt: now, reviewedAt: now };
+    });
+  }
+
   /** Moderación ha retirado algo: lo vendido que aún no ha salido no se envía, y el dinero vuelve. */
-  async cancelUnsent(of: { productId: string } | { shopId: string }): Promise<void> {
+  async cancelUnsent(of: SoldOf): Promise<void> {
+    await eachOrFail(await this.unsentOf(of), ({ id }) =>
+      this.change(id, (row, now) =>
+        statusOf(row, now) === 'preparando' ? { cancelledAt: now, cancelledBy: 'lumen' } : null,
+      ).then(() => undefined),
+    );
+  }
+
+  /** Cuántos pedidos se cancelarían al retirarlo, y cuánto se devolvería. */
+  async unsent(of: SoldOf): Promise<{ orders: number; cents: number }> {
+    const rows = await this.unsentOf(of);
+    return { orders: rows.length, cents: rows.reduce((sum, row) => sum + totalOf(row), 0) };
+  }
+
+  private unsentOf(of: SoldOf): Promise<OrderRow[]> {
     const which =
       'shopId' in of
         ? eq(orders.shopId, of.shopId)
@@ -869,15 +957,11 @@ export class ShopOrderService {
               .from(orderItems)
               .where(eq(orderItems.productId, of.productId)),
           );
-    const rows = await this.ctx.db
-      .select({ id: orders.id })
+    return this.ctx.db
+      .select()
       .from(orders)
-      .where(and(which, isNull(orders.shippedAt), isNull(orders.cancelledAt)));
-    await eachOrFail(rows, ({ id }) =>
-      this.change(id, (row, now) =>
-        statusOf(row, now) === 'preparando' ? { cancelledAt: now, cancelledBy: 'lumen' } : null,
-      ).then(() => undefined),
-    );
+      .where(and(which, isNull(orders.shippedAt), isNull(orders.cancelledAt)))
+      .execute();
   }
 
   /* ---------- Cada hora ---------- */
@@ -1080,5 +1164,6 @@ export const orderView = (row: OrderRow, items: ShopOrderItem[], now: Date) => (
   upheld: !!row.upheldAt,
   decided: !!row.decidedAt,
   decisionText: row.decisionText,
+  promisedBy: iso(row.promisedBy),
   deadline: iso(deadlineOf(row, now)),
 });

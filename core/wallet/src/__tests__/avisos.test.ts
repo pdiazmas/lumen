@@ -1,7 +1,7 @@
 /** Lo que Banco cuenta: avisos, compras rechazadas y el detalle de un movimiento (USO-03 a 13). */
-import type { CardPurchase, NoticeKind } from '@lumen/contracts';
+import { nextWorkday, type CardPurchase, type NoticeKind } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { addDays, dayOf, nextWorkday } from '../calendar';
+import { addDays, dayOf } from '../calendar';
 import { sandboxIban } from '../index';
 import {
   balance,

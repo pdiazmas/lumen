@@ -45,7 +45,7 @@ const validMusic = (music: Music | null) =>
  */
 export default function Publish() {
   const { t } = useTranslation();
-  const { photos, video, edit, tag } = usePostDraft();
+  const { photos, video, edit, tag, ad } = usePostDraft();
   const [fields, setFields] = useState(emptyFields);
   const [progress, setProgress] = useState<string | null>(null);
   const [collaborators, setCollaborators] = useState<string[]>([]);
@@ -94,6 +94,10 @@ export default function Publish() {
           () => false,
         )
       : true;
+    if (reel && ad) {
+      router.dismissTo({ pathname: '/social/anuncios/[id]', params: { ...ad, reel: post.id } });
+      return;
+    }
     router.dismissTo('/social');
     router.push({
       pathname: '/social/publicacion/[id]',

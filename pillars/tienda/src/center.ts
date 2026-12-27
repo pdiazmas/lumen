@@ -1,5 +1,14 @@
-import { RECALL_DAYS, RETURN_REMIND_DAYS, type CenterSource, type Notice } from '@lumen/contracts';
-import { and, desc, eq, gt, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import {
+  dayStart,
+  noticeOf,
+  noticePerRef,
+  RECALL_DAYS,
+  RETURN_REMIND_DAYS,
+  workDay,
+  type CenterSource,
+  type Notice,
+} from '@lumen/contracts';
+import { and, desc, eq, gt, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { TiendaContext } from './context';
 import { orderItems, orders, products, shops } from './schema';
 import {
@@ -28,6 +37,9 @@ function returnNotice(row: OrderRow, now: Date): Told | null {
   return row.returnAddressAt && ['tienda.returnReady', row.returnAddressAt];
 }
 
+/** No es que la tienda discrepe: no contestó a tiempo, o el equipo lo ha vuelto a abrir. */
+const openedByTeam = (row: OrderRow) => !row.disputeText || !!row.reviewedAt;
+
 /** A quien compra: cómo va el pedido y lo que le toca hacer. */
 function forBuyer(row: OrderRow, now: Date): Told | null {
   if (row.cancelledAt)
@@ -38,18 +50,17 @@ function forBuyer(row: OrderRow, now: Date): Told | null {
   if (status === 'enviado') return ['tienda.shipped', row.shippedAt!];
   if (status !== 'entregado') {
     if (!row.disputedAt) return status === 'devolucion' ? returnNotice(row, now) : null;
-    // Sin texto no es que la tienda discrepe: no contestó y lo mira el equipo.
-    return [row.disputeText ? 'tienda.disputed' : 'tienda.review', row.disputedAt];
+    return [openedByTeam(row) ? 'tienda.review' : 'tienda.disputed', row.disputedAt];
   }
+  // Lo último manda: tras una decisión se puede haber pedido devolverlo.
+  if (row.returnAskedAt && !row.upheldAt) return returnNotice(row, now);
   if (row.decidedAt) return ['tienda.verdict', row.decidedAt];
-  if (row.returnAskedAt) return returnNotice(row, now);
   // Lo hemos dado por entregado: si no lo tiene, está a tiempo de decirlo.
   return row.deliveredAt ? null : ['tienda.delivered', deliveryOf(row, now)!];
 }
 
-/** A quien vende: lo que espera algo suyo, lo que ha cobrado y lo que se cerró sin que lo hiciera él. */
+/** A quien vende: lo que espera algo suyo y lo que se cerró sin que lo hiciera él. */
 function forSeller(row: OrderRow, now: Date): Told | null {
-  if (row.payoutId && row.settledAt) return ['tienda.paid', row.settledAt];
   if (row.cancelledAt)
     return row.cancelledBy === 'tienda' ? null : ['tienda.cancelled', row.cancelledAt];
   if (row.returnedAt) {
@@ -57,22 +68,27 @@ function forSeller(row: OrderRow, now: Date): Told | null {
     return row.returnedBy === 'plazo' ? ['tienda.refunded', row.returnedAt] : null;
   }
   if (row.decidedAt && statusOf(row, now) === 'entregado') return ['tienda.verdict', row.decidedAt];
-  if (row.disputedAt && !row.disputeText) return ['tienda.review', row.disputedAt];
+  if (row.disputedAt && openedByTeam(row)) return ['tienda.review', row.disputedAt];
   if (!waitsForShop(row, now)) return null;
   if (row.claimedAt) return ['tienda.claim', row.claimedAt];
   const returning = row.returnSentAt ?? row.returnAskedAt;
-  return returning ? ['tienda.return', returning] : ['tienda.order', row.createdAt];
+  if (returning) return ['tienda.return', returning];
+  const promised = row.promisedBy && dayStart(workDay(row.promisedBy));
+  return promised && now >= promised
+    ? ['tienda.dispatch', promised]
+    : ['tienda.order', row.createdAt];
 }
 
 /** Lo último que pasó con el pedido: con muchas ventas, lo antiguo que se mueve no se queda fuera. */
 const MOVED = sql`greatest(${orders.createdAt}, ${orders.shippedAt}, ${orders.claimedAt}, ${orders.returnAskedAt}, ${orders.returnAddressAt}, ${orders.returnSentAt}, ${orders.disputedAt}, ${orders.decidedAt}, ${orders.settledAt})`;
+/** Lo que se reclama o se devuelve va delante: con cien ventas nuevas no se queda fuera. */
+const CLAIMED = sql`(${orders.claimedAt} is not null or ${orders.returnAskedAt} is not null)`;
 /** Una venta que va de camino sin que nadie diga nada no da ningún aviso a la tienda. */
 const TELLS_SELLER = or(
   isNull(orders.shippedAt),
   isNotNull(orders.claimedAt),
   isNotNull(orders.returnAskedAt),
   isNotNull(orders.decidedAt),
-  isNotNull(orders.settledAt),
 );
 
 /**
@@ -86,38 +102,35 @@ export function tiendaCenterSource(ctx: TiendaContext): CenterSource {
     async notices({ accountId }): Promise<Notice[]> {
       const now = ctx.clock.now();
       const recent = new Date(now.getTime() - CLOSED_DAYS * DAY_MS);
-      const rows = await ctx.db
-        .select()
-        .from(orders)
-        .where(
-          and(
-            or(eq(orders.buyerId, accountId), and(eq(orders.sellerId, accountId), TELLS_SELLER)),
-            or(isNull(orders.settledAt), gt(orders.settledAt, recent)),
-          ),
-        )
-        .orderBy(desc(MOVED))
-        .limit(SHOWN);
-      const told = rows.flatMap((row): Notice[] => {
-        const buys = row.buyerId === accountId;
-        const news = buys ? forBuyer(row, now) : forSeller(row, now);
+      const latest = (which: SQL | undefined) =>
+        ctx.db.select().from(orders).where(which).orderBy(desc(CLAIMED), desc(MOVED)).limit(SHOWN);
+      const buys = eq(orders.buyerId, accountId);
+      const sells = eq(orders.sellerId, accountId);
+      // Aparte lo que sigue abierto: cien cobros en un día no esconden una reclamación (R4A-07).
+      const [open, closed, removed] = await Promise.all([
+        latest(and(isNull(orders.settledAt), or(buys, and(sells, TELLS_SELLER)))),
+        latest(and(gt(orders.settledAt, recent), or(buys, sells))),
+        recalled(ctx, accountId, recent),
+      ]);
+      const isPaid = (row: OrderRow) => !!row.payoutId && row.sellerId === accountId;
+      const told = [...open, ...closed].flatMap((row): Notice[] => {
+        if (isPaid(row)) return [];
+        const bought = row.buyerId === accountId;
+        const news = bought ? forBuyer(row, now) : forSeller(row, now);
         // Qué lado es: el mismo aviso de cancelación llega a las dos partes.
-        return news ? [notice(row.id, buys ? 'compra' : 'venta', news)] : [];
+        return news ? [notice(row.id, bought ? 'compra' : 'venta', news)] : [];
       });
-      return [...told, ...(await recalled(ctx, accountId, recent))];
+      const paid = closed
+        .filter(isPaid)
+        .map((row) => ({ id: row.id, ref: workDay(row.settledAt!), at: row.settledAt! }))
+        .sort((a, b) => b.at.getTime() - a.at.getTime());
+      return [...told, ...noticePerRef('tienda.paid', paid), ...removed];
     },
   };
 }
 
-const notice = (orderId: string, detail: 'compra' | 'venta', [kind, at]: Told): Notice => ({
-  id: `${kind}:${orderId}`,
-  topic: 'tienda',
-  kind,
-  actors: [],
-  others: 0,
-  ref: orderId,
-  detail,
-  at: at.toISOString(),
-});
+const notice = (ref: string, detail: 'compra' | 'venta', [kind, at]: Told): Notice =>
+  noticeOf(kind, ref, { ref, detail, at });
 
 /** Moderación ha retirado algo que esta persona compró y recibió hace poco (DSA art. 32). */
 async function recalled(ctx: TiendaContext, buyerId: string, recent: Date): Promise<Notice[]> {

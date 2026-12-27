@@ -55,6 +55,15 @@ describe('carrito (los precios los pone el servidor)', () => {
     expect(priced.groups.map((group) => group.lines[0]!.wasCents)).toEqual([2000, null]);
   });
 
+  test('lo de una tienda de vacaciones va aparte, sin cobrarlo ni perderlo', () => {
+    const resting = item({ shop: { ...SHOP, paused: true } });
+    const priced = priceShopCart(
+      [{ variantId: BLUE!.id, quantity: 1, seenCents: 1800 }],
+      [resting],
+    );
+    expect(priced).toMatchObject({ soldOut: [resting], gone: [], lines: [], totalCents: 0 });
+  });
+
   test('no pasa de lo que queda y todo se borra al cerrar sesión', async () => {
     for (let i = 0; i < 5; i++) addToCart(BLUE!, 1800);
     expect(useShopCart.getState().lines).toEqual([
@@ -278,6 +287,25 @@ describe('comprar (TIE-01 a TIE-05)', () => {
     });
   });
 
+  test('de vacaciones, la ficha se ve y no se puede comprar', async () => {
+    const shop = { ...SHOP, paused: true };
+    mockServer({ [PRODUCT_PATH]: [{ ...PRODUCT, soldOut: true, paused: true, shop }] });
+    await renderRouter(routes(), { initialUrl: `/tienda/producto/${PRODUCT.id}` });
+    expect(await screen.findByRole('button', { name: 'De vacaciones' })).toBeDisabled();
+    expect(screen.getByText(/ahora no vende/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Comprar' })).toBeNull();
+  });
+
+  test('un pedido enseña cuándo dijo la tienda que saldría y lo que LUMEN ha retirado', async () => {
+    const items = SHOP_ORDER.items.map((bought) => ({ ...bought, recalled: true }));
+    const promisedBy = '2026-12-28T22:59:59.999Z';
+    mockServer({ [ORDER_PATH]: [{ ...SHOP_ORDER, promisedBy, items }] });
+    await renderRouter(routes(), { initialUrl: `/tienda/pedido/${SHOP_ORDER.id}` });
+    expect(await screen.findByText('La tienda dijo que saldría')).toBeTruthy();
+    expect(screen.getByText('28 dic 2026')).toBeTruthy();
+    expect(screen.getByText('Hemos retirado de la Tienda: Taza de gres')).toBeTruthy();
+  });
+
   test('un producto retirado lo dice, sin «no encontrado»', async () => {
     mockServer({ [PRODUCT_PATH]: [serverFailure(404, 'NOT_FOUND')] });
     await renderRouter(routes(), { initialUrl: `/tienda/producto/${PRODUCT.id}` });
@@ -464,6 +492,29 @@ describe('vender (TIE-07 a TIE-10)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Marcar como enviado' }));
     expect(await screen.findByText(/^En camino/)).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/shipment'))?.body).toEqual({ tracking: 'AB123' });
+  });
+
+  test('sin número de seguimiento se pregunta antes de enviarla', async () => {
+    const calls = mockServer({ '/v1/tienda/seller': [panel(), panel({ pending: 0, orders: [] })] });
+    await renderRouter(routes(), { initialUrl: '/tienda/vender' });
+    await fireEvent.press(await screen.findByRole('button', { name: /Taza de gres \(Azul\)/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Marcar como enviado' }));
+    expect(await screen.findByText(/no podrás demostrar que lo mandaste/)).toBeTruthy();
+    expect(calls.some((c) => c.path.endsWith('/shipment'))).toBe(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar sin seguimiento' }));
+    expect(await screen.findByText('Hecho. La venta está al día.')).toBeTruthy();
+    expect(calls.find((c) => c.path.endsWith('/shipment'))?.body).toEqual({ tracking: '' });
+  });
+
+  test('desde un aviso o un cobro se abre esa venta', async () => {
+    mockServer({
+      '/v1/tienda/seller/orders': [{ orders: [], nextPage: null }],
+      [`/v1/tienda/seller/orders/${SELLER_ORDER.id}`]: [
+        { ...SELLER_ORDER, status: 'entregado', paid: true, waiting: false },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: `/tienda/ventas?venta=${SELLER_ORDER.id}` });
+    expect(await screen.findByText(/^Ya la has cobrado/)).toBeTruthy();
   });
 
   test('si alguien devuelve algo y falta la dirección, se pide', async () => {

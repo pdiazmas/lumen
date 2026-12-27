@@ -5,9 +5,17 @@ import { isCompiled } from '@/pillars/registry';
 /** Solo se ofrece compartir en Social en las versiones que llevan Social. */
 export const canShareToSocial = () => isCompiled('social');
 
-/** Los anuncios en reels de un restaurante o de una tienda propios (EMP-06). */
-export function openVenueAds(id: string, name: string, kind: 'restaurante' | 'tienda') {
-  router.push({ pathname: '/social/anuncios/[id]', params: { id, nombre: name, tipo: kind } });
+/** Los anuncios en reels de un negocio propio (EMP-06). Con `productId`, a anunciar eso. */
+export function openVenueAds(
+  id: string,
+  name: string,
+  kind: 'restaurante' | 'tienda',
+  productId?: string,
+) {
+  router.push({
+    pathname: '/social/anuncios/[id]',
+    params: { id, nombre: name, tipo: kind, producto: productId },
+  });
 }
 
 /** Las publicaciones de Social que etiquetan ese restaurante u oferta (SOC-23). */

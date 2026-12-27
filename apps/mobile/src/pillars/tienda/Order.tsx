@@ -1,5 +1,5 @@
 import { shopOrderNumber, type ShopOrder } from '@lumen/contracts';
-import { Button, KeyValue, StatusText, Text, space } from '@lumen/ui';
+import { Button, KeyValue, SecurityAlert, StatusText, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
+import { joinList } from '@/shell/joinList';
 import { ProgressBar } from '@/shell/ProgressBar';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -81,6 +82,19 @@ function Items({
   );
 }
 
+/** LUMEN retiró algo que ya se había enviado: qué es, quién lo vendía y qué se puede hacer. */
+function Recalled({ order: { items, shopName } }: { order: ShopOrder }) {
+  const { t } = useTranslation();
+  const recalled = items.filter((item) => item.recalled).map((item) => item.name);
+  if (!recalled.length) return null;
+  return (
+    <SecurityAlert
+      title={t('tienda.recalled', { names: joinList(recalled, t) })}
+      text={t('tienda.recalledText', { shop: shopName })}
+    />
+  );
+}
+
 /** Los datos del pedido: números, fechas, direcciones y lo pagado. */
 function Details({ order }: { order: ShopOrder }) {
   const { t } = useTranslation();
@@ -91,6 +105,8 @@ function Details({ order }: { order: ShopOrder }) {
     ['shipped', order.shippedAt],
     ['delivered', order.deliveredAt],
   ] as const;
+  // Hasta que sale importa la fecha con la que se decidió comprar.
+  const promised = order.status === 'preparando' && order.promisedBy;
   return (
     <View>
       {order.returnAddress && !order.returnSentAt ? (
@@ -104,6 +120,7 @@ function Details({ order }: { order: ShopOrder }) {
       {dates.map(([key, date]) =>
         date ? <KeyValue key={key} label={t(`tienda.${key}`)} value={day(date)} /> : null,
       )}
+      {promised ? <KeyValue label={t('tienda.promised')} value={day(promised)} /> : null}
       {order.address ? (
         <KeyValue label={t('tienda.address')} value={`${order.recipient}, ${order.address}`} />
       ) : null}
@@ -186,6 +203,7 @@ export default function Order() {
         ) : null}
         {progress ? <ProgressBar value={progress} tone="ink" /> : null}
       </View>
+      <Recalled order={order} />
       <Items order={order} onReviewed={() => void reload()} />
       <Details order={order} />
       <OrderActions {...actions} />

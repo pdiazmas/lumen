@@ -156,7 +156,7 @@ function Unavailable({
           key={item.variantId}
           photoId={item.photoId}
           title={optionTitle(item.productName, item.variantName)}
-          subtitle={t('tienda.soldOut')}
+          subtitle={t(item.shop.paused ? 'tienda.onHoliday' : 'tienda.soldOut')}
           trailingControl
           trailing={remove([item.variantId])}
           last
@@ -313,9 +313,11 @@ export function Checkout({
     setTried(true);
     fields.current[wrong]?.focus();
   };
+  const missingCents =
+    cart && balanceCents !== undefined ? cart.totalCents - balanceCents : undefined;
   const payButton = usePayButton(pay, {
     label: t('tienda.confirmPay'),
-    missingCents: balanceCents === undefined ? undefined : (cart?.totalCents ?? 0) - balanceCents,
+    missingCents,
     onPay: () => void pay.run(purchase),
     onClose: () => setConfirming(false),
   });
@@ -340,6 +342,11 @@ export function Checkout({
                 {tooMuch
                   ? t('tienda.tooMuch', { amount: euros(MONEY_MAX_CENTS) })
                   : t('tienda.addressNeeded')}
+              </Text>
+            ) : null}
+            {missingCents !== undefined && missingCents > 0 ? (
+              <Text variant="bodySm" tone="inkMuted" align="center">
+                {t('tienda.balanceShort', { amount: euros(missingCents) })}
               </Text>
             ) : null}
             <Button

@@ -13,13 +13,14 @@ import { useSaleSheet } from './useSaleSheet';
 /** Las ventas de la tienda propia (TIE-09): todas o, con `pendientes`, solo las que esperan algo. */
 export default function SalesHistory() {
   const { t } = useTranslation();
-  const { pendientes } = useLocalSearchParams<{ pendientes?: string }>();
+  const { pendientes, venta } = useLocalSearchParams<{ pendientes?: string; venta?: string }>();
   const list = useFocusedList(pendientes ? waitingSalesPage : salesPage);
   const orders = list.items;
-  const { open, note, sheet } = useSaleSheet(list.reload);
+  const { open, note, stepKey, sheet } = useSaleSheet(list.reload, venta);
   return (
     <Screen
       onRefresh={list.reload}
+      resetKey={stepKey}
       failed={list.failed && !orders}
       stale={list.failed && !!orders && !list.moreFailed}
       header={

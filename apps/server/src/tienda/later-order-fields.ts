@@ -19,4 +19,6 @@ export const LATER_ORDER_FIELDS = [
   'waiting',
   'returnLapsed',
   'reviewed',
+  'recalled',
+  'promisedBy',
 ];

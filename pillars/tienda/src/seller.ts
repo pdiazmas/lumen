@@ -215,6 +215,16 @@ export class SellerService {
     };
   }
 
+  /** Una venta, para abrirla desde un aviso o desde el movimiento con que se cobró. */
+  async sale(ownerId: string, id: string): Promise<SellerOrder> {
+    const [row] = await this.ctx.db
+      .select()
+      .from(orders)
+      .where(and(eq(orders.id, id), eq(orders.sellerId, ownerId)));
+    if (!row) throw new LumenError('NOT_FOUND');
+    return (await this.orderViews([row], this.ctx.clock.now()))[0]!;
+  }
+
   private async orderViews(rows: OrderRow[], now: Date): Promise<SellerOrder[]> {
     const items = await this.orderService.itemsOf(rows.map((row) => row.id));
     return rows.map((row) => {

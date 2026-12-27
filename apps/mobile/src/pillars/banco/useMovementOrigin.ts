@@ -12,7 +12,9 @@ const NONE: MovementOrigin = { chargeId: null, place: null };
 export function placeHref({ pillar, kind, id }: MovementPlace): Href {
   const params = { id: id ?? '' };
   if (pillar === 'tienda') {
-    if (kind === 'ventas') return '/tienda/vender';
+    if (kind === 'ventas') {
+      return id ? { pathname: '/tienda/ventas', params: { venta: id } } : '/tienda/vender';
+    }
     return id ? { pathname: '/tienda/pedido/[id]', params } : '/tienda/pedidos';
   }
   if (kind === 'ventas') return { pathname: '/comida/liquidaciones/[id]', params };

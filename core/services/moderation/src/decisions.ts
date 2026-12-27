@@ -381,7 +381,11 @@ export class DecisionService {
     if (REMOVABLE_TARGETS.includes(row.target)) {
       const inForce = await actionsInForce(tx, row, sameContent(row));
       // Lo que las denuncias habían retirado solas no vuelve si se cierra o restringe a su cuenta.
-      const measures = enforcer?.hidesOnReports ? ['retirar', ...ON_ACCOUNT] : ['retirar'];
+      const measures = [
+        'retirar',
+        ...(enforcer?.hidesOnReports ? ON_ACCOUNT : []),
+        ...(enforcer?.removesOnClose ? ['cerrar'] : []),
+      ];
       if (inForce.some((action) => measures.includes(action)))
         await enforcer?.remove?.(row.target, row.targetId);
       else await enforcer?.restore?.(row.target, row.targetId);

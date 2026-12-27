@@ -21,6 +21,7 @@ import type { Moderation } from '@lumen/moderation';
 import type { Staff, StaffPrincipal } from '@lumen/staff';
 import type { Analytics } from '@lumen/analytics';
 import type { Support } from '@lumen/support';
+import type { Tienda } from '@lumen/tienda';
 import { Get, HttpCode, Inject, Optional, Param, Post } from '@nestjs/common';
 import { ANALYTICS } from '../analytics/tokens';
 import { APP_CONFIG, type AppConfig } from '../config';
@@ -32,6 +33,7 @@ import { applyPauses } from '../flags/pauses';
 import { messageOutcomes, taskOutcomes } from '../observability/outcomes';
 import { VERSION } from '../observability/version';
 import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
+import { TIENDA } from '../tienda/tokens';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff, RequiresStaff } from './staff.guard';
 
@@ -51,6 +53,7 @@ export class AdminPlatformController {
     @Optional() @Inject(SUPPORT) private readonly support?: Support,
     @Optional() @Inject(ANALYTICS) private readonly analytics?: Analytics,
     @Optional() @Inject(COMIDA) private readonly comida?: Comida,
+    @Optional() @Inject(TIENDA) private readonly tienda?: Tienda,
   ) {}
 
   /** Uso de los últimos 7 días, en recuentos anónimos (TRV-12). Cualquier rol. */
@@ -63,16 +66,18 @@ export class AdminPlatformController {
   @Get('summary')
   async summary(): Promise<QueueStats[]> {
     const now = Date.now();
-    const [kyc, cases, support, claims] = await Promise.all([
+    const [kyc, cases, support, claims, disputes] = await Promise.all([
       this.identity.staff.kycStats(),
       this.moderation.cases.stats(),
       this.support?.cases.stats(),
       // Las incidencias de pedidos las resuelve la misma cola.
       this.comida?.claims.list('soporte') ?? [],
+      this.tienda?.orders.disputeStats(),
     ]);
     const waiting = [
       support?.oldestMinutes,
       ...claims.map((claim) => minutesSince(claim.createdAt, now)),
+      minutesSince(disputes?.oldest ?? null, now),
     ].filter((minutes) => typeof minutes === 'number');
     const stat = (
       queue: QueueStats['queue'],
@@ -93,7 +98,7 @@ export class AdminPlatformController {
       stat('fraud', 0, null, false),
       {
         queue: 'support',
-        pending: (support?.pending ?? 0) + claims.length,
+        pending: (support?.pending ?? 0) + claims.length + (disputes?.pending ?? 0),
         oldestMinutes: waiting.length > 0 ? Math.max(...waiting) : null,
         targetMinutes: QUEUE_TARGET_MINUTES.support,
         available: support !== undefined,

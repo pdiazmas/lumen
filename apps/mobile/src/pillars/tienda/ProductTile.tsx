@@ -15,16 +15,11 @@ export function ProductTile({ product }: { product: ProductCard }) {
   const facts = useProductFacts()(product);
   const price = euros(product.priceCents);
   const shipping = useShippingText()(product.shippingCents);
+  const unavailable = product.soldOut && t(product.paused ? 'tienda.onHoliday' : 'tienda.soldOut');
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[
-        product.name,
-        price,
-        product.soldOut && t('tienda.soldOut'),
-        shipping,
-        facts.spoken,
-      ]
+      accessibilityLabel={[product.name, price, unavailable, shipping, facts.spoken]
         .filter(Boolean)
         .join(', ')}
       onPress={() => openProduct(product.id)}
@@ -39,9 +34,9 @@ export function ProductTile({ product }: { product: ProductCard }) {
         }}
       >
         <AuthedImage url={productThumbUrl(product.photoId)} style={{ flex: 1 }} />
-        {product.soldOut ? (
+        {unavailable ? (
           <View style={{ position: 'absolute', left: space[2], top: space[2] }}>
-            <Badge label={t('tienda.soldOut')} />
+            <Badge label={unavailable} />
           </View>
         ) : null}
       </View>

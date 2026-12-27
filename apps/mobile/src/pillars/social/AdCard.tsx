@@ -26,7 +26,13 @@ function AdInfoSheet({
     <Sheet visible title={t('social.ads.why')} onClose={onClose}>
       <Text tone="inkMuted">{t('social.ads.paidBy', { name: ad.product.venueName })}</Text>
       <Text tone="inkMuted">
-        {t(ad.personalized ? 'social.ads.whyTaste' : 'social.ads.whyGeneral')}
+        {t(
+          ad.personalized
+            ? 'social.ads.whyTaste'
+            : ad.consented
+              ? 'social.ads.whyUnmatched'
+              : 'social.ads.whyGeneral',
+        )}
       </Text>
       <View>
         <ListItem icon="ocultar" title={t('social.ads.hide')} onPress={onHide} />

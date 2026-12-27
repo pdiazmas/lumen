@@ -903,6 +903,7 @@ describe('cola de soporte (TRV-08)', () => {
       shopHistory: { orders: 80, claims: 1 },
       ...{ createdAt: NOW, shippedAt: NOW, deliveredAt: null, claimedAt: NOW, disputedAt: NOW },
       ...{ returnAskedAt: null, returnSentAt: null, decidedAt: null, decisionText: '' },
+      canReview: false,
     };
     const number = shopOrderNumber(ID);
     const decide = `POST admin/support/shop-disputes/${ID}`;
@@ -910,7 +911,10 @@ describe('cola de soporte (TRV-08)', () => {
       'GET admin/support/order-claims': { body: [] },
       'GET admin/support/cases': { body: { cases: [], total: 0 } },
       'GET admin/support/shop-disputes': [{ body: [dispute] }, { body: [] }],
-      [`GET admin/support/shop-orders?n=${number.toLowerCase()}`]: { body: [dispute] },
+      [`GET admin/support/shop-orders?n=${number.toLowerCase()}`]: {
+        body: [{ ...dispute, canReview: true }],
+      },
+      [`POST admin/support/shop-orders/${ID}/review`]: DONE,
       [decide]: DONE,
     });
     render(<SupportPage />);
@@ -920,7 +924,13 @@ describe('cola de soporte (TRV-08)', () => {
     expect(screen.getByText('4 de 6 pedidos con incidencia en 90 días')).toBeTruthy();
     expect(screen.getByText('@marta')).toBeTruthy();
     expect(screen.getByText(/^Enviado:/)).toBeTruthy();
+    // Lo escrito para una salida no se cuela en la contraria (R4A-04).
+    click(`Devolver el dinero: Taller Nou, ${number}`);
+    fireEvent.change(screen.getByLabelText(/Por qué se decide así/), {
+      target: { value: 'Te devolvemos el dinero.' },
+    });
     click(`Dar la razón a la tienda: Taller Nou, ${number}`);
+    expect(screen.getByLabelText<HTMLTextAreaElement>(/Por qué se decide así/).value).toBe('');
     // Quien compró lee por qué: sin explicarlo no se decide.
     click('Dar la razón a la tienda');
     expect((await screen.findByRole('alert')).textContent).toMatch(/explícalo/);
@@ -940,6 +950,22 @@ describe('cola de soporte (TRV-08)', () => {
     });
     fireEvent.submit(screen.getByLabelText('Número de pedido de la Tienda').closest('form')!);
     expect(await screen.findByText(number)).toBeTruthy();
+    // Mandó de vuelta el producto sin decirlo: pasa a revisión (R4A-02).
+    click(`Pasar a revisión: Taller Nou, ${number}`);
+    fireEvent.click(await screen.findByText(/Consta que lo mandó/));
+    expect(await screen.findByText('En revisión: decídelo abajo.')).toBeTruthy();
+  });
+
+  test('desde el caso de ayuda se llega al pedido del que habla (R4A-18)', async () => {
+    mockQuery = 'pedido=0A1B2C3D';
+    mockApi({
+      'GET admin/support/order-claims': { body: [] },
+      'GET admin/support/shop-disputes': { body: [] },
+      'GET admin/support/shop-orders?n=0a1b2c3d': { body: [] },
+    });
+    render(<SupportPage />);
+    expect(await screen.findByText('No hay ningún pedido con ese número.')).toBeTruthy();
+    mockQuery = '';
   });
 });
 
