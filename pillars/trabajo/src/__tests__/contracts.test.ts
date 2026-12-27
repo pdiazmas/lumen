@@ -23,7 +23,8 @@ import {
 
 const actions = async (companyId: string) =>
   (await trabajo().companies.activity(LAIA, companyId)).activity.map((entry) => entry.action);
-const contractOf = async (workerId = MARTA) => (await trabajo().contracts.listMine(workerId))[0]!;
+const contractOf = async (workerId = MARTA) =>
+  (await trabajo().contracts.listMine(workerId)).contracts[0]!;
 
 describe('Pago del turno: solo consta pagado si la Cartera lo confirma (TRA-27)', () => {
   it('si la respuesta se pierde, no consta pagado; al repetirlo consta, sin pagar otra vez', async () => {
@@ -88,7 +89,10 @@ describe('Vida del contrato (TRA-26)', () => {
     const second = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
     await trabajo().contracts.sign(MARTA, second.id);
     // Lo vivo va antes que lo anulado.
-    expect((await trabajo().contracts.listMine(MARTA)).map((c) => c.id)).toEqual([second.id, id]);
+    expect((await trabajo().contracts.listMine(MARTA)).contracts.map((c) => c.id)).toEqual([
+      second.id,
+      id,
+    ]);
   });
 
   it('la empresa lo anula antes de la firma; firmado, la candidatura no se descarta', async () => {
@@ -99,7 +103,7 @@ describe('Vida del contrato (TRA-26)', () => {
     await expect(
       trabajo().applications.setStatus(LAIA, applicationId, 'descartada'),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
-    expect((await trabajo().applications.list(MARTA))[0]).toMatchObject({
+    expect((await trabajo().applications.list(MARTA)).applications[0]).toMatchObject({
       hired: true,
       status: 'finalista',
     });
@@ -156,9 +160,9 @@ describe('Vida del contrato (TRA-26)', () => {
     const { id, company } = await signedShift();
     await join(company.id, MARTA, 'marta');
     later(UNTIL_SHIFT);
-    await expect(
-      trabajo().contracts.rate(MARTA, id, { stars: 5, comment: '' }),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(trabajo().contracts.rate(MARTA, id, { stars: 5 })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
   });
 
   it('el turno empieza el día de la oferta; lo demás, de hoy a un año', async () => {
@@ -211,9 +215,9 @@ describe('Vida del contrato (TRA-26)', () => {
     const { id } = await signedShift();
     later(UNTIL_SHIFT);
     identity.withoutPasskey.add(LAIA);
-    await expect(
-      trabajo().contracts.rate(LAIA, id, { stars: 5, comment: '' }),
-    ).rejects.toMatchObject({ code: 'PASSKEY_REQUIRED' });
+    await expect(trabajo().contracts.rate(LAIA, id, { stars: 5 })).rejects.toMatchObject({
+      code: 'PASSKEY_REQUIRED',
+    });
   });
 });
 
@@ -242,13 +246,15 @@ describe('Baja de la cuenta con contratos (NUC-14)', () => {
   it('la baja de quien trabaja no deja a la empresa sin poder irse, ni su nombre ni sus comentarios', async () => {
     const { id, company } = await signedShift();
     later(UNTIL_SHIFT);
-    await trabajo().contracts.rate(LAIA, id, { stars: 4, comment: 'Muy puntual' });
+    await trabajo().contracts.rate(LAIA, id, { stars: 4 });
+    // Los comentarios ya no se piden, pero los de antes siguen siendo suyos.
+    await env.client.query(`update trabajo.ratings set comment = 'Muy puntual'`);
     expect((await trabajo().exportAccount(MARTA))?.ratings).toMatchObject([
       { by: 'empresa', stars: 4, comment: 'Muy puntual' },
     ]);
     await trabajo().purgeAccount(MARTA);
     await expect(trabajo().assertSettled(LAIA)).resolves.toBeUndefined();
-    const [left] = await trabajo().contracts.ofCompany(LAIA, company.id);
+    const [left] = (await trabajo().contracts.ofCompany(LAIA, company.id)).contracts;
     expect(left).toMatchObject({ workerName: '', workerSignedAt: expect.any(String) });
     const { rows } = await env.client.query(`select comment, stars from trabajo.ratings`);
     expect(rows).toEqual([{ comment: '', stars: 4 }]);

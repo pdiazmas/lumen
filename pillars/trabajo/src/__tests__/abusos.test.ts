@@ -142,7 +142,9 @@ describe('Nombres de empresa (TRA-22)', () => {
     const rename = () =>
       trabajo().companies.update(LAIA, company.id, { name: 'Otra', sector, city, description });
     await rename();
-    expect((await trabajo().contracts.listMine(MARTA))[0]!.companyName).toBe('Taverna Laia');
+    expect((await trabajo().contracts.listMine(MARTA)).contracts[0]!.companyName).toBe(
+      'Taverna Laia',
+    );
     expect((await log(company.id))[0]!.subject).toBe('Taverna Laia → Otra');
     // Guardar lo mismo no deja otro apunte.
     const before = (await log(company.id)).length;

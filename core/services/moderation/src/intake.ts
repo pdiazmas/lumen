@@ -101,6 +101,11 @@ export class IntakeService {
     const { reasons, score } = await this.ctx.classifier.classifyText(text);
     const [reason] = reasons;
     if (!reason || score < FLAG_THRESHOLD) return null;
+    return this.flag(target, reason);
+  }
+
+  /** Abre el caso de algo detectado sin que nadie lo denuncie. */
+  async flag(target: ReportedTarget, reason: ModerationReason): Promise<string> {
     const { id } = await this.ctx.db.transaction((tx) =>
       this.openCase(tx, target, reason, 'automatica', URGENT.includes(reason)),
     );

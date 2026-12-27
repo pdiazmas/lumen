@@ -23,6 +23,8 @@ export interface IdentityPort {
   accountByUsername(username: string): Promise<string | null>;
   /** Si cualquiera de las dos cuentas ha bloqueado a la otra: entonces no hay contacto (SEG-43). */
   isBlockedBetween(a: string, b: string): Promise<boolean>;
+  /** De estas cuentas, las que tienen un bloqueo con `accountId`, de una sola consulta. */
+  blockedAmong(accountId: string, others: string[]): Promise<Set<string>>;
 }
 
 /**

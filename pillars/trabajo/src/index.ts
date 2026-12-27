@@ -51,6 +51,7 @@ export function createTrabajo(ctx: TrabajoContext) {
     alerts,
     letters,
     contracts,
+    ratings,
     /** Denuncias de ofertas y decisiones del equipo sobre ellas (TRA-36, TRV-07). */
     moderation,
     /** CV en PDF del perfil de una persona (TRA-02); sin perfil, «no encontrado». */
@@ -71,16 +72,16 @@ export function createTrabajo(ctx: TrabajoContext) {
     async exportAccount(accountId: string) {
       const [profile, sent, saved, signed, written, rows] = await Promise.all([
         profiles.get(accountId),
-        applications.list(accountId, WHOLE_COPY),
+        applications.list(accountId, undefined, WHOLE_COPY),
         alerts.list(accountId),
-        contracts.listMine(accountId, WHOLE_COPY),
+        contracts.listMine(accountId, undefined, WHOLE_COPY),
         letters.list(accountId),
         exportTrabajoRows(ctx, accountId),
       ]);
       const copy = {
         ...rows,
         profile: profile ? [profile] : [],
-        applications: sent.map(({ job, status, createdAt }) => ({
+        applications: sent.applications.map(({ job, status, createdAt }) => ({
           job: job.title,
           company: job.company.name,
           status,
@@ -88,7 +89,7 @@ export function createTrabajo(ctx: TrabajoContext) {
         })),
         alerts: saved.map(({ query }) => query),
         coverLetters: written.map(({ title, text }) => ({ title, text })),
-        contracts: signed.map(
+        contracts: signed.contracts.map(
           ({ id: _id, side: _side, companyId: _company, ...contract }) => contract,
         ),
       };

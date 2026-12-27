@@ -936,6 +936,7 @@ export const TRABAJO_ROUTES = routes([
     201,
   ],
   ['post', '/v1/trabajo/jobs/{id}/reports', 'Denunciar una oferta fraudulenta', JobReportSchema],
+  ['post', '/v1/trabajo/companies/{id}/reports', 'Denunciar una empresa', JobReportSchema],
   [
     'get',
     '/v1/trabajo/applications',

@@ -37,6 +37,8 @@ export function fakeIdentity() {
     accountByUsername: async (username: string) => usernames.get(username) ?? null,
     isBlockedBetween: async (a: string, b: string) =>
       blocked.has(`${a}|${b}`) || blocked.has(`${b}|${a}`),
+    blockedAmong: async (id: string, others: string[]) =>
+      new Set(others.filter((o) => blocked.has(`${id}|${o}`) || blocked.has(`${o}|${id}`))),
     blocked,
     usernames,
   };

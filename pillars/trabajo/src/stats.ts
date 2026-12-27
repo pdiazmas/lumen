@@ -1,5 +1,5 @@
 import type { CompanyStats } from '@lumen/contracts';
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, isNull, sql } from 'drizzle-orm';
 import type { CompanyService } from './companies';
 import type { TrabajoContext } from './context';
 import { openOn, signed } from './jobs';
@@ -28,7 +28,7 @@ export class StatsService {
         .select({ total: count() })
         .from(applications)
         .innerJoin(jobs, eq(jobs.id, applications.jobId))
-        .where(ofCompany),
+        .where(and(ofCompany, isNull(applications.withdrawnAt))),
       db
         .select({
           total: count(),

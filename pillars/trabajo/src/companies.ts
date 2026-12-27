@@ -14,7 +14,20 @@ import {
   type MyCompany,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  notExists,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { exclusively, type TrabajoContext, type TrabajoDb } from './context';
 import { hasUnpaid } from './debts';
 import { assertCompanyName, assertLegitimate, companyKey } from './fraud';
@@ -53,13 +66,17 @@ export const notWorked = (today: string) =>
     gte(contracts.startsOn, today),
   );
 
-export const companyCard = (row: CompanyRow): CompanyCard => ({
+export const companyCard = (row: CompanyRow, now: Date): CompanyCard => ({
   id: row.id,
   name: row.name,
   sector: row.sector,
   city: row.city,
   verified: row.verified,
-  responseHours: row.responseHours,
+  // Lo que tardaba hace meses no dice lo que tarda ahora.
+  responseHours:
+    row.answeredAt && row.answeredAt.getTime() < now.getTime() - RESPONSES_DAYS * DAY_MS
+      ? null
+      : row.responseHours,
 });
 
 /** Empresas, sus miembros con rol y el registro de actividad (TRA-22, EMP-01, EMP-08). */
@@ -108,10 +125,11 @@ export class CompanyService {
       .select({ id: members.companyId, accountId: members.accountId })
       .from(members)
       .where(and(inArray(members.companyId, companyIds), eq(members.role, 'propietario')));
-    const blocked = await Promise.all(
-      owners.map((owner) => this.ctx.identity.isBlockedBetween(accountId, owner.accountId)),
+    const blocked = await this.ctx.identity.blockedAmong(
+      accountId,
+      owners.map((owner) => owner.accountId),
     );
-    return new Set(owners.filter((_, i) => blocked[i]).map((owner) => owner.id));
+    return new Set(owners.filter((o) => blocked.has(o.accountId)).map((owner) => owner.id));
   }
 
   private async memberships(accountId: string, pending: boolean): Promise<MyCompany[]> {
@@ -122,7 +140,7 @@ export class CompanyService {
       .where(and(eq(members.accountId, accountId), eq(members.pending, pending)))
       .orderBy(companies.id);
     return rows.map(({ company, role }) => ({
-      ...companyCard(company),
+      ...companyCard(company, this.ctx.clock.now()),
       description: company.description,
       restaurantId: company.restaurantId,
       role,
@@ -142,8 +160,10 @@ export class CompanyService {
       ...input,
       verified: false,
       responseHours: null,
+      answeredAt: null,
       restaurantId: null,
       createdAt: this.ctx.clock.now(),
+      closedAt: null,
     };
     await exclusively(this.ctx, `companies:${accountId}`, async (tx) => {
       // Solo cuentan las propias: que otra empresa te invite no te quita sitio para la tuya.
@@ -155,7 +175,7 @@ export class CompanyService {
       await this.log(row.id, accountId, 'empresa-creada', row.name, { db: tx });
     });
     return {
-      ...companyCard(row),
+      ...companyCard(row, this.ctx.clock.now()),
       description: row.description,
       restaurantId: null,
       role: 'propietario',
@@ -261,17 +281,24 @@ export class CompanyService {
    */
   async unattended(companyIds: string[], viewerId?: string): Promise<Set<string>> {
     if (!companyIds.length) return new Set();
-    const team = await this.ctx.db
-      .select({ id: members.companyId, accountId: members.accountId, role: members.role })
-      .from(members)
-      .where(and(inArray(members.companyId, companyIds), eq(members.pending, false)));
+    const [team, closed] = await Promise.all([
+      this.ctx.db
+        .select({ id: members.companyId, accountId: members.accountId, role: members.role })
+        .from(members)
+        .where(and(inArray(members.companyId, companyIds), eq(members.pending, false))),
+      this.ctx.db
+        .select({ id: companies.id })
+        .from(companies)
+        .where(and(inArray(companies.id, companyIds), isNotNull(companies.closedAt))),
+    ]);
     const owners = team.filter((member) => member.role === 'propietario');
     const managers = team.filter((member) => member.role === 'gestor');
     const active = await this.ctx.identity.activeAmong([
       ...new Set([...owners, ...managers].map((member) => member.accountId)),
     ]);
     const away = owners.filter((owner) => !active.has(owner.accountId));
-    if (!away.length) return new Set();
+    const gone = closed.map((company) => company.id);
+    if (!away.length && !gone.length) return new Set();
     const restricted = await this.ctx.identity.restrictedAmong(away.map((o) => o.accountId));
     const banned = new Set(away.filter((o) => restricted.has(o.accountId)).map((o) => o.id));
     const seen = new Set([
@@ -279,7 +306,7 @@ export class CompanyService {
       ...managers.filter((m) => active.has(m.accountId) && !banned.has(m.id)).map((m) => m.id),
       ...team.filter((member) => member.accountId === viewerId).map((member) => member.id),
     ]);
-    return new Set(away.map((owner) => owner.id).filter((id) => !seen.has(id)));
+    return new Set([...away.map((owner) => owner.id), ...gone].filter((id) => !seen.has(id)));
   }
 
   /** Publicar o contratar en nombre de una empresa que nadie ve engaña a las dos partes. */
@@ -578,7 +605,10 @@ export class CompanyService {
       .innerJoin(jobs, eq(jobs.id, applications.jobId))
       .where(and(eq(jobs.companyId, companyId), gte(applications.respondedAt, since)));
     const responseHours = row?.median ? Math.max(1, Math.round(Number(row.median))) : null;
-    await this.ctx.db.update(companies).set({ responseHours }).where(eq(companies.id, companyId));
+    await this.ctx.db
+      .update(companies)
+      .set({ responseHours, answeredAt: this.ctx.clock.now() })
+      .where(eq(companies.id, companyId));
   }
 
   /** Quien heredaría cada empresa: un gestor con la cuenta activa, o no la atendería nadie. */
@@ -603,7 +633,8 @@ export class CompanyService {
   /**
    * Una empresa no se queda sin dueño: la hereda quien ya la gestionaba. Un empleado no: pasaría a
    * ver candidaturas que nadie le confió. Sin heredero, la empresa se cierra: ni ofertas abiertas,
-   * ni invitaciones, ni contratos por firmar o por empezar a los que nadie va a atender.
+   * ni invitaciones, ni contratos por firmar o por empezar a los que nadie va a atender. Lo que
+   * escribió quien se va deja de verse, y las candidaturas acaban sin lo que cada persona mandó.
    */
   private async inherit(tx: TrabajoDb, companyId: string): Promise<void> {
     // El restaurante enlazado era de quien se va, no de la empresa.
@@ -623,6 +654,10 @@ export class CompanyService {
     }
     const now = this.ctx.clock.now();
     await tx
+      .update(companies)
+      .set({ closedAt: now, description: '', city: '' })
+      .where(eq(companies.id, companyId));
+    await tx
       .update(jobs)
       .set({ closedAt: now })
       .where(and(eq(jobs.companyId, companyId), isNull(jobs.closedAt)));
@@ -630,6 +665,32 @@ export class CompanyService {
       .update(contracts)
       .set({ cancelledAt: now, cancelledBy: 'empresa' })
       .where(and(eq(contracts.companyId, companyId), or(unsigned, notWorked(workDay(now)))));
+    const theirs = inArray(
+      applications.jobId,
+      tx.select({ id: jobs.id }).from(jobs).where(eq(jobs.companyId, companyId)),
+    );
+    await tx.update(applications).set({ coverLetter: '', answers: [] }).where(theirs);
+    await tx
+      .update(applications)
+      .set({ status: 'descartada', updatedAt: now })
+      .where(
+        and(
+          theirs,
+          ne(applications.status, 'descartada'),
+          // Quien llegó a firmar no fue descartado: de su contrato ya se le avisa.
+          notExists(
+            tx
+              .select({ id: contracts.id })
+              .from(contracts)
+              .where(
+                and(
+                  eq(contracts.applicationId, applications.id),
+                  isNotNull(contracts.workerSignedAt),
+                ),
+              ),
+          ),
+        ),
+      );
     await tx
       .delete(members)
       .where(and(eq(members.companyId, companyId), eq(members.pending, true)));

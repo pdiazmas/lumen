@@ -1,5 +1,19 @@
-import { noticeOf, noticePerRef, type CenterSource, type Notice } from '@lumen/contracts';
-import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, notExists, or } from 'drizzle-orm';
+import { noticeOf, type CenterSource, type Notice } from '@lumen/contracts';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  max,
+  ne,
+  notExists,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { ApplicationService } from './applications';
 import { MANAGERS, type CompanyService } from './companies';
@@ -21,8 +35,8 @@ function outcome(row: Record<'signedAt' | 'askedAt' | 'cancelledAt', Date | null
 /**
  * Lo que Trabajo aporta al centro del Núcleo (TRV-04). A quien busca: las candidaturas cuyo estado ha
  * cambiado esta semana, los contratos que esperan firma y las invitaciones a un equipo sin contestar.
- * A quien gestiona una empresa: las candidaturas nuevas de cada oferta y los contratos firmados o
- * rechazados.
+ * A quien gestiona una empresa: las candidaturas nuevas de cada oferta, los contratos firmados o
+ * rechazados y las ofertas retiradas por denuncias.
  * Viaja el estado y a qué lleva; nada del texto de la oferta ni del contrato, ni quién se inscribe.
  */
 export function trabajoCenterSource(
@@ -105,9 +119,16 @@ export function trabajoCenterSource(
           inArray(members.role, MANAGERS),
         ),
       );
-    const [waiting, answered] = await Promise.all([
+    const [waiting, answered, hidden] = await Promise.all([
       ctx.db
-        .select({ id: applications.id, ref: applications.jobId, at: applications.createdAt })
+        // Por oferta y no por candidatura: una muy movida taparía a las demás.
+        .select({
+          ref: applications.jobId,
+          total: count(),
+          // Los identificadores van por orden de creación: el mayor es la última.
+          id: sql<string>`max(${applications.id}::text)`,
+          at: max(applications.createdAt),
+        })
         .from(applications)
         .innerJoin(jobs, eq(jobs.id, applications.jobId))
         .where(
@@ -117,7 +138,8 @@ export function trabajoCenterSource(
             gt(applications.createdAt, since),
           ),
         )
-        .orderBy(desc(applications.id))
+        .groupBy(applications.jobId)
+        .orderBy(desc(max(applications.createdAt)))
         .limit(ROWS_MAX),
       ctx.db
         .select({
@@ -140,9 +162,22 @@ export function trabajoCenterSource(
         )
         .orderBy(desc(contracts.id))
         .limit(ROWS_MAX),
+      // Retirada sola por las denuncias: quien la publicó tiene que saberlo ya, no al ir a mirarla. De
+      // lo que decide una persona avisa moderación.
+      ctx.db
+        .select({ id: jobs.id, at: jobs.hiddenAt })
+        .from(jobs)
+        .where(
+          and(inArray(jobs.companyId, managed), isNotNull(jobs.hiddenAt), isNull(jobs.removedAt)),
+        )
+        .orderBy(desc(jobs.hiddenAt))
+        .limit(ROWS_MAX),
     ]);
     return [
-      ...noticePerRef('trabajo.applicants', waiting),
+      ...waiting.map(({ id, ref, total, at }) =>
+        noticeOf('trabajo.applicants', id, { ref, at: at!, others: total - 1 }),
+      ),
+      ...hidden.map(({ id, at }) => noticeOf('trabajo.hidden', id, { ref: id, at: at! })),
       ...answered.map(({ id, companyId, signedAt, askedAt, cancelledAt }) =>
         // Renunciar después de firmar es otro aviso, no el de la firma que ya se leyó.
         noticeOf('trabajo.signed', signedAt && cancelledAt ? `${id}:renuncia` : id, {

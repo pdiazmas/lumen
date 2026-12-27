@@ -8,12 +8,14 @@ import type {
   JobProvince,
   JobQuery,
   JobQuestion,
+  JobReportReason,
   JobSchedule,
   SalaryPeriod,
   ShiftPlan,
   WorkProfile,
 } from '@lumen/contracts';
-import { sql } from 'drizzle-orm';
+import { plain } from '@lumen/search';
+import { sql, type SQL } from 'drizzle-orm';
 import {
   boolean,
   check,
@@ -49,9 +51,13 @@ export const companies = trabajo.table('companies', {
   /** Insignia de reclutador verificado: la pone LUMEN, nunca la empresa (TRA-20). */
   verified: boolean('verified').notNull().default(false),
   responseHours: integer('response_hours'),
+  /** Cuándo contestó por última vez a alguien: lo de hace meses ya no dice lo que tarda. */
+  answeredAt: at('answered_at'),
   /** Restaurante de Comida que es esta empresa (TRA-29); el servidor comprueba que es suyo. */
   restaurantId: uuid('restaurant_id'),
   createdAt: at('created_at').notNull(),
+  /** Quien respondía de ella borró su cuenta y nadie la heredó: ya no se ve. */
+  closedAt: at('closed_at'),
 });
 
 /** Quién puede actuar por la empresa y con qué rol (EMP-01). */
@@ -103,6 +109,14 @@ export const jobs = trabajo.table(
     hiddenAt: at('hidden_at'),
     /** Cuándo la dio por buena una persona de LUMEN: ya no la retiran solas las denuncias. */
     reviewedAt: at('reviewed_at'),
+    /** Cuándo la retiró una persona de LUMEN, y no las denuncias solas. */
+    removedAt: at('removed_at'),
+    /** Lo que mira la búsqueda, ya sin tildes ni mayúsculas. */
+    searchText: text('search_text')
+      .notNull()
+      .generatedAlwaysAs((): SQL =>
+        plain(sql`${jobs.title} || ' ' || ${jobs.description} || ' ' || ${jobs.province}`),
+      ),
   },
   (t) => [
     index('jobs_company_idx').on(t.companyId, t.id),
@@ -161,7 +175,7 @@ export const reports = trabajo.table(
       .notNull()
       .references(() => jobs.id),
     reporterId: uuid('reporter_id').notNull(),
-    reason: text('reason').notNull(),
+    reason: text('reason').$type<JobReportReason>().notNull(),
     at: at('at').notNull(),
   },
   (t) => [primaryKey({ columns: [t.jobId, t.reporterId] })],
@@ -217,6 +231,9 @@ export const contracts = trabajo.table(
     hours: integer('hours'),
     shiftPlan: jsonb('shift_plan').$type<ShiftPlan>(),
     startsOn: text('starts_on').notNull(),
+    /** Los contratos anteriores a la ronda 4 no dicen de qué tipo era la oferta. */
+    jobContract: text('job_contract').$type<JobContract>(),
+    endsOn: text('ends_on'),
     terms: text('terms').notNull(),
     companySignedBy: uuid('company_signed_by'),
     companySignedAt: at('company_signed_at').notNull(),
@@ -253,7 +270,8 @@ export const ratings = trabajo.table(
       .references(() => contracts.id),
     side: text('side').$type<ContractSide>().notNull(),
     stars: integer('stars').notNull(),
-    comment: text('comment').notNull(),
+    /** Ya no se pide: nadie lo leía. Queda lo escrito antes, hasta que su autor o su dueño se van. */
+    comment: text('comment').notNull().default(''),
     at: at('at').notNull(),
   },
   (t) => [

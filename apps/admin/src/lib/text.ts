@@ -45,6 +45,7 @@ export const REASON: Record<ModerationReason, string> = {
   fraude: 'Fraude o estafa',
   sexual: 'Contenido sexual no deseado',
   odio: 'Violencia u odio',
+  discriminacion: 'Discriminación',
   menor: 'Menor de edad',
   ilegal: 'Contenido ilegal',
   spam: 'Spam',

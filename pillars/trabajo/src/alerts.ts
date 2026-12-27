@@ -2,7 +2,7 @@ import {
   JOB_ALERTS_MAX,
   LumenError,
   type JobAlert,
-  type JobCard,
+  type JobList,
   type JobQuery,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
@@ -55,15 +55,15 @@ export class AlertService {
     return { id: row.id, query, fresh: await this.jobs.freshCount(ownerId, query, row.seenAt) };
   }
 
-  /** Abre la alerta: devuelve sus ofertas y pone el contador de nuevas a cero. */
-  async open(ownerId: string, id: string): Promise<JobCard[]> {
+  /** Abre la alerta: devuelve sus ofertas, por páginas, y pone el contador de nuevas a cero. */
+  async open(ownerId: string, id: string): Promise<JobList> {
     const [row] = await this.ctx.db
       .select()
       .from(alerts)
       .where(and(eq(alerts.id, id), eq(alerts.ownerId, ownerId)));
     if (!row) throw new LumenError('NOT_FOUND');
     await this.ctx.db.update(alerts).set({ seenAt: this.ctx.clock.now() }).where(eq(alerts.id, id));
-    return (await this.jobs.search(ownerId, row.query)).jobs;
+    return this.jobs.search(ownerId, row.query);
   }
 
   async remove(ownerId: string, id: string): Promise<void> {

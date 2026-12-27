@@ -52,6 +52,7 @@ export const MODERATION_REASONS = [
   'fraude',
   'sexual',
   'odio',
+  'discriminacion',
   'menor',
   'ilegal',
   'spam',
@@ -89,7 +90,7 @@ export const FROM_JOB_REASON: Record<JobReport['reason'], ModerationReason> = {
   'pide-dinero': 'fraude',
   'pide-datos': 'fraude',
   falsa: 'fraude',
-  discriminatoria: 'odio',
+  discriminatoria: 'discriminacion',
 };
 
 /** Cómo llegó el caso: denuncia de una persona, revisión automática o aviso de la DSA (art. 16). */

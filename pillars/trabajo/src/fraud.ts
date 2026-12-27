@@ -12,6 +12,8 @@ export const plain = (text: string) =>
     .replace(/[\p{M}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, '')
     .toLowerCase()
     .replace(/[\u0370-\u03ff\u0400-\u04ff]/g, (letter) => LOOKALIKES[letter] ?? letter)
+    // El teclado del iPhone curva los apóstrofos.
+    .replace(/[’‘]/g, "'")
     .replace(/\s+/g, ' ');
 
 const MONEY = String.raw`(\d+ ?(€|euros?|eur\b)|\beuros?\b|\bbizum\b)`;
@@ -31,22 +33,31 @@ const FRAUD_SIGNALS = [
   /\bgana\w* \d[\d.]* ?(€|euros) (al dia|diarios) desde casa/,
 ];
 
+/** «La empresa paga el uniforme» o una «paga extra» son ventajas, no que te pidan dinero. */
+const PERK =
+  /\b(la empresa|nosotros|te|os) (paga|pagamos|abona|abonamos)\b|\b(paga|pagas) (extra|extras|extraordinarias?|doble)\b|\ba cargo de la empresa\b/g;
+
 /**
- * Preguntas que una empresa no puede hacer al seleccionar: embarazo, familia, salud, creencias,
- * afiliación o lo que cobraba antes.
+ * Preguntas que una empresa no puede hacer al seleccionar: embarazo, familia, edad, origen, salud,
+ * creencias, orientación, afiliación o lo que cobraba antes. En castellano, catalán e inglés. El
+ * permiso de trabajo y la mayoría de edad sí se pueden preguntar.
  */
 const FORBIDDEN_QUESTIONS = [
-  /\b(embarazad[ao]|embarazo|quedarte en estado)\b/,
-  /\b(tienes|tener|piensas tener|cuantos) hijos\b/,
-  /\b(estado civil|estas casad[ao]|tienes pareja)\b/,
-  /\b(que religion|tu religion|orientacion sexual|a quien votas|ideologia)\b/,
-  /\b(afiliad[ao] a|perteneces a).{0,15}\bsindicato\b/,
-  /\b(que enfermedad|alguna enfermedad|enfermedades tienes|baja medica)\b/,
-  /\b(cuanto (cobras|cobrabas|ganas|ganabas)|(sueldo|salario|nomina) (actual|anterior))\b/,
+  /\b(embarazad[ao]|embarazo|embarassada|embaras|en estado de buena esperanza|pregnant|pregnancy|quedarte en estado|maternity plans?)\b/,
+  /\b(tienes|tener|teneis|piensas tener|cuantos) (hijos|ninos|familia|cargas familiares)\b/,
+  /\b(tens|tenir|quants) (fills|criatures|carregues familiars)\b/,
+  /\b(have|having|many) (any )?(kids|children)\b/,
+  /\b(estado civil|estat civil|marital status|estas (casad[ao]|solter[ao]|divorciad[ao])|estas (casat|casada|solter|soltera)|tienes pareja|tens parella|are you (married|single))\b/,
+  /\b(que edad|cuantos anos tienes|fecha de nacimiento|quina edat|quants anys tens|data de naixement|how old are you|your age|date of birth)\b/,
+  /\b(nacionalidad|nacionalitat|nationality|pais de origen|pais d'origen|de donde eres|d'on ets|donde naciste|on vas neixer|where (are you|were you born) ?(from)?|country of origin|que raza|que etnia|ethnicity|lengua materna|native country)\b/,
+  /\b(que religion|tu religion|quina religio|la teva religio|your religion|are you religious|eres (catolic[ao]|musulman[a]?|creyente)|orientacion sexual|orientacio sexual|sexual orientation|a quien votas|a qui votes|who do you vote|ideologia|eres (gay|lesbiana|trans))\b/,
+  /\b(afiliad[ao] a|perteneces a).{0,15}\bsindicato\b|\b(sindicad[ao]|sindicat|sindicada|trade union|union member)\b/,
+  /\b(que enfermedad(es)? (tienes|has tenido|padeces)|tienes (alguna|una) enfermedad|enfermedades tienes|has estado de baja|estas de baja|discapacidad|discapacitat|minusvalia|disability|disabled|tomas (alguna )?medicacion|prens medicacio|medication|tens (alguna|una) malaltia|has estat de baixa|(any|an) (illness|medical condition)|sick leave)\b/,
+  /\b(cuanto (cobras|cobrabas|ganas|ganabas)|quant (cobres|cobraves|guanyes|guanyaves)|(tu|su|ultima?|ultimo) (sueldo|salario|nomina)|(sueldo|salario) (actual|anterior)|(sou|salari) (actual|anterior)|(current|previous|last) (salary|wage|pay)|how much (do|did) you (earn|make))\b/,
 ];
 
 export const looksFraudulent = (text: string) => {
-  const read = plain(text);
+  const read = plain(text).replace(PERK, ' ');
   return FRAUD_SIGNALS.some((signal) => signal.test(read));
 };
 
