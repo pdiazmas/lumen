@@ -3285,6 +3285,9 @@
     "loadFailed": "No s’ha pogut carregar. Comprova la connexió.",
     "minutes": "{{from}}–{{to}} min",
     "closed": "Tancat",
+    "opensLater": "Tancat · obre a les {{time}}",
+    "openAlways": "Obert 24 hores",
+    "notTaking": "Ara no accepta comandes",
     "openUntil": "Obert fins a les {{time}}",
     "closedNow": "Ara està tancat. Pots veure la carta, però no demanar.",
     "deliveryFee": "Enviament {{amount}}",
@@ -3679,8 +3682,7 @@
       "message": "Et ve de gust anar a {{place}} {{day}} a les {{time}}?",
       "empty": "Encara no hi ha llocs per proposar",
       "emptyText": "Quan facis una comanda o segueixis gent que recomana restaurants, sortiran aquí.",
-      "browse": "Veure restaurants",
-      "closes": "avui tanca a les {{time}}"
+      "browse": "Veure restaurants"
     },
     "reservationsLimit": "Ja tens 5 reserves actives. Cancel·la’n alguna per reservar-ne una altra.",
     "slotFull": "No queda lloc a aquesta hora. Tria’n una altra.",

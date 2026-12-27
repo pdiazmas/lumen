@@ -74,6 +74,7 @@ const ISSUE_THROTTLE = perHour(10);
  * 06, 07, 10 a 12, 18, 23, 24, 26, 31 a 33, 38).
  */
 @Controller('v1/comida')
+@LaterFields('opensAt')
 @PillarRoute('comida')
 export class ComidaController {
   constructor(
@@ -296,7 +297,7 @@ export class ComidaController {
   }
 
   @Get('orders')
-  @LaterFields('answer')
+  @LaterFields('answer', 'cuisine')
   async orders(
     @CurrentPrincipal() me: Principal,
     @ZodQuery(OrderListQuerySchema) { limit }: OrderListQuery,
@@ -305,6 +306,7 @@ export class ComidaController {
   }
 
   @Post('orders')
+  @LaterFields('answer', 'cuisine')
   @NeedsPillar('banco')
   @Throttle(ORDER_THROTTLE)
   order(
@@ -324,12 +326,13 @@ export class ComidaController {
   }
 
   @Get('orders/:id')
-  @LaterFields('answer')
+  @LaterFields('answer', 'cuisine')
   getOrder(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Order> {
     return this.comida.orders.get(me.accountId, id);
   }
 
   @Post('orders/:id/cancellation')
+  @LaterFields('answer', 'cuisine')
   @HttpCode(200)
   @Throttle(ORDER_THROTTLE)
   cancel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Order> {
@@ -337,6 +340,7 @@ export class ComidaController {
   }
 
   @Post('orders/:id/issue')
+  @LaterFields('answer', 'cuisine')
   @HttpCode(200)
   @Throttle(ISSUE_THROTTLE)
   report(

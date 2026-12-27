@@ -10,6 +10,7 @@ import type { Identity } from '@lumen/identity';
 import type { IdentityPort, Social } from '@lumen/social';
 import { Controller, Delete, Get, HttpCode, Inject, Optional, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { LaterFields } from '../http/later-fields';
 import {
   CurrentPrincipal,
   IdParam,
@@ -33,6 +34,7 @@ const GROUP_THROTTLE = perHour(20);
  * lo sabe Social y qué se recomienda lo sabe Comida: se cruzan aquí, y ninguno conoce al otro.
  */
 @Controller('v1/comida')
+@LaterFields('opensAt')
 @PillarRoute('comida')
 export class ComidaHomeController {
   private readonly people: Pick<IdentityPort, 'profiles'>;

@@ -102,6 +102,7 @@ export class RestaurantService {
       pickup: row.pickup,
       open: takesOrders(row, now),
       closesAt: clockText(row.closesAt),
+      ...(row.paused ? {} : { opensAt: clockText(row.opensAt) }),
       rating: ratings.get(row.id) ?? null,
       favorite: mine.has(row.id),
       reservable: row.seats > 0,

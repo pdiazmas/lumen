@@ -97,6 +97,11 @@ export const RestaurantCardSchema = z
     open: z.boolean(),
     /** Hora de cierre de hoy en la hora local del restaurante, `HH:MM`. */
     closesAt: z.string(),
+    /**
+     * Hora a la que abre, igual que `closesAt` si no cierra nunca. Falta si el restaurante ha dejado
+     * de aceptar pedidos en su horario: no se sabe cuándo vuelve.
+     */
+    opensAt: z.string().optional(),
     /** Media de las reseñas de clientes que han pedido o reservado (COM-06). */
     rating: RatingSummarySchema.nullable(),
     /** Guardado en mis favoritos (COM-07). */
@@ -326,6 +331,8 @@ export const OrderSchema = z
     id: IdSchema,
     restaurantId: IdSchema,
     restaurantName: z.string(),
+    /** Para la foto del pedido. */
+    cuisine: CuisineSchema.optional(),
     mode: OrderModeSchema,
     status: OrderStatusSchema,
     items: z.array(OrderItemSchema),

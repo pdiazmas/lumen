@@ -109,6 +109,11 @@ export class OrderService {
     const stillThere = new Set(onMenu.map((dish) => dish.id));
     const reported = await this.ctx.db.select().from(issues).where(inArray(issues.orderId, ids));
     const issueOf = new Map(reported.map((issue) => [issue.orderId, issue]));
+    const venues = await this.ctx.db
+      .select({ id: restaurants.id, cuisine: restaurants.cuisine })
+      .from(restaurants)
+      .where(inArray(restaurants.id, [...new Set(rows.map((row) => row.restaurantId))]));
+    const cuisineOf = new Map(venues.map((venue) => [venue.id, venue.cuisine]));
     const itemView = (item: ItemRow): OrderItem => ({
       name: item.name,
       quantity: item.quantity,
@@ -126,6 +131,7 @@ export class OrderService {
         id: row.id,
         restaurantId: row.restaurantId,
         restaurantName: row.restaurantName,
+        cuisine: cuisineOf.get(row.restaurantId),
         mode: row.mode,
         status: statusOf(row, now),
         items: items.filter((item) => item.orderId === row.id).map(itemView),

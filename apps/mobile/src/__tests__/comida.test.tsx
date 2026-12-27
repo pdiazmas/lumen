@@ -179,7 +179,7 @@ describe('Portada (COM-02)', () => {
     expect(await screen.findByText('Can Segre')).toBeTruthy();
     expect(screen.getByText('Catalana · 35–45 min · €€')).toBeTruthy();
     expect(screen.getAllByText('Envío 1,90 €')).toHaveLength(2);
-    expect(screen.getByText('Cerrado')).toBeTruthy();
+    expect(screen.getByText('Cerrado · abre a las 13:00')).toBeTruthy();
     expect(await screen.findByText('Tu pedido en Can Segre')).toBeTruthy();
     expect(screen.getByText(/^En cocina · llega sobre las \d{1,2}:37$/)).toBeTruthy();
 
@@ -187,6 +187,19 @@ describe('Portada (COM-02)', () => {
     await waitFor(() => expect(screen.queryByText('Can Segre')).toBeNull());
     const queries = calls.filter((c) => c.path === '/v1/comida/restaurants').map((c) => c.query);
     expect(queries).toEqual(['?mode=domicilio', '?mode=domicilio&cuisine=japonesa']);
+  });
+
+  test.each([
+    ['no cierra nunca', { opensAt: '00:00', closesAt: '00:00' }, 'Abierto 24 horas'],
+    [
+      'ha dejado de aceptar pedidos',
+      { open: false, opensAt: undefined },
+      'Ahora no acepta pedidos',
+    ],
+  ])('la ficha dice que el local %s', async (_what, change, label) => {
+    mockServer({ [RESTAURANT_PATH]: [{ ...RESTAURANT, ...change }] });
+    await renderRouter(routes(), { initialUrl: `/comida/restaurante/${CARD.id}` });
+    expect(await screen.findByText(label)).toBeTruthy();
   });
 
   test('sin restaurantes lo dice', async () => {
@@ -1451,7 +1464,7 @@ describe('Planificador de cita (CIT-25)', () => {
     await fireEvent.press(day(today!));
     expect(screen.queryByRole('button', { name: '18:00' })).toBeNull();
     expect(screen.getByRole('button', { name: '20:30' })).toBeTruthy();
-    expect(screen.getByText(/hoy cierra a las/)).toBeTruthy();
+    expect(screen.getByText(/Abierto hasta las/)).toBeTruthy();
     await fireEvent.press(day(tomorrow!));
     expect(screen.getByRole('button', { name: '18:00' })).toBeTruthy();
     jest.useRealTimers();

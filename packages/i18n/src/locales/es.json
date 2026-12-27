@@ -3285,6 +3285,9 @@
     "loadFailed": "No se ha podido cargar. Comprueba la conexión.",
     "minutes": "{{from}}–{{to}} min",
     "closed": "Cerrado",
+    "opensLater": "Cerrado · abre a las {{time}}",
+    "openAlways": "Abierto 24 horas",
+    "notTaking": "Ahora no acepta pedidos",
     "openUntil": "Abierto hasta las {{time}}",
     "closedNow": "Ahora está cerrado. Puedes ver la carta, pero no pedir.",
     "deliveryFee": "Envío {{amount}}",
@@ -3679,8 +3682,7 @@
       "message": "¿Te apetece ir a {{place}} el {{day}} a las {{time}}?",
       "empty": "Aún no hay sitios que proponer",
       "emptyText": "Cuando pidas o sigas a gente que recomienda restaurantes, saldrán aquí.",
-      "browse": "Ver restaurantes",
-      "closes": "hoy cierra a las {{time}}"
+      "browse": "Ver restaurantes"
     },
     "reservationsLimit": "Ya tienes 5 reservas activas. Cancela alguna para reservar otra.",
     "slotFull": "No queda sitio a esa hora. Elige otra.",

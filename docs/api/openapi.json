@@ -70768,6 +70768,9 @@
                           "closesAt": {
                             "type": "string"
                           },
+                          "opensAt": {
+                            "type": "string"
+                          },
                           "rating": {
                             "type": [
                               "object",
@@ -71016,6 +71019,9 @@
                           "closesAt": {
                             "type": "string"
                           },
+                          "opensAt": {
+                            "type": "string"
+                          },
                           "rating": {
                             "type": [
                               "object",
@@ -71136,6 +71142,9 @@
                           "closesAt": {
                             "type": "string"
                           },
+                          "opensAt": {
+                            "type": "string"
+                          },
                           "rating": {
                             "type": [
                               "object",
@@ -71254,6 +71263,9 @@
                             "type": "boolean"
                           },
                           "closesAt": {
+                            "type": "string"
+                          },
+                          "opensAt": {
                             "type": "string"
                           },
                           "rating": {
@@ -71377,6 +71389,9 @@
                                 "type": "boolean"
                               },
                               "closesAt": {
+                                "type": "string"
+                              },
+                              "opensAt": {
                                 "type": "string"
                               },
                               "rating": {
@@ -74387,6 +74402,9 @@
                           "closesAt": {
                             "type": "string"
                           },
+                          "opensAt": {
+                            "type": "string"
+                          },
                           "rating": {
                             "type": [
                               "object",
@@ -74638,6 +74656,9 @@
                       "type": "boolean"
                     },
                     "closesAt": {
+                      "type": "string"
+                    },
+                    "opensAt": {
                       "type": "string"
                     },
                     "rating": {
@@ -79138,6 +79159,9 @@
                           "closesAt": {
                             "type": "string"
                           },
+                          "opensAt": {
+                            "type": "string"
+                          },
                           "rating": {
                             "type": [
                               "object",
@@ -80843,6 +80867,17 @@
                           "restaurantName": {
                             "type": "string"
                           },
+                          "cuisine": {
+                            "type": "string",
+                            "enum": [
+                              "catalana",
+                              "japonesa",
+                              "brasa",
+                              "vegana",
+                              "italiana",
+                              "mediterranea"
+                            ]
+                          },
                           "mode": {
                             "type": "string",
                             "enum": [
@@ -81327,6 +81362,17 @@
                     },
                     "restaurantName": {
                       "type": "string"
+                    },
+                    "cuisine": {
+                      "type": "string",
+                      "enum": [
+                        "catalana",
+                        "japonesa",
+                        "brasa",
+                        "vegana",
+                        "italiana",
+                        "mediterranea"
+                      ]
                     },
                     "mode": {
                       "type": "string",
@@ -81821,6 +81867,17 @@
                     "restaurantName": {
                       "type": "string"
                     },
+                    "cuisine": {
+                      "type": "string",
+                      "enum": [
+                        "catalana",
+                        "japonesa",
+                        "brasa",
+                        "vegana",
+                        "italiana",
+                        "mediterranea"
+                      ]
+                    },
                     "mode": {
                       "type": "string",
                       "enum": [
@@ -82168,6 +82225,17 @@
                     },
                     "restaurantName": {
                       "type": "string"
+                    },
+                    "cuisine": {
+                      "type": "string",
+                      "enum": [
+                        "catalana",
+                        "japonesa",
+                        "brasa",
+                        "vegana",
+                        "italiana",
+                        "mediterranea"
+                      ]
                     },
                     "mode": {
                       "type": "string",
@@ -82553,6 +82621,17 @@
                     },
                     "restaurantName": {
                       "type": "string"
+                    },
+                    "cuisine": {
+                      "type": "string",
+                      "enum": [
+                        "catalana",
+                        "japonesa",
+                        "brasa",
+                        "vegana",
+                        "italiana",
+                        "mediterranea"
+                      ]
                     },
                     "mode": {
                       "type": "string",

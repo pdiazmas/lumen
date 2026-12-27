@@ -27,6 +27,19 @@ export function useRestaurantSummary() {
   };
 }
 
+/** «Abierto hasta las 23:30», «Cerrado · abre a las 13:00»: cuándo se puede pedir. */
+export function useOpening() {
+  const { t } = useTranslation();
+  return ({ open, opensAt, closesAt }: Pick<RestaurantCard, 'open' | 'opensAt' | 'closesAt'>) => {
+    if (open) {
+      return opensAt === closesAt
+        ? t('comida.openAlways')
+        : t('comida.openUntil', { time: closesAt });
+    }
+    return opensAt ? t('comida.opensLater', { time: opensAt }) : t('comida.notTaking');
+  };
+}
+
 export const isActive = (order: Order) =>
   order.status !== 'entregado' && order.status !== 'cancelado';
 

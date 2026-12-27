@@ -18,7 +18,7 @@ import { comidaApi } from './api';
 import { priceCart, useCart } from './cartStore';
 import { DishSheet } from './DishSheet';
 import { ListsSheet } from './ListsSheet';
-import { useRatingLabel, useRestaurantSummary } from './texts';
+import { useOpening, useRatingLabel, useRestaurantSummary } from './texts';
 
 /** Alto de la foto que abre la ficha. */
 const HERO_HEIGHT = 180;
@@ -34,6 +34,7 @@ export default function Restaurant() {
   const summary = useRestaurantSummary();
   const { id } = useLocalSearchParams<{ id: string }>();
   const ratingLabel = useRatingLabel();
+  const opening = useOpening();
   const spokenRating = useRatingLabel('comida.ratingSpoken');
   const {
     data: restaurant,
@@ -127,12 +128,7 @@ export default function Restaurant() {
           {restaurant.description}
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-          <Badge
-            label={t(restaurant.open ? 'comida.openUntil' : 'comida.closed', {
-              time: restaurant.closesAt,
-            })}
-            tone={restaurant.open ? 'success' : 'neutral'}
-          />
+          <Badge label={opening(restaurant)} tone={restaurant.open ? 'success' : 'neutral'} />
           {restaurant.delivery ? (
             <Badge
               label={

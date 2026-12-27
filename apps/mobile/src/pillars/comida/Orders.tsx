@@ -1,10 +1,9 @@
-import type { Cuisine, Order } from '@lumen/contracts';
+import type { Order } from '@lumen/contracts';
 import { Button, EmptyState, ListItem } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
-import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
@@ -16,33 +15,13 @@ import { comidaApi } from './api';
 import { isActive, useOrderStatus } from './texts';
 import { useRepeatOrder } from './useRepeatOrder';
 
-type Cuisines = ReadonlyMap<string, Cuisine>;
-
-/**
- * La cocina de cada local, para ponerle foto a sus pedidos: el pedido solo guarda el nombre. Si la
- * lista no llega, los pedidos salen con la foto genérica.
- */
-function useCuisines(): Cuisines {
-  const { data } = useResource(loadCuisines);
-  return data ?? NO_CUISINES;
-}
-
-const NO_CUISINES: Cuisines = new Map();
-
-async function loadCuisines(): Promise<Cuisines> {
-  const { restaurants } = await comidaApi.restaurants({});
-  return new Map(restaurants.map((restaurant) => [restaurant.id, restaurant.cuisine]));
-}
-
 function OrderRows({
   title,
   orders,
-  cuisines,
   onRepeat,
 }: {
   title: string;
   orders: Order[];
-  cuisines: Cuisines;
   onRepeat: (order: Order) => void;
 }) {
   const { t } = useTranslation();
@@ -57,7 +36,7 @@ function OrderRows({
         return (
           <View key={order.id}>
             <ListItem
-              leading={<Photo source={cuisinePhoto(cuisines.get(order.restaurantId))} thumb="sm" />}
+              leading={<Photo source={cuisinePhoto(order.cuisine)} thumb="sm" />}
               title={order.restaurantName}
               subtitle={active ? status(order) : `${status(order)} · ${date(order.createdAt)}`}
               amount={euros(order.totalCents)}
@@ -88,7 +67,6 @@ function OrderRows({
 export default function Orders() {
   const { t } = useTranslation();
   const { data, failed, reload } = useFocusedResource(comidaApi.orders);
-  const cuisines = useCuisines();
   const orders = data?.orders ?? [];
   const { repeat, sheet } = useRepeatOrder();
   return (
@@ -99,16 +77,10 @@ export default function Orders() {
       loading={!data && !failed}
       header={<ScreenHeader title={t('comida.orders')} leading={<BackButton />} />}
     >
-      <OrderRows
-        title={t('comida.ongoing')}
-        orders={orders.filter(isActive)}
-        cuisines={cuisines}
-        onRepeat={repeat}
-      />
+      <OrderRows title={t('comida.ongoing')} orders={orders.filter(isActive)} onRepeat={repeat} />
       <OrderRows
         title={t('comida.past')}
         orders={orders.filter((order) => !isActive(order))}
-        cuisines={cuisines}
         onRepeat={repeat}
       />
       {sheet}

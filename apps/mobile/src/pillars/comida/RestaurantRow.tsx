@@ -7,7 +7,7 @@ import { useEuros } from '@/purchases/useEuros';
 import { Photo } from '@/shell/Photo';
 import { cuisinePhoto } from '@/shell/photos';
 import { modeFor } from './cartStore';
-import { useRatingLabel, useRestaurantSummary } from './texts';
+import { useOpening, useRatingLabel, useRestaurantSummary } from './texts';
 
 /** Un restaurante en una lista: foto de su cocina, resumen y lo que importa para decidir. */
 export function RestaurantRow({
@@ -21,6 +21,7 @@ export function RestaurantRow({
   const euros = useEuros();
   const summary = useRestaurantSummary();
   const ratingLabel = useRatingLabel();
+  const opening = useOpening();
   // Lo que se ofrece de verdad: un local sin reparto no tiene «envío gratis».
   const served = modeFor(mode, restaurant);
   return (
@@ -37,7 +38,7 @@ export function RestaurantRow({
             {summary(restaurant, served)}
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-            {restaurant.open ? null : <Badge label={t('comida.closed')} />}
+            {restaurant.open ? null : <Badge label={opening(restaurant)} />}
             {restaurant.rating ? (
               <Badge label={ratingLabel(restaurant.rating)} icon="estrella" />
             ) : null}
