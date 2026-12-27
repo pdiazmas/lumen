@@ -1,4 +1,8 @@
 import {
+  ORDER_ACCEPT_MINUTES,
+  ISSUE_WINDOW_HOURS,
+  CLAIM_REVIEW_HOURS,
+  AUTO_REFUND_MAX_CENTS,
   AD_COMMISSION_PERCENT,
   SETTLEMENT_COMMISSION_PERCENT,
   SHOP_COMMISSION_PERCENT,
@@ -32,6 +36,10 @@ export default function LegalPage() {
     foodCommission: SETTLEMENT_COMMISSION_PERCENT,
     shopCommission: SHOP_COMMISSION_PERCENT,
     adCommission: AD_COMMISSION_PERCENT,
+    acceptMinutes: ORDER_ACCEPT_MINUTES,
+    claimHours: ISSUE_WINDOW_HOURS,
+    reviewHours: CLAIM_REVIEW_HOURS,
+    autoRefund: AUTO_REFUND_MAX_CENTS / 100,
   }) as Section[];
   const pillars: readonly string[] = compiledPillars();
   const shown = sections.filter((s) => !s.pillar || pillars.includes(s.pillar));

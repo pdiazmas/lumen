@@ -65,11 +65,13 @@ export function createComida(ctx: ComidaContext) {
       await orders.assertSettled(accountId);
       await settlements.cashOut(accountId);
     },
-    /** Lo que pasa su plazo (docs/RETENCION.md): reseñas borradas, notas de mesas y esperas. */
+    /** Lo que pasa su plazo (docs/RETENCION.md): reseñas borradas, notas, direcciones y esperas. */
     async purgeExpired(): Promise<void> {
       await reviews.purgeDeleted();
       await reservations.purgeNotes();
       await waiting.purgePast();
+      await orders.purgeDetails();
+      await groups.purgeAddresses();
     },
     /** Las incidencias que el restaurante no contesta a tiempo pasan a soporte (SEG-28). */
     escalateClaims: () => orders.escalateClaims(),
@@ -105,7 +107,7 @@ export function createComida(ctx: ComidaContext) {
     },
 
     /**
-     * Baja de la cuenta (NUC-14): fuera direcciones, favoritos y reseñas; los pedidos y las reservas
+     * Baja de la cuenta (NUC-14): fuera direcciones, favoritos, reseñas y reservas; los pedidos
      * quedan sin datos de entrega ni notas.
      */
     async purgeAccount(accountId: string): Promise<void> {

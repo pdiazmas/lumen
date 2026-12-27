@@ -26,7 +26,7 @@ import {
 import type { ComidaContext } from './context';
 import { clockText, localNow } from './localtime';
 import type { ReviewService } from './reviews';
-import { dishes, favorites, recommendations, restaurants } from './schema';
+import { LISTED, dishes, favorites, recommendations, restaurants } from './schema';
 
 export type RestaurantRow = typeof restaurants.$inferSelect;
 export type DishRow = typeof dishes.$inferSelect;
@@ -148,7 +148,7 @@ export class RestaurantService {
       .from(restaurants)
       .where(
         and(
-          restaurants.active,
+          LISTED,
           query.cuisine ? eq(restaurants.cuisine, query.cuisine) : undefined,
           query.mode === 'domicilio' ? restaurants.delivery : undefined,
           query.mode === 'recoger' ? restaurants.pickup : undefined,
@@ -188,7 +188,7 @@ export class RestaurantService {
       .select({ restaurant: restaurants })
       .from(favorites)
       .innerJoin(restaurants, eq(restaurants.id, favorites.restaurantId))
-      .where(and(eq(favorites.ownerId, viewerId), restaurants.active))
+      .where(and(eq(favorites.ownerId, viewerId), LISTED))
       .orderBy(desc(favorites.createdAt))
       .limit(RESTAURANTS_SHOWN);
     return this.cards(
@@ -237,7 +237,7 @@ export class RestaurantService {
     const [row] = await this.ctx.db
       .select()
       .from(restaurants)
-      .where(and(eq(restaurants.id, id), restaurants.active));
+      .where(and(eq(restaurants.id, id), LISTED));
     if (!row) throw new LumenError('NOT_FOUND');
     return row;
   }
@@ -276,7 +276,7 @@ export class RestaurantService {
       .select({ dish: dishes, venue: restaurants, ownerId: restaurants.ownerId })
       .from(dishes)
       .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
-      .where(and(which, dishes.available, restaurants.active))
+      .where(and(which, dishes.available, LISTED))
       .orderBy(asc(dishes.position));
     const now = this.ctx.clock.now();
     return (await this.attended(rows))

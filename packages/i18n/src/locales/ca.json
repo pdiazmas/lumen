@@ -2162,7 +2162,9 @@
       "oferta": "Oferta de feina",
       "resena": "Ressenya",
       "evento": "Esdeveniment",
-      "respuesta": "Resposta a una ressenya"
+      "respuesta": "Resposta a una ressenya",
+      "local": "Restaurant",
+      "lista": "Llista de restaurants"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -2357,7 +2359,7 @@
       "comida": {
         "late": {
           "q": "La meva comanda no ha arribat",
-          "a": "Obre la comanda a Comandes i toca Tinc un problema amb la comanda. Ho revisa el restaurant i, si en 24 hores no respon, l’equip de LUMEN. Si no va arribar, et tornem l’import al teu compte."
+          "a": "Obre la comanda a Comandes i toca Tinc un problema amb la comanda. Tens 24 hores des del lliurament, també si falta alguna cosa o ha arribat malament. Ho revisa el restaurant i, si en 24 hores no respon, l’equip de LUMEN. Si es confirma, et tornem l’import al teu compte. Passat el termini, escriu-nos des d’Ajuda."
         },
         "cancel": {
           "q": "Com cancel·lar una comanda",
@@ -2481,6 +2483,16 @@
             "text": "Si incompleixes les Normes de la comunitat et podem avisar, retirar contingut, restringir el compte o tancar-lo. Un compte restringit no el veuen les altres persones, i no pot escriure, trucar ni vendre. Sempre et direm el motiu i podràs reclamar: ho revisa una altra persona de l’equip."
           },
           {
+            "pillar": "comida",
+            "heading": "Menjar: si demanes o reserves",
+            "text": "El restaurant prepara i ven el menjar; LUMEN cobra, reparteix i gestiona les devolucions. Pots cancel·lar una comanda sense cost durant els primers {{acceptMinutes}} minuts. Després el menjar no es torna; l’enviament, només mentre no hagi sortit i no el necessiti la resta d’un grup. Si alguna cosa va malament, tens {{claimHours}} hores des del lliurament per dir-ho a la comanda; després, escriu-nos des d’Ajuda. Aquest termini no treu els drets que et dona la llei. Reservar taula és gratis i pots cancel·lar la reserva fins a la seva hora."
+          },
+          {
+            "pillar": "comida",
+            "heading": "Menjar: si tens un restaurant",
+            "text": "Respons del que publiques, dels al·lèrgens i del menjar que serveixes. LUMEN es queda el {{foodCommission}} % dels plats i el preu de l’enviament, i cada comanda es pot cobrar {{claimHours}} hores després de lliurar-se. Una incidència per part d’una comanda de fins a {{autoRefund}} € es pot tornar al moment sense preguntar-te; les altres tens {{reviewHours}} hores per respondre-les i, si no, decideix LUMEN. Els restaurants surten per ordre: primer els oberts i, entre ells, els que fa més temps que hi són; qui busca els pot ordenar per nota, preu o rapidesa, i ningú paga per sortir abans. Si retirem el local o restringim el teu compte, deixa de sortir, et diem el motiu i pots reclamar."
+          },
+          {
             "heading": "Canvis",
             "text": "Si canviem aquests termes t’avisarem abans i et demanarem que els tornis a acceptar."
           }
@@ -2511,7 +2523,7 @@
           {
             "pillar": "comida",
             "heading": "A Menjar",
-            "text": "Les teves adreces, comandes, reserves i ressenyes. El restaurant només veu el que necessita per servir-te."
+            "text": "Les teves adreces, comandes, reserves i ressenyes; també les teves incidències, llistes, esperes i els llocs que recomanes, que veuen amb el teu nom qui et segueix. Si escrius una al·lèrgia en una nota, és una dada de salut i només s’usa per servir-te. El restaurant veu els plats, les teves notes i el que expliquis en una incidència, però no el teu nom ni la teva adreça. L’equip de LUMEN veu el teu usuari si ha de decidir una incidència."
           },
           {
             "pillar": "trabajo",
@@ -2533,7 +2545,7 @@
           },
           {
             "heading": "Quant de temps les desem",
-            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes, els contractes i les decisions de moderació queden sense les teves dades de contacte, tot i que els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir. El que escrius a suport sense entrar al teu compte s’esborra 90 dies després de resoldre-ho, o al cap de sis mesos si queda sense resposta; ens pots demanar que ho esborrem abans. D’un compte tancat per incomplir les normes desem un any una empremta del contacte, que no permet llegir-lo, perquè no se n’obri un altre amb ell. A Cites, si hi va haver una denúncia, un bloqueig, un match desfet o la retirada del teu perfil, desem un any, xifrat, amb qui i les empremtes dels contactes, perquè continuï valent si algú torna amb un altre compte."
+            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes, els contractes i les decisions de moderació queden sense les teves dades de contacte, tot i que els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir. El que escrius a suport sense entrar al teu compte s’esborra 90 dies després de resoldre-ho, o al cap de sis mesos si queda sense resposta; ens pots demanar que ho esborrem abans. D’un compte tancat per incomplir les normes desem un any una empremta del contacte, que no permet llegir-lo, perquè no se n’obri un altre amb ell. A Cites, si hi va haver una denúncia, un bloqueig, un match desfet o la retirada del teu perfil, desem un any, xifrat, amb qui i les empremtes dels contactes, perquè continuï valent si algú torna amb un altre compte. A Menjar, l’adreça i les notes de cada comanda o reserva s’esborren al cap de 30 dies, i el que escrius en una incidència, 90 dies després de decidir-la; si la incidència continua oberta, s’espera que es decideixi. En esborrar el compte s’esborren també les teves reserves."
           },
           {
             "heading": "Els teus drets",
@@ -2619,7 +2631,7 @@
           {
             "pillar": "comida",
             "heading": "Restaurants",
-            "text": "El restaurant paga a LUMEN el {{foodCommission}} % de cada comanda. Qui demana veu el total abans de pagar."
+            "text": "El restaurant paga a LUMEN el {{foodCommission}} % dels plats venuts. El preu de l’enviament el paga qui demana i és per a LUMEN, que fa el repartiment. Qui demana veu el total abans de pagar."
           },
           {
             "pillar": "tienda",
@@ -3284,7 +3296,6 @@
   "comida": {
     "all": "Tot",
     "search": "Cerca un restaurant o un plat",
-    "nearYou": "A prop teu",
     "toPickUp": "Per recollir",
     "noResults": "No hi ha restaurants així",
     "noResultsText": "Prova amb una altra cuina o treu la cerca.",
@@ -3305,7 +3316,7 @@
     "noAllergens": "El restaurant diu que no porta cap dels 14 al·lèrgens.",
     "traces": "Pot contenir: {{list}}.",
     "kitchenNote": "Nota per a la cuina",
-    "kitchenNoteHelp": "Per exemple, «sense ceba». Si tens una al·lèrgia, avisa també el restaurant.",
+    "kitchenNoteHelp": "Per exemple, «sense ceba». La llegeix el restaurant: si tens una al·lèrgia, digues-ho aquí i confirma-ho amb ells. Escriu només el que necessitin saber.",
     "add": "Afegeix · {{amount}}",
     "update": "Actualitza el cistell",
     "remove": "Treu del cistell",
@@ -3421,11 +3432,10 @@
     "stars_one": "{{count}} estrella",
     "stars_other": "{{count}} estrelles",
     "yourReview": "La teva ressenya",
-    "verifiedCustomer": "Client verificat",
     "reviews": "Ressenyes",
     "changeReview": "Canvia la meva ressenya",
     "writeReview": "Escriu una ressenya",
-    "reviewsOnlyCustomers": "Només escriu qui ha rebut una comanda o hi ha anat amb reserva.",
+    "reviewsOnlyCustomers": "Només escriu qui ha rebut una comanda o tenia una reserva que no es va cancel·lar. No comprovem si hi va anar.",
     "noReviews": "Encara no hi ha ressenyes",
     "noReviewsText": "Apareixeran quan els seus clients escriguin la primera.",
     "reserveTable": "Reserva taula",
@@ -3447,7 +3457,7 @@
       "trabajo": "Feina"
     },
     "reservationNotes": "Notes per al restaurant",
-    "reservationNotesHelp": "Al·lèrgies, trona, taula tranquil·la…",
+    "reservationNotesHelp": "Al·lèrgies, trona, taula tranquil·la… Les llegeix el restaurant: escriu només el que necessiti saber.",
     "reservation": {
       "confirmada": "Confirmada",
       "pasada": "Passada",
@@ -3485,7 +3495,11 @@
       "denied": "Incidència: {{reason}}. Després de revisar-la, no s’han tornat els diners. Si no hi estàs d’acord, escriu a Ajuda.",
       "notHanded": "No me l’han donat",
       "items": "Amb quins plats?",
-      "pickItems": "Marca quins plats"
+      "pickItems": "Marca quins plats",
+      "textHelp": "Opcional. Ho llegiran el restaurant i, si cal, l’equip de LUMEN.",
+      "until": "Pots reclamar aquí fins al {{when}}.",
+      "over": "El termini per reclamar aquí s’ha acabat. Si encara tens un problema amb aquesta comanda, escriu-nos.",
+      "write": "Escriure a Ajuda"
     },
     "socialPhotos": "Fotos a Social",
     "ticket": "Tiquet",
@@ -3591,7 +3605,7 @@
       "keptText": "Les comandes fetes i les reserves confirmades segueixen com estaven, encara que canviïs l’horari o les places.",
       "closeVenue": "Tanca el restaurant per sempre",
       "closeVenueText": "{{name}} deixa de sortir a LUMEN i se’n cancel·len les properes reserves. Els teus cobraments es continuen veient des dels moviments de Banc. No es pot desfer.",
-      "closeOwed": "Encara no es pot tancar: hi ha comandes de les últimes 24 hores, incidències en revisió o vendes sense cobrar. A «Cobraments i factures» veus què falta.",
+      "closeOwed": "Encara no es pot tancar: hi ha comandes de les últimes {{hours}} hores, incidències en revisió o vendes sense cobrar. A «Cobraments i factures» veus què falta.",
       "groupPart": "Part del grup {{code}}",
       "note": "Nota: {{note}}",
       "rejectLate": "Aquesta comanda ja no es pot rebutjar: ha sortit o l’han cancel·lada.",
@@ -3605,14 +3619,18 @@
       "allTables": "Mostra totes les taules",
       "readyFor": "Per a les {{time}}",
       "returned": "Tornat: {{amount}}",
-      "cancelTableLate": "Aquesta taula ja no es pot cancel·lar: ha començat o l’han cancel·lada."
+      "cancelTableLate": "Aquesta taula ja no es pot cancel·lar: ha començat o l’han cancel·lada.",
+      "deliveryFeeHelp": "El paga el client i és per a LUMEN, que fa el repartiment. No entra en els teus cobraments.",
+      "costTitle": "Què costa",
+      "costText": "Obrir-lo és gratis. LUMEN es queda el {{percent}} % dels plats venuts i el preu de l’enviament, que paga el repartiment.",
+      "replyChanged": "La ressenya ha canviat mentre escrivies. Tanca-la i torna-la a llegir abans de respondre."
     },
     "settle": {
       "title": "Cobraments",
       "pending": "Per cobrar",
       "pendingOrders_one": "{{count}} comanda tancada",
       "pendingOrders_other": "{{count}} comandes tancades",
-      "pendingHelp": "Una comanda es pot cobrar 24 hores després de lliurar-se, quan ja no admet reclamació. LUMEN es queda un {{percent}} % de comissió.",
+      "pendingHelp": "Una comanda es pot cobrar {{hours}} hores després de lliurar-se, quan ja no admet reclamació. LUMEN es queda el {{percent}} % dels plats i el preu de l’enviament.",
       "collect": "Cobra {{amount}}",
       "collectText": "S’ingressa al teu compte de Banc de LUMEN.",
       "needAccount": "Per cobrar necessites un compte de Banc a LUMEN. Obre’l i torna-ho a provar: el pendent no es perd.",
@@ -3630,7 +3648,9 @@
       "invoiceNote": "Document de prova sense validesa fiscal.",
       "entry": "Cobraments i factures",
       "waiting": "En termini de reclamació",
-      "disputed": "En revisió per LUMEN"
+      "disputed": "En revisió per LUMEN",
+      "shipping": "Enviaments, que són per a LUMEN i no entren en les vendes",
+      "rowShipping": "enviaments {{amount}}"
     },
     "rejectedText": "El restaurant no ha pogut preparar la teva comanda. Et tornem {{amount}}.",
     "bookingDiscount": "−{{percent}} % en reservar",
@@ -3701,11 +3721,11 @@
       "noChat": "Obre això des d’un xat",
       "noChatText": "La proposta es deixa escrita a la conversa amb aquella persona. Tria «Planeja la cita» al seu xat."
     },
-    "reservationsLimit": "Ja tens 5 reserves actives. Cancel·la’n alguna per reservar-ne una altra.",
+    "reservationsLimit": "Ja tens el màxim de reserves actives. Cancel·la’n alguna per reservar-ne una altra.",
     "slotFull": "No queda lloc a aquesta hora. Tria’n una altra.",
     "sortBy": "Ordena: {{by}}",
     "sort": {
-      "recomendado": "recomanats",
+      "recomendado": "per defecte",
       "valoracion": "més ben valorats",
       "precio": "més barats",
       "rapidez": "més ràpids"
@@ -3808,7 +3828,24 @@
     "quoted": "«{{text}}»",
     "reserveAgainIn": "Reserva una altra vegada a {{name}}",
     "venueGone": "Ja no està disponible",
-    "venueGoneText": "A {{name}} ja no s’hi pot demanar per LUMEN. El teu carretó es queda com estava."
+    "venueGoneText": "A {{name}} ja no s’hi pot demanar per LUMEN. El teu carretó es queda com estava.",
+    "toDoor": "A domicili",
+    "sortHow": {
+      "recomendado": "Primer els oberts i, entre ells, els que fa més temps que són a LUMEN. Cap restaurant paga per sortir abans.",
+      "valoracion": "Primer els oberts i, entre ells, els de millor nota mitjana. Cap restaurant paga per sortir abans.",
+      "precio": "Primer els oberts i, entre ells, segons el nivell de preu que declara cadascun. Cap restaurant paga per sortir abans.",
+      "rapidez": "Primer els oberts i, entre ells, segons els minuts de preparació que declara cadascun. Cap restaurant paga per sortir abans."
+    },
+    "reviewFrom": {
+      "pedido": "Va demanar per LUMEN",
+      "reserva": "Va reservar taula per LUMEN"
+    },
+    "cancelledToo": "Avui has cancel·lat diverses comandes en aquest restaurant. Torna-ho a provar demà.",
+    "partsLimit": "Ja tens el màxim de parts en aquest grup.",
+    "tablesDropped": "Has cancel·lat diverses taules d’aquell dia en aquest restaurant. Tria un altre dia.",
+    "terms": "Condicions de Menjar",
+    "ticketPaid": "Pagat amb el compte de Banc de LUMEN",
+    "ticketClaim": "Problemes amb la comanda: a l’app, fins a {{hours}} hores després de rebre-la. Després, des d’Ajuda."
   },
   "trabajo": {
     "search": "Cerca feina",

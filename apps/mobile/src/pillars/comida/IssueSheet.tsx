@@ -74,7 +74,7 @@ export function IssueSheet({
       )}
       <TextField
         label={t('comida.issue.text')}
-        help={t('common.optional')}
+        help={t('comida.issue.textHelp')}
         value={text}
         onChangeText={setText}
         maxLength={ISSUE_TEXT_MAX}

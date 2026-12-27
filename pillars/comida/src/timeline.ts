@@ -1,14 +1,13 @@
 import {
   ORDER_ACCEPT_MINUTES,
   ORDER_DELIVERY_MINUTES,
+  PICKUP_WINDOW_MINUTES,
   type OrderCancellation,
   type OrderMode,
   type OrderStatus,
 } from '@lumen/contracts';
 
 const MINUTE_MS = 60_000;
-/** Un pedido para recoger se da por recogido media hora después de estar listo. */
-const PICKUP_WINDOW_MINUTES = 30;
 
 export interface OrderTimes {
   mode: OrderMode;

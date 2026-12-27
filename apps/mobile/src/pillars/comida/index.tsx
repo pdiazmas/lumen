@@ -1,4 +1,5 @@
 import {
+  FOOD_SEARCH_MAX,
   CUISINES,
   DIETS,
   RESTAURANTS_SHOWN,
@@ -144,7 +145,7 @@ export default function ComidaPillar() {
             setQuery(text);
           }}
           autoCorrect={false}
-          maxLength={40}
+          maxLength={FOOD_SEARCH_MAX}
         />
         <HorizontalRow>
           <Chip
@@ -194,7 +195,7 @@ export default function ComidaPillar() {
         {data?.restaurants.length ? (
           <ListSection
             title={t(
-              saved ? 'comida.saved' : mode === 'domicilio' ? 'comida.nearYou' : 'comida.toPickUp',
+              saved ? 'comida.saved' : mode === 'domicilio' ? 'comida.toDoor' : 'comida.toPickUp',
             )}
             action={
               // Los guardados van por cuándo se guardaron.
@@ -212,6 +213,11 @@ export default function ComidaPillar() {
               {data.restaurants.map((restaurant) => (
                 <RestaurantRow key={restaurant.id} restaurant={restaurant} mode={mode} />
               ))}
+              {saved ? null : (
+                <Text variant="bodySm" tone="inkMuted">
+                  {t(`comida.sortHow.${sort}`)}
+                </Text>
+              )}
               {data.restaurants.length >= RESTAURANTS_SHOWN && !saved ? (
                 <Text tone="inkMuted">{t('comida.moreRestaurants')}</Text>
               ) : null}

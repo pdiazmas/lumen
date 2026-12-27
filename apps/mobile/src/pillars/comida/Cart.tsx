@@ -1,10 +1,4 @@
-import {
-  ADDRESS_MAX,
-  ORDER_ACCEPT_MINUTES,
-  ORDER_NOTE_MAX,
-  ORDER_QUANTITY_MAX,
-  type Address,
-} from '@lumen/contracts';
+import { ADDRESS_MAX, ORDER_NOTE_MAX, ORDER_QUANTITY_MAX, type Address } from '@lumen/contracts';
 import {
   Button,
   Chip,
@@ -46,14 +40,20 @@ import {
   setMode,
   useCart,
 } from './cartStore';
+import { FoodTerms } from './FoodTerms';
 import { GroupNotice } from './GroupNotice';
 import { ModeChips } from './ModeChips';
-import { useAllergenLine } from './texts';
+import { cancellationText, useAllergenLine } from './texts';
 
 const ADDRESS_MIN = 5;
 const CART_PATH = '/comida/carrito';
 
-const ORDER_ERRORS = { ...PAYMENT_ERRORS, CONFLICT: 'comida.cartOutdated' };
+const ORDER_ERRORS = {
+  ...PAYMENT_ERRORS,
+  CONFLICT: 'comida.cartOutdated',
+  LIMIT_REACHED: 'comida.cancelledToo',
+};
+const PART_ERRORS = { ...ORDER_ERRORS, LIMIT_REACHED: 'comida.partsLimit' };
 
 const deliverTo = ({ line, instructions, contactless }: Address) =>
   setDelivery({ address: line, instructions, contactless });
@@ -146,7 +146,7 @@ export default function Cart() {
       haptic.success();
       seeOrder(placed.id);
     },
-    ORDER_ERRORS,
+    groupId ? PART_ERRORS : ORDER_ERRORS,
     {
       // La carta, el horario o quién paga el envío del grupo han cambiado: se enseña lo de ahora.
       onConflict: () => Promise.all([reload(), reloadGroup()]),
@@ -215,12 +215,6 @@ export default function Cart() {
     : located
       ? 'comida.pay'
       : 'comida.pickAddress';
-  // En un grupo solo recupera el envío quien lo paga, y mientras no lo necesiten los demás.
-  const cancellation = !priced.deliveryFeeCents
-    ? 'comida.cancellationPickup'
-    : groupId
-      ? 'comida.cancellationGroupFee'
-      : 'comida.cancellationDelivery';
   const confirm = () => {
     pay.reset();
     setConfirming(true);
@@ -351,6 +345,7 @@ export default function Cart() {
         ) : null}
         <KeyValue label={t('comida.total')} value={euros(priced.totalCents)} last strong />
       </View>
+      <FoodTerms />
       {group ? null : (
         <Button
           label={t('comida.group.start')}
@@ -375,7 +370,7 @@ export default function Cart() {
           },
           {
             label: t('comida.cancellation'),
-            value: t(cancellation, { count: ORDER_ACCEPT_MINUTES }),
+            value: cancellationText({ deliveryFeeCents: priced.deliveryFeeCents, groupId }, t),
           },
         ]}
         {...payButton}

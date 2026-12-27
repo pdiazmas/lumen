@@ -1,4 +1,9 @@
 import {
+  PRICE_LEVELS,
+  PREP_MINUTES_MIN,
+  PREP_MINUTES_MAX,
+  VENUE_NAME_MAX,
+  VENUE_ABOUT_MAX,
   ADDRESS_MAX,
   CUISINES,
   OwnedRestaurantInputSchema,
@@ -21,10 +26,6 @@ import { SectionTitle } from '@/shell/ListSection';
 import { endTime, maskTime } from '@/shell/masks';
 import { useFieldErrors } from '@/shell/useFieldErrors';
 import { useUnsaved } from '@/shell/useUnsaved';
-
-const PRICE_LEVELS: readonly PriceLevel[] = [1, 2, 3];
-const PREP_MIN = 5;
-const PREP_MAX = 90;
 
 const digits = (text: string) => text.replace(/\D/g, '');
 
@@ -109,7 +110,7 @@ export function VenueForm({
         label={t('comida.owner.name')}
         value={name}
         onChangeText={setName}
-        maxLength={60}
+        maxLength={VENUE_NAME_MAX}
         {...check('name', t('comida.owner.nameError'))}
       />
       <TextField
@@ -123,7 +124,7 @@ export function VenueForm({
         label={t('comida.owner.about')}
         value={description}
         onChangeText={setDescription}
-        maxLength={200}
+        maxLength={VENUE_ABOUT_MAX}
         multiline
       />
       <SectionTitle>{t('comida.owner.serving')}</SectionTitle>
@@ -135,6 +136,7 @@ export function VenueForm({
       {delivery ? (
         <TextField
           label={t('comida.owner.deliveryFee')}
+          help={t('comida.owner.deliveryFeeHelp')}
           value={fee}
           onChangeText={setFee}
           keyboardType="decimal-pad"
@@ -195,7 +197,10 @@ export function VenueForm({
         onChangeText={(text) => setPrep(digits(text))}
         keyboardType="number-pad"
         maxLength={2}
-        {...check('prepMinutes', t('comida.owner.prepError', { min: PREP_MIN, max: PREP_MAX }))}
+        {...check(
+          'prepMinutes',
+          t('comida.owner.prepError', { min: PREP_MINUTES_MIN, max: PREP_MINUTES_MAX }),
+        )}
       />
       <TextField
         label={t('comida.owner.seats')}

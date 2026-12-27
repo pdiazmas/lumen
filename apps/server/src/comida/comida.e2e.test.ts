@@ -362,7 +362,7 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     expect(cases).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ target: 'resena', accountId: me.accountId }),
-        expect.objectContaining({ target: 'cuenta', accountId: me.accountId }),
+        expect.objectContaining({ target: 'lista', accountId: me.accountId }),
       ]),
     );
   });

@@ -2,6 +2,10 @@
 const TIME_ZONE = 'Europe/Madrid';
 export const DAY_MINUTES = 24 * 60;
 const MINUTE_MS = 60_000;
+export const HOUR_MS = 60 * MINUTE_MS;
+export const DAY_MS = 24 * HOUR_MS;
+/** Días que se guardan las notas de un pedido o de una reserva, y a dónde se llevó. */
+export const NOTES_KEPT_DAYS = 30;
 
 const parts = new Intl.DateTimeFormat('en-CA', {
   timeZone: TIME_ZONE,

@@ -35,8 +35,13 @@ function ReviewCard({
           <Badge label={t('comida.stars', { count: review.stars })} icon="estrella" />
           <View style={{ flex: 1 }}>
             <Text variant="bodySm" tone="inkMuted">
-              {review.mine ? t('comida.yourReview') : t('comida.verifiedCustomer')} ·{' '}
-              {date(review.updatedAt)}
+              {[
+                review.mine && t('comida.yourReview'),
+                review.from && t(`comida.reviewFrom.${review.from}`),
+                date(review.updatedAt),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </Text>
           </View>
           {review.mine ? null : (
@@ -91,8 +96,8 @@ function ReviewCard({
 }
 
 /**
- * Reseñas de un restaurante (COM-06): solo de quien ha recibido un pedido o ha ido con reserva, y
- * sin nombre. Quien puede escribir tiene el botón abajo; los demás ven por qué no.
+ * Reseñas de un restaurante (COM-06): solo de quien ha recibido un pedido o tenía reserva, y sin
+ * nombre. Quien puede escribir tiene el botón abajo, y a todos se les dice de quién son.
  */
 export default function Reviews() {
   const { t } = useTranslation();
@@ -128,7 +133,7 @@ export default function Reviews() {
           {ratingLabel(data.rating)}
         </Text>
       ) : null}
-      {data && !data.canReview && !responder ? (
+      {data ? (
         <Text variant="bodySm" tone="inkMuted">
           {t('comida.reviewsOnlyCustomers')}
         </Text>

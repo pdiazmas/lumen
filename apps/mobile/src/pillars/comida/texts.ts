@@ -1,4 +1,7 @@
 import {
+  ORDER_ACCEPT_MINUTES,
+  ISSUE_WINDOW_HOURS,
+  PICKUP_WINDOW_MINUTES,
   ORDER_DELIVERY_MINUTES,
   type Allergen,
   type IssueReason,
@@ -8,6 +11,7 @@ import {
   type RatingSummary,
   type RestaurantCard,
 } from '@lumen/contracts';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useDecimal } from '@/shell/useDecimal';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -107,3 +111,20 @@ export function useRatingLabel(key: 'comida.rating' | 'comida.ratingSpoken' = 'c
 }
 
 export { dayFromToday, useDayLabel } from '@/shell/calendarDay';
+
+/** Hasta cuándo se recupera lo pagado. En un grupo, el envío solo si no lo necesitan los demás. */
+export function cancellationText(
+  { deliveryFeeCents, groupId }: Pick<Order, 'deliveryFeeCents'> & { groupId?: string | null },
+  t: TFunction,
+) {
+  const count = ORDER_ACCEPT_MINUTES;
+  if (!deliveryFeeCents) return t('comida.cancellationPickup', { count });
+  return t(groupId ? 'comida.cancellationGroupFee' : 'comida.cancellationDelivery', { count });
+}
+
+/** Cuándo se acaba el plazo para reclamar un pedido desde la app. */
+export function claimUntil({ mode, etaAt, readyAt }: Pick<Order, 'mode' | 'etaAt' | 'readyAt'>) {
+  const done =
+    mode === 'domicilio' ? Date.parse(etaAt) : Date.parse(readyAt) + PICKUP_WINDOW_MINUTES * 60_000;
+  return new Date(done + ISSUE_WINDOW_HOURS * 3_600_000).toISOString();
+}

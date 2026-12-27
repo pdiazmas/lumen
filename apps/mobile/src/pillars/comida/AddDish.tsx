@@ -1,4 +1,6 @@
 import {
+  DISH_NAME_MAX,
+  MENU_SECTION_MAX,
   ALLERGENS,
   DIETS,
   DISH_PRICE_MAX_CENTS,
@@ -106,7 +108,7 @@ function DishForm({ restaurantId, dish }: { restaurantId: string; dish?: OwnedDi
         label={t('comida.owner.dishName')}
         value={name}
         onChangeText={setName}
-        maxLength={60}
+        maxLength={DISH_NAME_MAX}
         {...check('name', t('comida.owner.dishNameError'))}
       />
       <TextField
@@ -114,7 +116,7 @@ function DishForm({ restaurantId, dish }: { restaurantId: string; dish?: OwnedDi
         help={t('comida.owner.sectionHelp')}
         value={section}
         onChangeText={setSection}
-        maxLength={30}
+        maxLength={MENU_SECTION_MAX}
         {...check('section', t('comida.owner.sectionError'))}
       />
       <TextField

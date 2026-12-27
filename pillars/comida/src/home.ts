@@ -2,7 +2,7 @@ import { HOME_MODULE_MAX, type RestaurantCard } from '@lumen/contracts';
 import { and, desc, eq, gt, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import type { ComidaContext } from './context';
 import type { RestaurantRow, RestaurantService } from './restaurants';
-import { orders, recommendations, restaurants } from './schema';
+import { LISTED, orders, recommendations, restaurants } from './schema';
 
 export interface FriendPick {
   restaurant: RestaurantCard;
@@ -24,7 +24,7 @@ export class HomeService {
     return this.ctx.db
       .select()
       .from(restaurants)
-      .where(and(restaurants.active, ...conditions))
+      .where(and(LISTED, ...conditions))
       .orderBy(desc(restaurants.bookingDiscount), restaurants.position)
       .limit(HOME_MODULE_MAX);
   }
@@ -35,7 +35,7 @@ export class HomeService {
       .select({ restaurant: restaurants, times: sql<number>`count(*)::int` })
       .from(orders)
       .innerJoin(restaurants, eq(restaurants.id, orders.restaurantId))
-      .where(and(eq(orders.ownerId, viewerId), isNull(orders.cancelledAt), restaurants.active))
+      .where(and(eq(orders.ownerId, viewerId), isNull(orders.cancelledAt), LISTED))
       .groupBy(restaurants.id)
       .orderBy(desc(sql`count(*)`), desc(sql`max(${orders.id}::text)`));
     return rows.map((row) => row.restaurant);
@@ -64,7 +64,7 @@ export class HomeService {
       cards(forYou),
       cards(deals),
     ]);
-    return { again, forYou: forYouCards, deals: dealCards };
+    return { again, forYou: forYouCards, personal: !!favourite, deals: dealCards };
   }
 
   /** Restaurantes recomendados por alguna de esas cuentas, el más recomendado primero. */
@@ -78,7 +78,7 @@ export class HomeService {
       .select({ restaurant: restaurants, by: recommendations.ownerId })
       .from(recommendations)
       .innerJoin(restaurants, eq(restaurants.id, recommendations.restaurantId))
-      .where(and(inArray(recommendations.ownerId, accountIds), restaurants.active))
+      .where(and(inArray(recommendations.ownerId, accountIds), LISTED))
       .orderBy(desc(recommendations.createdAt));
     const picks = new Map<string, { row: RestaurantRow; by: string[] }>();
     for (const { restaurant, by } of rows) {

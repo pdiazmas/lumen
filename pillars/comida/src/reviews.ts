@@ -9,8 +9,8 @@ import {
 import { uuidv7 } from '@lumen/crypto';
 import { and, avg, count, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { ComidaContext } from './context';
-import { localNow } from './localtime';
-import { orders, reservations, restaurants, reviews } from './schema';
+import { DAY_MS, localNow } from './localtime';
+import { LISTED, orders, reservations, restaurants, reviews } from './schema';
 import { statusOf } from './timeline';
 
 /** Reseñas que se enseñan en la ficha: las últimas. */
@@ -38,6 +38,17 @@ export class ReviewService {
         { average: Math.round(Number(row.average) * 10) / 10, count: row.count },
       ]),
     );
+  }
+
+  /** Quiénes de esas personas han recibido un pedido: las demás solo tenían mesa (R5A-06). */
+  private async received(restaurantId: string, by: { authorId: string }[]): Promise<Set<string>> {
+    const authors = by.map(({ authorId }) => authorId);
+    const now = this.ctx.clock.now();
+    const rows = await this.ctx.db
+      .select()
+      .from(orders)
+      .where(and(eq(orders.restaurantId, restaurantId), inArray(orders.ownerId, authors)));
+    return new Set(rows.flatMap((row) => (statusOf(row, now) === 'entregado' ? row.ownerId : [])));
   }
 
   /**
@@ -68,11 +79,7 @@ export class ReviewService {
       )
       .limit(1);
     if (went) return true;
-    const ordered = await this.ctx.db
-      .select()
-      .from(orders)
-      .where(and(eq(orders.ownerId, viewerId), eq(orders.restaurantId, restaurantId)));
-    return ordered.some((order) => statusOf(order, now) === 'entregado');
+    return (await this.received(restaurantId, [{ authorId: viewerId }])).size > 0;
   }
 
   /** La que moderación le retiró no se puede cambiar, borrar ni sustituir por otra. */
@@ -86,7 +93,7 @@ export class ReviewService {
 
   /** El local tiene que seguir abierto: cerrado, sus reseñas ya no son de ningún sitio. */
   private async assertOpen(restaurantId: string): Promise<void> {
-    const open = and(eq(restaurants.id, restaurantId), restaurants.active);
+    const open = and(eq(restaurants.id, restaurantId), LISTED);
     if (!(await this.ctx.db.$count(restaurants, open))) throw new LumenError('NOT_FOUND');
   }
 
@@ -118,6 +125,7 @@ export class ReviewService {
     const rows = [...latest, ...mine.filter(({ id }) => !latest.some((row) => row.id === id))];
     const active = await this.ctx.activeAmong(rows.map(({ authorId }) => authorId));
     const visible = rows.filter(({ authorId }) => authorId === viewerId || active.has(authorId));
+    const ordered = await this.received(restaurantId, visible);
     const view = (row: typeof reviews.$inferSelect): Review => ({
       id: row.id,
       stars: row.stars,
@@ -125,6 +133,7 @@ export class ReviewService {
       mine: row.authorId === viewerId,
       reply: row.replyRemovedAt ? null : row.reply,
       updatedAt: row.updatedAt.toISOString(),
+      from: ordered.has(row.authorId) ? 'pedido' : 'reserva',
     });
     return {
       rating: ratings.get(restaurantId) ?? null,
@@ -177,7 +186,7 @@ export class ReviewService {
    * denuncia; después no queda nada (RED10-09).
    */
   async purgeDeleted(): Promise<void> {
-    const before = new Date(this.ctx.clock.now().getTime() - APPEAL_WINDOW_DAYS * 86_400_000);
+    const before = new Date(this.ctx.clock.now().getTime() - APPEAL_WINDOW_DAYS * DAY_MS);
     await this.ctx.db
       .delete(reviews)
       .where(and(lt(reviews.deletedAt, before), isNull(reviews.removedAt)));

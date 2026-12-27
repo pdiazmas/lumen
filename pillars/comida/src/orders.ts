@@ -19,6 +19,8 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import {
+  ne,
+  notInArray,
   and,
   asc,
   count,
@@ -32,10 +34,13 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
+import { DAY_MS, HOUR_MS, NOTES_KEPT_DAYS } from './localtime';
 import { lockAccount, type ComidaContext, type ComidaTx } from './context';
 import type { GroupOrderService } from './groups';
 import { takesOrders, type RestaurantService } from './restaurants';
 import {
+  LISTED,
   dishes,
   issues,
   orderIntents,
@@ -53,8 +58,6 @@ type IntentRow = typeof orderIntents.$inferSelect;
 
 /** Lo que se tiene a la vista en los avisos una devolución denegada. */
 const DENIED_MS = 30 * 24 * 3600_000;
-const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
 /** Incidencias que caben en una cola. */
 const CLAIMS_MAX = 50;
 /** Un cobro sin pedido se da por huérfano pasado este rato: antes puede estar aún en marcha. */
@@ -167,7 +170,7 @@ export class OrderService {
         restaurantId: row.restaurantId,
         restaurantName: row.restaurantName,
         cuisine: venueOf.get(row.restaurantId)?.cuisine,
-        ...(row.mode === 'recoger' ? { venueAddress: venueOf.get(row.restaurantId)?.address } : {}),
+        venueAddress: venueOf.get(row.restaurantId)?.address,
         mode: row.mode,
         status: statusOf(row, now),
         items: items.filter((item) => item.orderId === row.id).map(itemView),
@@ -373,11 +376,11 @@ export class OrderService {
         if (group) await this.groups.hold(tx, group.id, ownerId, group.paysFee);
         // El local puede haber cerrado para siempre mientras se cobraba: nadie vería el pedido.
         const [venue] = await tx
-          .select({ active: restaurants.active })
+          .select({ id: restaurants.id })
           .from(restaurants)
-          .where(eq(restaurants.id, restaurant.id))
+          .where(and(eq(restaurants.id, restaurant.id), LISTED))
           .for('share');
-        if (!venue?.active) throw new LumenError('CONFLICT');
+        if (!venue) throw new LumenError('CONFLICT');
         await this.assertServed(tx, menu);
         await tx.insert(orders).values({
           id,
@@ -791,7 +794,7 @@ export class OrderService {
         and(
           eq(orders.ownerId, ownerId),
           isNull(orders.cancelledAt),
-          gt(orders.createdAt, new Date(now.getTime() - 24 * HOUR_MS)),
+          gt(orders.createdAt, new Date(now.getTime() - DAY_MS)),
         ),
       );
     return recent.some((row) => rejectable(row, now));
@@ -941,6 +944,41 @@ export class OrderService {
       });
       await this.refundFeesNow(fees);
     }
+  }
+
+  /**
+   * Pasado el plazo, a un pedido terminado le sobran la dirección, las instrucciones y las notas, que
+   * suelen hablar de alergias; y a una incidencia decidida, lo que contó cada parte (R5A-02).
+   */
+  async purgeDetails(): Promise<void> {
+    const now = this.ctx.clock.now().getTime();
+    const old = this.ctx.db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(lt(orders.createdAt, new Date(now - NOTES_KEPT_DAYS * DAY_MS)));
+    const open = this.ctx.db
+      .select({ id: issues.orderId })
+      .from(issues)
+      .where(inArray(issues.status, ['revision', 'soporte']));
+    const isDone = (orderId: AnyPgColumn) => and(inArray(orderId, old), notInArray(orderId, open));
+    await this.ctx.db
+      .update(orders)
+      .set({ address: '', instructions: '' })
+      .where(and(or(ne(orders.address, ''), ne(orders.instructions, '')), isDone(orders.id)));
+    await this.ctx.db
+      .update(orderItems)
+      .set({ note: '' })
+      .where(and(ne(orderItems.note, ''), isDone(orderItems.orderId)));
+    await this.ctx.db
+      .update(issues)
+      .set({ text: '', venueAnswer: '' })
+      .where(
+        and(
+          or(ne(issues.text, ''), ne(issues.venueAnswer, '')),
+          inArray(issues.status, ['devuelta', 'denegada']),
+          sql`greatest(${issues.createdAt}, ${issues.answeredAt}, ${issues.deniedAt}) < ${new Date(now - CLAIM_HISTORY_DAYS * DAY_MS).toISOString()}::timestamptz`,
+        ),
+      );
   }
 
   /** Baja de la cuenta: los pedidos se quedan como tickets, sin dirección ni notas. */

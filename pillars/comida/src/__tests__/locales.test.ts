@@ -336,12 +336,20 @@ describe('Mesas (COM-18, COM-31)', () => {
   test('la lista de espera tiene su propio tope, con un motivo que la app sabe explicar', async () => {
     await comida().owners.setVenue(LAIA, venueId, { ...HOUSE, seats: 2 });
     const times = ['13:00', '15:30', '18:00', '20:30', '23:00'];
-    const wait = (who: string, time: string, date = TOMORROW) =>
-      comida().waitlist.join(who, { restaurantId: venueId, date, time, partySize: 2 });
+    const wait = (who: string, time: string, date = TOMORROW, partySize = 2) =>
+      comida().waitlist.join(who, { restaurantId: venueId, date, time, partySize });
     for (const [i, time] of times.entries()) {
       await book([LUCIA, POL, LAIA][Math.floor(i / 2)]!, time, 2, '2026-12-23');
     }
     for (const time of times) await wait(MARTA, time, '2026-12-23');
+    // Decir otra vez cuántos son en una de ellas no gasta otra (R5B-06).
+    expect(await wait(MARTA, times[0]!, '2026-12-23', 1)).toMatchObject([
+      { partySize: 1 },
+      {},
+      {},
+      {},
+      {},
+    ]);
     await book(POL, '14:00');
     await expect(wait(MARTA, '14:00')).rejects.toMatchObject({ code: 'RESERVATIONS_LIMIT' });
   });
@@ -456,9 +464,9 @@ describe('Avisos y copia de datos (TRV-04, NUC-13)', () => {
     await comida().restaurants.setRecommended(MARTA, venueId, true);
     await comida().groups.create(MARTA, { restaurantId: venueId, mode: 'recoger', address: '' });
     expect(await comida().exportAccount(MARTA)).toMatchObject({
-      reviews: [{ restaurantId: venueId, stars: 5 }],
-      recommendations: [{ restaurantId: venueId }],
-      groupOrders: [{ mode: 'recoger' }],
+      reviews: [{ restaurant: 'Casa Laia', stars: 5 }],
+      recommendations: [{ restaurant: 'Casa Laia' }],
+      groupOrders: [{ restaurant: 'Casa Laia', mode: 'recoger' }],
     });
     expect(await comida().exportAccount(LAIA)).toMatchObject({
       ownRestaurants: [{ name: 'Casa Laia' }],
@@ -593,11 +601,11 @@ describe('Quien usa Comida para hacer daño (ronda 4)', () => {
     const { lists, moderation } = comida();
     const [list] = await lists.create(MARTA, 'Sitios para ir');
     const gone = { code: 'NOT_FOUND' };
-    await expect(moderation.reported('cuenta', POL, list!.id)).rejects.toMatchObject(gone);
+    await expect(moderation.reported('lista', POL, list!.id)).rejects.toMatchObject(gone);
     await lists.setShared(MARTA, list!.id, true);
-    expect(await moderation.reported('cuenta', POL, list!.id)).toMatchObject({ accountId: MARTA });
-    expect(await moderation.reported('cuenta', POL, venueId)).toMatchObject({ accountId: LAIA });
-    await expect(moderation.reported('cuenta', LAIA, venueId)).rejects.toMatchObject(gone);
+    expect(await moderation.reported('lista', POL, list!.id)).toMatchObject({ accountId: MARTA });
+    expect(await moderation.reported('local', POL, venueId)).toMatchObject({ accountId: LAIA });
+    await expect(moderation.reported('local', LAIA, venueId)).rejects.toMatchObject(gone);
     expect((await moderation.evidence('cuenta', venueId, [])).text).toBe(
       'Casa Laia\n\nCarrer de Baix 3\n\nCocina de mercado\n\nFricandó',
     );

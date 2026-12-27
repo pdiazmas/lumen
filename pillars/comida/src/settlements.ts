@@ -7,9 +7,10 @@ import {
   type SettlementList,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, inArray, isNull, not, sql } from 'drizzle-orm';
+import { sum, and, desc, eq, inArray, isNull, not, sql } from 'drizzle-orm';
 import type { ComidaContext, ComidaDb, ComidaTx } from './context';
 import type { GroupOrderService } from './groups';
+import { HOUR_MS } from './localtime';
 import type { OwnerService } from './owners';
 import { issues, orders, restaurants, settlements } from './schema';
 import { timeline } from './timeline';
@@ -17,7 +18,6 @@ import { timeline } from './timeline';
 type OrderRow = typeof orders.$inferSelect;
 type SettlementRow = typeof settlements.$inferSelect;
 
-const HOUR_MS = 3_600_000;
 const SHOWN = 50;
 /** Pedidos que entran como mucho en una liquidación; el resto, en la siguiente. */
 const BATCH = 5_000;
@@ -42,8 +42,12 @@ const deliveryCents = (order: OrderRow) =>
 /** Se canceló, pero su envío lo sigue usando el resto del grupo. */
 const isFeeInUse = (order: OrderRow) => order.feeKept && !order.feeRefundKey;
 
-/** La misma cuenta que `earnedCents`, en SQL: queda algo por cobrar. */
-const EARNS = sql`(case when ${orders.cancelledAt} is not null and not ${orders.feeKept} then ${orders.totalCents} else ${orders.subtotalCents} end) > ${orders.refundCents}`;
+/** La misma cuenta que `earnedCents`, en SQL. */
+export const EARNED = sql`greatest(0, least(${orders.subtotalCents}, (case when ${orders.cancelledAt} is not null and not ${orders.feeKept} then ${orders.totalCents} else ${orders.subtotalCents} end) - ${orders.refundCents}))`;
+/** La misma cuenta que `deliveryCents`, en SQL. */
+const DELIVERY = sql`greatest(0, ${orders.totalCents} - ${orders.refundCents} - (case when ${orders.feeRefundKey} is null then 0 else ${orders.deliveryFeeCents} end) - ${EARNED})`;
+/** Queda algo por cobrar. */
+const EARNS = sql`${EARNED} > 0`;
 
 /** Queda algo del pedido sin devolver, aunque solo sea el envío. */
 const KEEPS = sql`${orders.totalCents} > ${orders.refundCents} + (case when ${orders.feeRefundKey} is null then 0 else ${orders.deliveryFeeCents} end)`;
@@ -57,12 +61,13 @@ function closed(order: OrderRow, now: Date): boolean {
   return now.getTime() >= timeline(order).doneAt.getTime() + ISSUE_WINDOW_HOURS * HOUR_MS;
 }
 
-const view = (row: SettlementRow): Settlement => ({
+const view = (row: SettlementRow, shippingCents = 0): Settlement => ({
   id: row.id,
   orders: row.orders,
   grossCents: row.grossCents,
   commissionCents: row.commissionCents,
   netCents: row.netCents,
+  ...(shippingCents ? { shippingCents } : {}),
   paid: !!row.payoutId,
   createdAt: row.createdAt.toISOString(),
 });
@@ -150,8 +155,20 @@ export class SettlementService {
       pending: summary(due),
       waiting: sold(false),
       disputed: sold(true),
-      settlements: rows.map(view),
+      settlements: await this.views(rows),
     };
+  }
+
+  /** Con los envíos que LUMEN se quedó en cada una, que no son ventas del restaurante (R5A-01). */
+  private async views(rows: SettlementRow[]): Promise<Settlement[]> {
+    const ids = rows.map(({ id }) => id);
+    const sums = await this.ctx.db
+      .select({ id: orders.settlementId, cents: sum(DELIVERY) })
+      .from(orders)
+      .where(inArray(orders.settlementId, ids))
+      .groupBy(orders.settlementId);
+    const shipping = new Map(sums.map(({ id, cents }) => [id, Number(cents)]));
+    return rows.map((row) => view(row, shipping.get(row.id)));
   }
 
   /**
@@ -242,7 +259,7 @@ export class SettlementService {
       .select()
       .from(settlements)
       .where(and(eq(settlements.restaurantId, restaurantId), isNull(settlements.payoutId)));
-    if (stuck) return view(await this.pay(stuck, restaurant.name));
+    if (stuck) return (await this.views([await this.pay(stuck, restaurant.name)]))[0]!;
     const created = await this.ctx.db.transaction(async (tx) => {
       // El restaurante se bloquea para que dos liquidaciones a la vez no cojan los mismos pedidos.
       await tx.select().from(restaurants).where(eq(restaurants.id, restaurantId)).for('update');
@@ -277,6 +294,6 @@ export class SettlementService {
         );
       return row;
     });
-    return view(await this.pay(created, restaurant.name));
+    return (await this.views([await this.pay(created, restaurant.name)]))[0]!;
   }
 }

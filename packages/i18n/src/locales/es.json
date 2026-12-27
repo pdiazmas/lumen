@@ -2162,7 +2162,9 @@
       "oferta": "Oferta de trabajo",
       "resena": "Reseña",
       "evento": "Evento",
-      "respuesta": "Respuesta a una reseña"
+      "respuesta": "Respuesta a una reseña",
+      "local": "Restaurante",
+      "lista": "Lista de restaurantes"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -2357,7 +2359,7 @@
       "comida": {
         "late": {
           "q": "Mi pedido no ha llegado",
-          "a": "Abre el pedido en Pedidos y toca Tengo un problema con el pedido. Lo revisa el restaurante y, si en 24 horas no contesta, el equipo de LUMEN. Si no llegó, te devolvemos el importe a tu cuenta."
+          "a": "Abre el pedido en Pedidos y toca Tengo un problema con el pedido. Tienes 24 horas desde la entrega, también si falta algo o ha llegado mal. Lo revisa el restaurante y, si en 24 horas no contesta, el equipo de LUMEN. Si se confirma, te devolvemos el importe a tu cuenta. Pasado el plazo, escríbenos desde Ayuda."
         },
         "cancel": {
           "q": "Cómo cancelar un pedido",
@@ -2481,6 +2483,16 @@
             "text": "Si incumples las Normas de la comunidad podemos avisarte, retirar contenido, restringir la cuenta o cerrarla. Una cuenta restringida no la ven las demás personas, y no puede escribir, llamar ni vender. Siempre te diremos el motivo y podrás reclamar: lo revisa otra persona del equipo."
           },
           {
+            "pillar": "comida",
+            "heading": "Comida: si pides o reservas",
+            "text": "El restaurante prepara y vende la comida; LUMEN cobra, reparte y gestiona las devoluciones. Puedes cancelar un pedido sin coste durante los primeros {{acceptMinutes}} minutos. Después la comida no se devuelve; el envío, solo mientras no haya salido y no lo necesite el resto de un grupo. Si algo va mal, tienes {{claimHours}} horas desde la entrega para decirlo en el pedido; después, escríbenos desde Ayuda. Este plazo no quita los derechos que te da la ley. Reservar mesa es gratis y puedes cancelar la reserva hasta su hora."
+          },
+          {
+            "pillar": "comida",
+            "heading": "Comida: si tienes un restaurante",
+            "text": "Respondes de lo que publicas, de los alérgenos y de la comida que sirves. LUMEN se queda el {{foodCommission}} % de los platos y el precio del envío, y cada pedido se puede cobrar {{claimHours}} horas después de entregarse. Una incidencia por parte de un pedido de hasta {{autoRefund}} € se puede devolver al momento sin preguntarte; las demás tienes {{reviewHours}} horas para contestarlas y, si no, decide LUMEN. Los restaurantes salen por orden: primero los abiertos y, entre ellos, los que llevan más tiempo; quien busca puede ordenarlos por nota, precio o rapidez, y nadie paga por salir antes. Si retiramos el local o restringimos tu cuenta, deja de salir, te decimos el motivo y puedes reclamar."
+          },
+          {
             "heading": "Cambios",
             "text": "Si cambiamos estos términos te avisaremos antes y te pediremos que los aceptes de nuevo."
           }
@@ -2511,7 +2523,7 @@
           {
             "pillar": "comida",
             "heading": "En Comida",
-            "text": "Tus direcciones, pedidos, reservas y reseñas. El restaurante ve solo lo que necesita para servirte."
+            "text": "Tus direcciones, pedidos, reservas y reseñas; también tus incidencias, listas, esperas y los sitios que recomiendas, que ven con tu nombre quienes te siguen. Si escribes una alergia en una nota, es un dato de salud y solo se usa para servirte. El restaurante ve los platos, tus notas y lo que cuentes en una incidencia, pero no tu nombre ni tu dirección. El equipo de LUMEN ve tu usuario si tiene que decidir una incidencia."
           },
           {
             "pillar": "trabajo",
@@ -2533,7 +2545,7 @@
           },
           {
             "heading": "Cuánto los guardamos",
-            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas, los contratos y las decisiones de moderación quedan sin tus datos de contacto, aunque los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir. Lo que escribes a soporte sin entrar en tu cuenta se borra 90 días después de resolverlo, o a los seis meses si queda sin respuesta; puedes pedirnos que lo borremos antes. De una cuenta cerrada por incumplir las normas guardamos un año una huella de su contacto, que no permite leerlo, para que no se abra otra con él. En Citas, si hubo una denuncia, un bloqueo, un match deshecho o la retirada de tu perfil, guardamos un año, cifrado, con quién y las huellas de los contactos, para que siga valiendo si alguien vuelve con otra cuenta."
+            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas, los contratos y las decisiones de moderación quedan sin tus datos de contacto, aunque los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir. Lo que escribes a soporte sin entrar en tu cuenta se borra 90 días después de resolverlo, o a los seis meses si queda sin respuesta; puedes pedirnos que lo borremos antes. De una cuenta cerrada por incumplir las normas guardamos un año una huella de su contacto, que no permite leerlo, para que no se abra otra con él. En Citas, si hubo una denuncia, un bloqueo, un match deshecho o la retirada de tu perfil, guardamos un año, cifrado, con quién y las huellas de los contactos, para que siga valiendo si alguien vuelve con otra cuenta. En Comida, la dirección y las notas de cada pedido o reserva se borran a los 30 días, y lo que escribes en una incidencia, 90 días después de decidirla; si la incidencia sigue abierta, se espera a que se decida. Al borrar la cuenta se borran también tus reservas."
           },
           {
             "heading": "Tus derechos",
@@ -2619,7 +2631,7 @@
           {
             "pillar": "comida",
             "heading": "Restaurantes",
-            "text": "El restaurante paga a LUMEN el {{foodCommission}} % de cada pedido. Quien pide ve el total antes de pagar."
+            "text": "El restaurante paga a LUMEN el {{foodCommission}} % de los platos vendidos. El precio del envío lo paga quien pide y es para LUMEN, que hace el reparto. Quien pide ve el total antes de pagar."
           },
           {
             "pillar": "tienda",
@@ -3284,7 +3296,6 @@
   "comida": {
     "all": "Todo",
     "search": "Buscar restaurante o plato",
-    "nearYou": "Cerca de ti",
     "toPickUp": "Para recoger",
     "noResults": "No hay restaurantes así",
     "noResultsText": "Prueba con otra cocina o quita la búsqueda.",
@@ -3305,7 +3316,7 @@
     "noAllergens": "El restaurante dice que no lleva ninguno de los 14 alérgenos.",
     "traces": "Puede contener: {{list}}.",
     "kitchenNote": "Nota para la cocina",
-    "kitchenNoteHelp": "Por ejemplo, «sin cebolla». Si tienes una alergia, avisa también al restaurante.",
+    "kitchenNoteHelp": "Por ejemplo, «sin cebolla». La lee el restaurante: si tienes una alergia, dilo aquí y confírmalo con ellos. Escribe solo lo que necesiten saber.",
     "add": "Añadir · {{amount}}",
     "update": "Actualizar el carrito",
     "remove": "Quitar del carrito",
@@ -3421,11 +3432,10 @@
     "stars_one": "{{count}} estrella",
     "stars_other": "{{count}} estrellas",
     "yourReview": "Tu reseña",
-    "verifiedCustomer": "Cliente verificado",
     "reviews": "Reseñas",
     "changeReview": "Cambiar mi reseña",
     "writeReview": "Escribir reseña",
-    "reviewsOnlyCustomers": "Solo escribe quien ha recibido un pedido o ha ido con reserva.",
+    "reviewsOnlyCustomers": "Solo escribe quien ha recibido un pedido o tenía una reserva que no se canceló. No comprobamos si fue.",
     "noReviews": "Todavía no hay reseñas",
     "noReviewsText": "Aparecerán cuando sus clientes escriban la primera.",
     "reserveTable": "Reservar mesa",
@@ -3447,7 +3457,7 @@
       "trabajo": "Trabajo"
     },
     "reservationNotes": "Notas para el restaurante",
-    "reservationNotesHelp": "Alergias, trona, mesa tranquila…",
+    "reservationNotesHelp": "Alergias, trona, mesa tranquila… Las lee el restaurante: escribe solo lo que necesite saber.",
     "reservation": {
       "confirmada": "Confirmada",
       "pasada": "Pasada",
@@ -3485,7 +3495,11 @@
       "denied": "Incidencia: {{reason}}. Tras revisarla, no se ha devuelto el dinero. Si no estás de acuerdo, escribe a Ayuda.",
       "notHanded": "No me lo han dado",
       "items": "¿Con qué platos?",
-      "pickItems": "Marca qué platos"
+      "pickItems": "Marca qué platos",
+      "textHelp": "Opcional. Lo leerán el restaurante y, si hace falta, el equipo de LUMEN.",
+      "until": "Puedes reclamar aquí hasta el {{when}}.",
+      "over": "El plazo para reclamar aquí ha terminado. Si aún tienes un problema con este pedido, escríbenos.",
+      "write": "Escribir a Ayuda"
     },
     "socialPhotos": "Fotos en Social",
     "ticket": "Ticket",
@@ -3591,7 +3605,7 @@
       "keptText": "Los pedidos hechos y las reservas confirmadas siguen como estaban, aunque cambies el horario o las plazas.",
       "closeVenue": "Cerrar el restaurante para siempre",
       "closeVenueText": "{{name}} deja de salir en LUMEN y se cancelan sus próximas reservas. Tus cobros se siguen viendo desde los movimientos de Banco. No se puede deshacer.",
-      "closeOwed": "Aún no se puede cerrar: hay pedidos de las últimas 24 horas, incidencias en revisión o ventas sin cobrar. En «Cobros y facturas» ves qué falta.",
+      "closeOwed": "Aún no se puede cerrar: hay pedidos de las últimas {{hours}} horas, incidencias en revisión o ventas sin cobrar. En «Cobros y facturas» ves qué falta.",
       "groupPart": "Parte del grupo {{code}}",
       "note": "Nota: {{note}}",
       "rejectLate": "Ese pedido ya no se puede rechazar: ha salido o lo han cancelado.",
@@ -3605,14 +3619,18 @@
       "allTables": "Ver todas las mesas",
       "readyFor": "Para las {{time}}",
       "returned": "Devuelto: {{amount}}",
-      "cancelTableLate": "Esa mesa ya no se puede cancelar: ha empezado o la han cancelado."
+      "cancelTableLate": "Esa mesa ya no se puede cancelar: ha empezado o la han cancelado.",
+      "deliveryFeeHelp": "Lo paga el cliente y es para LUMEN, que hace el reparto. No entra en tus cobros.",
+      "costTitle": "Qué cuesta",
+      "costText": "Abrirlo es gratis. LUMEN se queda el {{percent}} % de los platos vendidos y el precio del envío, que paga el reparto.",
+      "replyChanged": "La reseña ha cambiado mientras escribías. Ciérrala y léela otra vez antes de contestar."
     },
     "settle": {
       "title": "Cobros",
       "pending": "Por cobrar",
       "pendingOrders_one": "{{count}} pedido cerrado",
       "pendingOrders_other": "{{count}} pedidos cerrados",
-      "pendingHelp": "Un pedido se puede cobrar 24 horas después de entregarse, cuando ya no admite reclamación. LUMEN se queda un {{percent}} % de comisión.",
+      "pendingHelp": "Un pedido se puede cobrar {{hours}} horas después de entregarse, cuando ya no admite reclamación. LUMEN se queda el {{percent}} % de los platos y el precio del envío.",
       "collect": "Cobrar {{amount}}",
       "collectText": "Se ingresa en tu cuenta de Banco de LUMEN.",
       "needAccount": "Para cobrar necesitas una cuenta de Banco en LUMEN. Ábrela y vuelve a intentarlo: lo pendiente no se pierde.",
@@ -3630,7 +3648,9 @@
       "invoiceNote": "Documento de prueba sin validez fiscal.",
       "entry": "Cobros y facturas",
       "waiting": "En plazo de reclamación",
-      "disputed": "En revisión por LUMEN"
+      "disputed": "En revisión por LUMEN",
+      "shipping": "Envíos, que son para LUMEN y no entran en las ventas",
+      "rowShipping": "envíos {{amount}}"
     },
     "rejectedText": "El restaurante no ha podido preparar tu pedido. Te devolvemos {{amount}}.",
     "bookingDiscount": "−{{percent}} % al reservar",
@@ -3701,11 +3721,11 @@
       "noChat": "Abre esto desde un chat",
       "noChatText": "La propuesta se deja escrita en la conversación con esa persona. Elige «Planear cita» en su chat."
     },
-    "reservationsLimit": "Ya tienes 5 reservas activas. Cancela alguna para reservar otra.",
+    "reservationsLimit": "Ya tienes el máximo de reservas activas. Cancela alguna para reservar otra.",
     "slotFull": "No queda sitio a esa hora. Elige otra.",
     "sortBy": "Ordenar: {{by}}",
     "sort": {
-      "recomendado": "recomendados",
+      "recomendado": "por defecto",
       "valoracion": "mejor valorados",
       "precio": "más baratos",
       "rapidez": "más rápidos"
@@ -3808,7 +3828,24 @@
     "quoted": "«{{text}}»",
     "reserveAgainIn": "Reservar otra vez en {{name}}",
     "venueGone": "Ya no está disponible",
-    "venueGoneText": "{{name}} ya no se puede pedir en LUMEN. Tu carrito se queda como estaba."
+    "venueGoneText": "{{name}} ya no se puede pedir en LUMEN. Tu carrito se queda como estaba.",
+    "toDoor": "A domicilio",
+    "sortHow": {
+      "recomendado": "Primero los abiertos y, entre ellos, los que llevan más tiempo en LUMEN. Ningún restaurante paga por salir antes.",
+      "valoracion": "Primero los abiertos y, entre ellos, los de mejor nota media. Ningún restaurante paga por salir antes.",
+      "precio": "Primero los abiertos y, entre ellos, según el nivel de precio que declara cada uno. Ningún restaurante paga por salir antes.",
+      "rapidez": "Primero los abiertos y, entre ellos, según los minutos de preparación que declara cada uno. Ningún restaurante paga por salir antes."
+    },
+    "reviewFrom": {
+      "pedido": "Pidió por LUMEN",
+      "reserva": "Reservó mesa por LUMEN"
+    },
+    "cancelledToo": "Hoy has cancelado varios pedidos en este restaurante. Vuelve a probar mañana.",
+    "partsLimit": "Ya tienes el máximo de partes en este grupo.",
+    "tablesDropped": "Has cancelado varias mesas de ese día en este restaurante. Elige otro día.",
+    "terms": "Condiciones de Comida",
+    "ticketPaid": "Pagado con la cuenta de Banco de LUMEN",
+    "ticketClaim": "Problemas con el pedido: en la app, hasta {{hours}} horas después de recibirlo. Después, desde Ayuda."
   },
   "trabajo": {
     "search": "Buscar empleo",

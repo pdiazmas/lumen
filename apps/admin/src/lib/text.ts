@@ -71,6 +71,8 @@ export const TARGET: Record<ModerationTarget, string> = {
   oferta: 'Oferta de trabajo',
   resena: 'Reseña',
   respuesta: 'Respuesta a una reseña',
+  local: 'Restaurante',
+  lista: 'Lista de restaurantes',
   mensajes: 'Mensajes',
   enlace: 'Enlace',
 };

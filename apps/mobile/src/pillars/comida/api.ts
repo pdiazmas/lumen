@@ -1,4 +1,5 @@
 import {
+  type ReviewReply,
   ComidaHomeSchema,
   GroupOrderSchema,
   type GroupOrderCreate,
@@ -211,6 +212,6 @@ export const comidaApi = {
     authedRequest(`${BASE}/restaurants/${id(restaurantId)}/report`, { method: 'POST', body }),
   reportList: (listId: string, body: ReviewReport) =>
     authedRequest(`${BASE}/lists/${id(listId)}/report`, { method: 'POST', body }),
-  replyReview: (reviewId: string, text: string) =>
-    authedRequest(`${BASE}/owner/reviews/${id(reviewId)}/reply`, { method: 'PUT', body: { text } }),
+  replyReview: (reviewId: string, body: ReviewReply) =>
+    authedRequest(`${BASE}/owner/reviews/${id(reviewId)}/reply`, { method: 'PUT', body }),
 };

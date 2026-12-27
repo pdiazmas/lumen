@@ -29,17 +29,16 @@ import {
   isNotNull,
   isNull,
   max,
-  sql,
   sum,
   type SQL,
 } from 'drizzle-orm';
 import { lockAccount, type ComidaContext, type ComidaDb, type ComidaTx } from './context';
-import { clockMinutes, clockText, localNow, startOfDay, type LocalNow } from './localtime';
+import { DAY_MS, clockMinutes, clockText, localNow, startOfDay, type LocalNow } from './localtime';
 import { isUpcoming, upcomingFrom, type ReservationService } from './reservations';
 import { takesOrders, type RestaurantRow } from './restaurants';
 import type { OrderService } from './orders';
 import type { ReviewService } from './reviews';
-import { earnedCents } from './settlements';
+import { EARNED, earnedCents } from './settlements';
 import {
   dishes,
   issues,
@@ -58,7 +57,6 @@ const PANEL_ROWS = 200;
 const KITCHEN_ROWS = 2000;
 /** De los pedidos que ya no hay que preparar, los últimos. */
 const FINISHED_SHOWN = 10;
-const DAY_MS = 24 * 3_600_000;
 /** Guardar lo mismo dos veces en este tiempo es un reintento, no otro igual. */
 const RETRY_MS = 2 * 60_000;
 
@@ -131,7 +129,7 @@ export class OwnerService {
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
-      open: takesOrders(row, now),
+      open: !row.removedAt && takesOrders(row, now),
       rating: ratings.get(row.id) ?? null,
       bookingDiscountPercent: row.bookingDiscount,
       opensAt: clockText(row.opensAt),
@@ -247,6 +245,17 @@ export class OwnerService {
       // En la misma escritura: a medias quedaría una mesa confirmada en un local cerrado (R3B-06).
       await tx.delete(waitlist).where(inArray(waitlist.restaurantId, ids));
       for (const id of ids) await this.reservationService.cancelByVenue(id, undefined, tx);
+      // Nadie las vería ni podría borrarlas: como si las borrara quien las escribió (R5A-11).
+      await tx
+        .update(reviews)
+        .set({ text: '', reply: null, deletedAt: this.ctx.clock.now() })
+        .where(
+          and(
+            inArray(reviews.restaurantId, ids),
+            isNull(reviews.deletedAt),
+            isNull(reviews.removedAt),
+          ),
+        );
     });
   }
 
@@ -368,7 +377,7 @@ export class OwnerService {
     const [row] = await this.ctx.db
       .select({
         orders: count(),
-        cents: sum(sql`greatest(0, ${orders.subtotalCents} - ${orders.refundCents})`),
+        cents: sum(EARNED),
       })
       .from(orders)
       .where(
@@ -558,16 +567,19 @@ export class OwnerService {
   }
 
   /** Respuesta pública a una reseña del restaurante propio; vacía la quita. */
-  async reply(ownerId: string, reviewId: string, text: string): Promise<void> {
+  async reply(ownerId: string, reviewId: string, text: string, seen?: Date): Promise<void> {
     const [review] = await this.ctx.db.select().from(reviews).where(eq(reviews.id, reviewId));
     if (!review || review.deletedAt) throw new LumenError('NOT_FOUND');
     await this.owned(ownerId, review.restaurantId);
     // Moderación le retiró la que puso: no la cambia por otra.
     if (review.replyRemovedAt) throw new LumenError('FORBIDDEN');
-    await this.ctx.db
+    // Con la reseña que leyó: si ha cambiado, contestaría a otra cosa (R5B-04).
+    const answered = await this.ctx.db
       .update(reviews)
       .set({ reply: text || null })
-      .where(eq(reviews.id, reviewId));
+      .where(and(eq(reviews.id, reviewId), eq(reviews.updatedAt, seen ?? review.updatedAt)))
+      .returning({ id: reviews.id });
+    if (!answered.length) throw new LumenError('CONFLICT');
   }
 
   /**

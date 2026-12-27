@@ -18,18 +18,22 @@ interface Reported {
 
 /**
  * Lo que Comida hace con las decisiones de moderación (TRV-07). Una reseña y la respuesta del
- * restaurante se retiran por separado, porque son de dos personas. Un local o una lista (`cuenta`) no
- * se retiran: responde la cuenta de quien los lleva.
+ * restaurante se retiran por separado, porque son de dos personas. Un local retirado deja de
+ * enseñarse, pero lo ya pagado se atiende; una lista retirada se queda para quien la hizo.
  */
 export class ComidaModeration implements ModerationEnforcer {
   constructor(private readonly ctx: ComidaContext) {}
 
   private async mark(target: ModerationTarget, id: string, at: Date | null): Promise<void> {
-    if (target !== 'resena' && target !== 'respuesta') return;
-    await this.ctx.db
-      .update(reviews)
-      .set(target === 'resena' ? { removedAt: at } : { replyRemovedAt: at })
-      .where(eq(reviews.id, id));
+    const { db } = this.ctx;
+    if (target === 'local')
+      await db.update(restaurants).set({ removedAt: at }).where(eq(restaurants.id, id));
+    if (target === 'lista')
+      await db.update(foodLists).set({ removedAt: at }).where(eq(foodLists.id, id));
+    if (target === 'resena')
+      await db.update(reviews).set({ removedAt: at }).where(eq(reviews.id, id));
+    if (target === 'respuesta')
+      await db.update(reviews).set({ replyRemovedAt: at }).where(eq(reviews.id, id));
   }
 
   restore(target: ModerationTarget, id: string): Promise<void> {
@@ -82,7 +86,8 @@ export class ComidaModeration implements ModerationEnforcer {
 
   async evidence(target: ModerationTarget, id: string, sourceIds: string[]): Promise<CaseEvidence> {
     const none = { mediaIds: [], messages: [], told: [] };
-    if (target === 'cuenta') return { ...none, text: (await this.published(id))?.text ?? null };
+    if (target !== 'resena' && target !== 'respuesta')
+      return { ...none, text: (await this.published(id))?.text ?? null };
     const found = await this.review(id);
     if (!found) return { ...none, text: null };
     const { row, place } = found;
@@ -101,8 +106,8 @@ export class ComidaModeration implements ModerationEnforcer {
   }
 
   /** Lo que se denuncia, si quien denuncia lo ve y no es suyo. */
-  reported(target: 'resena' | 'respuesta' | 'cuenta', reporterId: string, id: string) {
-    if (target === 'cuenta') return this.reportedPlace(reporterId, id);
+  reported(target: 'resena' | 'respuesta' | 'local' | 'lista', reporterId: string, id: string) {
+    if (target === 'local' || target === 'lista') return this.reportedPlace(reporterId, id);
     return target === 'resena'
       ? this.reportedReview(reporterId, id)
       : this.reportedReply(reporterId, id);

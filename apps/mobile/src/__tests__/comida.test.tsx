@@ -532,6 +532,8 @@ describe('Seguimiento y cancelación (COM-12, COM-38)', () => {
     expect(message.message).toContain(`Ticket · ${order().restaurantName}`);
     expect(message.message).toContain('2 × Fricandó amb moixernons');
     expect(message.message).toMatch(/Total: 30,90\s€/);
+    expect(message.message).toMatch(/Cancelación: .*2 min/);
+    expect(message.message).toContain('hasta 24 horas después de recibirlo');
     expect(message.message).toContain('No es una factura');
     share.mockRestore();
   });
@@ -786,7 +788,7 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
   });
 
   test('quien ha comido allí escribe su reseña; las reseñas no llevan nombre', async () => {
-    const other = { id: id('004e1'), stars: 4, text: 'Buen arroz.', mine: false };
+    const other = { id: id('004e1'), stars: 4, text: 'Buen arroz.', mine: false, from: 'reserva' };
     const mine = { id: id('004e2'), stars: 5, text: '', mine: true };
     const at = { updatedAt: '2026-12-20T12:00:00.000Z', reply: null };
     const path = `${RESTAURANT_PATH}/reviews`;
@@ -807,7 +809,7 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
     });
     await renderRouter(routes(), { initialUrl: `/comida/resenas/${CARD.id}` });
     expect(await screen.findByText('Buen arroz.')).toBeTruthy();
-    expect(screen.getByText(/^Cliente verificado · /)).toBeTruthy();
+    expect(screen.getByText(/^Reservó mesa por LUMEN · /)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Escribir reseña' }));
     await fireEvent.press(await screen.findByRole('button', { name: '5 estrellas' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar valoración' }));
@@ -1511,6 +1513,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     expect(screen.getByRole('button', { name: /^Cambiar la respuesta/ })).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/reply'))?.body).toEqual({
       text: 'Gracias por venir',
+      seen: review.updatedAt,
     });
   });
 
@@ -1534,6 +1537,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
       grossCents: 2400,
       commissionCents: 240,
       netCents: 2160,
+      shippingCents: 380,
       paid: true,
       createdAt: '2026-12-22T10:00:00.000Z',
     };
@@ -1567,6 +1571,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     expect(message.message).toContain('Factura de comisión de LUMEN · Casa Marta');
     expect(message.message).toMatch(/Comisión de LUMEN \(10 %\): 2,40\s€/);
     expect(message.message).toMatch(/Ingresado: 21,60\s€/);
+    expect(message.message).toMatch(/Envíos, que son para LUMEN .*: 3,80\s€/);
     share.mockRestore();
   });
 });
@@ -1601,7 +1606,8 @@ describe('Portada personal, recomendar y descuentos (COM-01, COM-08, COM-19)', (
 
   test('la portada enseña solo los módulos con algo y los quita al buscar', async () => {
     mockServer({
-      '/v1/comida/home': [HOME],
+      // Sin historial, «Para ti» son los de los descuentos: no se dice dos veces ni se finge (R5A-05).
+      '/v1/comida/home': [{ ...HOME, forYou: HOME.deals, personal: false }],
       '/v1/comida/restaurants': [{ restaurants: [CARD] }, { restaurants: [] }],
     });
     await renderRouter(routes(), { initialUrl: '/comida' });
