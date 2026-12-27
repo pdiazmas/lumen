@@ -47,6 +47,22 @@ const OPEN_WHEN_CLOSED = [
   'get /v1/trabajo/settlement',
   'post /v1/trabajo/contracts/{id}/cancellation',
   'post /v1/trabajo/employer/contracts/{id}/payment',
+  // Acabar lo comprado y lo vendido en la Tienda, sin comprar ni vender nada nuevo (TIE-05, D-259).
+  'delete /v1/tienda/orders/{id}/return',
+  'get /v1/tienda/orders',
+  'get /v1/tienda/orders/{id}',
+  'get /v1/tienda/purchases/{key}',
+  'get /v1/tienda/seller',
+  'get /v1/tienda/seller/orders',
+  'post /v1/tienda/orders/{id}/cancellation',
+  'post /v1/tienda/orders/{id}/claim',
+  'post /v1/tienda/orders/{id}/reception',
+  'post /v1/tienda/orders/{id}/return',
+  'post /v1/tienda/orders/{id}/return/shipment',
+  'post /v1/tienda/seller/orders/{id}/dispute',
+  'post /v1/tienda/seller/orders/{id}/rejection',
+  'post /v1/tienda/seller/orders/{id}/return',
+  'post /v1/tienda/seller/orders/{id}/shipment',
 ].sort();
 
 describe('cuenta cerrada por moderación (DSA art. 17 y 20, RGPD art. 15 y 17)', () => {
