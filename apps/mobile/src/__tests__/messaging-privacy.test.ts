@@ -18,6 +18,9 @@ let server: FakeMessagingServer;
 let marta: MessagingRuntime, laia: MessagingRuntime;
 /** Con quién hay match. */
 let matches: Set<string>;
+/** Milisegundos que se mueve el reloj de los dos móviles. */
+let shift = 0;
+const now = () => new Date(Date.now() + shift);
 const parted = jest.fn(async (_peerId: string) => undefined);
 const dating: ModeRules = { allows: async (peerId) => matches.has(peerId), onPart: parted };
 const texts = async (r: MessagingRuntime, peer: string, mode: 'social' | 'dating' = 'social') =>
@@ -25,11 +28,12 @@ const texts = async (r: MessagingRuntime, peer: string, mode: 'social' | 'dating
 const clientOf = (r: MessagingRuntime) => (r as unknown as { client: MessagingClient }).client;
 
 beforeEach(async () => {
+  shift = 0;
   server = new FakeMessagingServer();
   matches = new Set([MARTA, LAIA]);
   parted.mockClear();
-  marta = await server.runtime(MARTA, PROFILES, { rules: { dating } });
-  laia = await server.runtime(LAIA, PROFILES, { rules: { dating } });
+  marta = await server.runtime(MARTA, PROFILES, { rules: { dating }, now });
+  laia = await server.runtime(LAIA, PROFILES, { rules: { dating }, now });
 });
 
 test('lo aceptado, oculto y temporal en Citas no cambia Social con la misma persona (PRI2-02)', async () => {
@@ -170,14 +174,12 @@ test('dos cambios de plazo que se cruzan dejan el último en los dos móviles (G
   await marta.sendText(LAIA, 'social', 'hola');
   await laia.sync();
   await laia.accept(MARTA, 'social');
-  const now = Date.now();
-  const clock = jest.spyOn(Date, 'now');
   // En el pasado: una hora futura se recorta a la del servidor, y las dos podrían quedar iguales.
-  clock.mockReturnValue(now - 2_000);
+  shift = -2_000;
   await marta.setTimer(LAIA, 'social', 86_400);
-  clock.mockReturnValue(now - 1_000);
+  shift = -1_000;
   await laia.setTimer(MARTA, 'social', 604_800);
-  clock.mockRestore();
+  shift = 0;
   await marta.sync();
   await laia.sync();
   expect((await marta.chat(LAIA, 'social')).timer).toBe(604_800);
