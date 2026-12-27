@@ -4,6 +4,7 @@ import {
   DATING_ANSWERS_MAX,
   DATING_CONSENT_VERSION,
   DATING_PHOTOS_MAX,
+  datingName,
   LumenError,
   type AnswerInput,
   type DatingAnswer,
@@ -15,7 +16,7 @@ import {
   type ModeSource,
   type PublicProfile,
 } from '@lumen/contracts';
-import { and, desc, eq, getTableColumns, inArray, isNull, type SQL } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { isDeepStrictEqual } from 'node:util';
 import { coarse, fits, widest, withoutIntentions } from './compatibility';
 import type { CitasContext, CitasDb } from './context';
@@ -43,7 +44,7 @@ import {
   type StoredAnswer,
 } from './schema';
 import { sealJson, unsealJson } from './sealing';
-import { FIXED_MS, type TraceService } from './traces';
+import { FIXED_MS, type Former, type TraceService } from './traces';
 
 type StoredProfile = typeof profiles.$inferSelect;
 /** Perfil con el género y la intención ya descifrados, y si lo ha retirado moderación. */
@@ -64,13 +65,20 @@ type ShownAs = 'propio' | 'match' | 'desconocido';
 const anonymous = (account: PublicProfile, row: ProfileRow): PublicProfile => ({
   accountId: row.id,
   username: '',
-  displayName: account.displayName?.trim().split(/\s+/)[0] || null,
+  displayName: datingName(account.displayName),
   verified: account.verified,
+});
+
+const formerOf = ({ birthDate, gender, genderChangedAt }: ProfileRow): Former => ({
+  birthDate,
+  gender,
+  genderChangedAt: genderChangedAt?.toISOString() ?? null,
 });
 
 const purpose = (accountId: string) => `citas.profile:${accountId}`;
 
 const OLDEST = 120;
+const IDS_AT_ONCE = 10_000;
 /** Cada cuánto cambia como mucho la ubicación que cuenta para los demás. */
 const SHOWN_MS = 24 * 3600_000;
 const NOWHERE = { lat: null, lon: null, shownLat: null, shownLon: null, shownAt: null };
@@ -128,6 +136,10 @@ export class ProfileService {
   ) {}
 
   async status(accountId: string): Promise<DatingStatus> {
+    // Antes de rellenar nada: a quien vuelve con el perfil retirado se le dice al entrar.
+    await this.rejoin(accountId);
+    const former = await this.traces.former(accountId);
+    const removal = await this.removal(accountId);
     const [[account], [seen], row] = await Promise.all([
       this.ctx.identity.profiles([accountId], accountId),
       this.ctx.identity.profiles([accountId]),
@@ -136,13 +148,14 @@ export class ProfileService {
     const profile = account && row ? await this.present(account, row, 'propio') : null;
     return {
       verified: account?.verified ?? false,
-      removed: await this.isRemoved(accountId),
+      removed: !!removal,
+      removedBefore: !!removal?.until,
       profile,
       preferences: await this.preferences.get(accountId, profile?.age ?? null),
       visibility: { paused: row?.paused ?? false, incognito: row?.incognito ?? false },
       located: row?.lat != null,
       restricted: !!account && !seen,
-      former: row ? null : await this.traces.former(accountId),
+      former: !row && former ? { birthDate: former.birthDate, gender: former.gender } : null,
       ...(await this.plans.current(accountId).then(({ plan, fromPlus, own }) => ({
         plan,
         planFromPlus: fromPlus,
@@ -222,6 +235,7 @@ export class ProfileService {
             accountId,
             birthDate,
             ...values,
+            genderChangedAt: former?.genderChangedAt ? new Date(former.genderChangedAt) : null,
             consentedAt: now,
             consentVersion: DATING_CONSENT_VERSION,
             createdAt: now,
@@ -254,14 +268,30 @@ export class ProfileService {
    * bloqueó o deshizo el match, y con su retirada: irse no puede servir para volver a escribirles.
    */
   private async rejoin(accountId: string): Promise<void> {
-    const contacts = await this.ctx.identity.contactDigests(accountId);
-    await this.ctx.db.transaction(async (tx) => {
-      const left = await this.traces.departed(tx, contacts);
-      if (!left.length) return;
-      const others = [...new Set(left.flatMap(({ separated }) => separated))];
-      await part(tx, accountId, others, this.ctx.clock.now());
-      if (left.some(({ removed }) => removed)) await this.setRemoved(accountId, true, tx);
-      await this.traces.forget(contacts, tx);
+    const { identity, clock } = this.ctx;
+    const contacts = (await identity.contactDigests([accountId])).get(accountId) ?? [];
+    await this.traces.comeBack(contacts, async (tx, { removedUntil, separated, former }) => {
+      const now = clock.now();
+      const [here, returned] = await Promise.all([
+        identity.anyProfiles(separated.map((other) => other.accountId)),
+        identity.accountsByDigests(separated.flatMap((other) => other.contacts)),
+      ]);
+      const alive = new Set(here.map((other) => other.accountId));
+      const pending = separated.filter(
+        (other) =>
+          !alive.has(other.accountId) && !other.contacts.some((digest) => returned.has(digest)),
+      );
+      const others = new Set([...alive, ...returned.values()]);
+      others.delete(accountId);
+      await part(tx, accountId, [...others], now);
+      if (removedUntil && new Date(removedUntil) > now)
+        await tx
+          .insert(removals)
+          .values({ accountId, removedAt: now, until: new Date(removedUntil) })
+          .onConflictDoNothing();
+      if (former && !(await this.row(accountId, tx)))
+        await this.traces.leaveProfile(tx, accountId, former);
+      return pending;
     });
   }
 
@@ -307,12 +337,16 @@ export class ProfileService {
 
   /** El id de perfil de cada cuenta que tiene uno. */
   async idsOf(accountIds: string[]): Promise<Map<string, string>> {
-    if (!accountIds.length) return new Map();
-    const rows = await this.ctx.db
-      .select({ id: profiles.id, accountId: profiles.accountId })
-      .from(profiles)
-      .where(inArray(profiles.accountId, accountIds));
-    return new Map(rows.map(({ id, accountId }) => [accountId, id]));
+    const found = new Map<string, string>();
+    // Por partes: una consulta no admite más de 65.535 valores.
+    for (let from = 0; from < accountIds.length; from += IDS_AT_ONCE) {
+      const rows = await this.ctx.db
+        .select({ id: profiles.id, accountId: profiles.accountId })
+        .from(profiles)
+        .where(inArray(profiles.accountId, accountIds.slice(from, from + IDS_AT_ONCE)));
+      for (const { id, accountId } of rows) found.set(accountId, id);
+    }
+    return found;
   }
 
   /** La cuenta de alguien con quien se puede hacer algo; si el id no lleva a nadie, no existe. */
@@ -420,7 +454,20 @@ export class ProfileService {
 
   /** La retirada es de la cuenta: sigue aunque borre el perfil. */
   private async isRemoved(accountId: string): Promise<boolean> {
-    return (await this.ctx.db.$count(removals, eq(removals.accountId, accountId))) > 0;
+    return !!(await this.removal(accountId));
+  }
+
+  private async removal(accountId: string) {
+    const [found] = await this.ctx.db
+      .select()
+      .from(removals)
+      .where(eq(removals.accountId, accountId));
+    return found;
+  }
+
+  /** Las retiradas que venían de una cuenta anterior y ya han pasado su plazo. */
+  async purgeExpired(): Promise<void> {
+    await this.ctx.db.delete(removals).where(lt(removals.until, this.ctx.clock.now()));
   }
 
   /**
@@ -431,11 +478,7 @@ export class ProfileService {
   async remove(accountId: string): Promise<void> {
     await this.ctx.db.transaction(async (tx) => {
       const row = await this.row(accountId, tx);
-      if (row)
-        await this.traces.leaveProfile(tx, accountId, {
-          birthDate: row.birthDate,
-          gender: row.gender,
-        });
+      if (row) await this.traces.leaveProfile(tx, accountId, formerOf(row));
       await tx.delete(profiles).where(eq(profiles.accountId, accountId));
       await endLikes(tx, involving(accountId), this.ctx.clock.now());
       await tx
@@ -453,9 +496,18 @@ export class ProfileService {
       .from(passes)
       .where(and(eq(passes.passerId, accountId), eq(passes.separated, true)));
     const blocked = await this.ctx.identity.blockedIds(accountId);
-    await this.traces.leaveAccount(await this.ctx.identity.contactDigests(accountId), {
-      removed: await this.isRemoved(accountId),
-      separated: [...new Set([...parted.map(({ id }) => id), ...blocked])],
+    const others = [...new Set([...parted.map(({ id }) => id), ...blocked])];
+    const contacts = await this.ctx.identity.contactDigests([accountId, ...others]);
+    const [row, removal] = await Promise.all([
+      // Un perfil que no se puede descifrar no impide borrar la cuenta.
+      this.row(accountId).catch(() => undefined),
+      this.removal(accountId),
+    ]);
+    const until = removal && (removal.until ?? this.traces.departedUntil());
+    await this.traces.leaveAccount(contacts.get(accountId) ?? [], {
+      removedUntil: until?.toISOString() ?? null,
+      separated: others.map((id) => ({ accountId: id, contacts: contacts.get(id) ?? [] })),
+      former: row ? formerOf(row) : await this.traces.former(accountId),
     });
   }
 
@@ -469,12 +521,14 @@ export class ProfileService {
   }
 
   /** Retira el perfil de una cuenta por decisión de moderación, o lo devuelve (TRV-07). */
-  async setRemoved(accountId: string, removed: boolean, db: CitasDb = this.ctx.db) {
+  async setRemoved(accountId: string, removed: boolean) {
+    const { db } = this.ctx;
     if (removed)
       await db
         .insert(removals)
         .values({ accountId, removedAt: this.ctx.clock.now() })
-        .onConflictDoNothing();
+        // Una que venía de otra cuenta caducaba; la decidida sobre esta, no.
+        .onConflictDoUpdate({ target: removals.accountId, set: { until: null } });
     else await db.delete(removals).where(eq(removals.accountId, accountId));
   }
 
@@ -562,15 +616,18 @@ export class ProfileService {
 
   /**
    * Una tanda de perfiles sin retirar, del cambiado más recientemente al más antiguo. `where` puede
-   * mirar también las preferencias guardadas de cada uno.
+   * mirar también las preferencias guardadas de cada uno. Sigue desde `after`, el último de la tanda
+   * anterior: saltarse filas por número las recorre todas otra vez.
    */
-  async page(where: SQL | undefined, limit: number, offset: number): Promise<ProfileRow[]> {
+  async page(where: SQL | undefined, limit: number, after?: ProfileRow): Promise<ProfileRow[]> {
+    const next =
+      after &&
+      sql`(${profiles.updatedAt}, ${profiles.accountId}) < (${after.updatedAt.toISOString()}::timestamptz, ${after.accountId}::uuid)`;
     const rows = await this.select()
       .leftJoin(preferences, eq(preferences.accountId, profiles.accountId))
-      .where(and(isNull(removals.accountId), where))
-      .orderBy(desc(profiles.updatedAt), profiles.accountId)
-      .limit(limit)
-      .offset(offset);
+      .where(and(isNull(removals.accountId), where, next))
+      .orderBy(desc(profiles.updatedAt), desc(profiles.accountId))
+      .limit(limit);
     return rows.map((row) => this.open(row));
   }
 

@@ -18,7 +18,13 @@ import { Welcome } from './Welcome';
 export default function CitasPillar() {
   const { t } = useTranslation();
   const { data: status, failed, reload } = useFocusedResource(citasApi.status);
-  const measure = status?.removed ? 'retired' : status?.restricted ? 'restricted' : null;
+  const measure = status?.removed
+    ? status.removedBefore
+      ? 'retiredBefore'
+      : 'retired'
+    : status?.restricted
+      ? 'restricted'
+      : null;
   const refresh = () => void reload();
   return (
     <View testID="lumen-pillar-module:citas" style={{ flex: 1 }}>
@@ -30,10 +36,15 @@ export default function CitasPillar() {
             title={t(`citas.${measure}Title`)}
             text={t(`citas.${measure}Text`)}
             action={
-              <Button
-                label={t('citas.retiredOpen')}
-                onPress={() => router.push('/seguridad/denuncias')}
-              />
+              measure === 'retiredBefore' ? (
+                // Esa decisión era de otra cuenta: aquí no hay ninguna que reclamar.
+                <Button label={t('citas.retiredAsk')} onPress={() => router.push('/ayuda')} />
+              ) : (
+                <Button
+                  label={t('citas.retiredOpen')}
+                  onPress={() => router.push('/seguridad/denuncias')}
+                />
+              )
             }
           />
           <PaidPlan plan={status.ownPlan} />

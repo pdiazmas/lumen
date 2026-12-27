@@ -27,7 +27,7 @@ export function Decision({
     key: 'pass' | 'superlike' | 'like',
     onPress: () => void,
   ) => (
-    <View style={{ alignItems: 'center', minWidth: 72 }}>
+    <View style={{ alignItems: 'center', flex: 1, maxWidth: 104 }}>
       <IconButton
         icon={icon}
         label={t(`citas.${key}`, { name })}
@@ -39,6 +39,8 @@ export function Decision({
       <Text
         variant="caption"
         tone="inkMuted"
+        align="center"
+        maxFontSizeMultiplier={1.3}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         aria-hidden
@@ -48,7 +50,7 @@ export function Decision({
     </View>
   );
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space[4] }}>
+    <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space[2] }}>
       {choice('cerrar', 'pass', onPass)}
       {onSuperlike ? choice('estrella', 'superlike', onSuperlike) : null}
       {choice('me-gusta', 'like', onLike)}

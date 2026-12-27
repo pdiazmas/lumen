@@ -1,11 +1,9 @@
-import type { DatingStatus, Intention } from '@lumen/contracts';
+import type { DatingStatus } from '@lumen/contracts';
 import { Button, EmptyState } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { DateNotice } from './DateNotice';
-import { IntentionList } from './IntentionList';
 import { PaidPlan } from './PaidPlan';
 import { RemoveProfile } from './RemoveProfile';
 
@@ -18,7 +16,6 @@ export function Welcome({
   onRemoved: () => void;
 }) {
   const { t } = useTranslation();
-  const [intention, setIntention] = useState<Intention>('pareja');
   return (
     <Screen
       header={<ScreenHeader title={t('citas.welcomeTitle')} />}
@@ -27,9 +24,7 @@ export function Welcome({
           <Button
             label={t('citas.createProfile')}
             block
-            onPress={() =>
-              router.push({ pathname: '/citas/perfil', params: { intencion: intention } })
-            }
+            onPress={() => router.push('/citas/perfil')}
           />
         ) : (
           <Button
@@ -52,7 +47,6 @@ export function Welcome({
               : 'citas.welcomeText',
         )}
       />
-      {verified ? <IntentionList value={intention} onChange={setIntention} /> : null}
       <PaidPlan plan={ownPlan} />
       {/* Quien ha perdido la verificación puede no recuperarla: sus fotos se borran igual. */}
       {profile ? <RemoveProfile onRemoved={onRemoved} /> : null}

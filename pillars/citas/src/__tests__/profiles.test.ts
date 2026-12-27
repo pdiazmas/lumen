@@ -55,6 +55,7 @@ describe('perfil de Citas', () => {
     expect(status).toEqual({
       verified: true,
       removed: false,
+      removedBefore: false,
       profile: null,
       preferences: {
         interestedIn: ['mujer', 'hombre', 'no-binario'],

@@ -1,4 +1,9 @@
-import { hasContactDetails, LikeRequestSchema } from '@lumen/contracts';
+import {
+  contactDetailIn,
+  datingName,
+  hasContactDetails,
+  LikeRequestSchema,
+} from '@lumen/contracts';
 import { LIKES_PER_DAY } from '../likes';
 import { likes } from '../schema';
 import { createDatingProfile, PEOPLE, setupDaters } from '../testing';
@@ -45,7 +50,8 @@ describe('irse y volver no sirve para volver a escribir a nadie (CIT-24)', () =>
     env.identity.add(AGAIN, 'jordi2', 'Jordi');
     env.identity.digests.set(AGAIN, ['huella']);
   };
-  const jordiAgain = () => createDatingProfile(env.citas, AGAIN, { gender: 'hombre' });
+  const jordiAgain = () =>
+    createDatingProfile(env.citas, AGAIN, { gender: 'hombre', birthDate: '1997-07-07' });
 
   test('quien fue denunciado o bloqueado sigue sin ver a esas personas, y al resto sí', async () => {
     await report(marta, await env.idOf(jordi));
@@ -60,7 +66,68 @@ describe('irse y volver no sirve para volver a escribir a nadie (CIT-24)', () =>
     await env.citas.moderation.remove('perfil', jordi);
     await comeBack();
     await expect(jordiAgain()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect(await env.citas.profiles.status(AGAIN)).toMatchObject({
+      removed: true,
+      removedBefore: true,
+    });
+    // Un teléfono puede cambiar de manos: la que viene de otra cuenta caduca.
+    env.clock.offsetMs += 366 * DAY_MS;
+    await env.citas.purgeExpired();
+    expect((await env.citas.profiles.status(AGAIN)).removed).toBe(false);
+  });
+
+  test('al volver a entrar ya se dice, aunque no llegue a rellenar el perfil', async () => {
+    await env.citas.moderation.remove('perfil', jordi);
+    await comeBack();
+    expect((await env.citas.profiles.status(AGAIN)).removedBefore).toBe(true);
+    // Si el equipo la decide sobre la cuenta nueva, ya no caduca.
+    await env.citas.moderation.remove('perfil', AGAIN);
+    expect(await env.citas.profiles.status(AGAIN)).toMatchObject({
+      removed: true,
+      removedBefore: false,
+    });
+  });
+
+  test('borrar la cuenta dos veces no borra lo que se recordaba', async () => {
+    await report(marta, await env.idOf(jordi));
+    await env.citas.moderation.remove('perfil', jordi);
+    await comeBack();
+    // Se va otra vez sin haber abierto Citas, y una baja repetida tampoco cambia nada.
+    await env.citas.purgeAccount(AGAIN);
+    await env.citas.purgeAccount(AGAIN);
     expect((await env.citas.profiles.status(AGAIN)).removed).toBe(true);
+    await env.citas.moderation.restore('perfil', AGAIN);
+    await jordiAgain();
+    expect(await env.discovered(AGAIN)).toEqual([laia]);
+  });
+
+  test('volver con uno solo de los contactos trae lo mismo y olvida los demás', async () => {
+    await env.citas.moderation.remove('perfil', jordi);
+    env.identity.digests.set(jordi, ['correo', 'telefono']);
+    await env.citas.purgeAccount(jordi);
+    env.identity.add(AGAIN, 'jordi2', 'Jordi');
+    env.identity.digests.set(AGAIN, ['telefono']);
+    expect((await env.citas.profiles.status(AGAIN)).removed).toBe(true);
+    // Solo queda la edad y el género de aquel perfil, un mes.
+    expect(await env.db.query.traces.findMany()).toMatchObject([{ key: AGAIN }]);
+  });
+
+  test('si se van las dos personas, al volver siguen separadas', async () => {
+    const MARTA_AGAIN = '01900000-0000-7000-8000-00000000000b';
+    env.identity.digests.set(marta, ['de marta']);
+    await report(marta, await env.idOf(jordi));
+    await comeBack();
+    await env.citas.purgeAccount(marta);
+    env.identity.accounts.delete(marta);
+    env.identity.digests.delete(marta);
+    await jordiAgain();
+    env.identity.add(MARTA_AGAIN, 'marta2', 'Marta');
+    env.identity.digests.set(MARTA_AGAIN, ['de marta']);
+    await createDatingProfile(env.citas, MARTA_AGAIN);
+    // Al entrar en Citas se busca si ya ha vuelto alguien de quien estaba separado.
+    await env.citas.profiles.status(AGAIN);
+    expect(await env.discovered(AGAIN)).toEqual([laia]);
+    expect(await env.discovered(MARTA_AGAIN)).toEqual([laia]);
   });
 
   test('sin nada pendiente no se recuerda nada, y lo demás caduca al año', async () => {
@@ -136,6 +203,23 @@ test.each([
   ['https://t.me/laia', true],
   ['ES91 2100 0418 4502 0005 1332', true],
   ['Búscame: @laia.giro', true],
+  ['insta: laia.giro', true],
+  ['ig laiagiro_99', true],
+  ['Mi telegram: laiagiro', true],
+  ['Búscame,@laiagiro', true],
+  ['laia@correo.example', true],
+  ['linktr.ee/laia', true],
+  ['wa.me/34612', true],
+  ['612/34/56/78', true],
+  ['6 1 2 · 3 4 5 · 6 7 8', true],
+  ['GB82 WEST 1234 5698 7654 32', true],
+  ['Vivo en Lleida.Me gusta el mar', false],
+  ['Programo en ASP.NET', false],
+  ['Abro de 9:30 a 14:00 y de 16:30 a 20:00', false],
+  ['Viajes: 2015, 2017, 2019 y 2022', false],
+  ['Fan de UB40 desde los noventa y tantos', false],
+  ['Dejé Instagram en 2019', false],
+  ['Hola a tod@s', false],
   ['Nací en 1998 y viví en Lleida del 2015 al 2019', false],
   ['Mercado, vermut y siesta. Y playa', false],
   ['Trabajo de 9.00 a 18.30', false],
@@ -143,4 +227,49 @@ test.each([
   expect(hasContactDetails(comment)).toBe(found);
   const request = { targetId: marta, item: null, comment, superlike: false };
   expect(LikeRequestSchema.safeParse(request).success).toBe(!found);
+});
+
+test('dice qué trozo hay que quitar', () => {
+  expect(contactDetailIn('Abro a las 9:30. Llama al 612 34 56 78, porfa')).toBe('612 34 56 78,');
+  expect(contactDetailIn('Mira mifoto.com y dime')).toBe('mifoto.com');
+});
+
+test('un usuario puesto como nombre no se enseña en Citas', async () => {
+  expect(['Laia Giró', '@laiagiro', 'insta: laia.giro', ' ', null].map(datingName)).toEqual([
+    'Laia',
+    null,
+    null,
+    null,
+    null,
+  ]);
+});
+
+test('contestar a quien ya te ha dado like no alarga la espera del siguiente (CIT-07)', async () => {
+  const ago = (hours: number) => new Date(env.clock.now().getTime() - hours * 3600_000);
+  const today = Array.from({ length: LIKES_PER_DAY }, (_, i) => ({
+    likerId: marta,
+    targetId: `01900000-0000-7000-9000-${String(i).padStart(12, '0')}`,
+    comment: null,
+    superlike: false,
+    createdAt: ago(i ? 1 : 20),
+  }));
+  const answered = [
+    { ...today[0]!, likerId: laia, targetId: marta, createdAt: ago(3) },
+    { ...today[0]!, targetId: laia, createdAt: ago(0) },
+  ];
+  await env.db.insert(likes).values([...today, ...answered]);
+  // Faltan 4 horas para que venza el primero de los que cuentan, no 23.
+  const refused: { retryAfter?: number } = await env.like(marta, jordi).catch((e) => e);
+  expect(refused.retryAfter).toBeGreaterThan(3 * 3600);
+  expect(refused.retryAfter).toBeLessThan(5 * 3600);
+});
+
+test('quien ya te ha dado like sale aunque esté lejos', async () => {
+  await env.prefs(marta, { maxDistanceKm: 10 });
+  await env.prefs(jordi, { maxDistanceKm: 160 });
+  await env.citas.locate(marta, LLEIDA);
+  await env.citas.locate(jordi, PUEBLO);
+  expect(await env.discovered(marta)).not.toContain(jordi);
+  await env.like(jordi, marta);
+  expect(await env.discovered(marta)).toContain(jordi);
 });

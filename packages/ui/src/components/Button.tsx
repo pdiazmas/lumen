@@ -38,7 +38,7 @@ export function Button({
   disabled,
   ...rest
 }: ButtonProps) {
-  const { colors, skin } = useTheme();
+  const { colors, skin, highContrast } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   const fill = useControlFill();
   // Sin acción (p. ej. formulario incompleto) también se ve apagado, no solo con `disabled`.
@@ -76,7 +76,9 @@ export function Button({
             variant === 'ghost' || (small && block) ? space[2] : small ? space[4] : space[6],
           borderRadius: corner,
           borderWidth: 1,
-          borderColor: off ? 'transparent' : palette.border,
+          // En alto contraste el texto apagado no baja de tono: lo dice el borde.
+          borderStyle: off && highContrast ? 'dashed' : 'solid',
+          borderColor: off ? (highContrast ? colors.borderStrong : 'transparent') : palette.border,
           backgroundColor: bg,
           flexDirection: 'row',
           alignItems: 'center',

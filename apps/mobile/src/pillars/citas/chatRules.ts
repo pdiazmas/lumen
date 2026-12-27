@@ -27,6 +27,9 @@ let known: {
   refused: Map<string, number>;
 } | null = null;
 
+/** Cuántas veces ha cambiado un match desde este móvil. */
+let changes = 0;
+
 const currentAccount = () => useSession.getState().account?.id ?? null;
 /** Con el reloj cambiado hacia atrás, lo guardado parecería siempre recién pedido. */
 const isStale = () =>
@@ -35,13 +38,13 @@ const isStale = () =>
 /** Pide todos los matches de la cuenta abierta, y los guarda. */
 export async function loadMatchIds(): Promise<MatchIds> {
   const accountId = currentAccount();
-  const answer = await citasApi.matchIds().catch((e: unknown): MatchIds => {
-    // Sin perfil de Citas no hay ningún match.
-    if (e instanceof ApiError && e.code === 'NOT_FOUND') return { accountIds: [], suspended: [] };
-    throw e;
-  });
+  const before = changes;
+  // Cualquier fallo es «no se sabe»: darlo por «ningún match» borraría todos los chats.
+  const answer = await citasApi.matchIds();
   // Entre medias se ha cambiado de cuenta: estos matches no son de quien pregunta.
   if (!accountId || accountId !== currentAccount()) throw new Error('Otra cuenta');
+  // Se ha hecho o deshecho un match mientras llegaba: puede ser de antes.
+  if (before !== changes) return loadMatchIds();
   known = {
     accountId,
     ids: new Set(answer.accountIds),
@@ -116,6 +119,7 @@ export const chatRules: ModeRulesByMode = {
 
 /** Tras deshacer un match o bloquear: el chat con esa persona ya no se permite. */
 export function forgetMatch(peerId: string) {
+  changes++;
   if (!known) return;
   const others = (ids: ReadonlySet<string>) => new Set([...ids].filter((id) => id !== peerId));
   known.ids = others(known.ids);
@@ -124,6 +128,7 @@ export function forgetMatch(peerId: string) {
 
 /** Con un match recién hecho o abierto, el chat vale ya, aunque la lista guardada sea de antes. */
 export function noteMatch(peerId: string) {
+  changes++;
   if (known?.accountId !== currentAccount()) return;
   known.ids = new Set([...known.ids, peerId]);
   known.refused.delete(peerId);

@@ -64,6 +64,13 @@
       "when": 1798329393062,
       "tag": "0008_ubicacion_y_salidas",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798333451428,
+      "tag": "0009_retirada_caduca",
+      "breakpoints": true
     }
   ]
 }

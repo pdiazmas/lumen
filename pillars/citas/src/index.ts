@@ -68,6 +68,7 @@ export function createCitas(ctx: CitasContext) {
     async purgeExpired(): Promise<void> {
       await likes.purgeExpired();
       await traces.purgeExpired();
+      await profiles.purgeExpired();
     },
     /** Borra las subidas de hace más de un día que nadie usa y las denunciadas que ya cumplieron. */
     purgeOrphans: () => media.purgeOrphans(),

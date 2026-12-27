@@ -1,5 +1,5 @@
 import {
-  hasContactDetails,
+  contactDetailIn,
   LIKE_COMMENT_MAX,
   type DatingProfile,
   type LikedItem,
@@ -54,7 +54,7 @@ export function LikeSheet({
   });
   const check = (as: { superlike: boolean }) =>
     isOffensive(comment) ? setWarned(as) : void send.run(as);
-  const contact = hasContactDetails(comment);
+  const found = contactDetailIn(comment);
   const answer =
     item?.kind === 'respuesta' ? target.answers.find((a) => a.prompt === item.prompt) : undefined;
   const name = nameOf(target);
@@ -65,7 +65,7 @@ export function LikeSheet({
       variant={superlike ? 'secondary' : 'primary'}
       block
       loading={send.busy && !superlike}
-      disabled={contact || send.busy}
+      disabled={!!found || send.busy}
       onPress={() => check({ superlike: false })}
     />
   );
@@ -76,7 +76,7 @@ export function LikeSheet({
       variant={superlike ? 'primary' : 'secondary'}
       block
       loading={send.busy && superlike}
-      disabled={contact || superlikesLeft === 0 || send.busy}
+      disabled={!!found || superlikesLeft === 0 || send.busy}
       onPress={() => check({ superlike: true })}
     />
   );
@@ -100,6 +100,7 @@ export function LikeSheet({
       ) : null}
       <TextField
         label={t('citas.likeMessage')}
+        help={t('citas.likeMessageHelp')}
         value={comment}
         onChangeText={(text) => {
           setComment(text);
@@ -108,7 +109,7 @@ export function LikeSheet({
         maxLength={LIKE_COMMENT_MAX}
         multiline
       />
-      <StatusText message={contact ? t('citas.noContactLike') : null} />
+      <StatusText message={found ? t('citas.noContactLike', { found }) : null} />
       <View style={{ gap: space[2] }}>
         {warned ? (
           <OffensiveWarning onEdit={() => setWarned(null)} onSend={() => void send.run(warned)} />

@@ -78,6 +78,10 @@ export async function exportCitasAccount(
           {
             lat: row.lat,
             lon: row.lon,
+            shownLat: row.shownLat,
+            shownLon: row.shownLon,
+            shownAt: row.shownAt,
+            genderChangedAt: row.genderChangedAt,
             paused: row.paused,
             incognito: row.incognito,
             consentedAt: row.consentedAt,

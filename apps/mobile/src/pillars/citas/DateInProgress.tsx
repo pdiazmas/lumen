@@ -166,7 +166,19 @@ export default function DateInProgress() {
       {plan ? (
         <MessagingGate>{(runtime) => <InProgress runtime={runtime} plan={plan} />}</MessagingGate>
       ) : null}
-      {data && !plan ? <EmptyState icon="citas" title={t('citas.noDate')} /> : null}
+      {data && !plan ? (
+        <EmptyState
+          icon="citas"
+          title={t('citas.noDate')}
+          text={t('citas.noDateText')}
+          action={
+            <Button
+              label={t('messages.seeMatches')}
+              onPress={() => router.push('/citas/matches')}
+            />
+          }
+        />
+      ) : null}
     </Screen>
   );
 }

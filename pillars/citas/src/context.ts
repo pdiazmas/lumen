@@ -24,7 +24,9 @@ export interface IdentityPort {
   /** Cuentas activas con alguno de estos teléfonos (formato internacional). */
   accountsByPhones(phones: string[]): Promise<string[]>;
   /** Huellas de los contactos de una cuenta: las mismas si se borra y vuelve con ellos. */
-  contactDigests(accountId: string): Promise<string[]>;
+  contactDigests(accountIds: string[]): Promise<Map<string, string[]>>;
+  /** Qué cuenta tiene ahora cada una de estas huellas. */
+  accountsByDigests(digests: string[]): Promise<Map<string, string>>;
   /** Nivel de LUMEN Plus de cada cuenta que lo tiene (NUC-21). */
   plusTiers(ids: string[]): Promise<Record<string, PlusTier>>;
 }

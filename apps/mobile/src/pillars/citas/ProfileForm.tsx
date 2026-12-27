@@ -1,6 +1,7 @@
 import {
   ageOn,
   BirthDateSchema,
+  contactDetailIn,
   DATING_AGE_MIN,
   DATING_ANSWERS_MAX,
   DATING_CITY_MAX,
@@ -8,10 +9,9 @@ import {
   DATING_PHOTOS_MAX,
   DATING_PHOTOS_MIN,
   datingAgeRange,
+  datingName,
   DatingProfileInputSchema,
   GenderSchema,
-  hasContactDetails,
-  IntentionSchema,
   OPENER_MAX,
   type AnswerInput,
   type DatingAnswer,
@@ -55,18 +55,23 @@ import { citasApi, citasMediaUrl } from './api';
 import { IntentionList } from './IntentionList';
 import { PhotoSlots } from '@/shell/PhotoSlots';
 import { PreferencesFields } from './PreferencesFields';
-import { nameOf } from './ProfileView';
 
 const STEPS = 3;
 const DAY_S = 24 * 3600;
 const GENDER_WAIT = 'citas.genderWait';
 
 /** Una espera de días al guardar es la del género, que se cambia una vez al mes. */
-const explainWait = (error: unknown) => {
-  if (error instanceof ApiError && error.code === 'RATE_LIMITED' && error.retryAfter > DAY_S)
-    throw new ActionError(GENDER_WAIT);
-  throw error;
-};
+const isGenderWait = (error: unknown) =>
+  error instanceof ApiError && error.code === 'RATE_LIMITED' && error.retryAfter > DAY_S;
+
+/** El dato de contacto que hay en un campo, dicho debajo de él. */
+function useContactError() {
+  const { t } = useTranslation();
+  return (text: string) => {
+    const found = contactDetailIn(text);
+    return found ? t('citas.noContact', { found }) : undefined;
+  };
+}
 
 interface Draft {
   intention: Intention;
@@ -115,14 +120,12 @@ function AboutStep({
   const date = useFormatDate({ day: 'numeric', month: 'long', year: 'numeric' });
   const problem = birthDateProblem(draft.birthDate);
   const account = useSession((s) => s.account);
+  const name = datingName(account?.displayName ?? null);
+  const contactError = useContactError();
   return (
     <View style={{ gap: space[6] }}>
       {account ? (
-        <Text tone="inkMuted">
-          {t('citas.nameShown', {
-            name: nameOf({ displayName: account.displayName, username: account.username ?? '' }),
-          })}
-        </Text>
+        <Text tone="inkMuted">{name ? t('citas.nameShown', { name }) : t('citas.nameHidden')}</Text>
       ) : null}
       <IntentionList value={draft.intention} onChange={(intention) => set({ intention })} />
       <ListSection radiogroup title={t('citas.gender')}>
@@ -136,6 +139,11 @@ function AboutStep({
             />
           ))}
         </View>
+        {creating ? null : (
+          <Text variant="bodySm" tone="inkMuted">
+            {t('citas.genderOnce')}
+          </Text>
+        )}
       </ListSection>
       {creating && !recreating ? (
         <BirthDateField
@@ -153,12 +161,14 @@ function AboutStep({
       <TextField
         label={t('citas.job')}
         value={draft.job}
+        error={contactError(draft.job)}
         onChangeText={(job) => set({ job })}
         maxLength={DATING_JOB_MAX}
       />
       <TextField
         label={t('citas.city')}
         value={draft.city}
+        error={contactError(draft.city)}
         onChangeText={(city) => set({ city })}
         maxLength={DATING_CITY_MAX}
       />
@@ -170,6 +180,7 @@ function AboutStep({
 function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>) => void }) {
   const { t } = useTranslation();
   /** Lo que se escribe en la hoja: una respuesta nueva o el cambio de una puesta. */
+  const contactError = useContactError();
   const [answering, setAnswering] = useState<'nueva' | DatingAnswer | null>(null);
   const editing = answering === 'nueva' ? undefined : (answering ?? undefined);
   const detail = (answer: DatingAnswer) => {
@@ -227,6 +238,7 @@ function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>
         help={t('citas.openerHelp')}
         placeholder={t('citas.openerExample')}
         value={draft.opener}
+        error={contactError(draft.opener)}
         onChangeText={(opener) => set({ opener })}
         maxLength={OPENER_MAX}
         multiline
@@ -250,12 +262,12 @@ function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>
   );
 }
 
-function Form({ status, intention }: { status: DatingStatus; intention: Intention }) {
+function Form({ status, initialStep }: { status: DatingStatus; initialStep: number }) {
   const { t } = useTranslation();
   const profile = status.profile;
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(status.profile ? initialStep : 1);
   const [draft, setDraft] = useState<Draft>({
-    intention: profile?.intention ?? intention,
+    intention: profile?.intention ?? 'pareja',
     birthDate: profile?.birthDate ?? status.former?.birthDate ?? '',
     gender: profile?.gender ?? status.former?.gender ?? null,
     job: profile?.job ?? '',
@@ -281,12 +293,10 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
       };
       return { ...next, preferences: suggested, suggested };
     });
-  const contact = [
-    draft.job,
-    draft.city,
-    draft.opener,
-    ...draft.answers.map((a) => a.text ?? ''),
-  ].some(hasContactDetails);
+  const hasContact = {
+    about: [draft.job, draft.city].some(contactDetailIn),
+    photos: [draft.opener, ...draft.answers.map((a) => a.text ?? '')].some(contactDetailIn),
+  };
   const parsed = DatingProfileInputSchema.safeParse({
     birthDate: draft.birthDate,
     gender: draft.gender,
@@ -300,10 +310,7 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
   const { preferences } = draft;
   const savable = parsed.success && preferences.interestedIn.length > 0;
   const ready = [
-    isAdult(draft.birthDate) &&
-      draft.gender !== null &&
-      !hasContactDetails(draft.job) &&
-      !hasContactDetails(draft.city),
+    isAdult(draft.birthDate) && draft.gender !== null && !hasContact.about,
     parsed.success,
     savable && (consent || !creating),
   ][step - 1];
@@ -314,7 +321,14 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
     if (!parsed.success) return;
     // Todo en la misma petición: un corte entre dos dejaría el perfil a la vista de quien no se quiere.
     const input = { ...parsed.data, preferences };
-    await citasApi.save(creating ? { ...input, sensitiveConsent: true } : input).catch(explainWait);
+    await citasApi.save(creating ? { ...input, sensitiveConsent: true } : input).catch((error) => {
+      // Con el género de antes se puede guardar lo demás.
+      if (profile && isGenderWait(error)) {
+        set({ gender: profile.gender });
+        throw new ActionError(GENDER_WAIT);
+      }
+      throw error;
+    });
     leave();
     if (stillHere()) goBack('/citas');
   });
@@ -325,8 +339,8 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
   useAnnouncement(step > 1 ? progress : null, true);
   const missing = ready
     ? null
-    : contact
-      ? t('citas.noContact')
+    : (step === 1 ? hasContact.about : hasContact.photos)
+      ? t('citas.contactMissing')
       : step === 1
         ? t('citas.aboutMissing')
         : step === 2
@@ -409,10 +423,9 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
 /** Crear o editar el perfil de Citas en tres pasos (m-cit-crear-perfil, CIT-01, CIT-02, CIT-34). */
 export default function ProfileForm() {
   const { t } = useTranslation();
-  const { intencion } = useLocalSearchParams<{ intencion?: string }>();
-  const intention = IntentionSchema.catch('pareja').parse(intencion);
+  const { paso } = useLocalSearchParams<{ paso?: string }>();
   const { data, failed, reload } = useResource(citasApi.status);
-  if (data) return <Form status={data} intention={intention} />;
+  if (data) return <Form status={data} initialStep={paso === '2' ? 2 : 1} />;
   return (
     <Screen
       onRefresh={reload}

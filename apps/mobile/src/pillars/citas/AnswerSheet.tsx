@@ -1,6 +1,6 @@
 import {
   ANSWER_TEXT_MAX,
-  hasContactDetails,
+  contactDetailIn,
   PROMPTS,
   VOICE_ANSWER_MAX_SECONDS,
   type DatingAnswer,
@@ -38,6 +38,7 @@ function AnswerInput({
 }) {
   const { t } = useTranslation();
   const [kind, setKind] = useState<Kind>(before?.kind ?? 'texto');
+  const found = contactDetailIn(text);
   const [recording, setRecording] = useState(false);
   const photo = useAction(async () => {
     await uploadPickedPhotos(1, citasApi.uploadPhoto, (media) =>
@@ -73,12 +74,12 @@ function AnswerInput({
             maxLength={ANSWER_TEXT_MAX}
             multiline
           />
-          <StatusText message={hasContactDetails(text) ? t('citas.noContact') : null} />
+          <StatusText message={found ? t('citas.noContact', { found }) : null} />
           <Button
             label={t(before ? 'common.save' : 'citas.addAnswerButton')}
             block
             onPress={
-              text.trim() && !hasContactDetails(text)
+              text.trim() && !found
                 ? () => onDone({ prompt, kind, text: text.trim(), media: null })
                 : undefined
             }

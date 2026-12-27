@@ -260,6 +260,8 @@ export const DatingStatusSchema = z
     ownPlan: DatingPlanSchema.default('gratis'),
     /** Una medida de moderación sobre la cuenta la esconde a los demás: ni ve ni la ven. */
     restricted: z.boolean().default(false),
+    /** La retirada viene de una cuenta anterior con el mismo correo o teléfono, y caduca. */
+    removedBefore: z.boolean().default(false),
     /** Borró su perfil hace poco: el nuevo lleva la misma fecha de nacimiento y el mismo género. */
     former: z
       .object({ birthDate: BirthDateSchema, gender: GenderSchema })

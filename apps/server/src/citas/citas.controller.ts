@@ -42,7 +42,7 @@ export class CitasController extends CitasEndpoints {
   }
 
   @AllowUnverified()
-  @LaterFields('removed', 'located', 'ownPlan', 'restricted', 'former')
+  @LaterFields('removed', 'removedBefore', 'located', 'ownPlan', 'restricted', 'former')
   @Get('status')
   status(@CurrentPrincipal() me: Principal): Promise<DatingStatus> {
     return this.citas.profiles.status(me.accountId);

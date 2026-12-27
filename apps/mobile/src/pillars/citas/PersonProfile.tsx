@@ -66,7 +66,8 @@ function Answer({
   }
   return (
     <Screen
-      header={<ScreenHeader title={name} leading={<BackButton />} />}
+      // El nombre, con la edad, ya encabeza el perfil.
+      header={<ScreenHeader title="" leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>
           <StatusText message={quick.error} />
@@ -156,9 +157,7 @@ export default function PersonProfile() {
       failed={failed && !missing && !data}
       loading={!data && !failed && !missing}
       onRefresh={reload}
-      header={
-        <ScreenHeader title={shown ? nameOf(shown) : t('nav.citas')} leading={<BackButton />} />
-      }
+      header={<ScreenHeader title={shown ? '' : t('nav.citas')} leading={<BackButton />} />}
     >
       {missing ? <GoneNotice title={t('citas.personGone')} /> : null}
       {shown ? (

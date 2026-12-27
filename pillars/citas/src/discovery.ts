@@ -92,21 +92,24 @@ export class DiscoveryService {
     // Quien encaja, y quien solo encaja con el rango abierto: estos salen si no queda nadie más.
     const strict: VisibleProfile[] = [];
     const wide: VisibleProfile[] = [];
-    const sort = (people: Candidate[]) => {
+    const sort = (people: Candidate[], anywhere = false) => {
       for (const { stretched, ...person } of people) {
-        const km = distanceKm(me, shownPlace(person.row));
+        const km = anywhere ? null : distanceKm(me, shownPlace(person.row));
         if (!stretched && fits(mine, person.row, today, km)) strict.push(person);
         else if (fits(reach, person.row, today, km)) wide.push(person);
       }
     };
-    sort(await this.ranked(admirers));
+    // Quien ya te ha dado like sale aunque esté lejos: puede haber viajado, o tú.
+    sort(await this.ranked(admirers), true);
     const answered = { strict: strict.length, wide: wide.length };
 
     // Se mira por tandas, de los perfiles más recientes a los más antiguos, hasta llenar una
     // página: con una sola tanda, quien no encajaba con los últimos no veía a nadie (EST-89).
     const where = await this.strangers(me, reach, admirers, today);
+    let last: ProfileRow | undefined;
     for (let batch = 0; batch < BATCHES_MAX && strict.length < PAGE; batch++) {
-      const rows = await this.profiles.page(where, CANDIDATES, batch * CANDIDATES);
+      const rows = await this.profiles.page(where, CANDIDATES, last);
+      last = rows.at(-1);
       sort(await this.interested(me, rows, reach, today));
       if (rows.length < CANDIDATES) break;
     }
