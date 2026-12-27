@@ -41,7 +41,7 @@ import { useKeyboardVisible } from './useKeyboardVisible';
 import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
 import { BackButton } from './BackButton';
-import { chromeScrollTracker, sliding } from './chrome';
+import { chromeScrollTracker, showChrome, sliding } from './chrome';
 import { useReselect } from './reselect';
 import { useSectionPage } from './SectionContext';
 import { Wordmark } from './Wordmark';
@@ -290,6 +290,7 @@ export function Screen({
   const onEnd = useRef<EndHandler>(null);
   const endFired = useRef(false);
   const frame = useRef(0);
+  const contentHeight = useRef(0);
   const [refreshing, setRefreshing] = useState(false);
   useEffect(() => {
     // El aviso de que ya está arriba llega tarde: si antes cambia el alto, contaría como estar abajo.
@@ -404,6 +405,9 @@ export function Screen({
             }}
             onContentSizeChange={(_w, h) => {
               reveal.onContentHeight(h);
+              // Si lo nuevo cabe entero no hay cómo desplazarse para recuperar los menús.
+              if (contentHeight.current > frame.current && h <= frame.current) showChrome();
+              contentHeight.current = h;
               if (followEnd && atEnd.current) scroll.current?.scrollToEnd({ animated: false });
             }}
             onScrollEndDrag={(e) => {

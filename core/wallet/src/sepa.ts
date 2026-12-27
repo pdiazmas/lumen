@@ -1,6 +1,7 @@
 import {
   EXTERIOR_WAIT_DAYS,
   LumenError,
+  nextWorkday,
   type Beneficiary,
   type Movement,
   type MovementDetails,
@@ -10,7 +11,7 @@ import {
 } from '@lumen/contracts';
 import { and, desc, eq } from 'drizzle-orm';
 import type { AccountService } from './accounts';
-import { dayOf, nextWorkday } from './calendar';
+import { dayOf } from './calendar';
 import type { WalletContext, WalletTx } from './context';
 import type { AccountRow, Ledger } from './ledger';
 import type { MovementService } from './movements';

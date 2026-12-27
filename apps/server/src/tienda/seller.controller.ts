@@ -14,6 +14,7 @@ import {
   type ProductPhoto,
   type ReturnAddress,
   type SalesQuery,
+  type SellerOrder,
   type SellerOrderPage,
   type SellerPanel,
   type Shipment,
@@ -115,6 +116,14 @@ export class TiendaSellerController {
     @ZodQuery(SalesQuerySchema) query: SalesQuery,
   ): Promise<SellerOrderPage> {
     return this.tienda.seller.sales(me.accountId, query);
+  }
+
+  /** Una sola, para llegar a ella desde un aviso o desde el movimiento con que se cobró. */
+  @Get('orders/:id')
+  @WhilePaused()
+  @AllowClosed()
+  sale(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<SellerOrder> {
+    return this.tienda.seller.sale(me.accountId, id);
   }
 
   /** Foto en bruto: el servidor la limpia y la vuelve a codificar (SEC-31). */

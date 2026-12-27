@@ -26,7 +26,7 @@ export function createTienda(ctx: TiendaContext) {
   const photos = new PhotoService(ctx);
   const orders = new ShopOrderService(ctx, catalog);
   const seller = new SellerService(ctx, catalog, orders, photos);
-  const moderation = new TiendaModeration(ctx, photos, orders);
+  const moderation = new TiendaModeration(ctx, catalog, photos, orders);
   const opinions = new ProductReviewService(ctx);
   return {
     ctx,

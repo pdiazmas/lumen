@@ -358,7 +358,8 @@
     "underageText": "LUMEN es solo para adultos.",
     "retry": "Repetir",
     "verified": "Identidad verificada",
-    "verify": "Verificar"
+    "verify": "Verificar",
+    "selling": "vender en la Tienda"
   },
   "modes": {
     "title": "Activa tus modos",
@@ -1506,23 +1507,31 @@
       "soldOut": "Ya no está a la venta",
       "remove": "Quitar anuncio",
       "removeOne": "Quitar anuncio {{name}}",
-      "removeText": "Deja de salir y se pierden sus cifras. El reel sigue en tu perfil.",
+      "removeText": "Deja de salir y lo tendrás en «Anteriores» unos días. El reel sigue en tu perfil.",
       "privateTitle": "Tu cuenta es privada",
       "privateText": "Solo tus seguidores verán estos anuncios. Hazla pública para llegar a más gente.",
       "noShopReels": "Primero publica un reel en el que se vea lo que vendes.",
       "buyName": "Comprar {{name}}",
       "commission": "Solo pagas si vende: el {{total}} % del precio de lo vendido, que es el {{base}} % de siempre y un {{extra}} % por el anuncio. Cuenta como venta suya lo que se compre en los {{count}} días siguientes a abrirlo.",
-      "commissionPaid": "comisión {{amount}}",
-      "sales_one": "{{count}} venta por {{amount}}",
-      "sales_other": "{{count}} ventas por {{amount}}",
+      "commissionPaid": "comisión del anuncio {{amount}}",
+      "sales_one": "{{count}} unidad vendida por {{amount}}",
+      "sales_other": "{{count}} unidades vendidas por {{amount}}",
       "state": {
         "activo": "Saliendo",
         "pausado": "En pausa",
         "sin-producto": "No sale: el producto no está a la venta",
-        "sin-reel": "No sale: el reel está archivado o retirado"
+        "sin-reel": "No sale: el reel está archivado o retirado",
+        "agotado": "No sale: está agotado. Volverá solo cuando repongas",
+        "vacaciones": "No sale: tu tienda está de vacaciones. Volverá solo al abrirla"
       },
       "searchProduct": "Buscar un producto",
-      "noMatch": "Ningún producto se llama así."
+      "noMatch": "Ningún producto se llama así.",
+      "whyUnmatched": "Aceptaste la publicidad personalizada, pero este anuncio ha salido sin usar tus gustos.",
+      "missingProduct": "Falta elegir qué se compra.",
+      "cost": "Si vende, pagas el {{total}} %: {{base}} % de siempre y {{extra}} % del anuncio.",
+      "stopped": "Anteriores",
+      "removeShopText": "Deja de salir. Si alguien ya lo abrió y compra en los {{count}} días siguientes, esa venta aún lleva el {{percent}} % del anuncio. El reel sigue en tu perfil.",
+      "nothingOnSale": "Ahora no tienes nada a la venta que anunciar. Añade un producto, repón unidades o termina las vacaciones de la tienda."
     },
     "story": {
       "openOwn": "Tu historia, ver",
@@ -1587,7 +1596,8 @@
     "bestFriendsEmpty": "Los mejores amigos se eligen entre las personas que sigues.",
     "acceptedYou": "{{name}} ha aceptado tu solicitud",
     "showVerifiedText": "Solo se ve si has verificado tu identidad",
-    "pickPhoto": "Elegir foto"
+    "pickPhoto": "Elegir foto",
+    "fromGallery": "Elegir de la galería"
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",
@@ -2112,7 +2122,6 @@
       "saleCancelledSub": "No la envíes",
       "shopRefunded": "Te hemos devuelto el dinero de un pedido",
       "saleRefunded": "Se ha devuelto el dinero de una venta",
-      "shopPaid": "Has cobrado una venta",
       "shopPaidSub": "El dinero ya está en tu saldo",
       "shopDelivered": "Damos por entregado tu pedido",
       "shopDeliveredSub": "Si no lo tienes, dilo ahora",
@@ -2129,7 +2138,12 @@
       "returnLapsed": "Tu devolución se ha cerrado",
       "returnLapsedSub": "No dijiste a tiempo que lo habías enviado",
       "recalled": "Hemos retirado algo que compraste",
-      "recalledSub": "Deja de usarlo si no te parece seguro y mira el pedido"
+      "recalledSub": "Deja de usarlo si no te parece seguro y mira el pedido",
+      "shopPaid_one": "Has cobrado una venta",
+      "shopPaid_other": "Has cobrado {{count}} ventas",
+      "shopDispatchSub": "Mándala o di que no puedes",
+      "shopDispatch_one": "Dijiste que esta venta saldría el {{date}}",
+      "shopDispatch_other": "Dijiste que {{count}} ventas saldrían el {{date}}"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -2442,7 +2456,7 @@
       "tienda": {
         "late": {
           "q": "Mi pedido no llega",
-          "a": "Abre el pedido en Pedidos y mira si ya ha salido. Si el vendedor no lo envía a tiempo, se cancela solo y te devolvemos el dinero."
+          "a": "Abre el pedido en Pedidos y mira si ya ha salido. Si la tienda no lo envía a tiempo, se cancela solo y te devolvemos el dinero. Si salió y no llega, desde el quinto día puedes tocar «No me ha llegado» en el pedido."
         },
         "refund": {
           "q": "Cómo devolver algo",
@@ -2594,7 +2608,7 @@
           {
             "pillar": "tienda",
             "heading": "En la Tienda",
-            "text": "Tus compras, ventas, opiniones, productos guardados y tu dirección de envío. Quien te vende ve tu nombre y tu dirección mientras tiene que enviártelo, y lo que cuentes al reclamar o devolver. Si vendes, quien te devuelve algo ve tu dirección de devoluciones. Las opiniones salen sin tu nombre. Si hay un desacuerdo, el equipo de LUMEN lee lo que dice cada parte y ve vuestros usuarios. «Para ti» usa lo que has comprado y guardado. Si abres el producto de un anuncio, lo apuntamos y, si lo compras en los {{adDays}} días siguientes, sirve para cobrar la comisión a la tienda, que solo ve el total de ventas."
+            "text": "Tus compras, ventas, opiniones, productos guardados y tu dirección de envío. Quien te vende ve tu nombre y tu dirección mientras tiene que enviártelo, y lo que cuentes al reclamar o devolver. Si vendes, quien te devuelve algo ve tu dirección de devoluciones. Las opiniones salen sin tu nombre. Si hay un desacuerdo, el equipo de LUMEN lee lo que dice cada parte y ve vuestros usuarios. «Para ti» usa lo que has comprado y guardado. Si abres el producto de un anuncio, lo apuntamos y, si lo compras en los {{adDays}} días siguientes, sirve para cobrar la comisión a la tienda. La tienda ve en esa venta que vino de un anuncio, y en el anuncio solo recuentos."
           },
           {
             "heading": "Para qué",
@@ -4719,8 +4733,8 @@
       "shippingPrice": "Precio del envío en euros",
       "shippingHelp": "Pon 0 si el envío es gratis",
       "dispatchDays": "Cuánto tardas en enviar",
-      "days_one": "{{count}} día",
-      "days_other": "{{count}} días",
+      "days_one": "{{count}} día laborable",
+      "days_other": "{{count}} días laborables",
       "pending": "Por atender",
       "toCollect": "Por cobrar",
       "collected": "Cobrado",
@@ -4748,7 +4762,7 @@
       "noProducts": "Aún no tienes productos. Añade el primero.",
       "removed": "Retirado por LUMEN",
       "paused": "Fuera de venta",
-      "stock": "{{count}} en stock",
+      "stock": "{{amount}} en stock",
       "onSale": "A la venta",
       "onSaleText": "Si lo apagas, deja de verse en la Tienda y en los anuncios.",
       "add": "Añadir producto",
@@ -4785,7 +4799,7 @@
         "entregado": "Ha llegado. Cobras cuando acaba el plazo de devolución.",
         "incidencia": "Contesta como muy tarde el {{date}}. Si no, devolvemos el dinero. Si tienes el seguimiento, añádelo.",
         "devolucion": "Quien compró tiene hasta el {{date}} para enviártelo. Espera a recibirlo antes de devolver el dinero.",
-        "returning": "Ya viene de vuelta. Si no dices nada antes del {{date}}, devolvemos el dinero.",
+        "returning": "Ya viene de vuelta. Si no dices nada, el {{date}} devolvemos el dinero.",
         "disputed": "Lo está revisando el equipo de LUMEN. Te avisaremos.",
         "upheld": "LUMEN te ha dado la razón: cobras esta venta.",
         "cancelledBy": {
@@ -4799,9 +4813,10 @@
           "plazo": "No contestaste a tiempo y hemos devuelto el dinero a quien compró.",
           "lumen": "LUMEN ha decidido devolver el dinero a quien compró."
         },
-        "noAddress": "Quien compró quiere devolverlo y no sabe a dónde. Añade tu dirección antes del {{date}} o devolvemos el dinero.",
+        "noAddress": "Quien compró quiere devolverlo y no sabe a dónde. Añade tu dirección como muy tarde el {{date}} o devolvemos el dinero.",
         "decided": "LUMEN lo ha revisado y da el pedido por entregado. Cobras cuando acaba el plazo de devolución.",
-        "review": "No contestaste a tiempo y lo está revisando el equipo de LUMEN. Aún puedes explicar tu versión."
+        "review": "No contestaste a tiempo y lo está revisando el equipo de LUMEN. Aún puedes explicar tu versión.",
+        "paid": "Ya la has cobrado: el dinero está en tu saldo."
       },
       "allSales": "Todas las ventas",
       "newestFirst": "De la última a la primera",
@@ -4823,7 +4838,7 @@
       "returnAddress": "Dirección para devoluciones",
       "returnAddressHelp": "Solo la ve quien te devuelve algo",
       "done": "Hecho. La venta está al día.",
-      "before": "antes del {{date}}",
+      "before": "hasta el {{date}}",
       "addAddress": "Falta tu dirección de devoluciones",
       "addAddressText": "Si alguien quiere devolverte algo y no sabe a dónde, le devolvemos el dinero.",
       "addAddressGo": "Añadir mi dirección",
@@ -4855,7 +4870,15 @@
       "moreProducts": "Ver más productos",
       "published": "Publicado. Ya está a la venta.",
       "seeIt": "Verlo",
-      "advertise": "Anunciarlo en un reel"
+      "advertise": "Anunciarlo en un reel",
+      "promised": "Prometiste enviarlo el",
+      "untracked": "¿Enviarlo sin seguimiento?",
+      "untrackedText": "Si dicen que no ha llegado, no podrás demostrar que lo mandaste. Lo puedes añadir después, mientras va de camino.",
+      "untrackedGo": "Enviar sin seguimiento",
+      "addTracking": "Añadir el número",
+      "steps": "Son tres pasos: verificar tu identidad, abrir tu cuenta de Banco y crear la tienda.",
+      "saleLost": "No se ha podido abrir la venta.",
+      "latinName": "Escríbelo con letras latinas."
     },
     "orderBy": "Orden",
     "filters": "Ordenar y filtrar",
@@ -4890,7 +4913,7 @@
     "cartReduced": "Quedan menos unidades de las que querías: hemos ajustado la cantidad.",
     "wasPrice": "antes {{amount}}",
     "remove": "Quitar",
-    "unavailable": "Ya no se pueden comprar",
+    "unavailable": "Ahora no se pueden comprar",
     "goneCount_one": "{{count}} producto ya no está a la venta",
     "goneCount_other": "{{count}} productos ya no están a la venta",
     "street": "Calle, número y piso",
@@ -4986,7 +5009,13 @@
     "ratedName": "Cambiar mi opinión sobre {{name}}",
     "allReviews": "Todas",
     "starsCount": "{{stars}} ★ ({{count}})",
-    "shopPaused": "De vacaciones: ahora no vende. Los pedidos ya hechos siguen su curso."
+    "shopPaused": "De vacaciones: ahora no vende. Los pedidos ya hechos siguen su curso.",
+    "onHoliday": "De vacaciones",
+    "promised": "La tienda dijo que saldría",
+    "recalled": "Hemos retirado de la Tienda: {{names}}",
+    "recalledText": "Lo vendía {{shop}}. Deja de usarlo si no te parece seguro. Mientras dure el plazo puedes devolverlo; después, escríbenos desde «Pedir ayuda».",
+    "balanceShort": "Te faltan {{amount}} de saldo. Podrás recargar al confirmar.",
+    "removeName": "Quitar {{name}}"
   },
   "contacts": {
     "title": "Correo y teléfono",

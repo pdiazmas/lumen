@@ -1,5 +1,7 @@
 import {
+  dayStart,
   LumenError,
+  workDay,
   type ProductInput,
   type PurchaseCreate,
   type PurchaseLine,
@@ -71,6 +73,13 @@ export async function setupTienda() {
       canCollect: async (id) => !people.noAccount.has(id),
     },
   });
+  const today = clock.now();
+  /** Pone el reloj a esa hora de Madrid, tantos días después de empezar: los plazos son días enteros. */
+  const at = (days: number, hour: number) => {
+    const moment = dayStart(workDay(today, days)).getTime() + hour * 3_600_000;
+    clock.offsetMs = moment - Date.now();
+  };
+  at(0, 9);
   const image = await sharp({
     create: { width: 40, height: 40, channels: 3, background: '#888' },
   })
@@ -113,7 +122,7 @@ export async function setupTienda() {
   const later = (ms: number) => {
     clock.offsetMs += ms;
   };
-  return { tienda, close, wallet, people, openShop, photo, sell, order, buy, later };
+  return { tienda, clock, close, wallet, people, openShop, photo, sell, order, buy, later, at };
 }
 
 export type TiendaEnv = Awaited<ReturnType<typeof setupTienda>>;

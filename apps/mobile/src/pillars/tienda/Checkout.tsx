@@ -140,10 +140,11 @@ function Unavailable({
 }) {
   const { t } = useTranslation();
   if (!soldOut.length && !gone.length) return null;
-  const remove = (ids: string[]) =>
+  const remove = (name: string, ids: string[]) =>
     onQuantity ? (
       <Button
         label={t('tienda.remove')}
+        accessibilityLabel={t('tienda.removeName', { name })}
         variant="ghost"
         small
         onPress={() => ids.forEach((id) => onQuantity(id, 0))}
@@ -156,9 +157,9 @@ function Unavailable({
           key={item.variantId}
           photoId={item.photoId}
           title={optionTitle(item.productName, item.variantName)}
-          subtitle={t('tienda.soldOut')}
+          subtitle={t(item.shop.paused ? 'tienda.onHoliday' : 'tienda.soldOut')}
           trailingControl
-          trailing={remove([item.variantId])}
+          trailing={remove(optionTitle(item.productName, item.variantName), [item.variantId])}
           last
         />
       ))}
@@ -167,7 +168,7 @@ function Unavailable({
           <Text tone="inkMuted" style={{ flex: 1 }}>
             {t('tienda.goneCount', { count: gone.length })}
           </Text>
-          {remove(gone)}
+          {remove(t('tienda.goneCount', { count: gone.length }), gone)}
         </View>
       ) : null}
     </ListSection>
@@ -306,6 +307,8 @@ export function Checkout({
   );
   const confirm = () => {
     pay.reset();
+    // Lo que se va a pagar es lo que hay: si se ajustó, el carrito se queda con esa cantidad.
+    if (cart?.reduced) cart.lines.forEach((line) => onQuantity(line.variantId, line.quantity));
     setConfirming(true);
   };
   const review = () => {
@@ -313,15 +316,18 @@ export function Checkout({
     setTried(true);
     fields.current[wrong]?.focus();
   };
+  const missingCents =
+    cart && balanceCents !== undefined ? cart.totalCents - balanceCents : undefined;
   const payButton = usePayButton(pay, {
     label: t('tienda.confirmPay'),
-    missingCents: balanceCents === undefined ? undefined : (cart?.totalCents ?? 0) - balanceCents,
+    missingCents,
     onPay: () => void pay.run(purchase),
     onClose: () => setConfirming(false),
   });
   const header = <ScreenHeader title={title} leading={<BackButton />} />;
   if (placed) {
-    const onCart = lines.length ? () => setPlaced(null) : undefined;
+    // La compra directa no tiene carrito al que volver.
+    const onCart = !min && lines.length ? () => setPlaced(null) : undefined;
     return <AlreadyPlaced header={header} onSee={() => seeOrders(placed)} onCart={onCart} />;
   }
   const nothing = !lines.length || !!(cart && !cart.lines.length);
@@ -330,6 +336,7 @@ export function Checkout({
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && !!data}
       loading={!data && !failed}
       header={header}
       footer={
@@ -340,6 +347,11 @@ export function Checkout({
                 {tooMuch
                   ? t('tienda.tooMuch', { amount: euros(MONEY_MAX_CENTS) })
                   : t('tienda.addressNeeded')}
+              </Text>
+            ) : null}
+            {missingCents !== undefined && missingCents > 0 ? (
+              <Text variant="bodySm" tone="inkMuted" align="center">
+                {t('tienda.balanceShort', { amount: euros(missingCents) })}
               </Text>
             ) : null}
             <Button

@@ -358,7 +358,8 @@
     "underageText": "LUMEN és només per a adults.",
     "retry": "Repeteix",
     "verified": "Identitat verificada",
-    "verify": "Verifica"
+    "verify": "Verifica",
+    "selling": "vendre a la Botiga"
   },
   "modes": {
     "title": "Activa els teus modes",
@@ -1506,23 +1507,31 @@
       "soldOut": "Ja no està a la venda",
       "remove": "Treu l’anunci",
       "removeOne": "Treu l’anunci {{name}}",
-      "removeText": "Deixa de sortir i se’n perden les xifres. El reel continua al teu perfil.",
+      "removeText": "Deixa de sortir i el tindràs a «Anteriors» uns dies. El reel segueix al teu perfil.",
       "privateTitle": "El teu compte és privat",
       "privateText": "Només els teus seguidors veuran aquests anuncis. Fes-lo públic per arribar a més gent.",
       "noShopReels": "Primer publica un reel on es vegi el que vens.",
       "buyName": "Compra {{name}}",
       "commission": "Només pagues si ven: el {{total}} % del preu del que es ven, que és el {{base}} % de sempre i un {{extra}} % per l’anunci. Compta com a venda seva el que es compri en els {{count}} dies següents a obrir-lo.",
-      "commissionPaid": "comissió {{amount}}",
-      "sales_one": "{{count}} venda per {{amount}}",
-      "sales_other": "{{count}} vendes per {{amount}}",
+      "commissionPaid": "comissió de l’anunci {{amount}}",
+      "sales_one": "{{count}} unitat venuda per {{amount}}",
+      "sales_other": "{{count}} unitats venudes per {{amount}}",
       "state": {
         "activo": "En marxa",
         "pausado": "En pausa",
         "sin-producto": "No surt: el producte no està a la venda",
-        "sin-reel": "No surt: el reel està arxivat o retirat"
+        "sin-reel": "No surt: el reel està arxivat o retirat",
+        "agotado": "No surt: està esgotat. Tornarà sol quan en reposis",
+        "vacaciones": "No surt: la teva botiga està de vacances. Tornarà sol en obrir-la"
       },
       "searchProduct": "Cerca un producte",
-      "noMatch": "Cap producte es diu així."
+      "noMatch": "Cap producte es diu així.",
+      "whyUnmatched": "Vas acceptar la publicitat personalitzada, però aquest anunci ha sortit sense fer servir els teus gustos.",
+      "missingProduct": "Falta triar què es compra.",
+      "cost": "Si ven, pagues el {{total}} %: {{base}} % de sempre i {{extra}} % de l’anunci.",
+      "stopped": "Anteriors",
+      "removeShopText": "Deixa de sortir. Si algú ja el va obrir i compra en els {{count}} dies següents, aquesta venda encara porta el {{percent}} % de l’anunci. El reel segueix al teu perfil.",
+      "nothingOnSale": "Ara no tens res a la venda per anunciar. Afegeix un producte, reposa unitats o acaba les vacances de la botiga."
     },
     "story": {
       "openOwn": "La teva història, veure",
@@ -1587,7 +1596,8 @@
     "bestFriendsEmpty": "Els millors amics es trien entre les persones que segueixes.",
     "acceptedYou": "{{name}} ha acceptat la teva sol·licitud",
     "showVerifiedText": "Només es veu si has verificat la teva identitat",
-    "pickPhoto": "Triar una foto"
+    "pickPhoto": "Triar una foto",
+    "fromGallery": "Tria de la galeria"
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",
@@ -2112,7 +2122,6 @@
       "saleCancelledSub": "No l’enviïs",
       "shopRefunded": "T’hem tornat els diners d’una comanda",
       "saleRefunded": "S’han tornat els diners d’una venda",
-      "shopPaid": "Has cobrat una venda",
       "shopPaidSub": "Els diners ja són al teu saldo",
       "shopDelivered": "Donem per lliurada la teva comanda",
       "shopDeliveredSub": "Si no la tens, digues-ho ara",
@@ -2129,7 +2138,12 @@
       "returnLapsed": "La teva devolució s’ha tancat",
       "returnLapsedSub": "No vas dir a temps que l’havies enviat",
       "recalled": "Hem retirat alguna cosa que vas comprar",
-      "recalledSub": "Deixa d’usar-lo si no et sembla segur i mira la comanda"
+      "recalledSub": "Deixa d’usar-lo si no et sembla segur i mira la comanda",
+      "shopPaid_one": "Has cobrat una venda",
+      "shopPaid_other": "Has cobrat {{count}} vendes",
+      "shopDispatchSub": "Envia-la o digues que no pots",
+      "shopDispatch_one": "Vas dir que aquesta venda sortiria el {{date}}",
+      "shopDispatch_other": "Vas dir que {{count}} vendes sortirien el {{date}}"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -2442,15 +2456,15 @@
       "tienda": {
         "late": {
           "q": "La meva comanda no arriba",
-          "a": "Obre la comanda a Comandes i mira si ja ha sortit. Si el venedor no l’envia a temps, es cancel·la sola i et tornem els diners."
+          "a": "Obre la comanda a Comandes i mira si ja ha sortit. Si la botiga no l’envia a temps, es cancel·la sola i et tornem els diners. Si va sortir i no arriba, des del cinquè dia pots tocar «No m’ha arribat» a la comanda."
         },
         "refund": {
           "q": "Com tornar una cosa",
-          "a": "Tens 14 dies des que t’arriba. Obre la comanda i toca Tornar: no cal donar cap motiu."
+          "a": "Tens 14 dies des que t’arriba. Obre la comanda i toca «Torna la comanda»: no cal donar cap motiu."
         },
         "selling": {
           "q": "Quan cobro el que venc",
-          "a": "Quan acaba el termini de devolució, al teu saldo de LUMEN i ja sense la comissió. A Vendre veus el que tens per cobrar."
+          "a": "Quan acaba el termini de devolució, al teu saldo de LUMEN i ja sense la comissió. A Ven veus el que tens per cobrar."
         }
       }
     },
@@ -2594,7 +2608,7 @@
           {
             "pillar": "tienda",
             "heading": "A la Botiga",
-            "text": "Les teves compres, vendes, opinions, productes desats i la teva adreça d’enviament. Qui et ven veu el teu nom i la teva adreça mentre t’ho ha d’enviar, i el que expliquis en reclamar o tornar. Si vens, qui et torna alguna cosa veu la teva adreça de devolucions. Les opinions surten sense el teu nom. Si hi ha un desacord, l’equip de LUMEN llegeix el que diu cada part i veu els vostres usuaris. «Per a tu» fa servir el que has comprat i desat. Si obres el producte d’un anunci, ho apuntem i, si el compres en els {{adDays}} dies següents, serveix per cobrar la comissió a la botiga, que només veu el total de vendes."
+            "text": "Les teves compres, vendes, opinions, productes desats i la teva adreça d’enviament. Qui et ven veu el teu nom i la teva adreça mentre t’ho ha d’enviar, i el que expliquis en reclamar o tornar. Si vens, qui et torna alguna cosa veu la teva adreça de devolucions. Les opinions surten sense el teu nom. Si hi ha un desacord, l’equip de LUMEN llegeix el que diu cada part i veu els vostres usuaris. «Per a tu» fa servir el que has comprat i desat. Si obres el producte d’un anunci, ho apuntem i, si el compres en els {{adDays}} dies següents, serveix per cobrar la comissió a la botiga. La botiga veu en aquella venda que va venir d’un anunci, i a l’anunci només recomptes."
           },
           {
             "heading": "Per a què",
@@ -4691,25 +4705,25 @@
     "status": {
       "preparando": "En preparació",
       "enviado": "En camí",
-      "entregado": "Lliurat",
-      "cancelado": "Cancel·lat",
+      "entregado": "Lliurada",
+      "cancelado": "Cancel·lada",
       "devolucion": "Devolució demanada",
-      "devuelto": "Tornat",
+      "devuelto": "Tornada",
       "incidencia": "No ha arribat"
     },
-    "received": "Ja el tinc",
+    "received": "Ja la tinc",
     "tracking": "Número de seguiment",
     "cancel": "Cancel·la la comanda",
     "cancelText": "Encara no ha sortit: et tornem {{amount}} a l’instant.",
     "return": "Torna la comanda",
-    "returnUntil": "El pots tornar fins al {{date}}.",
+    "returnUntil": "La pots tornar fins al {{date}}.",
     "returnTitle": "Torna la comanda",
-    "returnSteps": "Tindràs 14 dies per enviar-lo a {{shop}}. Quan el rebi, et tornem {{amount}} al teu saldo. L’enviament de tornada el pagues tu, tret que hagi arribat malament.",
+    "returnSteps": "Tindràs 14 dies per enviar-la a {{shop}}. Quan la rebi, et tornem {{amount}} al teu saldo. L’enviament de tornada el pagues tu, tret que hagi arribat malament.",
     "returnSend": "Demana la devolució",
     "homeTitle": "Descobreix productes",
     "homeText": "De botigues i persones de LUMEN",
     "sell": {
-      "title": "Vendre",
+      "title": "Ven",
       "start": "Obre la teva botiga",
       "startText": "Puja els teus productes i ven-los aquí i als teus reels. Obrir-la és gratis: LUMEN es queda el {{percent}} % del preu del que venguis.",
       "open": "Obre la meva botiga",
@@ -4719,8 +4733,8 @@
       "shippingPrice": "Preu de l’enviament en euros",
       "shippingHelp": "Posa-hi 0 si l’enviament és gratis",
       "dispatchDays": "Quant trigues a enviar",
-      "days_one": "{{count}} dia",
-      "days_other": "{{count}} dies",
+      "days_one": "{{count}} dia laborable",
+      "days_other": "{{count}} dies laborables",
       "pending": "Per atendre",
       "toCollect": "Per cobrar",
       "collected": "Cobrat",
@@ -4733,22 +4747,22 @@
       "status": {
         "preparando": "Per enviar",
         "enviado": "En camí",
-        "entregado": "Lliurat",
-        "cancelado": "Cancel·lat",
+        "entregado": "Lliurada",
+        "cancelado": "Cancel·lada",
         "devolucion": "El volen tornar",
-        "devuelto": "Tornat",
+        "devuelto": "Tornada",
         "incidencia": "Diu que no ha arribat"
       },
       "paidByBuyer": "Ha pagat, amb l’enviament",
       "commission": "Comissió de LUMEN ({{percent}} %)",
       "adCommission": "Per venir d’un anunci ({{percent}} %)",
       "net": "Per a tu",
-      "ship": "Marca com a enviat",
-      "reject": "No el puc enviar",
+      "ship": "Marca com a enviada",
+      "reject": "No la puc enviar",
       "noProducts": "Encara no tens productes. Afegeix el primer.",
       "removed": "Retirat per LUMEN",
       "paused": "Fora de venda",
-      "stock": "{{count}} en estoc",
+      "stock": "{{amount}} en estoc",
       "onSale": "A la venda",
       "onSaleText": "Si l’apagues, deixa de veure’s a la Botiga i als anuncis.",
       "add": "Afegeix un producte",
@@ -4780,18 +4794,18 @@
       "buyerSays": "Qui va comprar diu: «{{text}}»",
       "youSaid": "Has contestat: «{{text}}»",
       "text": {
-        "preparando": "Envia’l com a molt tard el {{date}} o es cancel·la sol.",
-        "enviado": "Va de camí. Si ningú no diu res, el {{date}} es dona per lliurat.",
+        "preparando": "Envia-la com a molt tard el {{date}} o es cancel·la sola.",
+        "enviado": "Va de camí. Si ningú no diu res, el {{date}} es dona per lliurada.",
         "entregado": "Ha arribat. Cobres quan acaba el termini de devolució.",
         "incidencia": "Contesta com a molt tard el {{date}}. Si no, tornem els diners. Si tens el seguiment, afegeix-lo.",
         "devolucion": "Qui va comprar té fins al {{date}} per enviar-te’l. Espera a rebre’l abans de tornar els diners.",
-        "returning": "Ja ve de tornada. Si no dius res abans del {{date}}, tornem els diners.",
+        "returning": "Ja ve de tornada. Si no dius res, el {{date}} tornem els diners.",
         "disputed": "Ho està revisant l’equip de LUMEN. T’avisarem.",
         "upheld": "LUMEN t’ha donat la raó: cobres aquesta venda.",
         "cancelledBy": {
-          "comprador": "Qui va comprar ho va cancel·lar abans que sortís.",
-          "tienda": "Vas dir que no el podies enviar.",
-          "plazo": "No es va enviar a temps i es va cancel·lar sol.",
+          "comprador": "Qui va comprar la va cancel·lar abans que sortís.",
+          "tienda": "Vas dir que no la podies enviar.",
+          "plazo": "No es va enviar a temps i es va cancel·lar sola.",
           "lumen": "LUMEN ha retirat el producte. No l’enviïs."
         },
         "returnedBy": {
@@ -4799,9 +4813,10 @@
           "plazo": "No vas contestar a temps i hem tornat els diners a qui va comprar.",
           "lumen": "LUMEN ha decidit tornar els diners a qui va comprar."
         },
-        "noAddress": "Qui va comprar ho vol tornar i no sap on. Afegeix la teva adreça abans del {{date}} o tornem els diners.",
+        "noAddress": "Qui va comprar ho vol tornar i no sap on. Afegeix la teva adreça com a molt tard el {{date}} o tornem els diners.",
         "decided": "LUMEN ho ha revisat i dona la comanda per lliurada. Cobres quan acaba el termini de devolució.",
-        "review": "No vas contestar a temps i ho està revisant l’equip de LUMEN. Encara pots explicar la teva versió."
+        "review": "No vas contestar a temps i ho està revisant l’equip de LUMEN. Encara pots explicar la teva versió.",
+        "paid": "Ja l’has cobrat: els diners són al teu saldo."
       },
       "allSales": "Totes les vendes",
       "newestFirst": "De l’última a la primera",
@@ -4823,7 +4838,7 @@
       "returnAddress": "Adreça per a devolucions",
       "returnAddressHelp": "Només la veu qui et torna alguna cosa",
       "done": "Fet. La venda està al dia.",
-      "before": "abans del {{date}}",
+      "before": "fins al {{date}}",
       "addAddress": "Falta la teva adreça de devolucions",
       "addAddressText": "Si algú et vol tornar alguna cosa i no sap on, li tornem els diners.",
       "addAddressGo": "Afegeix la meva adreça",
@@ -4847,15 +4862,23 @@
       "pausedShopText": "Ningú no pot comprar fins que la tornis a obrir a les dades de la botiga.",
       "shopRemoved": "LUMEN ha retirat la teva botiga",
       "shopRemovedText": "Ningú no la veu ni hi pot comprar. Les comandes ja enviades segueixen el seu curs. A la decisió tens el motiu i com reclamar.",
-      "seeDecision": "Veure la decisió",
-      "allPending": "Veure les {{count}} per atendre",
+      "seeDecision": "Mostra la decisió",
+      "allPending": "Mostra les {{count}} per atendre",
       "dueFirst": "El que venç abans, primer",
       "nothingPending": "Res per atendre",
       "nothingPendingText": "Aquí surten les comandes que esperen alguna cosa de tu.",
-      "moreProducts": "Veure més productes",
+      "moreProducts": "Mostra més productes",
       "published": "Publicat. Ja és a la venda.",
-      "seeIt": "Veure’l",
-      "advertise": "Anuncia’l en un reel"
+      "seeIt": "Mostra’l",
+      "advertise": "Anuncia’l en un reel",
+      "promised": "Vas prometre enviar-la el",
+      "untracked": "Enviar-la sense seguiment?",
+      "untrackedText": "Si diuen que no ha arribat, no podràs demostrar que la vas enviar. El pots afegir després, mentre va de camí.",
+      "untrackedGo": "Envia sense seguiment",
+      "addTracking": "Afegeix el número",
+      "steps": "Són tres passos: verificar la teva identitat, obrir el teu compte de Banc i crear la botiga.",
+      "saleLost": "No s’ha pogut obrir la venda.",
+      "latinName": "Escriu-lo amb lletres llatines."
     },
     "orderBy": "Ordre",
     "filters": "Ordena i filtra",
@@ -4890,7 +4913,7 @@
     "cartReduced": "Queden menys unitats de les que volies: hem ajustat la quantitat.",
     "wasPrice": "abans {{amount}}",
     "remove": "Treu",
-    "unavailable": "Ja no es poden comprar",
+    "unavailable": "Ara no es poden comprar",
     "goneCount_one": "{{count}} producte ja no està a la venda",
     "goneCount_other": "{{count}} productes ja no estan a la venda",
     "street": "Carrer, número i pis",
@@ -4908,24 +4931,24 @@
     "moreOrders_one": "i {{count}} comanda més",
     "moreOrders_other": "i {{count}} comandes més",
     "orderText": {
-      "preparando": "{{shop}} l’ha d’enviar com a molt tard el {{date}}. Si no, es cancel·la sol i et tornem {{amount}}.",
-      "enviado": "Va sortir el {{day}}. Avisa’ns quan el tinguis; si no dius res, el {{date}} el donem per lliurat.",
+      "preparando": "{{shop}} l’ha d’enviar com a molt tard el {{date}}. Si no, es cancel·la sola i et tornem {{amount}}.",
+      "enviado": "Va sortir el {{day}}. Avisa’ns quan la tinguis; si no dius res, el {{date}} la donem per lliurada.",
       "entregado": "Esperem que t’agradi.",
       "upheld": "L’equip de LUMEN ho ha revisat i ha donat la raó a {{shop}}. Si no hi estàs d’acord, escriu-nos des de «Demana ajuda».",
       "incidencia": "{{shop}} t’ha de contestar com a molt tard el {{date}}. Si no ho fa, et tornem {{amount}} o ho revisa l’equip de LUMEN.",
       "disputed": "{{shop}} no hi està d’acord. Ho revisa l’equip de LUMEN i t’avisarem.",
-      "devolucion": "Envia’l a {{shop}} com a molt tard el {{date}} i toca «Ja l’he enviat». Et tornem {{amount}} quan el rebi.",
-      "noAddress": "{{shop}} té fins al {{date}} per dir-te on enviar-lo. Si no ho fa, et tornem {{amount}}.",
-      "returning": "El vas enviar el {{day}}. Et tornem {{amount}} quan {{shop}} el rebi o, si no diu res, el {{date}}.",
+      "devolucion": "Envia-la a {{shop}} com a molt tard el {{date}} i toca «Ja l’he enviada». Et tornem {{amount}} quan la rebi.",
+      "noAddress": "{{shop}} té fins al {{date}} per dir-te on enviar-la. Si no ho fa, et tornem {{amount}}.",
+      "returning": "La vas enviar el {{day}}. Et tornem {{amount}} quan {{shop}} la rebi o, si no diu res, el {{date}}.",
       "refunded": "T’hem tornat {{amount}} al teu saldo.",
       "refunding": "T’estem tornant {{amount}} al teu saldo.",
       "cancelledBy": {
-        "comprador": "El vas cancel·lar tu.",
-        "tienda": "{{shop}} no el podia enviar.",
-        "plazo": "{{shop}} no el va enviar a temps.",
+        "comprador": "La vas cancel·lar tu.",
+        "tienda": "{{shop}} no la podia enviar.",
+        "plazo": "{{shop}} no la va enviar a temps.",
         "lumen": "Hem retirat aquest producte de la Botiga."
       },
-      "assumed": "Han passat 10 dies des que va sortir i el donem per lliurat. Si no el tens, toca «No m’ha arribat».",
+      "assumed": "Han passat 10 dies des que va sortir i la donem per lliurada. Si no la tens, toca «No m’ha arribat».",
       "decided": "L’equip de LUMEN ho ha revisat i dona la comanda per lliurada. Si no hi estàs d’acord, escriu-nos des de «Demana ajuda».",
       "review": "{{shop}} no ha contestat. Ho revisa l’equip de LUMEN i t’avisarem.",
       "returnedBy": {
@@ -4936,12 +4959,12 @@
       "returnLapsed": "La devolució es va tancar perquè no ens vas dir a temps que l’havies enviat. Si ja l’has enviat, escriu-nos des de «Demana ajuda»."
     },
     "shopSays": "{{shop}} diu: «{{text}}»",
-    "returnTo": "Envia’l a",
+    "returnTo": "Envia-la a",
     "returnTracking": "Seguiment de la devolució",
     "orderNumber": "Número de comanda",
     "bought": "Comprat",
-    "shipped": "Enviat",
-    "delivered": "Lliurat",
+    "shipped": "Enviada",
+    "delivered": "Lliurada",
     "copy": "Copia",
     "copied": "Copiat",
     "rate": "Opina",
@@ -4953,18 +4976,18 @@
     "claimText": "Avisem {{shop}}, que té 7 dies per contestar. Si no ho resol, et tornem {{amount}} o ho revisa l’equip de LUMEN.",
     "claimSend": "Avisa la botiga",
     "whatHappened": "Què ha passat",
-    "sent": "Ja l’he enviat",
-    "sentText": "Avisem {{shop}}. Amb el número de seguiment podràs demostrar que el vas enviar.",
+    "sent": "Ja l’he enviada",
+    "sentText": "Avisem {{shop}}. Amb el número de seguiment podràs demostrar que la vas enviar.",
     "sentSend": "Confirma l’enviament",
-    "keep": "Me’l quedo",
+    "keep": "Me la quedo",
     "keepText": "S’anul·la la devolució i no et tornem {{amount}}.",
     "keepNo": "Continua amb la devolució",
     "moved": "Això ha canviat mentrestant. Ja veus com està ara.",
     "purchaseDone": "Compra feta. T’avisarem quan surti.",
     "lumenSays": "LUMEN explica: «{{text}}»",
     "receivedTitle": "Tens la comanda?",
-    "receivedText_one": "Comença el termini de {{count}} dia per tornar-lo i ja no podràs dir que no t’ha arribat.",
-    "receivedText_other": "Comencen els {{count}} dies per tornar-lo i ja no podràs dir que no t’ha arribat.",
+    "receivedText_one": "Comença el termini de {{count}} dia per tornar-la i ja no podràs dir que no t’ha arribat.",
+    "receivedText_other": "Comencen els {{count}} dies per tornar-la i ja no podràs dir que no t’ha arribat.",
     "receivedNo": "Encara no",
     "claimFrom": "Si no t’arriba, ho podràs dir des del {{date}}.",
     "reviewDone": {
@@ -4986,7 +5009,13 @@
     "ratedName": "Canvia la meva opinió sobre {{name}}",
     "allReviews": "Totes",
     "starsCount": "{{stars}} ★ ({{count}})",
-    "shopPaused": "De vacances: ara no ven. Les comandes ja fetes segueixen el seu curs."
+    "shopPaused": "De vacances: ara no ven. Les comandes ja fetes segueixen el seu curs.",
+    "onHoliday": "De vacances",
+    "promised": "La botiga va dir que sortiria",
+    "recalled": "Hem retirat de la Botiga: {{names}}",
+    "recalledText": "Ho venia {{shop}}. Deixa de fer-ho servir si no et sembla segur. Mentre duri el termini ho pots tornar; després, escriu-nos des de «Demana ajuda».",
+    "balanceShort": "Et falten {{amount}} de saldo. Podràs recarregar en confirmar.",
+    "removeName": "Treu {{name}}"
   },
   "contacts": {
     "title": "Correu i telèfon",

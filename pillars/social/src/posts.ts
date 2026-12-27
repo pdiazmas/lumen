@@ -16,7 +16,7 @@ import { toMedia, type MediaService } from './media';
 import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
 import { readableComments, noneOf } from './queries';
 import type { SafetyService } from './safety';
-import { likes, media, mentions, postCollaborators, posts, reposts, saves } from './schema';
+import { ads, likes, media, mentions, postCollaborators, posts, reposts, saves } from './schema';
 import type { Tagging } from './tagging';
 import { isShelved, PUBLISHED, type PostRow, type Visibility } from './visibility';
 
@@ -92,7 +92,14 @@ export class PostService {
   async remove(authorId: string, postId: string): Promise<void> {
     await this.visibility.ownPost(authorId, postId);
     const rows = await this.ctx.db.select().from(media).where(eq(media.postId, postId));
-    await this.ctx.db.delete(posts).where(eq(posts.id, postId));
+    await this.ctx.db.transaction(async (tx) => {
+      // Sin reel el anuncio ya no sale: consta como quitado, porque quien lo abrió aún puede comprar.
+      await tx
+        .update(ads)
+        .set({ removedAt: this.ctx.clock.now() })
+        .where(and(eq(ads.postId, postId), isNull(ads.removedAt)));
+      await tx.delete(posts).where(eq(posts.id, postId));
+    });
     await this.media.discard(rows);
   }
 

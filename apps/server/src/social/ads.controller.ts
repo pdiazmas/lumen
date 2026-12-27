@@ -63,6 +63,7 @@ export class SocialAdsController {
         id,
         kind: 'producto',
         products: await tienda!.catalog.promoted({ shopId: id }),
+        offSale: await tienda!.catalog.unsold(id),
         salesOf: (adIds) => tienda!.orders.salesOfAds(adIds),
       };
     }
@@ -71,6 +72,7 @@ export class SocialAdsController {
     return { id, kind: 'plato', products: await comida.restaurants.productsOf(id) };
   }
 
+  @LaterFields('consented')
   @Get('reels/ads')
   async forReels(@CurrentPrincipal() me: Principal): Promise<ReelAds> {
     const { comida, tienda } = this.sellers();
@@ -99,7 +101,7 @@ export class SocialAdsController {
     return this.social.ads.record(me.accountId, id, body.event);
   }
 
-  @LaterFields('state', 'sales', 'salesCents', 'commissionCents')
+  @LaterFields('state', 'stopped', 'sales', 'salesCents', 'commissionCents')
   @Get('venues/:id/ads')
   async ofVenue(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<VenueAds> {
     return this.social.ads.ofVenue(me.accountId, await this.ownVenue(me, id));

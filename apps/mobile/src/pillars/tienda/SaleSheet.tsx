@@ -21,18 +21,15 @@ import { inReview, isClosed, itemTitle, lacksReturnAddress, useSaleText } from '
 
 const DISPUTE_MIN = 5;
 
-/** A dónde va, sus fechas y cuánto se gana con ella. */
+/** Sus números, sus fechas y cuánto se gana con ella. */
 function Details({ order }: { order: SellerOrder }) {
   const { t } = useTranslation();
   const euros = useEuros();
   const day = useFormatDate({ dateStyle: 'medium' });
-  const { netCents, adCommissionCents, totalCents, payAt, status } = order;
+  const { netCents, adCommissionCents, totalCents, payAt, status, promisedBy } = order;
   const earns = !isClosed(order);
   return (
     <View>
-      {order.address ? (
-        <CopyRow label={t('tienda.address')} value={`${order.recipient}, ${order.address}`} />
-      ) : null}
       {order.tracking && status !== 'enviado' ? (
         <CopyRow label={t('tienda.tracking')} value={order.tracking} />
       ) : null}
@@ -41,6 +38,9 @@ function Details({ order }: { order: SellerOrder }) {
       ) : null}
       <KeyValue label={t('tienda.orderNumber')} value={shopOrderNumber(order.id)} />
       <KeyValue label={t('tienda.sell.soldOn')} value={day(order.createdAt)} />
+      {promisedBy && status === 'preparando' ? (
+        <KeyValue label={t('tienda.sell.promised')} value={day(promisedBy)} />
+      ) : null}
       <KeyValue label={t('tienda.sell.paidByBuyer')} value={euros(totalCents)} last={!earns} />
       {earns ? (
         <>
@@ -72,7 +72,11 @@ function Details({ order }: { order: SellerOrder }) {
 type OnStep = (step: () => Promise<unknown>) => Promise<void>;
 
 /** Enviarlo o, si ya va de camino, corregir el seguimiento: el campo y su botón, que va al pie. */
-function useShipping(order: SellerOrder, onStep: OnStep) {
+function useShipping(
+  order: SellerOrder,
+  onStep: OnStep,
+  { focused, onUntracked }: { focused: boolean; onUntracked: () => void },
+) {
   const { t } = useTranslation();
   const [tracking, setTracking] = useState(order.tracking);
   const typed = tracking.trim();
@@ -88,6 +92,7 @@ function useShipping(order: SellerOrder, onStep: OnStep) {
       help={t('tienda.sell.trackingHelp')}
       value={tracking}
       onChangeText={setTracking}
+      autoFocus={focused}
       maxLength={TRACKING_MAX}
       autoCorrect={false}
       autoCapitalize="characters"
@@ -101,7 +106,14 @@ function useShipping(order: SellerOrder, onStep: OnStep) {
         variant={waiting ? 'solid' : 'secondary'}
         block
         loading={ship.busy}
-        onPress={waiting || typed !== order.tracking ? () => void ship.run() : undefined}
+        // Sin seguimiento no hay cómo demostrar que salió: se pregunta una vez.
+        onPress={
+          waiting && !typed
+            ? onUntracked
+            : waiting || typed !== order.tracking
+              ? () => void ship.run()
+              : undefined
+        }
       />
     </>
   );
@@ -135,10 +147,15 @@ export function SaleSheet({
   const { t } = useTranslation();
   const euros = useEuros();
   const describe = useSaleText();
-  const [step, setStep] = useState<Step | 'address' | null>(null);
+  const [step, setStep] = useState<Step | 'address' | 'untracked' | null>(null);
   const [why, setWhy] = useState('');
   const [address, setAddress] = useState('');
-  const shipping = useShipping(order, onStep);
+  // Dijo que quería añadir el número: al volver, el teclado ya está en su campo.
+  const [adding, setAdding] = useState(false);
+  const shipping = useShipping(order, onStep, {
+    focused: adding,
+    onUntracked: () => setStep('untracked'),
+  });
   const { id, status, claimText, returnText, disputeText, decisionText } = order;
   const back = () => setStep(null);
   if (step === 'address') {
@@ -148,6 +165,21 @@ export function SaleSheet({
         onChange={setAddress}
         onSend={(text) => onStep(() => sellerApi.saveReturnAddress(text))}
         onClose={back}
+      />
+    );
+  }
+  if (step === 'untracked') {
+    return (
+      <ConfirmSheet
+        title={t('tienda.sell.untracked')}
+        text={t('tienda.sell.untrackedText')}
+        confirmLabel={t('tienda.sell.untrackedGo')}
+        cancelLabel={t('tienda.sell.addTracking')}
+        onClose={() => {
+          setAdding(true);
+          back();
+        }}
+        onConfirm={() => onStep(() => sellerApi.ship(id, ''))}
       />
     );
   }
@@ -215,8 +247,11 @@ export function SaleSheet({
           <Text key={`${item.productId}-${item.variantName}`}>{itemTitle(item)}</Text>
         ))}
       </View>
-      <Details order={order} />
+      {order.address ? (
+        <CopyRow label={t('tienda.address')} value={`${order.recipient}, ${order.address}`} />
+      ) : null}
       {shipping.field}
+      <Details order={order} />
     </Sheet>
   );
 }

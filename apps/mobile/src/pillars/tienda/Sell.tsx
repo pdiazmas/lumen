@@ -13,11 +13,13 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
+import { ACCOUNT_AND_BACK } from '@/purchases/usePayButton';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { canShareToSocial, openVenueAds } from '@/shell/shareToSocial';
 import { StatGrid } from '@/shell/StatGrid';
+import { useIntlLocale } from '@/shell/useIntlLocale';
 import { sellerApi } from './api';
 import { ProductRow } from './ProductRow';
 import { SaleRows } from './SaleRows';
@@ -54,7 +56,13 @@ function Missing({ need }: { need: SellerNeed }) {
       title={t(`tienda.sell.needs.${need}`)}
       text={t(`tienda.sell.needs.${need}Text`)}
       go={t(`tienda.sell.needs.${need}Go`)}
-      onGo={() => router.push(need === 'identidad' ? '/verificacion' : '/banco')}
+      onGo={() =>
+        router.push(
+          need === 'identidad'
+            ? { pathname: '/verificacion', params: { volver: '/tienda/vender' } }
+            : ACCOUNT_AND_BACK,
+        )
+      }
     />
   );
 }
@@ -62,16 +70,24 @@ function Missing({ need }: { need: SellerNeed }) {
 /** Antes de abrir la tienda: qué se puede hacer y cuánto se queda LUMEN, dicho claro. */
 function NoShop({ need }: { need: SellerNeed | null }) {
   const { t } = useTranslation();
-  if (need) return <Missing need={need} />;
+  const start = t('tienda.sell.startText', { percent: SHOP_COMMISSION_PERCENT });
   return (
-    <EmptyState
-      icon="tienda"
-      title={t('tienda.sell.start')}
-      text={t('tienda.sell.startText', { percent: SHOP_COMMISSION_PERCENT })}
-      action={
-        <Button label={t('tienda.sell.open')} onPress={() => router.push('/tienda/mi-tienda')} />
-      }
-    />
+    <>
+      <EmptyState
+        icon="tienda"
+        title={t('tienda.sell.start')}
+        text={need ? `${start} ${t('tienda.sell.steps')}` : start}
+        action={
+          need ? undefined : (
+            <Button
+              label={t('tienda.sell.open')}
+              onPress={() => router.push('/tienda/mi-tienda')}
+            />
+          )
+        }
+      />
+      {need ? <Missing need={need} /> : null}
+    </>
   );
 }
 
@@ -122,7 +138,7 @@ function Published({ id, shop }: { id: string; shop: Shop }) {
             label={t('tienda.sell.advertise')}
             variant="secondary"
             small
-            onPress={() => openVenueAds(shop.id, shop.name, 'tienda')}
+            onPress={() => openVenueAds(shop.id, shop.name, 'tienda', id)}
           />
         ) : null}
       </View>
@@ -136,6 +152,7 @@ const PRODUCTS_SHOWN = 20;
 function Products({ products }: { products: OwnProduct[] }) {
   const { t } = useTranslation();
   const euros = useEuros();
+  const whole = new Intl.NumberFormat(useIntlLocale());
   const [shown, setShown] = useState(PRODUCTS_SHOWN);
   const visible = products.slice(0, shown);
   return (
@@ -155,9 +172,9 @@ function Products({ products }: { products: OwnProduct[] }) {
                     !product.active
                       ? t('tienda.sell.paused')
                       : stock
-                        ? t('tienda.sell.stock', { count: stock })
+                        ? t('tienda.sell.stock', { amount: whole.format(stock) })
                         : t('tienda.soldOut'),
-                    t('tienda.sold', { count: product.sold, amount: product.sold }),
+                    t('tienda.sold', { count: product.sold, amount: whole.format(product.sold) }),
                   ].join(' · ')
             }
             last={i === visible.length - 1}
@@ -184,16 +201,19 @@ function Products({ products }: { products: OwnProduct[] }) {
 function Panel({
   panel,
   shop,
+  sale: { open, note, sheet },
   onChanged,
 }: {
   panel: SellerPanel;
   shop: Shop;
+  sale: ReturnType<typeof useSaleSheet>;
   onChanged: () => Promise<void>;
 }) {
   const { t } = useTranslation();
   const euros = useEuros();
   const { publicado } = useLocalSearchParams<{ publicado?: string }>();
-  const { open, note, sheet } = useSaleSheet(onChanged);
+  // Mientras siga a la venta: si se apaga justo después, deja de ser verdad.
+  const published = panel.products.find(({ id, active }) => id === publicado && active);
   // Primero lo que vence antes: si no se atiende, se cancela o se devuelve solo.
   const pending = panel.orders
     .filter((order) => order.waiting)
@@ -201,7 +221,7 @@ function Panel({
   return (
     <>
       {note}
-      {publicado ? <Published id={publicado} shop={shop} /> : null}
+      {published ? <Published id={published.id} shop={shop} /> : null}
       {panel.shopRemoved ? (
         <Todo
           title={t('tienda.sell.shopRemoved')}
@@ -290,11 +310,14 @@ function Panel({
 export default function Sell() {
   const { t } = useTranslation();
   const { data, failed, reload } = useFocusedResource(sellerApi.panel);
+  const sale = useSaleSheet(reload);
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && !!data}
       loading={!data && !failed}
+      resetKey={sale.stepKey}
       header={<ScreenHeader title={t('tienda.sell.title')} leading={<BackButton />} />}
       footer={
         data?.shop && !data.needs ? (
@@ -309,7 +332,7 @@ export default function Sell() {
         ) : undefined
       }
     >
-      {data?.shop ? <Panel panel={data} shop={data.shop} onChanged={reload} /> : null}
+      {data?.shop ? <Panel panel={data} shop={data.shop} sale={sale} onChanged={reload} /> : null}
       {data && !data.shop ? <NoShop need={data.needs} /> : null}
       {data || failed ? null : <RowSkeleton rows={4} />}
     </Screen>

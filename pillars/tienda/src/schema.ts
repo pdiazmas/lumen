@@ -179,6 +179,8 @@ export const orders = tienda.table(
     adCommissionCents: integer('ad_commission_cents').notNull(),
     tracking: text('tracking').notNull().default(''),
     createdAt: at('created_at').notNull(),
+    /** El último día en que la tienda dijo que saldría, con sus días laborables de entonces. */
+    promisedBy: at('promised_by'),
     shippedAt: at('shipped_at'),
     deliveredAt: at('delivered_at'),
     cancelledAt: at('cancelled_at'),
@@ -192,6 +194,8 @@ export const orders = tienda.table(
     returnAddress: text('return_address').notNull().default(''),
     /** Cuándo puso o cambió esa dirección con la devolución ya pedida. */
     returnAddressAt: at('return_address_at'),
+    /** Ha habido a dónde mandarla: se recuerda aunque una baja o el tiempo borren la dirección. */
+    returnable: boolean('returnable').notNull().default(false),
     returnSentAt: at('return_sent_at'),
     returnTracking: text('return_tracking').notNull().default(''),
     /** La tienda no está de acuerdo: decide el equipo de LUMEN. */
@@ -200,6 +204,8 @@ export const orders = tienda.table(
     /** Cuándo decidió el equipo, y qué les dijo a las dos partes. */
     decidedAt: at('decided_at'),
     decisionText: text('decision_text').notNull().default(''),
+    /** El equipo lo abrió, o lo volvió a abrir: ahí el desacuerdo no lo ha puesto la tienda. */
+    reviewedAt: at('reviewed_at'),
     /** El equipo dio la razón a la tienda en una devolución: se le ingresa y ya no se devuelve. */
     upheldAt: at('upheld_at'),
     /** Se devolvió el dinero entero. */
@@ -232,6 +238,7 @@ export const orders = tienda.table(
       sql`${t.subtotalCents} > 0 and ${t.shippingCents} >= 0 and ${t.commissionCents} >= 0 and ${t.adCommissionCents} >= 0 and ${t.commissionCents} + ${t.adCommissionCents} <= ${t.subtotalCents}`,
     ),
     check('orders_paid_once', sql`${t.refundId} is null or ${t.payoutId} is null`),
+    check('orders_decided', sql`${t.upheldAt} is null or ${t.decidedAt} is not null`),
     check('orders_cancelled', sql`${t.cancelledAt} is null or ${t.shippedAt} is null`),
   ],
 );

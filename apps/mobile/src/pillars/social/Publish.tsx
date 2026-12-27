@@ -29,8 +29,11 @@ async function uploadReel(video: LocalVideo, edit: VideoEdit): Promise<string> {
   const id = await uploadOnce({ uri: video.uri, ...trim }, () => uploadVideo(video, trim));
   const subtitles = shiftCues(edit.subtitles, edit.start * 1000, edit.end * 1000);
   const overlay = edit.overlay.trim() || null;
-  await postsApi.videoDetails(id, { subtitles, overlay });
-  return id;
+  // Una sola vez: si el corte llegó al publicar, el vídeo ya está en su publicación y no se cambia.
+  return uploadOnce({ id, subtitles, overlay }, async () => {
+    await postsApi.videoDetails(id, { subtitles, overlay });
+    return { id };
+  });
 }
 
 /** Solo se guarda la música con título y artista. */
@@ -45,7 +48,7 @@ const validMusic = (music: Music | null) =>
  */
 export default function Publish() {
   const { t } = useTranslation();
-  const { photos, video, edit, tag } = usePostDraft();
+  const { photos, video, edit, tag, ad } = usePostDraft();
   const [fields, setFields] = useState(emptyFields);
   const [progress, setProgress] = useState<string | null>(null);
   const [collaborators, setCollaborators] = useState<string[]>([]);
@@ -94,6 +97,10 @@ export default function Publish() {
           () => false,
         )
       : true;
+    if (reel && ad) {
+      router.dismissTo({ pathname: '/social/anuncios/[id]', params: { ...ad, reel: post.id } });
+      return;
+    }
     router.dismissTo('/social');
     router.push({
       pathname: '/social/publicacion/[id]',

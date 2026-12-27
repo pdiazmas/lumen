@@ -1,5 +1,5 @@
 import type { Applicant, Job } from '@lumen/contracts';
-import { dayFromToday } from '@/shell/calendarDay';
+import { workToday } from '@/pillars/trabajo/today';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import {
   TEST_ACCOUNT,
@@ -154,7 +154,7 @@ describe('Candidatos y contrato (TRA-12, TRA-14, TRA-26)', () => {
       ...JOB,
       contract: 'turno',
       schedule: 'horas',
-      shiftDate: dayFromToday(1),
+      shiftDate: workToday(1),
       salary: { minCents: 1100, maxCents: 1300, period: 'hora', agreement: 'Hostelería' },
     });
     await press('Enviar contrato a Marta Soler');
@@ -170,15 +170,15 @@ describe('Candidatos y contrato (TRA-12, TRA-14, TRA-26)', () => {
         await screen.findByLabelText('Empieza'),
         day.split('-').reverse().join(''),
       );
-    await type(dayFromToday(-1));
+    await type(workToday(-1));
     expect(screen.getByText('Elige un día de hoy a un año')).toBeTruthy();
     await press('Enviar contrato');
     expect(calls.some((c) => c.body)).toBe(false);
-    await type(dayFromToday(0));
+    await type(workToday(0));
     await press('Enviar contrato');
     await waitFor(() =>
       expect(calls.find((c) => c.body)?.body).toEqual({
-        startsOn: dayFromToday(0),
+        startsOn: workToday(0),
         hours: null,
         terms: '',
       }),
@@ -195,8 +195,8 @@ describe('Publicar (TRA-24, TRA-33)', () => {
 
   // Un fallo cada vez: con los dos juntos, basta uno para que el botón no envíe.
   test.each([
-    ['solo el sueldo es bajo', () => dayFromToday(2), '3'],
-    ['solo el día ha pasado', () => dayFromToday(-1), '15'],
+    ['solo el sueldo es bajo', () => workToday(2), '3'],
+    ['solo el día ha pasado', () => workToday(-1), '15'],
   ])('no publica si %s', async (_name, day, pay) => {
     const calls = await start();
     await fillShift(day(), pay);
@@ -349,7 +349,7 @@ describe('Buscar (TRA-05, TRA-13, NUC-06)', () => {
     const query = await start();
     await press('Por horas');
     await press('Turnos del día: Mañana');
-    await waitFor(() => expect(query()).toBe(`?schedule=horas&shiftDate=${dayFromToday(1)}`));
+    await waitFor(() => expect(query()).toBe(`?schedule=horas&shiftDate=${workToday(1)}`));
     await press('Por horas');
     await waitFor(() => expect(query()).toBeUndefined());
   });

@@ -259,9 +259,10 @@ describe('rutas de la Tienda (TIE)', () => {
     // De vacaciones no vende a nadie, y la dirección de vuelta se cambia aparte.
     const nil = await user('nilroca');
     await put(laia, '/v1/tienda/seller/pause', { paused: true }).expect(204);
-    await http().get(`/v1/tienda/products/${product.id}`).set(nil.auth).expect(404);
+    const seen = () => http().get(`/v1/tienda/products/${product.id}`).set(nil.auth).expect(200);
+    expect((await seen()).body).toMatchObject({ soldOut: true });
     await put(laia, '/v1/tienda/seller/pause', { paused: false }).expect(204);
-    await http().get(`/v1/tienda/products/${product.id}`).set(nil.auth).expect(200);
+    expect((await seen()).body).toMatchObject({ soldOut: false });
     const returnAddress = 'Carrer Major 8, 25007 Lleida';
     await put(laia, '/v1/tienda/seller/return-address', { returnAddress }).expect(204);
     expect(await get(laia, '/v1/tienda/seller')).toMatchObject({ returnAddress });

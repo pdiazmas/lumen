@@ -137,7 +137,7 @@ export interface CartGroup {
 
 /**
  * El carrito con lo que dice el servidor ahora, por tiendas. La cantidad no pasa de lo que queda. Lo
- * agotado y lo que ya no se vende va aparte, para enseñarlo en vez de hacerlo desaparecer.
+ * agotado, lo de una tienda de vacaciones y lo que ya no se vende va aparte, para enseñarlo en vez de hacerlo desaparecer.
  */
 export function priceShopCart(lines: CartLine[], items: CartItem[]) {
   const known = new Map(items.map((item) => [item.variantId, item]));
@@ -153,7 +153,7 @@ export function priceShopCart(lines: CartLine[], items: CartItem[]) {
       gone.push(line.variantId);
       continue;
     }
-    if (item.stock <= 0) {
+    if (item.stock <= 0 || item.shop.paused) {
       soldOut.push(item);
       continue;
     }

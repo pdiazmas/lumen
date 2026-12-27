@@ -3,6 +3,7 @@ import type { Comida } from '@lumen/comida';
 import {
   CaseNumberSchema,
   ShopOrderNumberSchema,
+  shopOrderNumber,
   StaffClaimAnswerSchema,
   StaffShopAnswerSchema,
   LumenError,
@@ -328,7 +329,22 @@ export class AdminSupportController {
     @CurrentStaff() me: StaffPrincipal,
     @ZodQuery(ShopOrderNumberSchema) { n }: ShopOrderNumber,
   ): Promise<StaffShopOrder[]> {
-    return this.shopOrders(me, 'Pedido de la Tienda consultado', (orders) => orders.numbered(n));
+    return this.shopOrders(me, `Pedido ${n.toUpperCase()} de la Tienda consultado`, (orders) =>
+      orders.numbered(n),
+    );
+  }
+
+  /** La devolución caducó pero quien compró demuestra que la mandó: pasa a revisión. */
+  @Post('shop-orders/:id/review')
+  @HttpCode(204)
+  async reviewShopOrder(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+  ): Promise<void> {
+    const orders = await this.shopStep(me, 'Devolución caducada pasada a revisión', (all) =>
+      all.byId(id),
+    );
+    await orders.review(id);
   }
 
   private async shopOrders(
@@ -393,7 +409,8 @@ export class AdminSupportController {
     const parties = [order.buyerId, order.sellerId];
     await this.access.assertNotOwn(me, parties);
     const about = { accountId: order.buyerId, caseRef: null };
-    await this.access.record(me, action, about, [order.sellerId]);
+    const which = `${action} (pedido ${shopOrderNumber(order.orderId)})`;
+    await this.access.record(me, which, about, [order.sellerId]);
     return this.tienda.orders;
   }
 }

@@ -349,7 +349,7 @@
     "step": "Step {{current}} of {{total}}",
     "stateTitle": "Verification",
     "approved": "Identity verified",
-    "approvedText": "You can now use {{pillars}}. Your badge appears next to your name.",
+    "approvedText": "Now available to you: {{pillars}}. Your badge appears next to your name.",
     "pending": "Under review",
     "pendingText": "Someone on our team is looking at it. It can take a few hours.",
     "rejected": "We couldn’t verify you",
@@ -358,7 +358,8 @@
     "underageText": "LUMEN is for adults only.",
     "retry": "Try again",
     "verified": "ID verified",
-    "verify": "Verify"
+    "verify": "Verify",
+    "selling": "selling in the Shop"
   },
   "modes": {
     "title": "Turn on your modes",
@@ -1506,23 +1507,31 @@
       "soldOut": "No longer on sale",
       "remove": "Remove ad",
       "removeOne": "Remove ad {{name}}",
-      "removeText": "It stops appearing and its figures are lost. The reel stays on your profile.",
+      "removeText": "It stops showing and stays in “Previous” for a few days. The reel stays on your profile.",
       "privateTitle": "Your account is private",
       "privateText": "Only your followers will see these ads. Make it public to reach more people.",
       "noShopReels": "First publish a reel that shows what you sell.",
       "buyName": "Buy {{name}}",
       "commission": "You only pay if it sells: {{total}}% of the price of what is sold, which is the usual {{base}}% plus {{extra}}% for the ad. Anything bought within {{count}} days of opening it counts as its sale.",
-      "commissionPaid": "fee {{amount}}",
-      "sales_one": "{{count}} sale for {{amount}}",
-      "sales_other": "{{count}} sales for {{amount}}",
+      "commissionPaid": "ad fee {{amount}}",
+      "sales_one": "{{count}} item sold for {{amount}}",
+      "sales_other": "{{count}} items sold for {{amount}}",
       "state": {
         "activo": "Running",
         "pausado": "Paused",
         "sin-producto": "Not running: the product is not on sale",
-        "sin-reel": "Not running: the reel is archived or removed"
+        "sin-reel": "Not running: the reel is archived or removed",
+        "agotado": "Not running: sold out. It comes back when you restock",
+        "vacaciones": "Not running: your shop is on holiday. It comes back when you reopen"
       },
       "searchProduct": "Search for a product",
-      "noMatch": "No product has that name."
+      "noMatch": "No product has that name.",
+      "whyUnmatched": "You accepted personalised ads, but this one was shown without using your interests.",
+      "missingProduct": "Choose what people can buy.",
+      "cost": "If it sells, you pay {{total}}%: the usual {{base}}% plus {{extra}}% for the ad.",
+      "stopped": "Previous",
+      "removeShopText": "It stops showing. If someone already opened it and buys within the next {{count}} days, that sale still carries the {{percent}}% ad fee. The reel stays on your profile.",
+      "nothingOnSale": "You have nothing on sale to advertise right now. Add a product, restock or end your shop’s holiday."
     },
     "story": {
       "openOwn": "Your story, view",
@@ -1587,7 +1596,8 @@
     "bestFriendsEmpty": "You choose best friends from the people you follow.",
     "acceptedYou": "{{name}} accepted your request",
     "showVerifiedText": "Only shows if you’ve verified your identity",
-    "pickPhoto": "Choose a photo"
+    "pickPhoto": "Choose a photo",
+    "fromGallery": "Choose from gallery"
   },
   "citas": {
     "welcomeTitle": "Start dating",
@@ -2112,7 +2122,6 @@
       "saleCancelledSub": "Do not ship it",
       "shopRefunded": "We refunded one of your orders",
       "saleRefunded": "One of your sales was refunded",
-      "shopPaid": "You have been paid for a sale",
       "shopPaidSub": "The money is in your balance",
       "shopDelivered": "We marked your order as delivered",
       "shopDeliveredSub": "If you don’t have it, tell us now",
@@ -2129,7 +2138,12 @@
       "returnLapsed": "Your return has been closed",
       "returnLapsedSub": "You didn’t say in time that you had sent it",
       "recalled": "We removed something you bought",
-      "recalledSub": "Stop using it if it doesn’t seem safe and check the order"
+      "recalledSub": "Stop using it if it doesn’t seem safe and check the order",
+      "shopPaid_one": "You’ve been paid for a sale",
+      "shopPaid_other": "You’ve been paid for {{count}} sales",
+      "shopDispatchSub": "Ship it or say you can’t",
+      "shopDispatch_one": "You said this sale would ship on {{date}}",
+      "shopDispatch_other": "You said {{count}} sales would ship on {{date}}"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -2442,7 +2456,7 @@
       "tienda": {
         "late": {
           "q": "My order hasn’t arrived",
-          "a": "Open the order in Orders and check if it has shipped. If the seller doesn’t ship in time, it cancels automatically and we refund you."
+          "a": "Open the order in Orders and check if it has shipped. If the shop doesn’t ship in time, it cancels automatically and we refund you. If it shipped but hasn’t arrived, from the fifth day you can tap “It hasn’t arrived” in the order."
         },
         "refund": {
           "q": "How to return something",
@@ -2594,7 +2608,7 @@
           {
             "pillar": "tienda",
             "heading": "In the Shop",
-            "text": "Your purchases, sales, reviews, saved products and delivery address. Your seller sees your name and address while they have to ship to you, and what you write when you claim or return. If you sell, people returning something see your return address. Reviews appear without your name. If there is a disagreement, the LUMEN team reads what each side says and sees your usernames. “For you” uses what you have bought and saved. If you open the product in an ad, we note it and, if you buy it within the next {{adDays}} days, it is used to charge the shop its commission; the shop only sees total sales."
+            "text": "Your purchases, sales, reviews, saved products and delivery address. Your seller sees your name and address while they have to ship to you, and what you write when you claim or return. If you sell, people returning something see your return address. Reviews appear without your name. If there is a disagreement, the LUMEN team reads what each side says and sees your usernames. “For you” uses what you have bought and saved. If you open the product in an ad, we note it and, if you buy it within the next {{adDays}} days, it is used to charge the shop its commission; the shop sees in that sale that it came from an ad, and only totals in the ad itself."
           },
           {
             "heading": "What for",
@@ -4719,8 +4733,8 @@
       "shippingPrice": "Shipping price in euros",
       "shippingHelp": "Enter 0 for free shipping",
       "dispatchDays": "How long you take to ship",
-      "days_one": "{{count}} day",
-      "days_other": "{{count}} days",
+      "days_one": "{{count}} working day",
+      "days_other": "{{count}} working days",
       "pending": "To do",
       "toCollect": "To be paid",
       "collected": "Paid",
@@ -4748,7 +4762,7 @@
       "noProducts": "No products yet. Add your first one.",
       "removed": "Removed by LUMEN",
       "paused": "Not on sale",
-      "stock": "{{count}} in stock",
+      "stock": "{{amount}} in stock",
       "onSale": "On sale",
       "onSaleText": "Turn it off to hide it from the Shop and from ads.",
       "add": "Add product",
@@ -4785,7 +4799,7 @@
         "entregado": "It has arrived. You get paid when the return period ends.",
         "incidencia": "Reply by {{date}} at the latest. If not, we refund the buyer. If you have tracking, add it.",
         "devolucion": "The buyer has until {{date}} to send it back. Wait until you receive it before refunding.",
-        "returning": "It’s on its way back. If you say nothing before {{date}}, we refund the buyer.",
+        "returning": "It’s on its way back. If you don’t say anything, we’ll refund the money on {{date}}.",
         "disputed": "The LUMEN team is reviewing it. We’ll let you know.",
         "upheld": "LUMEN sided with you: you get paid for this sale.",
         "cancelledBy": {
@@ -4799,9 +4813,10 @@
           "plazo": "You didn’t reply in time, so we refunded the buyer.",
           "lumen": "LUMEN decided to refund the buyer."
         },
-        "noAddress": "The buyer wants to return it and doesn’t know where. Add your address before {{date}} or we refund them.",
+        "noAddress": "The buyer wants to return it and doesn’t know where. Add your address by {{date}} or we’ll refund the money.",
         "decided": "LUMEN reviewed it and considers the order delivered. You get paid when the return period ends.",
-        "review": "You didn’t reply in time and the LUMEN team is reviewing it. You can still explain your side."
+        "review": "You didn’t reply in time and the LUMEN team is reviewing it. You can still explain your side.",
+        "paid": "You’ve been paid: the money is in your balance."
       },
       "allSales": "All sales",
       "newestFirst": "Newest first",
@@ -4823,7 +4838,7 @@
       "returnAddress": "Return address",
       "returnAddressHelp": "Only people returning something see it",
       "done": "Done. The sale is up to date.",
-      "before": "before {{date}}",
+      "before": "by {{date}}",
       "addAddress": "Your return address is missing",
       "addAddressText": "If a buyer wants to return something and doesn’t know where, we refund them.",
       "addAddressGo": "Add my address",
@@ -4855,7 +4870,15 @@
       "moreProducts": "See more products",
       "published": "Published. It’s now on sale.",
       "seeIt": "See it",
-      "advertise": "Advertise it in a reel"
+      "advertise": "Advertise it in a reel",
+      "promised": "You promised to ship by",
+      "untracked": "Ship without tracking?",
+      "untrackedText": "If they say it never arrived, you won’t be able to prove you sent it. You can add it later while it’s on its way.",
+      "untrackedGo": "Ship without tracking",
+      "addTracking": "Add the number",
+      "steps": "It takes three steps: verify your identity, open your Bank account and create the shop.",
+      "saleLost": "We couldn’t open the sale.",
+      "latinName": "Write it in Latin letters."
     },
     "orderBy": "Sort by",
     "filters": "Sort and filter",
@@ -4890,7 +4913,7 @@
     "cartReduced": "Fewer units are left than you wanted: we adjusted the quantity.",
     "wasPrice": "was {{amount}}",
     "remove": "Remove",
-    "unavailable": "No longer available",
+    "unavailable": "Not available right now",
     "goneCount_one": "{{count}} product is no longer on sale",
     "goneCount_other": "{{count}} products are no longer on sale",
     "street": "Street, number and flat",
@@ -4986,7 +5009,13 @@
     "ratedName": "Edit my review of {{name}}",
     "allReviews": "All",
     "starsCount": "{{stars}} ★ ({{count}})",
-    "shopPaused": "On holiday: not selling right now. Orders already placed carry on."
+    "shopPaused": "On holiday: not selling right now. Orders already placed carry on.",
+    "onHoliday": "On holiday",
+    "promised": "The shop said it would ship by",
+    "recalled": "We’ve removed this from the Shop: {{names}}",
+    "recalledText": "It was sold by {{shop}}. Stop using it if it doesn’t seem safe. You can return it while the return period lasts; after that, write to us from “Get help”.",
+    "balanceShort": "You’re {{amount}} short. You can top up when you confirm.",
+    "removeName": "Remove {{name}}"
   },
   "contacts": {
     "title": "Email and phone",

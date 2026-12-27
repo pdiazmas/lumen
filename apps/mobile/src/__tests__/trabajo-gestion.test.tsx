@@ -1,6 +1,6 @@
 import type { Applicant, JobCard, Notice, WorkContract } from '@lumen/contracts';
 import { noticeTarget, noticeText } from '@/center/text';
-import { dayFromToday } from '@/shell/calendarDay';
+import { workToday } from '@/pillars/trabajo/today';
 import { i18n } from '@/shell/i18n';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { TEST_ACCOUNT, mockServer, routes, serverFailure, signedIn } from '@/testing/router';
@@ -43,7 +43,7 @@ const CONTRACT: WorkContract = {
   agreement: 'Hostelería',
   hours: 5,
   totalCents: 5500,
-  startsOn: dayFromToday(3),
+  startsOn: workToday(3),
   terms: 'De 20:00 a 01:00.',
   companySignedAt: '2026-12-21T10:00:00.000Z',
   workerSignedAt: null,
@@ -207,19 +207,19 @@ describe('Publicar (TRA-16, TRA-24, TRA-33)', () => {
   test('un turno exige un día que no haya pasado y el salario mínimo, y siempre es por horas', async () => {
     const calls = mockServer({ [MINE]: [mine('gestor')], [`${PANEL}/jobs`]: [JOB] });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/publicar` });
-    await fillShift(dayFromToday(-1), '3');
+    await fillShift(workToday(-1), '3');
     expect(screen.queryByRole('button', { name: 'Media jornada' })).toBeNull();
     expect(screen.getByText('Elige un día de hoy a un año')).toBeTruthy();
     expect(screen.getByText(/^Como mínimo .*el salario mínimo$/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar oferta' }));
     expect(calls.some((c) => c.body)).toBe(false);
-    await fillShift(dayFromToday(2), '12,50');
+    await fillShift(workToday(2), '12,50');
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar oferta' }));
     await waitFor(() => expect(calls.some((c) => c.body)).toBe(true));
     expect(calls.find((c) => c.body)?.body).toMatchObject({
       schedule: 'horas',
       contract: 'turno',
-      shiftDate: dayFromToday(2),
+      shiftDate: workToday(2),
       salary: { minCents: 1250, maxCents: 1250, period: 'hora' },
     });
   });
@@ -230,7 +230,7 @@ describe('Publicar (TRA-16, TRA-24, TRA-33)', () => {
       [`${PANEL}/jobs`]: [serverFailure(422, 'CONTENT_REJECTED')],
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/publicar` });
-    await fillShift(dayFromToday(1), '12');
+    await fillShift(workToday(1), '12');
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar oferta' }));
     expect(await screen.findByText('No se puede publicar')).toBeTruthy();
   });
@@ -306,7 +306,7 @@ describe('Buscar e inscribirse (TRA-05, TRA-10)', () => {
     ['JOB_CLOSED', 'Esta oferta acaba de cerrarse y ya no admite candidaturas.'],
     ['PROFILE_REQUIRED', 'Falta tu perfil profesional'],
   ])('al inscribirse, %s se explica', async (code, text) => {
-    const job = { ...JOB, shiftDate: dayFromToday(1) };
+    const job = { ...JOB, shiftDate: workToday(1) };
     mockServer({
       [JOB_PATH]: [job, { ...job, open: false }],
       '/v1/trabajo/profile': [{ profile: APPLICANT.profile }],

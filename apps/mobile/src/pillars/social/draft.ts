@@ -27,9 +27,14 @@ interface Draft {
   edit: VideoEdit | null;
   /** Restaurante u oferta que se etiqueta (SOC-21); llega al abrir «Nueva publicación» desde su ficha. */
   tag: LumenTag | null;
+  /** El reel es para anunciar algo (EMP-06): al publicarlo se vuelve a «Nuevo anuncio». */
+  ad: AdDraft | null;
 }
 
-const EMPTY: Draft = { photos: [], video: null, edit: null, tag: null };
+/** Lo que lleva la dirección de «Anuncios en reels», para volver con lo mismo. */
+export type AdDraft = { id: string; nombre?: string; tipo?: string; producto?: string };
+
+const EMPTY: Draft = { photos: [], video: null, edit: null, tag: null, ad: null };
 
 /** Lo elegido entre crear, editar y publicar. Solo en memoria, y de quien lo eligió. Se publican fotos o un vídeo, nunca las dos cosas. */
 export const usePostDraft = create<Draft>(() => EMPTY);
@@ -62,6 +67,8 @@ export const clearDraft = () => {
   usePostDraft.setState(EMPTY);
 };
 onSignOut(clearDraft);
+
+export const setDraftAd = (ad: AdDraft | null) => usePostDraft.setState({ ad });
 
 export const setDraftTag = (tag: LumenTag | null) => usePostDraft.setState({ tag });
 

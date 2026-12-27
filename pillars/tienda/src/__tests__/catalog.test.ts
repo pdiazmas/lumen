@@ -82,9 +82,20 @@ describe('Catálogo de la Tienda', () => {
     const input = env.order([{ variantId: cup.variants[0]!.id, quantity: 1 }], 2_400);
     const [order] = await env.buy(input);
     await env.tienda.seller.pause(ANA, true);
-    await expect(env.tienda.catalog.get(CARLA, cup.id)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+    // Se ve y sigue guardado, pero no se puede comprar ni sale en la portada (R4A-16).
+    const resting = { paused: true, soldOut: true };
+    expect(await env.tienda.catalog.get(CARLA, cup.id)).toMatchObject({
+      ...resting,
+      variants: [{ stock: 0 }],
     });
+    await env.tienda.catalog.setSaved(CARLA, cup.id, true);
+    const list = (saved?: '1') =>
+      env.tienda.catalog.list(CARLA, { sort: 'nuevo', page: 0, ...(saved && { saved }) });
+    expect((await list('1')).products).toMatchObject([resting]);
+    expect((await list()).products).toEqual([]);
+    expect(await env.tienda.catalog.unsold(cup.shop.id)).toMatchObject([
+      { why: 'vacaciones', product: { name: 'Taza de barro' } },
+    ]);
     await expect(env.buy({ ...input, idempotencyKey: cup.id })).rejects.toMatchObject({
       code: 'CONFLICT',
     });

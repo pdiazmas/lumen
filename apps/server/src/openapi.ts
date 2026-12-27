@@ -1080,6 +1080,11 @@ const ADMIN_ROUTES: Route[] = (
     },
     {
       method: 'post',
+      path: '/v1/admin/support/shop-orders/{id}/review',
+      summary: 'Pasar a revisión una devolución que caducó aunque se había mandado',
+    },
+    {
+      method: 'post',
       path: '/v1/admin/support/shop-disputes/{id}',
       summary: 'Devolver el dinero o dar la razón a la tienda',
       body: StaffShopAnswerSchema,

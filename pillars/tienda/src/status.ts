@@ -5,9 +5,14 @@ import {
   RETURN_ADDRESS_DAYS,
   RETURN_DAYS,
   RETURN_LIMIT_DAYS,
+  RETURN_REMIND_DAYS,
   RETURN_SEND_DAYS,
   SHIP_LIMIT_DAYS,
   UPHELD_HOLD_DAYS,
+  dayEnd,
+  dayStart,
+  nextWorkday,
+  workDay,
   type ShopOrderStatus,
 } from '@lumen/contracts';
 import type { orders } from './schema';
@@ -15,7 +20,8 @@ import type { orders } from './schema';
 export type OrderRow = typeof orders.$inferSelect;
 
 export const DAY_MS = 86_400_000;
-const plusDays = (from: Date, days: number) => new Date(from.getTime() + days * DAY_MS);
+/** Los plazos duran días enteros, los de España: el último vale hasta que acaba. */
+const plusDays = (from: Date, days: number) => dayEnd(workDay(from, days));
 
 /** Lo que pagó quien compró por este pedido; si se cancela o se devuelve, vuelve entero. */
 export const totalOf = (row: OrderRow) => row.subtotalCents + row.shippingCents;
@@ -25,7 +31,18 @@ export const netOf = (row: OrderRow) =>
     ? 0
     : totalOf(row) - row.commissionCents - row.adCommissionCents;
 
-export const shipBy = (row: OrderRow) => plusDays(row.createdAt, SHIP_LIMIT_DAYS);
+/** Hasta cuándo puede salir: con festivos de por medio, lo prometido puede caer más tarde. */
+export function shipBy({ createdAt, promisedBy }: OrderRow): Date {
+  const limit = plusDays(createdAt, SHIP_LIMIT_DAYS);
+  return promisedBy && promisedBy > limit ? promisedBy : limit;
+}
+
+/** El último día en que debería salir, si la tienda dijo que sale en esos días laborables. */
+export function promisedDay(createdAt: Date, dispatchDays: number): Date {
+  let day = workDay(createdAt);
+  for (let left = dispatchDays; left > 0; left -= 1) day = nextWorkday(day);
+  return dayEnd(day);
+}
 
 /** Cuándo llegó: lo que dijo quien compró o, si no dijo nada, pasado el plazo desde el envío. */
 export function deliveryOf(row: OrderRow, now: Date): Date | null {
@@ -39,21 +56,29 @@ export function deliveryOf(row: OrderRow, now: Date): Date | null {
 /** Hasta cuándo dura el paso en el que está una devolución: el de quien compró o el de la tienda. */
 function returnStep(row: OrderRow, askedAt: Date): Date {
   if (row.returnSentAt) return plusDays(row.returnSentAt, RETURN_LIMIT_DAYS);
-  return plusDays(askedAt, row.returnAddress ? RETURN_SEND_DAYS : RETURN_ADDRESS_DAYS);
+  if (!row.returnable) return plusDays(askedAt, RETURN_ADDRESS_DAYS);
+  const until = plusDays(askedAt, RETURN_SEND_DAYS);
+  if (!row.returnAddressAt) return until;
+  // Si la tienda cambia la dirección al final, queda tiempo para mandarlo a la nueva.
+  const changed = plusDays(row.returnAddressAt, RETURN_REMIND_DAYS);
+  return changed > until ? changed : until;
 }
 
 /** Cuándo se cerró una devolución que tenía a dónde mandarse y no se mandó: vuelve a estar entregado. */
 export function returnLapsedAt(row: OrderRow, now: Date): Date | null {
-  const { returnAskedAt, returnSentAt, returnedAt, returnAddress } = row;
-  if (!returnAskedAt || returnSentAt || returnedAt || !returnAddress) return null;
+  const { returnAskedAt, returnSentAt, returnedAt } = row;
+  if (!returnAskedAt || returnSentAt || returnedAt || !row.returnable) return null;
   const until = returnStep(row, returnAskedAt);
   return now >= until ? until : null;
 }
 
+/** Quien compró dice que sí lo mandó: el equipo puede mirarlo mientras no se haya ingresado. */
+export const canReview = (row: OrderRow, now: Date) => !row.payoutId && !!returnLapsedAt(row, now);
+
 export function statusOf(row: OrderRow, now: Date): ShopOrderStatus {
   if (row.cancelledAt) return 'cancelado';
   if (row.returnedAt) return 'devuelto';
-  if (row.upheldAt) return 'entregado';
+  if (row.upheldAt || row.payoutId) return 'entregado';
   if (row.claimedAt) return 'incidencia';
   if (row.returnAskedAt && !returnLapsedAt(row, now)) return 'devolucion';
   if (deliveryOf(row, now)) return 'entregado';
@@ -68,7 +93,7 @@ export function returnUntil(row: OrderRow, now: Date): Date | null {
 
 /** De camino, desde cuándo se puede decir «No me ha llegado». */
 export const claimFrom = (row: OrderRow, now: Date) =>
-  statusOf(row, now) === 'enviado' ? plusDays(row.shippedAt!, CLAIM_AFTER_DAYS) : null;
+  statusOf(row, now) === 'enviado' ? dayStart(workDay(row.shippedAt!, CLAIM_AFTER_DAYS)) : null;
 
 /** Se puede decir «No me ha llegado»: ya debería estar, o se dio por entregado sin confirmarlo. */
 export function canClaim(row: OrderRow, now: Date): boolean {
@@ -111,8 +136,9 @@ export function payAt(row: OrderRow, now: Date): Date | null {
   const status = statusOf(row, now);
   if (status === 'enviado') return plusDays(row.shippedAt!, AUTO_DELIVERY_DAYS + RETURN_DAYS);
   if (status !== 'entregado') return null;
-  // Lo que decide el equipo se puede corregir unos días: después ya no se devuelve.
-  if (row.upheldAt) return plusDays(row.upheldAt, UPHELD_HOLD_DAYS);
+  // Lo que decide el equipo se puede corregir unos días, y lo que caduca, revisar.
+  const closed = row.upheldAt ?? returnLapsedAt(row, now);
+  if (closed) return plusDays(closed, UPHELD_HOLD_DAYS);
   return returnUntil(row, now) ?? now;
 }
 

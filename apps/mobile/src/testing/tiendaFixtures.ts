@@ -24,6 +24,7 @@ export const PRODUCT_CARD: ProductCard = {
   rating: { average: 4.8, count: 5 },
   saved: false,
   soldOut: false,
+  paused: false,
 };
 export const PRODUCT: Product = {
   ...PRODUCT_CARD,
@@ -49,6 +50,7 @@ const ORDER = {
       quantity: 1,
       unitPriceCents: 1800,
       reviewed: false,
+      recalled: false,
     },
   ],
   recipient: 'Laia Puig',
@@ -70,6 +72,7 @@ const ORDER = {
   upheld: false,
   decided: false,
   decisionText: '',
+  promisedBy: null,
   shipBy: '2026-12-31T10:00:00.000Z',
   deadline: '2026-12-31T10:00:00.000Z',
 };

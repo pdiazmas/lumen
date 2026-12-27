@@ -54,7 +54,9 @@ export const ProductCardSchema = z
     sold: z.number().int(),
     rating: RatingSummarySchema.nullable(),
     saved: z.boolean(),
+    /** No se puede comprar ahora: sin unidades o con la tienda de vacaciones. */
     soldOut: z.boolean(),
+    paused: z.boolean().default(false),
   })
   .strict();
 export type ProductCard = z.infer<typeof ProductCardSchema>;
@@ -318,6 +320,8 @@ export const ShopOrderItemSchema = z
     unitPriceCents: z.number().int(),
     /** Quien lo compró ya ha dejado su opinión. */
     reviewed: z.boolean().default(false),
+    /** LUMEN lo retiró después de que se enviara (DSA art. 32). */
+    recalled: z.boolean().default(false),
   })
   .strict();
 export type ShopOrderItem = z.infer<typeof ShopOrderItemSchema>;
@@ -352,6 +356,8 @@ const orderFields = {
   /** LUMEN ya ha decidido un desacuerdo de este pedido, y qué dijo a las dos partes. */
   decided: z.boolean().default(false),
   decisionText: z.string().default(''),
+  /** El último día en que la tienda dijo que saldría; nulo en los pedidos de antes de guardarlo. */
+  promisedBy: IsoDateTimeSchema.nullable().default(null),
   /** Hasta cuándo dura el paso de ahora; nulo si no hay plazo o lo decide LUMEN. */
   deadline: IsoDateTimeSchema.nullable().default(null),
 };
@@ -402,7 +408,7 @@ export const SHOP_COMMISSION_PERCENT = 10;
 export const AD_COMMISSION_PERCENT = 5;
 
 /** Un nombre de tienda solo lleva letras latinas: las de otros alfabetos imitan nombres ajenos. */
-const LATIN_NAME = /^[\p{Script=Latin}\p{M}\P{L}]*$/u;
+export const isLatinName = (name: string) => /^[\p{Script=Latin}\p{M}\P{L}]*$/u.test(name);
 /** Las latinas y los números que se confunden con las de «LUMEN». */
 const LOOKALIKES: Record<string, string> = {
   '1': 'l',
@@ -422,7 +428,7 @@ export function isReservedShopName(name: string): boolean {
     .join('')
     .replace(/\p{M}/gu, '')
     .split(/[^a-z]+/);
-  return !LATIN_NAME.test(name) || words.includes('lumen') || words.join('').startsWith('lumen');
+  return !isLatinName(name) || words.includes('lumen') || words.join('').startsWith('lumen');
 }
 
 export const ShopInputSchema = z
@@ -585,6 +591,8 @@ export const StaffShopOrderSchema = z
     /** Cuándo y por qué decidió el equipo. */
     decidedAt: IsoDateTimeSchema.nullable(),
     decisionText: z.string(),
+    /** La devolución caducó sin constar enviada: si sí se mandó, se puede pasar a revisión. */
+    canReview: z.boolean(),
   })
   .strict();
 export type StaffShopOrder = z.infer<typeof StaffShopOrderSchema>;

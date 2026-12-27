@@ -85,6 +85,7 @@ export const NOTICE_KINDS = [
   'tienda.returnEnding',
   'tienda.returnLapsed',
   'tienda.recalled',
+  'tienda.dispatch',
 ] as const;
 export const NoticeKindSchema = z.enum(NOTICE_KINDS);
 export type NoticeKind = z.infer<typeof NoticeKindSchema>;

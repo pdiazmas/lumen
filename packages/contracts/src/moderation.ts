@@ -263,6 +263,8 @@ export interface ModerationEnforcer {
   restore?(target: ModerationTarget, targetId: string): Promise<void>;
   /** Retira solo al juntar denuncias: cualquier decisión tiene que retirarlo o devolverlo. */
   readonly hidesOnReports?: boolean;
+  /** Cerrar la cuenta por este contenido también lo retira: lo vendido sin enviar no sale. */
+  readonly removesOnClose?: boolean;
   /** De qué cuenta es ese contenido, para llevar allí un aviso; null si no existe. */
   ownerOf?(
     target: ModerationTarget,
@@ -288,6 +290,8 @@ export const CaseEvidenceSchema = z
       .optional(),
     /** Lo que contó quien denunció, aparte del contenido denunciado. */
     told: z.array(z.string()),
+    /** Pedidos sin enviar que se cancelan y se devuelven al retirarlo: no tiene vuelta atrás. */
+    cancels: z.object({ orders: z.number().int(), cents: z.number().int() }).strict().optional(),
   })
   .strict();
 export type CaseEvidence = z.infer<typeof CaseEvidenceSchema>;

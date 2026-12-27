@@ -14,6 +14,7 @@ import {
   PurchaseCreateSchema,
   ReturnRequestSchema,
   SellerOrderPageSchema,
+  SellerOrderSchema,
   SellerPanelSchema,
   ShipmentSchema,
   ShopInputSchema,
@@ -905,6 +906,7 @@ export const TIENDA_ROUTES = routes([
     undefined,
     SellerOrderPageSchema,
   ],
+  ['get', '/v1/tienda/seller/orders/{id}', 'Una venta propia', undefined, SellerOrderSchema],
   [
     'put',
     '/v1/tienda/seller/shop',

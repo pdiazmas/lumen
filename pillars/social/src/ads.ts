@@ -7,7 +7,10 @@ import {
   type AdCreate,
   type AdEvent,
   type AdProduct,
+  type OffSale,
   type ReelAds,
+  type StoppedAd,
+  type VenueAd,
   type VenueAds,
   type VenueAdState,
 } from '@lumen/contracts';
@@ -58,6 +61,8 @@ export interface AdVenue {
   id: string;
   kind: AdProduct['kind'];
   products: AdProduct[];
+  /** Los que ahora no se pueden comprar, y por qué. */
+  offSale?: OffSale[];
   /** Lo vendido por cada anuncio, si el pilar lo sabe. */
   salesOf?: (adIds: string[]) => Promise<Map<string, AdSales>>;
 }
@@ -155,7 +160,9 @@ export class AdService {
         const post = views.get(id);
         const product = onSale.get(ad.productId)!;
         // Solo se dice «por tus gustos» cuando de verdad lo han movido.
-        return post ? [{ id: ad.id, post, product, personalized: fit !== 1 }] : [];
+        return post
+          ? [{ id: ad.id, post, product, personalized: fit !== 1, consented: personalized }]
+          : [];
       }),
     };
   }
@@ -250,14 +257,15 @@ export class AdService {
   /** Los anuncios de un negocio y con qué puede hacer otro. */
   async ofVenue(
     ownerId: string,
-    { id: venueId, kind, products, salesOf }: AdVenue,
+    { id: venueId, kind, products, offSale = [], salesOf }: AdVenue,
   ): Promise<VenueAds> {
-    const mine = this.live(ownerId, venueId);
+    const since = new Date(this.ctx.clock.now().getTime() - AD_ATTRIBUTION_DAYS * DAY_MS);
+    const mine = this.live(ownerId, venueId, since);
     const [rows, totals, reels, [profile]] = await Promise.all([
       this.ctx.db
         .select({ ad: ads, post: posts })
         .from(ads)
-        .innerJoin(posts, eq(posts.id, ads.postId))
+        .leftJoin(posts, eq(posts.id, ads.postId))
         .where(mine)
         .orderBy(desc(ads.createdAt)),
       this.ctx.db
@@ -274,30 +282,31 @@ export class AdService {
         .limit(REELS_SHOWN),
       this.ctx.db.select().from(profiles).where(eq(profiles.accountId, ownerId)),
     ]);
-    const views = await this.hydrate(ownerId, [...rows.map((row) => row.post), ...reels]);
+    const views = await this.hydrate(ownerId, [...rows.flatMap((row) => row.post ?? []), ...reels]);
     const sold = await salesOf?.(rows.map((row) => row.ad.id));
     const byAd = new Map(totals.map((row) => [row.adId, row]));
     const onSale = new Map(products.map((product) => [product.id, product]));
+    const off = new Map(offSale.map((one) => [one.product.id, one]));
+    const figures = (ad: AdRow): StoppedAd => {
+      const total = byAd.get(ad.id);
+      return {
+        id: ad.id,
+        product: onSale.get(ad.productId) ?? off.get(ad.productId)?.product ?? null,
+        views: ad.pastViews + Number(total?.views ?? 0),
+        opens: ad.pastOpens + Number(total?.opens ?? 0),
+        ...(sold?.get(ad.id) ?? NO_SALES),
+      };
+    };
     return {
-      ads: rows.flatMap(({ ad, post: row }) => {
-        const post = views.get(row.id);
-        const total = byAd.get(ad.id);
-        const product = onSale.get(ad.productId) ?? null;
-        return post
-          ? [
-              {
-                id: ad.id,
-                post,
-                product,
-                active: ad.active,
-                state: stateOf(ad, row, product),
-                views: ad.pastViews + Number(total?.views ?? 0),
-                opens: ad.pastOpens + Number(total?.opens ?? 0),
-                ...(sold?.get(ad.id) ?? NO_SALES),
-              },
-            ]
-          : [];
+      ads: rows.flatMap(({ ad, post: row }): VenueAd[] => {
+        const post = row && views.get(row.id);
+        if (!post || ad.removedAt) return [];
+        const why = onSale.has(ad.productId)
+          ? null
+          : (off.get(ad.productId)?.why ?? 'sin-producto');
+        return [{ ...figures(ad), post, active: ad.active, state: stateOf(ad, row, why) }];
       }),
+      stopped: rows.flatMap(({ ad }) => (ad.removedAt ? [figures(ad)] : [])),
       reels: reels.flatMap((reel) => views.get(reel.id) ?? []),
       products,
       privateAccount: profile?.private ?? false,
@@ -402,13 +411,12 @@ export class AdService {
     return and(eq(ads.id, adId), eq(ads.ownerId, ownerId), isNull(ads.removedAt));
   }
 
-  /** Los que un negocio tiene puestos: sin los quitados ni los de reels borrados. */
-  private live(ownerId: string, venueId: string) {
+  /** Los que un negocio tiene puestos; con `since`, también los quitados desde entonces. */
+  private live(ownerId: string, venueId: string, since?: Date) {
     return and(
       eq(ads.ownerId, ownerId),
       eq(ads.venueId, venueId),
-      isNull(ads.removedAt),
-      isNotNull(ads.postId),
+      or(isNull(ads.removedAt), since && gt(ads.removedAt, since)),
     );
   }
 
@@ -478,8 +486,8 @@ export class AdService {
 }
 
 /** Si sale a otras personas o por qué no. */
-function stateOf(ad: AdRow, post: PostRow, product: AdProduct | null): VenueAdState {
+function stateOf(ad: AdRow, post: PostRow, why: OffSale['why'] | null): VenueAdState {
   if (!ad.active) return 'pausado';
   if (post.archived || post.removedAt) return 'sin-reel';
-  return product ? 'activo' : 'sin-producto';
+  return why ?? 'activo';
 }
