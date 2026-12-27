@@ -1,9 +1,13 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
+  JOB_CHANGES,
   LumenError,
+  START_MAX_DAYS,
   salaryFloorCents,
   type Company,
   type Job,
   type JobCard,
+  type JobChange,
   type JobCreate,
   type JobList,
   type JobQuery,
@@ -33,7 +37,7 @@ import { asksForbidden, assertLegitimate } from './fraud';
 import { workDay } from './localtime';
 import type { ProfileService } from './profiles';
 import type { RatingService } from './ratings';
-import { applications, companies, contracts, jobs } from './schema';
+import { applications, companies, contracts, jobs, reports } from './schema';
 
 export type JobRow = typeof jobs.$inferSelect;
 
@@ -45,8 +49,6 @@ const JOBS_SHOWN = 60;
 const ROUNDS_MAX = 10;
 /** Dos envíos de la misma oferta en este tiempo son el mismo. */
 const RETRY_MS = 60_000;
-/** Con cuánta antelación se puede publicar un turno o empezar un contrato. */
-export const START_MAX_DAYS = 366;
 const RECOMMENDED_SHOWN = 10;
 /** Ofertas abiertas a la vez por empresa. */
 const OPEN_JOBS_PER_COMPANY = 20;
@@ -104,7 +106,7 @@ export class JobService {
       this.ctx.db
         .select({ jobId: applications.jobId, total: count() })
         .from(applications)
-        .where(inArray(applications.jobId, ids))
+        .where(and(inArray(applications.jobId, ids), isNull(applications.withdrawnAt)))
         .groupBy(applications.jobId),
       this.ctx.db
         .select({
@@ -340,7 +342,7 @@ export class JobService {
   /** Publica una oferta de la empresa. El salario y el convenio vienen validados (TRA-33). */
   async publish(actorId: string, companyId: string, input: JobCreate): Promise<Job> {
     await this.companies.assertManager(actorId, companyId);
-    await this.assertSeen(companyId);
+    await this.companies.assertSeen(companyId);
     this.assertPublishable(input);
     const now = this.ctx.clock.now();
     const row: JobRow = {
@@ -355,19 +357,27 @@ export class JobService {
     const id = await exclusively(this.ctx, `jobs:${companyId}`, async (tx) => {
       // La misma oferta enviada dos veces seguidas es un reintento, no otra plaza.
       const [twin] = await tx
-        .select({ id: jobs.id })
+        .select({ id: jobs.id, hiddenAt: jobs.hiddenAt })
         .from(jobs)
         .where(
           and(
             eq(jobs.companyId, companyId),
-            isNull(jobs.closedAt),
             eq(jobs.title, row.title),
             eq(jobs.description, row.description),
-            row.shiftDay ? eq(jobs.shiftDay, row.shiftDay) : isNull(jobs.shiftDay),
-            gte(jobs.publishedAt, new Date(now.getTime() - RETRY_MS)),
+            or(
+              // Retirada por denuncias: publicarla otra vez igual sería saltarse la revisión.
+              isNotNull(jobs.hiddenAt),
+              and(
+                isNull(jobs.closedAt),
+                row.shiftDay ? eq(jobs.shiftDay, row.shiftDay) : isNull(jobs.shiftDay),
+                gte(jobs.publishedAt, new Date(now.getTime() - RETRY_MS)),
+              ),
+            ),
           ),
         )
+        .orderBy(sql`${jobs.hiddenAt} is null`)
         .limit(1);
+      if (twin?.hiddenAt) throw new LumenError('CONTENT_REJECTED');
       if (twin) return twin.id;
       await this.assertRoom(tx, companyId);
       await tx.insert(jobs).values(row);
@@ -377,11 +387,6 @@ export class JobService {
     return this.get(actorId, id);
   }
 
-  /** Publicar en una empresa que nadie ve engaña a quien publica. */
-  private async assertSeen(companyId: string): Promise<void> {
-    if ((await this.companies.unattended([companyId])).size) throw new LumenError('COMPANY_UNSEEN');
-  }
-
   private async assertRoom(tx: TrabajoDb, companyId: string): Promise<void> {
     const open = await tx.$count(jobs, and(eq(jobs.companyId, companyId), openOn(this.today())));
     if (open >= OPEN_JOBS_PER_COMPANY) throw new LumenError('LIMIT_REACHED');
@@ -389,33 +394,35 @@ export class JobService {
 
   /**
    * Corrige una oferta (TRA-16). Quien ya se inscribió lo hizo por unas condiciones: con gente
-   * inscrita no cambian el contrato, el día ni las preguntas, y el sueldo no baja. Retirada por
-   * denuncias no se toca, y al cambiar el texto las denuncias vuelven a contar.
+   * inscrita solo cambian los textos, el lugar del turno y las habilidades, y el sueldo, a mejor.
+   * Retirada por denuncias no se toca, y al cambiarla las denuncias vuelven a contar, desde cero si
+   * LUMEN ya la había dado por buena.
    */
   async update(actorId: string, id: string, input: JobCreate): Promise<Job> {
     const { companyId } = await this.row(id);
     await this.companies.assertManager(actorId, companyId);
+    await this.companies.assertSeen(companyId);
     this.assertPublishable(input);
     await this.ctx.db.transaction(async (tx) => {
       // Bloqueada: quien se inscriba a la vez se inscribe en la de antes o en la nueva, no a medias.
       const [row] = await tx.select().from(jobs).where(eq(jobs.id, id)).for('update');
       if (!this.isOpen(row!)) throw new LumenError('JOB_CLOSED');
       const next = this.written(input, row!.questions);
-      if (await tx.$count(applications, eq(applications.jobId, id))) {
-        const kept =
-          next.contract === row!.contract &&
-          next.shiftDay === row!.shiftDay &&
-          next.salaryMinCents >= row!.salaryMinCents &&
-          next.salaryMaxCents >= row!.salaryMaxCents &&
-          next.questions.length === row!.questions.length &&
-          next.questions.every((question, i) => question.id === row!.questions[i]!.id);
-        if (!kept) throw new LumenError('JOB_HAS_APPLICANTS');
+      const changed = changesOf(row!, next);
+      if (!changed.length) return;
+      const applied = and(eq(applications.jobId, id), isNull(applications.withdrawnAt));
+      if ((await tx.$count(applications, applied)) && !keepsDeal(row!, next)) {
+        throw new LumenError('JOB_HAS_APPLICANTS');
       }
+      if (row!.reviewedAt) await tx.delete(reports).where(eq(reports.jobId, id));
       await tx
         .update(jobs)
         .set({ ...next, reviewedAt: null })
         .where(eq(jobs.id, id));
-      await this.companies.log(companyId, actorId, 'oferta-editada', next.title, { db: tx });
+      await this.companies.log(companyId, actorId, 'oferta-editada', next.title, {
+        db: tx,
+        changed,
+      });
     });
     return this.get(actorId, id);
   }
@@ -469,7 +476,7 @@ export class JobService {
   async reopen(actorId: string, id: string): Promise<void> {
     const row = await this.row(id);
     await this.companies.assertManager(actorId, row.companyId);
-    await this.assertSeen(row.companyId);
+    await this.companies.assertSeen(row.companyId);
     const today = this.today();
     if (row.hiddenAt || (row.shiftDay && row.shiftDay < today)) throw new LumenError('JOB_CLOSED');
     assertFloor(row, row.shiftDay ?? today);
@@ -485,6 +492,37 @@ export class JobService {
       }
     });
   }
+}
+
+type Written = Pick<JobRow, (typeof WRITTEN)[JobChange][number]>;
+
+/** Qué columnas forman cada parte de una oferta, para apuntar qué se ha tocado. */
+const WRITTEN = {
+  puesto: ['title', 'category'],
+  descripcion: ['description', 'skills'],
+  sueldo: ['salaryMinCents', 'salaryMaxCents', 'salaryPeriod', 'agreement'],
+  horario: ['contract', 'schedule', 'shiftDay', 'shiftPlan'],
+  provincia: ['province'],
+  preguntas: ['questions'],
+} as const satisfies Record<JobChange, readonly (keyof JobRow)[]>;
+
+const same = (a: unknown, b: unknown) => isDeepStrictEqual(a, b);
+
+const changesOf = (before: Written, after: Written): JobChange[] =>
+  JOB_CHANGES.filter((part) => WRITTEN[part].some((key) => !same(before[key], after[key])));
+
+/** Si a quien ya se inscribió la oferta le sigue dando lo mismo o más. */
+function keepsDeal(before: Written, after: Written): boolean {
+  const fixed = ['contract', 'shiftDay', 'schedule', 'province', 'category', 'agreement'] as const;
+  const plan = before.shiftPlan;
+  return (
+    fixed.every((key) => before[key] === after[key]) &&
+    same(before.questions, after.questions) &&
+    after.salaryMinCents >= before.salaryMinCents &&
+    after.salaryMaxCents >= before.salaryMaxCents &&
+    // Las ofertas antiguas no llevaban la hora ni la duración: se pueden completar.
+    (!plan || (after.shiftPlan?.startsAt === plan.startsAt && after.shiftPlan.hours === plan.hours))
+  );
 }
 
 /** Una oferta de otro año puede haberse quedado por debajo del mínimo de ahora. */

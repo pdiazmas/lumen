@@ -187,7 +187,8 @@
       "text": "Lo que has cambiado se perderá.",
       "leave": "Salir sin guardar",
       "stay": "Seguir editando"
-    }
+    },
+    "loadedMore": "Se han cargado más"
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -2066,7 +2067,8 @@
       "renounced": "Alguien ha renunciado a su contrato",
       "voided": "Han anulado tu contrato",
       "releaseAsked": "Te piden dejar sin efecto un contrato",
-      "voidedSub": "Míralo en Candidaturas"
+      "voidedSub": "Míralo en Candidaturas",
+      "released": "Han aceptado dejar un contrato sin efecto"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -3789,7 +3791,7 @@
     "withdrawText": "La empresa dejará de ver tu perfil. Si te envió un contrato sin firmar, quedará rechazado. Podrás volver a inscribirte mientras la oferta siga abierta.",
     "alerts": "Alertas",
     "noAlerts": "Sin alertas",
-    "noAlertsText": "Busca un empleo y toca «Crear alerta» junto a los resultados, o «Avisarme cuando haya ofertas» si no hay ninguno.",
+    "noAlertsText": "Busca un empleo y toca «Crear alerta» junto a los resultados, o «Guardar como alerta» si no hay ninguno. Aquí verás cuántas ofertas nuevas tiene.",
     "freshJobs_zero": "Sin ofertas nuevas",
     "freshJobs_one": "{{count}} oferta nueva",
     "freshJobs_other": "{{count}} ofertas nuevas",
@@ -3884,8 +3886,8 @@
       "contrato-firmado": "Contrato firmado: {{subject}}",
       "miembro-anadido": "Añadido al equipo: {{subject}}",
       "miembro-quitado": "Quitado del equipo: {{subject}}",
-      "miembro-invitado": "Invitado al equipo: {{subject}}",
-      "invitacion-rechazada": "Invitación rechazada: {{subject}}",
+      "miembro-invitado": "Invitación al equipo {{subject}}",
+      "invitacion-rechazada": "Invitación rechazada",
       "contrato-rechazado": "Contrato rechazado: {{subject}}",
       "contrato-anulado": "Contrato anulado: {{subject}}",
       "oferta-retirada": "Oferta retirada por denuncias: {{subject}}",
@@ -3896,10 +3898,13 @@
       "oferta-editada": "Oferta corregida: {{subject}}",
       "oferta-reabierta": "Oferta reabierta: {{subject}}",
       "propiedad-traspasada": "Empresa pasada a {{subject}}",
-      "anulacion-pedida": "Petición de dejar sin efecto el contrato: {{subject}}"
+      "anulacion-pedida": "Petición de dejar sin efecto el contrato: {{subject}}",
+      "anulacion-aceptada": "Aceptó dejar sin efecto el contrato: {{subject}}",
+      "contrato-renunciado": "Renunció al contrato: {{subject}}",
+      "invitacion-cancelada": "Invitación cancelada"
     },
     "rejected": "No se puede publicar",
-    "rejectedText": "La oferta parece pedir dinero, datos bancarios o contactar fuera de LUMEN. Cambia el texto y vuelve a publicarla.",
+    "rejectedText": "La oferta parece pedir dinero, datos bancarios o contactar fuera de LUMEN. Cambia el texto y vuelve a publicarla. Una oferta retirada por denuncias tampoco se puede publicar otra vez.",
     "jobTitle": "Puesto",
     "jobDescription": "Descripción",
     "jobDescriptionHelp": "Tareas, horario y qué ofreces",
@@ -3980,8 +3985,8 @@
       "workerGone": "Ya no está en LUMEN",
       "releaseAsked": "{{name}} pide dejar este contrato sin efecto. Decides tú: si no aceptas, sigue en pie.",
       "releaseWaiting": "Has pedido dejarlo sin efecto. Sigue en pie hasta que {{name}} acepte.",
-      "answer": "Responder",
-      "answerFor": "Responder a la petición de {{name}} por {{title}}",
+      "answer": "Ver petición",
+      "answerFor": "Ver la petición de {{name}} por {{title}}",
       "needsAccount": "Para cobrar este turno necesitas una cuenta en Banco.",
       "openAccount": "Abrir cuenta",
       "out": {
@@ -4005,7 +4010,8 @@
           "action": "Pedir que quede sin efecto",
           "text": "Ya está firmado: decide {{name}}. Hasta que acepte, el contrato sigue en pie y el turno se debe."
         }
-      }
+      },
+      "notNow": "Ahora no"
     },
     "rate": {
       "action": "Valorar",
@@ -4063,7 +4069,7 @@
       "create": "Crear passkey",
       "error": "Para gestionar una empresa hace falta una passkey."
     },
-    "allApplied": "Ya te has inscrito en todas las ofertas abiertas. Te avisaremos de las nuevas.",
+    "allApplied": "Ya te has inscrito en todas las ofertas abiertas. Las nuevas saldrán aquí.",
     "questions": "Preguntas para quien se inscribe",
     "questionsHelp": "Opcional. Una por línea, hasta {{max}}. Se responden al inscribirse.",
     "team": {
@@ -4085,14 +4091,14 @@
       "notFound": "No se ha podido añadir",
       "notFoundText": "Ese usuario no existe o aún no ha creado su perfil profesional.",
       "already": "No se puede invitar ahora",
-      "alreadyText": "Esa persona ya está en el equipo, tiene la invitación pendiente o la rechazó hace menos de un mes.",
+      "alreadyText": "Esa persona ya está en el equipo, tiene la invitación pendiente, la rechazó hace menos de un mes o ya la has invitado varias veces hoy.",
       "removeText": "Dejará de ver el panel, las ofertas y las candidaturas de la empresa.",
       "removeEmployeeText": "Dejará de figurar como parte del equipo de la empresa.",
       "full": "El equipo está completo",
       "fullText": "Quita a alguien o cancela una invitación antes de invitar a otra persona.",
       "cancelInvite": "Anular",
       "cancelInviteName": "Anular la invitación de {{name}}",
-      "cancelInviteText": "Ya no podrá aceptarla. Puedes volver a invitarle cuando quieras.",
+      "cancelInviteText": "Ya no podrá aceptarla. Podrás volver a invitarle.",
       "leave": "Salir de la empresa",
       "leaveText": "Dejarás de ver su panel. Para volver tendrán que invitarte otra vez.",
       "keepInvite": "No, mantenerla",
@@ -4109,7 +4115,7 @@
     "searchAgain": "Buscar otra vez «{{term}}»",
     "shiftDay": "Día del turno",
     "shiftsOn": "Turnos del día: {{day}}",
-    "notifyMe": "Avisarme cuando haya ofertas",
+    "notifyMe": "Guardar como alerta",
     "jobClosed": "Oferta cerrada",
     "openOffers": "Ofertas abiertas ({{count}})",
     "closedOffers": "Ofertas cerradas ({{count}})",
@@ -4118,10 +4124,9 @@
     "applyClosed": "Esta oferta acaba de cerrarse y ya no admite candidaturas.",
     "underReview": "En revisión",
     "underReviewText": "Varias personas la han denunciado. No sale en la búsqueda ni admite candidaturas hasta que LUMEN la revise.",
-    "shiftDayError": "Elige un día de hoy en adelante",
     "salaryFloor": "Como mínimo {{amount}}, el salario mínimo",
     "salaryCeiling": "Como máximo {{amount}} por hora",
-    "salaryOrder": "Tiene que ser mayor que el primero",
+    "salaryOrder": "No puede ser menor que el primero",
     "employeePanel": "Estás en el equipo como empleado: ves las ofertas de la empresa. Las candidaturas y los contratos los lleva quien la gestiona.",
     "showProfile": "Ver perfil completo",
     "showProfileOf": "Ver el perfil completo de {{name}}",
@@ -4150,10 +4155,10 @@
     "editCompanyText": "Nombre, ciudad, sector y descripción",
     "verifiedName": "«{{name}}» es un nombre verificado: para cambiarlo, escribe a soporte.",
     "unseen": "Tu empresa no se ve ahora mismo",
-    "unseenText": "La cuenta de quien la tiene a su nombre está limitada o congelada. Hasta que se resuelva, sus ofertas no salen en la búsqueda y no puede publicar.",
+    "unseenText": "Hasta que se resuelva, sus ofertas no salen en la búsqueda y no puede publicar ni contratar. Quien la tiene a su nombre puede ver el motivo en su cuenta.",
     "editJob": "Editar oferta",
-    "jobLocked_one": "Hay {{count}} persona inscrita. El tipo de oferta, el día y las preguntas ya no cambian, y el sueldo solo puede subir.",
-    "jobLocked_other": "Hay {{count}} personas inscritas. El tipo de oferta, el día y las preguntas ya no cambian, y el sueldo solo puede subir.",
+    "jobLocked_one": "Hay {{count}} persona inscrita. Puedes corregir los textos y subir el sueldo. Lo demás ya no cambia.",
+    "jobLocked_other": "Hay {{count}} personas inscritas. Puedes corregir los textos y subir el sueldo. Lo demás ya no cambia.",
     "salaryLowered": "Con gente inscrita no puede bajar",
     "salaryWrong": "Escribe solo la cifra: 18.000",
     "reopen": "Reabrir oferta",
@@ -4175,9 +4180,36 @@
     },
     "errors": {
       "salaryBelowMinimum": "El sueldo de la oferta no llega al salario mínimo de ese día. Súbelo en la oferta y envía el contrato otra vez.",
-      "hasApplicants": "Alguien acaba de inscribirse: el tipo de oferta, el día y las preguntas ya no se pueden cambiar, y el sueldo solo puede subir.",
-      "companyUnseen": "La empresa no está visible ahora mismo: su panel explica por qué."
-    }
+      "hasApplicants": "Alguien acaba de inscribirse: ya solo puedes corregir los textos y subir el sueldo.",
+      "companyUnseen": "La empresa no está visible ahora mismo: su panel explica por qué.",
+      "companyName": "No se puede usar: el nombre se parece al de LUMEN o al de una empresa verificada, o el texto pide dinero o datos.",
+      "owedShifts": "Paga antes los turnos pendientes: quien reciba la empresa no puede quedarse con esa deuda.",
+      "payerUnavailable": "Para pagar el turno necesitas una cuenta en Banco. Ábrela y vuelve a intentarlo.",
+      "withdrawn": "La empresa ya descartó tu candidatura a esta oferta."
+    },
+    "resultsMore": "Más de {{count}} resultados",
+    "latestMore": "Más de {{count}} ofertas recientes",
+    "salaryWrongHour": "Escribe solo la cifra: 11,50",
+    "agreementShort": "Escribe el nombre del convenio",
+    "questionsTooMany": "Como mucho, {{max}} preguntas",
+    "questionLength": "Cada pregunta, de 2 a {{max}} letras",
+    "skillTooShort": "Cada habilidad, 2 letras como mínimo",
+    "badDay": "Ese día no existe",
+    "changed": {
+      "puesto": "puesto",
+      "descripcion": "descripción",
+      "sueldo": "sueldo",
+      "horario": "horario",
+      "provincia": "provincia",
+      "preguntas": "preguntas"
+    },
+    "said": {
+      "closed": "Oferta cerrada",
+      "reopened": "Oferta reabierta",
+      "signed": "Contrato firmado",
+      "moved": "{{name}}: {{status}}"
+    },
+    "allActivity": "Ver todo"
   },
   "tienda": {
     "loading": "Cargando el producto…",

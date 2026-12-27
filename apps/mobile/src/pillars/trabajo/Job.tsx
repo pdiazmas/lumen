@@ -38,6 +38,7 @@ import { useTimeAgo } from '@/shell/useFormatDate';
 import { useSession } from '@/state/session';
 import { VerifyFirst } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
+import { Lacking } from './Lacking';
 import { LetterChoice } from './LetterChoice';
 import { NeedProfile } from './NeedProfile';
 import { STATUS_TONE, useSalary, useShiftHours } from './texts';
@@ -46,11 +47,14 @@ type Reason = JobReport['reason'];
 
 /** Candidatura rápida (TRA-10): las preguntas de la oferta y una carta opcional (TRA-15). */
 function ApplySheet({
+  visible,
   job,
   onDone,
   onGone,
   onClose,
 }: {
+  /** Cerrada, conserva lo escrito: tocar fuera sin querer no borra la carta. */
+  visible: boolean;
   job: Job;
   onDone: () => void;
   /** Ya no admite candidaturas: la ficha de debajo se pone al día. */
@@ -61,23 +65,31 @@ function ApplySheet({
   const dayLabel = useDayLabel();
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [coverLetter, setCoverLetter] = useState('');
-  const apply = useAction(async () => {
-    try {
-      await trabajoApi.apply(job.id, {
-        coverLetter,
-        answers: job.questions.map((q) => ({ questionId: q.id, answer: answers[q.id]!.trim() })),
-      });
-    } catch (error) {
-      if (error instanceof ApiError && error.code === 'JOB_CLOSED') onGone();
-      throw error;
-    }
-    onDone();
-  });
+  const apply = useAction(
+    async () => {
+      try {
+        await trabajoApi.apply(job.id, {
+          coverLetter,
+          answers: job.questions.map((q) => ({ questionId: q.id, answer: answers[q.id]!.trim() })),
+        });
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'JOB_CLOSED') onGone();
+        throw error;
+      }
+      onDone();
+    },
+    { CONFLICT: 'trabajo.errors.withdrawn' },
+  );
   const answer = (id: string, value: string) => setAnswers((all) => ({ ...all, [id]: value }));
-  const ready = job.questions.every((q) => answers[q.id]?.trim());
+  const unanswered = job.questions.filter((q) => !answers[q.id]?.trim());
   const needsProfile = apply.errorCode === 'PROFILE_REQUIRED';
   return (
-    <Sheet visible title={t('trabajo.applyTo', { title: job.title })} onClose={onClose}>
+    <Sheet
+      visible={visible}
+      title={t('trabajo.applyTo', { title: job.title })}
+      onClose={onClose}
+      busy={apply.busy}
+    >
       <Text tone="inkMuted">{t('trabajo.applyText', { company: job.company.name })}</Text>
       {job.shiftDate ? (
         <Text>{t('trabajo.deal.shiftDay', { day: dayLabel(job.shiftDate) })}</Text>
@@ -128,12 +140,13 @@ function ApplySheet({
           {apply.error}
         </Text>
       ) : null}
+      <Lacking fields={unanswered.map((q) => q.text)} />
       <Button
         label={t('trabajo.sendApplication')}
         variant="primary"
         block
         loading={apply.busy}
-        onPress={ready ? () => void apply.run() : undefined}
+        onPress={unanswered.length ? undefined : () => void apply.run()}
       />
     </Sheet>
   );
@@ -366,8 +379,9 @@ export default function JobScreen() {
           onPress={() => setSheet('report')}
         />
       )}
-      {sheet === 'apply' ? (
+      {manages || job.applied ? null : (
         <ApplySheet
+          visible={sheet === 'apply'}
           job={job}
           onClose={() => setSheet(null)}
           onGone={() => void reload()}
@@ -376,7 +390,7 @@ export default function JobScreen() {
             void reload();
           }}
         />
-      ) : null}
+      )}
       {sheet === 'profile' ? (
         <Sheet
           visible

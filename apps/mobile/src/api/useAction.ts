@@ -30,6 +30,7 @@ const MESSAGE_KEYS: ErrorMessages = {
   PROFILE_REQUIRED: 'trabajo.needProfile',
   JOB_CLOSED: 'trabajo.applyClosed',
   PAYEE_UNAVAILABLE: 'trabajo.deal.payeeUnavailable',
+  PAYER_UNAVAILABLE: 'trabajo.errors.payerUnavailable',
   SHIFTS_UNPAID: 'privacy.shiftsUnpaid',
   SALARY_BELOW_MINIMUM: 'trabajo.errors.salaryBelowMinimum',
   JOB_HAS_APPLICANTS: 'trabajo.errors.hasApplicants',

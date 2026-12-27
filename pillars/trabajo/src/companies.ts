@@ -1,19 +1,23 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
   COMPANY_MEMBERS_MAX,
   COMPANY_ROLES,
   LumenError,
   type CompanyActivity,
+  type CompanyActivityList,
   type CompanyCard,
   type CompanyCreate,
   type CompanyMember,
   type CompanyMemberAdd,
   type CompanyRole,
+  type JobChange,
   type MyCompany,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, gte, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { exclusively, type TrabajoContext, type TrabajoDb } from './context';
-import { assertCompanyName, assertLegitimate, plain } from './fraud';
+import { hasUnpaid } from './debts';
+import { assertCompanyName, assertLegitimate, companyKey } from './fraud';
 import { workDay } from './localtime';
 import type { ProfileService } from './profiles';
 import { activity, applications, companies, contracts, jobs, members } from './schema';
@@ -26,6 +30,9 @@ const COMPANIES_PER_ACCOUNT = 3;
 const ACTIVITY_SHOWN = 100;
 /** Quien rechaza una invitación no recibe otra de la misma empresa en este tiempo. */
 const REINVITE_DAYS = 30;
+/** Invitaciones a la misma persona en un día: cancelar y repetir también es insistir. */
+const INVITES_PER_DAY = 3;
+const DAY_MS = 24 * 3_600_000;
 /** Respuestas que cuentan para el tiempo de respuesta: las de los últimos meses. */
 const RESPONSES_DAYS = 90;
 /** Roles que publican ofertas y mueven candidaturas; «empleado» solo consulta (EMP-01). */
@@ -166,19 +173,29 @@ export class CompanyService {
       assertCompanyName(input.name);
       await this.assertNotVerified(input.name);
     }
-    await this.ctx.db.update(companies).set(input).where(eq(companies.id, companyId));
-    await this.log(companyId, accountId, 'empresa-editada', input.name);
+    const { name, sector, city, description } = row;
+    if (!isDeepStrictEqual(input, { name, sector, city, description })) {
+      await this.ctx.db.update(companies).set(input).where(eq(companies.id, companyId));
+      const subject = input.name === name ? name : `${name} → ${input.name}`;
+      await this.log(companyId, accountId, 'empresa-editada', subject);
+    }
     return (await this.mine(accountId)).find((company) => company.id === companyId)!;
   }
 
   /**
    * La empresa pasa a otra persona del equipo que ya la gestiona; quien la tenía se queda de gestor y
-   * ya puede irse. El restaurante enlazado era suyo, no de la empresa.
+   * ya puede irse. El restaurante enlazado era suyo, no de la empresa. Los turnos que debe los paga
+   * antes: nadie recibe una deuda que no ha contraído.
    */
   async transfer(ownerId: string, companyId: string, accountId: string): Promise<void> {
     await this.assertOwner(ownerId, companyId);
     if (ownerId === accountId) throw new LumenError('CONFLICT');
     if (!MANAGERS.includes(await this.role(accountId, companyId))) throw new LumenError('CONFLICT');
+    // Sin decir por qué: a una cuenta congelada o con una medida no se le puede pasar nada.
+    if (!(await this.ctx.identity.activeAmong([accountId])).has(accountId)) {
+      throw new LumenError('CONFLICT');
+    }
+    if (await hasUnpaid(this.ctx, [companyId])) throw new LumenError('SHIFTS_UNPAID');
     const name = (await this.profiles.get(accountId))?.name ?? '';
     await exclusively(this.ctx, `companies:${accountId}`, async (tx) => {
       if ((await this.owned(tx, accountId)) >= COMPANIES_PER_ACCOUNT) {
@@ -222,8 +239,8 @@ export class CompanyService {
       .select({ name: companies.name })
       .from(companies)
       .where(eq(companies.verified, true));
-    const wanted = plain(name);
-    if (verified.some((row) => plain(row.name) === wanted)) {
+    const wanted = companyKey(name);
+    if (verified.some((row) => companyKey(row.name) === wanted)) {
       throw new LumenError('CONTENT_REJECTED');
     }
   }
@@ -263,6 +280,11 @@ export class CompanyService {
       ...team.filter((member) => member.accountId === viewerId).map((member) => member.id),
     ]);
     return new Set(away.map((owner) => owner.id).filter((id) => !seen.has(id)));
+  }
+
+  /** Publicar o contratar en nombre de una empresa que nadie ve engaña a las dos partes. */
+  async assertSeen(companyId: string): Promise<void> {
+    if ((await this.unattended([companyId])).size) throw new LumenError('COMPANY_UNSEEN');
   }
 
   /** El rol de la cuenta en la empresa; para quien no es miembro, la empresa no existe. */
@@ -341,7 +363,7 @@ export class CompanyService {
       const rows = await tx.select().from(members).where(eq(members.companyId, companyId));
       if (rows.some((row) => row.accountId === accountId)) throw new LumenError('CONFLICT');
       if (rows.length >= COMPANY_MEMBERS_MAX) throw new LumenError('LIMIT_REACHED');
-      if (await this.refusedLately(tx, companyId, accountId)) throw new LumenError('CONFLICT');
+      if (await this.insisted(tx, companyId, accountId)) throw new LumenError('CONFLICT');
       await tx.insert(members).values({
         companyId,
         accountId,
@@ -378,10 +400,7 @@ export class CompanyService {
     if (!row) throw new LumenError('NOT_FOUND');
     if (!accept) {
       // Quien rechaza no deja su nombre en el registro de una empresa a la que ha dicho que no.
-      await this.ctx.db
-        .update(activity)
-        .set({ subject: '' })
-        .where(and(eq(activity.companyId, companyId), eq(activity.subjectId, accountId)));
+      await this.forgetInvites(companyId, accountId);
       await this.log(companyId, null, 'invitacion-rechazada', '', { about: accountId });
       return;
     }
@@ -389,22 +408,34 @@ export class CompanyService {
     await this.log(companyId, accountId, 'miembro-anadido', name, { about: accountId });
   }
 
-  /** Si dijo que no hace poco: insistir es molestar. */
-  private async refusedLately(db: TrabajoDb, companyId: string, accountId: string) {
-    const since = new Date(this.ctx.clock.now().getTime() - REINVITE_DAYS * 24 * 3_600_000);
-    const [refused] = await db
-      .select({ id: activity.id })
-      .from(activity)
+  /** El usuario de quien no llegó a entrar sale de las invitaciones apuntadas. */
+  private async forgetInvites(companyId: string, accountId: string): Promise<void> {
+    await this.ctx.db
+      .update(activity)
+      .set({ subject: '' })
       .where(
         and(
           eq(activity.companyId, companyId),
           eq(activity.subjectId, accountId),
-          eq(activity.action, 'invitacion-rechazada'),
-          gte(activity.at, since),
+          eq(activity.action, 'miembro-invitado'),
         ),
-      )
-      .limit(1);
-    return Boolean(refused);
+      );
+  }
+
+  /** Si dijo que no hace poco o ya se le ha invitado varias veces hoy: insistir es molestar. */
+  private async insisted(db: TrabajoDb, companyId: string, accountId: string): Promise<boolean> {
+    const lately = (action: Action, days: number) =>
+      db.$count(
+        activity,
+        and(
+          eq(activity.companyId, companyId),
+          eq(activity.subjectId, accountId),
+          eq(activity.action, action),
+          gte(activity.at, new Date(this.ctx.clock.now().getTime() - days * DAY_MS)),
+        ),
+      );
+    if (await lately('invitacion-rechazada', REINVITE_DAYS)) return true;
+    return (await lately('miembro-invitado', 1)) >= INVITES_PER_DAY;
   }
 
   /**
@@ -421,9 +452,12 @@ export class CompanyService {
       .where(and(eq(members.companyId, companyId), eq(members.accountId, accountId)))
       .returning();
     if (!removed) throw new LumenError('NOT_FOUND');
-    const name = removed.pending
-      ? `@${removed.username ?? ''}`
-      : ((await this.profiles.get(accountId))?.name ?? '');
+    if (removed.pending) {
+      await this.forgetInvites(companyId, accountId);
+      await this.log(companyId, actorId, 'invitacion-cancelada', '', { about: accountId });
+      return;
+    }
+    const name = (await this.profiles.get(accountId))?.name ?? '';
     await this.log(companyId, actorId, 'miembro-quitado', name, { about: accountId });
   }
 
@@ -482,7 +516,11 @@ export class CompanyService {
     actorId: string | null,
     action: Action,
     subject: string,
-    { db = this.ctx.db, about }: { db?: TrabajoDb; about?: string } = {},
+    {
+      db = this.ctx.db,
+      about,
+      changed,
+    }: { db?: TrabajoDb; about?: string; changed?: JobChange[] } = {},
   ): Promise<void> {
     const actorName = (actorId && (await this.profiles.get(actorId, db))?.name) || '';
     await db.insert(activity).values({
@@ -493,25 +531,36 @@ export class CompanyService {
       action,
       subject,
       subjectId: about,
+      changed,
       at: this.ctx.clock.now(),
     });
   }
 
-  async activity(accountId: string, companyId: string): Promise<CompanyActivity[]> {
+  /** El registro, de lo último a lo primero; `after` es el último apunte de la página anterior. */
+  async activity(
+    accountId: string,
+    companyId: string,
+    after?: string,
+  ): Promise<CompanyActivityList> {
     await this.assertManager(accountId, companyId);
     const rows = await this.ctx.db
       .select()
       .from(activity)
-      .where(eq(activity.companyId, companyId))
+      .where(and(eq(activity.companyId, companyId), after ? lt(activity.id, after) : undefined))
       .orderBy(desc(activity.id))
-      .limit(ACTIVITY_SHOWN);
-    return rows.map((row) => ({
-      id: row.id,
-      action: row.action as Action,
-      actorName: row.actorName,
-      subject: row.subject,
-      at: row.at.toISOString(),
-    }));
+      .limit(ACTIVITY_SHOWN + 1);
+    const page = rows.slice(0, ACTIVITY_SHOWN);
+    return {
+      activity: page.map((row) => ({
+        id: row.id,
+        action: row.action as Action,
+        actorName: row.actorName,
+        subject: row.subject,
+        ...(row.changed ? { changed: row.changed } : {}),
+        at: row.at.toISOString(),
+      })),
+      ...(rows.length > page.length ? { next: page.at(-1)!.id } : {}),
+    };
   }
 
   /**
@@ -519,7 +568,7 @@ export class CompanyService {
    * últimos meses. Abrir la lista no cuenta: quien espera no ha recibido ninguna respuesta.
    */
   async refreshResponseTime(companyId: string): Promise<void> {
-    const since = new Date(this.ctx.clock.now().getTime() - RESPONSES_DAYS * 24 * 3_600_000);
+    const since = new Date(this.ctx.clock.now().getTime() - RESPONSES_DAYS * DAY_MS);
     const hours = sql`extract(epoch from (${applications.respondedAt} - ${applications.createdAt})) / 3600`;
     const [row] = await this.ctx.db
       .select({
@@ -586,16 +635,13 @@ export class CompanyService {
       .where(and(eq(members.companyId, companyId), eq(members.pending, true)));
   }
 
-  /** Empresas de la cuenta que se quedarían sin nadie que las gestione si se fuera. */
-  async soleOwned(accountId: string): Promise<string[]> {
+  /** Empresas de las que responde la cuenta. */
+  async ownedIds(accountId: string): Promise<string[]> {
     const owned = await this.ctx.db
       .select({ companyId: members.companyId })
       .from(members)
       .where(and(eq(members.accountId, accountId), eq(members.role, 'propietario')));
-    if (!owned.length) return [];
-    const ids = owned.map((row) => row.companyId);
-    const heirs = await this.heirs(this.ctx.db, ids);
-    return ids.filter((id) => !heirs.has(id));
+    return owned.map((row) => row.companyId);
   }
 
   /**

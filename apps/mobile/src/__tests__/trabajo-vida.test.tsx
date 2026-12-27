@@ -3,7 +3,7 @@ import { isFinished, stateOf, wayOut } from '@/pillars/trabajo/contractState';
 import { dayFromToday } from '@/shell/calendarDay';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { confirmationReplies, mockServer, routes, serverFailure, signedIn } from '@/testing/router';
-import { fillShift } from '@/testing/trabajoForms';
+import { fillShift, PROFILE } from '@/testing/trabajoForms';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
 const COMPANY = {
@@ -54,18 +54,6 @@ const CONTRACT: WorkContract = {
   workerSignedAt: '2026-12-22T10:00:00.000Z',
   paidAt: null,
   myRating: null,
-};
-const PROFILE = {
-  name: 'Marta Soler',
-  headline: 'Cinco años de sala',
-  about: '',
-  province: 'lleida' as const,
-  experience: [],
-  education: [],
-  skills: [],
-  languages: [],
-  availability: 'inmediata' as const,
-  openToWork: true,
 };
 const MINE = '/v1/trabajo/employer/companies';
 const PANEL = `${MINE}/${COMPANY.id}`;
@@ -122,7 +110,7 @@ describe('Cómo acaba un contrato (D-239)', () => {
     await renderRouter(routes(), { initialUrl: '/trabajo/candidaturas' });
     expect(await screen.findByText(/^Can Segre pide dejar este contrato sin efecto/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Abrir cuenta' })).toBeTruthy();
-    await press('Responder a la petición de Can Segre por Refuerzo de barra');
+    await press('Ver la petición de Can Segre por Refuerzo de barra');
     expect(await screen.findByText(/no se te pagará por él/)).toBeTruthy();
     await press('Aceptar que quede sin efecto');
     await press('Ver contratos anteriores (1)');

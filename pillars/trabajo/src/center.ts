@@ -11,6 +11,13 @@ const RECENT_MS = 7 * 24 * 3600_000;
 const ROWS_MAX = 200;
 const newer = alias(contracts, 'newer');
 
+/** Qué ha contestado la persona a su contrato. */
+function outcome(row: Record<'signedAt' | 'askedAt' | 'cancelledAt', Date | null>): string {
+  if (!row.cancelledAt) return 'firmado';
+  if (!row.signedAt) return 'rechazado';
+  return row.askedAt ? 'acordado' : 'renuncia';
+}
+
 /**
  * Lo que Trabajo aporta al centro del Núcleo (TRV-04). A quien busca: las candidaturas cuyo estado ha
  * cambiado esta semana, los contratos que esperan firma y las invitaciones a un equipo sin contestar.
@@ -117,6 +124,7 @@ export function trabajoCenterSource(
           id: contracts.id,
           companyId: contracts.companyId,
           signedAt: contracts.workerSignedAt,
+          askedAt: contracts.releaseAskedAt,
           cancelledAt: contracts.cancelledAt,
         })
         .from(contracts)
@@ -135,11 +143,11 @@ export function trabajoCenterSource(
     ]);
     return [
       ...noticePerRef('trabajo.applicants', waiting),
-      ...answered.map(({ id, companyId, signedAt, cancelledAt }) =>
+      ...answered.map(({ id, companyId, signedAt, askedAt, cancelledAt }) =>
         // Renunciar después de firmar es otro aviso, no el de la firma que ya se leyó.
         noticeOf('trabajo.signed', signedAt && cancelledAt ? `${id}:renuncia` : id, {
           ref: companyId,
-          detail: !cancelledAt ? 'firmado' : signedAt ? 'renuncia' : 'rechazado',
+          detail: outcome({ signedAt, askedAt, cancelledAt }),
           at: cancelledAt ?? signedAt!,
         }),
       ),

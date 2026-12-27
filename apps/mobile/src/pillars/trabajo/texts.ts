@@ -81,7 +81,7 @@ export const parseSkills = (text: string) => [
     text
       .split(',')
       .map((skill) => skill.trim().toLowerCase())
-      .filter((skill) => skill.length >= 2),
+      .filter(Boolean),
   ),
 ];
 
@@ -93,6 +93,7 @@ export function useSkillsError() {
     if (skills.some((skill) => skill.length > SKILL_MAX)) {
       return t('trabajo.skillTooLong', { max: SKILL_MAX });
     }
+    if (skills.some((skill) => skill.length < 2)) return t('trabajo.skillTooShort');
     return skills.length > max ? t('trabajo.skillsTooMany', { max }) : undefined;
   };
 }

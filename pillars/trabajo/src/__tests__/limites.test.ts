@@ -62,7 +62,7 @@ describe('Pago del turno: lo que otra regla tapaba (TRA-27)', () => {
     const { id, company } = await signedShift();
     later(UNTIL_SHIFT);
     await Promise.all([trabajo().contracts.pay(LAIA, id), trabajo().contracts.pay(LAIA, id)]);
-    const log = await trabajo().companies.activity(LAIA, company.id);
+    const log = (await trabajo().companies.activity(LAIA, company.id)).activity;
     expect(log.filter((entry) => entry.action === 'turno-pagado')).toHaveLength(1);
   });
 
@@ -264,7 +264,7 @@ describe('Quién manda en la empresa (EMP-01, EMP-09, SEG-36)', () => {
     await trabajo().purgeAccount(POL);
     expect(await trabajo().companies.role(LAIA, company.id)).toBe('propietario');
     expect((await trabajo().jobs.get(LAIA, shift.id)).open).toBe(true);
-    const log = await trabajo().companies.activity(LAIA, company.id);
+    const log = (await trabajo().companies.activity(LAIA, company.id)).activity;
     expect(log.map((entry) => entry.action)).not.toContain('propiedad-heredada');
   });
 

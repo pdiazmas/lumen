@@ -1,30 +1,18 @@
 import {
   LumenError,
+  START_MAX_DAYS,
   type ContractOffer,
   type ContractSide,
   type WorkContract,
   type WorkRating,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import {
-  and,
-  desc,
-  eq,
-  gt,
-  gte,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  lte,
-  ne,
-  or,
-  sql,
-} from 'drizzle-orm';
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { notWorked, unsigned, type CompanyService } from './companies';
 import { exclusively, type TrabajoContext } from './context';
+import { withAccount } from './debts';
 import { assertLegitimate } from './fraud';
-import { START_MAX_DAYS, assertFloor, signed, type JobService } from './jobs';
+import { assertFloor, signed, type JobService } from './jobs';
 import { workDay } from './localtime';
 import type { ProfileService } from './profiles';
 import { applications, contracts, ratings } from './schema';
@@ -41,6 +29,14 @@ const openFirst = (today: string) => sql`case
 const startError = { path: 'startsOn', message: 'Fuera de plazo.' };
 const shiftTotal = (row: Pick<ContractRow, 'period' | 'hours' | 'payCents'>) =>
   row.period === 'hora' && row.hours ? row.hours * row.payCents : null;
+
+/** Cómo se apunta que la persona lo deje sin efecto: no es lo mismo renunciar que aceptar un favor. */
+const declined = (row: ContractRow) =>
+  !row.workerSignedAt
+    ? 'contrato-rechazado'
+    : row.releaseAskedAt
+      ? 'anulacion-aceptada'
+      : 'contrato-renunciado';
 
 /** Contrato digital, pago del turno por la Cartera y valoraciones mutuas (TRA-24, 26, 27, 28). */
 export class ContractService {
@@ -62,9 +58,11 @@ export class ContractService {
         !row.paidAt &&
         !row.cancelledAt,
     );
-    const [owners, reachable, mine] = await Promise.all([
-      this.companies.rows([...new Set(rows.map((row) => row.companyId))]),
-      this.payable(owed.map((row) => row.workerId)),
+    const [reachable, mine] = await Promise.all([
+      withAccount(
+        this.ctx,
+        owed.map((row) => row.workerId),
+      ),
       this.ctx.db
         .select()
         .from(ratings)
@@ -84,7 +82,7 @@ export class ContractService {
       side,
       jobTitle: row.jobTitle,
       companyId: row.companyId,
-      companyName: owners.get(row.companyId)!.name,
+      companyName: row.companyName,
       workerName: row.workerName,
       payCents: row.payCents,
       period: row.period,
@@ -101,9 +99,7 @@ export class ContractService {
         : {}),
       myRating: stars.get(row.id) ?? null,
       ...(row.shiftPlan ? { shiftPlan: row.shiftPlan } : {}),
-      ...(row.releaseAskedAt && !row.cancelledAt
-        ? { releaseAskedAt: row.releaseAskedAt.toISOString() }
-        : {}),
+      ...(row.releaseAskedAt ? { releaseAskedAt: row.releaseAskedAt.toISOString() } : {}),
       ...(!row.workerSignedAt && !row.cancelledAt && row.startsOn < today
         ? { expired: true as const }
         : {}),
@@ -115,12 +111,6 @@ export class ContractService {
   }
 
   private today = () => workDay(this.ctx.clock.now());
-
-  /** De estas personas, las que pueden cobrar por LUMEN. Sin Banco no hay cuenta que echar en falta. */
-  private async payable(workerIds: string[]): Promise<Set<string>> {
-    if (!workerIds.length || !this.ctx.wallet) return new Set(workerIds);
-    return this.ctx.wallet.canReceive([...new Set(workerIds)]);
-  }
 
   private async view(side: ContractSide, row: ContractRow): Promise<WorkContract> {
     const [contract] = await this.views(side, [row]);
@@ -161,6 +151,7 @@ export class ContractService {
     if (application.status !== 'finalista') throw new LumenError('CONFLICT');
     // Retirada por denuncias: no se cierra ningún contrato hasta que LUMEN la revise.
     if (job.hiddenAt) throw new LumenError('JOB_CLOSED');
+    await this.companies.assertSeen(job.companyId);
     const shift = job.contract === 'turno';
     if (shift !== (input.hours !== null)) throw new LumenError('VALIDATION_FAILED');
     this.assertStart(input.startsOn, job.shiftDay);
@@ -180,6 +171,7 @@ export class ContractService {
       applicationId,
       jobId: job.id,
       companyId: job.companyId,
+      companyName: (await this.companies.row(job.companyId)).name,
       workerId: application.candidateId,
       workerName: worker.name,
       jobTitle: job.title,
@@ -193,6 +185,7 @@ export class ContractService {
       companySignedBy: actorId,
       companySignedAt: this.ctx.clock.now(),
       workerSignedAt: null,
+      payingAt: null,
       paidAt: null,
       paymentId: null,
       releaseAskedAt: null,
@@ -285,8 +278,12 @@ export class ContractService {
     const row = await this.row(id);
     if (row.workerId !== workerId) throw new LumenError('NOT_FOUND');
     if (row.workerSignedAt) return this.view('trabajador', row);
-    // Retirada por denuncias, no se cierra ningún trato: el contrato espera a que LUMEN la revise.
-    if ((await this.jobs.row(row.jobId)).hiddenAt) throw new LumenError('JOB_CLOSED');
+    // Retirada por denuncias, o con una medida sobre quien responde de la empresa, no se cierra
+    // ningún trato: el contrato espera a que LUMEN la revise.
+    const job = await this.jobs.row(row.jobId);
+    if (job.hiddenAt || (await this.jobs.isUnattended(workerId, row.companyId))) {
+      throw new LumenError('JOB_CLOSED');
+    }
     const [done] = await this.ctx.db
       .update(contracts)
       .set({ workerSignedAt: this.ctx.clock.now() })
@@ -326,6 +323,7 @@ export class ContractService {
                 and(
                   signed,
                   isNull(contracts.paidAt),
+                  isNull(contracts.payingAt),
                   or(gt(contracts.startsOn, today), isNotNull(contracts.releaseAskedAt)),
                 ),
               ),
@@ -335,7 +333,7 @@ export class ContractService {
     if (!cancelled) throw new LumenError('CONFLICT');
     await (side === 'empresa'
       ? this.companies.log(row.companyId, accountId, 'contrato-anulado', row.jobTitle)
-      : this.companies.log(row.companyId, null, 'contrato-rechazado', row.jobTitle));
+      : this.companies.log(row.companyId, null, declined(cancelled), row.jobTitle));
     return this.view(side, cancelled);
   }
 
@@ -365,7 +363,7 @@ export class ContractService {
    * horas por precio de la hora. Paga quien gestiona la empresa, desde su cuenta de Banco y a partir
    * del día del turno. El contrato hace de clave de la operación: la Cartera no lo paga dos veces,
    * tampoco si lo intentan dos gestores o si la respuesta se perdió. Solo consta pagado cuando ella
-   * lo confirma (PRI-13).
+   * lo confirma (PRI-13). Mientras tanto queda «pagándose», y ya no se puede dejar sin efecto.
    */
   async pay(actorId: string, id: string): Promise<WorkContract> {
     const row = await this.row(id);
@@ -377,6 +375,16 @@ export class ContractService {
       throw new LumenError('CONFLICT');
     }
     if (!this.ctx.wallet) throw new LumenError('PILLAR_DISABLED');
+    if (!(await withAccount(this.ctx, [actorId])).has(actorId)) {
+      throw new LumenError('PAYER_UNAVAILABLE');
+    }
+    const payingAt = this.ctx.clock.now();
+    const [held] = await this.ctx.db
+      .update(contracts)
+      .set({ payingAt })
+      .where(and(eq(contracts.id, id), isNull(contracts.cancelledAt)))
+      .returning({ id: contracts.id });
+    if (!held) throw new LumenError('CONFLICT');
     const payment = await this.ctx.wallet
       .pay(actorId, {
         to: row.workerId,
@@ -384,9 +392,15 @@ export class ContractService {
         concept: row.jobTitle.slice(0, 140),
         idempotencyKey: id,
       })
-      .catch((error: unknown) => {
-        const missing = error instanceof LumenError && error.code === 'NOT_FOUND';
-        throw missing ? new LumenError('PAYEE_UNAVAILABLE') : error;
+      .catch(async (error: unknown) => {
+        // Un «no» de la Cartera es seguro; con cualquier otro fallo el dinero podría haber salido, y
+        // el contrato sigue «pagándose» hasta que se repita el pago.
+        if (!(error instanceof LumenError)) throw error;
+        await this.ctx.db
+          .update(contracts)
+          .set({ payingAt: null })
+          .where(and(eq(contracts.id, id), eq(contracts.payingAt, payingAt)));
+        throw error.code === 'NOT_FOUND' ? new LumenError('PAYEE_UNAVAILABLE') : error;
       });
     const [paid] = await this.ctx.db
       .update(contracts)
@@ -396,28 +410,6 @@ export class ContractService {
     if (!paid) return this.view('empresa', await this.row(id));
     await this.companies.log(row.companyId, actorId, 'turno-pagado', row.jobTitle);
     return this.view('empresa', paid);
-  }
-
-  /**
-   * Turnos ya llegados, firmados y sin pagar de unas empresas. Los de quien no tiene dónde cobrar no
-   * cuentan: la empresa no puede pagarlos, y otra persona no puede impedir que alguien se vaya.
-   */
-  async hasUnpaid(companyIds: string[]): Promise<boolean> {
-    if (!companyIds.length) return false;
-    const owed = await this.ctx.db
-      .selectDistinct({ workerId: contracts.workerId })
-      .from(contracts)
-      .where(
-        and(
-          inArray(contracts.companyId, companyIds),
-          eq(contracts.period, 'hora'),
-          signed,
-          isNull(contracts.paidAt),
-          lte(contracts.startsOn, this.today()),
-          ne(contracts.workerName, ''),
-        ),
-      );
-    return (await this.payable(owed.map((row) => row.workerId))).size > 0;
   }
 
   /** Valoración a la otra parte (TRA-28): con el contrato firmado y una sola vez por lado. */
@@ -452,9 +444,9 @@ export class ContractService {
         .update(contracts)
         .set({ cancelledAt: this.ctx.clock.now(), cancelledBy: 'trabajador' })
         .where(and(mine, or(unsigned, notWorked(workDay(this.ctx.clock.now(), 1)))))
-        .returning({ companyId: contracts.companyId, jobTitle: contracts.jobTitle });
-      for (const { companyId, jobTitle } of dropped) {
-        await this.companies.log(companyId, null, 'contrato-rechazado', jobTitle, { db: tx });
+        .returning();
+      for (const row of dropped) {
+        await this.companies.log(row.companyId, null, declined(row), row.jobTitle, { db: tx });
       }
       await tx
         .update(contracts)

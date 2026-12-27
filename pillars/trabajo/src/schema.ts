@@ -3,6 +3,7 @@ import type {
   ContractSide,
   CompanyRole,
   JobCategory,
+  JobChange,
   JobContract,
   JobProvince,
   JobQuery,
@@ -166,7 +167,10 @@ export const reports = trabajo.table(
   (t) => [primaryKey({ columns: [t.jobId, t.reporterId] })],
 );
 
-/** Registro de actividad de la empresa (EMP-08): solo se añade, nunca se edita. */
+/**
+ * Registro de actividad de la empresa (EMP-08): solo se añade. Lo único que se borra de un apunte es
+ * el nombre de quien se da de baja o no llegó a entrar en el equipo.
+ */
 export const activity = trabajo.table(
   'activity',
   {
@@ -180,6 +184,8 @@ export const activity = trabajo.table(
     subject: text('subject').notNull(),
     /** La persona que nombra `subject`, si nombra a una: al darse de baja se borra (PRO-04). */
     subjectId: uuid('subject_id'),
+    /** Qué partes de la oferta cambiaron, en una corrección. */
+    changed: jsonb('changed').$type<JobChange[]>(),
     at: at('at').notNull(),
   },
   (t) => [index('activity_company_idx').on(t.companyId, t.id)],
@@ -200,6 +206,8 @@ export const contracts = trabajo.table(
     companyId: uuid('company_id')
       .notNull()
       .references(() => companies.id),
+    /** Como se llamaba al enviarlo: cambiarle el nombre después no cambia lo firmado. */
+    companyName: text('company_name').notNull(),
     workerId: uuid('worker_id').notNull(),
     workerName: text('worker_name').notNull(),
     jobTitle: text('job_title').notNull(),
@@ -213,6 +221,8 @@ export const contracts = trabajo.table(
     companySignedBy: uuid('company_signed_by'),
     companySignedAt: at('company_signed_at').notNull(),
     workerSignedAt: at('worker_signed_at'),
+    /** Se está pagando: hasta que la Cartera conteste no se puede dejar sin efecto. */
+    payingAt: at('paying_at'),
     paidAt: at('paid_at'),
     /** Movimiento de la Cartera con el que se pagó el turno (TRA-27). */
     paymentId: uuid('payment_id'),

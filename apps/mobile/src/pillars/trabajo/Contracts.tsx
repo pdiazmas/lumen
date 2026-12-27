@@ -63,7 +63,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
             {t('trabajo.deal.payFrom', { day: texts.starts(contract) })}
           </Text>
         ) : null}
-        {contract.releaseAskedAt ? (
+        {contract.releaseAskedAt && (owed || state === 'signed') ? (
           <Text variant="bodySm">
             {t(worker ? 'trabajo.deal.releaseAsked' : 'trabajo.deal.releaseWaiting', named)}
           </Text>
@@ -147,7 +147,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
       {sheet === 'cancel' && out ? (
         <ConfirmSheet
           title={t(`trabajo.deal.out.${out}.action`)}
-          cancelLabel={t('trabajo.deal.keep')}
+          cancelLabel={t(out === 'accept' ? 'trabajo.deal.notNow' : 'trabajo.deal.keep')}
           text={t(`trabajo.deal.out.${out}.text`, named)}
           onConfirm={async () => {
             await trabajoApi.cancelContract(contract.id);

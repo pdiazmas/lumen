@@ -325,7 +325,7 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     const company = await laiaCompany();
     const published = await trabajo().jobs.publish(LAIA, company.id, offer());
     await trabajo().jobs.close(LAIA, published.id);
-    const log = await trabajo().companies.activity(LAIA, company.id);
+    const log = (await trabajo().companies.activity(LAIA, company.id)).activity;
     expect(log.map((entry) => entry.action)).toEqual([
       'oferta-cerrada',
       'oferta-publicada',
@@ -415,7 +415,9 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
       .companies.team(MARTA, company.id)
       .catch((error: { code: string }) => error.code);
     expect(outsider).toBe('NOT_FOUND');
-    const actions = (await trabajo().companies.activity(LAIA, company.id)).map((e) => e.action);
+    const actions = (await trabajo().companies.activity(LAIA, company.id)).activity.map(
+      (e) => e.action,
+    );
     expect(actions.slice(0, 3)).toEqual(['miembro-quitado', 'oferta-publicada', 'miembro-anadido']);
   });
 });
@@ -646,7 +648,7 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     await expect(trabajo().contracts.ofCompany(MARTA, company.id)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
-    const log = await trabajo().companies.activity(LAIA, company.id);
+    const log = (await trabajo().companies.activity(LAIA, company.id)).activity;
     expect(log.slice(0, 3).map((entry) => entry.action)).toEqual([
       'turno-pagado',
       'contrato-firmado',
@@ -693,7 +695,7 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     });
     await trabajo().companies.answerInvitation(POL, company.id, true);
     const named = async () =>
-      (await trabajo().companies.activity(MARTA, company.id)).find(
+      (await trabajo().companies.activity(MARTA, company.id)).activity.find(
         (e) => e.action === 'miembro-anadido',
       )?.subject;
     expect(await named()).toBe('Pol');

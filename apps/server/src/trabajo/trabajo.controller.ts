@@ -11,6 +11,7 @@ import {
   ContractOfferSchema,
   JobCreateSchema,
   JobQuerySchema,
+  CompanyActivityQuerySchema,
   JobSearchSchema,
   FROM_JOB_REASON,
   JobReportSchema,
@@ -26,6 +27,7 @@ import {
   type ApplicationStatusUpdate,
   type Company,
   type CompanyActivityList,
+  type CompanyActivityQuery,
   type CompanyCreate,
   type CompanyStats,
   type CompanyMemberAdd,
@@ -398,14 +400,15 @@ export class TrabajoCompanyController {
   async activity(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
+    @ZodQuery(CompanyActivityQuerySchema) { after }: CompanyActivityQuery,
     @Headers(APP_CONTRACT_HEADER) contract?: string,
   ): Promise<CompanyActivityList> {
-    const activity = await this.trabajo.companies.activity(me.accountId, id);
+    const page = await this.trabajo.companies.activity(me.accountId, id, after);
+    if (contract) return page;
     // La primera app rechaza el registro entero si trae un apunte que no conoce.
     return {
-      activity: contract
-        ? activity
-        : activity.filter((entry) => FIRST_COMPANY_ACTIONS.includes(entry.action)),
+      ...page,
+      activity: page.activity.filter((entry) => FIRST_COMPANY_ACTIONS.includes(entry.action)),
     };
   }
 

@@ -2,6 +2,7 @@ import {
   CONTRACT_TERMS_MAX,
   ContractOfferSchema,
   SHIFT_HOURS_MAX,
+  START_MAX_DAYS,
   type Applicant,
   type Job,
 } from '@lumen/contracts';
@@ -12,11 +13,10 @@ import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useEuros } from '@/purchases/useEuros';
 import { dayFromToday, useDayLabel } from '@/shell/calendarDay';
-import { isoDay, maskDay } from '@/shell/masks';
+import { isRealDay, isoDay, maskDay } from '@/shell/masks';
 import { trabajoApi } from './api';
-
-/** Con cuánta antelación se puede fijar el primer día: el mismo tope que el servidor. */
-const START_MAX_DAYS = 366;
+import { Lacking } from './Lacking';
+import { useShiftHours } from './texts';
 
 /**
  * Enviar el contrato a una persona finalista (TRA-26). El sueldo y el convenio salen de la oferta;
@@ -24,11 +24,14 @@ const START_MAX_DAYS = 366;
  * añadir. Enviarlo es firmarlo, así que antes se ve cuánto se va a pagar.
  */
 export function ContractSheet({
+  visible,
   applicant,
   job,
   onDone,
   onClose,
 }: {
+  /** Cerrada, conserva las condiciones escritas. */
+  visible: boolean;
   applicant: Applicant;
   job: Job;
   onDone: () => void;
@@ -37,6 +40,7 @@ export function ContractSheet({
   const { t } = useTranslation();
   const euros = useEuros();
   const dayLabel = useDayLabel();
+  const shiftHours = useShiftHours();
   const [typed, setTyped] = useState('');
   const [hours, setHours] = useState(job.shiftPlan ? String(job.shiftPlan.hours) : '');
   const [terms, setTerms] = useState('');
@@ -47,10 +51,9 @@ export function ContractSheet({
     hours: shift ? Number(hours) : null,
     terms,
   });
+  const whole = !job.shiftDate && typed.length === 10;
   const outOfRange =
-    !job.shiftDate &&
-    typed.length === 10 &&
-    (startsOn < dayFromToday(0) || startsOn > dayFromToday(START_MAX_DAYS));
+    whole && (startsOn < dayFromToday(0) || startsOn > dayFromToday(START_MAX_DAYS));
   const badHours = hours !== '' && !(Number(hours) >= 1 && Number(hours) <= SHIFT_HOURS_MAX);
   const send = useAction(async () => {
     if (!body.success) return;
@@ -60,7 +63,8 @@ export function ContractSheet({
   const count = shift && body.success ? (body.data.hours ?? 0) : 0;
   return (
     <Sheet
-      visible
+      visible={visible}
+      busy={send.busy}
       title={t('trabajo.deal.sendTo', { name: applicant.profile.name })}
       onClose={onClose}
     >
@@ -72,6 +76,15 @@ export function ContractSheet({
           value={t(`trabajo.salary.${job.salary.period}`, { amount: euros(job.salary.minCents) })}
         />
         <KeyValue label={t('trabajo.agreement')} value={job.salary.agreement} />
+        {job.shiftPlan && !badHours && hours ? (
+          <KeyValue
+            label={t('trabajo.shift.when')}
+            value={shiftHours({ ...job.shiftPlan, hours: Number(hours) })}
+          />
+        ) : null}
+        {job.shiftPlan?.place ? (
+          <KeyValue label={t('trabajo.shift.place')} value={job.shiftPlan.place} />
+        ) : null}
       </View>
       {job.shiftDate ? (
         <Text>{t('trabajo.deal.shiftDay', { day: dayLabel(job.shiftDate) })}</Text>
@@ -83,7 +96,13 @@ export function ContractSheet({
           onChangeText={(text) => setTyped(maskDay(text))}
           keyboardType="number-pad"
           maxLength={10}
-          error={outOfRange ? t('trabajo.deal.startsError') : undefined}
+          error={
+            whole && !isRealDay(startsOn)
+              ? t('trabajo.badDay')
+              : outOfRange
+                ? t('trabajo.deal.startsError')
+                : undefined
+          }
         />
       )}
       {shift ? (
@@ -115,6 +134,12 @@ export function ContractSheet({
           {send.error}
         </Text>
       ) : null}
+      <Lacking
+        fields={[
+          startsOn || whole ? '' : t('trabajo.deal.starts'),
+          shift && !hours ? t('trabajo.deal.hours') : '',
+        ].filter(Boolean)}
+      />
       <Button
         label={t('trabajo.deal.send')}
         variant="primary"

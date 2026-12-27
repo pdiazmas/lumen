@@ -4,7 +4,17 @@ import {
   type ApplicationStatusUpdate,
   type Job,
 } from '@lumen/contracts';
-import { Badge, Button, Card, EmptyState, SecurityAlert, StatusText, Text, space } from '@lumen/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  SecurityAlert,
+  StatusText,
+  Text,
+  announce,
+  space,
+} from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -38,6 +48,9 @@ function ApplicantCard({
   const { profile } = applicant;
   const move = useAction(async (status: Next) => {
     await trabajoApi.setStatus(applicant.id, { status });
+    announce(
+      t('trabajo.said.moved', { name: profile.name, status: t(`trabajo.status.${status}`) }),
+    );
     onChanged();
   });
   const [discarding, setDiscarding] = useState(false);
@@ -175,8 +188,9 @@ function ApplicantCard({
           onClose={() => setDiscarding(false)}
         />
       ) : null}
-      {contracting && job ? (
+      {canContract && job ? (
         <ContractSheet
+          visible={contracting}
           applicant={applicant}
           job={job}
           onClose={() => setContracting(false)}
@@ -206,6 +220,7 @@ function ManageJob({
   const reopen = useAction(
     async () => {
       await trabajoApi.reopenJob(job.id);
+      announce(t('trabajo.said.reopened'));
       onChanged();
     },
     { LIMIT_REACHED: 'trabajo.jobsLimit' },

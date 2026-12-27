@@ -5,11 +5,13 @@ import {
   JOB_DESCRIPTION_MAX,
   JOB_PROVINCES,
   JOB_QUESTIONS_MAX,
+  JOB_QUESTION_MAX,
   JOB_SCHEDULES,
   JOB_SKILLS_MAX,
   JOB_TITLE_MAX,
   JobCreateSchema,
   SHIFT_HOURS_MAX,
+  START_MAX_DAYS,
   SHIFT_PLACE_MAX,
   salaryFloorCents,
   type Job,
@@ -26,13 +28,20 @@ import { Choice } from '@/shell/Choice';
 import { EditScreen } from '@/shell/EditScreen';
 import { dayFromToday } from '@/shell/calendarDay';
 import { euroCents, euroText } from '@/shell/euroCents';
-import { isoDay, maskDay, maskTime } from '@/shell/masks';
+import { isRealDay, isoDay, maskDay, maskTime } from '@/shell/masks';
 import { useUnsaved } from '@/shell/useUnsaved';
 import { trabajoApi } from './api';
 import { PasskeyNeeded } from './PasskeyNeeded';
 import { parseSkills, useSkillsError } from './texts';
 
+/** Un separador a medio escribir, «14,», no es un error todavía. */
+const typedCents = (text: string) => euroCents(text.replace(/[.,]$/, ''));
+const AGREEMENT_MIN = 3;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Dos campos en fila; si no caben con holgura, uno debajo de otro. */
+const PAIR = { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] } as const;
+const PAIRED = { flexGrow: 1, flexBasis: 150 } as const;
 
 /** Lo escrito en el formulario, tal cual: así se compara con lo que había al abrirlo. */
 const fieldsOf = (company: MyCompany, job?: Job) => ({
@@ -73,11 +82,18 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
   const { title, description, province, contract, skills, agreement, startsAt, hours } = fields;
   const locked = (job?.applicants ?? 0) > 0;
   const hourly = contract === 'turno';
-  const minCents = euroCents(fields.min);
-  const maxCents = fields.max.trim() ? euroCents(fields.max) : minCents;
+  // Las ofertas antiguas no llevaban la hora del turno: aunque haya inscritos se puede completar.
+  const lockedPlan = locked && Boolean(job?.shiftPlan);
+  const minCents = typedCents(fields.min);
+  const maxCents = fields.max.trim() ? typedCents(fields.max) : minCents;
   const period = hourly ? 'hora' : 'anual';
   const shiftDate = hourly ? isoDay(fields.shiftDay) : '';
-  const pastShift = shiftDate !== '' && shiftDate < dayFromToday(0);
+  const dayError =
+    hourly && shiftDate && !isRealDay(shiftDate)
+      ? t('trabajo.badDay')
+      : shiftDate && (shiftDate < dayFromToday(0) || shiftDate > dayFromToday(START_MAX_DAYS))
+        ? t('trabajo.deal.startsError')
+        : undefined;
   // Un turno suelto es siempre por horas; la jornada solo se elige en lo demás.
   const schedule = hourly ? 'horas' : fields.schedule;
   const floor = salaryFloorCents({ schedule, period }, shiftDate || dayFromToday(0));
@@ -87,22 +103,39 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
     locked && minCents !== null && maxCents !== null
       ? minCents < job!.salary.minCents || maxCents < job!.salary.maxCents
       : false;
+  const wrongAmount = t(hourly ? 'trabajo.salaryWrongHour' : 'trabajo.salaryWrong');
   const salaryError = {
-    min: tooLow
-      ? t('trabajo.salaryFloor', { amount: euros(floor) })
-      : lowered
-        ? t('trabajo.salaryLowered')
-        : undefined,
+    min:
+      fields.min.trim() && minCents === null
+        ? wrongAmount
+        : tooLow
+          ? t('trabajo.salaryFloor', { amount: euros(floor) })
+          : lowered
+            ? t('trabajo.salaryLowered')
+            : undefined,
     max:
-      minCents !== null && maxCents !== null && maxCents < minCents
-        ? t('trabajo.salaryOrder')
-        : hourly && maxCents !== null && maxCents > HOURLY_MAX_CENTS
-          ? t('trabajo.salaryCeiling', { amount: euros(HOURLY_MAX_CENTS) })
-          : undefined,
+      fields.max.trim() && maxCents === null
+        ? wrongAmount
+        : minCents !== null && maxCents !== null && maxCents < minCents
+          ? t('trabajo.salaryOrder')
+          : hourly && maxCents !== null && maxCents > HOURLY_MAX_CENTS
+            ? t('trabajo.salaryCeiling', { amount: euros(HOURLY_MAX_CENTS) })
+            : undefined,
   };
   const shiftHours = Number(hours);
   const badHours = hours !== '' && !(shiftHours >= 1 && shiftHours <= SHIFT_HOURS_MAX);
   const badClock = startsAt.length === 5 && !CLOCK.test(startsAt);
+  // Preguntas de respuesta libre, una por línea (TRA-15). Las que ya estaban siguen igual.
+  const questions = fields.questions
+    .split('\n')
+    .map((text) => text.trim())
+    .filter(Boolean);
+  const questionsError =
+    questions.length > JOB_QUESTIONS_MAX
+      ? t('trabajo.questionsTooMany', { max: JOB_QUESTIONS_MAX })
+      : questions.some((text) => text.length < 2 || text.length > JOB_QUESTION_MAX)
+        ? t('trabajo.questionLength', { max: JOB_QUESTION_MAX })
+        : undefined;
   const body = JobCreateSchema.safeParse({
     title,
     description,
@@ -114,26 +147,20 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
     ...(hourly ? { shiftPlan: { startsAt, hours: shiftHours, place: fields.place } } : {}),
     salary: { minCents, maxCents, period, agreement },
     skills: parseSkills(skills),
-    // Preguntas de respuesta libre, una por línea (TRA-15). Las que ya estaban siguen igual.
-    questions: fields.questions
-      .split('\n')
-      .map((text) => text.trim())
-      .filter((text) => text.length >= 2)
-      .slice(0, JOB_QUESTIONS_MAX)
-      .map((text) => ({
-        text,
-        options: job?.questions.find((question) => question.text === text)?.options ?? null,
-      })),
+    questions: questions.map((text) => ({
+      text,
+      options: job?.questions.find((question) => question.text === text)?.options ?? null,
+    })),
   });
-  // Lo obligatorio que aún está vacío se nombra junto al botón apagado.
+  // Lo obligatorio que aún está vacío o a medias se nombra junto al botón apagado.
   const lacking = [
     title.trim() ? null : t('trabajo.jobTitle'),
     description.trim() ? null : t('trabajo.jobDescription'),
-    hourly && !shiftDate ? t('trabajo.shiftDay') : null,
-    hourly && !startsAt ? t('trabajo.shift.starts') : null,
+    hourly && !shiftDate && !dayError ? t('trabajo.shiftDay') : null,
+    hourly && !CLOCK.test(startsAt) && !badClock ? t('trabajo.shift.starts') : null,
     hourly && !hours ? t('trabajo.deal.hours') : null,
-    minCents === null ? t(hourly ? 'trabajo.salaryMinHour' : 'trabajo.salaryMinYear') : null,
-    agreement.trim() ? null : t('trabajo.agreement'),
+    !fields.min.trim() ? t(hourly ? 'trabajo.salaryMinHour' : 'trabajo.salaryMinYear') : null,
+    agreement.trim().length < AGREEMENT_MIN ? t('trabajo.agreement') : null,
     province ? null : t('trabajo.whereLabel'),
   ].filter(Boolean);
   const changed = JSON.stringify(fields) !== JSON.stringify(initial);
@@ -150,7 +177,7 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
     <EditScreen
       title={t(job ? 'trabajo.editJob' : 'trabajo.publish')}
       save={save}
-      canSave={body.success && !tooLow && !lowered && !pastShift}
+      canSave={body.success && !tooLow && !lowered && !dayError}
       changed={changed}
       saveLabel={action}
       hint={lacking.length ? t('trabajo.lacking', { fields: lacking.join(', ') }) : undefined}
@@ -203,33 +230,37 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
               onChangeText={(text) => edit('shiftDay')(maskDay(text))}
               keyboardType="number-pad"
               maxLength={10}
-              error={pastShift ? t('trabajo.shiftDayError') : undefined}
+              error={dayError}
             />
           )}
-          <View style={{ flexDirection: 'row', gap: space[3] }}>
-            <View style={{ flex: 1 }}>
-              <TextField
-                label={t('trabajo.shift.starts')}
-                help={t('trabajo.shift.startsHelp')}
-                value={startsAt}
-                onChangeText={(text) => edit('startsAt')(maskTime(text))}
-                keyboardType="number-pad"
-                maxLength={5}
-                error={badClock ? t('trabajo.shift.startsHelp') : undefined}
-              />
+          {lockedPlan ? null : (
+            <View style={PAIR}>
+              <View style={PAIRED}>
+                <TextField
+                  label={t('trabajo.shift.starts')}
+                  help={t('trabajo.shift.startsHelp')}
+                  value={startsAt}
+                  onChangeText={(text) => edit('startsAt')(maskTime(text))}
+                  keyboardType="number-pad"
+                  maxLength={5}
+                  error={badClock ? t('trabajo.shift.startsHelp') : undefined}
+                />
+              </View>
+              <View style={PAIRED}>
+                <TextField
+                  label={t('trabajo.deal.hours')}
+                  help={t('trabajo.deal.hoursHelp', { max: SHIFT_HOURS_MAX })}
+                  value={hours}
+                  onChangeText={edit('hours')}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  error={
+                    badHours ? t('trabajo.deal.hoursHelp', { max: SHIFT_HOURS_MAX }) : undefined
+                  }
+                />
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <TextField
-                label={t('trabajo.deal.hours')}
-                help={t('trabajo.deal.hoursHelp', { max: SHIFT_HOURS_MAX })}
-                value={hours}
-                onChangeText={edit('hours')}
-                keyboardType="number-pad"
-                maxLength={2}
-                error={badHours ? t('trabajo.deal.hoursHelp', { max: SHIFT_HOURS_MAX }) : undefined}
-              />
-            </View>
-          </View>
+          )}
           <TextField
             label={t('trabajo.shift.place')}
             help={t('trabajo.shift.placeHelp')}
@@ -239,8 +270,8 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
           />
         </>
       ) : null}
-      <View style={{ flexDirection: 'row', gap: space[3] }}>
-        <View style={{ flex: 1 }}>
+      <View style={PAIR}>
+        <View style={PAIRED}>
           <TextField
             label={t(hourly ? 'trabajo.salaryMinHour' : 'trabajo.salaryMinYear')}
             value={fields.min}
@@ -250,7 +281,7 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
             error={salaryError.min}
           />
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={PAIRED}>
           <TextField
             label={t('trabajo.salaryMax')}
             help={t('trabajo.salaryMaxHelp')}
@@ -270,36 +301,40 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
           })}
         </Text>
       ) : null}
-      <TextField
-        label={t('trabajo.agreement')}
-        autoCorrect={false}
-        help={t('trabajo.agreementHelp')}
-        value={agreement}
-        onChangeText={edit('agreement')}
-        maxLength={120}
-      />
-      <Choice
-        title={t('trabajo.categoryLabel')}
-        options={JOB_CATEGORIES}
-        value={fields.category}
-        label={(item) => t(`trabajo.category.${item}`)}
-        onChange={edit('category')}
-      />
-      <Choice
-        title={t('trabajo.whereLabel')}
-        options={JOB_PROVINCES}
-        value={province}
-        label={(item) => t(`trabajo.province.${item}`)}
-        onChange={edit('province')}
-      />
-      {hourly ? null : (
-        <Choice
-          title={t('trabajo.scheduleLabel')}
-          options={JOB_SCHEDULES}
-          value={fields.schedule}
-          label={(item) => t(`trabajo.schedule.${item}`)}
-          onChange={edit('schedule')}
-        />
+      {locked ? null : (
+        <>
+          <TextField
+            label={t('trabajo.agreement')}
+            autoCorrect={false}
+            help={t('trabajo.agreementHelp')}
+            value={agreement}
+            onChangeText={edit('agreement')}
+            maxLength={120}
+          />
+          <Choice
+            title={t('trabajo.categoryLabel')}
+            options={JOB_CATEGORIES}
+            value={fields.category}
+            label={(item) => t(`trabajo.category.${item}`)}
+            onChange={edit('category')}
+          />
+          <Choice
+            title={t('trabajo.whereLabel')}
+            options={JOB_PROVINCES}
+            value={province}
+            label={(item) => t(`trabajo.province.${item}`)}
+            onChange={edit('province')}
+          />
+          {hourly ? null : (
+            <Choice
+              title={t('trabajo.scheduleLabel')}
+              options={JOB_SCHEDULES}
+              value={fields.schedule}
+              label={(item) => t(`trabajo.schedule.${item}`)}
+              onChange={edit('schedule')}
+            />
+          )}
+        </>
       )}
       <TextField
         label={t('trabajo.skills')}
@@ -319,6 +354,7 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
           onChangeText={edit('questions')}
           maxLength={800}
           multiline
+          error={questionsError}
         />
       )}
     </EditScreen>
