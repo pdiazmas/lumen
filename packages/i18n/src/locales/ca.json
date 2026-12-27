@@ -2698,7 +2698,10 @@
       "hour": "h",
       "day": "d",
       "week": "setm.",
-      "year": "a"
+      "month_one": "mes",
+      "month_other": "mesos",
+      "year_one": "any",
+      "year_other": "anys"
     }
   },
   "banco": {
@@ -3871,7 +3874,8 @@
       "acceptName": "Accepta la invitació de {{name}}",
       "declineName": "Rebutja la invitació de {{name}}",
       "failed": "No s’ha pogut respondre. Torna-ho a provar.",
-      "notLoaded": "No s’han pogut carregar les teves invitacions."
+      "notLoaded": "No s’han pogut carregar les teves invitacions.",
+      "needProfile": "A l’equip hi surts amb el nom del teu perfil professional. Crea’l i accepta la invitació."
     },
     "panel": "Panell d’empresa",
     "publish": "Publica una oferta",
@@ -3957,7 +3961,8 @@
         "owed": "Per pagar",
         "expired": "Caducat",
         "released": "Sense efecte",
-        "awaiting": "Per cobrar"
+        "awaiting": "Per cobrar",
+        "ended": "Acabat"
       },
       "payShift": "Paga el torn · {{amount}}",
       "payTitle": "Paga el torn",
@@ -4027,7 +4032,8 @@
       "paidOn": "Pagat",
       "next": "Proper torn",
       "awaitingTotal_one": "{{amount}} · {{count}} torn",
-      "awaitingTotal_other": "{{amount}} · {{count}} torns"
+      "awaitingTotal_other": "{{amount}} · {{count}} torns",
+      "sentTooOften": "Avui ja li has enviat uns quants contractes. Prova-ho demà."
     },
     "rate": {
       "action": "Valora",
@@ -4103,11 +4109,11 @@
       "remove": "Treu",
       "removeName": "Treu {{name}} de l’equip",
       "username": "Usuari de LUMEN",
-      "usernameHelp": "El seu nom d’usuari, sense l’arrova. Ha de tenir perfil professional. Entrarà quan accepti la invitació.",
+      "usernameHelp": "El seu nom d’usuari, sense l’arrova. Entrarà quan accepti la invitació.",
       "pending": "Invitació pendent",
       "add": "Convida a l’equip",
       "notFound": "No s’ha pogut afegir",
-      "notFoundText": "Aquest usuari no existeix o encara no ha creat el seu perfil professional.",
+      "notFoundText": "Aquest usuari no existeix.",
       "already": "Ara no es pot convidar",
       "alreadyText": "Aquesta persona ja és a l’equip, té la invitació pendent, la va rebutjar fa menys d’un mes o ja l’has convidada unes quantes vegades avui.",
       "removeText": "Deixarà de veure el panell, les ofertes i les candidatures de l’empresa.",
@@ -4197,7 +4203,8 @@
       "total": "{{amount}} bruts",
       "longDay": "Són més de {{max}} hores: només es pot si el conveni ho permet.",
       "break": "Amb més de {{max}} hores seguides cal un descans de 15 minuts com a mínim.",
-      "night": "Hi ha hores de nit, de 22:00 a 6:00: mira si el conveni les paga més."
+      "night": "Hi ha hores de nit, de 22:00 a 6:00: mira si el conveni les paga més.",
+      "over": "A aquesta hora el torn ja hauria acabat"
     },
     "errors": {
       "salaryBelowMinimum": "El sou de l’oferta no arriba al salari mínim d’aquell dia. Puja’l a l’oferta i torna a enviar el contracte.",
@@ -4287,7 +4294,12 @@
     "moveBack": "Torna a en procés",
     "hideProfileOf": "Mostra menys de {{name}}",
     "repeatHint": "És una còpia. Revisa-la abans de publicar-la.",
-    "repeatShiftHint": "És una còpia. Posa el nou dia i revisa la resta."
+    "repeatShiftHint": "És una còpia. Posa el nou dia i revisa la resta.",
+    "belowMinimum": "Per sota del salari mínim",
+    "belowMinimumText": "El salari mínim ha pujat i aquesta oferta no es veu. Edita-la i apuja el sou.",
+    "stale": "Caducada",
+    "staleText": "Fa més de {{count}} dies que està publicada i ha deixat de veure’s. Si la plaça continua lliure, reobre-la.",
+    "expiresOn": "Es veu fins al {{day}}"
   },
   "tienda": {
     "loading": "Carregant el producte…",

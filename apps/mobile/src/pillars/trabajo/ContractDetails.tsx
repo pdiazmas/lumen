@@ -79,7 +79,9 @@ export function ContractDetails({
         {contract.endsOn ? (
           <KeyValue label={t('trabajo.deal.ends')} value={texts.day(contract.endsOn)} />
         ) : null}
-        {shift ? <KeyValue label={t('trabajo.shift.when')} value={shiftHours(shift)} /> : null}
+        {shift ? (
+          <KeyValue label={t('trabajo.shift.when')} value={shiftHours(contract.startsOn, shift)} />
+        ) : null}
         {shift?.place ? <KeyValue label={t('trabajo.shift.place')} value={shift.place} /> : null}
         {contract.totalCents === null ? null : (
           <KeyValue

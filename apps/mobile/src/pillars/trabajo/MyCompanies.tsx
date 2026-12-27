@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { ApiError } from '@/api/client';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
@@ -28,13 +29,22 @@ export default function MyCompanies() {
       return { companies, invitations: invited?.companies ?? null };
     }, []),
   );
+  const [sheet, setSheet] = useState<'company' | 'profile' | 'joining' | null>(null);
+  const close = () => setSheet(null);
   const answer = useAction(async (companyId: string, accept: boolean) => {
     // Puede que ya no esté: con lista nueva se ve cómo ha quedado.
-    await trabajoApi.answerInvitation(companyId, accept).finally(() => void reload());
+    try {
+      await trabajoApi.answerInvitation(companyId, accept);
+    } catch (error) {
+      // En el equipo se figura con el nombre del perfil: sin él, primero se crea.
+      if (!(error instanceof ApiError) || error.code !== 'PROFILE_REQUIRED') throw error;
+      setSheet('joining');
+      return;
+    } finally {
+      void reload();
+    }
     announce(t(accept ? 'trabajo.said.joined' : 'trabajo.said.declined'));
   });
-  const [sheet, setSheet] = useState<'company' | 'profile' | null>(null);
-  const close = () => setSheet(null);
   // La empresa la firma alguien con perfil: se mira antes de rellenar el formulario.
   const start = useAction(async () =>
     setSheet((await trabajoApi.hasProfile()) ? 'company' : 'profile'),
@@ -186,9 +196,20 @@ export default function MyCompanies() {
           }}
         />
       ) : null}
-      {sheet === 'profile' ? (
-        <Sheet visible title={t('trabajo.newCompany')} onClose={close}>
-          <NeedProfile text={t('trabajo.needProfileCompany')} onGo={close} />
+      {sheet === 'profile' || sheet === 'joining' ? (
+        <Sheet
+          visible
+          title={t(sheet === 'profile' ? 'trabajo.newCompany' : 'trabajo.invitations.title')}
+          onClose={close}
+        >
+          <NeedProfile
+            text={t(
+              sheet === 'profile'
+                ? 'trabajo.needProfileCompany'
+                : 'trabajo.invitations.needProfile',
+            )}
+            onGo={close}
+          />
         </Sheet>
       ) : null}
     </Screen>

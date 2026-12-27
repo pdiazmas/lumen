@@ -92,6 +92,13 @@
       "when": 1798358911538,
       "tag": "0012_listas_y_retirada",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798368120608,
+      "tag": "0013_renovar_y_descartadas",
+      "breakpoints": true
     }
   ]
 }

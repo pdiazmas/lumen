@@ -4,6 +4,7 @@ import {
   type JobAlert,
   type JobList,
   type JobQuery,
+  workDay,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, eq } from 'drizzle-orm';
@@ -39,15 +40,24 @@ export class AlertService {
 
   async add(ownerId: string, query: JobQuery): Promise<JobAlert> {
     const seenAt = this.ctx.clock.now();
+    const today = workDay(seenAt);
+    // De un día que ya pasó no va a salir ninguna oferta.
+    if (query.shiftDate && query.shiftDate < today) throw new LumenError('VALIDATION_FAILED');
     const row = await exclusively(this.ctx, `alerts:${ownerId}`, async (tx) => {
       const saved = await tx
-        .select({ id: alerts.id, seenAt: alerts.seenAt, same: eq(alerts.query, query) })
+        .select({
+          id: alerts.id,
+          seenAt: alerts.seenAt,
+          query: alerts.query,
+          same: eq(alerts.query, query),
+        })
         .from(alerts)
         .where(eq(alerts.ownerId, ownerId));
       // La misma búsqueda no se guarda dos veces: contaría las mismas ofertas en dos alertas.
       const twin = saved.find((alert) => alert.same);
       if (twin) return twin;
-      if (saved.length >= JOB_ALERTS_MAX) throw new LumenError('LIMIT_REACHED');
+      const live = saved.filter((alert) => !((alert.query.shiftDate ?? today) < today));
+      if (live.length >= JOB_ALERTS_MAX) throw new LumenError('LIMIT_REACHED');
       const created = { id: uuidv7(), seenAt };
       await tx.insert(alerts).values({ ...created, ownerId, query });
       return created;

@@ -1,4 +1,4 @@
-import { and, eq, gte, isNotNull, isNull, lt, lte, ne } from 'drizzle-orm';
+import { and, sql, eq, gte, isNotNull, isNull, lt, lte, ne } from 'drizzle-orm';
 import { contracts } from './schema';
 
 /** En qué punto está un contrato, dicho una sola vez para todas las consultas. */
@@ -18,6 +18,9 @@ export const signed = and(isNotNull(contracts.workerSignedAt), standing);
 export const notWorked = (today: string) =>
   and(signed, isNull(contracts.paidAt), gte(contracts.startsOn, today));
 
+/** El último día del turno: el de noche acaba al siguiente. Sin horario, el mismo en que empieza. */
+export const lastDay = sql<string>`to_char(${contracts.startsOn}::date + coalesce((${contracts.shiftPlan}->>'startsAt')::interval + make_interval(hours => coalesce(${contracts.hours}, (${contracts.shiftPlan}->>'hours')::int)) - interval '1 minute', interval '0'), 'YYYY-MM-DD')`;
+
 /** Turno firmado que nadie ha pagado; sin nombre, la persona ya no tiene cuenta donde cobrarlo. */
 const unpaid = and(
   signed,
@@ -28,4 +31,4 @@ const unpaid = and(
 /** La empresa ya lo puede pagar: desde el mismo día. */
 export const payable = (today: string) => and(unpaid, lte(contracts.startsOn, today));
 /** El día ya pasó y sigue sin pagarse. */
-export const overdue = (today: string) => and(unpaid, lt(contracts.startsOn, today));
+export const overdue = (today: string) => and(unpaid, lt(lastDay, today));

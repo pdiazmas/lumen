@@ -12,11 +12,10 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useEuros } from '@/purchases/useEuros';
-import { useDayLabel } from '@/shell/calendarDay';
 import { isRealDay, isoDay, maskDay } from '@/shell/masks';
 import { trabajoApi } from './api';
 import { Lacking } from './Lacking';
-import { useShiftHours } from './texts';
+import { useShiftHours, useWorkDayLabel } from './texts';
 import { workToday } from './today';
 
 /**
@@ -40,7 +39,7 @@ export function ContractSheet({
 }) {
   const { t } = useTranslation();
   const euros = useEuros();
-  const dayLabel = useDayLabel();
+  const dayLabel = useWorkDayLabel();
   const shiftHours = useShiftHours();
   const [typed, setTyped] = useState('');
   const [typedEnd, setTypedEnd] = useState('');
@@ -65,12 +64,15 @@ export function ContractSheet({
   const whole = !job.shiftDate && typed.length === 10;
   const outOfRange = whole && (startsOn < workToday() || startsOn > workToday(START_MAX_DAYS));
   const badHours = hours !== '' && !(Number(hours) >= 1 && Number(hours) <= SHIFT_HOURS_MAX);
-  const send = useAction(async () => {
-    if (!body.success) return;
-    await trabajoApi.offerContract(applicant.id, body.data);
-    announce(t('trabajo.deal.sent'));
-    onDone();
-  });
+  const send = useAction(
+    async () => {
+      if (!body.success) return;
+      await trabajoApi.offerContract(applicant.id, body.data);
+      announce(t('trabajo.deal.sent'));
+      onDone();
+    },
+    { LIMIT_REACHED: 'trabajo.deal.sentTooOften' },
+  );
   const count = shift && body.success ? (body.data.hours ?? 0) : 0;
   return (
     <Sheet
@@ -90,7 +92,7 @@ export function ContractSheet({
         {job.shiftPlan && !badHours && hours ? (
           <KeyValue
             label={t('trabajo.shift.when')}
-            value={shiftHours({ ...job.shiftPlan, hours: Number(hours) })}
+            value={shiftHours(startsOn, { ...job.shiftPlan, hours: Number(hours) })}
           />
         ) : null}
         {job.shiftPlan?.place ? (

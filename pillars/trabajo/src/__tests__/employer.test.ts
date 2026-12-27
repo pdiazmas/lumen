@@ -1,4 +1,4 @@
-import { JobCreateSchema, salaryFloorCents, type JobCreate } from '@lumen/contracts';
+import { JobCreateSchema, MINIMUM_WAGE, salaryFloorCents, type JobCreate } from '@lumen/contracts';
 import { assertCompanyName, asksForbidden, looksFraudulent } from '../fraud';
 import {
   DAY,
@@ -120,6 +120,11 @@ describe('Turnos y salario al publicar (TRA-16, TRA-24, TRA-33)', () => {
     ).resolves.toBeTruthy();
     const full = { schedule: 'completa', period: 'anual' } as const;
     expect(salaryFloorCents(full, '2026-12-31')).toBeLessThan(salaryFloorCents(full, '2027-01-01'));
+    // Si falla aquí: el salario mínimo del año que viene ya se puede publicar turnos con él. Añadir su
+    // fila a MINIMUM_WAGE.
+    const now = new Date();
+    const needed = now.getUTCMonth() === 11 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
+    expect(MINIMUM_WAGE[0].year).toBeGreaterThanOrEqual(needed);
     expect(salaryFloorCents(full, '2031-01-01')).toBe(salaryFloorCents(full, '2027-01-01'));
     expect(salaryFloorCents(full, '2020-01-01')).toBe(salaryFloorCents(full, '2026-01-01'));
   });

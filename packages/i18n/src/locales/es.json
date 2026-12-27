@@ -2698,7 +2698,10 @@
       "hour": "h",
       "day": "d",
       "week": "sem",
-      "year": "a"
+      "month_one": "mes",
+      "month_other": "meses",
+      "year_one": "año",
+      "year_other": "años"
     }
   },
   "banco": {
@@ -3871,7 +3874,8 @@
       "acceptName": "Aceptar la invitación de {{name}}",
       "declineName": "Rechazar la invitación de {{name}}",
       "failed": "No se ha podido responder. Inténtalo de nuevo.",
-      "notLoaded": "No se han podido cargar tus invitaciones."
+      "notLoaded": "No se han podido cargar tus invitaciones.",
+      "needProfile": "En el equipo sales con el nombre de tu perfil profesional. Créalo y acepta la invitación."
     },
     "panel": "Panel de empresa",
     "publish": "Publicar oferta",
@@ -3957,7 +3961,8 @@
         "owed": "Por pagar",
         "expired": "Caducado",
         "released": "Sin efecto",
-        "awaiting": "Por cobrar"
+        "awaiting": "Por cobrar",
+        "ended": "Terminado"
       },
       "payShift": "Pagar turno · {{amount}}",
       "payTitle": "Pagar el turno",
@@ -4027,7 +4032,8 @@
       "paidOn": "Pagado",
       "next": "Próximo turno",
       "awaitingTotal_one": "{{amount}} · {{count}} turno",
-      "awaitingTotal_other": "{{amount}} · {{count}} turnos"
+      "awaitingTotal_other": "{{amount}} · {{count}} turnos",
+      "sentTooOften": "Ya le has enviado varios contratos hoy. Prueba mañana."
     },
     "rate": {
       "action": "Valorar",
@@ -4103,11 +4109,11 @@
       "remove": "Quitar",
       "removeName": "Quitar a {{name}} del equipo",
       "username": "Usuario de LUMEN",
-      "usernameHelp": "Su nombre de usuario, sin la arroba. Tiene que tener perfil profesional. Entrará cuando acepte la invitación.",
+      "usernameHelp": "Su nombre de usuario, sin la arroba. Entrará cuando acepte la invitación.",
       "pending": "Invitación pendiente",
       "add": "Invitar al equipo",
       "notFound": "No se ha podido añadir",
-      "notFoundText": "Ese usuario no existe o aún no ha creado su perfil profesional.",
+      "notFoundText": "Ese usuario no existe.",
       "already": "No se puede invitar ahora",
       "alreadyText": "Esa persona ya está en el equipo, tiene la invitación pendiente, la rechazó hace menos de un mes o ya la has invitado varias veces hoy.",
       "removeText": "Dejará de ver el panel, las ofertas y las candidaturas de la empresa.",
@@ -4197,7 +4203,8 @@
       "total": "{{amount}} brutos",
       "longDay": "Son más de {{max}} horas: solo se puede si el convenio lo permite.",
       "break": "Con más de {{max}} horas seguidas toca un descanso de 15 minutos como mínimo.",
-      "night": "Hay horas de noche, de 22:00 a 6:00: mira si el convenio las paga más."
+      "night": "Hay horas de noche, de 22:00 a 6:00: mira si el convenio las paga más.",
+      "over": "A esa hora el turno ya habría acabado"
     },
     "errors": {
       "salaryBelowMinimum": "El sueldo de la oferta no llega al salario mínimo de ese día. Súbelo en la oferta y envía el contrato otra vez.",
@@ -4287,7 +4294,12 @@
     "moveBack": "Volver a en proceso",
     "hideProfileOf": "Ver menos de {{name}}",
     "repeatHint": "Es una copia. Revísala antes de publicarla.",
-    "repeatShiftHint": "Es una copia. Pon el nuevo día y revisa el resto."
+    "repeatShiftHint": "Es una copia. Pon el nuevo día y revisa el resto.",
+    "belowMinimum": "Por debajo del salario mínimo",
+    "belowMinimumText": "El salario mínimo ha subido y esta oferta no se ve. Edítala y sube el sueldo.",
+    "stale": "Caducada",
+    "staleText": "Lleva más de {{count}} días publicada y ha dejado de verse. Si el puesto sigue libre, reábrela.",
+    "expiresOn": "Se ve hasta el {{day}}"
   },
   "tienda": {
     "loading": "Cargando el producto…",

@@ -2,9 +2,11 @@ import { isDeepStrictEqual } from 'node:util';
 import {
   LumenError,
   START_MAX_DAYS,
+  isShiftOver,
   type CompanyActivity,
   type ContractOffer,
   type ContractSide,
+  type ShiftPlan,
   type WorkContract,
   type WorkContractList,
   type WorkRating,
@@ -28,7 +30,7 @@ import {
 } from 'drizzle-orm';
 import type { CompanyService } from './companies';
 import { atomically, exclusively, type TrabajoContext } from './context';
-import { notWorked, overdue, payable, signed, unsigned } from './contract-state';
+import { lastDay, notWorked, overdue, payable, signed, unsigned } from './contract-state';
 import { withAccount } from './debts';
 import { assertLegitimate } from './fraud';
 import { assertFloor, type JobRow, type JobService } from './jobs';
@@ -40,6 +42,9 @@ import { clashes } from './shifts';
 type ContractRow = typeof contracts.$inferSelect;
 
 const CONTRACTS_SHOWN = 100;
+const DAY_MS = 24 * 3_600_000;
+/** Contratos que se pueden enviar en un día por la misma candidatura. */
+const OFFERS_PER_DAY = 5;
 /**
  * Primero, lo que hay que firmar (0); luego, lo que viene, por fecha (un puesto por día); y al final,
  * lo cerrado. Lo que se debe va delante para quien lo paga, y tras sus próximos turnos para quien lo
@@ -51,12 +56,16 @@ const openFirst = (today: string, side: ContractSide): Ranking => ({
   when ${contracts.cancelledAt} is not null then 300000
   when ${contracts.workerSignedAt} is null then case when ${contracts.startsOn} < ${today} then 300000 else 0 end
   ${side === 'empresa' ? sql`when ${payable(today)} then 1` : sql`when ${overdue(today)} then 100000`}
-  when ${contracts.paidAt} is null and ${contracts.startsOn} >= ${today} then ${contracts.startsOn}::date - date '2000-01-01'
+  when ${contracts.paidAt} is null and ${lastDay} >= ${today} then ${contracts.startsOn}::date - date '2000-01-01'
   else 200000 end`),
 });
 const startError = { path: 'startsOn', message: 'Fuera de plazo.' };
 const shiftTotal = (row: Pick<ContractRow, 'period' | 'hours' | 'payCents'>) =>
   row.period === 'hora' && row.hours ? row.hours * row.payCents : null;
+
+/** El horario con las horas firmadas, que mandan sobre las de la oferta. */
+const shiftFor = (plan: ShiftPlan | null, hours: number | null) =>
+  plan && { ...plan, hours: hours ?? plan.hours };
 
 /** Cómo se apunta que la persona lo deje sin efecto: no es lo mismo renunciar que aceptar un favor. */
 const declined = (row: ContractRow) =>
@@ -77,7 +86,7 @@ export class ContractService {
 
   private async views(side: ContractSide, rows: ContractRow[]): Promise<WorkContract[]> {
     if (!rows.length) return [];
-    const today = this.today();
+    const now = this.ctx.clock.now();
     const owed = rows.filter(
       (row) =>
         side === 'trabajador' &&
@@ -130,7 +139,9 @@ export class ContractService {
       myRating: stars.get(row.id) ?? null,
       ...(row.shiftPlan ? { shiftPlan: row.shiftPlan } : {}),
       ...(row.releaseAskedAt ? { releaseAskedAt: row.releaseAskedAt.toISOString() } : {}),
-      ...(!row.workerSignedAt && !row.cancelledAt && row.startsOn < today
+      ...(!row.workerSignedAt &&
+      !row.cancelledAt &&
+      isShiftOver(row.startsOn, shiftFor(row.shiftPlan, row.hours), now)
         ? { expired: true as const }
         : {}),
       ...(owed.includes(row) && !reachable.has(row.workerId)
@@ -177,7 +188,7 @@ export class ContractService {
     if (!application) throw new LumenError('NOT_FOUND');
     const { jobId, candidateId } = application;
     const { companyId } = await this.jobs.row(jobId);
-    await this.companies.assertManager(actorId, companyId);
+    await this.companies.assertRecruiter(actorId, companyId);
     // Nadie se contrata a sí mismo: la otra parte tiene que ser otra persona.
     if (candidateId === actorId) throw new LumenError('FORBIDDEN');
     await this.companies.assertSeen(companyId);
@@ -222,6 +233,11 @@ export class ContractService {
         return live;
       }
       if (live) throw new LumenError('CONFLICT');
+      // Enviar y anular sin parar llena de avisos a la persona.
+      const lately = gte(contracts.companySignedAt, new Date(now.getTime() - DAY_MS));
+      if ((await tx.$count(contracts, and(theirs, lately))) >= OFFERS_PER_DAY) {
+        throw new LumenError('LIMIT_REACHED');
+      }
       const [sent] = await tx
         .insert(contracts)
         .values({
@@ -248,7 +264,7 @@ export class ContractService {
     // Retirada por denuncias: no se cierra ningún contrato hasta que LUMEN la revise.
     if (job.hiddenAt) throw new LumenError('JOB_CLOSED');
     if ((job.contract === 'turno') !== (hours !== null)) throw new LumenError('VALIDATION_FAILED');
-    this.assertStart(startsOn, job.shiftDay);
+    this.assertStart(startsOn, job, hours);
     const until = job.contract === 'temporal' ? (endsOn ?? null) : null;
     if (until && until < startsOn) throw new LumenError('VALIDATION_FAILED');
     // El mínimo es el del día en que se empieza, no el del día en que se publicó.
@@ -269,10 +285,12 @@ export class ContractService {
     };
   }
 
-  /** Un turno empieza el día de la oferta; lo demás, de hoy a un año. Nunca antes de hoy. */
-  private assertStart(startsOn: string, shiftDay: string | null): void {
+  /** Un turno empieza el día de la oferta y sin haber acabado; lo demás, de hoy a un año. */
+  private assertStart(startsOn: string, { shiftDay, shiftPlan }: JobRow, hours: number | null) {
+    const now = this.ctx.clock.now();
     const inTime =
-      startsOn >= this.today() && startsOn <= workDay(this.ctx.clock.now(), START_MAX_DAYS);
+      !isShiftOver(startsOn, shiftFor(shiftPlan, hours), now) &&
+      startsOn <= workDay(now, START_MAX_DAYS);
     if (!inTime || (shiftDay && startsOn !== shiftDay)) {
       throw new LumenError('VALIDATION_FAILED', undefined, [startError]);
     }
@@ -331,12 +349,15 @@ export class ContractService {
     // Una firma detrás de otra: dos turnos a la misma hora no se firman a la vez.
     const done = await exclusively(this.ctx, `sign:${workerId}`, async (tx) => {
       // Nadie puede estar en dos turnos a la vez: las dos empresas contarían con la persona.
+      const now = this.ctx.clock.now();
+      // Acabado ya no se firma: crearía una deuda por un turno que quizá hizo otra persona.
+      const over = isShiftOver(row.startsOn, shiftFor(row.shiftPlan, row.hours), now);
+      if (over) return undefined;
       if (await clashes(tx, workerId, row, id)) throw new LumenError('SHIFT_OVERLAP');
       const [signedNow] = await tx
         .update(contracts)
-        .set({ workerSignedAt: this.ctx.clock.now() })
-        // Pasado el día ya no se firma: crearía una deuda por un turno que quizá hizo otra persona.
-        .where(and(eq(contracts.id, id), unsigned, gte(contracts.startsOn, this.today())))
+        .set({ workerSignedAt: now })
+        .where(and(eq(contracts.id, id), unsigned))
         .returning();
       if (signedNow) {
         await this.companies.records.add(row.companyId, null, 'contrato-firmado', row.jobTitle, {

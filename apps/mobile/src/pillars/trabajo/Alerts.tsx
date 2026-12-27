@@ -11,6 +11,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useNeedsVerification } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
 import { useQuerySummary } from './texts';
+import { workToday } from './today';
 import { VerifyWork } from './VerifyWork';
 
 /** Alertas de empleo (m-tra-alertas; TRA-13): búsquedas guardadas con sus ofertas nuevas. */
@@ -55,9 +56,11 @@ export default function Alerts() {
                 icon="buscar"
                 title={summary(alert.query)}
                 subtitle={
-                  many(alert)
-                    ? t('trabajo.freshJobsMany', { max: FRESH_MAX - 1 })
-                    : t('trabajo.freshJobs', { count: alert.fresh })
+                  alert.query.shiftDate && alert.query.shiftDate < workToday()
+                    ? t('trabajo.pastJob')
+                    : many(alert)
+                      ? t('trabajo.freshJobsMany', { max: FRESH_MAX - 1 })
+                      : t('trabajo.freshJobs', { count: alert.fresh })
                 }
                 trailing={
                   alert.fresh ? (

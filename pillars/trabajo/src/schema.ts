@@ -104,6 +104,8 @@ export const jobs = trabajo.table(
     skills: text('skills').array().notNull(),
     questions: jsonb('questions').$type<JobQuestion[]>().notNull(),
     publishedAt: at('published_at').notNull(),
+    /** Cuándo se reabrió por última vez: vuelve a contar el plazo en que se ve. */
+    renewedAt: at('renewed_at'),
     closedAt: at('closed_at'),
     /** Retirada por denuncias hasta que la revise una persona (TRA-36). */
     hiddenAt: at('hidden_at'),
@@ -143,6 +145,8 @@ export const applications = trabajo.table(
     updatedAt: at('updated_at').notNull(),
     /** Cuándo la empresa decidió algo por primera vez; abrirla no cuenta como respuesta (TRA-20). */
     respondedAt: at('responded_at'),
+    /** Lo que se veía de la persona al descartarla: lo que cambie después ya no le llega a la empresa. */
+    discardedAs: jsonb('discarded_as').$type<{ name: string; headline: string }>(),
     /**
      * Retirada después de descartada: se borra lo que mandó, pero queda que se descartó, para que
      * volver a inscribirse no la devuelva como nueva.
@@ -177,6 +181,8 @@ export const reports = trabajo.table(
     reporterId: uuid('reporter_id').notNull(),
     reason: text('reason').$type<JobReportReason>().notNull(),
     at: at('at').notNull(),
+    /** Una persona de LUMEN ya la miró y dio la oferta por buena: no vuelve a contar. */
+    settled: boolean('settled').notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.jobId, t.reporterId] })],
 );

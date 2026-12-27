@@ -306,7 +306,7 @@ describe('Corregir una oferta (TRA-16, D-240)', () => {
     expect((await actions(company.id))[0]).toBe('oferta-editada');
   });
 
-  it('quien no gestiona no la toca, ni nadie si está cerrada; reabierta, vuelve a salir', async () => {
+  it('quien no gestiona no la toca; cerrada se corrige, y reabierta vuelve a salir', async () => {
     const company = await laiaCompany();
     const { id } = await trabajo().jobs.publish(LAIA, company.id, turn());
     await join(company.id, POL, 'pol', 'empleado');
@@ -318,9 +318,14 @@ describe('Corregir una oferta (TRA-16, D-240)', () => {
     );
     await Promise.all([trabajo().jobs.close(LAIA, id), trabajo().jobs.close(LAIA, id)]);
     expect((await actions(company.id)).filter((a) => a === 'oferta-cerrada')).toHaveLength(1);
-    await expect(trabajo().jobs.update(LAIA, id, turn())).rejects.toMatchObject(
-      refusal('JOB_CLOSED'),
-    );
+    const better = {
+      minCents: 1200,
+      maxCents: 1300,
+      period: 'hora',
+      agreement: 'Hostelería',
+    } as const;
+    const raised = await trabajo().jobs.update(LAIA, id, turn({ salary: better }));
+    expect(raised).toMatchObject({ open: false, salary: { minCents: 1200 } });
     await trabajo().jobs.reopen(LAIA, id);
     expect(await search(MARTA, { company: company.id })).toHaveLength(1);
     await trabajo().jobs.close(LAIA, id);

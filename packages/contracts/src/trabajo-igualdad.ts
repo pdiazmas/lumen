@@ -1,3 +1,5 @@
+import type { JobCreate } from './trabajo';
+
 /** Como se lee: en minúsculas y sin tildes. */
 const read = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ');
@@ -22,3 +24,14 @@ export const mayExclude = (text: string): boolean => {
   const said = read(text);
   return EXCLUDING.some((phrase) => phrase.test(said));
 };
+
+/** Cada texto que una oferta enseña a quien la lee. */
+export const offerTexts = (
+  job: Pick<JobCreate, 'title' | 'description' | 'skills' | 'questions' | 'shiftPlan'>,
+): string[] => [
+  job.title,
+  job.description,
+  job.skills.join(' '),
+  job.shiftPlan?.place ?? '',
+  ...job.questions.flatMap(({ text, options }) => [text, ...(options ?? [])]),
+];

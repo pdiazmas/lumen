@@ -21,12 +21,13 @@ import { LoadError } from '@/shell/LoadError';
 import { Loading } from '@/shell/Loading';
 import { LoadMore } from '@/shell/LoadMore';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { dayFromToday, useDayLabel } from '@/shell/calendarDay';
 import { VerifyFirst } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
 import { JobFilters, type MoreFilters } from './JobFilters';
 import { JobRows } from './JobRow';
 import { restoreRecentSearches, useRecentSearches } from './recentSearches';
+import { useWorkDayLabel } from './texts';
+import { workToday } from './today';
 
 const QUERY_MIN = 2;
 const RECOMMENDED_SHOWN = 3;
@@ -46,7 +47,7 @@ export default function TrabajoPillar() {
   const [category, setCategory] = useState<JobCategory | null>(null);
   const [schedule, setSchedule] = useState<JobSchedule | null>(null);
   const [day, setDay] = useState<string | null>(null);
-  const dayLabel = useDayLabel();
+  const dayLabel = useWorkDayLabel();
   // El día solo filtra turnos por horas (TRA-24): al quitar esa jornada deja de contar.
   const hourly = schedule === 'horas';
   const shiftDate = hourly ? day : null;
@@ -223,7 +224,7 @@ export default function TrabajoPillar() {
         {hourly ? (
           <HorizontalRow>
             {SHIFT_DAYS.map((offset) => {
-              const item = dayFromToday(offset);
+              const item = workToday(offset);
               return (
                 <Chip
                   key={item}

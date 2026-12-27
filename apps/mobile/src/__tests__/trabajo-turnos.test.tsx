@@ -62,11 +62,13 @@ describe('Turnos por venir y por cobrar', () => {
   });
 
   test('el estado depende del día y de si queda a quién pagar', () => {
-    expect(stateOf(shift({ startsOn: workToday(-1) }))).toBe('awaiting');
+    expect(stateOf(shift({ startsOn: workToday(-2) }))).toBe('awaiting');
+    // De noche se acaba al día siguiente: hasta entonces no se debe nada.
+    expect(stateOf(shift({ startsOn: workToday(-1) }))).toBe('signed');
     // El mismo día todavía se está trabajando.
     expect(stateOf(shift({ startsOn: workToday() }))).toBe('signed');
-    expect(stateOf(shift({ startsOn: workToday(-1), side: 'empresa' }))).toBe('owed');
-    const gone = shift({ startsOn: workToday(-1), side: 'empresa', workerGone: true });
+    expect(stateOf(shift({ startsOn: workToday(-2), side: 'empresa' }))).toBe('owed');
+    const gone = shift({ startsOn: workToday(-2), side: 'empresa', workerGone: true });
     expect(stateOf(gone)).toBe('signed');
     expect(wayOut(gone)).toBeNull();
   });

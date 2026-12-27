@@ -3,6 +3,7 @@ import {
   and,
   avg,
   count,
+  desc,
   eq,
   gte,
   inArray,
@@ -10,6 +11,7 @@ import {
   isNull,
   lt,
   or,
+  sql,
   type SQL,
 } from 'drizzle-orm';
 import type { TrabajoContext } from './context';
@@ -26,12 +28,22 @@ export class RatingService {
     ratedBy: ContractSide,
   ): Promise<Map<string, RatingSummary>> {
     if (!ids.length) return new Map();
-    const rows = await this.ctx.db
-      .select({ id: column, average: avg(ratings.stars), total: count() })
+    // Una voz por empresa y persona, la última: con muchos contratos entre dos no se fabrica una nota.
+    const latest = this.ctx.db
+      .selectDistinctOn([contracts.companyId, contracts.workerId], {
+        id: sql<string>`${column}`.as('id'),
+        stars: ratings.stars,
+      })
       .from(ratings)
       .innerJoin(contracts, eq(contracts.id, ratings.contractId))
-      .where(and(inArray(column, ids), eq(ratings.side, ratedBy)))
-      .groupBy(column);
+      // De un contrato sin efecto no hubo trabajo que valorar.
+      .where(and(inArray(column, ids), eq(ratings.side, ratedBy), isNull(contracts.cancelledAt)))
+      .orderBy(contracts.companyId, contracts.workerId, desc(ratings.at))
+      .as('latest');
+    const rows = await this.ctx.db
+      .select({ id: latest.id, average: avg(latest.stars), total: count() })
+      .from(latest)
+      .groupBy(latest.id);
     return new Map(
       rows.map((row) => [
         row.id,

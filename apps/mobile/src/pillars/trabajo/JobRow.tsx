@@ -3,17 +3,23 @@ import { Badge, Card, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useDayLabel } from '@/shell/calendarDay';
 import { Photo } from '@/shell/Photo';
 import { jobPhoto } from '@/shell/photos';
-import { STATUS_TONE, jobStateKey, useJobSummary, useSalary, useShiftHours } from './texts';
+import {
+  STATUS_TONE,
+  jobStateKey,
+  useJobSummary,
+  useSalary,
+  useShiftHours,
+  useWorkDayLabel,
+} from './texts';
 
 /** Una oferta en una lista: el salario va siempre a la vista (TRA-33). */
 export function JobRow({ job }: { job: JobCard }) {
   const { t } = useTranslation();
   const salary = useSalary();
   const summary = useJobSummary();
-  const dayLabel = useDayLabel();
+  const dayLabel = useWorkDayLabel();
   const shiftHours = useShiftHours();
   return (
     <Card onPress={() => router.push({ pathname: '/trabajo/oferta/[id]', params: { id: job.id } })}>
@@ -33,7 +39,7 @@ export function JobRow({ job }: { job: JobCard }) {
             ) : null}
             <Badge label={t(`trabajo.contract.${job.contract}`)} />
             {job.shiftDate ? <Badge label={dayLabel(job.shiftDate)} icon="calendario" /> : null}
-            {job.shiftPlan ? <Badge label={shiftHours(job.shiftPlan)} /> : null}
+            {job.shiftPlan ? <Badge label={shiftHours(job.shiftDate!, job.shiftPlan)} /> : null}
             {job.signed ? (
               <Badge label={t('trabajo.hired')} tone="success" />
             ) : job.applied ? (

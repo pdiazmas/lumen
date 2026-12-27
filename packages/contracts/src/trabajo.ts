@@ -83,7 +83,7 @@ export type Salary = z.infer<typeof SalarySchema>;
  * turno suelto (la jornada del personal eventual entre ocho horas). Al publicarse el decreto de un
  * año se añade su fila; hasta entonces vale la última.
  */
-const MINIMUM_WAGE = [
+export const MINIMUM_WAGE = [
   { year: 2027, anual: 1_800_400, hora: 761 },
   { year: 2026, anual: 1_709_400, hora: 723 },
 ] as const;
@@ -115,6 +115,8 @@ export const JOB_AGREEMENT_MIN = 3;
 export const JOB_QUESTION_MAX = 160;
 /** Con cuántos días de antelación se puede publicar un turno o empezar un contrato. */
 export const START_MAX_DAYS = 366;
+/** Días que se ve un puesto sin renovarlo: pasados, lo normal es que ya esté cubierto. */
+export const JOB_OPEN_DAYS = 90;
 export const JOB_OPTIONS_MAX = 5;
 export const JOB_SKILLS_MAX = 8;
 /** Letras de cada habilidad. */
@@ -129,6 +131,12 @@ export const COVER_LETTER_MAX = 1200;
  * por aquí, así que se vuelve a leer igual.
  */
 const short = (max: number) => visibleText(max);
+/** Texto largo que puede quedar vacío, sin caracteres que lo pinten distinto de como está guardado. */
+const longText = (max: number) =>
+  z
+    .string()
+    .transform((text) => text.replace(INVISIBLE, '').trim())
+    .pipe(z.string().max(max));
 const SkillSchema = visibleText(SKILL_MAX, 2).transform((skill) => skill.toLowerCase());
 
 /** Empresa que publica: la insignia y el tiempo de respuesta se ven en cada oferta (TRA-20). */
@@ -146,7 +154,9 @@ export const CompanyCardSchema = z
 export type CompanyCard = z.infer<typeof CompanyCardSchema>;
 
 /** Desde dónde sigue una lista que pone delante lo pendiente: el puesto y el último elemento leído. */
-export const RankedCursorSchema = z.string().regex(/^\d{1,6}_[0-9a-f-]{36}$/);
+export const RankedCursorSchema = z
+  .string()
+  .regex(/^\d{1,6}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
 export const RankedPageQuerySchema = z.object({ after: RankedCursorSchema.optional() }).strict();
 export type RankedPageQuery = z.infer<typeof RankedPageQuerySchema>;
 
@@ -224,6 +234,12 @@ export const JobCardSchema = z
     underReview: z.literal(true).optional(),
     /** Retirada por una persona de LUMEN: ya no hay nada pendiente de revisar. */
     removed: z.literal(true).optional(),
+    /** Lleva demasiado abierta sin que nadie la renueve: reabrirla la renueva. Solo para su equipo. */
+    stale: z.literal(true).optional(),
+    /** Paga menos que el salario mínimo de este año: no se ve hasta subirlo. Solo para su equipo. */
+    belowMinimum: z.literal(true).optional(),
+    /** Último día en que se ve, si es pronto. Solo para su equipo. */
+    expiresOn: IsoDateSchema.optional(),
   })
   .strict();
 export type JobCard = z.infer<typeof JobCardSchema>;
@@ -288,7 +304,7 @@ export const JobCreateSchema = z
       .object({
         startsAt: ShiftTimeSchema,
         hours: z.number().int().min(1).max(SHIFT_HOURS_MAX),
-        place: z.string().trim().max(SHIFT_PLACE_MAX),
+        place: longText(SHIFT_PLACE_MAX),
       })
       .strict()
       .optional(),
@@ -334,7 +350,7 @@ export const WorkProfileInputSchema = z
   .object({
     name: short(60),
     headline: short(100),
-    about: z.string().trim().max(600),
+    about: longText(600),
     province: JobProvinceSchema,
     experience: z.array(ExperienceSchema).max(PROFILE_ITEMS_MAX),
     education: z.array(EducationSchema).max(PROFILE_ITEMS_MAX),
@@ -370,7 +386,7 @@ export const ApplicationAnswerSchema = z
 
 export const ApplicationCreateSchema = z
   .object({
-    coverLetter: z.string().trim().max(COVER_LETTER_MAX),
+    coverLetter: longText(COVER_LETTER_MAX),
     answers: z.array(ApplicationAnswerSchema).max(JOB_QUESTIONS_MAX),
   })
   .strict();
@@ -431,7 +447,7 @@ export const CompanyCreateSchema = z
     name: short(COMPANY_NAME_MAX),
     sector: JobCategorySchema,
     city: short(60),
-    description: z.string().trim().max(600),
+    description: longText(600),
   })
   .strict();
 export type CompanyCreate = z.infer<typeof CompanyCreateSchema>;
@@ -661,6 +677,9 @@ export const TRABAJO_LATER_FIELDS = [
   'workedBefore',
   'totals',
   'toSign',
+  'stale',
+  'belowMinimum',
+  'expiresOn',
 ] as const;
 
 /** Lo que la empresa propone a una persona finalista. En un turno suelto, las horas son obligatorias. */
@@ -670,10 +689,7 @@ export const ContractOfferSchema = z
     hours: z.number().int().min(1).max(SHIFT_HOURS_MAX).nullable(),
     /** Hasta cuándo, en un puesto temporal; la primera app no lo manda. */
     endsOn: DaySchema.optional(),
-    terms: z
-      .string()
-      .transform((text) => text.replace(INVISIBLE, '').trim())
-      .pipe(z.string().max(CONTRACT_TERMS_MAX)),
+    terms: longText(CONTRACT_TERMS_MAX),
   })
   .strict();
 export type ContractOffer = z.infer<typeof ContractOfferSchema>;

@@ -191,7 +191,10 @@ describe('Corregir una oferta (TRA-16)', () => {
     await report(id, 0);
     await report(id, 1);
     expect((await trabajo().jobs.get(MARTA, id)).open).toBe(true);
-    await report(id, 3);
+    // Quien ya la denunció no vuelve a contar: hacen falta tres personas nuevas.
+    for (const who of [3, 4]) await report(id, who);
+    expect((await trabajo().jobs.get(MARTA, id)).open).toBe(true);
+    await report(id, 5);
     expect((await trabajo().jobs.get(LAIA, id)).underReview).toBe(true);
   });
 

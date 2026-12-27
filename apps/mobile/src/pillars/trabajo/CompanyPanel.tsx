@@ -21,7 +21,7 @@ import { isOwed } from './contractState';
 import { ContractList } from './Contracts';
 import { JobRows } from './JobRow';
 import { contractsOf, jobsOfCompany } from './lists';
-import { jobStateKey, useShiftWhen } from './texts';
+import { jobStateKey, useShiftWhen, useWorkDayLabel } from './texts';
 
 /** Salir del equipo por decisión propia; el propietario no puede (EMP-01). */
 function LeaveCompany({ id }: { id: string }) {
@@ -119,6 +119,7 @@ function ManagerPanel({
   const stats = useFocusedResource(useCallback(() => trabajoApi.stats(id), [id]));
   const euros = useEuros();
   const shiftWhen = useShiftWhen();
+  const dayLabel = useWorkDayLabel();
   const [editing, setEditing] = useState(false);
   const [closing, setClosing] = useState<JobCard | null>(null);
   const reload = async () => {
@@ -130,6 +131,7 @@ function ManagerPanel({
       job.hires ? t('trabajo.hires', { count: job.hires }) : null,
       t('trabajo.applicants', { count: job.applicants }),
       shiftWhen(job),
+      job.expiresOn ? t('trabajo.expiresOn', { day: dayLabel(job.expiresOn) }) : null,
     ]
       .filter(Boolean)
       .join(' · ');
@@ -212,7 +214,7 @@ function ManagerPanel({
                 ) : (
                   <Badge
                     label={t(jobStateKey(job))}
-                    tone={job.underReview ? 'warning' : 'neutral'}
+                    tone={job.underReview || job.belowMinimum ? 'warning' : 'neutral'}
                   />
                 )
               }

@@ -1,22 +1,19 @@
+import { shiftSpan } from '@lumen/contracts';
 import { and, eq, inArray, ne } from 'drizzle-orm';
 import type { TrabajoDb } from './context';
 import { signed } from './contract-state';
 import { contracts } from './schema';
 
-const MINUTE_MS = 60_000;
-const DAY_MS = 24 * 60 * MINUTE_MS;
+const DAY_MS = 24 * 3_600_000;
 const shiftedDay = (day: string, days: number) =>
   new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
 
 /** Lo que dice cuándo es un turno. Las horas firmadas mandan sobre las de la oferta. */
 type Shift = Pick<typeof contracts.$inferSelect, 'startsOn' | 'shiftPlan' | 'hours'>;
 
-/** De qué momento a cuál va un turno, en la hora del reloj de la pared; sin horario no se sabe. */
-function spanOf({ startsOn, shiftPlan, hours }: Shift) {
-  if (!shiftPlan) return null;
-  const from = Date.parse(`${startsOn}T${shiftPlan.startsAt}:00Z`);
-  return { from, to: from + (hours ?? shiftPlan.hours) * 60 * MINUTE_MS };
-}
+/** De qué momento a cuál va un turno; sin horario no se sabe. */
+const spanOf = ({ startsOn, shiftPlan, hours }: Shift) =>
+  shiftPlan && shiftSpan(startsOn, { ...shiftPlan, hours: hours ?? shiftPlan.hours });
 
 /** Si la persona ya tiene firmado otro turno que se pisa con este. */
 export async function clashes(

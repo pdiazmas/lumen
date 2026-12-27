@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { isCompiled } from '@/pillars/registry';
 import { useEuros } from '@/purchases/useEuros';
-import { useDayLabel } from '@/shell/calendarDay';
 import { haptic } from '@/shell/haptics';
 import { CardHeading } from '@/shell/CardHeading';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
@@ -26,13 +25,13 @@ import {
   stateOf,
   wayOut,
 } from './contractState';
-import { useShiftHours } from './texts';
+import { useShiftHours, useWorkDayLabel } from './texts';
 
 function ContractCard({ contract, onChanged }: { contract: WorkContract; onChanged: () => void }) {
   const { t } = useTranslation();
   const euros = useEuros();
   const texts = useContractTexts();
-  const dayLabel = useDayLabel();
+  const dayLabel = useWorkDayLabel();
   const shiftHours = useShiftHours();
   const shift = shiftOf(contract);
   const [sheet, setSheet] = useState<'details' | 'cancel' | 'rate' | 'pay' | null>(null);
@@ -49,7 +48,9 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
   // Lo que está por venir, con el día de la semana y la hora; de lo ya cerrado basta la fecha.
   const when = isFinished(contract)
     ? texts.starts(contract)
-    : [dayLabel(contract.startsOn), shift && shiftHours(shift)].filter(Boolean).join(' · ');
+    : [dayLabel(contract.startsOn), shift && shiftHours(contract.startsOn, shift)]
+        .filter(Boolean)
+        .join(' · ');
   const upcoming = !worker && state === 'signed' && !contract.workerGone && contract.totalCents;
   const out = wayOut(contract);
   const total = contract.totalCents ?? 0;

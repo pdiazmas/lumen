@@ -2698,7 +2698,10 @@
       "hour": "h",
       "day": "d",
       "week": "wk",
-      "year": "yr"
+      "month_one": "month",
+      "month_other": "months",
+      "year_one": "year",
+      "year_other": "years"
     }
   },
   "banco": {
@@ -3871,7 +3874,8 @@
       "acceptName": "Accept the invitation from {{name}}",
       "declineName": "Decline the invitation from {{name}}",
       "failed": "Couldn’t send your answer. Try again.",
-      "notLoaded": "Your invitations couldn’t be loaded."
+      "notLoaded": "Your invitations couldn’t be loaded.",
+      "needProfile": "The team sees the name on your professional profile. Create it, then accept the invitation."
     },
     "panel": "Company panel",
     "publish": "Post a job",
@@ -3957,7 +3961,8 @@
         "owed": "To pay",
         "expired": "Expired",
         "released": "Cancelled",
-        "awaiting": "To collect"
+        "awaiting": "To collect",
+        "ended": "Ended"
       },
       "payShift": "Pay shift · {{amount}}",
       "payTitle": "Pay the shift",
@@ -4027,7 +4032,8 @@
       "paidOn": "Paid",
       "next": "Next shift",
       "awaitingTotal_one": "{{amount}} · {{count}} shift",
-      "awaitingTotal_other": "{{amount}} · {{count}} shifts"
+      "awaitingTotal_other": "{{amount}} · {{count}} shifts",
+      "sentTooOften": "You’ve already sent them several contracts today. Try again tomorrow."
     },
     "rate": {
       "action": "Rate",
@@ -4103,11 +4109,11 @@
       "remove": "Remove",
       "removeName": "Remove {{name}} from the team",
       "username": "LUMEN username",
-      "usernameHelp": "Their username, without the @. They need a professional profile. They join once they accept the invitation.",
+      "usernameHelp": "Their username, without the @. They join once they accept the invitation.",
       "pending": "Invitation pending",
       "add": "Invite to team",
       "notFound": "Couldn’t add them",
-      "notFoundText": "That user doesn’t exist or hasn’t created a professional profile yet.",
+      "notFoundText": "That user doesn’t exist.",
       "already": "Can’t invite them right now",
       "alreadyText": "That person is already on the team, has a pending invitation, declined it less than a month ago or has been invited several times today.",
       "removeText": "They will no longer see the company’s panel, jobs or applications.",
@@ -4197,7 +4203,8 @@
       "total": "{{amount}} gross",
       "longDay": "That is more than {{max}} hours: only allowed if the collective agreement permits it.",
       "break": "More than {{max}} hours in a row requires a break of at least 15 minutes.",
-      "night": "Some hours are at night, 22:00 to 6:00: check whether the agreement pays more for them."
+      "night": "Some hours are at night, 22:00 to 6:00: check whether the agreement pays more for them.",
+      "over": "The shift would already be over by then"
     },
     "errors": {
       "salaryBelowMinimum": "The job’s pay is below the minimum wage for that day. Raise it in the job and send the contract again.",
@@ -4287,7 +4294,12 @@
     "moveBack": "Move back to in progress",
     "hideProfileOf": "Show less of {{name}}",
     "repeatHint": "This is a copy. Check it before posting.",
-    "repeatShiftHint": "This is a copy. Set the new day and check the rest."
+    "repeatShiftHint": "This is a copy. Set the new day and check the rest.",
+    "belowMinimum": "Below the minimum wage",
+    "belowMinimumText": "The minimum wage has gone up, so this job isn’t visible. Edit it and raise the pay.",
+    "stale": "Expired",
+    "staleText": "It was posted more than {{count}} days ago and is no longer visible. If the position is still open, reopen it.",
+    "expiresOn": "Visible until {{day}}"
   },
   "tienda": {
     "loading": "Loading the product…",

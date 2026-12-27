@@ -26,7 +26,6 @@ import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { SectionTitle } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { useDayLabel } from '@/shell/calendarDay';
 import { canShareToSocial, shareToSocial } from '@/shell/shareToSocial';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { useSession } from '@/state/session';
@@ -37,7 +36,14 @@ import { LetterChoice } from './LetterChoice';
 import { NeedProfile } from './NeedProfile';
 import { HiddenJob } from './HiddenJob';
 import { ReportSheet } from './ReportSheet';
-import { STATUS_TONE, jobStateKey, useResponds, useSalary, useShiftWhen } from './texts';
+import {
+  STATUS_TONE,
+  jobStateKey,
+  useResponds,
+  useSalary,
+  useShiftWhen,
+  useWorkDayLabel,
+} from './texts';
 
 /** Candidatura rápida (TRA-10): las preguntas de la oferta y una carta opcional (TRA-15). */
 function ApplySheet({
@@ -56,7 +62,7 @@ function ApplySheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const dayLabel = useDayLabel();
+  const dayLabel = useWorkDayLabel();
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [coverLetter, setCoverLetter] = useState('');
   const apply = useAction(
@@ -168,7 +174,7 @@ export default function JobScreen() {
   const shiftWhen = useShiftWhen();
   const responds = useResponds();
   const ago = useTimeAgo();
-  const dayLabel = useDayLabel();
+  const dayLabel = useWorkDayLabel();
   const {
     data: job,
     failed,

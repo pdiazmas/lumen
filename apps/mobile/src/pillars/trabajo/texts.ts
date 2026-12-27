@@ -1,5 +1,7 @@
 import {
   SKILL_MAX,
+  isShiftOver,
+  shiftEnd,
   type ApplicationStatus,
   type JobCard,
   type JobQuery,
@@ -12,6 +14,12 @@ import { useEuros } from '@/purchases/useEuros';
 import { useDayLabel } from '@/shell/calendarDay';
 import { useIntlLocale } from '@/shell/useIntlLocale';
 import { workToday } from './today';
+
+/** El día de un turno, dicho desde el reloj de las empresas y no desde el del móvil. */
+export function useWorkDayLabel() {
+  const dayLabel = useDayLabel();
+  return (day: string) => dayLabel(day, workToday());
+}
 
 /** «19.500 € – 21.500 € brutos al año», o una sola cifra si la banda no tiene recorrido (TRA-33). */
 export function useSalary() {
@@ -38,11 +46,16 @@ export function useSalary() {
 
 /** Qué le pasa a una oferta que no está abierta: retirada, en revisión o cerrada. */
 export const jobStateKey = (
-  job: Pick<JobCard, 'shiftDate' | 'open' | 'removed' | 'underReview'>,
+  job: Pick<
+    JobCard,
+    'shiftDate' | 'shiftPlan' | 'open' | 'removed' | 'underReview' | 'stale' | 'belowMinimum'
+  >,
 ) => {
   if (job.removed) return 'trabajo.removed';
   if (job.underReview) return 'trabajo.underReview';
   if (job.open) return 'trabajo.openJob';
+  if (job.belowMinimum) return 'trabajo.belowMinimum';
+  if (job.stale) return 'trabajo.stale';
   // Nadie la cerró: el día del turno llegó.
   return isPast(job) ? 'trabajo.pastJob' : 'trabajo.closed';
 };
@@ -72,34 +85,33 @@ export function useJobSummary() {
       .join(' · ');
 }
 
-/** El día del turno ya pasó: no se edita ni se reabre, solo se repite. */
-export const isPast = (job: Pick<JobCard, 'shiftDate'>) =>
-  job.shiftDate !== null && job.shiftDate < workToday();
+/** El turno ya acabó: no se edita ni se reabre, solo se repite. */
+export const isPast = ({ shiftDate, shiftPlan }: Pick<JobCard, 'shiftDate' | 'shiftPlan'>) =>
+  shiftDate !== null && isShiftOver(shiftDate, shiftPlan, new Date());
 
 /** «20:00 – 01:00»: cuándo empieza y acaba un turno. */
 export function useShiftHours() {
   const { t } = useTranslation();
-  return ({ startsAt, hours }: Pick<ShiftPlan, 'startsAt' | 'hours'>) => {
-    const [hour, minutes] = startsAt.split(':');
-    const end = String((Number(hour) + hours) % 24).padStart(2, '0');
-    return t('trabajo.shift.hours', { from: startsAt, to: `${end}:${minutes}` });
-  };
+  return (day: string, shift: Pick<ShiftPlan, 'startsAt' | 'hours'>) =>
+    t('trabajo.shift.hours', { from: shift.startsAt, to: shiftEnd(day, shift) });
 }
 
 /** «mié, 24 dic · 20:00 – 01:00», o `null` si la oferta no es de un turno. */
 export function useShiftWhen() {
-  const dayLabel = useDayLabel();
+  const dayLabel = useWorkDayLabel();
   const shiftHours = useShiftHours();
   return ({ shiftDate, shiftPlan }: JobCard) =>
     shiftDate &&
-    [dayLabel(shiftDate), shiftPlan && shiftHours(shiftPlan)].filter(Boolean).join(' · ');
+    [dayLabel(shiftDate), shiftPlan && shiftHours(shiftDate, shiftPlan)]
+      .filter(Boolean)
+      .join(' · ');
 }
 
 /** Una búsqueda guardada, en palabras: «sala · Hostelería · Lleida». */
 export function useQuerySummary() {
   const { t } = useTranslation();
   const euros = useEuros();
-  const dayLabel = useDayLabel();
+  const dayLabel = useWorkDayLabel();
   return (query: JobQuery) => {
     const parts = [
       query.q,
