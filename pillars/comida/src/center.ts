@@ -1,5 +1,5 @@
 import { noticeOf, noticePerRef, type CenterSource, type Notice } from '@lumen/contracts';
-import { and, desc, eq, gt, gte, isNull, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { ComidaContext } from './context';
 import { DAY_MS, localNow } from './localtime';
 import { orders, issues, reservations, restaurants } from './schema';
@@ -17,7 +17,7 @@ const ROWS_MAX = 200;
  * Lo que Comida aporta al centro del Núcleo (TRV-04). A quien pide: las horas que esperaba y ya
  * tienen sitio (COM-31), el pedido o la mesa que ha cancelado el restaurante y, un mes, el «no llegó»
  * que soporte no ha devuelto: el devuelto ya lo dice Banco (JOR-04). A quien lleva un restaurante:
- * los pedidos en cocina, las reservas nuevas y los «no llegó» por contestar. Los nombres del local y
+ * los pedidos en cocina, las reservas nuevas, los «no llegó» por contestar y lo que LUMEN decidió. Los nombres del local y
  * de quien pide no salen de Comida.
  */
 export function comidaCenterSource(
@@ -64,18 +64,31 @@ export function comidaCenterSource(
     const mine = eq(restaurants.ownerId, accountId);
     const ordersWhere = (where: SQL | undefined) =>
       ctx.db
-        .select({ order: orders, claimedAt: issues.createdAt })
+        .select({
+          order: orders,
+          claimedAt: issues.createdAt,
+          decidedAt: sql<Date>`coalesce(${issues.answeredAt}, ${issues.deniedAt})`.mapWith(
+            issues.answeredAt,
+          ),
+        })
         .from(orders)
         .innerJoin(restaurants, eq(restaurants.id, orders.restaurantId))
         .leftJoin(issues, eq(issues.orderId, orders.id))
         .where(and(mine, where))
         .orderBy(desc(orders.id))
         .limit(ROWS_MAX);
-    const [recent, claims, booked] = await Promise.all([
+    const [recent, claims, decided, booked] = await Promise.all([
       ordersWhere(
         and(isNull(orders.cancelledAt), gt(orders.createdAt, new Date(now.getTime() - KITCHEN_MS))),
       ),
       ordersWhere(eq(issues.status, 'revision')),
+      // Lo que el restaurante no aceptó y ya ha decidido LUMEN (R7A-03).
+      ordersWhere(
+        and(
+          isNotNull(issues.rejectedAt),
+          or(gt(issues.answeredAt, week), gt(issues.deniedAt, week)),
+        ),
+      ),
       ctx.db
         .select({
           id: reservations.id,
@@ -103,6 +116,9 @@ export function comidaCenterSource(
       ...noticePerRef('comida.booking', booked),
       ...claims.map(({ order, claimedAt }) =>
         noticeOf('comida.claim', order.id, { ref: order.restaurantId, at: claimedAt! }),
+      ),
+      ...decided.map(({ order, decidedAt }) =>
+        noticeOf('comida.verdict', order.id, { ref: order.restaurantId, at: decidedAt }),
       ),
     ];
   }

@@ -357,7 +357,7 @@ export default function Tracking() {
           />
         </View>
       ) : null}
-      {order.status === 'entregado' ? (
+      {order.status === 'entregado' && order.venueListed ? (
         <Button
           label={t('comida.writeReview')}
           icon="estrella"

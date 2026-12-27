@@ -1560,11 +1560,15 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
           settlements: [],
         },
         settled,
-        { pending: { orders: 0, netCents: 0 }, settlements: [settled] },
+        {
+          restaurantName: 'Casa Marta',
+          pending: { orders: 0, netCents: 0 },
+          settlements: [settled],
+        },
       ],
     });
     await renderRouter(routes(), {
-      initialUrl: `/comida/liquidaciones/${CARD.id}?nombre=Casa%20Marta`,
+      initialUrl: `/comida/liquidaciones/${CARD.id}`,
     });
     expect(await screen.findByText('1 pedido cerrado')).toBeTruthy();
     // Lo que aún no se puede cobrar, con su motivo (R2B-03).

@@ -9,7 +9,7 @@ import type {
   PriceLevel,
 } from '@lumen/contracts';
 import { plain } from '@lumen/search';
-import { and, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, gt, isNull, or, sql, type SQL } from 'drizzle-orm';
 import {
   boolean,
   check,
@@ -92,6 +92,12 @@ export const dishes = comida.table(
     check('dishes_price_positive', sql`${t.priceCents} > 0`),
   ],
 );
+
+/** Tiene algo que ofrecer: un plato a la venta o mesas. Sin nada, entrar no serviría (R6B-08). */
+export const OFFERS = or(
+  gt(restaurants.seats, 0),
+  sql`exists (select 1 from ${dishes} where ${dishes.restaurantId} = ${restaurants.id} and ${dishes.available})`,
+)!;
 
 /** Direcciones guardadas de una persona (COM-33). */
 export const addresses = comida.table(

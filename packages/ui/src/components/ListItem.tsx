@@ -31,6 +31,8 @@ export interface ListItemProps {
   fullText?: boolean;
   /** Fila de selección única: se anuncia como opción marcada y muestra la marca. */
   selected?: boolean;
+  /** Fila que abre y cierra lo que lleva debajo: se anuncia y su flecha gira. */
+  expanded?: boolean;
   /** Lo que lee el lector de pantalla si la fila dice algo más que título y subtítulo (una insignia). */
   accessibilityLabel?: string;
   onPress?: () => void;
@@ -51,6 +53,7 @@ export function ListItem({
   last,
   fullText,
   selected,
+  expanded,
   accessibilityLabel,
   onPress,
 }: ListItemProps) {
@@ -124,7 +127,17 @@ export function ListItem({
   const marks = (
     <>
       {selected ? <Icon name="confirmar" /> : null}
-      {chevron ? <Icon name="siguiente" size={16} tone="inkSubtle" /> : null}
+      {chevron || expanded !== undefined ? (
+        <View
+          style={
+            expanded === undefined
+              ? null
+              : { transform: [{ rotate: expanded ? '-90deg' : '90deg' }] }
+          }
+        >
+          <Icon name="siguiente" size={16} tone="inkSubtle" />
+        </View>
+      ) : null}
     </>
   );
   const content = (
@@ -179,7 +192,9 @@ export function ListItem({
       // Una opción de una lista es un botón «seleccionado»: iOS lo dice en el idioma del teléfono;
       // el rasgo de botón de opción lo lee siempre en inglés.
       accessibilityRole="button"
-      accessibilityState={selected === undefined ? undefined : { selected }}
+      accessibilityState={
+        selected === undefined && expanded === undefined ? undefined : { selected, expanded }
+      }
       // La web no pasa ese estado a un botón: allí se dice como botón pulsado.
       {...(Platform.OS === 'web' && selected !== undefined ? { 'aria-pressed': selected } : null)}
       // Con algo a la derecha (insignia, valor) no se fija etiqueta: el lector lee todo el texto

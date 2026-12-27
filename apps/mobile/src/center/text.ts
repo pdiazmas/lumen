@@ -174,6 +174,8 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
       };
     case 'comida.claim':
       return { title: t('center.notice.claim'), subtitle: t('center.notice.claimSub') };
+    case 'comida.verdict':
+      return { title: t('center.notice.verdict'), subtitle: t('center.notice.verdictSub') };
     case 'comida.denied':
       return {
         title: t('center.notice.orderDenied'),
@@ -286,6 +288,10 @@ export function noticeTarget(notice: Notice): Href {
     case 'comida.claim':
       return notice.ref
         ? { pathname: '/comida/panel/[id]', params: { id: notice.ref } }
+        : '/comida/mis-restaurantes';
+    case 'comida.verdict':
+      return notice.ref
+        ? { pathname: '/comida/ventas/[id]', params: { id: notice.ref } }
         : '/comida/mis-restaurantes';
     case 'comida.denied':
     case 'comida.rejected':

@@ -71,10 +71,15 @@ function ReserveForm({
   );
   const { data: waitlist, reload: reloadWaitlist } = useResource(comidaApi.waitlist);
   // La hora elegida solo vale si sigue libre con este día y estos comensales (la mía, si no somos más).
-  const free = (slot: { time: string; free: boolean }) =>
-    slot.free ||
-    (current?.date === date && current.time === slot.time && party <= current.partySize);
-  const chosen = data?.slots.some((slot) => slot.time === time && free(slot)) ? time : null;
+  const kept = current?.date === date && party <= current.partySize ? current.time : null;
+  const free = (slot: { time: string; free: boolean }) => slot.free || slot.time === kept;
+  // Venir menos o cambiar la nota se puede hasta el final, aunque esa hora ya no se dé (R7A-02).
+  const offered = data?.slots ?? [];
+  const slots =
+    data && kept && !offered.some((slot) => slot.time === kept)
+      ? [{ time: kept, free: true }, ...offered]
+      : offered;
+  const chosen = slots.some((slot) => slot.time === time && free(slot)) ? time : null;
   const save = useAction(
     async () => {
       if (!chosen) return;
@@ -96,7 +101,7 @@ function ReserveForm({
   /** Más gente que plazas: no cabe ningún día ni aunque se libere una mesa. */
   const seats = data?.seats !== undefined && party > data.seats ? data.seats : null;
   // Las horas llenas se pueden esperar (COM-31); se marcan las que ya se esperan.
-  const full = seats === null ? (data?.slots.filter((slot) => !free(slot)) ?? []) : [];
+  const full = seats === null ? slots.filter((slot) => !free(slot)) : [];
   const waitingFor = (slot: string) =>
     waitlist?.entries.some(
       (entry) =>
@@ -188,7 +193,7 @@ function ReserveForm({
       <View style={{ gap: space[3] }}>
         <SectionTitle>{t('comida.time')}</SectionTitle>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-          {data?.slots.filter(free).map((slot) => (
+          {slots.filter(free).map((slot) => (
             // Todas las horas con el mismo ancho: la rejilla queda en columnas.
             <View key={slot.time} style={{ minWidth: SLOT_WIDTH }}>
               <Chip
@@ -199,7 +204,7 @@ function ReserveForm({
             </View>
           ))}
         </View>
-        {data && !data.slots.some(free) ? (
+        {data && !slots.some(free) ? (
           <Text tone="inkMuted">
             {seats === null ? t('comida.noTables') : t('comida.tooMany', { count: seats })}
           </Text>

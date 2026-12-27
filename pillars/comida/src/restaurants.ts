@@ -19,7 +19,6 @@ import {
   desc,
   eq,
   exists,
-  gt,
   inArray,
   or,
   type SQL,
@@ -27,7 +26,7 @@ import {
 import type { ComidaContext } from './context';
 import { clockText, localNow } from './localtime';
 import type { ReviewService } from './reviews';
-import { LISTED, dishes, favorites, recommendations, restaurants } from './schema';
+import { LISTED, OFFERS, dishes, favorites, recommendations, restaurants } from './schema';
 
 export type RestaurantRow = typeof restaurants.$inferSelect;
 export type DishRow = typeof dishes.$inferSelect;
@@ -150,8 +149,7 @@ export class RestaurantService {
       .where(
         and(
           LISTED,
-          // Sin nada a la venta ni mesas, entrar no serviría de nada (R6B-08).
-          or(dishOf(undefined), gt(restaurants.seats, 0)),
+          OFFERS,
           query.cuisine ? eq(restaurants.cuisine, query.cuisine) : undefined,
           query.mode === 'domicilio' ? restaurants.delivery : undefined,
           query.mode === 'recoger' ? restaurants.pickup : undefined,

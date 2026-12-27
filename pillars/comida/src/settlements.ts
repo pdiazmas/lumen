@@ -127,7 +127,7 @@ export class SettlementService {
   }
 
   async list(ownerId: string, restaurantId: string): Promise<SettlementList> {
-    await this.owners.owned(ownerId, restaurantId, true);
+    const { name } = await this.owners.owned(ownerId, restaurantId, true);
     const [due, unsettled, rows] = await Promise.all([
       this.due(this.ctx.db, restaurantId),
       this.ctx.db
@@ -152,6 +152,7 @@ export class SettlementService {
     const sold = (disputed: boolean) =>
       summary(later.filter((row) => row.disputed === disputed).map(({ order }) => order));
     return {
+      restaurantName: name,
       pending: summary(due),
       waiting: sold(false),
       disputed: sold(true),

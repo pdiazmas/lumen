@@ -81,6 +81,9 @@ describe('Verificación de identidad (NUC-05, NUC-06)', () => {
     expect(verificationExit('/comida/abrir')).toBe('/comida/abrir');
     expect(verificationExit('/banco?volver=1')).toBe('/banco?volver=1');
     expect(verificationExit('/banco/enviar')).toBe('/inicio');
+    const id = '01900000-0000-7000-8000-000000000001';
+    expect(verificationExit(`/trabajo/oferta/${id}`)).toMatchObject({ params: { id } });
+    expect(verificationExit('/trabajo/oferta/../banco/enviar')).toBe('/inicio');
     expect(verificationExit(undefined)).toBe('/inicio');
     expect(verificationExit('https://ejemplo.com')).toBe('/inicio');
     expect(verificationExit('//ejemplo.com')).toBe('/inicio');

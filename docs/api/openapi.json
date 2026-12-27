@@ -8698,6 +8698,7 @@
                               "comida.order",
                               "comida.booking",
                               "comida.claim",
+                              "comida.verdict",
                               "tienda.shipped",
                               "tienda.order",
                               "tienda.return"
@@ -74017,6 +74018,13 @@
                               "text"
                             ],
                             "additionalProperties": false
+                          },
+                          "verdict": {
+                            "type": "string",
+                            "enum": [
+                              "devuelta",
+                              "denegada"
+                            ]
                           }
                         },
                         "required": [
@@ -78212,6 +78220,13 @@
                               "text"
                             ],
                             "additionalProperties": false
+                          },
+                          "verdict": {
+                            "type": "string",
+                            "enum": [
+                              "devuelta",
+                              "denegada"
+                            ]
                           }
                         },
                         "required": [
@@ -78888,6 +78903,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "restaurantName": {
+                      "type": "string"
+                    },
                     "pending": {
                       "type": "object",
                       "properties": {
@@ -82467,6 +82485,12 @@
                           "venueAddress": {
                             "type": "string"
                           },
+                          "venueListed": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
                           "mode": {
                             "type": "string",
                             "enum": [
@@ -83025,6 +83049,12 @@
                     "venueAddress": {
                       "type": "string"
                     },
+                    "venueListed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "mode": {
                       "type": "string",
                       "enum": [
@@ -83576,6 +83606,12 @@
                     "venueAddress": {
                       "type": "string"
                     },
+                    "venueListed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "mode": {
                       "type": "string",
                       "enum": [
@@ -83981,6 +84017,12 @@
                     },
                     "venueAddress": {
                       "type": "string"
+                    },
+                    "venueListed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     },
                     "mode": {
                       "type": "string",
@@ -84424,6 +84466,12 @@
                     },
                     "venueAddress": {
                       "type": "string"
+                    },
+                    "venueListed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     },
                     "mode": {
                       "type": "string",

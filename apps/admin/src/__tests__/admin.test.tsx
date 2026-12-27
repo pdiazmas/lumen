@@ -863,14 +863,14 @@ describe('cola de soporte (TRV-08)', () => {
     expect(screen.getByText(/Salió completo de cocina/)).toBeTruthy();
     expect(screen.getByText('4 de 6 pedidos con incidencia en 90 días')).toBeTruthy();
     // Sin un motivo que se pueda leer no se deniega (JOR-04).
-    click('No devolver');
+    click('No devolver: @marta, Can Segre');
     click('Denegar');
     expect((await screen.findByRole('alert')).textContent).toMatch(/Explica por qué/);
     click('Cancelar');
     expect(screen.getByText(/2 × Arroz de montaña/)).toBeTruthy();
     expect(screen.getByText(/15,45.*de.*30,90/)).toBeTruthy();
     expect(screen.getByText('Falta algo')).toBeTruthy();
-    click('Devolver');
+    click('Devolver: @marta, Can Segre');
     expect(calls).toHaveLength(2);
     fireEvent.click(await screen.findByText(/Devolver 15,45/));
     // La fila desaparece y el foco pasa al resultado, no al principio de la página.

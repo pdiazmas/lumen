@@ -58,7 +58,7 @@ const REPLY_THROTTLE = perHour(60);
 /** Lo que la primera app no conoce del panel. */
 const PANEL_LATER = [
   ...['paused', 'discountPercent', 'started', 'reason', 'refundCents', 'returnedCents'],
-  ...['readyAt', 'underReview', 'orderedMode', 'orderedAt', 'complaint', 'bookingDays'],
+  ...['readyAt', 'underReview', 'orderedMode', 'orderedAt', 'complaint', 'bookingDays', 'verdict'],
 ];
 /** Liquidar mueve dinero: pocas veces por hora. */
 const SETTLE_THROTTLE = perHour(10);
@@ -131,7 +131,7 @@ export class ComidaOwnerController {
   }
 
   @Get('restaurants/:id/settlements')
-  @LaterFields('waiting', 'disputed', 'shippingCents')
+  @LaterFields('waiting', 'disputed', 'shippingCents', 'restaurantName')
   settlements(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
