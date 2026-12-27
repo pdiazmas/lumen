@@ -1,4 +1,4 @@
-import { Button, EmptyState, StatusText, Switch, space } from '@lumen/ui';
+import { Button, EmptyState, IconButton, StatusText, Switch, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,7 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { ReportSheet } from '@/shell/ReportSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
 import { useCart } from './cartStore';
@@ -32,12 +33,27 @@ export default function FoodList() {
     await reload();
   });
   const [removing, setRemoving] = useState(false);
+  const [reporting, setReporting] = useState(false);
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !missing && !data}
       loading={!data && !failed}
-      header={<ScreenHeader title={data?.name ?? ''} leading={<BackButton />} />}
+      header={
+        <ScreenHeader
+          title={data?.name ?? ''}
+          leading={<BackButton />}
+          actions={
+            data && !data.mine ? (
+              <IconButton
+                icon="escudo-alerta"
+                label={t('moderation.reportList')}
+                onPress={() => setReporting(true)}
+              />
+            ) : undefined
+          }
+        />
+      }
     >
       {missing && !data ? (
         <EmptyState
@@ -90,6 +106,13 @@ export default function FoodList() {
           label={t('comida.lists.remove')}
           variant="ghost"
           onPress={() => setRemoving(true)}
+        />
+      ) : null}
+      {reporting ? (
+        <ReportSheet
+          title={t('moderation.reportList')}
+          onSend={(reason) => comidaApi.reportList(id, { reason })}
+          onClose={() => setReporting(false)}
         />
       ) : null}
       {removing && data ? (

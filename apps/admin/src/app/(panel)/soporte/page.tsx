@@ -246,12 +246,52 @@ function Open() {
   );
 }
 
+/** Incidencias de pedidos denegadas hace poco: se corrigen mientras el restaurante no las cobre. */
+function DeniedClaims() {
+  const path = 'support/order-claims';
+  const list = useResource(() => api<StaffOrderClaim[]>('GET', `${path}/denied`), []);
+  const { result, run } = useAction(list.reload);
+  return (
+    <>
+      <Loaded resource={list}>
+        {(claims) =>
+          claims.length ? (
+            <Table
+              label="Incidencias de pedidos denegadas"
+              head={['Persona', 'Restaurante', 'Importe', 'Motivo del no', 'Acción']}
+              empty=""
+            >
+              {claims.map((claim) => (
+                <tr key={claim.orderId}>
+                  <td className="free">{claim.username ? `@${claim.username}` : '—'}</td>
+                  <td className="free">{claim.restaurantName}</td>
+                  <td>{formatEuros(claim.refundCents)}</td>
+                  <td className="free">{claim.answer}</td>
+                  <td>
+                    <Reopen
+                      path={`${path}/${claim.orderId}`}
+                      label={`la incidencia de ${claim.restaurantName}`}
+                      run={run}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          ) : null
+        }
+      </Loaded>
+      <Result value={result} />
+    </>
+  );
+}
+
 /** Verlos pide un acceso que acabó al cerrarlos; reabrir uno cerrado por error, no. */
 function Resolved() {
   const list = useResource(() => api<StaffSupportCase[]>('GET', 'support/cases/resolved'), []);
   const { result, run } = useAction(list.reload);
   return (
     <>
+      <DeniedClaims />
       <Loaded resource={list}>
         {(cases) => (
           <Cases

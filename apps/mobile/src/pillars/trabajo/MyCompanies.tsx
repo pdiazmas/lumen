@@ -8,6 +8,7 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { CardHeading } from '@/shell/CardHeading';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useNeedsVerification } from '@/shell/VerifyFirst';
@@ -55,6 +56,8 @@ export default function MyCompanies() {
     await trabajoApi.setRestaurant(companyId, linked ? null : venue.restaurante!);
     await reload();
   });
+  /** La empresa que ya está con otro local: enlazarla con este la quita de aquel. */
+  const [moving, setMoving] = useState<{ id: string; name: string } | null>(null);
   const companies = data?.companies ?? [];
   const invitations = data?.invitations ?? [];
   const unknown = data?.invitations === null;
@@ -148,9 +151,11 @@ export default function MyCompanies() {
       <View>
         {companies.map((company, i) => {
           const linked = Boolean(venue.restaurante) && company.restaurantId === venue.restaurante;
+          const elsewhere = Boolean(venue.restaurante) && !linked && Boolean(company.restaurantId);
           const { pending } = company;
           const place = [
             `${t(`trabajo.role.${company.role}`)} · ${company.city}`,
+            elsewhere ? t('trabajo.venue.elsewhere') : null,
             pending?.unpaid ? t('trabajo.pendingUnpaid', { count: pending.unpaid }) : null,
             pending?.applicants ? t('trabajo.pendingNew', { count: pending.applicants }) : null,
           ]
@@ -176,14 +181,30 @@ export default function MyCompanies() {
               chevron={!venue.restaurante}
               last={i === companies.length - 1}
               onPress={() =>
-                venue.restaurante
-                  ? void link.run(company.id, linked)
-                  : router.push({ pathname: '/trabajo/empresas/[id]', params: { id: company.id } })
+                elsewhere
+                  ? setMoving(company)
+                  : venue.restaurante
+                    ? void link.run(company.id, linked)
+                    : router.push({
+                        pathname: '/trabajo/empresas/[id]',
+                        params: { id: company.id },
+                      })
               }
             />
           );
         })}
       </View>
+      {moving ? (
+        <ConfirmSheet
+          title={t('trabajo.venue.move')}
+          text={t('trabajo.venue.moveText', { company: moving.name, name: venue.nombre ?? '' })}
+          onConfirm={async () => {
+            setMoving(null);
+            await link.run(moving.id, false);
+          }}
+          onClose={() => setMoving(null)}
+        />
+      ) : null}
       {data ? (
         <CompanySheet
           // Al crear una, la siguiente empieza en blanco.

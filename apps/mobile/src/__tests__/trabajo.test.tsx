@@ -652,6 +652,28 @@ describe('Empleo en restaurantes (TRA-29)', () => {
       restaurantId: place,
     });
   });
+
+  test('una empresa enlazada con otro local no se cambia sin confirmarlo (R4B-07)', async () => {
+    const place = id('004a1');
+    const mine = (restaurantId: string) => ({
+      companies: [{ ...COMPANY, description: '', role: 'propietario', restaurantId }],
+    });
+    const calls = mockServer({
+      '/v1/trabajo/employer/companies': [mine(id('004a2')), mine(place)],
+      [`/v1/trabajo/employer/companies/${COMPANY.id}/restaurant`]: [null],
+    });
+    await renderRouter(routes(), {
+      initialUrl: `/trabajo/empresas?restaurante=${place}&nombre=Can%20Segre`,
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: /Can Segre/ }));
+    expect(await screen.findByText(/está enlazada con otro restaurante/)).toBeTruthy();
+    expect(calls.some((c) => c.path.endsWith('/restaurant'))).toBe(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Cambiar de restaurante' }));
+    expect(await screen.findByText('Enlazada')).toBeTruthy();
+    expect(calls.find((c) => c.path.endsWith('/restaurant'))?.body).toEqual({
+      restaurantId: place,
+    });
+  });
 });
 
 describe('CV en PDF y cartas de presentación (TRA-02)', () => {

@@ -584,6 +584,14 @@ export const COMIDA_ROUTES = routes([
   ['delete', '/v1/comida/restaurants/{id}/review', 'Borrar la reseña propia'],
   ['post', '/v1/comida/reviews/{id}/report', 'Denunciar una reseña', ReviewReportSchema],
   [
+    'post',
+    '/v1/comida/reviews/{id}/reply/report',
+    'Denunciar la respuesta del restaurante a una reseña',
+    ReviewReportSchema,
+  ],
+  ['post', '/v1/comida/restaurants/{id}/report', 'Denunciar un restaurante', ReviewReportSchema],
+  ['post', '/v1/comida/lists/{id}/report', 'Denunciar una lista compartida', ReviewReportSchema],
+  [
     'get',
     '/v1/comida/restaurants/{id}/availability',
     'Horas libres de un día para un número de personas',

@@ -224,6 +224,21 @@ describe('IBAN (BAN-10)', () => {
   });
 });
 
+describe('texto que no se ve (R4A-09)', () => {
+  test.each([
+    ['guion opcional', 'LU\u00ADMEN', 'LUMEN'],
+    ['marca árabe de sentido', 'LU\u061CMEN', 'LUMEN'],
+    ['ancho cero', 'LU\u200BMEN', 'LUMEN'],
+  ])('un nombre pierde el %s', (_case, text, clean) => {
+    expect(DisplayNameSchema.parse(text)).toBe(clean);
+  });
+
+  test('una explicación opcional hecha solo de eso queda vacía', () => {
+    const issue = { reason: 'no-llego', items: [], text: '\u00AD\u2800 ' };
+    expect(OrderIssueInputSchema.parse(issue).text).toBe('');
+  });
+});
+
 describe('fechas y listas que llegan de fuera (CON-01, CON-05)', () => {
   test.each([
     ['2026-12-25T10:00:00.000Z', true],

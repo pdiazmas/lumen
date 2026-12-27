@@ -645,21 +645,21 @@ describe('Favoritos y reseñas verificadas (COM-06, COM-07)', () => {
     const { moderation, reviews } = comida();
     expect(await moderation.ownerOf('resena', review)).toEqual({ accountId: MARTA });
     expect(await moderation.ownerOf('cuenta', id)).toEqual({ accountId: null });
-    await expect(moderation.reportedReview(MARTA, review)).rejects.toMatchObject({
+    await expect(moderation.reported('resena', MARTA, review)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
     await moderation.remove('resena', review);
     await reviews.remove(MARTA, id);
     expect(await reviews.list(id, MARTA)).toEqual({ rating: null, reviews: [], canReview: false });
     await expect(reviews.save(MARTA, id, good)).rejects.toMatchObject({ code: 'FORBIDDEN' });
-    expect((await moderation.evidence('resena', review)).text).toBe('Bien.');
+    expect((await moderation.evidence('resena', review, [])).text).toBe('Bien.');
     await moderation.restore('resena', review);
     expect(await reviews.list(id, MARTA)).toEqual(changed);
     // Borrarla y escribir otra no la libra de lo denunciado: sigue siendo la misma (REP9-04).
     await reviews.remove(MARTA, id);
     expect(await reviews.list(id, MARTA)).toEqual({ rating: null, reviews: [], canReview: true });
-    expect((await moderation.evidence('resena', review)).text).toBeNull();
-    await expect(moderation.reportedReview(LAIA, review)).rejects.toMatchObject({
+    expect((await moderation.evidence('resena', review, [])).text).toBeNull();
+    await expect(moderation.reported('resena', LAIA, review)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
     expect((await reviews.save(MARTA, id, good)).reviews).toMatchObject([{ id: review, stars: 5 }]);

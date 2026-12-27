@@ -1,5 +1,6 @@
 import {
   GROUP_ORDER_HOURS,
+  GROUP_PARTS_EACH,
   GROUP_PARTS_MAX,
   LumenError,
   type GroupOrderCreate,
@@ -10,7 +11,7 @@ import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { ComidaContext, ComidaTx } from './context';
 import type { RestaurantService } from './restaurants';
 import { groupOrders, orderItems, orders } from './schema';
-import { rejectable } from './timeline';
+import { rejectable, statusOf } from './timeline';
 
 const OPEN_MS = GROUP_ORDER_HOURS * 3600_000;
 type GroupRow = typeof groupOrders.$inferSelect;
@@ -48,13 +49,59 @@ export class GroupOrderService {
     return row;
   }
 
-  /** Partes sin cancelar de un grupo. */
-  private async partCount(db: ComidaContext['db'] | ComidaTx, groupId: string): Promise<number> {
-    const [found] = await db
-      .select({ parts: sql<number>`count(*)::int` })
-      .from(orders)
-      .where(and(eq(orders.groupId, groupId), isNull(orders.cancelledAt)));
-    return found?.parts ?? 0;
+  /** El grupo, si nadie de los dos ha bloqueado al otro: su enlace enseña dónde vive quien lo abrió. */
+  private async reachable(viewerId: string, id: string): Promise<GroupRow> {
+    const row = await this.row(id);
+    const isGuest = row.hostId !== viewerId;
+    if (isGuest && (await this.ctx.isBlockedBetween(viewerId, row.hostId)))
+      throw new LumenError('NOT_FOUND');
+    return row;
+  }
+
+  /** Partes sin cancelar de un grupo; con `ownerId`, las de esa persona. */
+  private partCount(
+    db: ComidaContext['db'] | ComidaTx,
+    groupId: string,
+    ownerId?: string,
+  ): Promise<number> {
+    return db.$count(
+      orders,
+      and(
+        eq(orders.groupId, groupId),
+        isNull(orders.cancelledAt),
+        ownerId ? eq(orders.ownerId, ownerId) : undefined,
+      ),
+    );
+  }
+
+  /** Cabe otra parte de esta persona: una sola no puede quedarse con el sitio de los demás. */
+  private async assertRoom(
+    db: ComidaContext['db'] | ComidaTx,
+    id: string,
+    ownerId: string,
+  ): Promise<void> {
+    if ((await this.partCount(db, id)) >= GROUP_PARTS_MAX) throw new LumenError('CONFLICT');
+    if ((await this.partCount(db, id, ownerId)) >= GROUP_PARTS_EACH)
+      throw new LumenError('LIMIT_REACHED');
+  }
+
+  /**
+   * De estos pedidos, los que ya no enseñan la dirección: es la de quien abrió el grupo, y a los demás
+   * solo les sirve mientras su parte está en marcha.
+   */
+  async withoutAddress(rows: (typeof orders.$inferSelect)[]): Promise<Set<string>> {
+    const now = this.ctx.clock.now();
+    const done = rows.filter(
+      (row) => row.groupId && ['cancelado', 'entregado'].includes(statusOf(row, now)),
+    );
+    if (!done.length) return new Set();
+    const hosts = await this.ctx.db
+      .select({ id: groupOrders.id, hostId: groupOrders.hostId })
+      .from(groupOrders)
+      .where(inArray(groupOrders.id, [...new Set(done.map((row) => row.groupId!))]));
+    const hostOf = new Map(hosts.map(({ id, hostId }) => [id, hostId]));
+    const isGuest = (row: (typeof rows)[number]) => hostOf.get(row.groupId!) !== row.ownerId;
+    return new Set(done.filter(isGuest).map((row) => row.id));
   }
 
   /** Si alguna parte sigue pagando el envío, aunque quien lo pagó se haya ido después. */
@@ -144,16 +191,23 @@ export class GroupOrderService {
     return this.get(hostId, id);
   }
 
-  /** Cerrado o caducado, el enlace deja de enseñarlo a quien no tomó parte. */
+  /**
+   * Cerrado o caducado, el enlace solo lo enseña a quien lo abrió y a quien sigue teniendo una parte;
+   * la dirección, mientras esa parte no se haya entregado.
+   */
   async get(viewerId: string, id: string): Promise<GroupOrderView> {
-    const row = await this.row(id);
+    const row = await this.reachable(viewerId, id);
+    let address = row.address;
     if (!this.isOpen(row) && row.hostId !== viewerId) {
-      const [mine] = await this.ctx.db
-        .select({ id: orders.id })
+      const mine = await this.ctx.db
+        .select()
         .from(orders)
-        .where(and(eq(orders.groupId, id), eq(orders.ownerId, viewerId)))
-        .limit(1);
-      if (!mine) throw new LumenError('NOT_FOUND');
+        .where(
+          and(eq(orders.groupId, id), eq(orders.ownerId, viewerId), isNull(orders.cancelledAt)),
+        );
+      if (!mine.length) throw new LumenError('NOT_FOUND');
+      const hidden = await this.withoutAddress(mine);
+      if (mine.every((part) => hidden.has(part.id))) address = '';
     }
     const [restaurant, feePaid, parts] = await Promise.all([
       this.restaurants.row(row.restaurantId),
@@ -173,7 +227,7 @@ export class GroupOrderService {
       restaurantId: row.restaurantId,
       restaurantName: restaurant.name,
       mode: row.mode,
-      address: row.address,
+      address,
       open: this.isOpen(row),
       hostId: row.hostId,
       feePending: row.mode === 'domicilio' && !feePaid && restaurant.deliveryFeeCents > 0,
@@ -192,14 +246,11 @@ export class GroupOrderService {
   }
 
   /** El grupo al que se suma una parte: abierto y del mismo restaurante, con el envío que le toca. */
-  async joinable(id: string, restaurantId: string) {
-    const row = await this.row(id);
+  async joinable(viewerId: string, id: string, restaurantId: string) {
+    const row = await this.reachable(viewerId, id);
     if (row.restaurantId !== restaurantId || !this.isOpen(row)) throw new LumenError('CONFLICT');
-    const [parts, feePaid] = await Promise.all([
-      this.partCount(this.ctx.db, id),
-      this.isFeePaid(this.ctx.db, id),
-    ]);
-    if (parts >= GROUP_PARTS_MAX) throw new LumenError('CONFLICT');
+    await this.assertRoom(this.ctx.db, id, viewerId);
+    const feePaid = await this.isFeePaid(this.ctx.db, id);
     return { id, mode: row.mode, address: row.address, paysFee: !feePaid };
   }
 
@@ -208,12 +259,11 @@ export class GroupOrderService {
    * paga quien se calculó: si dos partes llegan a la vez, la segunda no lo paga otra vez (se rechaza
    * y recalcula).
    */
-  async hold(tx: ComidaTx, id: string, paysFee: boolean): Promise<void> {
+  async hold(tx: ComidaTx, id: string, ownerId: string, paysFee: boolean): Promise<void> {
     const row = await this.lock(tx, id);
-    const parts = await this.partCount(tx, id);
+    await this.assertRoom(tx, id, ownerId);
     const pending = !(await this.isFeePaid(tx, id));
-    if (!row || !this.isOpen(row) || parts >= GROUP_PARTS_MAX || pending !== paysFee)
-      throw new LumenError('CONFLICT');
+    if (!row || !this.isOpen(row) || pending !== paysFee) throw new LumenError('CONFLICT');
   }
 
   /**

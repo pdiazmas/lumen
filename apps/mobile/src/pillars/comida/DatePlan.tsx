@@ -65,9 +65,13 @@ export default function DatePlan() {
       count: others,
     }),
   }));
-  const fallback: Option[] = [...(data?.again ?? []), ...(data?.forYou ?? [])].map(
-    (restaurant) => ({ restaurant, note: t(`comida.cuisine.${restaurant.cuisine}`) }),
-  );
+  // Donde ya se ha pedido puede salir también en «para ti»: una vez basta.
+  const again = data?.again ?? [];
+  const others = (data?.forYou ?? []).filter(({ id }) => !again.some((place) => place.id === id));
+  const fallback: Option[] = [...again, ...others].map((restaurant) => ({
+    restaurant,
+    note: t(`comida.cuisine.${restaurant.cuisine}`),
+  }));
   const options = byFriends.length ? byFriends : fallback;
   const chosen = options.find(({ restaurant }) => restaurant.id === picked)?.restaurant;
 
@@ -82,19 +86,33 @@ export default function DatePlan() {
     );
     router.back();
   };
+  const header = <ScreenHeader title={t('comida.plan.title')} leading={<BackButton />} />;
+  // El mensaje se deja en un chat: sin saber cuál no hay nada que proponer.
+  if (!peer.success) {
+    return (
+      <Screen header={header}>
+        <EmptyState
+          icon="chat"
+          title={t('comida.plan.noChat')}
+          text={t('comida.plan.noChatText')}
+          action={<Button label={t('nav.mensajes')} onPress={() => router.replace('/mensajes')} />}
+        />
+      </Screen>
+    );
+  }
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
       loading={!data && !failed}
-      header={<ScreenHeader title={t('comida.plan.title')} leading={<BackButton />} />}
+      header={header}
       footer={
         options.length ? (
           <Button
             label={t('comida.plan.propose')}
             variant="primary"
             block
-            onPress={chosen && peer.success && at ? propose : undefined}
+            onPress={chosen && at ? propose : undefined}
           />
         ) : undefined
       }

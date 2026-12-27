@@ -18,10 +18,13 @@ function ReviewCard({
   review,
   onReply,
   onReport,
+  onReportReply,
 }: {
   review: Review;
+  /** Contestarla, si quien mira lleva el restaurante. */
   onReply?: () => void;
   onReport: () => void;
+  onReportReply: () => void;
 }) {
   const { t } = useTranslation();
   const date = useFormatDate();
@@ -47,9 +50,20 @@ function ReviewCard({
         {review.text ? <Text>{review.text}</Text> : null}
         {review.reply ? (
           <View style={{ gap: space[1], paddingLeft: space[3] }}>
-            <Text variant="label" tone="inkMuted">
-              {t('comida.owner.replyFrom')}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ flex: 1 }}>
+                <Text variant="label" tone="inkMuted">
+                  {t('comida.owner.replyFrom')}
+                </Text>
+              </View>
+              {onReply ? null : (
+                <IconButton
+                  icon="escudo-alerta"
+                  label={t('moderation.reportReply')}
+                  onPress={onReportReply}
+                />
+              )}
+            </View>
             <Text variant="bodySm">{review.reply}</Text>
           </View>
         ) : null}
@@ -89,7 +103,7 @@ export default function Reviews() {
   );
   const [writing, setWriting] = useState(false);
   const [replying, setReplying] = useState<Review | null>(null);
-  const [reporting, setReporting] = useState<Review | null>(null);
+  const [reporting, setReporting] = useState<{ id: string; reply?: boolean } | null>(null);
   const mine = data?.reviews.find((review) => review.mine);
   return (
     <Screen
@@ -123,7 +137,8 @@ export default function Reviews() {
         <ReviewCard
           key={review.id}
           review={review}
-          onReport={() => setReporting(review)}
+          onReport={() => setReporting({ id: review.id })}
+          onReportReply={() => setReporting({ id: review.id, reply: true })}
           onReply={responder ? () => setReplying(review) : undefined}
         />
       ))}
@@ -149,8 +164,12 @@ export default function Reviews() {
       ) : null}
       {reporting ? (
         <ReportSheet
-          title={t('moderation.reportReview')}
-          onSend={(reason) => comidaApi.reportReview(reporting.id, { reason })}
+          title={t(reporting.reply ? 'moderation.reportReply' : 'moderation.reportReview')}
+          onSend={(reason) =>
+            (reporting.reply ? comidaApi.reportReply : comidaApi.reportReview)(reporting.id, {
+              reason,
+            })
+          }
           onClose={() => setReporting(null)}
         />
       ) : null}

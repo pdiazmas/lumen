@@ -15,8 +15,9 @@ import { merchantPort } from '../http/ports';
 /** Lo que Comida pregunta a la identidad. */
 export const comidaPeople = (
   identity: Identity,
-): Pick<ComidaContext, 'activeAmong' | 'mayUseOrders'> => ({
+): Pick<ComidaContext, 'activeAmong' | 'isBlockedBetween' | 'mayUseOrders'> => ({
   activeAmong: (ids) => identity.directory.activeAmong(ids),
+  isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
   mayUseOrders: (id) => identity.consents.isGranted(id, 'cross_orders_food'),
 });
 

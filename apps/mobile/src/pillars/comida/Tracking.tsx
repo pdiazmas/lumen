@@ -109,22 +109,29 @@ function Steps({ order }: { order: Order }) {
   );
 }
 
-/** Dónde hay que ir a por el pedido, con la ficha del local a un toque. */
-function PickupPlace({ restaurantId }: { restaurantId: string }) {
+/**
+ * Dónde hay que ir a por el pedido, con la ficha del local a un toque. La dirección va en el pedido:
+ * lo pagado se recoge aunque el local ya no se enseñe a nadie más.
+ */
+function PickupPlace({ restaurantId, venueAddress }: Pick<Order, 'restaurantId' | 'venueAddress'>) {
   const { t } = useTranslation();
   const { data } = useResource(
     useCallback(() => comidaApi.restaurant(restaurantId), [restaurantId]),
   );
-  if (!data) return null;
+  const address = data?.address ?? venueAddress;
+  if (!address) return null;
   return (
     <ListItem
       icon="ubicacion"
       title={t('comida.pickupAt')}
-      subtitle={data.address}
-      chevron
+      subtitle={address}
+      chevron={!!data}
       last
-      onPress={() =>
-        router.push({ pathname: '/comida/restaurante/[id]', params: { id: restaurantId } })
+      onPress={
+        data
+          ? () =>
+              router.push({ pathname: '/comida/restaurante/[id]', params: { id: restaurantId } })
+          : undefined
       }
     />
   );
@@ -252,7 +259,9 @@ export default function Tracking() {
           minutesLeft={Math.max(1, Math.ceil((Date.parse(order.etaAt) - Date.now()) / 60_000))}
         />
       ) : null}
-      {!delivery && active ? <PickupPlace restaurantId={order.restaurantId} /> : null}
+      {!delivery && active ? (
+        <PickupPlace restaurantId={order.restaurantId} venueAddress={order.venueAddress} />
+      ) : null}
       {order.status === 'cancelado' ? null : <Steps order={order} />}
       <View>
         {order.items.map((item, i) => (

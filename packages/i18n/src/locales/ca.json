@@ -2161,7 +2161,8 @@
       "producto": "Producte",
       "oferta": "Oferta de feina",
       "resena": "Ressenya",
-      "evento": "Esdeveniment"
+      "evento": "Esdeveniment",
+      "respuesta": "Resposta a una ressenya"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -2214,7 +2215,10 @@
     "appealAnswer": "Resposta a la teva reclamació",
     "empty": "Sense denúncies",
     "emptyText": "Aquí veuràs les teves denúncies i què n’hem fet.",
-    "accountGone": "El compte que vas denunciar ja no existeix, així que hem tancat el cas. Gràcies per avisar."
+    "accountGone": "El compte que vas denunciar ja no existeix, així que hem tancat el cas. Gràcies per avisar.",
+    "reportReply": "Denuncia la resposta",
+    "reportList": "Denuncia la llista",
+    "reportVenue": "Denuncia el restaurant"
   },
   "support": {
     "title": "Ajuda i suport",
@@ -3693,7 +3697,9 @@
       "message": "Et ve de gust anar a {{place}} {{day}} a les {{time}}?",
       "empty": "Encara no hi ha llocs per proposar",
       "emptyText": "Quan facis una comanda o segueixis gent que recomana restaurants, sortiran aquí.",
-      "browse": "Mostra restaurants"
+      "browse": "Mostra restaurants",
+      "noChat": "Obre això des d’un xat",
+      "noChatText": "La proposta es deixa escrita a la conversa amb aquella persona. Tria «Planeja la cita» al seu xat."
     },
     "reservationsLimit": "Ja tens 5 reserves actives. Cancel·la’n alguna per reservar-ne una altra.",
     "slotFull": "No queda lloc a aquesta hora. Tria’n una altra.",
@@ -3800,7 +3806,9 @@
     "modeLabel": "Forma de lliurament",
     "percent": "{{percent}} %",
     "quoted": "«{{text}}»",
-    "reserveAgainIn": "Reserva una altra vegada a {{name}}"
+    "reserveAgainIn": "Reserva una altra vegada a {{name}}",
+    "venueGone": "Ja no està disponible",
+    "venueGoneText": "A {{name}} ja no s’hi pot demanar per LUMEN. El teu carretó es queda com estava."
   },
   "trabajo": {
     "search": "Cerca feina",
@@ -4164,7 +4172,10 @@
       "noneText": "Quan aquest restaurant busqui personal, les seves ofertes sortiran aquí.",
       "pick": "Toca l’empresa que és «{{name}}». Les seves ofertes obertes sortiran a la fitxa del restaurant.",
       "linked": "Enllaçada",
-      "failed": "No s’ha pogut enllaçar. Només qui és propietari de l’empresa i del restaurant ho pot fer."
+      "failed": "No s’ha pogut enllaçar. Només qui és propietari de l’empresa i del restaurant ho pot fer.",
+      "elsewhere": "Enllaçada amb un altre restaurant",
+      "move": "Canvia de restaurant",
+      "moveText": "{{company}} està enllaçada amb un altre restaurant. Si l’enllaces amb «{{name}}», les seves ofertes deixaran de sortir a l’altre."
     },
     "chat": "Escriu",
     "chatWith": "Escriu a {{name}}",

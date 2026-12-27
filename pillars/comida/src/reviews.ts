@@ -17,6 +17,8 @@ import { statusOf } from './timeline';
 const REVIEWS_SHOWN = 30;
 
 const VISIBLE = and(isNull(reviews.removedAt), isNull(reviews.deletedAt));
+/** Las que cuentan en la media: también se quitan las de cuentas con una medida. */
+const COUNTED = and(VISIBLE, eq(reviews.authorOut, false));
 
 /** Reseñas verificadas: solo escribe quien ha recibido un pedido o ha ido con reserva (COM-06). */
 export class ReviewService {
@@ -28,7 +30,7 @@ export class ReviewService {
     const rows = await this.ctx.db
       .select({ id: reviews.restaurantId, average: avg(reviews.stars), count: count() })
       .from(reviews)
-      .where(and(inArray(reviews.restaurantId, restaurantIds), VISIBLE))
+      .where(and(inArray(reviews.restaurantId, restaurantIds), COUNTED))
       .groupBy(reviews.restaurantId);
     return new Map(
       rows.map((row) => [
@@ -82,7 +84,19 @@ export class ReviewService {
     return Boolean(row?.removedAt);
   }
 
+  /** El local tiene que seguir abierto: cerrado, sus reseñas ya no son de ningún sitio. */
+  private async assertOpen(restaurantId: string): Promise<void> {
+    const open = and(eq(restaurants.id, restaurantId), restaurants.active);
+    if (!(await this.ctx.db.$count(restaurants, open))) throw new LumenError('NOT_FOUND');
+  }
+
+  /** Una medida sobre la cuenta quita sus reseñas de las medias; al levantarla, vuelven. */
+  async setAuthorOut(authorId: string, authorOut: boolean): Promise<void> {
+    await this.ctx.db.update(reviews).set({ authorOut }).where(eq(reviews.authorId, authorId));
+  }
+
   async list(restaurantId: string, viewerId: string): Promise<ReviewList> {
+    await this.assertOpen(restaurantId);
     const [latest, mine, ratings, isCustomer, removed] = await Promise.all([
       this.ctx.db
         .select()
@@ -109,7 +123,7 @@ export class ReviewService {
       stars: row.stars,
       text: row.text,
       mine: row.authorId === viewerId,
-      reply: row.reply,
+      reply: row.replyRemovedAt ? null : row.reply,
       updatedAt: row.updatedAt.toISOString(),
     });
     return {
@@ -121,11 +135,7 @@ export class ReviewService {
 
   /** Escribe la reseña o cambia la que ya había: una por persona y restaurante. */
   async save(viewerId: string, restaurantId: string, input: ReviewInput): Promise<ReviewList> {
-    const [restaurant] = await this.ctx.db
-      .select({ id: restaurants.id })
-      .from(restaurants)
-      .where(and(eq(restaurants.id, restaurantId), restaurants.active));
-    if (!restaurant) throw new LumenError('NOT_FOUND');
+    await this.assertOpen(restaurantId);
     if (
       !(await this.isCustomer(viewerId, restaurantId)) ||
       (await this.wasRemoved(viewerId, restaurantId))
@@ -140,6 +150,7 @@ export class ReviewService {
         authorId: viewerId,
         ...input,
         updatedAt,
+        authorOut: !(await this.ctx.activeAmong([viewerId])).has(viewerId),
       })
       .onConflictDoUpdate({
         target: [reviews.restaurantId, reviews.authorId],

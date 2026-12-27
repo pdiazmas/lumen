@@ -319,6 +319,10 @@ export const reviews = comida.table(
     updatedAt: at('updated_at').notNull(),
     /** Retirada por moderación: nadie la ve ni cuenta en la media. */
     removedAt: at('removed_at'),
+    /** Respuesta retirada por moderación: no se ve y el restaurante no puede poner otra. */
+    replyRemovedAt: at('reply_removed_at'),
+    /** Quien la escribió tiene una medida de moderación: ni se ve ni cuenta en la media. */
+    authorOut: boolean('author_out').notNull().default(false),
     /**
      * Borrada por quien la escribió, ya sin su texto. La fila se queda para que, si vuelve a escribir,
      * sea la misma reseña y no se libre de lo que se le denunció.

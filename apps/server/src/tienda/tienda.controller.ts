@@ -140,13 +140,14 @@ export class TiendaController {
   @Post('reviews/:id/report')
   @HttpCode(204)
   @Throttle(REPORT_THROTTLE)
-  reportReview(
+  async reportReview(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(ReviewReportSchema) body: ReviewReport,
   ): Promise<void> {
-    const reviews = this.tienda.moderation;
-    return this.reports.reportReview({ origin: 'tienda', id, reviews }, me.accountId, body);
+    const said = await this.tienda.moderation.reportedReview(me.accountId, id);
+    const review = { origin: 'tienda', target: 'resena', targetId: id } as const;
+    await this.reports.reportSaid(review, said, me.accountId, body);
   }
 
   @Get('shops/:id')

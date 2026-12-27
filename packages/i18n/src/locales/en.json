@@ -2161,7 +2161,8 @@
       "producto": "Product",
       "oferta": "Job offer",
       "resena": "Review",
-      "evento": "Event"
+      "evento": "Event",
+      "respuesta": "Reply to a review"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -2214,7 +2215,10 @@
     "appealAnswer": "Our answer to your appeal",
     "empty": "No reports",
     "emptyText": "Your reports and what we did about them will show up here.",
-    "accountGone": "The account you reported no longer exists, so we closed the case. Thank you for letting us know."
+    "accountGone": "The account you reported no longer exists, so we closed the case. Thank you for letting us know.",
+    "reportReply": "Report reply",
+    "reportList": "Report list",
+    "reportVenue": "Report restaurant"
   },
   "support": {
     "title": "Help and support",
@@ -3693,7 +3697,9 @@
       "message": "Fancy going to {{place}} on {{day}} at {{time}}?",
       "empty": "No places to suggest yet",
       "emptyText": "Once you order or follow people who recommend restaurants, they will show here.",
-      "browse": "See restaurants"
+      "browse": "See restaurants",
+      "noChat": "Open this from a chat",
+      "noChatText": "The proposal is written into your conversation with that person. Choose “Plan a date” in their chat."
     },
     "reservationsLimit": "You already have 5 active bookings. Cancel one to book another.",
     "slotFull": "No room left at that time. Pick another.",
@@ -3800,7 +3806,9 @@
     "modeLabel": "How you get it",
     "percent": "{{percent}}%",
     "quoted": "“{{text}}”",
-    "reserveAgainIn": "Book again at {{name}}"
+    "reserveAgainIn": "Book again at {{name}}",
+    "venueGone": "No longer available",
+    "venueGoneText": "You can’t order from {{name}} on LUMEN any more. Your cart stays as it was."
   },
   "trabajo": {
     "search": "Search jobs",
@@ -4164,7 +4172,10 @@
       "noneText": "When this restaurant is hiring, its jobs will show here.",
       "pick": "Tap the company that is “{{name}}”. Its open jobs will show on the restaurant’s page.",
       "linked": "Linked",
-      "failed": "Couldn’t link it. Only the owner of both the company and the restaurant can do this."
+      "failed": "Couldn’t link it. Only the owner of both the company and the restaurant can do this.",
+      "elsewhere": "Linked to another restaurant",
+      "move": "Change restaurant",
+      "moveText": "{{company}} is linked to another restaurant. If you link it to “{{name}}”, its jobs will stop showing at the other one."
     },
     "chat": "Message",
     "chatWith": "Message {{name}}",

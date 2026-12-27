@@ -28,6 +28,7 @@ export const MODERATION_TARGETS = [
   'producto',
   'oferta',
   'resena',
+  'respuesta',
   'mensajes',
   'enlace',
 ] as const;
@@ -43,6 +44,7 @@ export const REMOVABLE_TARGETS: readonly ModerationTarget[] = [
   'producto',
   'oferta',
   'resena',
+  'respuesta',
 ];
 
 /** Motivos comunes a todos los pilares (d-trv-denunciar). Cada pilar traduce los suyos. */
@@ -70,7 +72,7 @@ export const FROM_REPORT_REASON: Record<ReportReason, ModerationReason> = {
   other: 'otro',
 };
 
-/** Denuncia de una reseña de un restaurante o de un producto. */
+/** Denuncia de una reseña, de su respuesta, de un restaurante o de una lista: solo el motivo. */
 export const ReviewReportSchema = z.object({ reason: ReportReasonSchema }).strict();
 export type ReviewReport = z.infer<typeof ReviewReportSchema>;
 

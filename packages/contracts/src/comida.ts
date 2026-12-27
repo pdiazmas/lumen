@@ -255,7 +255,8 @@ export type OrderItem = z.infer<typeof OrderItemSchema>;
  * mal, lo que cuestan los platos señalados. El reembolso va a la cartera.
  *
  * Solo se devuelve al momento una parte del pedido, de hasta `AUTO_REFUND_MAX_CENTS` y una vez cada
- * `AUTO_REFUND_DAYS`; el resto lo revisa antes el restaurante (SEG-28).
+ * `AUTO_REFUND_DAYS` por persona, y a unas pocas por restaurante en ese tiempo, que es quien lo paga;
+ * el resto lo revisa antes el restaurante (SEG-28).
  */
 export const ISSUE_REASONS = ['no-llego', 'falta-algo', 'llego-mal'] as const;
 export const IssueReasonSchema = z.enum(ISSUE_REASONS);
@@ -265,6 +266,10 @@ export const ISSUE_TEXT_MAX = 300;
 export const ISSUE_WINDOW_HOURS = 24;
 export const AUTO_REFUND_DAYS = 30;
 export const AUTO_REFUND_MAX_CENTS = 2_000;
+/** Con cuentas distintas se pediría siempre gratis en el mismo sitio (R4A-06). */
+export const AUTO_REFUNDS_PER_VENUE = 5;
+/** Pedidos que una persona puede cancelar en un mismo restaurante en un día. */
+export const ORDERS_CANCELLED_MAX = 3;
 
 export const OrderIssueInputSchema = z
   .object({
@@ -337,6 +342,8 @@ export const StaffOrderClaimSchema = OrderClaimSchema.extend({
   venueHistory: claimHistory,
   /** Cuándo lo rechazó el restaurante; nulo si no contestó a tiempo. */
   rejectedAt: IsoDateTimeSchema.nullable(),
+  /** Lo que leyó quien reclamó si se le denegó; vacío mientras no se decide. */
+  answer: z.string(),
 }).strict();
 export const CLAIM_ANSWER_MAX = 500;
 /** Lo que decide soporte: si no se devuelve, quien reclamó lee por qué. */
@@ -360,6 +367,8 @@ export const OrderSchema = z
     restaurantName: z.string(),
     /** Para la foto del pedido. */
     cuisine: CuisineSchema.optional(),
+    /** Dónde se recoge, aunque el local ya no se pueda abrir en la app. */
+    venueAddress: z.string().optional(),
     mode: OrderModeSchema,
     status: OrderStatusSchema,
     items: z.array(OrderItemSchema),
@@ -477,6 +486,8 @@ export const RESERVATION_DAYS_AHEAD = 60;
 export const RESERVATIONS_ACTIVE_MAX = 5;
 /** Mesas que puede tener una persona el mismo día en el mismo restaurante. */
 export const RESERVATIONS_PER_DAY = 2;
+/** Mesas de un mismo día y local que puede soltar una persona antes de no poder pedir otra. */
+export const RESERVATIONS_DROPPED_MAX = 3;
 export const RESERVATION_NOTES_MAX = 200;
 /** Cada cuánto hay una hora de reserva y cuánto se guarda la mesa. */
 export const RESERVATION_SLOT_MINUTES = 30;
@@ -731,6 +742,8 @@ export const KitchenOrderSchema = z
     returnedCents: z.number().int().positive().optional(),
     /** El equipo de LUMEN revisa su incidencia; no viene en los demás. */
     underReview: z.literal(true).optional(),
+    /** Lo que se le devolvió al momento al cliente, y por qué: el restaurante no llegó a revisarlo. */
+    complaint: z.object({ reason: IssueReasonSchema, text: z.string() }).strict().optional(),
   })
   .strict();
 export type KitchenOrder = z.infer<typeof KitchenOrderSchema>;
@@ -885,6 +898,8 @@ export type ComidaHome = z.infer<typeof ComidaHomeSchema>;
 /** Horas que un pedido de grupo admite partes nuevas si quien lo abrió no lo cierra antes. */
 export const GROUP_ORDER_HOURS = 2;
 export const GROUP_PARTS_MAX = 12;
+/** Partes sin cancelar que puede tener una misma persona. */
+export const GROUP_PARTS_EACH = 3;
 
 /**
  * Pedido de grupo (COM-14): una persona lo abre en un restaurante con su forma de entrega y las

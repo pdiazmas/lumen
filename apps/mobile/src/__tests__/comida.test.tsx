@@ -644,7 +644,7 @@ describe('Mis pedidos y direcciones', () => {
     });
     mockServer({
       '/v1/comida/orders': twice({ orders: [order(), past] }),
-      [RESTAURANT_PATH]: [RESTAURANT],
+      [RESTAURANT_PATH]: twice(RESTAURANT),
     });
     await renderRouter(routes(), { initialUrl: '/comida/pedidos' });
     expect(await screen.findByText('En curso')).toBeTruthy();
@@ -687,6 +687,30 @@ describe('Mis pedidos y direcciones', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Sustituir el carrito' }));
     await waitFor(() => expect(screen).toHavePathname('/comida/carrito'));
     expect(useCart.getState().lines[0]?.dishId).toBe(FRICANDO.id);
+  });
+
+  test('repetir de un local que ya no está lo dice y no toca el carrito (R4B-04)', async () => {
+    setLine(CARD.id, { dishId: ESCALIVADA.id, quantity: 1, note: '', name: ESCALIVADA.name });
+    const past = order({ status: 'entregado', cancellation: { allowed: false, refundCents: 0 } });
+    mockServer({
+      '/v1/comida/orders': [{ orders: [past] }],
+      [RESTAURANT_PATH]: [serverFailure(404, 'NOT_FOUND')],
+    });
+    await renderRouter(routes(), { initialUrl: '/comida/pedidos' });
+    await fireEvent.press(await screen.findByRole('button', { name: /^Repetir, / }));
+    expect(await screen.findByText('Ya no está disponible')).toBeTruthy();
+    expect(screen).toHavePathname('/comida/pedidos');
+    expect(useCart.getState().lines[0]?.dishId).toBe(ESCALIVADA.id);
+  });
+
+  test('para recoger, la dirección se ve aunque el local ya no se enseñe (R4B-02)', async () => {
+    const paid = order({ mode: 'recoger', venueAddress: 'Carrer Nou 8' });
+    mockServer({
+      [ORDER_PATH]: [paid],
+      [RESTAURANT_PATH]: [serverFailure(404, 'NOT_FOUND')],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/pedido/${paid.id}` });
+    expect(await screen.findByText('Carrer Nou 8')).toBeTruthy();
   });
 
   test('se guarda una dirección con sus instrucciones y se borra', async () => {
@@ -796,6 +820,26 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar denuncia' }));
     expect(await screen.findByText(/Gracias/)).toBeTruthy();
     expect(calls.at(-1)).toMatchObject({ body: { reason: 'harassment' } });
+  });
+
+  test('la respuesta del restaurante se denuncia aparte de la reseña (R4A-03)', async () => {
+    const answered = {
+      ...{ id: id('004e3'), stars: 1, text: 'Frío.', mine: true },
+      ...{ updatedAt: '2026-12-20T12:00:00.000Z' },
+      reply: 'Mentirosa.',
+    };
+    const calls = mockServer({
+      [`${RESTAURANT_PATH}/reviews`]: [
+        { rating: { average: 1, count: 1 }, reviews: [answered], canReview: true },
+      ],
+      [`/v1/comida/reviews/${answered.id}/reply/report`]: [null],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/resenas/${CARD.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Denunciar respuesta' }));
+    await fireEvent.press(screen.getByText('Acoso'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar denuncia' }));
+    expect(await screen.findByText(/Gracias/)).toBeTruthy();
+    expect(calls.at(-1)?.path).toContain('/reply/report');
   });
 
   test('sin haber comido allí no hay botón de reseña y se explica por qué', async () => {
@@ -1683,6 +1727,13 @@ describe('Planificador de cita (CIT-25)', () => {
     expect(takeChatDraft('otra')).toBeNull();
     expect(takeChatDraft(PEER)).toMatch(/^¿Te apetece ir a Can Segre el .+ a las 13:30\?$/);
     expect(takeChatDraft(PEER)).toBeNull();
+  });
+
+  test('un sitio que está en dos grupos se propone una sola vez (R4B-05)', async () => {
+    const friends = [{ restaurant: card, people: [laia], others: 0 }];
+    mockServer({ '/v1/comida/home': [{ again: [card], forYou: [card], deals: [], friends }] });
+    await renderRouter(routes(), { initialUrl: `/comida/plan?con=${PEER}` });
+    expect(await screen.findAllByText('Can Segre')).toHaveLength(1);
   });
 
   test('hoy solo se proponen las horas que quedan (MEJ-05)', async () => {
