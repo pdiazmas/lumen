@@ -1,6 +1,13 @@
-import { LumenError, MAX_PHOTO_BYTES, type ProductPhoto } from '@lumen/contracts';
+import {
+  eachOrFail,
+  FILES_AT_ONCE,
+  LumenError,
+  putFiles,
+  type ProductPhoto,
+  type OpenedMedia,
+} from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { cleanPhoto, readLimited, smallPhoto, type OpenedMedia } from '@lumen/media';
+import { cleanPhoto, thumbnail } from '@lumen/media';
 import {
   and,
   arrayContains,
@@ -36,12 +43,10 @@ export class PhotoService {
 
   async upload(ownerId: string, body: Readable): Promise<ProductPhoto> {
     await this.assertRoom(ownerId);
-    const { data } = await cleanPhoto(await readLimited(body, MAX_PHOTO_BYTES));
-    const small = await smallPhoto(data);
+    const { data } = await cleanPhoto(body);
+    const small = await thumbnail(data);
     const id = uuidv7();
     const objectKey = `tienda/${id}`;
-    await this.ctx.blobs.put(objectKey, Readable.from([data]), data.length);
-    await this.ctx.blobs.put(smallKey(objectKey), Readable.from([small]), small.length);
     await this.ctx.db.insert(photos).values({
       id,
       ownerId,
@@ -50,6 +55,14 @@ export class PhotoService {
       smallBytes: small.length,
       createdAt: this.ctx.clock.now(),
     });
+    const file = (key: string, bytes: Buffer) => ({
+      key,
+      body: Readable.from([bytes]),
+      maxBytes: bytes.length,
+    });
+    await putFiles(this.ctx.blobs, [file(objectKey, data), file(smallKey(objectKey), small)], () =>
+      this.ctx.db.select().from(photos).where(eq(photos.id, id)),
+    );
     return { id };
   }
 
@@ -77,6 +90,17 @@ export class PhotoService {
     if (!row || (row.ownerId !== viewerId && !(await this.published(id)))) {
       throw new LumenError('NOT_FOUND');
     }
+    return this.file(row, small);
+  }
+
+  /** Cualquiera, publicada o no: la enseña el panel a quien revisa una denuncia (TRV-22). */
+  async openAny(id: string): Promise<OpenedMedia> {
+    const [row] = await this.ctx.db.select().from(photos).where(eq(photos.id, id));
+    if (!row) throw new LumenError('NOT_FOUND');
+    return this.file(row, false);
+  }
+
+  private async file(row: typeof photos.$inferSelect, small: boolean): Promise<OpenedMedia> {
     const reduced = small && row.smallBytes;
     return {
       stream: await this.ctx.blobs.get(reduced ? smallKey(row.objectKey) : row.objectKey),
@@ -147,19 +171,16 @@ export class PhotoService {
     await this.drop(await this.ctx.db.select().from(photos).where(eq(photos.ownerId, ownerId)));
   }
 
-  /** Una que falle no deja sin borrar las demás: se queda apuntada y se repite en la siguiente vuelta. */
-  private async drop(rows: (typeof photos.$inferSelect)[]): Promise<number> {
-    let dropped = 0;
-    for (const { id, objectKey, smallBytes } of rows) {
-      try {
+  private drop(rows: (typeof photos.$inferSelect)[]): Promise<number> {
+    return eachOrFail(
+      rows,
+      async ({ id, objectKey, smallBytes }) => {
+        // Los archivos antes que su fila: si el almacén falla, aún se sabe cuáles son.
         await this.ctx.blobs.delete(objectKey);
         if (smallBytes) await this.ctx.blobs.delete(smallKey(objectKey));
         await this.ctx.db.delete(photos).where(eq(photos.id, id));
-        dropped += 1;
-      } catch {
-        await this.ctx.db.update(photos).set({ ownerId: NOBODY }).where(eq(photos.id, id));
-      }
-    }
-    return dropped;
+      },
+      FILES_AT_ONCE,
+    );
   }
 }

@@ -8,6 +8,8 @@ packages:
 nodeLinker: hoisted
 # SEC-04: solo versiones fijadas; ningún script de instalación salvo los aprobados.
 savePrefix: ''
+# Tres días antes de instalar una versión nueva: las secuestradas se retiran en horas.
+minimumReleaseAge: 4320
 onlyBuiltDependencies:
   - '@swc/core'
   - esbuild

@@ -1,17 +1,20 @@
+import { isEmptyCopy } from '@lumen/contracts';
 import { eq } from 'drizzle-orm';
 import { CatalogService } from './catalog';
 import { tiendaCenterSource } from './center';
 import type { TiendaContext } from './context';
+import { exportTiendaRows } from './export';
 import { TiendaModeration } from './moderation';
 import { ShopOrderService } from './orders';
 import { PhotoService } from './photos';
 import { ProductReviewService } from './reviews';
-import { photos as photoRows, reports, reviews, saved } from './schema';
+import { reviews, saved } from './schema';
 import { SellerService } from './seller';
 
 export * from './context';
 export type { AdsOfProducts } from './orders';
 export type { ReportedKind } from './moderation';
+export { TIENDA_COPY } from './export';
 export * as tiendaSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `tienda`. */
@@ -23,7 +26,7 @@ export function createTienda(ctx: TiendaContext) {
   const photos = new PhotoService(ctx);
   const orders = new ShopOrderService(ctx, catalog);
   const seller = new SellerService(ctx, catalog, orders, photos);
-  const moderation = new TiendaModeration(ctx);
+  const moderation = new TiendaModeration(ctx, photos);
   const opinions = new ProductReviewService(ctx);
   return {
     ctx,
@@ -36,52 +39,27 @@ export function createTienda(ctx: TiendaContext) {
     center: tiendaCenterSource(ctx),
     /** Plazos, devoluciones e ingresos pendientes. Se llama cada hora desde el servidor. */
     settle: () => orders.settle(),
-    /** Pagos cortados antes de ser pedido. Se llama cada pocos minutos: es dinero de alguien. */
-    settleAttempts: () => orders.settleAttempts(),
     purgeUnusedPhotos: () => photos.purgeUnused(),
 
     /** Copia de los datos de la Tienda de una cuenta (NUC-13). */
     async exportAccount(accountId: string) {
-      const [history, own, sales, uploads, filed, written, liked] = await Promise.all([
+      const [history, own, rows, liked] = await Promise.all([
         orders.everyBought(accountId),
         seller.panel(accountId),
-        seller.everySold(accountId),
-        ctx.db.select().from(photoRows).where(eq(photoRows.ownerId, accountId)),
-        ctx.db.select().from(reports).where(eq(reports.reporterId, accountId)),
-        ctx.db.select().from(reviews).where(eq(reviews.authorId, accountId)),
+        exportTiendaRows(ctx, accountId),
         ctx.db.select().from(saved).where(eq(saved.accountId, accountId)),
       ]);
-      if (
-        !own.shop &&
-        ![history, sales, uploads, filed, written, liked].some((part) => part.length)
-      )
-        return null;
-      return {
+      const copy = {
+        ...rows,
         orders: history,
         saved: liked.map((row) => row.productId),
-        reviews: written.map(({ productId, stars, text, updatedAt }) => ({
-          productId,
-          stars,
-          text,
-          updatedAt: updatedAt.toISOString(),
-        })),
-        reports: filed.map(({ productId, reviewId, shopId, reason, text, createdAt }) => ({
-          productId,
-          reviewId,
-          shopId,
-          reason,
-          text,
-          createdAt: createdAt.toISOString(),
-        })),
-        photos: uploads.map(({ id, createdAt }) => ({ id, createdAt: createdAt.toISOString() })),
         shop: own.shop && {
           ...own.shop,
           returnAddress: own.returnAddress,
           products: own.products,
         },
-        // Sin quién compró ni a dónde se envió: son datos de otras personas.
-        sales,
       };
+      return isEmptyCopy(copy) ? null : copy;
     },
 
     assertSettled: (accountId: string) => orders.assertSettled(accountId),

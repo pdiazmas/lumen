@@ -22,6 +22,7 @@ import type { Tienda } from '@lumen/tienda';
 import { Controller, Get, HttpCode, Inject, Optional, Post, Put, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
+import { LaterFields } from '../http/later-fields';
 import {
   CurrentPrincipal,
   IdParam,
@@ -32,7 +33,9 @@ import {
   type Principal,
 } from '../http/pillar';
 import { ReportForwarder } from '../moderation/forwarder';
+import { FileUpload } from '../security/throttling';
 import { SOCIAL } from '../social/tokens';
+import { LATER_ORDER_FIELDS } from './later-order-fields';
 import { TIENDA } from './tokens';
 
 const SHOP_THROTTLE = perHour(20);
@@ -51,6 +54,7 @@ export class TiendaSellerController {
     @Optional() @Inject(SOCIAL) private readonly social?: Social,
   ) {}
 
+  @LaterFields(...LATER_ORDER_FIELDS, 'needs', 'payAt')
   @Get()
   panel(@CurrentPrincipal() me: Principal): Promise<SellerPanel> {
     return this.tienda.seller.panel(me.accountId);
@@ -81,6 +85,7 @@ export class TiendaSellerController {
 
   /** Foto en bruto: el servidor la limpia y la vuelve a codificar (SEC-31). */
   @Put('media/photo')
+  @FileUpload()
   @Throttle(PHOTO_THROTTLE)
   uploadPhoto(@CurrentPrincipal() me: Principal, @Req() req: Request): Promise<ProductPhoto> {
     return this.tienda.photos.upload(me.accountId, req);

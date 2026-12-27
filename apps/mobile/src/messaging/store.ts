@@ -2,6 +2,7 @@ import {
   AttachmentPointerSchema,
   EventSchema,
   FREQUENTLY_FORWARDED,
+  GroupStampsSchema,
   GroupStateSchema,
   MAX_POLL_OPTIONS,
   PollSchema,
@@ -16,8 +17,9 @@ import {
   type AttachmentType,
   type ChatContent,
   type ModeKey,
+  type PublicProfile,
 } from '@lumen/contracts';
-import { MemoryDeviceStore, type DeviceStore } from '@lumen/messaging/client';
+import type { DeviceStore } from '@lumen/messaging/client';
 import { z } from 'zod';
 
 const TextSchema = z.string().max(MAX_TEXT_LENGTH);
@@ -107,6 +109,11 @@ export const StoredMessageSchema = z
       .optional(),
     /** Asistencia a un evento por cuenta (MSG-14). */
     rsvps: z.record(IdSchema, RsvpSchema).optional(),
+    /**
+     * El último cambio aplicado de cada cosa (`edit`, `vote:<cuenta>`…). Hora e id: con dos
+     * móviles gana lo último que se hizo y no lo último que llegó (R3B-07).
+     */
+    marks: z.record(z.string(), z.string().max(64)).optional(),
   })
   .strict();
 export type StoredMessage = z.infer<typeof StoredMessageSchema>;
@@ -124,7 +131,8 @@ export const hasBody = <K extends MessageBody['kind']>(
 export const GroupRecordSchema = GroupStateSchema.extend({
   mode: ModeKeySchema,
   left: z.boolean(),
-  /** Mensaje que dejó el grupo así: desempata dos cambios hechos a la vez (ROB-16). */
+  stamps: GroupStampsSchema.optional(),
+  /** Lo guardaban las versiones anteriores. */
   changeId: IdSchema.optional(),
 }).strict();
 export type GroupRecord = z.infer<typeof GroupRecordSchema>;
@@ -136,18 +144,32 @@ export type GroupRecord = z.infer<typeof GroupRecordSchema>;
 export const ChatSettingsSchema = z
   .object({
     peerId: IdSchema,
+    /** Cada modo tiene lo suyo con la misma persona. Sin él, es de antes de separarlos: vale en todos. */
+    mode: ModeKeySchema.optional(),
     timer: TimerSchema.nullable(),
+    /** Cuándo se puso ese plazo. */
+    timerAt: IsoDateTimeSchema.optional(),
     hidden: z.boolean(),
     accepted: z.boolean(),
   })
   .strict();
 export type ChatSettings = z.infer<typeof ChatSettingsSchema>;
-export const defaultChatSettings = (peerId: string): ChatSettings => ({
+export const defaultChatSettings = (peerId: string, mode?: ModeKey): ChatSettings => ({
   peerId,
+  ...(mode ? { mode } : {}),
   timer: null,
   hidden: false,
   accepted: true,
 });
+/** Con qué nombre se guardan los ajustes de un chat. */
+export const chatKey = ({ peerId, mode }: Pick<ChatSettings, 'peerId' | 'mode'>) =>
+  mode ? `${mode}:${peerId}` : peerId;
+/** Busca los ajustes de un chat entre los guardados. */
+export const chatFinder = (chats: ChatSettings[]) => {
+  const byKey = new Map(chats.map((c) => [chatKey(c), c]));
+  return (mode: ModeKey, peerId: string) =>
+    byKey.get(chatKey({ peerId, mode })) ?? byKey.get(peerId);
+};
 
 /** Lo que puede esperar a salir. Muy por encima de lo que alguien escribe en un vuelo largo. */
 export const OUTBOX_MAX = 1000;
@@ -181,7 +203,19 @@ export interface Outgoing {
   applied?: true;
   /** El servidor lo rechazó: no se reintenta solo. */
   failed?: true;
+  /** En una edición que ya se ve aquí, lo que decía antes: si llega tarde a los demás, se deshace. */
+  previous?: { text: string; editedAt?: string };
 }
+
+/** Lo que se ve en el chat; lo demás (reacciones, votos, cambios del grupo) modifica lo existente. */
+const MESSAGE_KINDS = new Set<ChatContent['kind']>([
+  'text',
+  'attachment',
+  'contact',
+  'poll',
+  'event',
+]);
+export const isMessage = ({ kind }: { kind: ChatContent['kind'] }) => MESSAGE_KINDS.has(kind);
 
 /** Algo que llegó antes que el mensaje o el grupo al que se refiere: se aplica cuando llegue. */
 export interface Held {
@@ -191,7 +225,9 @@ export interface Held {
   peerId: string;
   content: ChatContent;
 }
-export const HELD_MAX = 500;
+export const HELD_MAX = 2000;
+/** De cada persona: una desconocida no puede echar fuera lo que espera de las demás (SEC2-16). */
+export const HELD_PER_SENDER = 400;
 
 /**
  * Lo que va en la copia cifrada. Los grupos solo existen en los móviles: sin ellos, tras reinstalar
@@ -204,45 +240,79 @@ export const HistorySchema = z
     chats: z.array(ChatSettingsSchema),
     /** Hash Argon2id del código de los chats ocultos. */
     secretCode: z.string().optional(),
+    /** Las confirmaciones de lectura, tal como las tenía (ADJ2-12). */
+    readReceipts: z.boolean().optional(),
   })
   .strict();
 export type History = z.infer<typeof HistorySchema>;
 
 /** Preferencias de privacidad del chat en este móvil (MSG-07, MSG-34). */
-export const PreferencesSchema = z
-  .object({
-    readReceipts: z.boolean(),
-    /** Hash Argon2id del código secreto, nunca el código. */
-    secretCode: z.string().optional(),
-    /** Contactos con un aviso de «mensaje que no se pudo leer» aún sin cerrar (ROB-65). */
-    unreadableFrom: z.array(IdSchema).max(500).optional(),
-    /** Contactos con un dispositivo nuevo del que aún no se ha avisado (SEG-44). */
-    newDeviceOf: z.array(IdSchema).max(500).optional(),
-  })
-  .strict();
-export type Preferences = z.infer<typeof PreferencesSchema>;
+export interface Preferences {
+  readReceipts: boolean;
+  /** Hash Argon2id del código secreto, nunca el código. */
+  secretCode?: string | undefined;
+  /** La copia del servidor que se miró la última vez (`checkBackup`). */
+  backup?: { at?: string | undefined; mine: boolean; opens: boolean } | undefined;
+  /** Lo que se estaba escribiendo en cada chat al salir de él. */
+  drafts?: Record<string, string> | undefined;
+  /** Contactos con un aviso de «mensaje que no se pudo leer» aún sin cerrar (ROB-65). */
+  unreadableFrom?: string[] | undefined;
+  /** Contactos con un dispositivo nuevo del que aún no se ha avisado (SEG-44). */
+  newDeviceOf?: string[] | undefined;
+  /** Chats en los que una edición hecha sin conexión llegó tarde y se ha deshecho (REG2-06). */
+  editUndoneIn?: string[] | undefined;
+}
 export const DEFAULT_PREFERENCES: Preferences = { readReceipts: true };
 
 /** Llamada del historial (MSG-18). `peerId` es el contacto, el grupo o, en un enlace, la sala. */
-export const CallRecordSchema = z
-  .object({
-    id: IdSchema,
-    peerId: IdSchema,
-    mode: ModeKeySchema,
-    video: z.boolean(),
-    direction: z.enum(['incoming', 'outgoing']),
-    outcome: z.enum(['answered', 'missed', 'declined', 'unanswered', 'link']),
-    startedAt: IsoDateTimeSchema,
-    endedAt: IsoDateTimeSchema.optional(),
-  })
-  .strict();
-export type CallRecord = z.infer<typeof CallRecordSchema>;
+export interface CallRecord {
+  id: string;
+  peerId: string;
+  mode: ModeKey;
+  video: boolean;
+  direction: 'incoming' | 'outgoing';
+  outcome: 'answered' | 'missed' | 'declined' | 'unanswered' | 'link';
+  startedAt: string;
+  /** Cuándo se empezó a hablar: el timbre no cuenta. */
+  connectedAt?: string | undefined;
+  endedAt?: string | undefined;
+}
 
 export interface Conversation {
   peerId: string;
   mode: ModeKey;
   last: StoredMessage;
   unread: number;
+  /** El último mensaje aún no ha salido de este móvil. */
+  pending?: 'waiting' | 'failed';
+}
+
+/** Una fila de la bandeja, con los nombres que se saben sin esperar a la red. */
+export interface ChatRow extends Conversation {
+  /** El del grupo o el de la persona; null si aún no se sabe. */
+  title: string | null;
+  /** En un grupo, quién escribió lo último. */
+  author: string | null;
+  isGroup: boolean;
+  /** La cuenta ya no está, o te ha bloqueado. */
+  gone: boolean;
+}
+
+/** El perfil de alguien y cuándo se pidió. */
+export interface Person {
+  profile: PublicProfile;
+  at: string;
+}
+
+/** Un mensaje propio que aún no ha salido, como se ve en su chat. */
+export interface PendingMessage {
+  message: StoredMessage;
+  /** El archivo sigue en este móvil: se enseña desde aquí. */
+  localUri?: string;
+  /** El servidor lo rechazó: hay que decidir si se repite. */
+  failed: boolean;
+  /** Está saliendo ahora: aún no hay que decir que espera. */
+  leaving: boolean;
 }
 
 /** Historial local de chats. Cada modo tiene su bandeja (NUC-10). */
@@ -253,13 +323,20 @@ export interface ChatStore {
   updateMessage(message: StoredMessage): Promise<void>;
   getMessage(id: string): Promise<StoredMessage | null>;
   listMessages(mode: ModeKey, peerId?: string): Promise<StoredMessage[]>;
+  /** Los últimos `limit` mensajes de un chat, en orden: el historial no se lee entero para abrirlo. */
+  recentMessages(mode: ModeKey, peerId: string, limit: number): Promise<StoredMessage[]>;
+  /** Una fila por conversación, la más reciente primero, sin leer el historial. */
+  listConversations(mode: ModeKey): Promise<Conversation[]>;
+  /** Mensajes temporales cuyo plazo ha pasado. */
+  expiredMessages(now: string): Promise<StoredMessage[]>;
   allMessages(): Promise<StoredMessage[]>;
-  markRead(mode: ModeKey, peerId: string): Promise<void>;
+  /** Marca el chat como leído y devuelve los mensajes que estaban sin leer. */
+  markRead(mode: ModeKey, peerId: string): Promise<StoredMessage[]>;
   /** Borra mensajes del móvil (temporales caducados, solicitudes rechazadas). */
   deleteMessages(ids: string[]): Promise<void>;
   saveGroup(group: GroupRecord): Promise<void>;
   getGroup(id: string): Promise<GroupRecord | null>;
-  getChat(peerId: string): Promise<ChatSettings | null>;
+  getChat(mode: ModeKey, peerId: string): Promise<ChatSettings | null>;
   saveChat(settings: ChatSettings): Promise<void>;
   listChats(): Promise<ChatSettings[]>;
   listGroups(): Promise<GroupRecord[]>;
@@ -267,145 +344,35 @@ export interface ChatStore {
   listOutgoing(): Promise<Outgoing[]>;
   saveOutgoing(item: Outgoing): Promise<void>;
   deleteOutgoing(id: string): Promise<void>;
-  /** Guarda lo que ha llegado antes de tiempo; de lo más antiguo sobra lo que pase de `HELD_MAX`. */
+  /** ¿Algún mensaje guardado usa este adjunto? El original y sus reenvíos comparten archivo. */
+  usesAttachment(id: string): Promise<boolean>;
+  /** Guarda lo que ha llegado antes de tiempo; sobra lo más antiguo que pase de los topes. */
   hold(item: Held): Promise<void>;
-  /** Saca lo que esperaba a ese mensaje o grupo, en orden de llegada. */
-  takeHeld(targetId: string): Promise<Held[]>;
+  /** Lo que espera a ese mensaje o grupo, en orden de llegada. */
+  listHeld(targetId: string): Promise<Held[]>;
+  /** Todo lo que espera, en orden de llegada. */
+  allHeld(): Promise<Held[]>;
+  /** Ya se ha aplicado: se borra después y no antes, por si la app se cierra en medio (REG2-02). */
+  dropHeld(id: string): Promise<void>;
+  /** Cómo se llama la gente con la que se habla. */
+  listPeople(): Promise<Person[]>;
+  savePeople(people: Person[]): Promise<void>;
+  deletePerson(accountId: string): Promise<void>;
   loadPreferences(): Promise<Preferences>;
   savePreferences(preferences: Preferences): Promise<void>;
   /** Guarda o actualiza una llamada del historial. */
   saveCall(call: CallRecord): Promise<void>;
   /** Historial de llamadas, la más reciente primero. */
   listCalls(): Promise<CallRecord[]>;
+  /** Borra las llamadas de un modo con una persona o un grupo. */
+  deleteCalls(mode: ModeKey, peerId: string): Promise<void>;
 }
 
-export type MessagingStore = DeviceStore & ChatStore;
-
-const bySentAt = (a: StoredMessage, b: StoredMessage) => a.sentAt.localeCompare(b.sentAt);
-
-/** Una fila por conversación, la más reciente primero. */
-export function summarize(messages: StoredMessage[]): Conversation[] {
-  const byPeer = new Map<string, Conversation>();
-  for (const m of [...messages].sort(bySentAt)) {
-    const current = byPeer.get(m.peerId);
-    const unread = (current?.unread ?? 0) + (m.mine || m.read ? 0 : 1);
-    byPeer.set(m.peerId, { peerId: m.peerId, mode: m.mode, last: m, unread });
-  }
-  return [...byPeer.values()].sort((a, b) => bySentAt(b.last, a.last));
-}
-
-/** Almacén en memoria: pruebas. */
-export class MemoryMessagingStore extends MemoryDeviceStore implements ChatStore {
-  private messages = new Map<string, StoredMessage>();
-  private groups = new Map<string, GroupRecord>();
-  private chats = new Map<string, ChatSettings>();
-  private calls = new Map<string, CallRecord>();
-  private outgoing = new Map<string, Outgoing>();
-  private held: Held[] = [];
-  private preferences = DEFAULT_PREFERENCES;
-
-  async listGroups() {
-    return [...this.groups.values()].map((g) => structuredClone(g));
-  }
-
-  async listOutgoing() {
-    return [...this.outgoing.values()]
-      .sort((a, b) => a.seq - b.seq)
-      .map((item) => structuredClone(item));
-  }
-
-  async saveOutgoing(item: Outgoing) {
-    this.outgoing.set(item.id, structuredClone(item));
-  }
-
-  async deleteOutgoing(id: string) {
-    this.outgoing.delete(id);
-  }
-
-  async hold(item: Held) {
-    this.held = [...this.held.filter((h) => h.id !== item.id), item].slice(-HELD_MAX);
-  }
-
-  async takeHeld(targetId: string) {
-    const found = this.held.filter((h) => h.targetId === targetId);
-    this.held = this.held.filter((h) => h.targetId !== targetId);
-    return found;
-  }
-
-  async saveCall(call: CallRecord) {
-    this.calls.set(call.id, { ...call });
-  }
-
-  async listCalls() {
-    return [...this.calls.values()]
-      .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
-      .map((c) => ({ ...c }));
-  }
-
-  async deleteMessages(ids: string[]) {
-    ids.forEach((id) => this.messages.delete(id));
-  }
-
-  async getChat(peerId: string) {
-    const c = this.chats.get(peerId);
-    return c ? { ...c } : null;
-  }
-
-  async saveChat(settings: ChatSettings) {
-    this.chats.set(settings.peerId, { ...settings });
-  }
-
-  async listChats() {
-    return [...this.chats.values()].map((c) => ({ ...c }));
-  }
-
-  async loadPreferences() {
-    return { ...this.preferences };
-  }
-
-  async savePreferences(preferences: Preferences) {
-    this.preferences = { ...preferences };
-  }
-
-  async saveGroup(group: GroupRecord) {
-    this.groups.set(group.id, structuredClone(group));
-  }
-
-  async getGroup(id: string) {
-    const g = this.groups.get(id);
-    return g ? structuredClone(g) : null;
-  }
-
-  async saveMessages(messages: StoredMessage[]) {
-    for (const m of messages)
-      if (!this.messages.has(m.id)) this.messages.set(m.id, structuredClone(m));
-  }
-
-  async updateMessage(message: StoredMessage) {
-    this.messages.set(message.id, structuredClone(message));
-  }
-
-  async getMessage(id: string) {
-    const m = this.messages.get(id);
-    return m ? structuredClone(m) : null;
-  }
-
-  async listMessages(mode: ModeKey, peerId?: string) {
-    return [...this.messages.values()]
-      .filter((m) => m.mode === mode && (peerId === undefined || m.peerId === peerId))
-      .sort(bySentAt)
-      .map((m) => structuredClone(m));
-  }
-
-  async allMessages() {
-    return [...this.messages.values()].sort(bySentAt).map((m) => structuredClone(m));
-  }
-
-  async markRead(mode: ModeKey, peerId: string) {
-    for (const m of this.messages.values())
-      if (m.mode === mode && m.peerId === peerId) m.read = true;
-  }
-}
+export type MessagingStore = DeviceStore &
+  ChatStore & {
+    /** Cierra la base: con ella abierta no se puede borrar ni abrir otra vez bien. */
+    close(): Promise<void>;
+  };
 
 /** Chats a los que se puede reenviar un mensaje de una vez (MSG-41). */
 export const forwardLimit = (m: StoredMessage) =>

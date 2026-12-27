@@ -6,6 +6,10 @@ module.exports = {
   testTimeout: 90_000,
   // Regla de Banco: cobertura mínima del 80 % (NFR-15).
   collectCoverage: true,
-  collectCoverageFrom: ['<rootDir>/src/**/*.ts', '!<rootDir>/src/testing.ts'],
+  collectCoverageFrom: [
+    '<rootDir>/src/**/*.ts',
+    '!<rootDir>/src/testing.ts',
+    '!<rootDir>/src/__tests__/**',
+  ],
   coverageThreshold: { global: { statements: 80, branches: 80, functions: 80, lines: 80 } },
 };

@@ -1,24 +1,27 @@
 import type { SellerOrder } from '@lumen/contracts';
-import { Button, EmptyState } from '@lumen/ui';
+import { EmptyState } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFocusedList } from '@/api/useFocusedList';
 import { BackButton } from '@/shell/BackButton';
+import { LoadMore } from '@/shell/LoadMore';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { sellerApi } from './api';
+import { salesPage } from './pages';
 import { SaleRows } from './SaleRows';
 import { SaleSheet } from './SaleSheet';
 import { RowSkeleton } from './skeletons';
-import { usePages } from './usePages';
 
 /** Todas las ventas de la tienda propia, de la última a la primera (TIE-09). */
 export default function SalesHistory() {
   const { t } = useTranslation();
-  const { orders, failed, reload, more } = usePages(sellerApi.sales);
+  const list = useFocusedList(salesPage);
+  const orders = list.items;
   const [open, setOpen] = useState<SellerOrder | null>(null);
   return (
     <Screen
-      onRefresh={reload}
-      failed={failed}
+      onRefresh={list.reload}
+      failed={list.failed && !orders}
+      stale={list.failed && !!orders && !list.moreFailed}
       header={<ScreenHeader title={t('tienda.sell.allSales')} leading={<BackButton />} />}
     >
       {orders ? (
@@ -26,7 +29,7 @@ export default function SalesHistory() {
       ) : (
         <RowSkeleton rows={5} />
       )}
-      {more ? <Button label={t('tienda.more')} variant="ghost" onPress={more} /> : null}
+      <LoadMore {...list} />
       {orders && !orders.length ? (
         <EmptyState
           icon="tienda"
@@ -40,7 +43,7 @@ export default function SalesHistory() {
           onClose={() => setOpen(null)}
           onChanged={async () => {
             setOpen(null);
-            await reload();
+            await list.reload();
           }}
         />
       ) : null}

@@ -7,7 +7,7 @@ const MAX_MS = 30_000;
 export const retryWait = (attempt: number) => Math.min(FIRST_MS * 2 ** attempt, MAX_MS);
 
 /**
- * Mientras una carga sigue fallando por falta de conexión, la repite sola con esperas crecientes:
+ * Mientras una carga sigue fallando por algo pasajero (sin red, el servidor reiniciándose), la repite sola con esperas crecientes:
  * al volver la red la pantalla se recupera sin tocar «Reintentar». El ciclo no depende de que la
  * pantalla se vuelva a pintar: un intento que falla igual no cambia nada en ella.
  */

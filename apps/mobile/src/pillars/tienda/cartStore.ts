@@ -5,7 +5,6 @@ import {
   type PurchaseLine,
   type Shop,
 } from '@lumen/contracts';
-import { randomUUID } from 'expo-crypto';
 import { create } from 'zustand';
 import { secureValue } from '@/state/secureValue';
 import { onSignOut, useSession } from '@/state/session';
@@ -25,27 +24,17 @@ export interface Shipping {
   city: string;
 }
 
-/** Un pago del que no ha llegado respuesta: hasta saber qué pasó, se repite con la misma clave. */
-interface PendingPayment {
-  key: string;
-  /** Qué se compraba y por cuánto, para reconocer el mismo pago. */
-  what: string;
-}
-
 interface Cart {
   lines: CartLine[];
   shipping: Shipping;
-  pending: PendingPayment | null;
 }
 
 /** Lo que se guarda en el móvil, corto porque el llavero admite poco: ni nombres ni direcciones. */
 type SavedCart = { accountId: string; lines: [string, number, number][] };
-type SavedPayment = { accountId: string } & PendingPayment;
 const savedCart = secureValue<SavedCart>('lumen.tienda.carrito');
-const savedPayment = secureValue<SavedPayment>('lumen.tienda.pago');
 
 const NO_SHIPPING: Shipping = { recipient: '', street: '', postcode: '', city: '' };
-const EMPTY: Cart = { lines: [], shipping: NO_SHIPPING, pending: null };
+const EMPTY: Cart = { lines: [], shipping: NO_SHIPPING };
 
 /**
  * El carrito de la Tienda, que puede llevar productos de varias tiendas. Se guarda en el llavero con
@@ -60,7 +49,6 @@ const quietly = (work: Promise<unknown>) => work.catch(() => undefined);
 export function resetShopCart() {
   useShopCart.setState(EMPTY);
   void quietly(savedCart.clear());
-  void quietly(savedPayment.clear());
 }
 onSignOut(resetShopCart);
 
@@ -70,10 +58,7 @@ export async function restoreShopCart() {
   const id = accountId();
   if (!id || restoredFor === id) return;
   restoredFor = id;
-  const [cart, payment] = await Promise.all([
-    savedCart.load().catch(() => null),
-    savedPayment.load().catch(() => null),
-  ]);
+  const cart = await savedCart.load().catch(() => null);
   if (accountId() !== id) return;
   useShopCart.setState((now) => ({
     lines:
@@ -84,8 +69,6 @@ export async function restoreShopCart() {
             quantity,
             seenCents,
           })),
-    pending:
-      now.pending ?? (payment?.accountId === id ? { key: payment.key, what: payment.what } : null),
   }));
 }
 void restoreShopCart();
@@ -128,7 +111,7 @@ export const addToCart = (option: { id: string; stock: number }, seenCents: numb
   });
 
 /** Quita del carrito lo que se acaba de pagar y deja lo demás, también lo añadido mientras tanto. */
-export const dropBought = (bought: { variantId: string; quantity: number }[]) =>
+export const dropBought = (bought: { variantId?: string; quantity: number }[]) =>
   useShopCart.setState(({ lines }) => {
     const paid = new Map(bought.map((line) => [line.variantId, line.quantity]));
     return {
@@ -141,37 +124,6 @@ export const dropBought = (bought: { variantId: string; quantity: number }[]) =>
 
 export const cartIsFull = (lines: CartLine[], variantId: string) =>
   lines.length >= PURCHASE_LINES_MAX && !lines.some((line) => line.variantId === variantId);
-
-/**
- * La clave de un pago. Se guarda antes de enviarlo: si se pierde la respuesta o se cierra la app,
- * el mismo pago sale otra vez con la misma clave y el servidor no lo cobra dos veces (TIE-03).
- */
-export async function paymentKey(lines: PurchaseLine[], totalCents: number): Promise<string> {
-  const what = `${totalCents}:${lines.map((l) => `${l.variantId}*${l.quantity}`).join()}`;
-  const { pending } = useShopCart.getState();
-  if (pending?.what === what) return pending.key;
-  const next = { key: randomUUID(), what };
-  useShopCart.setState({ pending: next });
-  const id = accountId();
-  if (id) await quietly(savedPayment.save({ accountId: id, ...next }));
-  return next.key;
-}
-
-/** Ya se sabe qué pasó con el pago: la siguiente compra lleva otra clave. */
-export function forgetPayment() {
-  useShopCart.setState({ pending: null });
-  void quietly(savedPayment.clear());
-}
-
-/** Lo que se compraba en un pago pendiente. */
-export const linesOf = ({ what }: PendingPayment) =>
-  what
-    .slice(what.indexOf(':') + 1)
-    .split(',')
-    .map((line) => {
-      const [variantId = '', quantity] = line.split('*');
-      return { variantId, quantity: Number(quantity) };
-    });
 
 export interface PricedLine extends CartItem {
   quantity: number;

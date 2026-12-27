@@ -12,9 +12,8 @@ export const PILLARS = [
 ] as const;
 export const PillarSchema = z.enum(PILLARS);
 export type Pillar = z.infer<typeof PillarSchema>;
-
-/** Pilares de la primera versión pública (sección 12 de AGENTS.md). */
-export const PUBLIC_PILLARS: readonly Pillar[] = ['social', 'citas'];
+/** Los que se pueden poner en pausa: Empresas no tiene rutas propias, va en Trabajo, Comida y Tienda. */
+export const PausablePillarSchema = PillarSchema.exclude(['empresas']);
 
 /**
  * Lee LUMEN_PILLARS ("social,citas", "all" o vacío = todos). Rechaza nombres desconocidos

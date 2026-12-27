@@ -13,7 +13,11 @@ export function ModeChips({
 }) {
   const { t } = useTranslation();
   return (
-    <View style={{ flexDirection: 'row', gap: space[2] }}>
+    <View
+      style={{ flexDirection: 'row', gap: space[2] }}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={t('comida.modeLabel')}
+    >
       {ORDER_MODES.map((item) => (
         <Chip
           key={item}

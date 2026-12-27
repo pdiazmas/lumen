@@ -18,13 +18,13 @@ const openStories = (accountId: string) =>
   router.push({ pathname: '/social/historias', params: { autor: accountId } });
 
 /** Fila de historias del feed (m-soc-feed, SOC-08): «Tu historia» y después quien sigues. */
-export function StoryTray() {
+export function StoryTray({ load = storiesApi.tray }: { load?: typeof storiesApi.tray }) {
   const { t } = useTranslation();
   const { colors, skin } = useTheme();
   const margin = useScreenMargin();
   const account = useSession((s) => s.account);
   const me = account?.id;
-  const { data } = useFocusedResource(storiesApi.tray);
+  const { data } = useFocusedResource(load);
   const rings = data?.rings ?? [];
   const own = rings.find((r) => r.author.accountId === me);
   const others = rings.filter((r) => r !== own);

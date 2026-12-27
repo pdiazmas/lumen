@@ -1,20 +1,16 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { Platform } from 'react-native';
+import { announce } from './announce';
 import { Text, type LmTextProps } from './Text';
 
 /**
  * Dice en voz alta un mensaje que aparece sin que nadie lo haya tocado (un error, un resultado). En
- * iOS las regiones vivas no existen: sin esto, VoiceOver se calla. Android ya lo lee por la región;
- * con `unseen` (nada en la pantalla lo dice) se le anuncia igual.
+ * iOS las regiones vivas no existen: sin esto, VoiceOver se calla. Android y la web ya lo leen
+ * por la región; con `unseen` (nada en la pantalla lo dice) se les anuncia igual.
  */
 export function useAnnouncement(message?: string | null, unseen = false) {
   useEffect(() => {
-    if (!message) return;
-    if (Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibilityWithOptions(message, { queue: true });
-    } else if (unseen) {
-      AccessibilityInfo.announceForAccessibility(message);
-    }
+    if (message && (unseen || Platform.OS === 'ios')) announce(message);
   }, [message, unseen]);
 }
 

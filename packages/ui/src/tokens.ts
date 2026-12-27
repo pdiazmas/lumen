@@ -10,6 +10,8 @@ export const typography = tokenData.typography;
 export const space = tokenData.space;
 export const radius = tokenData.radius;
 export const size = tokenData.size;
+/** Ancho de la columna de contenido en ordenador, y de las hojas que se abren sobre ella. */
+export const columnWidth = 640;
 export const shadowSheet = tokenData.shadowSheet;
 
 /** Nombres de las fuentes tal y como se registran con expo-font. */

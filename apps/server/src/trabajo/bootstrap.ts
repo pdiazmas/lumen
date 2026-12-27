@@ -7,12 +7,12 @@ import {
   trabajoSchema,
   type IdentityPort,
   type Trabajo,
-  type TrabajoDb,
   type WalletPort,
 } from '@lumen/trabajo';
 import type { Wallet } from '@lumen/wallet';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
+import { isVerified } from '../http/ports';
 
 /**
  * La identidad vista desde Trabajo: si la persona es adulta verificada (NUC-06) y si tiene passkey
@@ -20,22 +20,34 @@ import { openDatabase } from '../database';
  * crearlas) se da por buena.
  */
 export const trabajoIdentityPort = (identity: Identity, requirePasskey = false): IdentityPort => ({
-  isVerified: async (accountId) => {
-    const [profile] = await identity.directory.profiles([accountId]);
-    return profile?.verified ?? false;
-  },
+  isVerified: isVerified(identity),
+  activeAmong: (ids) => identity.directory.activeAmong(ids),
+  restrictedAmong: (ids) => identity.directory.restrictedAmong(ids),
   hasPasskey: async (accountId) =>
     !requirePasskey || (await identity.passkeys.list(accountId)).length > 0,
   accountByUsername: async (username) =>
     (await identity.directory.byUsername(username))?.accountId ?? null,
+  isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
+  blockedAmong: async (accountId, others) => {
+    const blocked = new Set(await identity.blocks.blockedIds(accountId));
+    return new Set(others.filter((id) => blocked.has(id)));
+  },
 });
 
 /**
  * La Cartera vista desde Trabajo: solo pagar un turno de una persona a otra (reglas de Banco). En
- * la cuenta de quien cobra consta como nómina (BAN-18).
+ * el libro es una nómina (BAN-18); quien cobra lo lee como «Pago de turno».
  */
 export const trabajoWalletPort = (wallet: Wallet): WalletPort => ({
-  pay: (payerId, payment) => wallet.payments.payroll(payerId, payment),
+  // La clave es el identificador del contrato (EST-58): consta en el asiento como su origen.
+  pay: (payerId, payment) =>
+    wallet.payments.payroll(payerId, payment, `contrato:${payment.idempotencyKey}`),
+  canReceive: async (ids) => {
+    const accounts = await wallet.accounts.byOwners(ids);
+    return new Set(accounts.flatMap(({ ownerId }) => ownerId ?? []));
+  },
+  balance: async (accountId) =>
+    (await wallet.accounts.status(accountId)).account?.balanceCents ?? 0,
 });
 
 /** Restaurantes de prueba que son también empresas de prueba: comparten nombre (TRA-29). */
@@ -55,7 +67,7 @@ export async function bootstrapTrabajo(
   await initCrypto();
   const { db } = await openDatabase(config.trabajo.databaseUrl, trabajoSchema, TRABAJO_MIGRATIONS);
   const trabajo = createTrabajo({
-    db: db as unknown as TrabajoDb,
+    db,
     identity: trabajoIdentityPort(identity, config.trabajo.employerPasskeyRequired),
     wallet: wallet && trabajoWalletPort(wallet),
     clock: { now: () => new Date() },

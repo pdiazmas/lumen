@@ -69,6 +69,9 @@ export const AccountDevicesResponseSchema = z
   .strict();
 export type AccountDevices = z.infer<typeof AccountDevicesResponseSchema>;
 
+/** Móviles con mensajería que puede tener una cuenta: se manda un sobre a cada uno. */
+export const MAX_DEVICES = 20;
+
 /** Un mensaje cifrado cabe en 64 KiB; los archivos van aparte (MSG-09). */
 export const MAX_ENVELOPE_CHARS = 90_000;
 /** `prekey` abre la sesión (lleva las claves para el receptor); `message` va por una ya abierta. */
@@ -86,11 +89,15 @@ export const SendMessageRequestSchema = z
   .object({
     recipientId: IdSchema,
     /** Un sobre por cada dispositivo del destinatario, ni más ni menos. */
-    envelopes: z.array(OutgoingEnvelopeSchema).min(1).max(20),
+    envelopes: z.array(OutgoingEnvelopeSchema).min(1).max(MAX_DEVICES),
   })
   .strict();
 export type SendMessageRequest = z.infer<typeof SendMessageRequestSchema>;
 export const SendMessageResponseSchema = z.object({ serverTimestamp: IsoDateTimeSchema }).strict();
+
+/** Los sobres que siguen a `after`, el último recibido. */
+export const InboxQuerySchema = z.object({ after: IdSchema.optional() }).strict();
+export type InboxQuery = z.infer<typeof InboxQuerySchema>;
 
 export const IncomingEnvelopeSchema = z
   .object({
@@ -135,13 +142,13 @@ export const ATTACHMENT_RETENTION_DAYS = 30;
 /** Lo que una cuenta puede tener subido a la vez; se libera al caducar cada adjunto. */
 export const ATTACHMENT_QUOTA_BYTES = 5 * 1024 * 1024 * 1024;
 export const AttachmentUploadResponseSchema = z.object({ id: IdSchema }).strict();
-export type AttachmentUploadResponse = z.infer<typeof AttachmentUploadResponseSchema>;
 
 /**
  * Contenido que viaja cifrado entre dispositivos. El receptor lo valida como cualquier entrada
  * no fiable antes de guardarlo o mostrarlo.
  */
-export const MAX_TEXT_LENGTH = 65_536;
+/** En letras. Con acentos o emojis ocupan hasta el triple y han de caber en un sobre (SRV-16). */
+export const MAX_TEXT_LENGTH = 20_000;
 /** Se puede editar un mensaje propio durante 15 minutos (MSG-10). */
 export const EDIT_WINDOW_MS = 15 * 60_000;
 export const REACTIONS = ['👍', '❤️', '😂', '😮', '🙏'] as const;
@@ -183,7 +190,6 @@ export const SharedContactSchema = z
     displayName: z.string().max(100).nullable(),
   })
   .strict();
-export type SharedContact = z.infer<typeof SharedContactSchema>;
 
 /**
  * Grupos privados (MSG-02): el servidor no sabe que existen. Cada miembro guarda el estado del
@@ -194,6 +200,7 @@ export const MAX_GROUP_LABEL = 30;
 /** Muy por encima de los cambios de un grupo real, y lejos del último entero que se puede contar. */
 export const MAX_GROUP_REVISION = 1_000_000;
 export const GroupRoleSchema = z.enum(['admin', 'member']);
+export type GroupRole = z.infer<typeof GroupRoleSchema>;
 export const GroupMemberSchema = z.object({ accountId: IdSchema, role: GroupRoleSchema }).strict();
 export const GroupSettingsSchema = z
   .object({
@@ -208,7 +215,7 @@ export const GroupStateSchema = z
   .object({
     id: IdSchema,
     name: z.string().trim().min(1).max(100),
-    /** Sube con cada cambio: una actualización vieja no pisa una nueva. */
+    /** 0 es un grupo recién creado. Qué cambio vale lo dice la marca de cada parte (`stamps`). */
     revision: z.number().int().min(0).max(MAX_GROUP_REVISION),
     members: z
       .array(GroupMemberSchema)
@@ -221,7 +228,43 @@ export const GroupStateSchema = z
   })
   .strict();
 export type GroupState = z.infer<typeof GroupStateSchema>;
+/**
+ * Lo que cambia, y nada más: dos cambios hechos a la vez se suman en vez de pisarse, y un nombre
+ * nuevo no vuelve a meter a quien se acaba de expulsar (GRP2-01).
+ */
+export const GroupChangeSchema = z
+  .object({
+    /** Quien entra o cambia de función, tal como queda. */
+    set: z.array(GroupMemberSchema).max(MAX_GROUP_MEMBERS),
+    out: z.array(IdSchema).max(MAX_GROUP_MEMBERS),
+    name: GroupStateSchema.shape.name.optional(),
+    settings: GroupSettingsSchema.optional(),
+  })
+  .strict();
+export type GroupChange = z.infer<typeof GroupChangeSchema>;
 export type GroupSettings = z.infer<typeof GroupSettingsSchema>;
+
+/** Quién dejó así una parte del grupo y cuándo: el cambio más nuevo de cada parte es el que queda. */
+export const GroupStampSchema = z
+  .object({
+    at: IsoDateTimeSchema,
+    /** El mensaje que lo cambió: desempata dos a la misma hora. */
+    id: IdSchema,
+    by: IdSchema,
+    /** De un miembro, qué era antes; null si no estaba. */
+    was: GroupRoleSchema.nullable().optional(),
+    /** De quien mandaba, desde cuándo; sin ella, desde que se creó el grupo. */
+    since: IsoDateTimeSchema.optional(),
+  })
+  .strict();
+export type GroupStamp = z.infer<typeof GroupStampSchema>;
+/** De cuántas personas que ya no están se recuerda quién las quitó: sin tope, no cabría en un sobre. */
+export const MAX_ABSENT_STAMPS = 64;
+/** Por miembro (su id), nombre (`name`) y permisos (`settings`). */
+export const GroupStampsSchema = z.record(
+  z.union([IdSchema, z.literal('name'), z.literal('settings')]),
+  GroupStampSchema,
+);
 
 /** Encuestas (MSG-13) y eventos con asistencia (MSG-14). */
 export const MAX_POLL_OPTIONS = 12;
@@ -253,6 +296,12 @@ const envelope = {
   conversationWith: IdSchema.optional(),
   /** Mensaje de un grupo: la conversación es el grupo. */
   groupId: IdSchema.optional(),
+  /**
+   * De quién a quién va cada sobre, dentro del cifrado: quien lo recibe no puede reenviarlo a otra
+   * persona como si fuera suyo (SEC-22). Los pone y los quita el cliente.
+   */
+  from: IdSchema.optional(),
+  to: IdSchema.optional(),
 };
 /** Lo que solo tiene sentido dentro de un grupo dice siempre en cuál (SEC-01). */
 const inGroup = { ...envelope, groupId: IdSchema };
@@ -264,7 +313,15 @@ export type DisappearingTimer = (typeof DISAPPEARING_TIMERS)[number];
 export const FREQUENTLY_FORWARDED = 5;
 export const MAX_FORWARD_SCORE = 1000;
 
-export const CallActionSchema = z.enum(['invite', 'key', 'decline', 'busy', 'end']);
+export const CallActionSchema = z.enum([
+  'invite',
+  'key',
+  'decline',
+  'busy',
+  'end',
+  /** Solo a los otros móviles de quien contesta: dejan de sonar. */
+  'answered',
+]);
 export type CallAction = z.infer<typeof CallActionSchema>;
 /** Clave de 32 bytes en base64 con la que los móviles cifran audio y vídeo de una llamada. */
 export const CallKeySchema = z.base64().length(44);
@@ -334,8 +391,23 @@ export const ChatContentSchema = z.discriminatedUnion('kind', [
   z
     .object({ ...envelope, kind: z.literal('rsvp'), targetId: IdSchema, answer: RsvpSchema })
     .strict(),
-  /** Estado completo del grupo tras crearlo o cambiarlo. */
-  z.object({ ...inGroup, kind: z.literal('group'), group: GroupStateSchema }).strict(),
+  /**
+   * El grupo entero, para quien no lo conoce, y lo que cambia, para quien ya lo tiene. Al entrar se
+   * recibe también el plazo de los mensajes temporales (GRP2-09).
+   */
+  z
+    .object({
+      ...inGroup,
+      kind: z.literal('group'),
+      group: GroupStateSchema,
+      change: GroupChangeSchema.optional(),
+      timer: TimerSchema.optional(),
+      /** De cuándo es ese plazo, o su ausencia. */
+      timerAt: IsoDateTimeSchema.optional(),
+      /** De cuándo es cada parte: quien tiene un grupo viejo se pone al día con ellas (R3B-01). */
+      stamps: GroupStampsSchema.optional(),
+    })
+    .strict(),
   /** Un miembro cambia su propia etiqueta; null la quita. */
   z
     .object({ ...inGroup, kind: z.literal('groupLabel'), label: GroupLabelSchema.nullable() })
@@ -362,6 +434,16 @@ export const ChatContentSchema = z.discriminatedUnion('kind', [
       key: CallKeySchema.optional(),
     })
     .strict(),
+  /** Lo decidido en un móvil, para los otros de la misma cuenta. De otra persona no vale (R3B-06). */
+  z
+    .object({
+      ...envelope,
+      kind: z.literal('own'),
+      action: z.enum(['read', 'accepted', 'declined', 'opened']),
+      peerId: IdSchema,
+      targetIds: z.array(IdSchema).max(500).optional(),
+    })
+    .strict(),
   /** Confirmación de lectura, solo si los dos la tienen activada (MSG-34). */
   z
     .object({ ...envelope, kind: z.literal('read'), targetIds: z.array(IdSchema).min(1).max(500) })
@@ -379,12 +461,17 @@ export type ChatBody = DistributiveOmit<ChatContent, keyof typeof envelope>;
 export const ReportReasonSchema = z.enum(['spam', 'harassment', 'scam', 'explicit', 'other']);
 export type ReportReason = z.infer<typeof ReportReasonSchema>;
 export const MAX_REPORT_MESSAGES = 5;
+export const MAX_REPORT_TEXT = 4096;
 export const ReportRequestSchema = z
   .object({
     accountId: IdSchema,
     reason: ReportReasonSchema,
     messages: z
-      .array(z.object({ sentAt: IsoDateTimeSchema, text: z.string().min(1).max(4096) }).strict())
+      .array(
+        z
+          .object({ sentAt: IsoDateTimeSchema, text: z.string().min(1).max(MAX_REPORT_TEXT) })
+          .strict(),
+      )
       .max(MAX_REPORT_MESSAGES),
   })
   .strict();

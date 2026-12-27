@@ -1,14 +1,15 @@
 import { useTranslation } from 'react-i18next';
+import { useIntlLocale } from './useIntlLocale';
 
 /** Formatea fechas ISO en el idioma actual de la app. */
 export function useFormatDate(options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }) {
-  const { i18n } = useTranslation();
-  const format = new Intl.DateTimeFormat(i18n.language, options);
+  const format = new Intl.DateTimeFormat(useIntlLocale(), options);
   return (iso: string) => format.format(new Date(iso));
 }
 
 const UNITS = [
   ['year', 365 * 86_400],
+  ['month', 30 * 86_400],
   ['week', 7 * 86_400],
   ['day', 86_400],
   ['hour', 3600],
@@ -26,6 +27,7 @@ export function useTimeAgo() {
     const match = UNITS.find(([, size]) => seconds >= size);
     if (!match) return t('time.justNow');
     const [unit, size] = match;
-    return t('time.ago', { value: Math.floor(seconds / size), unit: t(`time.unit.${unit}`) });
+    const value = Math.floor(seconds / size);
+    return t('time.ago', { value, unit: t(`time.unit.${unit}`, { count: value }) });
   };
 }

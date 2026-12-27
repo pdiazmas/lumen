@@ -1,5 +1,5 @@
 {
-  "id": "1cb6394f-1c69-43fe-bef8-3d3e5f6e22e5",
+  "id": "dfd0f4f3-af44-406f-9620-4bb91f61031c",
   "prevId": "cbb99b99-beb2-4f79-98d5-e9bed480c158",
   "version": "7",
   "dialect": "postgresql",
@@ -41,18 +41,6 @@
           "notNull": true,
           "default": false
         },
-        "seen_at": {
-          "name": "seen_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "opened_at": {
-          "name": "opened_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "last_at": {
           "name": "last_at",
           "type": "timestamp with time zone",
@@ -66,21 +54,6 @@
           "columns": [
             {
               "expression": "ad_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ad_views_last": {
-          "name": "ad_views_last",
-          "columns": [
-            {
-              "expression": "last_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -129,7 +102,7 @@
           "name": "post_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "owner_id": {
           "name": "owner_id",
@@ -156,12 +129,6 @@
           "notNull": true,
           "default": true
         },
-        "removed_at": {
-          "name": "removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -170,21 +137,6 @@
         }
       },
       "indexes": {
-        "ads_product": {
-          "name": "ads_product",
-          "columns": [
-            {
-              "expression": "product_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "ads_post_product": {
           "name": "ads_post_product",
           "columns": [
@@ -257,7 +209,7 @@
           "schemaTo": "social",
           "columnsFrom": ["post_id"],
           "columnsTo": ["id"],
-          "onDelete": "set null",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1236,6 +1188,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "media_story": {
+          "name": "media_story",
+          "columns": [
+            {
+              "expression": "story_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"social\".\"media\".\"story_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -1340,6 +1308,38 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "mentions_comment": {
+          "name": "mentions_comment",
+          "columns": [
+            {
+              "expression": "comment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"social\".\"mentions\".\"comment_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "mentions_story": {
+          "name": "mentions_story",
+          "columns": [
+            {
+              "expression": "story_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"social\".\"mentions\".\"story_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1637,6 +1637,21 @@
             },
             {
               "expression": "last_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "post_views_post": {
+          "name": "post_views_post",
+          "columns": [
+            {
+              "expression": "post_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -2071,6 +2086,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "reposts_post": {
+          "name": "reposts_post",
+          "columns": [
+            {
+              "expression": "post_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -2252,6 +2282,37 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "saves_post": {
+          "name": "saves_post",
+          "columns": [
+            {
+              "expression": "post_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "saves_collection": {
+          "name": "saves_collection",
+          "columns": [
+            {
+              "expression": "collection_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"social\".\"saves\".\"collection_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}

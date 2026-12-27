@@ -1,4 +1,5 @@
 import {
+  eachOrFail,
   AD_COMMISSION_PERCENT,
   LumenError,
   ORDERS_PAGE,
@@ -6,6 +7,7 @@ import {
   SHIP_LIMIT_DAYS,
   SHOP_COMMISSION_PERCENT,
   type CartItem,
+  type MovementPlace,
   type PurchaseCreate,
   type PurchaseLine,
   type ShopOrder,
@@ -57,6 +59,8 @@ export type AdsOfProducts = (productIds: string[]) => Promise<Map<string, string
 
 /** Un pago a medias más viejo que esto ya no lo está terminando nadie. */
 const INTENT_MS = 10 * 60_000;
+/** Lo que puede tardar en acabar un cobro del que ya se fue quien pagaba (R10A-04). */
+const RUNNING_MS = 60_000;
 /** Compras que una persona puede cancelar en un día antes de tener que esperar para hacer otra. */
 const CANCELLED_PER_DAY = 5;
 /** Días que se guardan la dirección y lo escrito en un pedido desde que se cierra. */
@@ -140,11 +144,29 @@ export class ShopOrderService {
       .onConflictDoNothing();
     const intent = (await this.purchaseBy(buyerId, idempotencyKey))!;
     if (intent.totalCents !== totalCents) throw new LumenError('CONFLICT');
-    const payment = await this.ctx.wallet.charge(buyerId, {
-      amountCents: totalCents,
-      merchant: groups.length === 1 ? groups[0]![0]!.item.shop.name : 'LUMEN Tienda',
-      idempotencyKey,
-    });
+    const payment = await this.ctx.wallet
+      .charge(buyerId, {
+        amountCents: totalCents,
+        merchant: groups.length === 1 ? groups[0]![0]!.item.shop.name : 'LUMEN Tienda',
+        idempotencyKey,
+      })
+      .catch(async (error: unknown) => {
+        // Con un «no» de Banco no queda nada a medias. Con otro fallo puede haberse cobrado: lo mira
+        // el repaso de cada hora.
+        const isRefused = error instanceof LumenError;
+        if (isRefused && !(await this.ctx.wallet.findCharge(buyerId, idempotencyKey))) {
+          await this.ctx.db
+            .delete(purchases)
+            .where(
+              and(
+                eq(purchases.id, intent.id),
+                isNull(purchases.paymentId),
+                isNull(purchases.voidedAt),
+              ),
+            );
+        }
+        throw error;
+      });
     try {
       await this.ctx.db.transaction((tx) => this.place(tx, intent, payment.id, input, groups, ads));
     } catch (error) {
@@ -154,11 +176,19 @@ export class ShopOrderService {
     return this.ofPurchase(intent.id);
   }
 
-  /** Qué pasó con una compra cuya respuesta se perdió por el camino: sus pedidos, si llegó a hacerse. */
-  async purchased(buyerId: string, idempotencyKey: string): Promise<ShopOrder[]> {
-    const known = await this.purchaseBy(buyerId, idempotencyKey);
-    if (!known?.paymentId) throw new LumenError('NOT_FOUND');
-    return this.ofPurchase(known.id);
+  /**
+   * Los pedidos de la compra hecha con una clave, para quien se quedó sin respuesta al pagar.
+   * Mientras se está cobrando aún no se sabe: decir que no hay nada haría pagar otra.
+   */
+  async placedWith(buyerId: string, idempotencyKey: string): Promise<string[]> {
+    const purchase = await this.purchaseBy(buyerId, idempotencyKey);
+    if (!purchase || purchase.voidedAt) return [];
+    if (!purchase.paymentId) {
+      const age = this.ctx.clock.now().getTime() - purchase.createdAt.getTime();
+      if (age < RUNNING_MS) throw new LumenError('CONFLICT');
+      return [];
+    }
+    return (await this.ofPurchase(purchase.id)).map((order) => order.id);
   }
 
   /** Lo que cuesta todo: los productos y un envío por tienda. */
@@ -346,6 +376,7 @@ export class ShopOrderService {
     for (const row of rows) {
       byOrder.get(row.orderId)!.push({
         productId: row.productId,
+        variantId: row.variantId,
         name: row.name,
         variantName: row.variantName,
         photoId: row.photoId,
@@ -415,6 +446,30 @@ export class ShopOrderService {
     );
   }
 
+  /** El pedido que se pagó o se devolvió con un movimiento, o la venta que se cobró con él. */
+  async ofMovement(accountId: string, movementId: string): Promise<MovementPlace | null> {
+    const found = await this.ctx.db
+      .select({ id: orders.id, payoutId: orders.payoutId })
+      .from(orders)
+      .innerJoin(purchases, eq(purchases.id, orders.purchaseId))
+      .where(
+        or(
+          and(
+            eq(orders.buyerId, accountId),
+            or(eq(purchases.paymentId, movementId), eq(orders.refundId, movementId)),
+          ),
+          and(eq(orders.sellerId, accountId), eq(orders.payoutId, movementId)),
+        ),
+      );
+    const [first, second] = found;
+    if (!first) return null;
+    if (first.payoutId === movementId) return { pillar: 'tienda', kind: 'ventas', id: null };
+    // Una compra en varias tiendas es un solo cobro con un pedido por tienda.
+    return second
+      ? { pillar: 'tienda', kind: 'pedidos', id: null }
+      : { pillar: 'tienda', kind: 'pedido', id: first.id };
+  }
+
   async get(buyerId: string, id: string): Promise<ShopOrder> {
     const [row] = await this.ctx.db
       .select()
@@ -433,11 +488,15 @@ export class ShopOrderService {
       if (!row) throw new LumenError('NOT_FOUND');
       const patch = next(row, this.ctx.clock.now());
       if (!patch) return row;
+      // Lo ya ingresado a quien vende no se puede además devolver.
+      if (row.payoutId && (patch.cancelledAt || patch.returnedAt)) throw new LumenError('CONFLICT');
       if (patch.cancelledAt || patch.returnedAt) await this.giveBack(tx, row, !!patch.cancelledAt);
       const [after] = await tx.update(orders).set(patch).where(eq(orders.id, id)).returning();
       return after!;
     });
-    if (changed.cancelledAt || changed.returnedAt) await this.refund(changed);
+    // El pedido ya está cerrado: si la Cartera falla ahora, la devolución la repite `settle`.
+    if (changed.cancelledAt || changed.returnedAt)
+      await this.refund(changed).catch(() => undefined);
     return changed;
   }
 
@@ -465,30 +524,22 @@ export class ShopOrderService {
   }
 
   /** Devuelve el pedido entero. Si la Cartera falla, lo reintenta el repaso de cada hora. */
-  private async refund(row: OrderRow): Promise<boolean> {
-    if (row.refundId) return true;
+  private async refund(row: OrderRow): Promise<void> {
+    if (row.refundId) return;
     const [purchase] = await this.ctx.db
       .select({ paymentId: purchases.paymentId })
       .from(purchases)
       .where(eq(purchases.id, row.purchaseId));
-    const paid = await this.ctx.wallet
-      .refund(row.buyerId, {
-        movementId: purchase!.paymentId!,
-        amountCents: totalOf(row),
-        idempotencyKey: row.id,
-      })
-      .catch(() => null);
-    if (!paid) return false;
-    await this.close(row.id, { refundId: paid.id });
-    return true;
-  }
-
-  private async close(id: string, paid: { refundId: string } | { payoutId: string }) {
+    const paid = await this.ctx.wallet.refund(row.buyerId, {
+      movementId: purchase!.paymentId!,
+      amountCents: totalOf(row),
+      idempotencyKey: row.id,
+    });
     const settledAt = this.ctx.clock.now();
     await this.ctx.db
       .update(orders)
-      .set({ ...paid, settledAt })
-      .where(eq(orders.id, id));
+      .set({ refundId: paid.id, settledAt })
+      .where(eq(orders.id, row.id));
   }
 
   private async byBuyer(buyerId: string, id: string, next: Next): Promise<ShopOrder> {
@@ -588,15 +639,26 @@ export class ShopOrderService {
   /* ---------- Desacuerdos ---------- */
 
   /** Los pedidos en los que las partes no se ponen de acuerdo, para el equipo de soporte. */
-  async disputes(): Promise<StaffShopDispute[]> {
+  async disputes(
+    id?: string,
+  ): Promise<(StaffShopDispute & { buyerId: string; sellerId: string })[]> {
     const rows = await this.ctx.db
       .select()
       .from(orders)
-      .where(and(isNotNull(orders.disputedAt), isNull(orders.upheldAt), isNull(orders.returnedAt)))
+      .where(
+        and(
+          isNotNull(orders.disputedAt),
+          isNull(orders.upheldAt),
+          isNull(orders.returnedAt),
+          id ? eq(orders.id, id) : undefined,
+        ),
+      )
       .orderBy(asc(orders.disputedAt))
       .limit(DISPUTES_SHOWN);
     const items = await this.itemsOf(rows.map((row) => row.id));
     return rows.map((row) => ({
+      buyerId: row.buyerId,
+      sellerId: row.sellerId,
       orderId: row.id,
       shopName: row.shopName,
       items: items.get(row.id)!.map(({ name, quantity }) => ({ name, quantity })),
@@ -610,24 +672,33 @@ export class ShopOrderService {
     }));
   }
 
-  /** El equipo decide: devolver todo el dinero o dar la razón a la tienda. Dice de quién era. */
-  async decide(id: string, refund: boolean): Promise<{ buyerId: string }> {
-    const row = await this.change(id, (latest, now) => {
+  /** El equipo decide: devolver todo el dinero o dar la razón a la tienda. */
+  async decide(id: string, refund: boolean): Promise<void> {
+    await this.change(id, (latest, now) => {
       const waits = ['incidencia', 'devolucion'].includes(statusOf(latest, now));
       if (!latest.disputedAt || !waits) throw new LumenError('NOT_FOUND');
       return refund ? { returnedAt: now } : { upheldAt: now };
     });
-    return { buyerId: row.buyerId };
   }
 
   /* ---------- Cada hora ---------- */
 
   /**
-   * Cierra lo que ha vencido, devuelve lo pendiente e ingresa a cada tienda lo que ya no se puede
-   * devolver. Un pedido que falla no frena a los demás. Devuelve cuántos han quedado sin resolver.
+   * Devuelve los cobros que se quedaron sin pedido, cierra lo que ha vencido, devuelve lo pendiente e
+   * ingresa a cada tienda lo que ya no se puede devolver. Un pedido que falla no frena a los demás.
    */
-  async settle(): Promise<number> {
+  async settle(): Promise<void> {
     const now = this.ctx.clock.now();
+    const stale = await this.ctx.db
+      .select()
+      .from(purchases)
+      .where(
+        and(
+          isNull(purchases.paymentId),
+          eq(purchases.settled, false),
+          lt(purchases.createdAt, new Date(now.getTime() - INTENT_MS)),
+        ),
+      );
     // Antes de vencer el plazo para enviar no hay nada que hacer con un pedido, salvo devolverlo.
     const due = new Date(now.getTime() - SHIP_LIMIT_DAYS * DAY_MS);
     const open = await this.ctx.db
@@ -644,48 +715,53 @@ export class ShopOrderService {
           ),
         ),
       );
-    return (
-      (await this.settleAttempts()) +
-      (await failures(open, (row) => this.settleOrder(row, now))) +
-      (await failures([now], (today) => this.forgetDelivery(today)))
+    await eachOrFail(
+      [
+        ...stale.map((purchase) => () => this.void(purchase)),
+        ...open.map((row) => () => this.settleOrder(row, now)),
+        () => this.forgetDelivery(now),
+      ],
+      (work) => work(),
     );
   }
 
-  /** Devuelve los pagos que se cortaron antes de ser pedido. Se llama cada pocos minutos. */
-  async settleAttempts(): Promise<number> {
-    const before = new Date(this.ctx.clock.now().getTime() - INTENT_MS);
-    const stale = await this.ctx.db
-      .select()
-      .from(purchases)
-      .where(
-        and(
-          isNull(purchases.paymentId),
-          eq(purchases.settled, false),
-          lt(purchases.createdAt, before),
-        ),
-      );
-    return failures(stale, (purchase) => this.void(purchase));
-  }
-
-  private async settleOrder(row: OrderRow, now: Date): Promise<boolean> {
+  private async settleOrder(row: OrderRow, now: Date): Promise<void> {
     if (row.cancelledAt || row.returnedAt) return this.refund(row);
     if (overdue(row, now)) {
-      const closed = await this.change(row.id, (latest) => {
+      await this.change(row.id, (latest) => {
         const what = overdue(latest, now);
         if (what === 'cancelar') return { cancelledAt: now, cancelledBy: 'plazo' };
         if (what === 'devolver') return { returnedAt: now };
         throw new LumenError('CONFLICT');
       });
-      return !!closed;
+      return;
     }
-    if (!payable(row, now)) return true;
-    const paid = await this.ctx.wallet.payout(row.sellerId, {
-      amountCents: netOf(row),
-      merchant: 'LUMEN Tienda',
-      idempotencyKey: row.id,
+    // También con una medida: es dinero ya ganado, que se queda en su cuenta (MED-06, EST3-03).
+    if (!payable(row, now)) return;
+    // Con la fila bloqueada: mientras se ingresa no se puede devolver.
+    await this.ctx.db.transaction(async (tx) => {
+      const [latest] = await tx.select().from(orders).where(eq(orders.id, row.id)).for('update');
+      if (!latest || latest.payoutId || !payable(latest, now)) return;
+      const paid = await this.ctx.wallet.payout(latest.sellerId, {
+        amountCents: netOf(latest),
+        feeCents: latest.commissionCents + latest.adCommissionCents,
+        merchant: 'LUMEN Tienda',
+        idempotencyKey: latest.id,
+      });
+      await tx
+        .update(orders)
+        .set({ payoutId: paid.id, settledAt: now })
+        .where(eq(orders.id, latest.id));
     });
-    await this.close(row.id, { payoutId: paid.id });
-    return true;
+  }
+
+  /** Lo cobrado que aún no se ha devuelto ni ingresado: tiene que estar en la cuenta `comercios`. */
+  async heldCents(): Promise<number> {
+    const open = await this.ctx.db
+      .select()
+      .from(orders)
+      .where(and(isNull(orders.refundId), isNull(orders.payoutId)));
+    return open.reduce((sum, row) => sum + totalOf(row), 0);
   }
 
   /** La dirección y lo escrito dejan de hacer falta un tiempo después de cerrarse el pedido. */
@@ -750,15 +826,6 @@ export class ShopOrderService {
     }
     await this.ctx.db.update(orders).set(NO_DELIVERY_DATA).where(eq(orders.buyerId, accountId));
   }
-}
-
-/** Hace algo con cada fila y cuenta cuántas han fallado: una no frena a las demás. */
-async function failures<T>(rows: T[], work: (row: T) => Promise<boolean | void>): Promise<number> {
-  let failed = 0;
-  for (const row of rows) {
-    if ((await work(row).catch(() => false)) === false) failed += 1;
-  }
-  return failed;
 }
 
 const iso = (date: Date | null) => date?.toISOString() ?? null;

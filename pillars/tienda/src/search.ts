@@ -1,13 +1,10 @@
-/** Minúsculas y sin tildes: «Lámpara» y «lampara» son lo mismo al buscar. */
-export const plain = (text: string) =>
-  text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim();
-
-const WORDS_MAX = 6;
+import { everyWord, plainContains } from '@lumen/search';
+import { or, type SQLWrapper } from 'drizzle-orm';
 
 /** Una palabra sin su plural: «tazas» encuentra «taza» y «colores», «color». */
 const singular = (word: string) =>
-  word.length > 4 ? word.replace(/(?<=[^aeiou])es$|s$/, '') : word;
+  word.length > 4 ? word.replace(/(?<=[^aeiou])es$|s$/i, '') : word;
 
-/** Lo que se busca, por palabras: tienen que estar todas, en el orden que sea. */
-export const searchWords = (query: string) =>
-  plain(query).split(/\s+/).filter(Boolean).slice(0, WORDS_MAX).map(singular);
+/** Si las columnas `plain` contienen, entre todas, todas las palabras que se buscan. */
+export const matching = (text: string, ...columns: SQLWrapper[]) =>
+  everyWord(text, (word) => or(...columns.map((column) => plainContains(column, singular(word)))));

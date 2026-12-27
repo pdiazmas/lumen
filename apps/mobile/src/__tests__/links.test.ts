@@ -1,4 +1,4 @@
-import { resolveLink } from '@/links/deepLinks';
+import { isOwnLink, resolveLink } from '@/links/deepLinks';
 
 describe('enlaces profundos (TRV-17)', () => {
   test('perfiles y publicaciones desde enlaces cortos, con o sin dominio', () => {
@@ -6,6 +6,7 @@ describe('enlaces profundos (TRV-17)', () => {
     expect(resolveLink('https://lumen.app/p/0190?utm=x')).toBe('/social/publicacion/0190');
     expect(resolveLink('lumen://i/martasoler')).toBe('/i/martasoler');
     expect(resolveLink('/legal/aviso')).toBe('/legal/aviso');
+    expect(resolveLink('/U/@martasoler')).toBe('/social/perfil/martasoler');
     expect(resolveLink('lumen://social/lugar?nombre=Lleida#x')).toBe('/social/lugar?nombre=Lleida');
   });
 
@@ -46,6 +47,13 @@ describe('enlaces profundos (TRV-17)', () => {
       expect(resolveLink(link)).toBe('/inicio');
     },
   );
+
+  test('un dominio que solo se parece al nuestro no es un enlace propio', () => {
+    expect(isOwnLink('https://lumen.app/p/0190')).toBe(true);
+    expect(isOwnLink('LUMEN://comida')).toBe(true);
+    expect(isOwnLink('https://lumen.app.example/p/0190')).toBe(false);
+    expect(isOwnLink('https://example.com/?a=lumen://banco')).toBe(false);
+  });
 
   test('no abre pasos sueltos del acceso o del alta', () => {
     expect(resolveLink('lumen://passkey')).toBe('/inicio');

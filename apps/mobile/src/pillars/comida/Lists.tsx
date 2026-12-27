@@ -17,6 +17,7 @@ export default function Lists() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('comida.lists.title')} leading={<BackButton />} />}
     >
       {lists.length ? (

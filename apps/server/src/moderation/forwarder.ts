@@ -1,4 +1,4 @@
-import type { ModerationReason } from '@lumen/contracts';
+import { FROM_REPORT_REASON, type ModerationReason, type ReviewReport } from '@lumen/contracts';
 import type { Moderation, ReportedTarget, ReportInput } from '@lumen/moderation';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { MODERATION } from './tokens';
@@ -15,9 +15,30 @@ export class ReportForwarder {
     await this.moderation?.intake.report(input);
   }
 
-  /** Revisión automática de texto nuevo: solo abre caso, nunca retira nada. */
-  async screen(target: ReportedTarget, text: string): Promise<void> {
-    if (text.trim()) await this.moderation?.intake.screen(target, text);
+  /**
+   * Algo de Comida o de la Tienda que se enseña sin decir de qué cuenta es, como una reseña: `said` es
+   * lo que ese pilar sabe de ello.
+   */
+  async reportSaid(
+    target: Omit<ReportedTarget, 'accountId'>,
+    said: { accountId: string | null; text: string; sourceId?: string | null },
+    reporterId: string,
+    { reason }: ReviewReport,
+  ): Promise<void> {
+    await this.report({
+      ...{ ...target, ...said, sourceId: said.sourceId ?? null },
+      ...{ reporterId, reason: FROM_REPORT_REASON[reason] },
+    });
+  }
+
+  /** Revisión automática de texto nuevo: solo abre caso, nunca retira nada. Dice si lo ha abierto. */
+  async screen(target: ReportedTarget, text: string): Promise<boolean> {
+    return !!text.trim() && !!(await this.moderation?.intake.screen(target, text));
+  }
+
+  /** Un pilar ha visto por su cuenta algo que tiene que mirar una persona. */
+  async flag(target: ReportedTarget, reason: ModerationReason): Promise<void> {
+    await this.moderation?.intake.flag(target, reason);
   }
 }
 
@@ -29,3 +50,11 @@ export const reportFrom = (
   sourceId: string,
   text: string | null,
 ): ReportInput => ({ ...target, reporterId, reason, sourceId, text });
+
+/** El perfil de Citas de una cuenta, como contenido que se denuncia o se revisa. */
+export const datingProfile = (accountId: string): ReportedTarget => ({
+  origin: 'citas',
+  target: 'perfil',
+  targetId: accountId,
+  accountId,
+});

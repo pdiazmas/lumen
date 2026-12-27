@@ -21,6 +21,7 @@ import { COMIDA } from '../comida/tokens';
 import { CurrentPrincipal, IdParam, perHour, ZodBody, type Principal } from '../http/pillar';
 import { IDENTITY } from '../identity/tokens';
 import { TIENDA } from '../tienda/tokens';
+import { LaterFields } from '../http/later-fields';
 import { SocialRoutes } from './routes';
 import { SOCIAL } from './tokens';
 
@@ -35,6 +36,7 @@ const MANAGE_THROTTLE = perHour(60);
  * gustos), Comida y la Tienda (el producto) y la identidad (el permiso de publicidad personalizada, NUC-24).
  */
 @SocialRoutes()
+@LaterFields('alt')
 export class SocialAdsController {
   constructor(
     @Inject(SOCIAL) private readonly social: Social,
@@ -97,6 +99,7 @@ export class SocialAdsController {
     return this.social.ads.record(me.accountId, id, body.event);
   }
 
+  @LaterFields('state', 'sales', 'salesCents', 'commissionCents')
   @Get('venues/:id/ads')
   async ofVenue(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<VenueAds> {
     return this.social.ads.ofVenue(me.accountId, await this.ownVenue(me, id));

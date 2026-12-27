@@ -23,6 +23,7 @@ import {
   type ShopOrder,
   type ShopOrderPage,
   type ShopOrders,
+  type PlacedPurchase,
 } from '@lumen/contracts';
 import type { Social } from '@lumen/social';
 import type { ReportedKind, Tienda } from '@lumen/tienda';
@@ -41,18 +42,22 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
+import { LaterFields } from '../http/later-fields';
 import { MEDIA_CACHE, sendMedia } from '../http/media';
 import {
   CurrentPrincipal,
   IdParam,
+  NeedsPillar,
   PillarRoute,
   ZodBody,
   ZodQuery,
   perHour,
   type Principal,
 } from '../http/pillar';
+import { WhilePaused } from '../security/decorators';
 import { ReportForwarder, reportFrom } from '../moderation/forwarder';
 import { SOCIAL } from '../social/tokens';
+import { LATER_ORDER_FIELDS } from './later-order-fields';
 import { TIENDA } from './tokens';
 
 /** De sobra para una persona, corto para quien rastrea el catálogo. */
@@ -74,6 +79,7 @@ export class TiendaController {
     @Optional() @Inject(SOCIAL) private readonly social?: Social,
   ) {}
 
+  @LaterFields('shippingCents')
   @Get('products')
   @Throttle(BROWSE_THROTTLE)
   products(
@@ -101,11 +107,13 @@ export class TiendaController {
     return this.tienda.catalog.setSaved(me.accountId, id, false);
   }
 
+  @LaterFields('returned')
   @Get('products/:id/reviews')
   reviews(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ProductReviews> {
     return this.tienda.reviews.list(me.accountId, id);
   }
 
+  @LaterFields('returned')
   @Put('products/:id/review')
   @Throttle(REVIEW_THROTTLE)
   async review(
@@ -115,12 +123,13 @@ export class TiendaController {
   ): Promise<ProductReviews> {
     const reviewId = await this.tienda.reviews.save(me.accountId, id, body);
     await this.reports.screen(
-      { origin: 'tienda', target: 'opinion', targetId: reviewId, accountId: me.accountId },
+      { origin: 'tienda', target: 'resena', targetId: reviewId, accountId: me.accountId },
       body.text,
     );
     return this.tienda.reviews.list(me.accountId, id);
   }
 
+  @LaterFields('returned')
   @Delete('products/:id/review')
   @Throttle(REVIEW_THROTTLE)
   async removeReview(
@@ -151,7 +160,7 @@ export class TiendaController {
     @IdParam('id') id: string,
     @ZodBody(ProductReportSchema) body: ProductReport,
   ): Promise<void> {
-    return this.file(me.accountId, 'opinion', id, body);
+    return this.file(me.accountId, 'resena', id, body);
   }
 
   @Post('shops/:id/report')
@@ -212,7 +221,9 @@ export class TiendaController {
     return { items: await this.tienda.catalog.cart(me.accountId, body.variantIds) };
   }
 
+  @LaterFields(...LATER_ORDER_FIELDS, 'returnText')
   @Post('purchases')
+  @NeedsPillar('banco')
   @Throttle(PURCHASE_THROTTLE)
   async purchase(
     @CurrentPrincipal() me: Principal,
@@ -227,15 +238,17 @@ export class TiendaController {
     return { orders };
   }
 
-  /** Si se pierde la respuesta al pagar, el móvil pregunta aquí con la clave antes de cobrar otra vez. */
-  @Get('purchases/:id')
-  async purchased(
+  /** Lo que se hizo con la clave de una compra que se quedó sin respuesta (R9B-01). */
+  @Get('purchases/:key')
+  @WhilePaused()
+  async placed(
     @CurrentPrincipal() me: Principal,
-    @IdParam('id') key: string,
-  ): Promise<ShopOrders> {
-    return { orders: await this.tienda.orders.purchased(me.accountId, key) };
+    @IdParam('key') key: string,
+  ): Promise<PlacedPurchase> {
+    return { orderIds: await this.tienda.orders.placedWith(me.accountId, key) };
   }
 
+  @LaterFields(...LATER_ORDER_FIELDS, 'returnText', 'nextPage')
   @Get('orders')
   orders(
     @CurrentPrincipal() me: Principal,
@@ -244,11 +257,13 @@ export class TiendaController {
     return this.tienda.orders.list(me.accountId, page);
   }
 
+  @LaterFields(...LATER_ORDER_FIELDS, 'returnText')
   @Get('orders/:id')
   order(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ShopOrder> {
     return this.tienda.orders.get(me.accountId, id);
   }
 
+  @LaterFields(...LATER_ORDER_FIELDS, 'returnText')
   @Post('orders/:id/cancellation')
   @HttpCode(200)
   @Throttle(ORDER_THROTTLE)
@@ -256,6 +271,7 @@ export class TiendaController {
     return this.tienda.orders.cancel(me.accountId, id);
   }
 
+  @LaterFields(...LATER_ORDER_FIELDS, 'returnText')
   @Post('orders/:id/reception')
   @HttpCode(200)
   @Throttle(ORDER_THROTTLE)
@@ -263,6 +279,7 @@ export class TiendaController {
     return this.tienda.orders.receive(me.accountId, id);
   }
 
+  @LaterFields(...LATER_ORDER_FIELDS, 'returnText')
   @Post('orders/:id/return')
   @HttpCode(200)
   @Throttle(ORDER_THROTTLE)

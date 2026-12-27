@@ -15,7 +15,7 @@ import { Throttle } from '@nestjs/throttler';
 import { IdParam, perHour, perHourByIp } from '../http/routes';
 import { BLOCK_LISTENERS, IDENTITY, type BlockListener } from '../identity/tokens';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { Public } from '../security/decorators';
+import { AllowClosed, AllowFrozen, Public } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 import { MODERATION } from './tokens';
 
@@ -40,8 +40,8 @@ export class ModerationController {
     @ZodBody(AccountReportSchema) body: AccountReport,
   ): Promise<{ id: string }> {
     if (body.accountId === me.accountId) throw new LumenError('VALIDATION_FAILED');
-    if (!(await this.identity.directory.isActive(body.accountId)))
-      throw new LumenError('NOT_FOUND');
+    // A una ya restringida también: si reincide hace falta un caso nuevo (MED-08).
+    if (!(await this.identity.directory.isOpen(body.accountId))) throw new LumenError('NOT_FOUND');
     const id = await this.moderation.intake.report({
       origin: 'nucleo',
       target: 'cuenta',
@@ -59,13 +59,18 @@ export class ModerationController {
     return { id };
   }
 
+  /** También congelada o cerrada: el plazo para reclamar corre igual. */
   @Get('moderation')
+  @AllowFrozen()
+  @AllowClosed()
   mine(@CurrentPrincipal() me: Principal): Promise<MyModeration> {
     return this.moderation.mine.get(me.accountId);
   }
 
   @Post('moderation/:caseId/appeals')
   @HttpCode(201)
+  @AllowFrozen()
+  @AllowClosed()
   @Throttle(perHour(10))
   async appeal(
     @CurrentPrincipal() me: Principal,

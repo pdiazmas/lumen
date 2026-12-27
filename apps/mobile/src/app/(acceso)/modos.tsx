@@ -1,12 +1,11 @@
 import { MODE_DEFAULTS, MODES, type ModeKey } from '@lumen/contracts';
-import { Button, SecurityAlert, Switch, Text } from '@lumen/ui';
-import { router } from 'expo-router';
+import { Button, SecurityAlert, StatusText, Switch, Text } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { privacyApi } from '@/api/privacy';
 import { useAction } from '@/api/useAction';
-import { ONBOARDING_STEPS } from '@/features/access/onboarding';
+import { goToStep, ONBOARDING_STEPS } from '@/features/access/onboarding';
 import { compiledModes } from '@/pillars/registry';
 import { AuthScreen } from '@/shell/AuthScreen';
 
@@ -22,7 +21,7 @@ export default function Modos() {
   const [enabled, setEnabled] = useState(initial);
   const { run, busy, error } = useAction(async () => {
     await Promise.all(modes.map((mode) => privacyApi.updateMode(mode, { enabled: enabled[mode] })));
-    router.replace('/consentimientos');
+    await goToStep('/consentimientos');
   });
 
   return (
@@ -30,7 +29,9 @@ export default function Modos() {
       root
       title={t('modes.title')}
       step={{ current: 3, total: ONBOARDING_STEPS }}
-      footer={<Button label={t('modes.enter')} block loading={busy} onPress={() => void run()} />}
+      footer={
+        <Button label={t('common.continue')} block loading={busy} onPress={() => void run()} />
+      }
     >
       <Text tone="inkMuted">{t('modes.intro')}</Text>
       <View>
@@ -51,11 +52,7 @@ export default function Modos() {
         title={t('modes.compartments')}
         text={t('modes.compartmentsText')}
       />
-      {error ? (
-        <Text variant="bodySm" tone="danger">
-          {error}
-        </Text>
-      ) : null}
+      <StatusText variant="bodySm" message={error} />
     </AuthScreen>
   );
 }

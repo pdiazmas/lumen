@@ -16,9 +16,12 @@ const PAYMENT_PREFIXES = [
  * Pantallas que la app abre sola según el estado de la cuenta. Abiertas por un enlace mienten («tu
  * cuenta está congelada») y sirven de gancho para una estafa; el mapa de rutas es de desarrollo.
  */
-const INTERNAL = ['/congelada', '/reactivar', '/_sitemap'];
+const INTERNAL = ['/congelada', '/cerrada', '/reactivar', '/_sitemap'];
 
-const HOME = '/inicio';
+export const HOME = '/inicio';
+
+/** Un enlace de la propia app: se abre dentro, con los mismos vetos que si llegara de fuera. */
+export const isOwnLink = (url: string) => /^(lumen:\/\/|https:\/\/lumen\.app(\/|$))/i.test(url);
 
 /**
  * Pasos del acceso y del alta: solo tienen sentido seguidos desde la app. Un enlace a uno de ellos
@@ -40,7 +43,7 @@ const ACCESS_STEPS = [
 
 /** Prefijos cortos de los enlaces públicos (lumen.app/u/marta, lumen.app/p/<id>). */
 const SHORT_LINKS: Record<string, { pillar: 'social'; to: (id: string) => string }> = {
-  u: { pillar: 'social', to: (user) => `/social/perfil/${user}` },
+  u: { pillar: 'social', to: (user) => `/social/perfil/${user.replace(/^@/, '')}` },
   p: { pillar: 'social', to: (id) => `/social/publicacion/${id}` },
 };
 
@@ -81,7 +84,7 @@ export function resolveLink(path: string): string {
   const under = (p: string) => lower === p || lower.startsWith(`${p}/`);
   if ([...PAYMENT_PREFIXES, ...ACCESS_STEPS, ...INTERNAL].some(under)) return HOME;
   const [, prefix = '', id] = clean.split('/');
-  const short = SHORT_LINKS[prefix];
+  const short = SHORT_LINKS[prefix.toLowerCase()];
   if (short && id) return compiledPillars().includes(short.pillar) ? short.to(id) : HOME;
   return clean + query;
 }

@@ -1,5 +1,5 @@
 import type { CartItem, OwnProduct, SellerPanel, ShopOrder } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import {
   addToCart,
   priceShopCart,
@@ -7,7 +7,7 @@ import {
   setShipping,
   useShopCart,
 } from '@/pillars/tienda/cartStore';
-import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import { mockServer, routes, serverFailure, signedIn, TEST_ACCOUNT } from '@/testing/router';
 import { PRODUCT, PRODUCT_CARD, SELLER_ORDER, SHOP, SHOP_ORDER } from '@/testing/tiendaFixtures';
 import { useSession } from '@/state/session';
 
@@ -125,6 +125,30 @@ describe('comprar (TIE-01 a TIE-05)', () => {
       expectedTotalCents: 2150,
       idempotencyKey: expect.any(String),
     });
+    expect(useShopCart.getState().lines).toEqual([]);
+  });
+
+  test('si se corta al pagar y la compra sí llegó, no se paga otra: se enseña (TIE-03)', async () => {
+    addToCart(BLUE!, 1800);
+    const first = mockServer({
+      '/v1/tienda/cart': [{ items: [item()] }],
+      '/v1/tienda/orders': [{ orders: [SHOP_ORDER], nextPage: null }],
+      '/v1/tienda/purchases': [serverFailure(500, 'INTERNAL')],
+    });
+    await pay();
+    expect(await screen.findByText(/no se hará dos veces/)).toBeTruthy();
+    const { idempotencyKey } = first.find((c) => c.path === '/v1/tienda/purchases')?.body as {
+      idempotencyKey: string;
+    };
+    const again = mockServer({
+      [`/v1/tienda/purchases/${idempotencyKey}`]: [{ orderIds: [SHOP_ORDER.id] }],
+      [ORDER_PATH]: [SHOP_ORDER],
+    });
+    // Con otra dirección ya no es la misma compra: antes se pregunta por la que no contestó.
+    await act(() => setShipping({ street: 'Carrer Major 1' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Confirmar y pagar' }));
+    expect(await screen.findByText('Tu compra anterior sí se hizo')).toBeTruthy();
+    expect(again.filter((c) => c.path === '/v1/tienda/purchases')).toEqual([]);
     expect(useShopCart.getState().lines).toEqual([]);
   });
 
@@ -262,7 +286,19 @@ describe('vender (TIE-07 a TIE-10)', () => {
     ...change,
   });
 
+  test('sin la identidad verificada se dice antes de rellenar nada (R7-03)', async () => {
+    mockServer({
+      '/v1/tienda/seller': [
+        panel({ shop: null, pending: 0, toCollectCents: 0, orders: [], products: [] }),
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/tienda/mi-tienda' });
+    expect(await screen.findByRole('button', { name: 'Verificar' })).toBeTruthy();
+    expect(screen.queryByLabelText('Nombre de la tienda')).toBeNull();
+  });
+
   test('sin tienda explica la comisión y se abre con sus datos', async () => {
+    useSession.setState({ account: { ...TEST_ACCOUNT, verified: true } });
     const none = panel({
       shop: null,
       returnAddress: '',

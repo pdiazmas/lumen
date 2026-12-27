@@ -40,6 +40,7 @@ const ORDER = {
   items: [
     {
       productId: PRODUCT.id,
+      variantId: PRODUCT.variants[0]!.id,
       name: PRODUCT.name,
       variantName: 'Azul',
       photoId: PRODUCT.photoId,

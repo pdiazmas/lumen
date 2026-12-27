@@ -22,6 +22,8 @@ export interface TiendaWallet {
 export interface TiendaPeople {
   /** De estas cuentas, las que pueden vender: activas, sin medidas y verificadas (NUC-06). */
   sellers(accountIds: string[]): Promise<Set<string>>;
+  /** De estas cuentas, las que se ven: ni cerradas, ni congeladas, ni con una medida. */
+  active(accountIds: string[]): Promise<Set<string>>;
   /** Con quién hay un bloqueo, en cualquiera de los dos sentidos (NUC-19). */
   blockedIds(accountId: string): Promise<string[]>;
   /** Si tiene cuenta de Banco donde cobrar lo que venda. */

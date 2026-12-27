@@ -1,13 +1,13 @@
 import {
+  type ReviewReply,
   ComidaHomeSchema,
   GroupOrderSchema,
   type GroupOrderCreate,
-  type OpeningHours,
-  type VenueDetails,
   AddressListSchema,
   AddressSchema,
   AvailabilitySchema,
   OrderListSchema,
+  PlacedPurchaseSchema,
   OrderSchema,
   ReservationListSchema,
   FoodListDetailSchema,
@@ -17,12 +17,15 @@ import {
   RestaurantListSchema,
   RestaurantSchema,
   ReviewListSchema,
+  DayBookingsSchema,
+  VenueOrdersSchema,
   OwnedDishSchema,
   OwnedRestaurantListSchema,
   OwnedRestaurantSchema,
   RestaurantPanelSchema,
   SettlementListSchema,
   SettlementSchema,
+  VenueSchema,
   type AddressInput,
   type DishInput,
   type OwnedRestaurantInput,
@@ -33,6 +36,9 @@ import {
   type WaitlistJoin,
   type RestaurantQuery,
   type ReviewInput,
+  type ReviewListQuery,
+  type ReviewReport,
+  type ClaimAnswer,
 } from '@lumen/contracts';
 import { toQuery } from '@/api/query';
 import { authedRequest } from '@/state/session';
@@ -51,14 +57,21 @@ export const comidaApi = {
     authedRequest(`${BASE}/addresses`, { method: 'POST', body, schema: AddressSchema }),
   deleteAddress: (addressId: string) =>
     authedRequest(`${BASE}/addresses/${id(addressId)}`, { method: 'DELETE' }),
-  orders: () => authedRequest(`${BASE}/orders`, { schema: OrderListSchema }),
+  /** Los últimos, o los anteriores a uno que ya se ve. */
+  orders: (before?: string) =>
+    authedRequest(`${BASE}/orders${toQuery({ before })}`, { schema: OrderListSchema }),
+  /** Para las portadas: basta con lo último. */
+  recentOrders: () => authedRequest(`${BASE}/orders?limit=5`, { schema: OrderListSchema }),
   order: (orderId: string) =>
     authedRequest(`${BASE}/orders/${id(orderId)}`, { schema: OrderSchema }),
+  placed: (key: string) =>
+    authedRequest(`${BASE}/purchases/${id(key)}`, { schema: PlacedPurchaseSchema }),
   createOrder: (body: OrderCreate) =>
     authedRequest(`${BASE}/orders`, { method: 'POST', body, schema: OrderSchema }),
-  cancelOrder: (orderId: string) =>
+  cancelOrder: (orderId: string, expectedRefundCents: number) =>
     authedRequest(`${BASE}/orders/${id(orderId)}/cancellation`, {
       method: 'POST',
+      body: { expectedRefundCents },
       schema: OrderSchema,
     }),
   reportOrder: (orderId: string, body: OrderIssueInput) =>
@@ -71,16 +84,6 @@ export const comidaApi = {
   setRecommended: (restaurantId: string, recommended: boolean) =>
     authedRequest(`${BASE}/restaurants/${id(restaurantId)}/recommendation`, {
       method: recommended ? 'PUT' : 'DELETE',
-    }),
-  setHours: (restaurantId: string, hours: OpeningHours) =>
-    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/hours`, {
-      method: 'PUT',
-      body: hours,
-    }),
-  setDetails: (restaurantId: string, details: VenueDetails) =>
-    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/details`, {
-      method: 'PUT',
-      body: details,
     }),
   setBookingDiscount: (restaurantId: string, percent: number) =>
     authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/discount`, {
@@ -98,17 +101,22 @@ export const comidaApi = {
     authedRequest(`${BASE}/restaurants/${id(restaurantId)}/favorite`, {
       method: favorite ? 'PUT' : 'DELETE',
     }),
-  reviews: (restaurantId: string) =>
-    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/reviews`, { schema: ReviewListSchema }),
+  reviews: (restaurantId: string, query: ReviewListQuery = {}) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/reviews${toQuery(query)}`, {
+      schema: ReviewListSchema,
+    }),
   saveReview: (restaurantId: string, body: ReviewInput) =>
     authedRequest(`${BASE}/restaurants/${id(restaurantId)}/review`, {
       method: 'PUT',
       body,
       schema: ReviewListSchema,
     }),
-  availability: (restaurantId: string, date: string, party: number) =>
+  deleteReview: (restaurantId: string) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/review`, { method: 'DELETE' }),
+  /** Con `reservation`, las plazas de esa reserva propia cuentan como libres. */
+  availability: (restaurantId: string, date: string, party: number, reservation?: string) =>
     authedRequest(
-      `${BASE}/restaurants/${id(restaurantId)}/availability${toQuery({ date, party: String(party) })}`,
+      `${BASE}/restaurants/${id(restaurantId)}/availability${toQuery({ date, party: String(party), ...(reservation ? { reservation } : {}) })}`,
       { schema: AvailabilitySchema },
     ),
   reservations: () => authedRequest(`${BASE}/reservations`, { schema: ReservationListSchema }),
@@ -152,14 +160,41 @@ export const comidaApi = {
       body,
       schema: OwnedRestaurantSchema,
     }),
+  venue: (restaurantId: string) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/venue`, { schema: VenueSchema }),
+  setVenue: (restaurantId: string, body: OwnedRestaurantInput) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/venue`, { method: 'PUT', body }),
+  setPaused: (restaurantId: string, paused: boolean) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/pause`, {
+      method: 'PUT',
+      body: { paused },
+    }),
+  closeVenue: (restaurantId: string) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}`, { method: 'DELETE' }),
+  cancelBooking: (reservationId: string) =>
+    authedRequest(`${BASE}/owner/reservations/${id(reservationId)}/cancellation`, {
+      method: 'POST',
+    }),
   panel: (restaurantId: string) =>
     authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}`, {
       schema: RestaurantPanelSchema,
     }),
-  settlements: (restaurantId: string) =>
-    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/settlements`, {
-      schema: SettlementListSchema,
+  /** Los pedidos del local, el último primero; con `before`, los anteriores a ese. */
+  venueOrders: (restaurantId: string, before?: string) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/orders${toQuery({ before })}`, {
+      schema: VenueOrdersSchema,
     }),
+  dayBookings: (restaurantId: string, date: string) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/bookings${toQuery({ date })}`, {
+      schema: DayBookingsSchema,
+    }),
+  settlements: (restaurantId: string, before?: string) =>
+    authedRequest(
+      `${BASE}/owner/restaurants/${id(restaurantId)}/settlements${toQuery({ before })}`,
+      {
+        schema: SettlementListSchema,
+      },
+    ),
   settle: (restaurantId: string) =>
     authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/settlements`, {
       method: 'POST',
@@ -178,13 +213,23 @@ export const comidaApi = {
       method: 'PUT',
       body: { available },
     }),
+  removeDish: (dishId: string) =>
+    authedRequest(`${BASE}/owner/dishes/${id(dishId)}`, { method: 'DELETE' }),
   rejectOrder: (orderId: string) =>
     authedRequest(`${BASE}/owner/orders/${id(orderId)}/rejection`, { method: 'POST' }),
-  answerClaim: (orderId: string, refund: boolean) =>
+  answerClaim: (orderId: string, body: ClaimAnswer) =>
     authedRequest(`${BASE}/owner/orders/${id(orderId)}/claim`, {
       method: 'POST',
-      body: { refund },
+      body,
     }),
-  replyReview: (reviewId: string, text: string) =>
-    authedRequest(`${BASE}/owner/reviews/${id(reviewId)}/reply`, { method: 'PUT', body: { text } }),
+  reportReview: (reviewId: string, body: ReviewReport) =>
+    authedRequest(`${BASE}/reviews/${id(reviewId)}/report`, { method: 'POST', body }),
+  reportReply: (reviewId: string, body: ReviewReport) =>
+    authedRequest(`${BASE}/reviews/${id(reviewId)}/reply/report`, { method: 'POST', body }),
+  reportVenue: (restaurantId: string, body: ReviewReport) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/report`, { method: 'POST', body }),
+  reportList: (listId: string, body: ReviewReport) =>
+    authedRequest(`${BASE}/lists/${id(listId)}/report`, { method: 'POST', body }),
+  replyReview: (reviewId: string, body: ReviewReply) =>
+    authedRequest(`${BASE}/owner/reviews/${id(reviewId)}/reply`, { method: 'PUT', body }),
 };

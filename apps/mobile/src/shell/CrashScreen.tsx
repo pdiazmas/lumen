@@ -1,15 +1,25 @@
 import { Button, EmptyState, space, useTheme } from '@lumen/ui';
-import type { ErrorBoundaryProps } from 'expo-router';
+import { router, useCanGoBack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { Component, useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
+import { useOutdated } from '@/api/client';
 import { i18n } from './i18n';
+import { ReselectScope } from './reselect';
 
-/**
- * Lo que se ve si una pantalla falla al pintarse: un mensaje y cómo seguir, en vez de la
- * app en blanco. No usa ningún proveedor, porque el fallo puede estar por encima de ellos.
- */
-export function CrashScreen({ retry }: ErrorBoundaryProps) {
+/** Un mensaje a pantalla completa y cómo seguir. No usa ningún proveedor: puede faltar. */
+function FullScreenNotice({
+  title,
+  text,
+  retry,
+  leave,
+}: {
+  title: string;
+  text: string;
+  retry: () => unknown;
+  /** Otra salida, si reintentar no lo arregla. */
+  leave?: () => void;
+}) {
   const { colors } = useTheme();
   useEffect(() => {
     void SplashScreen.hideAsync().catch(() => undefined);
@@ -25,23 +35,82 @@ export function CrashScreen({ retry }: ErrorBoundaryProps) {
     >
       <EmptyState
         icon="alerta"
-        title={i18n.t('errors.crashTitle')}
-        text={i18n.t('errors.crashText')}
-        action={<Button label={i18n.t('common.retry')} onPress={() => void retry()} />}
+        title={title}
+        text={text}
+        action={
+          <View style={{ gap: space[2] }}>
+            <Button label={i18n.t('common.retry')} centered onPress={() => void retry()} />
+            {leave ? (
+              <Button label={i18n.t('common.back')} variant="ghost" centered onPress={leave} />
+            ) : null}
+          </View>
+        }
       />
     </View>
   );
 }
 
-/** Una parte prescindible de una pantalla (una tarjeta de Inicio): si falla, no sale y lo demás sigue. */
-export class Optional extends Component<{ children: ReactNode }, { failed: boolean }> {
+/** Lo que se ve si una pantalla falla al pintarse, en vez de la app en blanco. */
+export const CrashScreen = ({ retry, leave }: { retry: () => unknown; leave?: () => void }) => (
+  <FullScreenNotice
+    title={i18n.t('errors.crashTitle')}
+    text={i18n.t('errors.crashText')}
+    retry={retry}
+    leave={leave}
+  />
+);
+
+/** El servidor ya no entiende a esta versión: la sesión y los chats siguen en el móvil. */
+export const OutdatedScreen = () => (
+  <FullScreenNotice
+    title={i18n.t('errors.outdatedTitle')}
+    text={i18n.t('errors.outdatedText')}
+    retry={() => useOutdated.setState({ outdated: false })}
+  />
+);
+
+interface BoundaryProps {
+  children: ReactNode;
+  /** Qué se ve en su lugar si falla al pintarse. */
+  fallback?: (retry: () => void) => ReactNode;
+  /** Al cambiar (se ha vuelto a cargar), lo que falló se vuelve a intentar. */
+  resetKey?: unknown;
+}
+
+/**
+ * Encierra el fallo de una parte de la app para que lo demás siga. Sin `fallback` (una tarjeta de
+ * Inicio) simplemente no sale.
+ */
+export class Boundary extends Component<BoundaryProps, { failed: boolean }> {
   override state = { failed: false };
 
   static getDerivedStateFromError() {
     return { failed: true };
   }
 
-  override render() {
-    return this.state.failed ? null : this.props.children;
+  override componentDidUpdate(before: BoundaryProps) {
+    if (this.state.failed && before.resetKey !== this.props.resetKey) this.retry();
   }
+
+  private readonly retry = () => this.setState({ failed: false });
+
+  override render() {
+    if (!this.state.failed) return this.props.children;
+    return this.props.fallback?.(this.retry) ?? null;
+  }
+}
+
+/** Cada pantalla de la pila con su propio límite: si una falla, quedan la barra y las de debajo. */
+export function ScreenBoundary({ children }: { children: ReactNode }) {
+  // El hook y no `router.canGoBack()`: preguntado al pintar, aún no cuenta la pantalla recién abierta.
+  const canGoBack = useCanGoBack();
+  return (
+    <Boundary
+      fallback={(retry) => (
+        <CrashScreen retry={retry} leave={canGoBack ? () => router.back() : undefined} />
+      )}
+    >
+      <ReselectScope>{children}</ReselectScope>
+    </Boundary>
+  );
 }

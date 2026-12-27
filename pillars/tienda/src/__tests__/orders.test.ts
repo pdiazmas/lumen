@@ -49,6 +49,7 @@ describe('Comprar', () => {
     // Repetir la misma compra no cobra ni pide otra vez.
     expect((await env.buy(input)).map((o) => o.id).sort()).toEqual(orders.map((o) => o.id).sort());
     expect(env.wallet.balance(CARLA)).toBe(START - 5_700);
+    expect(await env.tienda.orders.heldCents()).toBe(5_700);
     expect((await env.tienda.orders.list(CARLA)).orders).toHaveLength(2);
     expect(await env.tienda.orders.list(DANI)).toEqual({ orders: [], nextPage: null });
   });
@@ -83,29 +84,43 @@ describe('Comprar', () => {
   test('un cobro que se queda a medias se devuelve solo y esa compra ya no sirve', async () => {
     const { cup, input } = await halfPaid();
     expect(env.wallet.balance(CARLA)).toBe(START - 2_400);
+    // Todavía no se sabe si llegará: decir que no hay compra haría pagar otra (R10A-04).
+    const placed = () => env.tienda.orders.placedWith(CARLA, input.idempotencyKey);
+    await expect(placed()).rejects.toMatchObject({ code: 'CONFLICT' });
     await env.tienda.settle();
     // Aún puede estar terminándose: no se toca.
     expect(env.wallet.balance(CARLA)).toBe(START - 2_400);
     env.later(11 * 60_000);
-    expect(await env.tienda.settle()).toBe(0);
+    await env.tienda.settle();
     expect(env.wallet.balance(CARLA)).toBe(START);
+    expect(await env.tienda.orders.heldCents()).toBe(0);
     await expect(env.buy(input)).rejects.toMatchObject({ code: 'CONFLICT' });
     expect(await stock(cup.id)).toEqual([5]);
   });
 
   test('reintentar un cobro a medias acaba la compra sin cobrar dos veces', async () => {
     const { input } = await halfPaid();
-    const asked = (who: string) => env.tienda.orders.purchased(who, input.idempotencyKey);
-    await expect(asked(CARLA)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const asked = (who: string) => env.tienda.orders.placedWith(who, input.idempotencyKey);
+    // Mientras se cobra aún no se sabe.
+    await expect(asked(CARLA)).rejects.toMatchObject({ code: 'CONFLICT' });
     const [order] = await env.buy(input);
     expect(env.wallet.balance(CARLA)).toBe(START - 2_400);
     // Si la respuesta se pierde, se puede preguntar qué pasó; solo quien compró.
-    expect(await asked(CARLA)).toEqual([order]);
-    await expect(asked(DANI)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(await asked(CARLA)).toEqual([order!.id]);
+    expect(await asked(DANI)).toEqual([]);
   });
 });
 
 describe('Pedidos', () => {
+  test('un cobro rechazado no deja nada a medias: esa persona puede darse de baja', async () => {
+    const lamp = await env.sell(ANA, { priceCents: START * 2 });
+    const line = { variantId: lamp.variants[0]!.id, quantity: 1 };
+    await expect(env.buy(env.order([line], START * 2 + 400))).rejects.toMatchObject({
+      code: 'INSUFFICIENT_FUNDS',
+    });
+    await expect(env.tienda.assertSettled(CARLA)).resolves.toBeUndefined();
+  });
+
   test('cancelar antes de que salga devuelve el dinero y las existencias', async () => {
     const { product, order } = await bought();
     await expect(env.tienda.orders.cancel(DANI, order.id)).rejects.toMatchObject({
@@ -128,7 +143,7 @@ describe('Pedidos', () => {
     const { order } = await bought();
     env.wallet.fault = { on: 'refund', lost: true };
     expect(await env.tienda.orders.cancel(CARLA, order.id)).toMatchObject({ refundedCents: 0 });
-    expect(await env.tienda.settle()).toBe(0);
+    await env.tienda.settle();
     expect(await env.tienda.orders.get(CARLA, order.id)).toMatchObject({ refundedCents: 2_400 });
     expect(env.wallet.balance(CARLA)).toBe(START);
   });
@@ -157,8 +172,8 @@ describe('Pedidos', () => {
     });
     env.later(15 * DAY);
     env.wallet.fault = { on: 'payout', lost: false };
-    expect(await env.tienda.settle()).toBe(1);
-    expect(await env.tienda.settle()).toBe(0);
+    await expect(env.tienda.settle()).rejects.toThrow('Han fallado 1 de');
+    await env.tienda.settle();
     await env.tienda.settle();
     expect(env.wallet.balance(ANA)).toBe(START + 2_200);
     expect(await env.tienda.seller.panel(ANA)).toMatchObject({
@@ -168,6 +183,16 @@ describe('Pedidos', () => {
     await expect(env.tienda.orders.askReturn(CARLA, order.id, '')).rejects.toMatchObject({
       code: 'CONFLICT',
     });
+  });
+
+  test('con una medida de moderación en la vendedora, lo vendido se le ingresa igual', async () => {
+    const { order } = await bought();
+    await env.tienda.seller.ship(ANA, order.id, 'ES123');
+    await env.tienda.orders.receive(CARLA, order.id);
+    env.later(15 * DAY);
+    env.people.banned.add(ANA);
+    await env.tienda.settle();
+    expect(env.wallet.balance(ANA)).toBe(START + 2_200);
   });
 
   test('una venta de un anuncio lleva comisión aparte, solo en su producto', async () => {
@@ -324,7 +349,7 @@ describe('Pedidos', () => {
     const [dispute] = await env.tienda.orders.disputes();
     expect(dispute).toMatchObject({ orderId: id, kind: 'incidencia', buyerText: 'No está' });
     expect(JSON.stringify(dispute)).not.toContain('Carrer Major');
-    expect(await env.tienda.orders.decide(id, refund)).toEqual({ buyerId: CARLA });
+    await env.tienda.orders.decide(id, refund);
     await env.tienda.settle();
     expect(await status(id)).toBe(after);
     expect(balances()).toEqual([b, s]);
@@ -416,7 +441,7 @@ describe('Compras a medias', () => {
     const failed = results.find((result) => result.status === 'rejected');
     expect(failed?.reason).toMatchObject({ code: 'CONFLICT' });
     env.later(11 * 60_000);
-    expect(await env.tienda.settleAttempts()).toBe(0);
+    await env.tienda.settle();
     expect(env.wallet.balance(CARLA) + env.wallet.balance(DANI)).toBe(2 * START - 2_400);
   });
 });
@@ -438,6 +463,22 @@ describe('Opiniones y datos', () => {
       average: 5,
       count: 1,
     });
+    // Retirada por moderación no la ve nadie, no cuenta y no se puede poner otra (MED-07).
+    const { moderation, reviews, catalog } = env.tienda;
+    const { id } = seen.reviews[0]!;
+    await moderation.remove('resena', id);
+    expect(await reviews.list(CARLA, product.id)).toEqual({ canReview: false, reviews: [] });
+    expect((await catalog.get(CARLA, product.id)).rating).toBeNull();
+    await expect(review(1)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await moderation.restore('resena', id);
+    expect(await reviews.list(DANI, product.id)).toEqual(seen);
+    // La de una cuenta con una medida tampoco se ve, y vuelve al levantarla.
+    env.people.banned.add(CARLA);
+    expect((await reviews.list(DANI, product.id)).reviews).toEqual([]);
+    env.people.banned.delete(CARLA);
+    expect(
+      await moderation.ownerOf('cuenta', (await catalog.get(DANI, product.id)).shop.id),
+    ).toEqual({ accountId: ANA });
   });
 
   test('una opinión se borra, se denuncia y, si se devuelve el producto, no cuenta', async () => {
@@ -452,15 +493,15 @@ describe('Opiniones y datos', () => {
     expect(await rating()).toBeNull();
     const id = await save();
     const report = { reason: 'otro', text: 'Es falsa' } as const;
-    expect(await moderation.report(ANA, 'opinion', id, report)).toMatchObject({
+    expect(await moderation.report(ANA, 'resena', id, report)).toMatchObject({
       accountId: CARLA,
     });
-    await moderation.remove('opinion', id);
+    await moderation.remove('resena', id);
     // Retirada: ni borrarla y escribir otra la devuelve.
     await reviews.remove(CARLA, product.id);
-    await save();
+    await expect(save()).rejects.toMatchObject({ code: 'FORBIDDEN' });
     expect((await reviews.list(DANI, product.id)).reviews).toEqual([]);
-    await moderation.restore('opinion', id);
+    await moderation.restore('resena', id);
     expect(await rating()).toEqual({ average: 5, count: 1 });
     await orders.askReturn(CARLA, order.id, '');
     await env.tienda.seller.refund(ANA, order.id);
@@ -496,7 +537,7 @@ describe('Opiniones y datos', () => {
     expect(JSON.stringify(await env.tienda.exportAccount(ANA))).not.toContain('Carrer Major');
     expect(await env.tienda.exportAccount(ANA)).toMatchObject({
       shop: { name: 'Barro y Sal' },
-      sales: [{ id: order.id }],
+      sales: [{ orderId: order.id }],
     });
     expect(await env.tienda.exportAccount(DANI)).toBeNull();
     await env.tienda.purgeAccount(CARLA);

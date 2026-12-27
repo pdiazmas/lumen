@@ -48,7 +48,7 @@ export const ProductCardSchema = z
     photoId: IdSchema,
     shopName: z.string(),
     /** Lo que cuesta enviarlo, para ver el precio entero antes de abrir la ficha. */
-    shippingCents: z.number().int(),
+    shippingCents: z.number().int().default(0),
     /** Unidades vendidas sin contar lo cancelado ni lo devuelto. */
     sold: z.number().int(),
     rating: RatingSummarySchema.nullable(),
@@ -130,7 +130,7 @@ export const ProductReviewsSchema = z
           text: z.string(),
           mine: z.boolean(),
           /** Lo devolvió después: se lee, pero no cuenta en la nota. */
-          returned: z.boolean(),
+          returned: z.boolean().default(false),
           updatedAt: IsoDateTimeSchema,
         })
         .strict(),
@@ -142,6 +142,7 @@ export type ProductReviews = z.infer<typeof ProductReviewsSchema>;
 
 export const PRODUCT_REPORT_REASONS = [
   'fraude',
+  'acoso',
   'ilegal',
   'suplantacion',
   'sexual',
@@ -251,6 +252,8 @@ export type OrderDispute = z.infer<typeof OrderDisputeSchema>;
 export const ShopOrderItemSchema = z
   .object({
     productId: IdSchema,
+    /** Como todo lo que aquí tiene un valor por defecto: la primera app no lo conoce y no lo recibe. */
+    variantId: IdSchema.optional(),
     name: z.string(),
     variantName: z.string(),
     photoId: IdSchema,
@@ -272,22 +275,22 @@ const orderFields = {
   /** Código de seguimiento que puso la tienda; vacío si no hay. */
   tracking: z.string(),
   createdAt: IsoDateTimeSchema,
-  shippedAt: IsoDateTimeSchema.nullable(),
+  shippedAt: IsoDateTimeSchema.nullable().default(null),
   /** Cuándo llegó, lo dijera quien compró o se diera por hecho. */
-  deliveredAt: IsoDateTimeSchema.nullable(),
-  cancelledBy: OrderCancellerSchema.nullable(),
+  deliveredAt: IsoDateTimeSchema.nullable().default(null),
+  cancelledBy: OrderCancellerSchema.nullable().default(null),
   /** Lo que contó quien compró al reclamar o al devolver. */
-  claimText: z.string(),
-  returnText: z.string(),
+  claimText: z.string().default(''),
+  returnText: z.string().default(''),
   /** Cuándo mandó de vuelta lo devuelto, y su seguimiento. */
-  returnSentAt: IsoDateTimeSchema.nullable(),
-  returnTracking: z.string(),
+  returnSentAt: IsoDateTimeSchema.nullable().default(null),
+  returnTracking: z.string().default(''),
   /** Por qué la tienda no está de acuerdo; con texto, lo decide el equipo de LUMEN. */
-  disputeText: z.string(),
+  disputeText: z.string().default(''),
   /** LUMEN dio la razón a la tienda: ya no se devuelve. */
-  upheld: z.boolean(),
+  upheld: z.boolean().default(false),
   /** Hasta cuándo dura el paso de ahora; nulo si no hay plazo o lo decide LUMEN. */
-  deadline: IsoDateTimeSchema.nullable(),
+  deadline: IsoDateTimeSchema.nullable().default(null),
 };
 
 export const ShopOrderSchema = z
@@ -300,9 +303,9 @@ export const ShopOrderSchema = z
     /** Hasta cuándo se puede devolver; nulo si aún no ha llegado o ya no se puede. */
     returnUntil: IsoDateTimeSchema.nullable(),
     /** Se puede decir «No me ha llegado». */
-    canClaim: z.boolean(),
+    canClaim: z.boolean().default(false),
     /** A dónde se manda la devolución, solo mientras hace falta. */
-    returnAddress: z.string(),
+    returnAddress: z.string().default(''),
     refundedCents: z.number().int(),
   })
   .strict();
@@ -315,7 +318,7 @@ export const OrderPageQuerySchema = z
   .strict();
 export type OrderPageQuery = z.infer<typeof OrderPageQuerySchema>;
 export const ShopOrderPageSchema = z
-  .object({ orders: z.array(ShopOrderSchema), nextPage: z.number().int().nullable() })
+  .object({ orders: z.array(ShopOrderSchema), nextPage: z.number().int().nullable().default(null) })
   .strict();
 export type ShopOrderPage = z.infer<typeof ShopOrderPageSchema>;
 
@@ -428,7 +431,7 @@ export const SellerOrderSchema = z
     adCommissionCents: z.number().int(),
     shipBy: IsoDateTimeSchema,
     /** Cuándo se ingresa, si no hay devolución; nulo si aún no se sabe o ya no se cobra. */
-    payAt: IsoDateTimeSchema.nullable(),
+    payAt: IsoDateTimeSchema.nullable().default(null),
     paid: z.boolean(),
   })
   .strict();
@@ -448,8 +451,8 @@ export const SellerPanelSchema = z
   .object({
     /** Nula si aún no ha abierto su tienda. */
     shop: ShopSchema.nullable(),
-    returnAddress: z.string(),
-    needs: SellerNeedSchema.nullable(),
+    returnAddress: z.string().default(''),
+    needs: SellerNeedSchema.nullable().default(null),
     /** Pedidos que esperan algo de la tienda: enviarlos, contestar o confirmar una devolución. */
     pending: z.number().int(),
     /** Vendido que aún no se ha ingresado y lo ya ingresado, sin comisiones. */

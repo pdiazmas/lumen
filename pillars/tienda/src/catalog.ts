@@ -29,7 +29,7 @@ import {
 } from 'drizzle-orm';
 import type { TiendaContext, TiendaTx } from './context';
 import { orderItems, orders, products, reviews, saved, shops, variants } from './schema';
-import { searchWords } from './search';
+import { matching } from './search';
 
 type ProductRow = typeof products.$inferSelect;
 type ShopRow = typeof shops.$inferSelect;
@@ -42,10 +42,6 @@ const ON_SALE = and(products.active, isNull(products.removedAt), OPEN_SHOP);
 const LATEST = desc(products.createdAt);
 /** Lo agotado se ve, pero después de lo que se puede comprar. */
 const AVAILABLE_FIRST = asc(products.soldOut);
-const matches = (word: string) => {
-  const like = `%${word.replace(/[\\%_]/g, '\\$&')}%`;
-  return or(sql`${products.search} like ${like}`, sql`${shops.search} like ${like}`);
-};
 /** Las opiniones que cuentan en la nota: las visibles, de quien se lo quedó y del producto de ahora. */
 export const COUNTED_REVIEW = and(
   isNull(reviews.removedAt),
@@ -80,12 +76,17 @@ export class CatalogService {
     return blocked.length ? notInArray(shops.ownerId, blocked) : undefined;
   }
 
-  /** Quita lo de quien ya no puede vender: cuenta cerrada, congelada, con una medida o sin verificar. */
-  private async sellable<T extends { shop: ShopRow }>(rows: T[]): Promise<T[]> {
-    if (!rows.length) return rows;
-    const owners = [...new Set(rows.flatMap((row) => row.shop.ownerId ?? []))];
-    const allowed = await this.ctx.people.sellers(owners);
-    return rows.filter((row) => row.shop.ownerId && allowed.has(row.shop.ownerId));
+  /**
+   * Quita lo de quien no puede atender una venta: cuenta cerrada, congelada, con una medida o sin
+   * verificar. Quien vende sigue viendo lo suyo, y al levantarse la medida vuelve solo.
+   */
+  private async sellable<T extends { shop: ShopRow }>(
+    viewerId: string | null,
+    rows: T[],
+  ): Promise<T[]> {
+    const owners = [...new Set(rows.flatMap(({ shop }) => shop.ownerId ?? []))];
+    const allowed = await this.ctx.people.sellers(owners.filter((id) => id !== viewerId));
+    return rows.filter(({ shop: { ownerId } }) => ownerId === viewerId || allowed.has(ownerId!));
   }
 
   /**
@@ -134,7 +135,7 @@ export class CatalogService {
           query.saved ? inArray(products.id, mine) : undefined,
           query.freeShipping ? eq(shops.shippingCents, 0) : undefined,
           query.maxPriceCents ? lte(products.priceCents, query.maxPriceCents) : undefined,
-          ...searchWords(query.q ?? '').map(matches),
+          matching(query.q ?? '', products.plain, shops.plain),
         ),
       )
       .orderBy(...(await this.order(viewerId, query.sort)), desc(products.id))
@@ -142,10 +143,10 @@ export class CatalogService {
       .limit(PRODUCTS_PAGE + 1)
       .offset(page * PRODUCTS_PAGE);
     const more = rows.length > PRODUCTS_PAGE && page < PRODUCT_PAGES_MAX;
-    return {
-      products: await this.cards(viewerId, await this.sellable(rows.slice(0, PRODUCTS_PAGE))),
-      nextPage: more ? page + 1 : null,
-    };
+    const seen = await this.sellable(viewerId, rows.slice(0, PRODUCTS_PAGE));
+    // Una página entera de quien no puede atender: la app la leería como «no hay nada» (RES-05).
+    if (!seen.length && more) return this.list(viewerId, { ...query, page: page + 1 });
+    return { products: await this.cards(viewerId, seen), nextPage: more ? page + 1 : null };
   }
 
   private async cards(viewerId: string, rows: Listed[]): Promise<ProductCard[]> {
@@ -190,6 +191,7 @@ export class CatalogService {
 
   async get(viewerId: string, id: string): Promise<Product> {
     const [row] = await this.sellable(
+      viewerId,
       await this.listed().where(and(eq(products.id, id), ON_SALE, await this.notBlocked(viewerId))),
     );
     if (!row) throw new LumenError('NOT_FOUND');
@@ -217,6 +219,7 @@ export class CatalogService {
 
   async shop(viewerId: string, id: string): Promise<Shop> {
     const [row] = await this.sellable(
+      viewerId,
       await this.ctx.db
         .select({ shop: shops })
         .from(shops)
@@ -251,6 +254,7 @@ export class CatalogService {
   async cart(viewerId: string, variantIds: string[]): Promise<CartItem[]> {
     if (!variantIds.length) return [];
     const rows = await this.sellable(
+      viewerId,
       await this.ctx.db
         .select({ variant: variants, product: products, shop: shops })
         .from(variants)
@@ -275,6 +279,7 @@ export class CatalogService {
     const chosen =
       'ids' in which ? inArray(products.id, which.ids) : eq(products.shopId, which.shopId);
     const rows = await this.sellable(
+      null,
       await this.listed()
         .where(and(ON_SALE, chosen, eq(products.soldOut, false)))
         .orderBy(LATEST),

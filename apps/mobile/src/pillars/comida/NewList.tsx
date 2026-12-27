@@ -1,21 +1,26 @@
 import { FOOD_LIST_NAME_MAX, FoodListInputSchema } from '@lumen/contracts';
-import { Button, Text, TextField, space } from '@lumen/ui';
+import { Button, StatusText, TextField, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { comidaApi } from './api';
 
-/** Nombre y botón para crear una lista; avisa cuando ya existe para volver a cargar. */
-export function NewList({ onCreated }: { onCreated: () => Promise<unknown> }) {
+/** Nombre y botón para crear una lista; avisa de cuál es cuando ya existe. */
+export function NewList({
+  onCreated,
+}: {
+  onCreated: (id: string, name: string) => Promise<unknown>;
+}) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
   const input = FoodListInputSchema.safeParse({ name });
   const create = useAction(async () => {
     if (!input.success) return;
-    await comidaApi.createList(input.data.name);
+    const { lists } = await comidaApi.createList(input.data.name);
     setName('');
-    await onCreated();
+    // No hay dos con el mismo nombre.
+    await onCreated(lists.find((list) => list.name === input.data.name)!.id, input.data.name);
   });
   return (
     <View style={{ gap: space[3] }}>
@@ -25,7 +30,7 @@ export function NewList({ onCreated }: { onCreated: () => Promise<unknown> }) {
         onChangeText={setName}
         maxLength={FOOD_LIST_NAME_MAX}
       />
-      {create.error ? <Text tone="danger">{create.error}</Text> : null}
+      <StatusText message={create.error} />
       <Button
         label={t('comida.lists.create')}
         variant="secondary"

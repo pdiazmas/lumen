@@ -1,9 +1,17 @@
-import { Icon, Text, fontFamily, useTheme } from '@lumen/ui';
+import { Dot, Icon, Text, fontFamily, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useRef, useState, type ComponentRef, type ComponentType } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ComponentType,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Animated,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,7 +24,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AppPillar } from '@/pillars/registry';
 import { showChrome, sliding } from './chrome';
 import { haptic } from './haptics';
+import { useSystemAccessibility } from '@/state/systemAccessibility';
+import { useUnreadDating } from '@/messaging/state';
 import { PILLAR_BARS, type BarLink } from './pillarBars';
+import { useReselect } from './reselect';
 import { SectionContext } from './SectionContext';
 import { useIsDesktop } from './useLayout';
 
@@ -40,6 +51,9 @@ export function sectionRoute(pages: SectionPages, href: string, options: Options
   return SectionRoute;
 }
 
+/** En ordenador, la sección pedida es la única página. */
+const ONLY_SECTION = { active: true, entry: true, inset: null };
+
 /**
  * Las secciones de un pilar como páginas que se deslizan de lado, con sus pestañas fijas arriba
  * (TRV-01): se pasa de una a otra arrastrando o tocando la pestaña, y la raya sigue al dedo. Las
@@ -59,6 +73,7 @@ export function SectionPager({
   const insets = useSafeAreaInsets();
   const desktop = useIsDesktop();
   const { width } = useWindowDimensions();
+  const floating = !useSystemAccessibility((s) => s.screenReader);
   const pillar = initial.split('/')[1] as AppPillar;
   const links = PILLAR_BARS[pillar] ?? [];
   const paged = links.filter((link) => pages[link.href]);
@@ -70,13 +85,7 @@ export function SectionPager({
   const [mounted, setMounted] = useState(() => new Set([start]));
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const x = useRef(new Animated.Value(start * width)).current;
-  const Initial = pages[initial];
 
-  // En ordenador las secciones están en la barra lateral: solo la pantalla pedida.
-  if (desktop || paged.length < 2 || !Initial) return Initial ? <Initial /> : null;
-
-  const mountAll = () =>
-    setMounted((seen) => (seen.size === paged.length ? seen : new Set(paged.map((_, i) => i))));
   const enter = (to: number) => {
     setMounted((seen) => (seen.has(to) ? seen : new Set(seen).add(to)));
     setIndex(to);
@@ -86,6 +95,29 @@ export function SectionPager({
     showChrome();
     scroll.current?.scrollTo({ x: to * width, animated: !reduceMotion });
   };
+  // Tocar el pilar en la barra estando en otra de sus pestañas lleva a su portada, la primera. En
+  // ordenador se toca la sección en la barra lateral: es la de la ruta.
+  useReselect(() => show(desktop ? start : 0));
+  // Al girar o cambiar el ancho, las páginas ya miden lo nuevo: se vuelve a colocar la que se veía.
+  const place = () => scroll.current?.scrollTo({ x: index * width, animated: false });
+  const resized = useEffectEvent(place);
+  useEffect(() => resized(), [width]);
+
+  const dating = useUnreadDating();
+  const Current = pages[paged[index]?.href ?? initial];
+  if (!Current) return null;
+  // En ordenador las secciones están en la barra lateral: solo la pedida o, si se ha ensanchado la
+  // ventana, la que se estaba viendo.
+  if (desktop)
+    return (
+      <SectionContext.Provider value={ONLY_SECTION}>
+        <Current />
+      </SectionContext.Provider>
+    );
+  if (paged.length < 2) return <Current />;
+
+  const mountAll = () =>
+    setMounted((seen) => (seen.size === paged.length ? seen : new Set(paged.map((_, i) => i))));
   const open = (link: BarLink) => {
     const to = paged.indexOf(link);
     if (to === index) return;
@@ -119,26 +151,35 @@ export function SectionPager({
             flexDirection: 'row',
             borderBottomWidth: StyleSheet.hairlineWidth,
             borderBottomColor: colors.border,
-            // Las pestañas van sobre la página: se esconden al bajar por ella y vuelven al subir.
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            zIndex: 2,
             height: TABS_HEIGHT,
             backgroundColor: colors.surface0,
-            ...sliding(TABS_HEIGHT),
+            // Las pestañas van sobre la página: se esconden al bajar por ella y vuelven al subir. Con
+            // lector de pantalla no se esconden y van antes, para que las lea primero.
+            ...(floating
+              ? {
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  zIndex: 2,
+                  ...sliding(TABS_HEIGHT),
+                }
+              : null),
           }}
         >
           {links.map((link) => {
             const on = paged[index] === link;
-            const label = t(`nav.bar.${pillar}.${link.key}`);
+            const name = t(`nav.bar.${pillar}.${link.key}`);
+            // Los mensajes de Citas no se asoman fuera de Citas: aquí es donde se señalan.
+            const news = link.href === '/citas/matches' && dating > 0;
+            const label = news ? t('nav.withNews', { name }) : name;
             return (
               <Pressable
                 key={link.href}
                 accessibilityRole="tab"
                 accessibilityLabel={label}
                 accessibilityState={{ selected: on }}
+                aria-selected={on}
                 testID={`section-${link.key}`}
                 accessibilityShowsLargeContentViewer
                 accessibilityLargeContentTitle={label}
@@ -147,7 +188,10 @@ export function SectionPager({
                 onPress={() => open(link)}
                 style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
               >
-                <Icon name={link.icon} size={20} color={on ? colors.ink : colors.inkMuted} />
+                <View>
+                  <Icon name={link.icon} size={20} color={on ? colors.ink : colors.inkMuted} />
+                  {news ? <Dot style={{ top: -2, right: -6 }} /> : null}
+                </View>
                 <Text
                   numberOfLines={1}
                   maxFontSizeMultiplier={1.2}
@@ -158,7 +202,7 @@ export function SectionPager({
                     color: on ? colors.ink : colors.inkMuted,
                   }}
                 >
-                  {label}
+                  {name}
                 </Text>
               </Pressable>
             );
@@ -186,7 +230,7 @@ export function SectionPager({
           keyboardShouldPersistTaps="handled"
           contentOffset={{ x: start * width, y: 0 }}
           // Donde `contentOffset` no se aplica al montar (web, Android), se coloca al medirse.
-          onLayout={() => scroll.current?.scrollTo({ x: index * width, animated: false })}
+          onLayout={place}
           scrollEventThrottle={16}
           onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], {
             useNativeDriver: true,
@@ -204,9 +248,17 @@ export function SectionPager({
                 // La página que no se ve no existe para el lector de pantalla.
                 accessibilityElementsHidden={i !== index}
                 importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}
+                // Con teclado, en la web, tampoco se entra en ella.
+                {...(Platform.OS === 'web' ? { inert: i !== index } : null)}
               >
                 {mounted.has(i) ? (
-                  <SectionContext.Provider value={{ active: i === index, inset: TABS_HEIGHT }}>
+                  <SectionContext.Provider
+                    value={{
+                      active: i === index,
+                      entry: i === start,
+                      inset: floating ? TABS_HEIGHT : 0,
+                    }}
+                  >
                     <Page />
                   </SectionContext.Provider>
                 ) : null}

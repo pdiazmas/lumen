@@ -1,7 +1,9 @@
-import type { CompanyStats } from '@lumen/contracts';
-import { and, count, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { type CompanyStats } from '@lumen/contracts';
+import { and, count, eq, isNull, sql } from 'drizzle-orm';
 import type { CompanyService } from './companies';
 import type { TrabajoContext } from './context';
+import { signed } from './contract-state';
+import { openAt } from './open-jobs';
 import type { RatingService } from './ratings';
 import { applications, contracts, jobs } from './schema';
 
@@ -17,30 +19,30 @@ export class StatsService {
     await this.companies.assertManager(actorId, companyId);
     const { db } = this.ctx;
     const ofCompany = eq(jobs.companyId, companyId);
-    const [[open], [received], [signed], rating] = await Promise.all([
+    const [[open], [received], [agreed], rating] = await Promise.all([
       db
         .select({ total: count() })
         .from(jobs)
-        .where(and(ofCompany, isNull(jobs.closedAt), isNull(jobs.hiddenAt))),
+        .where(and(ofCompany, openAt(this.ctx.clock.now()))),
       db
         .select({ total: count() })
         .from(applications)
         .innerJoin(jobs, eq(jobs.id, applications.jobId))
-        .where(ofCompany),
+        .where(and(ofCompany, isNull(applications.withdrawnAt))),
       db
         .select({
           total: count(),
           paidCents: sql<string>`coalesce(sum(${contracts.hours} * ${contracts.payCents}) filter (where ${contracts.paidAt} is not null), 0)`,
         })
         .from(contracts)
-        .where(and(eq(contracts.companyId, companyId), isNotNull(contracts.workerSignedAt))),
+        .where(and(eq(contracts.companyId, companyId), signed)),
       this.ratings.ofCompanies([companyId]),
     ]);
     return {
       openJobs: open?.total ?? 0,
       applications: received?.total ?? 0,
-      contractsSigned: signed?.total ?? 0,
-      paidCents: Number(signed?.paidCents ?? 0),
+      contractsSigned: agreed?.total ?? 0,
+      paidCents: Number(agreed?.paidCents ?? 0),
       rating: rating.get(companyId) ?? null,
     };
   }

@@ -1,13 +1,14 @@
 import type { Dish } from '@lumen/contracts';
-import { Badge, Button, EmptyState, IconButton, ListItem, Text, space } from '@lumen/ui';
+import { Badge, Button, IconButton, ListItem, StatusText, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
-import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
+import { useAction } from '@/api/useAction';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
+import { ReportSheet } from '@/shell/ReportSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { canShareToSocial, openSocialTagged, shareToSocial } from '@/shell/shareToSocial';
 import { hasVenueJobs, openVenueJobs } from '@/shell/venueJobs';
@@ -18,7 +19,7 @@ import { comidaApi } from './api';
 import { priceCart, useCart } from './cartStore';
 import { DishSheet } from './DishSheet';
 import { ListsSheet } from './ListsSheet';
-import { useRatingLabel, useRestaurantSummary } from './texts';
+import { useOpening, useRatingLabel, useRestaurantSummary } from './texts';
 
 /** Alto de la foto que abre la ficha. */
 const HERO_HEIGHT = 180;
@@ -34,11 +35,14 @@ export default function Restaurant() {
   const summary = useRestaurantSummary();
   const { id } = useLocalSearchParams<{ id: string }>();
   const ratingLabel = useRatingLabel();
+  const opening = useOpening();
+  const spokenRating = useRatingLabel('comida.ratingSpoken');
   const {
     data: restaurant,
     failed,
+    missing,
     reload,
-  } = useResource(useCallback(() => comidaApi.restaurant(id), [id]));
+  } = useFocusedResource(useCallback(() => comidaApi.restaurant(id), [id]));
   const favorite = useAction(async (value: boolean) => {
     await comidaApi.setFavorite(id, value);
     await reload();
@@ -50,17 +54,26 @@ export default function Restaurant() {
   const cart = useCart();
   const [dish, setDish] = useState<Dish | null>(null);
   const [listing, setListing] = useState(false);
+  const [reporting, setReporting] = useState(false);
   if (!restaurant) {
     return (
-      <Screen header={<ScreenHeader title={t('nav.comida')} leading={<BackButton />} />}>
-        {failed ? <EmptyState icon="sin-conexion" title={t('comida.loadFailed')} /> : null}
+      <Screen
+        onRefresh={reload}
+        failed={failed}
+        loading={!failed}
+        missing={missing}
+        header={<ScreenHeader title={t('nav.comida')} leading={<BackButton />} />}
+      >
+        {null}
       </Screen>
     );
   }
   const priced = priceCart(cart, restaurant);
+  const saving = favorite.error ?? recommend.error;
   const inCart = new Map(priced.lines.map((line) => [line.dishId, line.quantity]));
   return (
     <Screen
+      stale={failed}
       // El nombre va grande en el cuerpo: repetirlo en la cabecera lo enseñaba dos veces.
       header={
         <ScreenHeader
@@ -118,12 +131,7 @@ export default function Restaurant() {
           {restaurant.description}
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-          <Badge
-            label={t(restaurant.open ? 'comida.openUntil' : 'comida.closed', {
-              time: restaurant.closesAt,
-            })}
-            tone={restaurant.open ? 'success' : 'neutral'}
-          />
+          <Badge label={opening(restaurant)} tone={restaurant.open ? 'success' : 'neutral'} />
           {restaurant.delivery ? (
             <Badge
               label={
@@ -158,6 +166,9 @@ export default function Restaurant() {
           ) : null}
           <Button
             label={restaurant.rating ? ratingLabel(restaurant.rating) : t('comida.reviews')}
+            accessibilityLabel={
+              restaurant.rating ? spokenRating(restaurant.rating) : t('comida.reviews')
+            }
             icon="estrella"
             variant="secondary"
             small
@@ -167,7 +178,8 @@ export default function Restaurant() {
           />
           <Button
             label={t(restaurant.recommended ? 'comida.recommended' : 'comida.recommend')}
-            icon="confirmar"
+            // «✓» es elegido en toda la app: sin recomendarlo aún, no va.
+            icon={restaurant.recommended ? 'confirmar' : 'anadir'}
             variant={restaurant.recommended ? 'solid' : 'secondary'}
             small
             accessibilityState={{ selected: restaurant.recommended }}
@@ -196,13 +208,19 @@ export default function Restaurant() {
           ) : null}
         </View>
       </View>
+      <StatusText message={saving} />
       {restaurant.sections.map((section) => (
         <ListSection key={section.name} title={section.name}>
           {section.dishes.map((item, i) => (
             <ListItem
               key={item.id}
               title={inCart.has(item.id) ? `${inCart.get(item.id)} × ${item.name}` : item.name}
-              subtitle={item.description}
+              subtitle={[
+                item.diets.map((diet) => t(`comida.diet.${diet}`)).join(' · '),
+                item.description,
+              ]
+                .filter(Boolean)
+                .join('\n')}
               amount={euros(item.priceCents)}
               last={i === section.dishes.length - 1}
               onPress={() => setDish(item)}
@@ -210,12 +228,24 @@ export default function Restaurant() {
           ))}
         </ListSection>
       ))}
+      {restaurant.sections.length ? null : <Text tone="inkMuted">{t('comida.noMenu')}</Text>}
       {dish ? (
-        <DishSheet
-          dish={dish}
-          restaurantId={restaurant.id}
-          orderable={restaurant.open}
-          onClose={() => setDish(null)}
+        <DishSheet dish={dish} restaurant={restaurant} onClose={() => setDish(null)} />
+      ) : null}
+      <View style={{ alignItems: 'flex-start' }}>
+        <Button
+          label={t('moderation.reportVenue')}
+          icon="escudo-alerta"
+          variant="ghost"
+          small
+          onPress={() => setReporting(true)}
+        />
+      </View>
+      {reporting ? (
+        <ReportSheet
+          title={t('moderation.reportVenue')}
+          onSend={(reason) => comidaApi.reportVenue(id, { reason })}
+          onClose={() => setReporting(false)}
         />
       ) : null}
       {listing ? <ListsSheet restaurantId={id} onClose={() => setListing(false)} /> : null}

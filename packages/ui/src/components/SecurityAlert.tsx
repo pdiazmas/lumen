@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import { useAnnouncement } from './StatusText';
 import { useTheme } from '../theme';
 import { radius, space } from '../tokens';
 import { Icon, type IconName } from './Icon';
@@ -24,6 +25,10 @@ export function SecurityAlert({
   actions,
 }: SecurityAlertProps) {
   const { colors } = useTheme();
+  // Tras una pregunta no va otro punto.
+  const spoken = `${title}${/[.?!…]$/.test(title) ? '' : '.'} ${text}`;
+  // Lo que solo informa (o ya estaba bien) no interrumpe a quien escucha la pantalla.
+  useAnnouncement(tone === 'warning' || tone === 'danger' ? spoken : null);
   const bg = {
     warning: colors.warningSoft,
     danger: colors.dangerSoft,
@@ -40,7 +45,7 @@ export function SecurityAlert({
   return (
     <View
       accessible={!actions}
-      accessibilityLabel={actions ? undefined : `${title}. ${text}`}
+      accessibilityLabel={actions ? undefined : spoken}
       accessibilityRole={tone === 'danger' ? 'alert' : 'summary'}
       accessibilityLiveRegion={tone === 'danger' ? 'assertive' : 'polite'}
       style={{
@@ -52,9 +57,16 @@ export function SecurityAlert({
       }}
     >
       <Icon name={icon ?? defaultIcon[tone]} tone={tone === 'info' ? 'ink' : tone} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="label">{title}</Text>
-        <Text variant="bodySm">{text}</Text>
+      <View style={{ flex: 1 }}>
+        {/* Con botones, el aviso se lee de una vez y ellos aparte. */}
+        <View
+          accessible={!!actions}
+          accessibilityLabel={actions ? spoken : undefined}
+          style={{ gap: 2 }}
+        >
+          <Text variant="label">{title}</Text>
+          <Text variant="bodySm">{text}</Text>
+        </View>
         {actions ? (
           <View
             style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[3] }}

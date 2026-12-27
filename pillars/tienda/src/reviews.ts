@@ -30,9 +30,18 @@ export class ProductReviewService {
     return rows.map((row) => row.order).filter((order) => deliveryOf(order, now));
   }
 
+  /** La que moderación le retiró no se puede cambiar por otra. */
+  private async wasRemoved(authorId: string, productId: string): Promise<boolean> {
+    const [row] = await this.ctx.db
+      .select({ removedAt: reviews.removedAt })
+      .from(reviews)
+      .where(and(eq(reviews.productId, productId), eq(reviews.authorId, authorId)));
+    return Boolean(row?.removedAt);
+  }
+
   /** La propia va la primera, para encontrarla y cambiarla. */
   async list(viewerId: string, productId: string): Promise<ProductReviews> {
-    const [rows, received] = await Promise.all([
+    const [rows, received, removed] = await Promise.all([
       this.ctx.db
         .select({ review: reviews })
         .from(reviews)
@@ -48,10 +57,15 @@ export class ProductReviewService {
         .orderBy(desc(sql`${reviews.authorId} = ${viewerId}`), desc(reviews.updatedAt))
         .limit(SHOWN),
       this.received(viewerId, productId),
+      this.wasRemoved(viewerId, productId),
     ]);
+    const active = await this.ctx.people.active(rows.map(({ review }) => review.authorId));
+    const visible = rows.filter(
+      ({ review: { authorId } }) => authorId === viewerId || active.has(authorId),
+    );
     return {
-      canReview: received.length > 0,
-      reviews: rows.map(({ review }) => ({
+      canReview: received.length > 0 && !removed,
+      reviews: visible.map(({ review }) => ({
         id: review.id,
         stars: review.stars,
         text: review.text,
@@ -65,7 +79,8 @@ export class ProductReviewService {
   /** Una por persona y producto: escribir otra cambia la que había. Dice cuál es. */
   async save(authorId: string, productId: string, input: ProductReviewInput): Promise<string> {
     const received = await this.received(authorId, productId);
-    if (!received.length) throw new LumenError('FORBIDDEN');
+    if (!received.length || (await this.wasRemoved(authorId, productId)))
+      throw new LumenError('FORBIDDEN');
     const change = {
       ...input,
       returned: received.every((order) => order.returnedAt),

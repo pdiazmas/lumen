@@ -81,6 +81,7 @@ export function OrderActions({ order, onChanged }: Props) {
           title={t(`tienda.${step}`)}
           text={t(`tienda.${step}Text`, values)}
           cancelLabel={t(`tienda.${step}No`)}
+          danger={step === 'cancel'}
           onClose={close}
           onConfirm={() => done(tiendaApi[step](id))}
         />

@@ -15,7 +15,8 @@
     "@lumen/contracts": "workspace:*",
     "@lumen/crypto": "workspace:*",
     "drizzle-orm": "0.45.4",
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "@lumen/search": "workspace:*"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",

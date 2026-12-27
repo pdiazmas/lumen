@@ -8,7 +8,14 @@ import { Readable } from 'node:stream';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
 import { citasSchema } from '../index';
-import { createDatingProfile, PEOPLE, setupCitasWithPeople, uploadDatingPhoto } from '../testing';
+import { profiles as profileRows } from '../schema';
+import {
+  createDatingProfile,
+  PEOPLE,
+  setupCitasWithPeople,
+  uploadDatingPhoto,
+  profileIdOf,
+} from '../testing';
 
 const { marta, laia, jordi, aina } = PEOPLE;
 const NOT_FOUND = new LumenError('NOT_FOUND');
@@ -36,6 +43,7 @@ const readAll = async (stream: Readable) => {
 };
 
 let env: Awaited<ReturnType<typeof setupCitasWithPeople>>;
+const idOf = (accountId: string) => profileIdOf(env.citas, accountId);
 beforeEach(async () => {
   env = await setupCitasWithPeople();
 });
@@ -46,18 +54,24 @@ describe('perfil de Citas', () => {
     const status = await env.citas.profiles.status(marta);
     expect(status).toEqual({
       verified: true,
+      removed: false,
+      removedBefore: false,
       profile: null,
       preferences: {
         interestedIn: ['mujer', 'hombre', 'no-binario'],
         ageMin: 18,
         ageMax: 99,
-        maxDistanceKm: 30,
+        maxDistanceKm: 50,
         expandRange: true,
         intentions: [],
       },
       visibility: { paused: false, incognito: false },
+      located: false,
       plan: 'gratis',
       planFromPlus: false,
+      ownPlan: 'gratis',
+      restricted: false,
+      former: null,
     });
   });
 
@@ -135,6 +149,8 @@ describe('perfil de Citas', () => {
   it('al cambiar las fotos se borran las que ya no se usan', async () => {
     const first = await createDatingProfile(env.citas, marta);
     const second = await createDatingProfile(env.citas, marta);
+    // El borrado va por su cuenta: la limpieza acaba lo que esté marcado.
+    await env.citas.purgeOrphans();
     expect(env.blobs.objects.size).toBe(3);
     await expect(env.citas.openMedia(marta, first.photos[0]!)).rejects.toEqual(NOT_FOUND);
     await expect(env.citas.openMedia(marta, second.photos[0]!)).resolves.toBeDefined();
@@ -148,21 +164,24 @@ describe('ver otros perfiles', () => {
   });
 
   it('se ve el perfil y las fotos de otra persona desde un perfil propio, sin la fecha de nacimiento', async () => {
-    const profile = await env.citas.profiles.view(marta, laia);
-    expect(profile).toMatchObject({ accountId: laia, own: false, birthDate: null });
+    const profile = await env.citas.profiles.view(marta, await idOf(laia));
+    expect(profile).toMatchObject({
+      ...{ accountId: await idOf(laia), username: '', displayName: 'Laia' },
+      ...{ own: false, birthDate: null },
+    });
     await expect(env.citas.openMedia(marta, profile.photos[0]!)).resolves.toBeDefined();
   });
 
   it('sin perfil propio, con bloqueo o si la otra cuenta pierde la verificación, no se ve', async () => {
-    const { photos } = await env.citas.profiles.view(marta, laia);
-    await expect(env.citas.profiles.view(jordi, laia)).rejects.toEqual(NOT_FOUND);
+    const { photos } = await env.citas.profiles.view(marta, await idOf(laia));
+    await expect(env.citas.profiles.view(jordi, await idOf(laia))).rejects.toEqual(NOT_FOUND);
     await expect(env.citas.openMedia(jordi, photos[0]!)).rejects.toEqual(NOT_FOUND);
     env.identity.block(laia, marta);
-    await expect(env.citas.profiles.view(marta, laia)).rejects.toEqual(NOT_FOUND);
+    await expect(env.citas.profiles.view(marta, await idOf(laia))).rejects.toEqual(NOT_FOUND);
     await expect(env.citas.openMedia(marta, photos[0]!)).rejects.toEqual(NOT_FOUND);
     env.identity.blocks.clear();
     env.identity.add(laia, 'laiagiro', 'Laia Giró', false);
-    await expect(env.citas.profiles.view(marta, laia)).rejects.toEqual(NOT_FOUND);
+    await expect(env.citas.profiles.view(marta, await idOf(laia))).rejects.toEqual(NOT_FOUND);
   });
 });
 
@@ -187,6 +206,8 @@ describe('preferencias y borrado', () => {
     await uploadDatingPhoto(env.citas, marta);
     expect(await env.citas.purgeOrphans()).toBe(0);
     env.clock.offsetMs = 25 * 3600_000;
+    // No hace falta descifrar perfiles: uno ilegible no impide limpiar los demás (GRA-02).
+    await env.db.update(profileRows).set({ sensitive: 'ilegible' });
     expect(await env.citas.purgeOrphans()).toBe(1);
     expect(env.blobs.objects.size).toBe(3);
     await env.citas.purgeAccount(marta);
@@ -225,7 +246,7 @@ describe('cifrado a nivel de campo (SEC-15)', () => {
     const [prefs] = await env.db.select().from(citasSchema.preferences);
     const stored = JSON.stringify([profile, prefs]);
     expect(stored).not.toMatch(/no-binario|amistad/);
-    expect((await env.citas.profiles.view(marta, marta)).gender).toBe('no-binario');
+    expect((await env.citas.profiles.view(marta, await idOf(marta))).gender).toBe('no-binario');
   });
 
   it('un campo cifrado no sirve en la fila de otra persona', async () => {
@@ -239,7 +260,9 @@ describe('cifrado a nivel de campo (SEC-15)', () => {
       .update(citasSchema.profiles)
       .set({ sensitive: martaRow!.sensitive })
       .where(eq(citasSchema.profiles.accountId, laia));
-    await expect(env.citas.profiles.view(laia, laia)).rejects.toThrow('No se ha podido descifrar');
+    await expect(env.citas.profiles.view(laia, laia)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 
   it('guarda las fotos cifradas y las sirve descifradas, también por trozos', async () => {

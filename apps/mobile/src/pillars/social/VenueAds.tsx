@@ -14,12 +14,12 @@ import {
   ListItem,
   SecurityAlert,
   Sheet,
-  StatusText,
   Switch,
   Text,
   radius,
   space,
   useTheme,
+  StatusText,
 } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -233,6 +233,7 @@ export default function VenueAds() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       missing={missing}
       header={<ScreenHeader title={t('social.ads.title')} leading={<BackButton />} />}
       footer={

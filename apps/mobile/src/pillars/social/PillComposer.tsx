@@ -1,5 +1,5 @@
-import { Text, fontFamily, onMedia, space, useTheme } from '@lumen/ui';
-import type { ReactNode } from 'react';
+import { Text, fontFamily, onMedia, space, useTheme, StatusText } from '@lumen/ui';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 const HEIGHT = 44;
@@ -14,11 +14,14 @@ export function PillComposer({
   onChangeText,
   action,
   onSubmit,
+  onFocus,
+  onBlur,
   maxLength,
   leading,
   note,
   failed,
   media,
+  inputRef,
 }: {
   label: string;
   value: string;
@@ -27,6 +30,8 @@ export function PillComposer({
   action: string;
   /** Sin función, el botón queda apagado. */
   onSubmit?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
   maxLength?: number;
   leading?: ReactNode;
   /** Aviso bajo la caja (enviado, fallo). */
@@ -34,6 +39,7 @@ export function PillComposer({
   failed?: boolean;
   /** Va sobre una foto o un vídeo. */
   media?: boolean;
+  inputRef?: Ref<ComponentRef<typeof TextInput>>;
 }) {
   const { colors, palette, font } = usePalette(media);
   return (
@@ -45,7 +51,7 @@ export function PillComposer({
             flex: 1,
             flexDirection: 'row',
             alignItems: 'center',
-            height: HEIGHT,
+            minHeight: HEIGHT,
             borderRadius: HEIGHT / 2,
             borderWidth: 1,
             borderColor: palette.border,
@@ -73,14 +79,19 @@ export function PillComposer({
             </Text>
           )}
           <TextInput
+            ref={inputRef}
             accessibilityLabel={label}
             value={value}
             onChangeText={onChangeText}
             maxLength={maxLength}
             returnKeyType="send"
             onSubmitEditing={onSubmit}
+            onFocus={onFocus}
+            onBlur={onBlur}
+            maxFontSizeMultiplier={1.4}
             style={{
               flex: 1,
+              minWidth: 0,
               color: palette.text,
               fontFamily: font,
               fontSize: 14,
@@ -101,11 +112,11 @@ export function PillComposer({
           </Pressable>
         </View>
       </View>
-      {note ? (
-        <Text variant="caption" style={{ color: failed ? colors.danger : palette.placeholder }}>
-          {note}
-        </Text>
-      ) : null}
+      <StatusText
+        variant="caption"
+        style={{ color: failed ? colors.danger : palette.placeholder }}
+        message={note}
+      />
     </View>
   );
 }
@@ -124,3 +135,6 @@ function usePalette(media?: boolean) {
       };
   return { colors, palette, font };
 }
+
+/** Lo que queda en la caja cuando llega la respuesta: lo enviado se va, lo escrito mientras tanto no. */
+export const rest = (now: string, sent: string) => (now.trim() === sent ? '' : now);

@@ -1,5 +1,5 @@
 {
-  "id": "e3fb6228-b6df-449f-a58e-2909a38070bc",
+  "id": "1c6bd3f0-a6a4-47cb-9c8b-36c15fe40c8b",
   "prevId": "35b65581-12f2-49ae-9f04-d4c0b83e91b0",
   "version": "7",
   "dialect": "postgresql",
@@ -55,19 +55,6 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
-        },
-        "ad_id": {
-          "name": "ad_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ad_commission_cents": {
-          "name": "ad_commission_cents",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
         }
       },
       "indexes": {
@@ -82,37 +69,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "order_items_photo": {
-          "name": "order_items_photo",
-          "columns": [
-            {
-              "expression": "photo_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "order_items_ad": {
-          "name": "order_items_ad",
-          "columns": [
-            {
-              "expression": "ad_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"tienda\".\"order_items\".\"ad_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -138,12 +94,7 @@
       },
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "order_items_amounts": {
-          "name": "order_items_amounts",
-          "value": "\"tienda\".\"order_items\".\"quantity\" > 0 and \"tienda\".\"order_items\".\"unit_price_cents\" > 0"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "tienda.orders": {
@@ -253,25 +204,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "cancelled_by": {
-          "name": "cancelled_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "claimed_at": {
-          "name": "claimed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "claim_text": {
-          "name": "claim_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
         "return_asked_at": {
           "name": "return_asked_at",
           "type": "timestamp with time zone",
@@ -284,38 +216,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "''"
-        },
-        "return_sent_at": {
-          "name": "return_sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "return_tracking": {
-          "name": "return_tracking",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "disputed_at": {
-          "name": "disputed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "dispute_text": {
-          "name": "dispute_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "upheld_at": {
-          "name": "upheld_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "returned_at": {
           "name": "returned_at",
@@ -334,12 +234,6 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
-        },
-        "settled_at": {
-          "name": "settled_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -348,18 +242,6 @@
           "columns": [
             {
               "expression": "buyer_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -375,63 +257,6 @@
           "columns": [
             {
               "expression": "shop_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "orders_seller": {
-          "name": "orders_seller",
-          "columns": [
-            {
-              "expression": "seller_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "orders_purchase": {
-          "name": "orders_purchase",
-          "columns": [
-            {
-              "expression": "purchase_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "orders_settled": {
-          "name": "orders_settled",
-          "columns": [
-            {
-              "expression": "settled_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -454,22 +279,6 @@
           ],
           "isUnique": false,
           "where": "\"tienda\".\"orders\".\"refund_id\" is null and \"tienda\".\"orders\".\"payout_id\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "orders_disputed": {
-          "name": "orders_disputed",
-          "columns": [
-            {
-              "expression": "disputed_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"tienda\".\"orders\".\"disputed_at\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -500,20 +309,7 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "orders_amounts": {
-          "name": "orders_amounts",
-          "value": "\"tienda\".\"orders\".\"subtotal_cents\" > 0 and \"tienda\".\"orders\".\"shipping_cents\" >= 0 and \"tienda\".\"orders\".\"commission_cents\" >= 0 and \"tienda\".\"orders\".\"ad_commission_cents\" >= 0 and \"tienda\".\"orders\".\"commission_cents\" + \"tienda\".\"orders\".\"ad_commission_cents\" <= \"tienda\".\"orders\".\"subtotal_cents\""
-        },
-        "orders_paid_once": {
-          "name": "orders_paid_once",
-          "value": "\"tienda\".\"orders\".\"refund_id\" is null or \"tienda\".\"orders\".\"payout_id\" is null"
-        },
-        "orders_cancelled": {
-          "name": "orders_cancelled",
-          "value": "\"tienda\".\"orders\".\"cancelled_at\" is null or \"tienda\".\"orders\".\"shipped_at\" is null"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "tienda.photos": {
@@ -543,12 +339,6 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
-        },
-        "small_bytes": {
-          "name": "small_bytes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -634,26 +424,6 @@
           "notNull": true,
           "default": 0
         },
-        "sold_out": {
-          "name": "sold_out",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "search": {
-          "name": "search",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "reviewed_since": {
-          "name": "reviewed_since",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "active": {
           "name": "active",
           "type": "boolean",
@@ -724,84 +494,6 @@
           "isUnique": false,
           "concurrently": false,
           "method": "gin",
-          "with": {}
-        },
-        "products_popular": {
-          "name": "products_popular",
-          "columns": [
-            {
-              "expression": "sold_out",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "sold",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "first"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "first"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "first"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"tienda\".\"products\".\"active\" and \"tienda\".\"products\".\"removed_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "products_new": {
-          "name": "products_new",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"tienda\".\"products\".\"active\" and \"tienda\".\"products\".\"removed_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "products_cheap": {
-          "name": "products_cheap",
-          "columns": [
-            {
-              "expression": "price_cents",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "first"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"tienda\".\"products\".\"active\" and \"tienda\".\"products\".\"removed_at\" is null",
-          "concurrently": false,
-          "method": "btree",
           "with": {}
         }
       },
@@ -903,37 +595,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "purchases_payment": {
-          "name": "purchases_payment",
-          "columns": [
-            {
-              "expression": "payment_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "purchases_unsettled": {
-          "name": "purchases_unsettled",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"tienda\".\"purchases\".\"payment_id\" is null and not \"tienda\".\"purchases\".\"settled\"",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {},
@@ -957,19 +618,7 @@
           "name": "product_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
-        },
-        "review_id": {
-          "name": "review_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "shop_id": {
-          "name": "shop_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "reporter_id": {
           "name": "reporter_id",
@@ -988,20 +637,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "snapshot": {
-          "name": "snapshot",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "photo_ids": {
-          "name": "photo_ids",
-          "type": "uuid[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::uuid[]"
         },
         "created_at": {
           "name": "created_at",
@@ -1031,63 +666,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "reports_review_once": {
-          "name": "reports_review_once",
-          "columns": [
-            {
-              "expression": "review_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "reporter_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "reports_shop_once": {
-          "name": "reports_shop_once",
-          "columns": [
-            {
-              "expression": "shop_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "reporter_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "reports_photos": {
-          "name": "reports_photos",
-          "columns": [
-            {
-              "expression": "photo_ids",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -1097,16 +675,6 @@
           "tableTo": "products",
           "schemaTo": "tienda",
           "columnsFrom": ["product_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "reports_shop_id_shops_id_fk": {
-          "name": "reports_shop_id_shops_id_fk",
-          "tableFrom": "reports",
-          "tableTo": "shops",
-          "schemaTo": "tienda",
-          "columnsFrom": ["shop_id"],
           "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -1152,24 +720,17 @@
           "primaryKey": false,
           "notNull": true
         },
-        "returned": {
-          "name": "returned",
-          "type": "boolean",
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": true,
-          "default": false
+          "notNull": true
         },
         "removed_at": {
           "name": "removed_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
         }
       },
       "indexes": {
@@ -1190,42 +751,6 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "reviews_recent": {
-          "name": "reviews_recent",
-          "columns": [
-            {
-              "expression": "product_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "reviews_by": {
-          "name": "reviews_by",
-          "columns": [
-            {
-              "expression": "author_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1334,26 +859,6 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
-        },
-        "return_address": {
-          "name": "return_address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "search": {
-          "name": "search",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "removed_at": {
-          "name": "removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",

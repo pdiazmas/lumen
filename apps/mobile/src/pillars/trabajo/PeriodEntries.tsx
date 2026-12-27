@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { ListSection } from '@/shell/ListSection';
+import { useToday } from '@/shell/useToday';
 
 /** Una etapa con años: sirve igual para experiencia (puesto, empresa) y formación (título, centro). */
 export interface PeriodEntry {
@@ -10,6 +11,13 @@ export interface PeriodEntry {
   where: string;
   fromYear: number;
   toYear: number | null;
+}
+
+interface PeriodLabels {
+  what: string;
+  where: string;
+  /** Un centro de estudios admite un nombre más largo que una empresa. */
+  whereMax: number;
 }
 
 const YEAR = /^(19[5-9]\d|20\d\d)$/;
@@ -21,7 +29,7 @@ function EntrySheet({
   onClose,
 }: {
   title: string;
-  labels: { what: string; where: string };
+  labels: PeriodLabels;
   onAdd: (entry: PeriodEntry) => void;
   onClose: () => void;
 }) {
@@ -30,12 +38,27 @@ function EntrySheet({
   const [where, setWhere] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const thisYear = useToday().getFullYear();
   const ordered = !to || Number(to) >= Number(from);
-  const ready = what.trim() && where.trim() && YEAR.test(from) && (!to || YEAR.test(to)) && ordered;
+  const future = (year: string) =>
+    Number(year) > thisYear ? t('trabajo.yearFuture', { year: thisYear }) : undefined;
+  const ready =
+    what.trim() &&
+    where.trim() &&
+    YEAR.test(from) &&
+    (!to || YEAR.test(to)) &&
+    ordered &&
+    !future(from) &&
+    !future(to);
   return (
     <Sheet visible title={title} onClose={onClose}>
       <TextField label={labels.what} value={what} onChangeText={setWhat} maxLength={80} />
-      <TextField label={labels.where} value={where} onChangeText={setWhere} maxLength={60} />
+      <TextField
+        label={labels.where}
+        value={where}
+        onChangeText={setWhere}
+        maxLength={labels.whereMax}
+      />
       <View style={{ flexDirection: 'row', gap: space[3] }}>
         <View style={{ flex: 1 }}>
           <TextField
@@ -44,6 +67,7 @@ function EntrySheet({
             onChangeText={setFrom}
             keyboardType="number-pad"
             maxLength={4}
+            error={future(from)}
           />
         </View>
         <View style={{ flex: 1 }}>
@@ -54,7 +78,7 @@ function EntrySheet({
             onChangeText={setTo}
             keyboardType="number-pad"
             maxLength={4}
-            error={ordered ? undefined : t('trabajo.yearsOrder')}
+            error={ordered ? future(to) : t('trabajo.yearsOrder')}
           />
         </View>
       </View>
@@ -88,7 +112,7 @@ export function PeriodEntries({
 }: {
   title: string;
   addLabel: string;
-  labels: { what: string; where: string };
+  labels: PeriodLabels;
   entries: PeriodEntry[];
   max: number;
   onChange: (entries: PeriodEntry[]) => void;
@@ -103,6 +127,7 @@ export function PeriodEntries({
           key={`${index}:${entry.what}`}
           title={entry.what}
           subtitle={`${entry.where} · ${entry.fromYear} – ${entry.toYear ?? t('trabajo.present')}`}
+          last={index === entries.length - 1}
           trailing={
             <IconButton
               icon="papelera"
@@ -112,13 +137,15 @@ export function PeriodEntries({
           }
         />
       ))}
-      <Button
-        label={addLabel}
-        variant="secondary"
-        icon="anadir"
-        small
-        onPress={entries.length < max ? () => setAdding(true) : undefined}
-      />
+      <View style={{ marginTop: space[2] }}>
+        <Button
+          label={addLabel}
+          variant="secondary"
+          icon="anadir"
+          small
+          onPress={entries.length < max ? () => setAdding(true) : undefined}
+        />
+      </View>
       {adding ? (
         <EntrySheet
           title={addLabel}

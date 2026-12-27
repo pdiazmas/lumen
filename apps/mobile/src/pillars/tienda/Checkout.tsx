@@ -3,17 +3,18 @@ import {
   PURCHASE_QUANTITY_MAX,
   type CartItem,
   type CartItems,
-  type ShopOrder,
 } from '@lumen/contracts';
-import { Button, KeyValue, PaymentSheet, SecurityAlert, Text, TextField, space } from '@lumen/ui';
-import { router, type Href } from 'expo-router';
+import { Button, KeyValue, PaymentSheet, Text, TextField, space } from '@lumen/ui';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { ApiError } from '@/api/client';
-import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { AlreadyPlaced } from '@/purchases/AlreadyPlaced';
+import { PAYMENT_ERRORS } from '@/purchases/errors';
 import { useEuros } from '@/purchases/useEuros';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
+import { usePayButton } from '@/purchases/usePayButton';
 import { BackButton } from '@/shell/BackButton';
 import { haptic } from '@/shell/haptics';
 import { ListSection } from '@/shell/ListSection';
@@ -22,9 +23,6 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { tiendaApi } from './api';
 import {
   dropBought,
-  forgetPayment,
-  linesOf,
-  paymentKey,
   priceShopCart,
   setShipping,
   useShopCart,
@@ -38,27 +36,7 @@ import { openProduct, optionTitle, useShippingText } from './texts';
 
 const loadOrders = () => tiendaApi.orders();
 const NOTHING: CartItems = { items: [] };
-/** Fallos al pagar que tienen una salida concreta: qué se dice y a dónde se va a arreglarlo. */
-const PAY_ERRORS: Partial<
-  Record<ApiError['code'], { text: string; action?: { label: string; href: Href } }>
-> = {
-  CONFLICT: { text: 'tienda.cartOutdated' },
-  NETWORK: { text: 'tienda.payUnknown' },
-  INSUFFICIENT_FUNDS: {
-    text: 'banco.noFunds',
-    action: { label: 'tienda.topUp', href: '/banco/recargar' },
-  },
-  NOT_FOUND: {
-    text: 'tienda.needsAccount',
-    action: { label: 'tienda.openAccount', href: '/banco' },
-  },
-  FORBIDDEN: {
-    text: 'tienda.needsVerified',
-    action: { label: 'tienda.verify', href: '/verificacion' },
-  },
-};
-/** Con estos fallos no se sabe si se ha cobrado: el siguiente intento lleva la misma clave. */
-const UNSURE: ApiError['code'][] = ['NETWORK', 'INTERNAL'];
+const PAY_ERRORS = { ...PAYMENT_ERRORS, CONFLICT: 'tienda.cartOutdated' };
 
 /** Precios y existencias de ahora; se vuelven a pedir si cambia qué hay, no cuántos. */
 function useFreshCart(lines: CartLine[]) {
@@ -82,29 +60,10 @@ function useLastShipping() {
   }, [recipient, address]);
 }
 
-/** Una compra que quedó sin respuesta: si al final se hizo, se dice y no se vuelve a pagar. */
-function useLostPurchase() {
-  const [found, setFound] = useState<ShopOrder[]>([]);
-  const pending = useShopCart((cart) => cart.pending);
-  const [checking] = useState(pending);
-  useEffect(() => {
-    if (!checking) return;
-    tiendaApi.purchased(checking.key).then(
-      ({ orders }) => {
-        dropBought(linesOf(checking));
-        forgetPayment();
-        setFound(orders);
-      },
-      () => undefined,
-    );
-  }, [checking]);
-  return found;
-}
-
-const openOrders = (orders: ShopOrder[]) =>
+const seeOrders = ([first, second]: string[]) =>
   router.replace(
-    orders.length === 1
-      ? { pathname: '/tienda/pedido/[id]', params: { id: orders[0]!.id } }
+    first && !second
+      ? { pathname: '/tienda/pedido/[id]', params: { id: first } }
       : '/tienda/pedidos',
   );
 
@@ -273,43 +232,65 @@ export function Checkout({
   const shipping = useShopCart((state) => state.shipping);
   const { data, failed, reload } = useFreshCart(lines);
   useLastShipping();
-  const lost = useLostPurchase();
   const [confirming, setConfirming] = useState(false);
   const [tried, setTried] = useState(false);
+  const [placed, setPlaced] = useState<string[] | null>(null);
   const cart = data && priceShopCart(lines, data.items);
   const address = addressText(shipping);
   const ready = !Object.keys(shippingErrors(shipping)).length;
   const tooMuch = !!cart && cart.totalCents > MONEY_MAX_CENTS;
-  const pay = useAction(async () => {
-    const { lines: bought, totalCents } = cart!;
-    try {
-      const { orders } = await tiendaApi.buy({
-        lines: bought,
-        recipient: shipping.recipient.trim(),
-        address,
-        expectedTotalCents: totalCents,
-        idempotencyKey: await paymentKey(bought, totalCents),
-      });
-      forgetPayment();
-      dropBought(bought);
+  const purchase = {
+    lines: cart?.lines ?? [],
+    recipient: shipping.recipient.trim(),
+    address,
+    expectedTotalCents: cart?.totalCents ?? 0,
+  };
+  const pay = useMoneyAction(
+    'tienda',
+    async (body: typeof purchase, idempotencyKey) => {
+      const { orders } = await tiendaApi.buy({ ...body, idempotencyKey });
+      dropBought(body.lines);
       setConfirming(false);
       haptic.success();
-      openOrders(orders);
-    } catch (error) {
-      if (!(error instanceof ApiError && UNSURE.includes(error.code))) forgetPayment();
-      // Han cambiado el precio o las existencias: se mira otra vez.
-      if (error instanceof ApiError && error.code === 'CONFLICT') await reload();
-      throw error;
-    }
+      seeOrders(orders.map((order) => order.id));
+    },
+    PAY_ERRORS,
+    {
+      // Precio o existencias han cambiado: se enseña lo de ahora.
+      onConflict: reload,
+      wasDone: async (idempotencyKey) => {
+        const { orderIds } = await tiendaApi.placed(idempotencyKey);
+        if (!orderIds.length) return false;
+        const orders = await Promise.all(orderIds.map(tiendaApi.order));
+        dropBought(orders.flatMap((order) => order.items));
+        setConfirming(false);
+        setPlaced(orderIds);
+        return true;
+      },
+    },
+  );
+  const confirm = () => {
+    pay.reset();
+    setConfirming(true);
+  };
+  const payButton = usePayButton(pay, {
+    label: t('tienda.confirmPay'),
+    onPay: () => void pay.run(purchase),
+    onClose: () => setConfirming(false),
   });
-  const failure = pay.errorCode ? PAY_ERRORS[pay.errorCode] : undefined;
+  const header = <ScreenHeader title={title} leading={<BackButton />} />;
+  if (placed) {
+    const onCart = lines.length ? () => setPlaced(null) : undefined;
+    return <AlreadyPlaced header={header} onSee={() => seeOrders(placed)} onCart={onCart} />;
+  }
   const nothing = !lines.length || !!(cart && !cart.lines.length);
   const reviewed = cart?.groups.flatMap((group) => group.lines) ?? [];
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
-      header={<ScreenHeader title={title} leading={<BackButton />} />}
+      loading={!data && !failed}
+      header={header}
       footer={
         cart && !nothing ? (
           <View style={{ gap: space[2] }}>
@@ -323,27 +304,12 @@ export function Checkout({
             <Button
               label={t('tienda.pay', { amount: euros(cart.totalCents) })}
               block
-              onPress={tooMuch ? undefined : () => (ready ? setConfirming(true) : setTried(true))}
+              onPress={tooMuch ? undefined : () => (ready ? confirm() : setTried(true))}
             />
           </View>
         ) : undefined
       }
     >
-      {lost.length ? (
-        <SecurityAlert
-          tone="info"
-          title={t('tienda.lostTitle')}
-          text={t('tienda.lostText')}
-          actions={
-            <Button
-              label={t('tienda.seeOrder')}
-              variant="secondary"
-              small
-              onPress={() => openOrders(lost)}
-            />
-          }
-        />
-      ) : null}
       {cart ? <Unavailable {...cart} onQuantity={onQuantity} /> : null}
       {nothing && !cart?.soldOut.length && !cart?.gone.length ? empty : null}
       {cart && !nothing ? (
@@ -383,21 +349,8 @@ export function Checkout({
               { label: t('tienda.address'), value: `${shipping.recipient.trim()}, ${address}` },
               { label: t('tienda.returns'), value: t('tienda.returnsShort') },
             ]}
-            confirmLabel={t('tienda.confirmPay')}
+            {...payButton}
             cancelLabel={t('common.cancel')}
-            onConfirm={() => void pay.run()}
-            onClose={() => setConfirming(false)}
-            loading={pay.busy}
-            error={failure ? t(failure.text) : pay.error}
-            errorAction={
-              failure?.action && {
-                label: t(failure.action.label),
-                onPress: () => {
-                  setConfirming(false);
-                  router.push(failure.action!.href);
-                },
-              }
-            }
             note={t('tienda.payNote')}
           />
         </>

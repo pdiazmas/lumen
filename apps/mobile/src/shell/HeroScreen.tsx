@@ -40,24 +40,20 @@ export function HeroScreen({
           {leading}
         </View>
       ) : null}
-      <View
-        style={{
-          flex: 1,
+      {/* Con letra grande o zoom no cabe entero: se desplaza en vez de cortarse. */}
+      <ScrollView
+        style={{ flex: 1, alignSelf: 'stretch' }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          alignSelf: 'center',
           width: '100%',
           maxWidth: desktop ? 440 : undefined,
           paddingHorizontal: space[5],
         }}
       >
-        {/* Con la letra al máximo en un móvil pequeño, el texto se desplaza en vez de cortarse. */}
-        <ScrollView
-          style={{ flex: 1 }}
-          bounces={false}
-          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: space[4] }}
-        >
-          {children}
-        </ScrollView>
+        <View style={{ flexGrow: 1, justifyContent: 'center', gap: space[4] }}>{children}</View>
         <View style={{ gap: space[3], paddingTop: space[4] }}>{actions}</View>
-      </View>
+      </ScrollView>
     </View>
   );
 }

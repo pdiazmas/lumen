@@ -11,7 +11,7 @@ export default function VenueJobs() {
   return (
     <JobListScreen
       title={nombre || t('trabajo.venue.title')}
-      load={useCallback(() => trabajoApi.restaurantJobs(id), [id])}
+      load={useCallback(async () => ({ items: (await trabajoApi.restaurantJobs(id)).jobs }), [id])}
       empty={{
         icon: 'trabajo',
         title: t('trabajo.venue.none'),

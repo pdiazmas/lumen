@@ -6,7 +6,7 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, eq } from 'drizzle-orm';
-import type { TrabajoContext } from './context';
+import { exclusively, type TrabajoContext } from './context';
 import { coverLetters } from './schema';
 
 /**
@@ -26,11 +26,17 @@ export class CoverLetterService {
   }
 
   async add(ownerId: string, input: CoverLetterInput): Promise<CoverLetter> {
-    if ((await this.list(ownerId)).length >= COVER_LETTERS_MAX) throw new LumenError('CONFLICT');
     const createdAt = this.ctx.clock.now();
     const id = uuidv7(createdAt.getTime());
-    await this.ctx.db.insert(coverLetters).values({ id, ownerId, ...input, createdAt });
-    return { id, ...input };
+    return exclusively(this.ctx, `letters:${ownerId}`, async (tx) => {
+      const saved = await tx.select().from(coverLetters).where(eq(coverLetters.ownerId, ownerId));
+      // La misma carta enviada otra vez es un reintento: dos iguales no sirven de nada.
+      const twin = saved.find(({ title, text }) => title === input.title && text === input.text);
+      if (twin) return { id: twin.id, ...input };
+      if (saved.length >= COVER_LETTERS_MAX) throw new LumenError('LIMIT_REACHED');
+      await tx.insert(coverLetters).values({ id, ownerId, ...input, createdAt });
+      return { id, ...input };
+    });
   }
 
   /** Borra una carta propia; la de otra persona, para quien pide, no existe. */

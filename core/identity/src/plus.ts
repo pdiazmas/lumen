@@ -1,12 +1,15 @@
 import {
+  LumenError,
   PLUS_PRODUCTS,
   PLUS_TRIAL_DAYS,
   confirmPurchase,
   type PlusStatus,
   type PlusSubscribe,
   type PlusTier,
+  type StaffPlus,
 } from '@lumen/contracts';
 import { eq, inArray } from 'drizzle-orm';
+import { findAccount } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
 import { subscriptions } from './schema';
 
@@ -43,6 +46,14 @@ export class PlusService {
     };
   }
 
+  /** Lo que soporte necesita para atender una baja o un desistimiento; sin suscripción, `null`. */
+  async forStaff(accountId: string): Promise<StaffPlus | null> {
+    const { tier, trial, endsAt } = await this.status(accountId);
+    const row = await this.find(accountId);
+    if (!row || tier === 'gratis') return null;
+    return { tier, trial, startedAt: row.startedAt.toISOString(), endsAt };
+  }
+
   /** Nivel vigente de varias cuentas, para los pilares (Citas da sus ventajas a Plus). */
   async tiers(ids: string[]): Promise<Record<string, PlusTier>> {
     if (!ids.length) return {};
@@ -58,6 +69,9 @@ export class PlusService {
 
   /** Suscribirse o cambiar de nivel. El primer mes es gratis una sola vez por cuenta. */
   async subscribe(accountId: string, { tier, purchase }: PlusSubscribe): Promise<PlusStatus> {
+    // Todo lo que da es de Citas, donde un menor no puede entrar.
+    const account = await findAccount(this.ctx, accountId);
+    if (account.verification === 'underage') throw new LumenError('FORBIDDEN');
     await confirmPurchase(this.ctx.billing, purchase, PLUS_PRODUCTS[tier]);
     const now = this.ctx.clock.now();
     const row = await this.find(accountId);

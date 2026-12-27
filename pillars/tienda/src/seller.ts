@@ -19,7 +19,6 @@ import type { TiendaContext, TiendaTx } from './context';
 import { orderView, SOLD_OUT, type ShopOrderService } from './orders';
 import type { PhotoService } from './photos';
 import { orders, products, shops, variants } from './schema';
-import { plain } from './search';
 import { netOf, payAt, shipBy, statusOf, waitsForShop, type OrderRow } from './status';
 
 type ProductRow = typeof products.$inferSelect;
@@ -78,11 +77,10 @@ export class SellerService {
   /** Abre la tienda o cambia sus datos. */
   async saveShop(ownerId: string, input: ShopInput): Promise<Shop> {
     await this.requireSeller(ownerId);
-    const change = { ...input, search: plain(input.name) };
     const [row] = await this.ctx.db
       .insert(shops)
-      .values({ id: uuidv7(), ownerId, ...change, createdAt: this.ctx.clock.now() })
-      .onConflictDoUpdate({ target: shops.ownerId, set: change })
+      .values({ id: uuidv7(), ownerId, ...input, createdAt: this.ctx.clock.now() })
+      .onConflictDoUpdate({ target: shops.ownerId, set: input })
       .returning();
     return shopView(row!, ownerId);
   }
@@ -168,20 +166,6 @@ export class SellerService {
     return { orders: await this.orderViews(rows, this.ctx.clock.now()), nextPage };
   }
 
-  /** Todas las ventas sin cortar y sin los datos de quien compró: para la copia de datos. */
-  async everySold(ownerId: string) {
-    const rows = await this.ctx.db
-      .select()
-      .from(orders)
-      .where(eq(orders.sellerId, ownerId))
-      .orderBy(desc(orders.createdAt));
-    const views = await this.orderViews(rows, this.ctx.clock.now());
-    return views.map(
-      ({ recipient: _name, address: _address, claimText: _claim, returnText: _text, ...sale }) =>
-        sale,
-    );
-  }
-
   private async orderViews(rows: OrderRow[], now: Date): Promise<SellerOrder[]> {
     const items = await this.orderService.itemsOf(rows.map((row) => row.id));
     return rows.map((row) => {
@@ -233,8 +217,7 @@ export class SellerService {
     const shop = await this.requireShop(ownerId);
     await this.requireSeller(ownerId);
     await this.photos.requireOwn(ownerId, input.photoIds, id);
-    const { variants: options, ...fields } = input;
-    const change = { ...fields, search: plain(`${fields.name} ${fields.description}`) };
+    const { variants: options, ...change } = input;
     return this.ctx.db.transaction(async (tx) => {
       const [before] = await tx.select().from(products).where(eq(products.id, id)).for('update');
       if (before && before.shopId !== shop.id) throw new LumenError('NOT_FOUND');
@@ -369,7 +352,7 @@ export class SellerService {
       .where(eq(products.shopId, shop.id));
     await this.ctx.db
       .update(shops)
-      .set({ ownerId: null, name: '', search: '', description: '', returnAddress: '' })
+      .set({ ownerId: null, name: '', description: '', returnAddress: '' })
       .where(eq(shops.id, shop.id));
   }
 }

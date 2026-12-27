@@ -1,5 +1,6 @@
 import {
   CartItemsSchema,
+  PlacedPurchaseSchema,
   ProductListSchema,
   ProductPhotoSchema,
   ProductReviewsSchema,
@@ -72,8 +73,7 @@ export const tiendaApi = {
     }),
   buy: (body: PurchaseCreate) =>
     authedRequest(`${BASE}/purchases`, { method: 'POST', body, schema: ShopOrdersSchema }),
-  /** Los pedidos de una compra cuya respuesta se perdió; NOT_FOUND si no llegó a hacerse. */
-  purchased: (key: string) => authedRequest(at('purchases', key), { schema: ShopOrdersSchema }),
+  placed: (key: string) => authedRequest(at('purchases', key), { schema: PlacedPurchaseSchema }),
   orders: (page = 0) =>
     authedRequest(`${BASE}/orders${toQuery({ page })}`, { schema: ShopOrderPageSchema }),
   order: (id: string) => authedRequest(at('orders', id), { schema: ShopOrderSchema }),

@@ -9,9 +9,10 @@ import { WebSocket } from 'ws';
 import { loadConfig } from '../config';
 import { createApp } from '../create-app';
 import { SessionVerifier } from '../identity/verifier';
-import { identityPort } from './bootstrap';
-import { DeliveryHub, STREAM_PATH } from './delivery-hub';
+import { identityPort, openHub } from './bootstrap';
+import { STREAM_PATH, type DeliveryHub } from './delivery-hub';
 import { signUpUser } from '../testing/e2e';
+import { watchContract } from '../testing/contract';
 import { messagingPhone } from '../testing/phone';
 
 const header = () => ({
@@ -24,6 +25,7 @@ const text = (value: string): ChatContent => ({ ...header(), kind: 'text', text:
 
 describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
   let app: NestExpressApplication;
+  let mismatches: ReadonlySet<string>;
   let identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
   let messagingEnv: Awaited<ReturnType<typeof createTestMessaging>>;
   let hub: DeliveryHub;
@@ -31,7 +33,7 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
   beforeAll(() => initCrypto());
   beforeEach(async () => {
     identityEnv = await setupIdentity();
-    hub = new DeliveryHub();
+    hub = openHub(identityEnv.identity);
     messagingEnv = await createTestMessaging(identityPort(identityEnv.identity), hub);
     const config = loadConfig({
       NODE_ENV: 'test',
@@ -43,6 +45,7 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
       identity: identityEnv.identity,
       messaging: messagingEnv.messaging,
     });
+    mismatches = watchContract(app);
     await app.listen(0, '127.0.0.1');
     hub.attach(
       app.getHttpServer(),
@@ -56,6 +59,7 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
     await app.close();
     await messagingEnv.close();
     await identityEnv.close();
+    expect([...mismatches]).toEqual([]);
   });
 
   const http = () => request(app.getHttpServer());
@@ -114,7 +118,10 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
     await waitFor(() => messages.includes('ready'));
     await marta.client.send(jordi.accountId, text('hola'));
     await waitFor(() => messages.includes('envelopes'));
-    socket.close();
+    // Al cerrar sus sesiones, el canal ya abierto se corta en el momento (MED-11).
+    const cut = new Promise<number>((resolve) => socket.on('close', resolve));
+    await identityEnv.identity.staff.closeSessions(jordi.accountId);
+    expect(await cut).toBe(1006);
 
     const intruder = new WebSocket(`ws://127.0.0.1:${port}${STREAM_PATH}`);
     const code = await new Promise<number>((resolve) => {

@@ -76,13 +76,13 @@ export const VenueAdSchema = z
     /** Nulo si el producto ya no está a la venta: el anuncio no sale hasta que vuelva. */
     product: AdProductSchema.nullable(),
     active: z.boolean(),
-    state: VenueAdStateSchema,
+    state: VenueAdStateSchema.default('activo'),
     views: z.number().int(),
     opens: z.number().int(),
     /** Unidades vendidas por el anuncio, lo cobrado por ellas y lo que se queda LUMEN; solo Tienda. */
-    sales: z.number().int(),
-    salesCents: z.number().int(),
-    commissionCents: z.number().int(),
+    sales: z.number().int().default(0),
+    salesCents: z.number().int().default(0),
+    commissionCents: z.number().int().default(0),
   })
   .strict();
 export type VenueAd = z.infer<typeof VenueAdSchema>;

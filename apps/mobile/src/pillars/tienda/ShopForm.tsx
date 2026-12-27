@@ -16,6 +16,8 @@ import { EditScreen } from '@/shell/EditScreen';
 import { euroCents, euroText } from '@/shell/euroCents';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useLeaveGuard } from '@/shell/useLeaveGuard';
+import { VerifyFirst } from '@/shell/VerifyFirst';
+import { useSession } from '@/state/session';
 import { useEuros } from '@/purchases/useEuros';
 import { sellerApi } from './api';
 
@@ -113,14 +115,17 @@ function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerP
 export default function ShopForm() {
   const { t } = useTranslation();
   const { data, failed, reload } = useResource(sellerApi.panel);
-  if (data) return <Form panel={data} />;
+  const verified = useSession((s) => s.account?.verified);
+  const refused = !!data && !data.shop && !verified;
+  if (data && !refused) return <Form panel={data} />;
   return (
     <Screen
       onRefresh={reload}
       failed={failed}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('tienda.sell.open')} leading={<BackButton />} />}
     >
-      {null}
+      {refused ? <VerifyFirst text={t('tienda.sell.needs.identidadText')} back="/tienda/vender" /> : null}
     </Screen>
   );
 }

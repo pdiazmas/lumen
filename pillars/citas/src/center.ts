@@ -15,28 +15,33 @@ const toPublic = ({ accountId, username, displayName, verified }: PublicProfile)
 
 /**
  * Lo que Citas aporta al centro del Núcleo (TRV-02, TRV-04): matches y likes recibidos. Los datos
- * no salen de Citas: el Núcleo los pide al abrir el centro y no los guarda (D-93). Sin plan, un
- * like recibido no dice de quién es, igual que en «Te han dado like» (CIT-09).
+ * no salen de Citas: el Núcleo los pide al abrir el centro y no los guarda (D-93). Un like recibido
+ * no dice de quién es: sin match no se enseña la cuenta, y con plan se ve en «Te han dado like».
  */
 export function citasCenterSource(
   ctx: CitasContext,
   profiles: ProfileService,
   matches: MatchService,
 ): CenterSource {
-  const activity = async (accountId: string) => {
-    if (!(await profiles.row(accountId))) return null;
-    const [list, received] = await Promise.all([
-      matches.list(accountId),
-      matches.received(accountId),
+  const activity = async (accountId: string, which: 'recent' | 'announced') => {
+    const profile = await profiles.row(accountId);
+    if (!profile) return null;
+    const [recent, waiting] = await Promise.all([
+      matches[which](accountId),
+      // Apagar Citas es pausarla: no se anuncia nada nuevo de quien no quiere estar.
+      // Todos, no los que caben en la lista: el número es el de Matches, y uno nuevo siempre avisa.
+      profile.paused ? [] : matches.admirers(accountId),
     ]);
-    return { matches: list.matches, likes: received.likes };
+    const dates = waiting.map(({ like }) => like.createdAt.toISOString()).sort();
+    const likes = { count: waiting.length, latestAt: dates.at(-1) };
+    return { matches: recent, likes, paused: profile.paused };
   };
 
   return {
     topic: 'citas',
 
     async notices({ accountId }): Promise<Notice[]> {
-      const found = await activity(accountId);
+      const found = await activity(accountId, 'announced');
       if (!found) return [];
       const matchNotices: Notice[] = found.matches.map((m) => ({
         id: `citas.match:${m.profile.accountId}`,
@@ -48,26 +53,24 @@ export function citasCenterSource(
         detail: null,
         at: m.matchedAt,
       }));
-      const [latest] = found.likes;
-      if (!latest) return matchNotices;
-      const actors = found.likes.flatMap((l) => (l.profile ? [toPublic(l.profile)] : []));
-      const shown = actors.slice(0, ACTORS_MAX);
+      const { count, latestAt } = found.likes;
+      if (!latestAt) return matchNotices;
       const likeNotice: Notice = {
-        id: `citas.like:${latest.likedAt}`,
+        id: `citas.like:${latestAt}`,
         topic: 'citas',
         kind: 'citas.like',
-        actors: shown,
-        others: found.likes.length - shown.length,
+        actors: [],
+        others: count,
         ref: null,
         detail: null,
-        at: latest.likedAt,
+        at: latestAt,
       };
       return [likeNotice, ...matchNotices];
     },
 
     async homeItems({ accountId }): Promise<HomeItem[]> {
-      const found = await activity(accountId);
-      if (!found) return [];
+      const found = await activity(accountId, 'recent');
+      if (!found || found.paused) return [];
       const since = new Date(ctx.clock.now().getTime() - RECENT_MS).toISOString();
       const recent = found.matches.filter((m) => m.matchedAt > since);
       const items: HomeItem[] = [];
@@ -80,13 +83,14 @@ export function citasCenterSource(
           at: recent[0]!.matchedAt,
         });
       }
-      if (found.likes.length) {
+      const { count, latestAt } = found.likes;
+      if (latestAt) {
         items.push({
           topic: 'citas',
           kind: 'citas.likes',
           actors: [],
-          count: found.likes.length,
-          at: found.likes[0]!.likedAt,
+          count,
+          at: latestAt,
         });
       }
       return items;

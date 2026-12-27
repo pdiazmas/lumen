@@ -1,5 +1,6 @@
 import type { OrderCanceller, ProductReport, ShopCategory } from '@lumen/contracts';
-import { sql } from 'drizzle-orm';
+import { plain } from '@lumen/search';
+import { sql, type SQL } from 'drizzle-orm';
 import {
   boolean,
   check,
@@ -28,7 +29,9 @@ export const shops = tienda.table('shops', {
   dispatchDays: integer('dispatch_days').notNull(),
   returnAddress: text('return_address').notNull().default(''),
   /** El nombre en minúsculas y sin tildes, para buscar. */
-  search: text('search').notNull().default(''),
+  plain: text('plain')
+    .notNull()
+    .generatedAlwaysAs((): SQL => plain(shops.name)),
   /** La ha retirado moderación: no se ve ni se compra nada suyo. */
   removedAt: at('removed_at'),
   createdAt: at('created_at').notNull(),
@@ -65,7 +68,9 @@ export const products = tienda.table(
     /** Sin unidades de ninguna opción: lo agotado va al final de las listas. */
     soldOut: boolean('sold_out').notNull().default(false),
     /** Nombre y descripción en minúsculas y sin tildes, para buscar. */
-    search: text('search').notNull().default(''),
+    plain: text('plain')
+      .notNull()
+      .generatedAlwaysAs((): SQL => plain(sql`${products.name} || ' ' || ${products.description}`)),
     /** Desde cuándo cuentan las opiniones: si pasa a ser otro producto, empiezan de cero. */
     reviewedSince: at('reviewed_since'),
     /** Lo enciende y apaga quien vende. */
@@ -259,6 +264,7 @@ export const reviews = tienda.table(
     text: text('text').notNull(),
     /** Quien la escribió devolvió el producto: se lee, pero no cuenta en la nota. */
     returned: boolean('returned').notNull().default(false),
+    /** Retirada por moderación: nadie la ve ni cuenta en la media. */
     removedAt: at('removed_at'),
     updatedAt: at('updated_at').notNull(),
   },
@@ -284,7 +290,6 @@ export const reports = tienda.table(
     reason: text('reason').$type<ProductReport['reason']>().notNull(),
     text: text('text').notNull(),
     /** El texto y las fotos de ese momento, por si después se cambian. */
-    snapshot: text('snapshot').notNull().default(''),
     photoIds: uuid('photo_ids')
       .array()
       .notNull()

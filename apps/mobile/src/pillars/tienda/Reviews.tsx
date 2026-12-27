@@ -38,7 +38,7 @@ function ReviewRow({ review, onReport }: { review: Review; onReport: () => void 
       <View
         accessible
         accessibilityLabel={[
-          t('common.rating.starsCount', { count: review.stars }),
+          t('common.rating.value', { count: review.stars }),
           facts,
           review.text,
         ]

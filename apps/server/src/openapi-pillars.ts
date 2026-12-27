@@ -1,4 +1,5 @@
 import {
+  SentApplicationSchema,
   CartItemsSchema,
   CartQuerySchema,
   ProductActiveSchema,
@@ -37,8 +38,8 @@ import {
   ComidaHomeSchema,
   GroupOrderCreateSchema,
   GroupOrderSchema,
-  OpeningHoursSchema,
-  VenueDetailsSchema,
+  VenuePauseSchema,
+  VenueSchema,
   DebitReturnSchema,
   DirectDebitListSchema,
   MandateUpdateSchema,
@@ -64,11 +65,15 @@ import {
   CompanySchema,
   CompanyStatsSchema,
   CompanyMemberAddSchema,
+  CompanyMemberRoleSchema,
+  CompanyOwnerSchema,
   CompanyMemberListSchema,
   CompanyVenueSchema,
   ContractOfferSchema,
   DishAvailabilitySchema,
+  DayBookingsSchema,
   DishInputSchema,
+  VenueOrdersSchema,
   DisputeCreateSchema,
   DisputeListSchema,
   DisputeSchema,
@@ -86,6 +91,11 @@ import {
   MoneyRequestSchema,
   MonthSummarySchema,
   MovementPageSchema,
+  CardDeclineListSchema,
+  MovementDetailsSchema,
+  MovementOriginSchema,
+  TransferCheckResultSchema,
+  TransferCheckSchema,
   MovementSchema,
   MyCompanyListSchema,
   MyCompanySchema,
@@ -124,6 +134,7 @@ import {
   RestaurantSchema,
   ReviewInputSchema,
   ReviewListSchema,
+  ReviewReportSchema,
   ReviewReplySchema,
   SettlementListSchema,
   SettlementSchema,
@@ -135,26 +146,31 @@ import {
   StatementSchema,
   TopupCreateSchema,
   WorkContractListSchema,
+  WorkSettlementSchema,
   WorkContractSchema,
   WorkProfileInputSchema,
   WorkProfileSchema,
   WorkProfileStateSchema,
   WorkRatingSchema,
+  PlacedPurchaseSchema,
+  AllowanceSchema,
 } from '@lumen/contracts';
 import type { z } from 'zod';
 
 type Method = 'get' | 'post' | 'put' | 'delete';
-/** Método, ruta, resumen y, si los hay, el esquema del cuerpo y el de la respuesta. */
-type Row = [Method, string, string, z.ZodType?, z.ZodType?];
+/** Método, ruta, resumen, los esquemas del cuerpo y la respuesta si los hay, y lo que no es un 200 en JSON. */
+type Row = [Method, string, string, z.ZodType?, z.ZodType?, (201 | 'bytes')?];
 
 /** Todas las rutas de un pilar exigen sesión; con el pilar apagado responden 404 (TRV-18). */
 const routes = (rows: Row[]) =>
-  rows.map(([method, path, summary, body, response]) => ({
+  rows.map(([method, path, summary, body, response, other]) => ({
     method,
     path,
     summary,
     body,
     response,
+    status: other === 201 ? other : undefined,
+    bytes: other === 'bytes',
     auth: true as const,
   }));
 
@@ -173,6 +189,7 @@ export const BANCO_ROUTES = routes([
     'Abrir la cuenta tras verificar la identidad y aceptar el contrato',
     BankAccountOpenSchema,
     BankAccountSchema,
+    201,
   ],
   [
     'get',
@@ -189,11 +206,26 @@ export const BANCO_ROUTES = routes([
     MovementSchema,
   ],
   [
+    'get',
+    '/v1/banco/movements/{id}/details',
+    'Transferencia, reclamación o devolución de un movimiento propio',
+    undefined,
+    MovementDetailsSchema,
+  ],
+  [
+    'get',
+    '/v1/banco/movements/{id}/origin',
+    'De qué pedido o venta es un movimiento y qué cargo devuelve',
+    undefined,
+    MovementOriginSchema,
+  ],
+  [
     'post',
     '/v1/banco/topups',
     'Recargar la cuenta (idempotente)',
     TopupCreateSchema,
     MovementSchema,
+    201,
   ],
   [
     'get',
@@ -215,6 +247,7 @@ export const BANCO_ROUTES = routes([
     'Enviar dinero a otra persona (idempotente)',
     PaymentCreateSchema,
     MovementSchema,
+    201,
   ],
   [
     'get',
@@ -229,6 +262,7 @@ export const BANCO_ROUTES = routes([
     'Pedir dinero a otra persona',
     MoneyRequestCreateSchema,
     MoneyRequestSchema,
+    201,
   ],
   [
     'post',
@@ -236,6 +270,7 @@ export const BANCO_ROUTES = routes([
     'Pagar una petición recibida (idempotente)',
     MoneyRequestPaySchema,
     MovementSchema,
+    201,
   ],
   ['post', '/v1/banco/requests/{id}/decline', 'Rechazar una petición recibida'],
   ['delete', '/v1/banco/requests/{id}', 'Cancelar una petición enviada'],
@@ -252,6 +287,7 @@ export const BANCO_ROUTES = routes([
     'Crear una tarjeta virtual o desechable',
     CardCreateSchema,
     CardSchema,
+    201,
   ],
   [
     'post',
@@ -259,6 +295,7 @@ export const BANCO_ROUTES = routes([
     'Pedir la tarjeta física',
     PhysicalCardOrderSchema,
     CardSchema,
+    201,
   ],
   ['get', '/v1/banco/cards/{id}', 'Una tarjeta propia con sus controles', undefined, CardSchema],
   [
@@ -269,11 +306,19 @@ export const BANCO_ROUTES = routes([
     CardSchema,
   ],
   [
+    'get',
+    '/v1/banco/cards/{id}/declines',
+    'Últimas compras rechazadas con la tarjeta y por qué',
+    undefined,
+    CardDeclineListSchema,
+  ],
+  [
     'post',
     '/v1/banco/cards/{id}/activation',
     'Activar la tarjeta física al recibirla',
     undefined,
     CardSchema,
+    201,
   ],
   ['delete', '/v1/banco/cards/{id}', 'Cancelar una tarjeta'],
   [
@@ -289,15 +334,24 @@ export const BANCO_ROUTES = routes([
     'Compra simulada; solo existe con la entidad de pruebas',
     CardPurchaseSchema,
     MovementSchema,
+    201,
   ],
   ['get', '/v1/banco/pots', 'Huchas de la cuenta', undefined, PotListSchema],
-  ['post', '/v1/banco/pots', 'Crear una hucha con objetivo opcional', PotCreateSchema, PotSchema],
+  [
+    'post',
+    '/v1/banco/pots',
+    'Crear una hucha con objetivo opcional',
+    PotCreateSchema,
+    PotSchema,
+    201,
+  ],
   [
     'post',
     '/v1/banco/pots/{id}/deposits',
     'Meter dinero en una hucha (idempotente)',
     PotMoveSchema,
     PotSchema,
+    201,
   ],
   [
     'post',
@@ -305,6 +359,7 @@ export const BANCO_ROUTES = routes([
     'Sacar dinero de una hucha (idempotente)',
     PotMoveSchema,
     PotSchema,
+    201,
   ],
   ['delete', '/v1/banco/pots/{id}', 'Cerrar una hucha; su saldo vuelve a la cuenta'],
   [
@@ -320,6 +375,14 @@ export const BANCO_ROUTES = routes([
     'Transferir a un IBAN, ordinaria o inmediata (idempotente)',
     SepaTransferCreateSchema,
     MovementSchema,
+    201,
+  ],
+  [
+    'post',
+    '/v1/banco/transfers/check',
+    'Comprobar el nombre del titular de un IBAN y desde cuándo se le puede transferir',
+    TransferCheckSchema,
+    TransferCheckResultSchema,
   ],
   [
     'get',
@@ -337,6 +400,7 @@ export const BANCO_ROUTES = routes([
     'Programar un pago con fecha o periódico',
     ScheduledPaymentCreateSchema,
     ScheduledPaymentSchema,
+    201,
   ],
   ['delete', '/v1/banco/scheduled/{id}', 'Cancelar un pago programado'],
   [
@@ -353,6 +417,7 @@ export const BANCO_ROUTES = routes([
     'Reclamar un cargo de tarjeta',
     DisputeCreateSchema,
     DisputeSchema,
+    201,
   ],
   [
     'get',
@@ -381,6 +446,7 @@ export const BANCO_ROUTES = routes([
     'Devolver un recibo en plazo',
     DebitReturnSchema,
     MovementSchema,
+    201,
   ],
   [
     'post',
@@ -388,7 +454,9 @@ export const BANCO_ROUTES = routes([
     'Recibo de prueba (solo banco simulado)',
     SimulatedDebitSchema,
     MovementSchema,
+    201,
   ],
+  ['get', '/v1/banco/allowance', 'Lo que queda de los topes de salida', undefined, AllowanceSchema],
   ['get', '/v1/banco/cashback', 'Cashback pendiente y ya abonado', undefined, CashbackSchema],
   [
     'post',
@@ -396,6 +464,7 @@ export const BANCO_ROUTES = routes([
     'Abonar el cashback pendiente',
     CashbackClaimSchema,
     MovementSchema,
+    201,
   ],
   [
     'get',
@@ -410,6 +479,7 @@ export const BANCO_ROUTES = routes([
     'Dividir un gasto a partes iguales: una petición por persona',
     SplitCreateSchema,
     SplitSchema,
+    201,
   ],
   [
     'get',
@@ -462,20 +532,35 @@ export const COMIDA_ROUTES = routes([
     'Abrir un pedido de grupo',
     GroupOrderCreateSchema,
     GroupOrderSchema,
+    201,
   ],
   ['get', '/v1/comida/groups/{id}', 'Un pedido de grupo y sus partes', undefined, GroupOrderSchema],
   ['post', '/v1/comida/groups/{id}/close', 'Cerrar un pedido de grupo (quien lo abrió)'],
   [
-    'put',
-    '/v1/comida/owner/restaurants/{id}/details',
-    'Cambiar la descripción y las plazas de comedor del local propio',
-    VenueDetailsSchema,
+    'get',
+    '/v1/comida/owner/restaurants/{id}/venue',
+    'Ficha entera de un local propio, para corregirla',
+    undefined,
+    VenueSchema,
   ],
   [
     'put',
-    '/v1/comida/owner/restaurants/{id}/hours',
-    'Cambiar el horario del restaurante',
-    OpeningHoursSchema,
+    '/v1/comida/owner/restaurants/{id}/venue',
+    'Cambiar la ficha de un local propio',
+    OwnedRestaurantInputSchema,
+  ],
+  [
+    'put',
+    '/v1/comida/owner/restaurants/{id}/pause',
+    'Dejar de recibir pedidos un rato o volver a recibirlos',
+    VenuePauseSchema,
+  ],
+  ['delete', '/v1/comida/owner/restaurants/{id}', 'Cerrar un local propio sin nada por cobrar'],
+  ['delete', '/v1/comida/owner/dishes/{id}', 'Borrar un plato de la carta'],
+  [
+    'post',
+    '/v1/comida/owner/reservations/{id}/cancellation',
+    'Cancelar una reserva desde el restaurante y avisar a quien reservó',
   ],
   ['get', '/v1/comida/favorites', 'Restaurantes guardados', undefined, RestaurantListSchema],
   [
@@ -502,6 +587,15 @@ export const COMIDA_ROUTES = routes([
     ReviewListSchema,
   ],
   ['delete', '/v1/comida/restaurants/{id}/review', 'Borrar la reseña propia'],
+  ['post', '/v1/comida/reviews/{id}/report', 'Denunciar una reseña', ReviewReportSchema],
+  [
+    'post',
+    '/v1/comida/reviews/{id}/reply/report',
+    'Denunciar la respuesta del restaurante a una reseña',
+    ReviewReportSchema,
+  ],
+  ['post', '/v1/comida/restaurants/{id}/report', 'Denunciar un restaurante', ReviewReportSchema],
+  ['post', '/v1/comida/lists/{id}/report', 'Denunciar una lista compartida', ReviewReportSchema],
   [
     'get',
     '/v1/comida/restaurants/{id}/availability',
@@ -523,6 +617,7 @@ export const COMIDA_ROUTES = routes([
     'Dar de alta un restaurante propio; exige identidad verificada',
     OwnedRestaurantInputSchema,
     OwnedRestaurantSchema,
+    201,
   ],
   [
     'get',
@@ -532,11 +627,26 @@ export const COMIDA_ROUTES = routes([
     RestaurantPanelSchema,
   ],
   [
+    'get',
+    '/v1/comida/owner/restaurants/{id}/orders',
+    'Pedidos del restaurante propio por páginas, sin datos del cliente',
+    undefined,
+    VenueOrdersSchema,
+  ],
+  [
+    'get',
+    '/v1/comida/owner/restaurants/{id}/bookings',
+    'Mesas reservadas un día en el restaurante propio, sin nombres',
+    undefined,
+    DayBookingsSchema,
+  ],
+  [
     'post',
     '/v1/comida/owner/restaurants/{id}/dishes',
     'Añadir un plato a la carta, con sus alérgenos',
     DishInputSchema,
     OwnedDishSchema,
+    201,
   ],
   [
     'get',
@@ -551,6 +661,7 @@ export const COMIDA_ROUTES = routes([
     'Cobrar en la cuenta de Banco lo vendido y cerrado, sin la comisión',
     undefined,
     SettlementSchema,
+    201,
   ],
   [
     'post',
@@ -582,6 +693,7 @@ export const COMIDA_ROUTES = routes([
     'Reservar mesa; se confirma al momento si hay aforo',
     ReservationCreateSchema,
     ReservationSchema,
+    201,
   ],
   [
     'put',
@@ -637,6 +749,7 @@ export const COMIDA_ROUTES = routes([
     'Guardar una dirección de entrega',
     AddressInputSchema,
     AddressSchema,
+    201,
   ],
   ['delete', '/v1/comida/addresses/{id}', 'Borrar una dirección de entrega'],
   ['get', '/v1/comida/orders', 'Pedidos propios', undefined, OrderListSchema],
@@ -646,6 +759,14 @@ export const COMIDA_ROUTES = routes([
     'Pedir y pagar con la Cartera (idempotente; el total lo calcula el servidor)',
     OrderCreateSchema,
     OrderSchema,
+    201,
+  ],
+  [
+    'get',
+    '/v1/comida/purchases/{key}',
+    'El pedido hecho con la clave de una compra sin respuesta',
+    undefined,
+    PlacedPurchaseSchema,
   ],
   ['get', '/v1/comida/orders/{id}', 'Seguimiento de un pedido propio', undefined, OrderSchema],
   [
@@ -714,13 +835,14 @@ export const TIENDA_ROUTES = routes([
     'Pagar el carrito: un pedido por tienda',
     PurchaseCreateSchema,
     ShopOrdersSchema,
+    201,
   ],
   [
     'get',
-    '/v1/tienda/purchases/{id}',
-    'Los pedidos de una compra, por su clave',
+    '/v1/tienda/purchases/{key}',
+    'Los pedidos hechos con la clave de una compra sin respuesta',
     undefined,
-    ShopOrdersSchema,
+    PlacedPurchaseSchema,
   ],
   ['get', '/v1/tienda/orders', 'Pedidos propios, por páginas', undefined, ShopOrderPageSchema],
   ['get', '/v1/tienda/orders/{id}', 'Seguimiento de un pedido propio', undefined, ShopOrderSchema],
@@ -794,6 +916,14 @@ export const TIENDA_ROUTES = routes([
     undefined,
     ProductPhotoSchema,
   ],
+  [
+    'get',
+    '/v1/tienda/media/{id}',
+    'Ver una foto de producto (JPEG)',
+    undefined,
+    undefined,
+    'bytes',
+  ],
   ['post', '/v1/tienda/seller/products', 'Poner un producto a la venta', ProductInputSchema],
   ['put', '/v1/tienda/seller/products/{id}', 'Crear o cambiar un producto', ProductInputSchema],
   [
@@ -860,6 +990,12 @@ export const TRABAJO_ROUTES = routes([
   ['post', '/v1/trabajo/employer/invitations/{id}', 'Aceptar la invitación de una empresa'],
   ['delete', '/v1/trabajo/employer/invitations/{id}', 'Rechazar la invitación de una empresa'],
   [
+    'put',
+    '/v1/trabajo/employer/companies/{id}/members/{accountId}',
+    'Cambiar el rol de alguien del equipo (solo el propietario)',
+    CompanyMemberRoleSchema,
+  ],
+  [
     'delete',
     '/v1/trabajo/employer/companies/{id}/members/{accountId}',
     'Quitar a alguien del equipo (solo el propietario)',
@@ -893,14 +1029,23 @@ export const TRABAJO_ROUTES = routes([
     'Inscribirse en una oferta, una sola vez',
     ApplicationCreateSchema,
     ApplicationSchema,
+    201,
   ],
   ['post', '/v1/trabajo/jobs/{id}/reports', 'Denunciar una oferta fraudulenta', JobReportSchema],
+  ['post', '/v1/trabajo/companies/{id}/reports', 'Denunciar una empresa', JobReportSchema],
   [
     'get',
     '/v1/trabajo/applications',
     'Candidaturas propias con su estado',
     undefined,
     ApplicationListSchema,
+  ],
+  [
+    'get',
+    '/v1/trabajo/applications/{id}',
+    'La carta y las respuestas de una candidatura propia',
+    undefined,
+    SentApplicationSchema,
   ],
   ['delete', '/v1/trabajo/applications/{id}', 'Retirar una candidatura'],
   [
@@ -916,6 +1061,7 @@ export const TRABAJO_ROUTES = routes([
     'Guardar una búsqueda como alerta',
     JobQuerySchema,
     JobAlertSchema,
+    201,
   ],
   [
     'post',
@@ -945,6 +1091,7 @@ export const TRABAJO_ROUTES = routes([
     'Guardar una carta de presentación',
     CoverLetterInputSchema,
     CoverLetterSchema,
+    201,
   ],
   ['delete', '/v1/trabajo/letters/{id}', 'Borrar una carta guardada'],
   [
@@ -956,9 +1103,23 @@ export const TRABAJO_ROUTES = routes([
   ],
   ['get', '/v1/trabajo/contracts', 'Contratos recibidos', undefined, WorkContractListSchema],
   [
+    'get',
+    '/v1/trabajo/settlement',
+    'Turnos sin pagar antes de borrar la cuenta: los que se deben y los que le deben',
+    undefined,
+    WorkSettlementSchema,
+  ],
+  [
     'post',
     '/v1/trabajo/contracts/{id}/signature',
     'Firmar un contrato recibido',
+    undefined,
+    WorkContractSchema,
+  ],
+  [
+    'post',
+    '/v1/trabajo/contracts/{id}/cancellation',
+    'Rechazar (persona) o anular (empresa) un contrato sin firmar',
     undefined,
     WorkContractSchema,
   ],
@@ -982,6 +1143,7 @@ export const TRABAJO_ROUTES = routes([
     'Crear una empresa',
     CompanyCreateSchema,
     MyCompanySchema,
+    201,
   ],
   [
     'get',
@@ -996,6 +1158,7 @@ export const TRABAJO_ROUTES = routes([
     'Publicar una oferta; sin salario no se publica',
     JobCreateSchema,
     JobSchema,
+    201,
   ],
   [
     'get',
@@ -1011,6 +1174,27 @@ export const TRABAJO_ROUTES = routes([
     undefined,
     CompanyActivityListSchema,
   ],
+  [
+    'put',
+    '/v1/trabajo/employer/companies/{id}',
+    'Cambiar los datos de una empresa',
+    CompanyCreateSchema,
+    MyCompanySchema,
+  ],
+  [
+    'put',
+    '/v1/trabajo/employer/companies/{id}/owner',
+    'Pasar la empresa a otra persona que la gestiona',
+    CompanyOwnerSchema,
+  ],
+  [
+    'put',
+    '/v1/trabajo/employer/jobs/{id}',
+    'Corregir una oferta abierta',
+    JobCreateSchema,
+    JobSchema,
+  ],
+  ['post', '/v1/trabajo/employer/jobs/{id}/reopening', 'Reabrir una oferta cerrada'],
   ['post', '/v1/trabajo/employer/jobs/{id}/closing', 'Cerrar una oferta'],
   [
     'get',
@@ -1031,6 +1215,7 @@ export const TRABAJO_ROUTES = routes([
     'Enviar el contrato a una persona finalista',
     ContractOfferSchema,
     WorkContractSchema,
+    201,
   ],
   [
     'get',

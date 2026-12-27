@@ -11,9 +11,10 @@ export function useIsSectionRoot(): boolean {
 
 /**
  * Una sección abierta desde fuera de su pilar (el atajo «Comer» de un chat) llega con `volver=1`:
- * lleva flecha para regresar a donde se estaba.
+ * lleva flecha para regresar a donde se estaba. Las demás secciones, a las que se pasa desde ella, no.
  */
 export function useOpenedFromElsewhere(): boolean {
   const { volver } = useLocalSearchParams<{ volver?: string }>();
-  return volver === '1';
+  const section = useSectionPage();
+  return volver === '1' && section?.entry !== false;
 }

@@ -1,9 +1,8 @@
 import { SecurityAlert, Text } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
-import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { bancoApi } from './api';
+import { useSecurity } from './useSecurity';
 
 const TIPS = ['never', 'hangUp', 'report'] as const;
 
@@ -13,30 +12,41 @@ const TIPS = ['never', 'hangUp', 'report'] as const;
  */
 export default function CallCheck() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useFocusedResource(bancoApi.security);
+  const { calling, failed, reload } = useSecurity();
   return (
     <Screen
       onRefresh={reload}
-      failed={failed && !data}
       header={<ScreenHeader title={t('banco.security.callCheck')} leading={<BackButton />} />}
     >
-      {data ? (
-        data.staffCallSince ? (
-          <SecurityAlert
-            tone="success"
-            icon="telefono"
-            title={t('banco.security.callTitle')}
-            text={t('banco.security.callText')}
-          />
-        ) : (
-          <SecurityAlert
-            tone="danger"
-            icon="telefono"
-            title={t('banco.security.noCallTitle')}
-            text={t('banco.security.noCallText')}
-          />
-        )
-      ) : null}
+      {calling === true ? (
+        <SecurityAlert
+          tone="success"
+          icon="telefono"
+          title={t('banco.security.callTitle')}
+          text={t('banco.security.callText')}
+        />
+      ) : calling === false ? (
+        <SecurityAlert
+          tone="danger"
+          icon="telefono"
+          title={t('banco.security.noCallTitle')}
+          text={t('banco.security.noCallText')}
+        />
+      ) : failed ? (
+        <SecurityAlert
+          tone="warning"
+          icon="sin-conexion"
+          title={t('banco.security.unknownTitle')}
+          text={t('banco.security.unknownText')}
+        />
+      ) : (
+        <SecurityAlert
+          tone="info"
+          icon="telefono"
+          title={t('banco.security.checking')}
+          text={t('banco.security.checkingText')}
+        />
+      )}
       {TIPS.map((tip) => (
         <Text key={tip} variant="body" tone="inkMuted">
           {t(`banco.security.tip.${tip}`)}

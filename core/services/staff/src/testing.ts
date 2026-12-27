@@ -146,7 +146,10 @@ const clients: PGlite[] = [];
 /** Cierra las bases de datos de prueba abiertas (para `afterEach`). */
 export const closeTestStaff = () => Promise.all(clients.splice(0).map((c) => c.close()));
 
-export async function createTestStaff(options: { dualControl?: boolean } = {}) {
+export async function createTestStaff({
+  master,
+  ...options
+}: { dualControl?: boolean; master?: Uint8Array } = {}) {
   await initCrypto();
   const client = new PGlite();
   clients.push(client);
@@ -156,11 +159,13 @@ export async function createTestStaff(options: { dualControl?: boolean } = {}) {
   const ctx: StaffContext = {
     db,
     clock,
-    keys: deriveStaffKeys(generateKey()),
+    keys: deriveStaffKeys(master ?? generateKey()),
     webauthn: { rpId: RP_ID, rpName: 'LUMEN interno', origins: [TEST_ORIGIN] },
     ...options,
   };
-  return { staff: createStaff(ctx), clock, db, client };
+  /** El mismo personal como lo vería el servidor recién arrancado. */
+  const restart = () => createStaff(ctx);
+  return { staff: restart(), restart, clock, db, client };
 }
 
 type TestStaff = Awaited<ReturnType<typeof createTestStaff>>['staff'];

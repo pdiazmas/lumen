@@ -1,14 +1,20 @@
+import { CONFIRMATION_TTL_SECONDS } from '@lumen/identity';
+import { buildOpenApi } from '../openapi';
 import { citasAppHarness } from '../testing/citas-app';
 
 const KEY = (n: number) => `01900000-0000-7000-8000-0000000002${String(n).padStart(2, '0')}`;
 const OPENING = { address: 'Carrer Major 1, Lleida', employment: 'empleado', acceptTerms: true };
 
+/** El día `AAAA-MM-DD` en España, el que cuenta el banco: de noche no es el mismo que en UTC. */
+const madridDay = (at = new Date()) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(at);
+
 describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
-  const { start, http, user, verify } = citasAppHarness();
+  const { start, http, user, verify, clock } = citasAppHarness();
 
   /** Dos personas verificadas con cuenta abierta. */
-  const twoAccounts = async () => {
-    await start('', { banco: true });
+  const twoAccounts = async (options = {}) => {
+    await start('', { banco: true, ...options });
     const marta = await user('martasoler');
     const laia = await user('laiagiro');
     for (const person of [marta, laia]) {
@@ -108,13 +114,13 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     await http().delete(`/v1/banco/requests/${third.body.id}`).set(marta.auth).expect(204);
     await ask();
     await http().post('/v1/blocks').set(laia.auth).send({ accountId: marta.accountId }).expect(204);
-    const list = await http().get('/v1/banco/requests').set(laia.auth).expect(200);
-    expect(list.body.requests.map((r: { status: string }) => r.status)).toEqual([
-      'cancelada',
-      'cancelada',
-      'rechazada',
-      'pagada',
-    ]);
+    const statuses = async (auth: Record<string, string>) =>
+      (await http().get('/v1/banco/requests').set(auth).expect(200)).body.requests.map(
+        (request: { status: string }) => request.status,
+      );
+    // A quien tenía que pagar no le quedan a la vista las retiradas.
+    expect(await statuses(laia.auth)).toEqual(['rechazada', 'pagada']);
+    expect(await statuses(marta.auth)).toEqual(['cancelada', 'cancelada', 'rechazada', 'pagada']);
     const balance = await http().get('/v1/banco/account').set(marta.auth).expect(200);
     expect(balance.body.account.balanceCents).toBe(300);
   });
@@ -181,7 +187,7 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     const splits = await http().get('/v1/banco/splits').set(marta.auth).expect(200);
     expect(splits.body.splits[0].shares[0].status).toBe('pagada');
 
-    const month = new Date().toISOString().slice(0, 7);
+    const month = madridDay().slice(0, 7);
     await http().put('/v1/banco/budget').set(marta.auth).send({ limitCents: 50_000 }).expect(204);
     const summary = await http().get(`/v1/banco/summary?month=${month}`).set(marta.auth);
     expect(summary.body).toMatchObject({
@@ -289,10 +295,47 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     expect(list.body.cards).toMatchObject([{ kind: 'fisica', status: 'activa' }]);
   });
 
+  test('dar más margen a una tarjeta pide confirmar la identidad; cerrarla, no (R7A-01)', async () => {
+    const { marta } = await twoAccounts({ confirm: true });
+    const send = (method: 'post' | 'put', path: string, body: object = {}) =>
+      http()[method](`/v1/banco/cards${path}`).set(marta.auth).send(body);
+    const order = { nameOnCard: 'Marta Soler', address: 'Carrer Major 1, Lleida' };
+    const { id } = (await send('post', '', { kind: 'virtual' }).expect(201)).body;
+    const physical = (await send('post', '/physical', order).expect(201)).body.id;
+    const limit = (monthlyLimitCents: number) => ({ controls: { monthlyLimitCents } });
+    await send('put', `/${physical}`, limit(500_000)).expect(200);
+    clock().advance(CONFIRMATION_TTL_SECONDS + 1);
+    // Bajarlo no pide nada aunque siga por encima del de fábrica (R8B-04).
+    await send('put', `/${physical}`, limit(300_000)).expect(200);
+    await send('put', `/${id}`, { frozen: true }).expect(200);
+    const opening: ['post' | 'put', string, object?][] = [
+      ['post', '/physical', order],
+      ['post', `/${physical}/activation`],
+      ['put', `/${id}`, { frozen: false }],
+      ['put', `/${id}`, { controls: { atm: true } }],
+      ['put', `/${id}`, { controls: { abroad: true } }],
+      ['put', `/${id}`, limit(300_000)],
+    ];
+    for (const [method, path, body] of opening) {
+      const { status, body: answer } = await send(method, path, body);
+      expect([path, body, status, answer.error?.code]).toEqual([
+        path,
+        body,
+        403,
+        'CONFIRMATION_REQUIRED',
+      ]);
+    }
+    const closing = { atm: false, abroad: false, online: false, monthlyLimitCents: 50_000 };
+    const closed = await send('put', `/${id}`, { controls: closing }).expect(200);
+    expect(closed.body).toMatchObject({ status: 'congelada', controls: closing });
+    // Un cuerpo que no se entiende se rechaza igual que antes.
+    await send('put', `/${id}`, { frozen: 'no' }).expect(400);
+  });
+
   test('pagos programados, suscripciones, reclamaciones y cashback: cada cual ve solo lo suyo', async () => {
     const { marta, laia } = await twoAccounts();
     await topup(marta.auth, 5000, 1).expect(201);
-    const tomorrow = new Date(Date.now() + 24 * 3600_000).toISOString().slice(0, 10);
+    const tomorrow = madridDay(new Date(Date.now() + 24 * 3600_000));
     const plan = { to: laia.accountId, amountCents: 1000, concept: 'Alquiler', every: 'mensual' };
     await http().post('/v1/banco/scheduled').set(marta.auth).send(plan).expect(400);
     const scheduled = await http()
@@ -403,7 +446,8 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
         .send({ idempotencyKey: KEY(n) });
     await giveBack(laia.auth, 21).expect(404);
     await giveBack(marta.auth, 22).expect(201);
-    await giveBack(marta.auth, 23).expect(409);
+    // Pedirlo con otra clave da la misma devolución, no otra.
+    await giveBack(marta.auth, 23).expect(201);
 
     const permit = (auth: typeof marta.auth, allowed: unknown) =>
       http().put(`/v1/banco/debits/mandates/${mandate.id}`).set(auth).send({ allowed });
@@ -414,5 +458,124 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     const account = await http().get('/v1/banco/account').set(marta.auth).expect(200);
     expect(account.body.account.balanceCents).toBe(5000);
     await http().get('/v1/banco/debits').expect(401);
+  });
+
+  /** Lo que se puede hacer sin la identidad verificada: ver lo propio, protegerlo y recuperarlo. */
+  const WITHOUT_IDENTITY = new Set([
+    'get /v1/banco/account',
+    'post /v1/banco/account',
+    'get /v1/banco/movements',
+    'get /v1/banco/movements/{id}',
+    'get /v1/banco/movements/{id}/details',
+    'get /v1/banco/movements/{id}/origin',
+    'post /v1/banco/movements/{id}/dispute',
+    'get /v1/banco/requests',
+    'post /v1/banco/requests/{id}/decline',
+    'delete /v1/banco/requests/{id}',
+    'get /v1/banco/cards',
+    'get /v1/banco/cards/{id}',
+    'put /v1/banco/cards/{id}',
+    'delete /v1/banco/cards/{id}',
+    'get /v1/banco/cards/{id}/declines',
+    'get /v1/banco/beneficiaries',
+    'get /v1/banco/blocked-merchants',
+    'put /v1/banco/blocked-merchants',
+    'get /v1/banco/splits',
+    'get /v1/banco/summary',
+    'get /v1/banco/statement',
+    'get /v1/banco/pots',
+    'get /v1/banco/allowance',
+    'post /v1/banco/pots/{id}/withdrawals',
+    'delete /v1/banco/pots/{id}',
+    'get /v1/banco/scheduled',
+    'delete /v1/banco/scheduled/{id}',
+    'get /v1/banco/subscriptions',
+    'get /v1/banco/disputes',
+    'get /v1/banco/cashback',
+    'get /v1/banco/security',
+    'post /v1/banco/security/release',
+    'get /v1/banco/debits',
+    'put /v1/banco/debits/mandates/{id}',
+    'post /v1/banco/debits/{id}/return',
+    // Llevárselo a otro banco; pagar a alguien de LUMEN lo corta la Cartera (EST3-03).
+    'post /v1/banco/transfers',
+    'post /v1/banco/transfers/check',
+  ]);
+
+  test('cada ruta pide sesión y, salvo las de ver y proteger lo propio, identidad verificada', async () => {
+    await start('', { banco: true });
+    const nuria = await user('nuriavila');
+    const routes = Object.entries(buildOpenApi().paths ?? {})
+      .filter(([path]) => path.startsWith('/v1/banco/'))
+      .flatMap(([path, item]) => Object.keys(item ?? {}).map((method) => ({ method, path })));
+    expect(routes.length).toBeGreaterThan(50);
+    const open: string[] = [];
+    for (const { method, path } of routes) {
+      const call = () =>
+        http()[method as 'get' | 'post' | 'put' | 'delete'](path.replace('{id}', KEY(99)));
+      expect([method, path, (await call()).status]).toEqual([method, path, 401]);
+      const { body } = await call().set(nuria.auth);
+      if (body.error?.code !== 'FORBIDDEN') open.push(`${method} ${path}`);
+    }
+    // Abrir la cuenta sin verificar se niega dentro, no en la entrada.
+    expect(new Set(open)).toEqual(WITHOUT_IDENTITY);
+  });
+
+  test('las tarjetas, huchas y movimientos de otra persona no existen', async () => {
+    const { marta, laia } = await twoAccounts();
+    await topup(marta.auth, 5000, 1).expect(201);
+    const as = (person: typeof marta, method: 'get' | 'post' | 'put' | 'delete', path: string) =>
+      http()[method](`/v1/banco/${path}`).set(person.auth);
+    const card = (await as(marta, 'post', 'cards').send({ kind: 'virtual' }).expect(201)).body.id;
+    const pot = (await as(marta, 'post', 'pots').send({ name: 'Viaje', goalCents: null })).body.id;
+    const purchase = {
+      amountCents: 1200,
+      merchant: 'Bazar',
+      channel: 'online',
+      abroad: false,
+      category: null,
+    };
+    const bought = await as(marta, 'post', `cards/${card}/purchases`)
+      .send({ ...purchase, idempotencyKey: KEY(31) })
+      .expect(201);
+    const move = { amountCents: 100, idempotencyKey: KEY(32) };
+    const foreign: ['get' | 'post' | 'put' | 'delete', string, object?][] = [
+      ['get', `cards/${card}`],
+      ['put', `cards/${card}`, { frozen: true }],
+      ['delete', `cards/${card}`],
+      ['get', `cards/${card}/declines`],
+      ['post', `cards/${card}/details`],
+      ['post', `cards/${card}/activation`],
+      ['post', `cards/${card}/purchases`, { ...purchase, idempotencyKey: KEY(33) }],
+      ['post', `pots/${pot}/deposits`, move],
+      ['post', `pots/${pot}/withdrawals`, move],
+      ['delete', `pots/${pot}`],
+      ['get', `movements/${bought.body.id}`],
+      ['get', `movements/${bought.body.id}/details`],
+      ['get', `movements/${bought.body.id}/origin`],
+      ['post', `movements/${bought.body.id}/dispute`, { reason: 'no-reconozco', details: '' }],
+    ];
+    for (const [method, path, body] of foreign) {
+      const response = await as(laia, method, path).send(body);
+      expect([method, path, response.status]).toEqual([method, path, 404]);
+    }
+    // Y lo suyo sigue como estaba, con el motivo de una compra rechazada a la vista.
+    await as(marta, 'put', `cards/${card}`).send({ frozen: true }).expect(200);
+    await as(marta, 'post', `cards/${card}/purchases`)
+      .send({ ...purchase, idempotencyKey: KEY(34) })
+      .expect(402);
+    const { body } = await as(marta, 'get', `cards/${card}/declines`).expect(200);
+    expect(body.declines).toMatchObject([{ reason: 'congelada', merchant: 'Bazar' }]);
+    const allowance = await as(marta, 'get', 'allowance').expect(200);
+    expect(allowance.body).toEqual({ leftCents: 300_000, moreAt: null });
+    const details = await as(marta, 'get', `movements/${bought.body.id}/details`).expect(200);
+    expect(details.body).toMatchObject({ dispute: null, merchantBlocked: false });
+    // Una app antigua rechazaría la lista entera por un tipo de aviso que no conoce.
+    const kinds = async (query: string) =>
+      (await http().get(`/v1/notices${query}`).set(marta.auth).expect(200)).body.notices.map(
+        (notice: { kind: string }) => notice.kind,
+      );
+    expect(await kinds('')).not.toContain('banco.cardDeclined');
+    expect(await kinds('?tolerant=1')).toContain('banco.cardDeclined');
   });
 });

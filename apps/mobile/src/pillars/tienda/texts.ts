@@ -8,18 +8,17 @@ import type {
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useEuros } from '@/purchases/useEuros';
+import { useDecimal } from '@/shell/useDecimal';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { useIntlLocale } from '@/shell/useIntlLocale';
 
 /** La nota y las ventas: «★ 4,8 (5) · 12 vendidos» para ver y la frase entera para oír. */
 export function useProductFacts() {
-  const { t, i18n } = useTranslation();
-  const decimal = new Intl.NumberFormat(i18n.language, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  const whole = new Intl.NumberFormat(i18n.language);
+  const { t } = useTranslation();
+  const decimal = useDecimal();
+  const whole = new Intl.NumberFormat(useIntlLocale());
   return ({ rating, sold }: { rating: RatingSummary | null; sold: number }) => {
-    const average = rating && decimal.format(rating.average);
+    const average = rating && decimal(rating.average);
     const sales = sold > 0 && t('tienda.sold', { count: sold, amount: whole.format(sold) });
     const join = (parts: (string | false | null)[], by: string) => parts.filter(Boolean).join(by);
     return {

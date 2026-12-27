@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useFocusedResource } from '@/api/useFocusedResource';
+import { useFreshResource } from '@/center/fresh';
 import { SummaryCard, SummaryLines } from '@/center/SummaryCard';
 import { tiendaApi } from './api';
 import { isOngoing, itemTitle } from './texts';
@@ -12,7 +12,7 @@ const loadOrders = () => tiendaApi.orders();
  */
 export default function TiendaHomeSummary() {
   const { t } = useTranslation();
-  const { data } = useFocusedResource(loadOrders);
+  const { data } = useFreshResource(loadOrders);
   if (!data) return null;
   const ongoing = data.orders.filter(isOngoing);
   // Primero lo que está a punto de llegar.

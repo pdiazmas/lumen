@@ -66,6 +66,7 @@ export async function setupTienda() {
     wallet,
     people: {
       sellers: async (ids) => new Set(ids.filter((id) => id !== DANI && !people.banned.has(id))),
+      active: async (ids) => new Set(ids.filter((id) => !people.banned.has(id))),
       blockedIds: async (id) => people.blocks.get(id) ?? [],
       canCollect: async (id) => !people.noAccount.has(id),
     },
