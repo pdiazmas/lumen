@@ -11,12 +11,13 @@ import {
   Text,
   space,
 } from '@lumen/ui';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { ACCOUNT_AND_BACK } from '@/purchases/usePayButton';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
@@ -48,13 +49,17 @@ export default function Settlements() {
     }
   });
   const pending = data?.pending;
-  const stuck = data?.settlements.some((settlement) => !settlement.paid) ?? false;
+  /** Ya liquidado, pero sin ingresar: sigue por cobrar. */
+  const stuck = data?.settlements.filter((settlement) => !settlement.paid) ?? [];
+  const owed = stuck.reduce((sum, { netCents }) => sum + netCents, pending?.netCents ?? 0);
+  const owedOrders = stuck.reduce((sum, row) => sum + row.orders, pending?.orders ?? 0);
+  const needsAccount = collect.errorCode === 'NOT_FOUND';
   /** Lo vendido que aún no se puede cobrar, y por qué. */
   const held = (['waiting', 'disputed'] as const).flatMap((key) => {
     const sum = data?.[key];
     return sum?.orders ? [{ key, amount: euros(sum.netCents) }] : [];
   });
-  const amount = euros(pending?.netCents ?? 0);
+  const amount = euros(owed);
   return (
     <Screen
       onRefresh={reload}
@@ -64,13 +69,24 @@ export default function Settlements() {
       missing={missing && !data}
       header={<ScreenHeader title={t('comida.settle.title')} leading={<BackButton />} />}
       footer={
-        pending?.orders || stuck ? (
+        needsAccount ? (
           <Button
-            label={t('comida.settle.collect', { amount: stuck ? '' : amount }).trim()}
+            label={t('purchase.openAccount')}
+            variant="primary"
+            block
+            onPress={() => {
+              // A la vuelta ya se puede cobrar.
+              collect.reset();
+              router.push(ACCOUNT_AND_BACK);
+            }}
+          />
+        ) : owedOrders ? (
+          <Button
+            label={t('comida.settle.collect', { amount })}
             variant="primary"
             block
             loading={collect.busy}
-            onPress={() => (stuck ? void collect.run() : setConfirming(true))}
+            onPress={() => setConfirming(true)}
           />
         ) : undefined
       }
@@ -83,7 +99,7 @@ export default function Settlements() {
             </Text>
             <Text variant="amountXl">{amount}</Text>
             <Text variant="bodySm" tone="inkMuted">
-              {t('comida.settle.pendingOrders', { count: pending.orders })}
+              {t('comida.settle.pendingOrders', { count: owedOrders })}
             </Text>
           </View>
         </Card>
@@ -106,9 +122,7 @@ export default function Settlements() {
           percent: SETTLEMENT_COMMISSION_PERCENT,
         })}
       </Text>
-      <StatusText
-        message={collect.errorCode === 'NOT_FOUND' ? t('comida.settle.needAccount') : collect.error}
-      />
+      <StatusText message={needsAccount ? t('comida.settle.needAccount') : collect.error} />
       {data?.settlements.length ? (
         <ListSection title={t('comida.settle.history')}>
           {data.settlements.map((settlement, i) => (

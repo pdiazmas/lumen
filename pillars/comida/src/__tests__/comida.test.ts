@@ -409,7 +409,7 @@ describe('Incidencias y reembolsos (COM-26)', () => {
     const reported = await comida().orders.report(MARTA, lost.id, NOT_ARRIVED);
     expect(reported.issue).toMatchObject({ refundCents: 0, status: 'revision' });
     expect(env.wallet.balance(MARTA)).toBe(10_000 - 3090);
-    const [claim] = await comida().orders.claims('revision', lost.restaurantId);
+    const [claim] = await comida().orders.claims('revision', { restaurantId: lost.restaurantId });
     expect(claim).toMatchObject({ orderId: lost.id, totalCents: 3090 });
     await expect(
       comida().orders.answerClaim('revision', lost.id, true, { restaurantId: crypto.randomUUID() }),

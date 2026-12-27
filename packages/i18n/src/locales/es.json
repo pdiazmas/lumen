@@ -397,7 +397,7 @@
         "title": "Usar tus pedidos para recomendar restaurantes",
         "sub": "Solo dentro de Comida",
         "ask": "¿Usar tus pedidos para recomendarte restaurantes?",
-        "text": "Comida usará lo que pides para sugerirte sitios parecidos. Nadie más lo verá. Lo que ya has pedido sale siempre en «Repetir pedido».",
+        "text": "Comida usará lo que pides para sugerirte sitios parecidos. Nadie más lo verá. Lo que ya has pedido sale siempre en «Pide otra vez».",
         "data": "Historial de pedidos",
         "user": "Comida"
       }
@@ -3331,7 +3331,7 @@
     "instructions": "Instrucciones de entrega",
     "instructionsHelp": "Portal, piso, timbre o dónde dejarlo.",
     "contactless": "Entrega sin contacto",
-    "contactlessText": "Te lo dejan en la puerta y te avisan.",
+    "contactlessText": "Te lo dejan en la puerta.",
     "manageAddresses": "Mis direcciones",
     "pickupAt": "Recoger en",
     "subtotal": "Subtotal",
@@ -3560,8 +3560,6 @@
       "serving": "Cómo sirve",
       "allergensTitle": "Declara todos los alérgenos",
       "editDish": "Editar plato",
-      "editDishPick": "Editar un plato",
-      "editDishPickText": "Corrige el nombre, el precio o los alérgenos.",
       "bookingDiscount": "Descuento por reservar",
       "noDiscount": "Sin descuento",
       "missingTitle": "Completa la ficha de tu local",
@@ -3592,7 +3590,7 @@
         "sin-gluten": "Lleva gluten o puede tener trazas: no puede ser sin gluten."
       },
       "removeDish": "Quitar de la carta",
-      "removeDishText": "«{{name}}» deja de salir en la carta y no se puede recuperar. Si solo se ha acabado, márcalo como agotado en el panel.",
+      "removeDishText": "«{{name}}» deja de salir en la carta y no se puede recuperar. Si solo se ha acabado, márcalo como agotado en la carta.",
       "onSale": "A la venta",
       "offSale": "Agotado",
       "paused": "En pausa",
@@ -3616,14 +3614,29 @@
       "replyTo": "Responder a la reseña de {{stars}} del {{date}}",
       "changeReplyTo": "Cambiar la respuesta a la reseña de {{stars}} del {{date}}",
       "finished": "Terminados",
-      "allTables": "Ver todas las mesas",
       "readyFor": "Para las {{time}}",
       "returned": "Devuelto: {{amount}}",
       "cancelTableLate": "Esa mesa ya no se puede cancelar: ha empezado o la han cancelado.",
       "deliveryFeeHelp": "Lo paga el cliente y es para LUMEN, que hace el reparto. No entra en tus cobros.",
       "costTitle": "Qué cuesta",
-      "costText": "Abrirlo es gratis. LUMEN se queda el {{percent}} % de los platos vendidos y el precio del envío, que paga el reparto.",
-      "replyChanged": "La reseña ha cambiado mientras escribías. Ciérrala y léela otra vez antes de contestar."
+      "costText": "Abrirlo es gratis. LUMEN se queda el {{percent}} % de los platos vendidos. El envío lo paga el cliente y es para LUMEN, que hace el reparto.",
+      "replyChanged": "La reseña ha cambiado mientras escribías. Ciérrala y léela otra vez antes de contestar.",
+      "orders": "Pedidos",
+      "payouts": "Cobros",
+      "editOne": "Editar {{name}}",
+      "findDish": "Buscar en la carta",
+      "noDish": "Ningún plato se llama así.",
+      "noOrders": "Aún no hay pedidos",
+      "noOrdersText": "Aquí verás todos los que entren, con lo que llevaba cada uno.",
+      "outOfKitchen": "Fuera de cocina",
+      "tables_one": "{{count}} mesa",
+      "tables_other": "{{count}} mesas",
+      "toPrepare_one": "{{count}} pedido por preparar",
+      "toPrepare_other": "{{count}} pedidos por preparar",
+      "toAnswer_one": "{{count}} incidencia por contestar",
+      "toAnswer_other": "{{count}} incidencias por contestar",
+      "unanswered": "Sin contestar",
+      "allAnswered": "Todas están contestadas"
     },
     "settle": {
       "title": "Cobros",
@@ -3699,12 +3712,14 @@
       "shareText": "Súmate a mi pedido de grupo en {{name}}: {{link}}",
       "close": "Cerrar el grupo",
       "gone": "No encontramos este pedido de grupo",
-      "goneText": "Puede que el enlace esté mal o que ya no exista.",
+      "goneText": "Puede que el enlace esté mal, que se haya cerrado o que ya no exista.",
       "inCart": "Esta parte va a un pedido de grupo",
       "inCartText": "Va a la dirección del grupo. Solo pagas lo tuyo.",
       "see": "Ver el grupo",
       "leave": "Salir",
-      "inCartPickup": "Se recoge en el restaurante. Solo pagas lo tuyo."
+      "inCartPickup": "Se recoge en el restaurante. Solo pagas lo tuyo.",
+      "closeText": "Nadie más podrá añadir su parte y no se puede volver a abrir. Lo que ya se ha pedido sigue adelante.",
+      "replaceText": "Ya tienes platos de otro restaurante en el carrito. Al sumarte a este pedido se quitan."
     },
     "plan": {
       "title": "Planear cita",
@@ -3783,7 +3798,8 @@
       "disagreeText": "El equipo de LUMEN revisará el caso y decidirá.",
       "disagreeWhy": "Qué pasó",
       "disagreeHelp": "Opcional. Solo lo lee el equipo de LUMEN.",
-      "ordered": "{{mode}} · pedido el {{time}}"
+      "ordered": "{{mode}} · pedido el {{time}}",
+      "more": "Se ven las {{count}} que más tiempo llevan esperando. Al contestarlas salen las demás."
     },
     "soldOut": "Este plato ya no está a la venta.",
     "loadingDish": "Cargando el plato…",
@@ -3845,7 +3861,12 @@
     "tablesDropped": "Has cancelado varias mesas de ese día en este restaurante. Elige otro día.",
     "terms": "Condiciones de Comida",
     "ticketPaid": "Pagado con la cuenta de Banco de LUMEN",
-    "ticketClaim": "Problemas con el pedido: en la app, hasta {{hours}} horas después de recibirlo. Después, desde Ayuda."
+    "ticketClaim": "Problemas con el pedido: en la app, hasta {{hours}} horas después de recibirlo. Después, desde Ayuda.",
+    "tooMany_one": "Este restaurante solo tiene {{count}} plaza.",
+    "tooMany_other": "Este restaurante solo tiene {{count}} plazas.",
+    "noMenu": "Este restaurante aún no tiene platos a la venta.",
+    "keepAddress": "Guardar esta dirección",
+    "keepAddressText": "Se guarda al pagar en «Mis direcciones»."
   },
   "trabajo": {
     "search": "Buscar empleo",

@@ -1,10 +1,9 @@
 import {
   BOOKING_DISCOUNTS,
   type KitchenOrder,
-  type OwnedDish,
   type RestaurantPanel as Panel,
 } from '@lumen/contracts';
-import { Button, EmptyState, ListItem, SecurityAlert, StatusText, Switch, space } from '@lumen/ui';
+import { Button, ListItem, SecurityAlert, StatusText, Switch, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,70 +20,18 @@ import { canShareToSocial, openVenueAds } from '@/shell/shareToSocial';
 import { StatGrid } from '@/shell/StatGrid';
 import { hasVenueJobs, linkVenueCompany } from '@/shell/venueJobs';
 import { comidaApi } from './api';
-import { EditDishEntry } from './EditDishEntry';
-import { FinishedOrders, KitchenOrders } from './KitchenOrders';
+import { DoneOrders, KitchenOrders } from './KitchenOrders';
 import { OrderClaims } from './OrderClaims';
 import { TableBookings } from './TableBookings';
-import { useRatingLabel } from './texts';
 
 /** Un pedido nuevo no puede esperar a que alguien recargue. */
 const REFRESH_MS = 15_000;
 
 type Discount = (typeof BOOKING_DISCOUNTS)[number];
 
-const SALE_ERRORS = { CONFLICT: 'comida.owner.menuFull' };
-
-/** Cada plato se guarda por su cuenta: agotar dos seguidos no pierde el segundo. */
-function DishSwitch({ dish, reload }: { dish: OwnedDish; reload: () => Promise<void> }) {
-  const { t } = useTranslation();
-  const euros = useEuros();
-  const save = useAction(async (available: boolean) => {
-    await comidaApi.setDishAvailable(dish.id, available);
-    await reload();
-  }, SALE_ERRORS);
-  return (
-    <>
-      <Switch
-        label={dish.name}
-        description={[
-          dish.section,
-          euros(dish.priceCents),
-          t(dish.available ? 'comida.owner.onSale' : 'comida.owner.offSale'),
-        ].join(' · ')}
-        value={dish.available}
-        disabled={save.busy}
-        onChange={(available) => void save.run(available)}
-      />
-      <StatusText message={save.error} />
-    </>
-  );
-}
-
-/** La carta, con un interruptor por plato: a la venta o agotado. */
-function Menu({ id, panel, reload }: { id: string; panel: Panel; reload: () => Promise<void> }) {
-  const { t } = useTranslation();
-  if (!panel.dishes.length) {
-    return (
-      <EmptyState
-        icon="comida"
-        title={t('comida.owner.emptyMenu')}
-        text={t('comida.owner.emptyMenuText')}
-      />
-    );
-  }
-  return (
-    <ListSection title={t('comida.owner.menu')}>
-      {panel.dishes.map((dish) => (
-        <DishSwitch key={dish.id} dish={dish} reload={reload} />
-      ))}
-      <EditDishEntry restaurantId={id} dishes={panel.dishes} />
-    </ListSection>
-  );
-}
-
 const finished = ({ status }: KitchenOrder) => status === 'entregado' || status === 'cancelado';
 
-/** Lo que se cambia de vez en cuando: ficha, descuento, cobros, reseñas, anuncios y empleo. */
+/** Lo que se cambia de vez en cuando: ficha, descuento, anuncios y empleo. */
 function Management({
   id,
   panel,
@@ -95,8 +42,7 @@ function Management({
   reload: () => Promise<void>;
 }) {
   const { t } = useTranslation();
-  const ratingLabel = useRatingLabel();
-  const { name, rating, bookingDiscountPercent } = panel.restaurant;
+  const { name, bookingDiscountPercent } = panel.restaurant;
   const discount = useAction(async (percent: number) => {
     await comidaApi.setBookingDiscount(id, percent);
     await reload();
@@ -109,23 +55,6 @@ function Management({
         subtitle={t('comida.owner.detailsText')}
         chevron
         onPress={() => router.push({ pathname: '/comida/editar/[id]', params: { id } })}
-      />
-      <ListItem
-        icon="estrella"
-        title={t('comida.owner.replies')}
-        subtitle={rating ? ratingLabel(rating) : t('comida.owner.noRating')}
-        chevron
-        onPress={() =>
-          router.push({ pathname: '/comida/resenas/[id]', params: { id, responder: '1' } })
-        }
-      />
-      <ListItem
-        icon="banco"
-        title={t('comida.settle.entry')}
-        chevron
-        onPress={() =>
-          router.push({ pathname: '/comida/liquidaciones/[id]', params: { id, nombre: name } })
-        }
       />
       {canShareToSocial() ? (
         <ListItem
@@ -162,9 +91,42 @@ function Management({
   );
 }
 
+/** Lo que se abre a diario, arriba: con muchos pedidos, el final del panel queda lejos (R6A-06). */
+function Shortcuts({ id, name }: { id: string; name: string }) {
+  const { t } = useTranslation();
+  const links = [
+    { icon: 'comida', label: 'menu', href: { pathname: '/comida/carta/[id]', params: { id } } },
+    { icon: 'recibo', label: 'orders', href: { pathname: '/comida/ventas/[id]', params: { id } } },
+    {
+      icon: 'estrella',
+      label: 'replies',
+      href: { pathname: '/comida/resenas/[id]', params: { id, responder: '1' } },
+    },
+    {
+      icon: 'banco',
+      label: 'payouts',
+      href: { pathname: '/comida/liquidaciones/[id]', params: { id, nombre: name } },
+    },
+  ] as const;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+      {links.map(({ icon, label, href }) => (
+        <Button
+          key={label}
+          label={t(`comida.owner.${label}`)}
+          icon={icon}
+          variant="secondary"
+          small
+          onPress={() => router.push(href)}
+        />
+      ))}
+    </View>
+  );
+}
+
 /**
- * Panel del restaurante (COM-28, EMP-03): primero lo que corre prisa (pedidos, incidencias y mesas),
- * luego la carta y al final lo demás. De cada cliente solo se ve lo que pidió o cuántos vienen,
+ * Panel del restaurante (COM-28, EMP-03): primero lo que corre prisa (incidencias, que caducan,
+ * pedidos y mesas) y al final lo demás; la carta, los cobros y las reseñas tienen su pantalla. De cada cliente solo se ve lo que pidió o cuántos vienen,
  * nunca quién es. Se actualiza solo mientras está a la vista.
  */
 export default function RestaurantPanel() {
@@ -193,15 +155,6 @@ export default function RestaurantPanel() {
           leading={<BackButton />}
         />
       }
-      footer={
-        <Button
-          label={t('comida.owner.addDish')}
-          icon="anadir"
-          variant="primary"
-          block
-          onPress={() => router.push({ pathname: '/comida/plato/[id]', params: { id } })}
-        />
-      }
     >
       {data ? (
         <>
@@ -218,6 +171,7 @@ export default function RestaurantPanel() {
               { label: t('comida.owner.salesToday'), value: euros(data.salesTodayCents) },
             ]}
           />
+          <Shortcuts id={id} name={data.restaurant.name} />
           <View>
             <Switch
               label={t('comida.owner.takingOrders')}
@@ -231,11 +185,19 @@ export default function RestaurantPanel() {
             />
             <StatusText message={pause.error} />
           </View>
-          <KitchenOrders orders={data.orders.filter((o) => !finished(o))} onChanged={reload} />
           {data.claims ? <OrderClaims claims={data.claims} onChanged={reload} /> : null}
-          <TableBookings bookings={data.reservations} onChanged={reload} />
-          <FinishedOrders orders={data.orders.filter(finished)} />
-          <Menu id={id} panel={data} reload={reload} />
+          <KitchenOrders orders={data.orders.filter((o) => o.canReject)} onChanged={reload} />
+          <DoneOrders
+            title={t('comida.owner.outOfKitchen')}
+            orders={data.orders.filter((o) => !o.canReject && !finished(o))}
+          />
+          <TableBookings
+            restaurantId={id}
+            days={data.bookingDays ?? []}
+            bookings={data.reservations}
+            onChanged={reload}
+          />
+          <DoneOrders title={t('comida.owner.finished')} orders={data.orders.filter(finished)} />
           <Management id={id} panel={data} reload={reload} />
         </>
       ) : null}

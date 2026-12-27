@@ -1175,8 +1175,10 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
         notes: 'Una persona celíaca',
       },
     ],
+    bookingDays: [{ date: '2027-01-10', tables: 1, people: 4 }],
     dishes: [DISH],
   };
+  const MENU_URL = `/comida/carta/${CARD.id}`;
 
   test('desde la portada se llega a «Mis restaurantes», vacío invita a abrir uno', async () => {
     mockServer({
@@ -1222,15 +1224,10 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     });
   });
 
-  test('el panel enseña lo de hoy sin nombres de clientes y quita un plato de la venta', async () => {
+  test('el panel enseña lo de hoy sin nombres de clientes y rechaza un pedido', async () => {
     const calls = mockServer({
-      [`${OWNER}/restaurants/${CARD.id}`]: [
-        PANEL,
-        PANEL,
-        { ...PANEL, dishes: [{ ...DISH, available: false }] },
-      ],
+      [`${OWNER}/restaurants/${CARD.id}`]: [PANEL, PANEL],
       [`${OWNER}/orders/${PANEL.orders[0]!.id}/rejection`]: [null],
-      [`${OWNER}/dishes/${DISH.id}/availability`]: [null],
     });
     await renderRouter(routes(), { initialUrl: `/comida/panel/${CARD.id}` });
     expect(await screen.findByText('2 × Fricandó')).toBeTruthy();
@@ -1240,12 +1237,25 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     expect(screen.getByText('Nota: Poco hecho')).toBeTruthy();
     expect(screen.getByText('21:00 · 4 personas')).toBeTruthy();
     expect(screen.getByText('Una persona celíaca')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Rechazar el pedido 04F1' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Rechazar el pedido 004F1' }));
     await fireEvent.press(
-      (await screen.findAllByRole('button', { name: 'Rechazar el pedido 04F1' })).at(-1)!,
+      (await screen.findAllByRole('button', { name: 'Rechazar el pedido 004F1' })).at(-1)!,
     );
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/rejection'))).toBe(true));
-    const onSale = screen.getByRole('switch', { name: /Fricandó/ });
+  });
+
+  test('desde el panel se abre la carta y se agota un plato', async () => {
+    const calls = mockServer({
+      [`${OWNER}/restaurants/${CARD.id}`]: [
+        PANEL,
+        PANEL,
+        { ...PANEL, dishes: [{ ...DISH, available: false }] },
+      ],
+      [`${OWNER}/dishes/${DISH.id}/availability`]: [null],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/panel/${CARD.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Carta' }));
+    const onSale = await screen.findByRole('switch', { name: /Fricandó/ });
     expect(onSale.props.accessibilityState.checked).toBe(true);
     await fireEvent.press(onSale);
     await waitFor(() =>
@@ -1270,7 +1280,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
   test('dos platos agotados seguidos se guardan los dos (R3A-06)', async () => {
     const two = { ...PANEL, dishes: [DISH, { ...DISH, id: ESCALIVADA.id, name: 'Escalivada' }] };
     const calls = mockServer({ [`${OWNER}/restaurants/${CARD.id}`]: [two, two, two] });
-    await renderRouter(routes(), { initialUrl: `/comida/panel/${CARD.id}` });
+    await renderRouter(routes(), { initialUrl: MENU_URL });
     const first = await screen.findByRole('switch', { name: /Fricandó/ });
     const second = screen.getByRole('switch', { name: /Escalivada/ });
     await act(async () => {
@@ -1287,7 +1297,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
 
   test('salir de un plato a medias pregunta antes de perderlo (R3A-07)', async () => {
     mockServer({ [`${OWNER}/restaurants/${CARD.id}`]: [PANEL, PANEL] });
-    await renderRouter(routes(), { initialUrl: `/comida/panel/${CARD.id}` });
+    await renderRouter(routes(), { initialUrl: MENU_URL });
     await fireEvent.press(await screen.findByRole('button', { name: 'Añadir plato' }));
     await fireEvent.changeText(await screen.findByLabelText('Nombre del plato'), 'Canelones');
     await fireEvent.press(screen.getAllByRole('button', { name: 'Atrás' }).at(-1)!);
@@ -1356,7 +1366,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
       [`${OWNER}/restaurants/${CARD.id}`]: [
         PANEL,
         { ...PANEL, restaurant: { ...OWNED, paused: true } },
-        { ...PANEL, reservations: [] },
+        { ...PANEL, reservations: [], bookingDays: [] },
       ],
       [`${OWNER}/restaurants/${CARD.id}/pause`]: [null],
       [`${OWNER}/reservations/${booking!.id}/cancellation`]: [null],
@@ -1390,7 +1400,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     expect(await screen.findByText(/^Pide 14,50\s€ de los 30,90\s€ que pagó\.$/)).toBeTruthy();
     expect(screen.getByText(/^Contesta antes de: /)).toBeTruthy();
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Devolver lo reclamado del pedido 04C9' }),
+      screen.getByRole('button', { name: 'Devolver lo reclamado del pedido 004C9' }),
     );
     await fireEvent.press(await screen.findByRole('button', { name: 'Devolver lo reclamado' }));
     await waitFor(() =>
@@ -1468,9 +1478,8 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
       [`${OWNER}/restaurants/${CARD.id}`]: [PANEL, PANEL],
       [`${OWNER}/dishes/${DISH.id}`]: [undefined],
     });
-    await renderRouter(routes(), { initialUrl: `/comida/panel/${CARD.id}` });
-    await fireEvent.press(await screen.findByRole('button', { name: /^Editar un plato/ }));
-    await fireEvent.press(screen.getByRole('button', { name: /^Fricandó/ }));
+    await renderRouter(routes(), { initialUrl: MENU_URL });
+    await fireEvent.press(await screen.findByRole('button', { name: `Editar ${DISH.name}` }));
     const price = await screen.findByLabelText('Precio (€)');
     expect(screen.getByLabelText('Nombre del plato').props.value).toBe(DISH.name);
     await fireEvent.changeText(price, '13,5');
@@ -1691,6 +1700,9 @@ describe('Pedido de grupo (COM-14)', () => {
     expect(screen.getByText('Ya está pagado')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Añadir mi parte' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Cerrar el grupo' }));
+    expect(await screen.findByText(/no se puede volver a abrir/)).toBeTruthy();
+    expect(calls.some((c) => c.path === `${GROUP_PATH}/close`)).toBe(false);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Cerrar el grupo' }).at(-1)!);
     expect(await screen.findByText('El grupo está cerrado')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Añadir mi parte' })).toBeNull();
     expect(calls.some((c) => c.path === `${GROUP_PATH}/close`)).toBe(true);

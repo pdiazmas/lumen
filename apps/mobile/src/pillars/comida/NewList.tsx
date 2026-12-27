@@ -6,16 +6,17 @@ import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { comidaApi } from './api';
 
-/** Nombre y botón para crear una lista; avisa cuando ya existe para volver a cargar. */
-export function NewList({ onCreated }: { onCreated: () => Promise<unknown> }) {
+/** Nombre y botón para crear una lista; avisa de cuál es cuando ya existe. */
+export function NewList({ onCreated }: { onCreated: (id: string) => Promise<unknown> }) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
   const input = FoodListInputSchema.safeParse({ name });
   const create = useAction(async () => {
     if (!input.success) return;
-    await comidaApi.createList(input.data.name);
+    const { lists } = await comidaApi.createList(input.data.name);
     setName('');
-    await onCreated();
+    // No hay dos con el mismo nombre.
+    await onCreated(lists.find((list) => list.name === input.data.name)!.id);
   });
   return (
     <View style={{ gap: space[3] }}>

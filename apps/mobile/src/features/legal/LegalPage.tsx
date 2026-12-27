@@ -27,7 +27,8 @@ interface Section {
 /** Un documento legal, por apartados. */
 export default function LegalPage() {
   const { t } = useTranslation();
-  const { doc } = useLocalSearchParams<{ doc: string }>();
+  /** Desde un pilar, lo suyo va delante. */
+  const { doc, pilar } = useLocalSearchParams<{ doc: string; pilar?: string }>();
   if (!isLegalDocument(doc)) return <Redirect href="/legal" />;
   // Los textos nombran solo los pilares de esta versión (TRV-18).
   const sections = t(`legal.doc.${doc}.sections`, {
@@ -42,7 +43,9 @@ export default function LegalPage() {
     autoRefund: AUTO_REFUND_MAX_CENTS / 100,
   }) as Section[];
   const pillars: readonly string[] = compiledPillars();
-  const shown = sections.filter((s) => !s.pillar || pillars.includes(s.pillar));
+  const valid = sections.filter((s) => !s.pillar || pillars.includes(s.pillar));
+  const own = pilar ? valid.filter((s) => s.pillar === pilar) : [];
+  const shown = [...own, ...valid.filter((s) => !own.includes(s))];
   return (
     <Screen header={<ScreenHeader title={t(legalTitleKey(doc))} leading={<BackButton />} />}>
       <SecurityAlert tone="info" title={t('legal.draftTitle')} text={t('legal.draft')} />

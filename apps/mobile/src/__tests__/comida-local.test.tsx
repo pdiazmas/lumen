@@ -1,0 +1,320 @@
+import type { Dish, KitchenOrder, RestaurantPanel, Review } from '@lumen/contracts';
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { joinGroup, resetCart, setDelivery, setLine, useCart } from '@/pillars/comida/cartStore';
+import { dayFromToday } from '@/pillars/comida/texts';
+import { CARD } from '@/testing/comidaFixtures';
+import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+
+/** Un local con mucho trabajo y los pasos que dejaban a medias (ronda 6). */
+
+const id = (n: number) => `01900000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+const VENUE = `/v1/comida/owner/restaurants/${CARD.id}`;
+const DISH: Dish = {
+  id: id(1),
+  name: 'Fricandó',
+  description: '',
+  priceCents: 1450,
+  allergens: [],
+  traces: [],
+  diets: [],
+};
+const RESTAURANT = {
+  ...CARD,
+  description: '',
+  address: 'Carrer Major 12, Lleida',
+  sections: [{ name: 'Platos', dishes: [DISH] }],
+};
+const kitchen = (n: number, change: Partial<KitchenOrder> = {}): KitchenOrder => ({
+  id: id(n),
+  status: 'en-cocina',
+  mode: 'domicilio',
+  items: [{ name: `Plato ${n}`, quantity: 1, note: '' }],
+  subtotalCents: 1000,
+  canReject: true,
+  groupId: null,
+  createdAt: '2026-12-21T20:00:00.000Z',
+  ...change,
+});
+const table = (n: number, date: string) => ({
+  id: id(n),
+  date,
+  time: '21:00',
+  partySize: 2,
+  occasion: 'ninguna' as const,
+  notes: `Nota ${n}`,
+});
+const PANEL: RestaurantPanel = {
+  restaurant: {
+    id: CARD.id,
+    name: 'Casa Marta',
+    open: true,
+    rating: null,
+    bookingDiscountPercent: 0,
+    opensAt: '12:00',
+    closesAt: '23:30',
+  },
+  details: { description: 'Cocina de casa', seats: 40 },
+  missing: [],
+  ordersToday: 0,
+  salesTodayCents: 0,
+  orders: [],
+  reservations: [],
+  dishes: [],
+};
+
+beforeEach(async () => {
+  await signedIn();
+  resetCart();
+});
+
+const open = (initialUrl: string) => renderRouter(routes(), { initialUrl });
+const press = async (name: string | RegExp) =>
+  fireEvent.press(await screen.findByRole('button', { name }));
+
+describe('Panel con mucho trabajo', () => {
+  test('lo que ya ha salido va en una línea, fuera de la cocina (R6A-01)', async () => {
+    const gone = kitchen(12, { status: 'en-camino', canReject: false });
+    mockServer({ [VENUE]: [{ ...PANEL, orders: [kitchen(11), gone] }] });
+    await open(`/comida/panel/${CARD.id}`);
+    expect(await screen.findByText('Para cocina')).toBeTruthy();
+    expect(screen.getByText('Fuera de cocina')).toBeTruthy();
+    expect(screen.getByText(/^En camino · .* · 1 × Plato 12$/)).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Rechazar el pedido/ })).toHaveLength(1);
+  });
+
+  test('cada día dice cuánta gente viene, y las mesas que faltan se piden al abrirlo (R6A-02)', async () => {
+    const [near, far] = ['2027-01-10', '2027-01-11'];
+    const calls = mockServer({
+      [VENUE]: [
+        {
+          ...PANEL,
+          reservations: [table(21, near!)],
+          bookingDays: [
+            { date: near, tables: 1, people: 2 },
+            { date: far, tables: 65, people: 130 },
+          ],
+        },
+      ],
+      [`${VENUE}/bookings`]: [{ reservations: [table(22, far!)] }],
+    });
+    await open(`/comida/panel/${CARD.id}`);
+    expect(await screen.findByText('Nota 21')).toBeTruthy();
+    await press(/130 personas\. 65 mesas/);
+    expect(await screen.findByText('Nota 22')).toBeTruthy();
+    expect(calls.at(-1)?.path).toContain('/bookings');
+  });
+
+  test('«Pedidos» enseña qué se devolvió y por qué, y sigue por páginas (R6A-03)', async () => {
+    const refunded = kitchen(31, {
+      status: 'entregado',
+      canReject: false,
+      returnedCents: 400,
+      complaint: { reason: 'falta-algo', text: 'Sin el postre' },
+    });
+    mockServer({
+      [`${VENUE}/orders`]: [
+        { orders: [refunded], next: refunded.id },
+        { orders: [refunded], next: refunded.id },
+        { orders: [kitchen(30)] },
+      ],
+    });
+    await open(`/comida/ventas/${CARD.id}`);
+    expect(await screen.findByText(/Devuelto: 4,00\s€ · Falta algo · Sin el postre/)).toBeTruthy();
+    await press('Ver más');
+    expect(await screen.findByText(/1 × Plato 30/)).toBeTruthy();
+  });
+
+  test('el dueño ve solo las reseñas sin contestar (R6A-04)', async () => {
+    const review = (n: number, reply: string | null): Review => ({
+      id: id(n),
+      stars: 2,
+      text: `Reseña ${n}`,
+      mine: false,
+      reply,
+      updatedAt: '2026-12-20T20:00:00.000Z',
+    });
+    const list = (reviews: Review[]) => ({ rating: null, reviews, canReview: false });
+    mockServer({
+      [`/v1/comida/restaurants/${CARD.id}/reviews`]: [
+        list([review(41, 'Gracias'), review(42, null)]),
+        list([review(42, null)]),
+      ],
+    });
+    await open(`/comida/resenas/${CARD.id}?responder=1`);
+    expect(await screen.findByText('Reseña 41')).toBeTruthy();
+    await press('Sin contestar');
+    await waitFor(() => expect(screen.queryByText('Reseña 41')).toBeNull());
+    expect(screen.getByText('Reseña 42')).toBeTruthy();
+  });
+
+  test('la carta va por secciones y se busca sin acentos (R6A-06)', async () => {
+    const dishes = Array.from({ length: 12 }, (_, i) => ({
+      ...DISH,
+      id: id(50 + i),
+      name: i ? `Plato ${i}` : 'Fricandó',
+      section: i % 2 ? 'Postres' : 'Segundos',
+      available: true,
+    }));
+    mockServer({ [VENUE]: [{ ...PANEL, dishes }] });
+    await open(`/comida/carta/${CARD.id}`);
+    expect(await screen.findByText('Postres')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Buscar en la carta'), 'fricando');
+    expect(screen.getAllByRole('switch')).toHaveLength(1);
+    expect(screen.queryByText('Postres')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Buscar en la carta'), 'sopa');
+    expect(screen.getByText('Ningún plato se llama así.')).toBeTruthy();
+  });
+
+  test('con varios locales se ve en cuál hay trabajo (R6A-08)', async () => {
+    const venue = { ...PANEL.restaurant, toPrepare: 3, toAnswer: 1 };
+    mockServer({ '/v1/comida/owner/restaurants': [{ restaurants: [venue] }] });
+    await open('/comida/mis-restaurantes');
+    expect(
+      await screen.findByText(/^1 incidencia por contestar · 3 pedidos por preparar/),
+    ).toBeTruthy();
+  });
+});
+
+describe('Cobrar sin cuenta de Banco (R6B-03)', () => {
+  test('lo que no se pudo ingresar sigue por cobrar, y se puede abrir la cuenta', async () => {
+    const path = `${VENUE}/settlements`;
+    const unpaid = {
+      id: id(61),
+      orders: 1,
+      grossCents: 850,
+      commissionCents: 85,
+      netCents: 765,
+      paid: false,
+      createdAt: '2026-12-22T10:00:00.000Z',
+    };
+    mockServer({
+      [path]: [
+        { pending: { orders: 1, netCents: 765 }, settlements: [] },
+        serverFailure(404, 'NOT_FOUND'),
+        { pending: { orders: 0, netCents: 0 }, settlements: [unpaid] },
+      ],
+    });
+    await open(`/comida/liquidaciones/${CARD.id}`);
+    await press('Cobrar 7,65 €');
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Cobrar 7,65 €' })[0]!);
+    expect(await screen.findByText(/necesitas una cuenta de Banco/)).toBeTruthy();
+    expect(screen.getByText('1 pedido cerrado')).toBeTruthy();
+    await press('Abrir mi cuenta de Banco');
+    expect(screen).toHavePathname('/banco');
+  });
+});
+
+describe('Pedido de grupo (R6B-01, R6B-11)', () => {
+  const GROUP = {
+    id: id(71),
+    restaurantId: CARD.id,
+    restaurantName: CARD.name,
+    mode: 'domicilio' as const,
+    address: 'Plaça Sant Joan 3',
+    open: true,
+    host: false,
+    feePending: false,
+    freeDelivery: true as const,
+    parts: [],
+  };
+  const mine = { address: 'Carrer Nou 3', instructions: 'Timbre MARTA', contactless: true };
+
+  test('las instrucciones de mi casa no van a la de quien abrió el grupo', () => {
+    setDelivery(mine);
+    joinGroup(GROUP);
+    expect(useCart.getState().part).toEqual({ instructions: '', contactless: false });
+    expect(useCart.getState().delivery).toEqual(mine);
+  });
+
+  test('quien lo abrió conserva las suyas, y volver a entrar no borra lo escrito', () => {
+    setDelivery(mine);
+    joinGroup({ ...GROUP, host: true });
+    expect(useCart.getState().part).toEqual({ instructions: 'Timbre MARTA', contactless: true });
+    setDelivery({ instructions: 'Otra cosa' });
+    joinGroup({ ...GROUP, host: true });
+    expect(useCart.getState().part.instructions).toBe('Timbre MARTA');
+  });
+
+  test('el carrito del grupo las enseña vacías y manda las que se escriban', async () => {
+    setDelivery(mine);
+    joinGroup(GROUP);
+    setLine(CARD.id, { dishId: DISH.id, name: DISH.name, quantity: 1, note: '' });
+    const calls = mockServer({
+      [`/v1/comida/restaurants/${CARD.id}`]: [RESTAURANT],
+      '/v1/comida/addresses': [{ addresses: [] }],
+      [`/v1/comida/groups/${GROUP.id}`]: [GROUP],
+      '/v1/comida/orders': [serverFailure(402, 'INSUFFICIENT_FUNDS')],
+    });
+    await open('/comida/carrito');
+    const field = await screen.findByLabelText('Instrucciones de entrega');
+    expect(field.props.value).toBe('');
+    await fireEvent.changeText(field, 'Llama al 2.º');
+    await press(/^Pagar 14,50/);
+    await press('Pagar ahora');
+    // Sin saldo, el mismo botón lleva a recargar (R6B-04).
+    await press('Recargar');
+    expect(calls.find((c) => c.path === '/v1/comida/orders')?.body).toMatchObject({
+      address: GROUP.address,
+      instructions: 'Llama al 2.º',
+      contactless: false,
+    });
+    expect(screen).toHavePathname('/banco/recargar');
+  });
+
+  test('sin envío que pagar lo dice, y sustituir otro carrito se pregunta', async () => {
+    setLine(id(99), { dishId: DISH.id, name: DISH.name, quantity: 1, note: '' });
+    mockServer({
+      [`/v1/comida/groups/${GROUP.id}`]: [GROUP],
+      [`/v1/comida/restaurants/${CARD.id}`]: [RESTAURANT],
+    });
+    await open(`/comida/grupo/${GROUP.id}`);
+    expect(await screen.findByText('Envío gratis')).toBeTruthy();
+    await press('Añadir mi parte');
+    expect(await screen.findByText(/^Ya tienes platos de otro restaurante/)).toBeTruthy();
+    expect(useCart.getState().restaurantId).toBe(id(99));
+    await press('Sustituir el carrito');
+    await waitFor(() => expect(useCart.getState().groupId).toBe(GROUP.id));
+  });
+});
+
+test('una lista creada desde un restaurante nace con él dentro (R6B-06)', async () => {
+  const list = { id: id(81), name: 'Para cenar', shared: false, restaurantIds: [] };
+  const calls = mockServer({
+    [`/v1/comida/restaurants/${CARD.id}`]: [RESTAURANT],
+    '/v1/comida/lists': [
+      { lists: [] },
+      { lists: [list] },
+      { lists: [{ ...list, restaurantIds: [CARD.id] }] },
+    ],
+    [`/v1/comida/lists/${list.id}/restaurants/${CARD.id}`]: [null],
+  });
+  await open(`/comida/restaurante/${CARD.id}`);
+  await press('Guardar en una lista');
+  await fireEvent.changeText(await screen.findByLabelText('Nombre de la lista'), 'Para cenar');
+  await press('Crear lista');
+  const box = await screen.findByRole('button', { name: 'Para cenar' });
+  expect(box.props.accessibilityValue.text).toBe('marcada');
+  expect(calls.map((c) => c.path)).toContain(`/v1/comida/lists/${list.id}/restaurants/${CARD.id}`);
+});
+
+test('un grupo mayor que el local no espera un sitio que no puede haber (R6B-05)', async () => {
+  mockServer({
+    [`/v1/comida/restaurants/${CARD.id}/availability`]: [
+      { slots: [{ time: '21:00', free: false }], discountPercent: 0, seats: 4 },
+    ],
+    '/v1/comida/waitlist': [{ entries: [] }],
+  });
+  await open(`/comida/reservar/${CARD.id}?personas=6&dia=${dayFromToday(1)}`);
+  expect(await screen.findByText('Este restaurante solo tiene 4 plazas.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /21:00/ })).toBeNull();
+});
+
+test('las condiciones de Comida empiezan por lo de Comida (R6B-09)', async () => {
+  mockServer({});
+  await open('/legal/terminos?pilar=comida');
+  const headings = await screen.findAllByRole('header');
+  const titles = headings.map((heading) => String(heading.props.children));
+  expect(titles.findIndex((title) => /Comida/.test(title))).toBeLessThan(
+    titles.indexOf('Qué es LUMEN'),
+  );
+});

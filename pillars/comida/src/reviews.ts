@@ -5,6 +5,7 @@ import {
   type Review,
   type ReviewInput,
   type ReviewList,
+  type ReviewListQuery,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, avg, count, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
@@ -102,15 +103,31 @@ export class ReviewService {
     await this.ctx.db.update(reviews).set({ authorOut }).where(eq(reviews.authorId, authorId));
   }
 
-  async list(restaurantId: string, viewerId: string): Promise<ReviewList> {
+  /**
+   * Las reseñas por páginas, la última primero. Con `pending`, solo las que el restaurante no ha
+   * contestado: una queja no puede quedar enterrada bajo las que llegan después (R6A-04).
+   */
+  async list(
+    restaurantId: string,
+    viewerId: string,
+    { before, pending }: ReviewListQuery = {},
+  ): Promise<ReviewList> {
     await this.assertOpen(restaurantId);
-    const [latest, mine, ratings, isCustomer, removed] = await Promise.all([
+    const last = sql`(select ${reviews.updatedAt}, ${reviews.id} from ${reviews} where ${reviews.id} = ${before})`;
+    const [found, mine, ratings, isCustomer, removed] = await Promise.all([
       this.ctx.db
         .select()
         .from(reviews)
-        .where(and(eq(reviews.restaurantId, restaurantId), VISIBLE))
-        .orderBy(desc(reviews.updatedAt))
-        .limit(REVIEWS_SHOWN),
+        .where(
+          and(
+            eq(reviews.restaurantId, restaurantId),
+            VISIBLE,
+            pending ? isNull(reviews.reply) : undefined,
+            before ? sql`(${reviews.updatedAt}, ${reviews.id}) < ${last}` : undefined,
+          ),
+        )
+        .orderBy(desc(reviews.updatedAt), desc(reviews.id))
+        .limit(REVIEWS_SHOWN + 1),
       // La propia va siempre: si no, la app ofrecería escribirla de cero y borraría la respuesta.
       this.ctx.db
         .select()
@@ -122,7 +139,10 @@ export class ReviewService {
       this.isCustomer(viewerId, restaurantId),
       this.wasRemoved(viewerId, restaurantId),
     ]);
-    const rows = [...latest, ...mine.filter(({ id }) => !latest.some((row) => row.id === id))];
+    const latest = found.slice(0, REVIEWS_SHOWN);
+    const rows = pending
+      ? latest
+      : [...latest, ...mine.filter(({ id }) => !latest.some((row) => row.id === id))];
     const active = await this.ctx.activeAmong(rows.map(({ authorId }) => authorId));
     const visible = rows.filter(({ authorId }) => authorId === viewerId || active.has(authorId));
     const ordered = await this.received(restaurantId, visible);
@@ -139,6 +159,7 @@ export class ReviewService {
       rating: ratings.get(restaurantId) ?? null,
       reviews: visible.map(view),
       canReview: isCustomer && !removed,
+      ...(found.length > REVIEWS_SHOWN ? { next: latest.at(-1)!.id } : {}),
     };
   }
 

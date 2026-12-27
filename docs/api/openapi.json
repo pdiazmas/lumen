@@ -72529,6 +72529,12 @@
                     "feePending": {
                       "type": "boolean"
                     },
+                    "freeDelivery": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "parts": {
                       "type": "array",
                       "items": {
@@ -72759,6 +72765,12 @@
                     },
                     "feePending": {
                       "type": "boolean"
+                    },
+                    "freeDelivery": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     },
                     "parts": {
                       "type": "array",
@@ -73850,6 +73862,14 @@
                           "enum": [
                             true
                           ]
+                        },
+                        "toPrepare": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "toAnswer": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
                         }
                       },
                       "required": [
@@ -74135,6 +74155,30 @@
                           "partySize",
                           "occasion",
                           "notes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "bookingDays": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "date": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "tables": {
+                            "type": "integer"
+                          },
+                          "people": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "date",
+                          "tables",
+                          "people"
                         ],
                         "additionalProperties": false
                       }
@@ -75698,6 +75742,26 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "pending",
+            "in": "query"
           }
         ],
         "responses": {
@@ -75781,6 +75845,10 @@
                     },
                     "canReview": {
                       "type": "boolean"
+                    },
+                    "next": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
@@ -76020,6 +76088,10 @@
                     },
                     "canReview": {
                       "type": "boolean"
+                    },
+                    "next": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
@@ -76934,6 +77006,9 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 50
+                    },
+                    "seats": {
+                      "type": "integer"
                     }
                   },
                   "required": [
@@ -77574,6 +77649,14 @@
                             "enum": [
                               true
                             ]
+                          },
+                          "toPrepare": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "toAnswer": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
                           }
                         },
                         "required": [
@@ -77866,6 +77949,14 @@
                       "enum": [
                         true
                       ]
+                    },
+                    "toPrepare": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "toAnswer": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
                     }
                   },
                   "required": [
@@ -77876,6 +77967,474 @@
                     "bookingDiscountPercent",
                     "opensAt",
                     "closesAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comida/owner/restaurants/{id}/orders": {
+      "get": {
+        "summary": "Pedidos del restaurante propio por páginas, sin datos del cliente",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "before",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "orders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "recibido",
+                              "en-cocina",
+                              "en-camino",
+                              "listo",
+                              "entregado",
+                              "cancelado"
+                            ]
+                          },
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "domicilio",
+                              "recoger"
+                            ]
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "integer"
+                                },
+                                "note": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "quantity",
+                                "note"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "subtotalCents": {
+                            "type": "integer"
+                          },
+                          "canReject": {
+                            "type": "boolean"
+                          },
+                          "groupId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "readyAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "returnedCents": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "underReview": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "complaint": {
+                            "type": "object",
+                            "properties": {
+                              "reason": {
+                                "type": "string",
+                                "enum": [
+                                  "no-llego",
+                                  "falta-algo",
+                                  "llego-mal"
+                                ]
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "reason",
+                              "text"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "mode",
+                          "items",
+                          "subtotalCents",
+                          "canReject",
+                          "groupId",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "next": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "orders"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comida/owner/restaurants/{id}/bookings": {
+      "get": {
+        "summary": "Mesas reservadas un día en el restaurante propio, sin nombres",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "date",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reservations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "date": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "time": {
+                            "type": "string"
+                          },
+                          "partySize": {
+                            "type": "integer"
+                          },
+                          "occasion": {
+                            "type": "string",
+                            "enum": [
+                              "ninguna",
+                              "cumpleanos",
+                              "aniversario",
+                              "cita",
+                              "trabajo"
+                            ]
+                          },
+                          "notes": {
+                            "type": "string"
+                          },
+                          "discountPercent": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "started": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "date",
+                          "time",
+                          "partySize",
+                          "occasion",
+                          "notes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "reservations"
                   ],
                   "additionalProperties": false
                 }

@@ -2,14 +2,18 @@ import type { Comida } from '@lumen/comida';
 import {
   BookingDiscountSchema,
   ClaimAnswerSchema,
+  DayBookingsQuerySchema,
   DishAvailabilitySchema,
   DishInputSchema,
   LumenError,
   OwnedRestaurantInputSchema,
   ReviewReplySchema,
+  VenueOrdersQuerySchema,
   VenuePauseSchema,
   type BookingDiscount,
   type ClaimAnswer,
+  type DayBookings,
+  type DayBookingsQuery,
   type DishAvailability,
   type DishInput,
   type OwnedDish,
@@ -21,6 +25,8 @@ import {
   type Settlement,
   type SettlementList,
   type Venue,
+  type VenueOrders,
+  type VenueOrdersQuery,
   type VenuePause,
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
@@ -34,6 +40,7 @@ import {
   IdParam,
   PillarRoute,
   ZodBody,
+  ZodQuery,
   perHour,
   type Principal,
 } from '../http/pillar';
@@ -51,7 +58,7 @@ const REPLY_THROTTLE = perHour(60);
 /** Lo que la primera app no conoce del panel. */
 const PANEL_LATER = [
   ...['paused', 'discountPercent', 'started', 'reason', 'refundCents', 'returnedCents'],
-  ...['readyAt', 'underReview', 'orderedMode', 'orderedAt', 'complaint'],
+  ...['readyAt', 'underReview', 'orderedMode', 'orderedAt', 'complaint', 'bookingDays'],
 ];
 /** Liquidar mueve dinero: pocas veces por hora. */
 const SETTLE_THROTTLE = perHour(10);
@@ -75,7 +82,7 @@ export class ComidaOwnerController {
 
   @Get('restaurants')
   @WhilePaused()
-  @LaterFields('paused')
+  @LaterFields('paused', 'toPrepare', 'toAnswer')
   async list(@CurrentPrincipal() me: Principal): Promise<OwnedRestaurantList> {
     return { restaurants: await this.comida.owners.list(me.accountId) };
   }
@@ -99,6 +106,28 @@ export class ComidaOwnerController {
   @LaterFields(...PANEL_LATER)
   panel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<RestaurantPanel> {
     return this.comida.owners.panel(me.accountId, id);
+  }
+
+  /** Los pedidos de siempre, por páginas: qué llevaba cada uno y qué se devolvió. */
+  @Get('restaurants/:id/orders')
+  @WhilePaused()
+  orders(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodQuery(VenueOrdersQuerySchema) { before }: VenueOrdersQuery,
+  ): Promise<VenueOrders> {
+    return this.comida.owners.orders(me.accountId, id, before);
+  }
+
+  /** Las mesas de un día: las que el panel no trae. */
+  @Get('restaurants/:id/bookings')
+  @WhilePaused()
+  bookings(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodQuery(DayBookingsQuerySchema) { date }: DayBookingsQuery,
+  ): Promise<DayBookings> {
+    return this.comida.owners.dayBookings(me.accountId, id, date);
   }
 
   @Get('restaurants/:id/settlements')

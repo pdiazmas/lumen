@@ -17,6 +17,8 @@ import {
   RestaurantListSchema,
   RestaurantSchema,
   ReviewListSchema,
+  DayBookingsSchema,
+  VenueOrdersSchema,
   OwnedDishSchema,
   OwnedRestaurantListSchema,
   OwnedRestaurantSchema,
@@ -34,6 +36,7 @@ import {
   type WaitlistJoin,
   type RestaurantQuery,
   type ReviewInput,
+  type ReviewListQuery,
   type ReviewReport,
   type ClaimAnswer,
 } from '@lumen/contracts';
@@ -99,8 +102,10 @@ export const comidaApi = {
     authedRequest(`${BASE}/restaurants/${id(restaurantId)}/favorite`, {
       method: favorite ? 'PUT' : 'DELETE',
     }),
-  reviews: (restaurantId: string) =>
-    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/reviews`, { schema: ReviewListSchema }),
+  reviews: (restaurantId: string, query: ReviewListQuery = {}) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/reviews${toQuery(query)}`, {
+      schema: ReviewListSchema,
+    }),
   saveReview: (restaurantId: string, body: ReviewInput) =>
     authedRequest(`${BASE}/restaurants/${id(restaurantId)}/review`, {
       method: 'PUT',
@@ -172,6 +177,15 @@ export const comidaApi = {
   panel: (restaurantId: string) =>
     authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}`, {
       schema: RestaurantPanelSchema,
+    }),
+  /** Los pedidos del local, el último primero; con `before`, los anteriores a ese. */
+  venueOrders: (restaurantId: string, before?: string) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/orders${toQuery({ before })}`, {
+      schema: VenueOrdersSchema,
+    }),
+  dayBookings: (restaurantId: string, date: string) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/bookings${toQuery({ date })}`, {
+      schema: DayBookingsSchema,
     }),
   settlements: (restaurantId: string) =>
     authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/settlements`, {

@@ -25,24 +25,33 @@ interface Cart {
   lines: CartLine[];
   /** Dónde entregar: se conserva entre pedidos mientras la app sigue abierta. */
   delivery: Delivery;
-  /** Pedido de grupo al que se suma este carrito (COM-14); manda su entrega. */
+  /** Pedido de grupo al que se suma este carrito (COM-14); manda su dirección. */
   groupId: string | null;
+  /** Cómo entregar la parte del grupo: a esa puerta no le valen las instrucciones de la propia casa. */
+  part: Handover;
   /** Platos de un pedido repetido que ya no están en la carta. */
   gone: string[];
 }
 
-export interface Delivery {
-  address: string;
+/** Lo que tiene que saber quien trae el pedido al llegar. */
+export interface Handover {
   instructions: string;
   contactless: boolean;
 }
+
+export interface Delivery extends Handover {
+  address: string;
+}
+
+const NO_HANDOVER: Handover = { instructions: '', contactless: false };
 
 const EMPTY: Cart = {
   restaurantId: null,
   mode: 'domicilio',
   lines: [],
-  delivery: { address: '', instructions: '', contactless: false },
+  delivery: { address: '', ...NO_HANDOVER },
   groupId: null,
+  part: NO_HANDOVER,
   gone: [],
 };
 
@@ -73,16 +82,28 @@ onSignOut(resetCart);
 export const setDelivery = (change: Partial<Delivery>) =>
   useCart.setState((cart) => ({ delivery: { ...cart.delivery, ...change } }));
 
+export const setPart = (change: Partial<Handover>) =>
+  useCart.setState((cart) => ({ part: { ...cart.part, ...change } }));
+
 export const setMode = (mode: OrderMode) => useCart.setState({ mode });
 
-/** Sumar el carrito a un pedido de grupo; lo que hubiera de otro restaurante se vacía. */
-export const joinGroup = (group: Pick<GroupOrder, 'id' | 'restaurantId'>) =>
+/**
+ * Sumar el carrito a un pedido de grupo; lo que hubiera de otro restaurante se vacía. Quien lo abrió
+ * lo recibe en la dirección que puso, con sus instrucciones; los demás, sin ninguna.
+ */
+export const joinGroup = (group: Pick<GroupOrder, 'id' | 'restaurantId' | 'host'>) =>
   useCart.setState((cart) => ({
     groupId: group.id,
+    part: cart.groupId === group.id ? cart.part : group.host ? handoverOf(cart) : NO_HANDOVER,
     restaurantId: group.restaurantId,
     lines: cart.restaurantId === group.restaurantId ? cart.lines : [],
     gone: [],
   }));
+
+const handoverOf = ({ delivery: { instructions, contactless } }: Cart): Handover => ({
+  instructions,
+  contactless,
+});
 
 export const leaveGroup = () => useCart.setState({ groupId: null });
 

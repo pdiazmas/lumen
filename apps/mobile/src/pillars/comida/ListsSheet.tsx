@@ -59,7 +59,16 @@ export function ListsSheet({
       {data && !data.lists.length ? (
         <Text tone="inkMuted">{t('comida.lists.emptyText')}</Text>
       ) : null}
-      <NewList onCreated={reload} />
+      {/* Se crea desde este restaurante: nace con él dentro. */}
+      <NewList
+        onCreated={async (listId) => {
+          try {
+            await comidaApi.setInList(listId, restaurantId, true);
+          } finally {
+            await reload();
+          }
+        }}
+      />
     </Sheet>
   );
 }

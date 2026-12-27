@@ -1,4 +1,11 @@
-import { ADDRESS_MAX, ORDER_NOTE_MAX, ORDER_QUANTITY_MAX, type Address } from '@lumen/contracts';
+import {
+  ADDRESSES_MAX,
+  ADDRESS_LABEL_MAX,
+  ADDRESS_MAX,
+  ORDER_NOTE_MAX,
+  ORDER_QUANTITY_MAX,
+  type Address,
+} from '@lumen/contracts';
 import {
   Button,
   Chip,
@@ -38,6 +45,7 @@ import {
   setDelivery,
   setLine,
   setMode,
+  setPart,
   useCart,
 } from './cartStore';
 import { FoodTerms } from './FoodTerms';
@@ -81,11 +89,14 @@ export default function Cart() {
     ),
   );
   const { data: saved } = useFocusedResource(comidaApi.addresses);
-  const { address, instructions, contactless } = cart.delivery;
+  const { address } = cart.delivery;
+  const [keeping, setKeeping] = useState(false);
   const [confirming, setConfirming] = useState(false);
   /** El pedido de un intento anterior que sí llegó. */
   const [placedId, setPlacedId] = useState<string | null>(null);
   const { groupId } = cart;
+  const { instructions, contactless } = groupId ? cart.part : cart.delivery;
+  const setHandover = groupId ? setPart : setDelivery;
   const {
     data: group,
     missing: groupGone,
@@ -120,6 +131,20 @@ export default function Cart() {
     expectedTotalCents: priced?.totalCents ?? 0,
     ...(groupId ? { groupId } : {}),
   };
+  /** Una dirección nueva se puede guardar al pagar; su nombre se cambia en «Mis direcciones». */
+  const toKeep = {
+    label: order.address.slice(0, ADDRESS_LABEL_MAX).trim(),
+    line: order.address,
+    instructions: order.instructions,
+    contactless,
+  };
+  const canKeep =
+    delivery &&
+    !groupId &&
+    !!saved &&
+    order.address.length >= ADDRESS_MIN &&
+    saved.addresses.length < ADDRESSES_MAX &&
+    !saved.addresses.some(({ line }) => line === order.address);
   const openGroup = useAction(async () => {
     const opened = await comidaApi.openGroup({
       restaurantId: order.restaurantId,
@@ -139,6 +164,8 @@ export default function Cart() {
     `comida:${order.restaurantId}`,
     async (body: typeof order, idempotencyKey) => {
       const placed = await comidaApi.createOrder({ ...body, idempotencyKey });
+      // El pedido ya está pagado: si la dirección no se guarda, se vuelve a ofrecer en el siguiente.
+      if (canKeep && keeping) void comidaApi.saveAddress(toKeep).catch(() => undefined);
       setConfirming(false);
       clearCart();
       // Recién hecho está por aceptar: si ya va por delante, es el de un intento anterior.
@@ -215,6 +242,24 @@ export default function Cart() {
     : located
       ? 'comida.pay'
       : 'comida.pickAddress';
+  const handover = (
+    <>
+      <TextField
+        label={t('comida.instructions')}
+        help={t('comida.instructionsHelp')}
+        value={instructions}
+        onChangeText={(text) => setHandover({ instructions: text })}
+        maxLength={ORDER_NOTE_MAX}
+      />
+      <Switch
+        label={t('comida.contactless')}
+        description={t('comida.contactlessText')}
+        value={contactless}
+        onChange={(value) => setHandover({ contactless: value })}
+        last
+      />
+    </>
+  );
   const confirm = () => {
     pay.reset();
     setConfirming(true);
@@ -285,11 +330,14 @@ export default function Cart() {
         ))}
       </View>
       {group ? (
-        <KeyValue
-          label={t(delivery ? 'comida.delivery' : 'comida.pickupAt')}
-          value={delivery ? group.address : restaurant.address}
-          last
-        />
+        <View style={{ gap: space[3] }}>
+          <KeyValue
+            label={t(delivery ? 'comida.delivery' : 'comida.pickupAt')}
+            value={delivery ? group.address : restaurant.address}
+            last
+          />
+          {delivery ? handover : null}
+        </View>
       ) : delivery ? (
         <View style={{ gap: space[3] }}>
           <Text variant="titleSm" accessibilityRole="header">
@@ -315,20 +363,16 @@ export default function Cart() {
             maxLength={ADDRESS_MAX}
             autoComplete="street-address"
           />
-          <TextField
-            label={t('comida.instructions')}
-            help={t('comida.instructionsHelp')}
-            value={instructions}
-            onChangeText={(text) => setDelivery({ instructions: text })}
-            maxLength={ORDER_NOTE_MAX}
-          />
-          <Switch
-            label={t('comida.contactless')}
-            description={t('comida.contactlessText')}
-            value={contactless}
-            onChange={(value) => setDelivery({ contactless: value })}
-            last
-          />
+          {handover}
+          {canKeep ? (
+            <Switch
+              label={t('comida.keepAddress')}
+              description={t('comida.keepAddressText')}
+              value={keeping}
+              onChange={setKeeping}
+              last
+            />
+          ) : null}
           <Button
             label={t('comida.manageAddresses')}
             variant="ghost"

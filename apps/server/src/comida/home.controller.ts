@@ -102,6 +102,7 @@ export class ComidaHomeController {
 
   /** Abre un pedido de grupo (COM-14). Quien tenga su enlace podrá verlo y sumarse. */
   @Post('groups')
+  @LaterFields('freeDelivery')
   @Throttle(GROUP_THROTTLE)
   async openGroup(
     @CurrentPrincipal() me: Principal,
@@ -112,6 +113,7 @@ export class ComidaHomeController {
   }
 
   @Get('groups/:id')
+  @LaterFields('freeDelivery')
   getGroup(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<GroupOrder> {
     return this.group(me, id);
   }

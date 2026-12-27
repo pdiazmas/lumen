@@ -93,8 +93,10 @@ function ReserveForm({
     },
     current ? CHANGE_ERRORS : RESERVE_ERRORS,
   );
+  /** Más gente que plazas: no cabe ningún día ni aunque se libere una mesa. */
+  const seats = data?.seats !== undefined && party > data.seats ? data.seats : null;
   // Las horas llenas se pueden esperar (COM-31); se marcan las que ya se esperan.
-  const full = data?.slots.filter((slot) => !free(slot)) ?? [];
+  const full = seats === null ? (data?.slots.filter((slot) => !free(slot)) ?? []) : [];
   const waitingFor = (slot: string) =>
     waitlist?.entries.some(
       (entry) =>
@@ -198,7 +200,9 @@ function ReserveForm({
           ))}
         </View>
         {data && !data.slots.some(free) ? (
-          <Text tone="inkMuted">{t('comida.noTables')}</Text>
+          <Text tone="inkMuted">
+            {seats === null ? t('comida.noTables') : t('comida.tooMany', { count: seats })}
+          </Text>
         ) : null}
         {full.length ? (
           <View style={{ gap: space[2] }}>

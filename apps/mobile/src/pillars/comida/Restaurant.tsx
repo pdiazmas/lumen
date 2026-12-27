@@ -223,6 +223,7 @@ export default function Restaurant() {
           ))}
         </ListSection>
       ))}
+      {restaurant.sections.length ? null : <Text tone="inkMuted">{t('comida.noMenu')}</Text>}
       {dish ? (
         <DishSheet
           dish={dish}

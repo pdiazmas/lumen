@@ -1,4 +1,5 @@
 import {
+  CLAIMS_SHOWN,
   AUTO_REFUND_DAYS,
   AUTO_REFUND_MAX_CENTS,
   AUTO_REFUNDS_PER_VENUE,
@@ -58,8 +59,6 @@ type IntentRow = typeof orderIntents.$inferSelect;
 
 /** Lo que se tiene a la vista en los avisos una devolución denegada. */
 const DENIED_MS = 30 * 24 * 3600_000;
-/** Incidencias que caben en una cola. */
-const CLAIMS_MAX = 50;
 /** Un cobro sin pedido se da por huérfano pasado este rato: antes puede estar aún en marcha. */
 const INTENT_GRACE_MS = 10 * 60_000;
 /** Un intento anulado sin cobro se sigue mirando este tiempo, por si el cobro llega tarde. */
@@ -671,7 +670,10 @@ export class OrderService {
    * Las incidencias en un estado: las del restaurante que las revisa, la cola de soporte o las que
    * soporte denegó hace poco y aún se pueden corregir.
    */
-  async claims(status: 'revision' | 'soporte' | 'denegada', restaurantId?: string) {
+  async claims(
+    status: 'revision' | 'soporte' | 'denegada',
+    only: { restaurantId?: string; orderId?: string } = {},
+  ) {
     const since = new Date(this.ctx.clock.now().getTime() - DENIED_MS);
     const rows = await this.ctx.db
       .select({
@@ -689,11 +691,13 @@ export class OrderService {
           status === 'denegada'
             ? and(gt(issues.deniedAt, since), isNull(orders.settlementId))
             : undefined,
-          restaurantId ? eq(orders.restaurantId, restaurantId) : undefined,
+          only.restaurantId ? eq(orders.restaurantId, only.restaurantId) : undefined,
+          only.orderId ? eq(orders.id, only.orderId) : undefined,
         ),
       )
-      .orderBy(asc(issues.createdAt))
-      .limit(CLAIMS_MAX);
+      // Lo pendiente, lo que más lleva esperando; lo denegado, lo último, que es lo que se corrige.
+      .orderBy(status === 'denegada' ? desc(issues.deniedAt) : asc(issues.createdAt))
+      .limit(CLAIMS_SHOWN);
     const ids = rows.map(({ order }) => order.id);
     const items = ids.length
       ? await this.ctx.db

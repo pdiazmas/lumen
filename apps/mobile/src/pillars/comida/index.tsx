@@ -119,7 +119,7 @@ export default function ComidaPillar() {
             actions={
               <>
                 <IconButton
-                  icon="guardar"
+                  icon="documento"
                   label={t('comida.lists.title')}
                   onPress={() => router.push('/comida/listas')}
                 />
@@ -210,14 +210,14 @@ export default function ComidaPillar() {
             }
           >
             <View style={{ gap: space[3] }}>
-              {data.restaurants.map((restaurant) => (
-                <RestaurantRow key={restaurant.id} restaurant={restaurant} mode={mode} />
-              ))}
               {saved ? null : (
                 <Text variant="bodySm" tone="inkMuted">
                   {t(`comida.sortHow.${sort}`)}
                 </Text>
               )}
+              {data.restaurants.map((restaurant) => (
+                <RestaurantRow key={restaurant.id} restaurant={restaurant} mode={mode} />
+              ))}
               {data.restaurants.length >= RESTAURANTS_SHOWN && !saved ? (
                 <Text tone="inkMuted">{t('comida.moreRestaurants')}</Text>
               ) : null}
