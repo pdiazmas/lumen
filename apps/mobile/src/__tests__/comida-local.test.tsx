@@ -80,6 +80,14 @@ const press = async (name: string | RegExp) =>
   fireEvent.press(await screen.findByRole('button', { name }));
 
 describe('Panel con mucho trabajo', () => {
+  test('los atajos del panel tienen su nombre, no una clave (R9A-01)', async () => {
+    mockServer({ [VENUE]: [PANEL] });
+    await renderRouter(routes(), { initialUrl: `/comida/panel/${CARD.id}` });
+    for (const name of ['Carta', 'Pedidos', 'Reseñas y respuestas', 'Cobros'])
+      expect(await screen.findByRole('button', { name })).toBeTruthy();
+    expect(screen.queryAllByText(/^comida\./)).toEqual([]);
+  });
+
   test('lo que ya ha salido va en una línea, fuera de la cocina (R6A-01)', async () => {
     const gone = kitchen(12, { status: 'en-camino', canReject: false });
     mockServer({ [VENUE]: [{ ...PANEL, orders: [kitchen(11), gone] }] });
