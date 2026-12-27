@@ -208,7 +208,13 @@ describe('comprar (TIE-01 a TIE-05)', () => {
     mockServer({
       [ORDER_PATH]: [late],
       [`${ORDER_PATH}/claim`]: [
-        { ...late, status: 'incidencia', canClaim: false, disputeText: 'Consta como entregado' },
+        {
+          ...late,
+          status: 'incidencia',
+          canClaim: false,
+          disputeText: 'Consta como entregado',
+          deadline: null,
+        },
       ],
     });
     await renderRouter(routes(), { initialUrl: `/tienda/pedido/${SHOP_ORDER.id}` });
@@ -217,6 +223,53 @@ describe('comprar (TIE-01 a TIE-05)', () => {
     expect(await screen.findByText('No ha llegado')).toBeTruthy();
     expect(screen.getByText('Taller Nou dice: «Consta como entregado»')).toBeTruthy();
     expect(screen.getByText(/Lo revisa el equipo de LUMEN/)).toBeTruthy();
+  });
+
+  test('«Ya lo tengo» se confirma y, si el pedido ha cambiado, se enseña como está', async () => {
+    const coming: ShopOrder = {
+      ...SHOP_ORDER,
+      status: 'enviado',
+      shippedAt: '2026-12-25T10:00:00.000Z',
+      claimFrom: '2026-12-30T10:00:00.000Z',
+    };
+    mockServer({
+      [ORDER_PATH]: [coming, { ...coming, status: 'devuelto', returnedBy: 'tienda' }],
+      [`${ORDER_PATH}/reception`]: [serverFailure(409, 'CONFLICT')],
+    });
+    await renderRouter(routes(), { initialUrl: `/tienda/pedido/${SHOP_ORDER.id}` });
+    expect(await screen.findByText(/podrás decirlo desde el 30 de diciembre/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ya lo tengo' }));
+    expect(await screen.findByText(/ya no podrás decir que no te ha llegado/)).toBeTruthy();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Ya lo tengo' }).at(-1)!);
+    expect(await screen.findByText(/Esto ha cambiado mientras tanto/)).toBeTruthy();
+    expect(screen.getByText(/ha aceptado devolverte el dinero/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ya lo tengo' })).toBeNull();
+  });
+
+  test('sin dirección de vuelta no se ofrece enviarlo, y se dice hasta cuándo esperar', async () => {
+    mockServer({
+      [ORDER_PATH]: [{ ...SHOP_ORDER, status: 'devolucion', deadline: '2027-01-02T10:00:00.000Z' }],
+    });
+    await renderRouter(routes(), { initialUrl: `/tienda/pedido/${SHOP_ORDER.id}` });
+    expect(await screen.findByText(/tiene hasta el 2 de enero de 2027 para decirte/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ya lo he enviado' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Me lo quedo' })).toBeTruthy();
+  });
+
+  test('se opina desde el pedido aunque el producto ya no esté a la venta', async () => {
+    const calls = mockServer({
+      [ORDER_PATH]: [{ ...SHOP_ORDER, status: 'entregado' }],
+      [`${PRODUCT_PATH}/reviews`]: [{ reviews: [], canReview: true }],
+      [`${PRODUCT_PATH}/review`]: [{ reviews: [], canReview: true }],
+    });
+    await renderRouter(routes(), { initialUrl: `/tienda/pedido/${SHOP_ORDER.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Opinar sobre Taza de gres' }));
+    await fireEvent.press(await screen.findByRole('button', { name: '5 estrellas' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar valoración' }));
+    expect(await screen.findByText(/Gracias por tu opinión/)).toBeTruthy();
+    expect(calls.find((c) => c.path === `${PRODUCT_PATH}/review`)?.body).toMatchObject({
+      stars: 5,
+    });
   });
 
   test('un producto retirado lo dice, sin «no encontrado»', async () => {
@@ -239,7 +292,8 @@ describe('comprar (TIE-01 a TIE-05)', () => {
       [`${PRODUCT_PATH}/reviews`]: [{ reviews: [mine], canReview: true }],
       [`${PRODUCT_PATH}/review`]: [{ reviews: [], canReview: true }],
     });
-    await renderRouter(routes(), { initialUrl: `/tienda/producto/${PRODUCT.id}?opinar=1` });
+    await renderRouter(routes(), { initialUrl: `/tienda/producto/${PRODUCT.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cambiar mi opinión' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Borrar mi opinión' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Borrar mi opinión' }));
     expect(await screen.findByText('Nadie ha opinado todavía.')).toBeTruthy();
@@ -250,7 +304,7 @@ describe('comprar (TIE-01 a TIE-05)', () => {
     const calls = mockServer({ [PRODUCT_PATH]: [PRODUCT] });
     await renderRouter(routes(), { initialUrl: `/tienda/producto/${PRODUCT.id}` });
     await fireEvent.press(await screen.findByRole('button', { name: 'Denunciar producto' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Fraude o estafa' }));
+    await fireEvent.press(await screen.findByRole('button', { name: /No es como lo describen/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Denunciar' }));
     await waitFor(() =>
       expect(calls.find((c) => c.path === `${PRODUCT_PATH}/report`)?.body).toEqual({
@@ -350,6 +404,17 @@ describe('vender (TIE-07 a TIE-10)', () => {
     expect(calls.find((c) => c.path.endsWith('/shipment'))?.body).toEqual({ tracking: 'AB123' });
   });
 
+  test('si alguien devuelve algo y falta la dirección, se pide', async () => {
+    const waiting = { ...SELLER_ORDER, status: 'devolucion' as const };
+    mockServer({ '/v1/tienda/seller': [panel({ returnAddress: '', orders: [waiting] })] });
+    await renderRouter(routes(), { initialUrl: '/tienda/vender' });
+    expect(await screen.findByText('Falta tu dirección de devoluciones')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /Taza de gres \(Azul\)/ }));
+    expect(await screen.findByText(/quiere devolverlo y no sabe a dónde/)).toBeTruthy();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Añadir mi dirección' }).at(-1)!);
+    expect(screen).toHavePathname('/tienda/mi-tienda');
+  });
+
   test('sin identidad verificada lleva a verificarla antes de rellenar nada', async () => {
     mockServer({
       '/v1/tienda/seller': [panel({ shop: null, needs: 'identidad', orders: [], products: [] })],
@@ -410,6 +475,7 @@ describe('vender (TIE-07 a TIE-10)', () => {
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Añadir una opción' }));
     await fireEvent.changeText(screen.getByLabelText('Opción 2'), 'Verde');
+    expect(screen.getByText('Falta decir cuántas tienes.')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Unidades 2'), '4');
     await fireEvent.changeText(screen.getByLabelText('Precio en euros'), '19,90');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));

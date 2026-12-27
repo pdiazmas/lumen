@@ -1,5 +1,5 @@
 import type { Product as ProductData } from '@lumen/contracts';
-import { Button, EmptyState, ListItem, StatusText, Text, space } from '@lumen/ui';
+import { Button, ListItem, StatusText, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,12 +11,14 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { tiendaApi } from './api';
 import { BuyBar } from './BuyBar';
+import { Gone } from './Gone';
 import { PhotoPager } from './PhotoPager';
 import { ProductActions } from './ProductActions';
 import { ReportSheet } from './ReportSheet';
 import { Reviews } from './Reviews';
 import { ProductSkeleton } from './skeletons';
 import { useProductFacts, useShippingText } from './texts';
+import { ShopProblems } from './ShopProblems';
 import { useChosenVariant } from './useChosenVariant';
 
 /** Lo que cuesta, cómo se llama y qué dice la gente. */
@@ -44,6 +46,7 @@ function Terms({ shop }: { shop: ProductData['shop'] }) {
   const shipping = useShippingText();
   return (
     <View>
+      <ShopProblems percent={shop.problemPercent} />
       <ListItem
         icon="tienda"
         title={shop.name}
@@ -69,7 +72,7 @@ function Terms({ shop }: { shop: ProductData['shop'] }) {
 /** Ficha de un producto (TIE-02): fotos, precio, opciones, envío, opiniones y comprar. */
 export default function Product() {
   const { t } = useTranslation();
-  const { id, opinar } = useLocalSearchParams<{ id: string; opinar?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const {
     data: product,
     failed,
@@ -82,7 +85,7 @@ export default function Product() {
     await tiendaApi.setSaved(id, saved);
     await reload();
   });
-  if (missing) return <Gone />;
+  if (missing) return <Gone title="" />;
   return (
     <Screen
       onRefresh={reload}
@@ -105,12 +108,7 @@ export default function Product() {
           {choice.picker}
           {product.description ? <Text>{product.description}</Text> : null}
           <Terms shop={product.shop} />
-          <Reviews
-            key={id}
-            productId={id}
-            writeNow={opinar === '1'}
-            onReviewed={() => void reload()}
-          />
+          <Reviews key={id} productId={id} onReviewed={() => void reload()} />
           {product.shop.mine ? null : (
             <View style={{ marginLeft: -space[2] }}>
               <Button
@@ -121,33 +119,12 @@ export default function Product() {
             </View>
           )}
         </>
-      ) : (
+      ) : failed ? null : (
         <ProductSkeleton />
       )}
       {reporting ? (
         <ReportSheet kind="products" id={id} onClose={() => setReporting(false)} />
       ) : null}
-    </Screen>
-  );
-}
-
-/** Se llega desde un pedido o un guardado, y quien vende ya lo ha quitado: se dice eso. */
-function Gone() {
-  const { t } = useTranslation();
-  return (
-    <Screen header={<ScreenHeader title="" leading={<BackButton />} />}>
-      <EmptyState
-        icon="tienda"
-        title={t('tienda.gone')}
-        text={t('tienda.goneText')}
-        action={
-          <Button
-            label={t('tienda.seeProducts')}
-            variant="secondary"
-            onPress={() => router.dismissTo('/tienda')}
-          />
-        }
-      />
     </Screen>
   );
 }

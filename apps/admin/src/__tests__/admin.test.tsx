@@ -865,7 +865,7 @@ describe('cola de soporte (TRV-08)', () => {
     expect(screen.getByText('4 de 6 pedidos con incidencia en 90 días')).toBeTruthy();
     // Sin un motivo que se pueda leer no se deniega (JOR-04).
     click('No devolver: @marta, Can Segre');
-    click('Denegar');
+    click('Denegar la devolución');
     expect((await screen.findByRole('alert')).textContent).toMatch(/Explica por qué/);
     click('Cancelar');
     expect(screen.getByText(/2 × Arroz de montaña/)).toBeTruthy();
@@ -892,6 +892,8 @@ describe('cola de soporte (TRV-08)', () => {
       shopText: 'Consta como entregado.',
       tracking: 'AB123',
       returnTracking: '',
+      customerHistory: { orders: 6, claims: 4 },
+      shopHistory: { orders: 80, claims: 1 },
       disputedAt: NOW,
     };
     const decide = `POST admin/support/shop-disputes/${ID}`;
@@ -905,11 +907,20 @@ describe('cola de soporte (TRV-08)', () => {
     fireEvent.click(await screen.findByText('Desacuerdos de la Tienda (1)'));
     expect(screen.getByText('No está en el buzón.')).toBeTruthy();
     expect(screen.getByText('Consta como entregado.')).toBeTruthy();
+    expect(screen.getByText('4 de 6 pedidos con incidencia en 90 días')).toBeTruthy();
     click('Dar la razón a la tienda: Taller Nou');
+    // Quien compró lee por qué: sin explicarlo no se decide.
+    click('Dar la razón a la tienda');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Explica por qué/);
     expect(calls.some((call) => call.route === decide)).toBe(false);
-    fireEvent.click(await screen.findByText('No devolver nada'));
+    fireEvent.change(screen.getByLabelText(/Por qué no se devuelve/), {
+      target: { value: 'El transportista lo entregó.' },
+    });
+    click('Dar la razón a la tienda');
     expect(await screen.findByText('Decidido a favor de la tienda.')).toBeTruthy();
-    expect(calls.find((call) => call.route === decide)).toMatchObject({ body: { refund: false } });
+    expect(calls.find((call) => call.route === decide)).toMatchObject({
+      body: { refund: false, answer: 'El transportista lo entregó.' },
+    });
   });
 });
 

@@ -62,6 +62,14 @@ export function FiltersSheet({
             : () => onApply({ sort, freeShipping: free ? '1' : undefined, maxPriceCents })
         }
       />
+      {JSON.stringify(filters) === JSON.stringify(NO_FILTERS) ? null : (
+        <Button
+          label={t('tienda.clearFilters')}
+          variant="ghost"
+          block
+          onPress={() => onApply(NO_FILTERS)}
+        />
+      )}
     </Sheet>
   );
 }

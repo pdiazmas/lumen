@@ -1,6 +1,8 @@
 import {
   AUTO_DELIVERY_DAYS,
+  CLAIM_AFTER_DAYS,
   CLAIM_LIMIT_DAYS,
+  RETURN_ADDRESS_DAYS,
   RETURN_DAYS,
   RETURN_LIMIT_DAYS,
   RETURN_SEND_DAYS,
@@ -26,24 +28,29 @@ export const shipBy = (row: OrderRow) => plusDays(row.createdAt, SHIP_LIMIT_DAYS
 
 /** Cuándo llegó: lo que dijo quien compró o, si no dijo nada, pasado el plazo desde el envío. */
 export function deliveryOf(row: OrderRow, now: Date): Date | null {
+  // Se devolvió porque no llegó.
+  if (row.claimedAt && row.returnedAt) return null;
   if (row.deliveredAt || !row.shippedAt) return row.deliveredAt;
   const assumed = plusDays(row.shippedAt, AUTO_DELIVERY_DAYS);
   return now >= assumed ? assumed : null;
 }
 
-const sendBy = (row: OrderRow) =>
-  row.returnAskedAt && plusDays(row.returnAskedAt, RETURN_SEND_DAYS);
+/** Hasta cuándo dura el paso en el que está una devolución: el de quien compró o el de la tienda. */
+function returnStep(row: OrderRow, askedAt: Date): Date {
+  if (row.returnSentAt) return plusDays(row.returnSentAt, RETURN_LIMIT_DAYS);
+  return plusDays(askedAt, row.returnAddress ? RETURN_SEND_DAYS : RETURN_ADDRESS_DAYS);
+}
 
-/** Pidió devolverlo y no lo mandó a tiempo: vuelve a contar como entregado. */
-const returnLapsed = (row: OrderRow, now: Date) =>
-  !row.returnSentAt && !row.disputedAt && now >= (sendBy(row) ?? now) && !!row.returnAskedAt;
+/** Tenía a dónde mandarlo y no lo mandó a tiempo: vuelve a contar como entregado. */
+const returnLapsed = (row: OrderRow, askedAt: Date, now: Date) =>
+  !row.returnSentAt && !!row.returnAddress && now >= returnStep(row, askedAt);
 
 export function statusOf(row: OrderRow, now: Date): ShopOrderStatus {
   if (row.cancelledAt) return 'cancelado';
   if (row.returnedAt) return 'devuelto';
   if (row.upheldAt) return 'entregado';
   if (row.claimedAt) return 'incidencia';
-  if (row.returnAskedAt && !returnLapsed(row, now)) return 'devolucion';
+  if (row.returnAskedAt && !returnLapsed(row, row.returnAskedAt, now)) return 'devolucion';
   if (deliveryOf(row, now)) return 'entregado';
   return row.shippedAt ? 'enviado' : 'preparando';
 }
@@ -54,10 +61,16 @@ export function returnUntil(row: OrderRow, now: Date): Date | null {
   return now < until ? until : null;
 }
 
-/** Se puede decir «No me ha llegado»: enviado, o dado por entregado sin que nadie lo confirmara. */
-export const canClaim = (row: OrderRow, now: Date) =>
-  statusOf(row, now) === 'enviado' ||
-  (statusOf(row, now) === 'entregado' && !row.deliveredAt && !!returnUntil(row, now));
+/** De camino, desde cuándo se puede decir «No me ha llegado». */
+export const claimFrom = (row: OrderRow, now: Date) =>
+  statusOf(row, now) === 'enviado' ? plusDays(row.shippedAt!, CLAIM_AFTER_DAYS) : null;
+
+/** Se puede decir «No me ha llegado»: ya debería estar, o se dio por entregado sin confirmarlo. */
+export function canClaim(row: OrderRow, now: Date): boolean {
+  const from = claimFrom(row, now);
+  if (from) return now >= from;
+  return !row.deliveredAt && !!returnUntil(row, now);
+}
 
 /** Hasta cuándo dura el paso en el que está; nulo si no corre ningún plazo o decide el equipo. */
 export function deadlineOf(row: OrderRow, now: Date): Date | null {
@@ -72,7 +85,7 @@ export function deadlineOf(row: OrderRow, now: Date): Date | null {
     case 'incidencia':
       return plusDays(row.claimedAt!, CLAIM_LIMIT_DAYS);
     case 'devolucion':
-      return row.returnSentAt ? plusDays(row.returnSentAt, RETURN_LIMIT_DAYS) : sendBy(row);
+      return returnStep(row, row.returnAskedAt!);
     default:
       return null;
   }
@@ -99,10 +112,13 @@ export function payAt(row: OrderRow, now: Date): Date | null {
   return status === 'entregado' ? (returnUntil(row, now) ?? now) : null;
 }
 
-/** Espera algo de la tienda: enviarlo, contestar o confirmar que lo devuelto ha llegado. */
+/** Espera algo de la tienda: enviarlo, contestar, decir a dónde se devuelve o confirmar que ha llegado. */
 export function waitsForShop(row: OrderRow, now: Date): boolean {
   const status = statusOf(row, now);
   if (status === 'preparando') return true;
   if (row.disputedAt) return false;
-  return status === 'incidencia' || (status === 'devolucion' && !!row.returnSentAt);
+  return (
+    status === 'incidencia' ||
+    (status === 'devolucion' && (!!row.returnSentAt || !row.returnAddress))
+  );
 }

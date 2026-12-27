@@ -29,7 +29,10 @@ export function SaleRows({
           title={order.items.map(itemTitle).join(', ')}
           subtitle={[
             t(`tienda.sell.status.${order.status}`),
-            date(order.createdAt),
+            // Con algo por hacer importa hasta cuándo, no de qué día es.
+            order.waiting && order.deadline
+              ? t('tienda.sell.before', { date: date(order.deadline) })
+              : date(order.createdAt),
             orderNumber(order.id),
           ].join(' · ')}
           // De lo cancelado o devuelto no se cobra nada.

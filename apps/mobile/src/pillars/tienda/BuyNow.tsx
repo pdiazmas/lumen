@@ -2,15 +2,16 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkout } from './Checkout';
+import { GoneText } from './Gone';
 
 /** «Comprar»: se paga solo este producto, sin arrastrar lo que hubiera en el carrito (TIE-03). */
 export default function BuyNow() {
   const { t } = useTranslation();
-  const { opcion = '' } = useLocalSearchParams<{ opcion: string }>();
+  const { opcion = '', visto } = useLocalSearchParams<{ opcion: string; visto?: string }>();
   const [quantity, setQuantity] = useState(1);
   const lines = useMemo(
-    () => (opcion && quantity ? [{ variantId: opcion, quantity, seenCents: 0 }] : []),
-    [opcion, quantity],
+    () => (opcion ? [{ variantId: opcion, quantity, seenCents: Number(visto) || 0 }] : []),
+    [opcion, visto, quantity],
   );
   return (
     <Checkout
@@ -18,7 +19,7 @@ export default function BuyNow() {
       lines={lines}
       min={1}
       onQuantity={(_id, next) => setQuantity(next)}
-      empty={null}
+      empty={<GoneText />}
     />
   );
 }

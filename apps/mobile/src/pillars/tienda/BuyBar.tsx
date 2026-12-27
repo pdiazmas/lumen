@@ -4,8 +4,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useEuros } from '@/purchases/useEuros';
 import { haptic } from '@/shell/haptics';
 import { addToCart } from './cartStore';
+import { ProductRow } from './ProductRow';
+import { buyNow } from './texts';
 import type { useChosenVariant } from './useChosenVariant';
 
 type Purchase = 'add' | 'buy';
@@ -19,13 +22,14 @@ export function BuyBar({
   choice: ReturnType<typeof useChosenVariant>;
 }) {
   const { t } = useTranslation();
+  const euros = useEuros();
   const { variant, picker, canAdd } = choice;
   const [choosing, setChoosing] = useState<Purchase | null>(null);
   const [added, setAdded] = useState(false);
   const go = (what: Purchase, option: ProductVariant) => {
     setChoosing(null);
     if (what === 'buy') {
-      router.push({ pathname: '/tienda/comprar', params: { opcion: option.id } });
+      buyNow(option.id, product.priceCents);
       return;
     }
     addToCart(option, product.priceCents);
@@ -77,6 +81,12 @@ export function BuyBar({
       </View>
       {choosing ? (
         <Sheet visible title={t('tienda.chooseOption')} onClose={() => setChoosing(null)}>
+          <ProductRow
+            photoId={product.photoId}
+            title={product.name}
+            subtitle={euros(product.priceCents)}
+            last
+          />
           {picker}
           <Button
             label={t(choosing === 'buy' ? 'tienda.buy' : 'tienda.add')}

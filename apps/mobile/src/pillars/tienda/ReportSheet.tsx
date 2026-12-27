@@ -6,6 +6,9 @@ import { useAction } from '@/api/useAction';
 import { ReportReasons } from '@/shell/ReportReasons';
 import { tiendaApi, type ReportedInShop } from './api';
 
+/** De lo que se vende; el acoso es cosa de lo que se escribe. */
+const SHOP_REASONS = PRODUCT_REPORT_REASONS.filter((reason) => reason !== 'acoso');
+
 /**
  * Denunciar un producto, una opinión o una tienda: falso, ilegal o engañoso (TRV-22). Lo revisa una
  * persona del equipo.
@@ -39,8 +42,10 @@ export function ReportSheet({
           <Text tone="inkMuted">{t('moderation.reportIntro')}</Text>
           <ReportReasons
             title={t('moderation.what')}
-            reasons={PRODUCT_REPORT_REASONS}
-            label={(item) => t(`moderation.reason.${item}`)}
+            reasons={kind === 'reviews' ? PRODUCT_REPORT_REASONS : SHOP_REASONS}
+            label={(item) =>
+              t(kind === 'reviews' ? `moderation.reason.${item}` : `tienda.reason.${item}`)
+            }
             value={reason}
             onChange={setReason}
           />

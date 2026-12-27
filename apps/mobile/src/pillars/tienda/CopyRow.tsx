@@ -1,4 +1,4 @@
-import { Button, Text, space } from '@lumen/ui';
+import { Button, Text, space, useAnnouncement } from '@lumen/ui';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,7 @@ import { View } from 'react-native';
 export function CopyRow({ label, value }: { label: string; value: string }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
+  useAnnouncement(copied ? t('tienda.copied') : null, true);
   return (
     <View
       style={{

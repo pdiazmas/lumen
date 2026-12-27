@@ -33,6 +33,8 @@ export interface SheetProps {
   onClose: () => void;
   /** Hay una operación en marcha: la hoja no se cierra hasta saber cómo ha acabado. */
   busy?: boolean;
+  /** Lo que tiene que verse siempre (pagar, por qué ha fallado): no se desplaza con lo demás. */
+  footer?: ReactNode;
   children: ReactNode;
 }
 
@@ -93,7 +95,7 @@ function useKeyboardHeight(): number {
  * para que los campos y los botones de dentro sigan a la vista, y si no cabe, se desplaza. Se cierra
  * tocando fuera o arrastrando la cabecera hacia abajo.
  */
-export function Sheet({ visible, title, onClose: close, busy, children }: SheetProps) {
+export function Sheet({ visible, title, onClose: close, busy, footer, children }: SheetProps) {
   const onClose = useCallback(() => {
     if (!busy) close();
   }, [busy, close]);
@@ -222,6 +224,11 @@ export function Sheet({ visible, title, onClose: close, busy, children }: SheetP
             >
               <RaisedContext.Provider value={!skin}>{children}</RaisedContext.Provider>
             </ScrollView>
+            {footer ? (
+              <RaisedContext.Provider value={!skin}>
+                <View style={{ gap: space[2] }}>{footer}</View>
+              </RaisedContext.Provider>
+            ) : null}
           </Animated.View>
         </View>
       </KeyboardAvoidingView>

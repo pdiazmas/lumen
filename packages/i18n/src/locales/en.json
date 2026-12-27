@@ -2051,7 +2051,7 @@
       "shopOrder": "You made a sale",
       "shopOrderSub": "Get it ready and mark it as shipped",
       "shopReturn": "A buyer wants to return an order",
-      "shopReturnSub": "See what happened",
+      "shopReturnSub": "See what you need to do",
       "measure": "We took action on something of yours",
       "measureSub": "See why. You can appeal.",
       "appeal": "We answered your appeal",
@@ -2100,7 +2100,7 @@
       "verdict": "LUMEN has decided on a complaint",
       "verdictSub": "See how the order ended up",
       "shopClaim": "An order has not arrived",
-      "shopClaimSub": "Reply within 7 days or we refund the buyer",
+      "shopClaimSub": "Reply in time or we refund the buyer",
       "shopDisputed": "The shop disagrees",
       "shopDisputedSub": "The LUMEN team is reviewing it",
       "shopCancelled": "Your order was cancelled",
@@ -2110,7 +2110,11 @@
       "shopRefunded": "We refunded one of your orders",
       "saleRefunded": "One of your sales was refunded",
       "shopPaid": "You have been paid for a sale",
-      "shopPaidSub": "The money is in your balance"
+      "shopPaidSub": "The money is in your balance",
+      "shopDelivered": "We marked your order as delivered",
+      "shopDeliveredSub": "If you don’t have it, tell us now",
+      "shopVerdict": "LUMEN has reviewed your order",
+      "saleVerdict": "LUMEN has reviewed one of your sales"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -4599,7 +4603,7 @@
       "artesania": "Handmade"
     },
     "noSaved": "Nothing saved yet",
-    "noSavedText": "Tap the bookmark on a product to find it here.",
+    "noSavedText": "Tap the bookmark on a product to find it here. Products no longer on sale don’t appear.",
     "noResults": "No products",
     "noResultsText": "Try another word or category.",
     "sold_one": "{{amount}} sold",
@@ -4668,7 +4672,6 @@
       "devuelto": "Returned",
       "incidencia": "Not arrived"
     },
-    "statusText": {},
     "received": "I have it",
     "tracking": "Tracking number",
     "cancel": "Cancel order",
@@ -4760,12 +4763,18 @@
         "returning": "It’s on its way back. If you say nothing before {{date}}, we refund the buyer.",
         "disputed": "The LUMEN team is reviewing it. We’ll let you know.",
         "upheld": "LUMEN sided with you: you get paid for this sale.",
-        "devuelto": "We refunded the buyer.",
         "cancelledBy": {
           "comprador": "The buyer cancelled it before it shipped.",
           "tienda": "You said you couldn’t ship it.",
           "plazo": "It wasn’t shipped in time and cancelled automatically."
-        }
+        },
+        "returnedBy": {
+          "tienda": "We refunded the buyer.",
+          "plazo": "You didn’t reply in time, so we refunded the buyer.",
+          "lumen": "LUMEN decided to refund the buyer."
+        },
+        "noAddress": "The buyer wants to return it and doesn’t know where. Add your address before {{date}} or we refund them.",
+        "decided": "LUMEN reviewed it and considers the order delivered. You get paid when the return period ends."
       },
       "allSales": "All sales",
       "newestFirst": "Newest first",
@@ -4779,15 +4788,31 @@
         "cuentaText": "That’s where the money from your sales arrives.",
         "cuentaGo": "Go to Bank"
       },
-      "missingPhoto": "Add at least one photo.",
-      "missingCategory": "Choose a category.",
       "priceError": "The price must be between {{min}} and {{max}}",
       "youGet": "You’ll get {{amount}} for each, minus LUMEN’s {{percent}}%",
       "repeatedOption": "Two options have the same name.",
       "reservedName": "That name looks like LUMEN’s. Choose another.",
       "shippingError": "Enter an amount up to {{amount}}",
       "returnAddress": "Return address",
-      "returnAddressHelp": "Only people returning something see it"
+      "returnAddressHelp": "Only people returning something see it",
+      "done": "Done. The sale is up to date.",
+      "before": "before {{date}}",
+      "addAddress": "Your return address is missing",
+      "addAddressText": "If a buyer wants to return something and doesn’t know where, we refund them.",
+      "addAddressGo": "Add my address",
+      "sameProduct": "It has already sold, so it can’t become a different product. Keep the category and the name or cover, or publish it as new.",
+      "tooMany": "Your shop can’t hold any more products.",
+      "missing": {
+        "uploading": "Uploading photos…",
+        "photo": "Add at least one photo.",
+        "name": "Add the product name.",
+        "price": "Add the price.",
+        "category": "Choose a category.",
+        "units": "Say how many you have.",
+        "optionName": "Name every option.",
+        "shopName": "Add the shop name.",
+        "returnAddress": "Add the full address for returns."
+      }
     },
     "orderBy": "Sort by",
     "filters": "Sort and filter",
@@ -4847,7 +4872,7 @@
       "incidencia": "{{shop}} has to reply by {{date}} at the latest. If they don’t, we refund you {{amount}}.",
       "disputed": "{{shop}} disagrees. The LUMEN team is reviewing it and will let you know.",
       "devolucion": "Send it to {{shop}} by {{date}} at the latest and tap “I’ve sent it”. We refund you {{amount}} when they receive it.",
-      "noAddress": "{{shop}} hasn’t set a return address. Tap “Get help” and we’ll tell you where to send it.",
+      "noAddress": "{{shop}} has until {{date}} to tell you where to send it. If they don’t, we refund you {{amount}}.",
       "returning": "You sent it on {{day}}. We refund you {{amount}} when {{shop}} receives it or, if they don’t reply, on {{date}}.",
       "refunded": "We refunded {{amount}} to your balance.",
       "refunding": "We are refunding {{amount}} to your balance.",
@@ -4855,6 +4880,14 @@
         "comprador": "You cancelled it.",
         "tienda": "{{shop}} couldn’t ship it.",
         "plazo": "{{shop}} didn’t ship it in time."
+      },
+      "assumed": "It shipped 10 days ago, so we marked it as delivered. If you don’t have it, tap “It hasn’t arrived”.",
+      "decided": "The LUMEN team reviewed it and considers the order delivered. If you disagree, write to us from “Get help”.",
+      "review": "The LUMEN team is reviewing it and will let you know.",
+      "returnedBy": {
+        "tienda": "{{shop}} agreed to refund you.",
+        "plazo": "{{shop}} didn’t reply in time.",
+        "lumen": "The LUMEN team sided with you."
       }
     },
     "shopSays": "{{shop}} says: “{{text}}”",
@@ -4880,7 +4913,29 @@
     "sentSend": "Confirm",
     "keep": "Keep it",
     "keepText": "The return is called off and {{amount}} is not refunded.",
-    "keepNo": "Continue with the return"
+    "keepNo": "Continue with the return",
+    "moved": "This changed in the meantime. You’re now seeing the latest.",
+    "purchaseDone": "Purchase complete. We’ll let you know when it ships.",
+    "lumenSays": "LUMEN explains: “{{text}}”",
+    "receivedTitle": "Do you have the order?",
+    "receivedText_one": "The {{count}}-day return period starts and you can no longer say it hasn’t arrived.",
+    "receivedText_other": "The {{count}}-day return period starts and you can no longer say it hasn’t arrived.",
+    "receivedNo": "Not yet",
+    "claimFrom": "If it doesn’t arrive, you can report it from {{date}}.",
+    "reviewDone": {
+      "saved": "Thanks for your review. It’s now on the product.",
+      "removed": "We deleted your review."
+    },
+    "problems_one": "{{percent}}% of its orders in the last day weren’t shipped or didn’t arrive.",
+    "problems_other": "{{percent}}% of its orders in the last {{count}} days weren’t shipped or didn’t arrive.",
+    "clearFilters": "Clear filters",
+    "reason": {
+      "fraude": "It’s not as described or it’s a scam",
+      "ilegal": "It’s illegal to sell",
+      "suplantacion": "It’s counterfeit",
+      "sexual": "Sexual content",
+      "otro": "Something else"
+    }
   },
   "contacts": {
     "title": "Email and phone",

@@ -1,22 +1,15 @@
 import type { ReelAd } from '@lumen/contracts';
-import {
-  Badge,
-  Button,
-  IconButton,
-  ListItem,
-  Sheet,
-  Text,
-  radius,
-  space,
-  useTheme,
-} from '@lumen/ui';
+import { Badge, Button, ListItem, Sheet, Text, radius, space, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
-import { ProductSheet } from '@/shell/ProductSheet';
+import { ProductPhoto, ProductSheet, useShippingText } from '@/shell/ProductSheet';
 import { adsApi } from './api';
+
+/** La foto de lo que se vende, en vertical como en la Tienda. */
+const PHOTO = { width: 72, height: 90, borderRadius: radius.md } as const;
 
 /** Por qué sale este anuncio, y cómo quitarlo o cambiar lo que se usa para elegirlo (NUC-24). */
 function AdInfoSheet({
@@ -59,17 +52,25 @@ function AdInfoSheet({
 export function AdCard({
   ad,
   active,
+  onSheet,
   onHide,
 }: {
   ad: ReelAd;
   /** Está en pantalla: es cuando cuenta como visto. */
   active: boolean;
+  /** Se ha abierto o cerrado una de sus hojas. */
+  onSheet: (open: boolean) => void;
   onHide: (adId: string) => void;
 }) {
   const { t } = useTranslation();
   const euros = useEuros();
+  const shipping = useShippingText();
   const { colors } = useTheme();
-  const [sheet, setSheet] = useState<'buy' | 'info' | null>(null);
+  const [sheet, openSheet] = useState<'buy' | 'info' | null>(null);
+  const setSheet = (next: typeof sheet) => {
+    openSheet(next);
+    onSheet(!!next);
+  };
   const { id, product } = ad;
   useEffect(() => {
     if (active) adsApi.record(id, 'visto');
@@ -99,21 +100,26 @@ export function AdCard({
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: space[2],
+          gap: space[3],
           padding: space[3],
-          paddingRight: space[1],
           borderRadius: radius.lg,
           backgroundColor: colors.surface1,
         }}
       >
+        <ProductPhoto product={product} style={PHOTO} />
         <View style={{ flex: 1, gap: space[2] }}>
           <View>
             <Text variant="label" numberOfLines={2}>
               {product.name}
             </Text>
             <Text variant="bodySm" tone="inkMuted" numberOfLines={1}>
-              {`${euros(product.priceCents)} · ${product.venueName}`}
+              {[euros(product.priceCents), product.venueName].join(' · ')}
             </Text>
+            {product.shippingCents === undefined ? null : (
+              <Text variant="bodySm" tone="inkMuted" numberOfLines={1}>
+                {shipping(product.shippingCents)}
+              </Text>
+            )}
           </View>
           <Button
             label={t('social.ads.buy')}
@@ -123,7 +129,6 @@ export function AdCard({
             onPress={buy}
           />
         </View>
-        <IconButton icon="mas" label={t('social.ads.why')} onPress={() => setSheet('info')} />
       </View>
       {sheet === 'buy' ? <ProductSheet product={product} onClose={close} /> : null}
       {sheet === 'info' ? <AdInfoSheet ad={ad} onClose={close} onHide={hide} /> : null}

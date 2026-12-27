@@ -1,13 +1,12 @@
 import type { AdProduct } from '@lumen/contracts';
 import { Button, Sheet, Text } from '@lumen/ui';
-import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { tiendaApi } from './api';
 import { ProductRow } from './ProductRow';
-import { openProduct, useProductFacts, useShippingText } from './texts';
+import { buyNow, openProduct, useProductFacts, useShippingText } from './texts';
 import { useChosenVariant } from './useChosenVariant';
 
 /**
@@ -56,14 +55,7 @@ export default function TiendaShopSheet({
           <Button
             label={t(blocked ?? 'tienda.buy')}
             block
-            onPress={
-              blocked
-                ? undefined
-                : () =>
-                    leave(() =>
-                      router.push({ pathname: '/tienda/comprar', params: { opcion: variant!.id } }),
-                    )
-            }
+            onPress={blocked ? undefined : () => leave(() => buyNow(variant!.id, data.priceCents))}
           />
           <Button
             label={t('tienda.seeProduct')}

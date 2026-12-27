@@ -1,4 +1,4 @@
-import type { OrderCanceller, ProductReport, ShopCategory } from '@lumen/contracts';
+import type { OrderCanceller, OrderRefunder, ProductReport, ShopCategory } from '@lumen/contracts';
 import { plain } from '@lumen/search';
 import { sql, type SQL } from 'drizzle-orm';
 import {
@@ -71,8 +71,8 @@ export const products = tienda.table(
     plain: text('plain')
       .notNull()
       .generatedAlwaysAs((): SQL => plain(sql`${products.name} || ' ' || ${products.description}`)),
-    /** Desde cuándo cuentan las opiniones: si pasa a ser otro producto, empiezan de cero. */
-    reviewedSince: at('reviewed_since'),
+    /** La clave del último guardado: repetirlo no vuelve a sumar existencias. */
+    saveKey: uuid('save_key'),
     /** Lo enciende y apaga quien vende. */
     active: boolean('active').notNull().default(true),
     /** Lo ha retirado moderación (TRV-07): quien vende no puede volver a ponerlo. */
@@ -186,15 +186,21 @@ export const orders = tienda.table(
     claimText: text('claim_text').notNull().default(''),
     returnAskedAt: at('return_asked_at'),
     returnText: text('return_text').notNull().default(''),
+    /** A dónde se manda, como la tenía la tienda; vacía mientras no la ponga. */
+    returnAddress: text('return_address').notNull().default(''),
     returnSentAt: at('return_sent_at'),
     returnTracking: text('return_tracking').notNull().default(''),
     /** La tienda no está de acuerdo: decide el equipo de LUMEN. */
     disputedAt: at('disputed_at'),
     disputeText: text('dispute_text').notNull().default(''),
-    /** El equipo dio la razón a la tienda: se le ingresa y ya no se puede devolver. */
+    /** Cuándo decidió el equipo, y qué le dijo a quien compró si dio la razón a la tienda. */
+    decidedAt: at('decided_at'),
+    decisionText: text('decision_text').notNull().default(''),
+    /** El equipo dio la razón a la tienda en una devolución: se le ingresa y ya no se devuelve. */
     upheldAt: at('upheld_at'),
     /** Se devolvió el dinero entero. */
     returnedAt: at('returned_at'),
+    returnedBy: text('returned_by').$type<OrderRefunder>(),
     /** Movimientos de la Cartera: la devolución a quien compró y el ingreso a quien vende. */
     refundId: uuid('refund_id'),
     payoutId: uuid('payout_id'),
@@ -264,6 +270,8 @@ export const reviews = tienda.table(
     text: text('text').notNull(),
     /** Quien la escribió devolvió el producto: se lee, pero no cuenta en la nota. */
     returned: boolean('returned').notNull().default(false),
+    /** Quien la escribió tiene una medida o ha cerrado su cuenta: tampoco cuenta. */
+    authorOut: boolean('author_out').notNull().default(false),
     /** Retirada por moderación: nadie la ve ni cuenta en la media. */
     removedAt: at('removed_at'),
     updatedAt: at('updated_at').notNull(),

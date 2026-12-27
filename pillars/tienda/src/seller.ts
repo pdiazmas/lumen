@@ -13,12 +13,12 @@ import {
   type ShopInput,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, count, desc, eq, isNotNull, isNull, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNotNull, isNull, notInArray, or, sql } from 'drizzle-orm';
 import { shopView, type CatalogService } from './catalog';
 import type { TiendaContext, TiendaTx } from './context';
 import { orderView, SOLD_OUT, type ShopOrderService } from './orders';
 import type { PhotoService } from './photos';
-import { orders, products, shops, variants } from './schema';
+import { orderItems, orders, products, shops, variants } from './schema';
 import { netOf, payAt, shipBy, statusOf, waitsForShop, type OrderRow } from './status';
 
 type ProductRow = typeof products.$inferSelect;
@@ -28,11 +28,6 @@ const NEEDS_ADDRESS = new Set(['preparando', 'enviado', 'incidencia', 'devolucio
 const NET = sql`${orders.subtotalCents} + ${orders.shippingCents} - ${orders.commissionCents} - ${orders.adCommissionCents}`;
 const sumOf = (condition: ReturnType<typeof and>) =>
   sql<number>`coalesce(sum(${NET}) filter (where ${condition}), 0)::int`;
-
-/** Pasa a ser otra cosa: otra categoría, u otro nombre sin conservar ninguna foto. */
-const isAnother = (before: ProductRow, input: ProductInput) =>
-  before.category !== input.category ||
-  (before.name !== input.name && !input.photoIds.some((id) => before.photoIds.includes(id)));
 
 /** Lo que hace quien vende: su tienda, sus productos y los pedidos que le llegan. */
 export class SellerService {
@@ -80,8 +75,13 @@ export class SellerService {
     const [row] = await this.ctx.db
       .insert(shops)
       .values({ id: uuidv7(), ownerId, ...input, createdAt: this.ctx.clock.now() })
-      .onConflictDoUpdate({ target: shops.ownerId, set: input })
+      // Una app sin este campo lo manda vacío: no borra la dirección que ya había.
+      .onConflictDoUpdate({
+        target: shops.ownerId,
+        set: { ...input, returnAddress: input.returnAddress || undefined },
+      })
       .returning();
+    if (input.returnAddress) await this.orderService.setReturnAddress(row!.id, input.returnAddress);
     return shopView(row!, ownerId);
   }
 
@@ -121,7 +121,7 @@ export class SellerService {
             or(
               isNull(orders.shippedAt),
               isNotNull(orders.claimedAt),
-              isNotNull(orders.returnSentAt),
+              isNotNull(orders.returnAskedAt),
             ),
           ),
         )
@@ -175,11 +175,15 @@ export class SellerService {
         ...view,
         recipient: visible ? view.recipient : '',
         address: visible ? view.address : '',
+        // Los motivos pueden ser íntimos: solo mientras hay que contestarlos.
+        claimText: view.status === 'incidencia' ? view.claimText : '',
+        returnText: view.status === 'devolucion' ? view.returnText : '',
         netCents: netOf(row),
         adCommissionCents: row.adCommissionCents,
         shipBy: shipBy(row).toISOString(),
         payAt: payAt(row, now)?.toISOString() ?? null,
         paid: !!row.payoutId,
+        waiting: waitsForShop(row, now),
       };
     });
   }
@@ -209,24 +213,40 @@ export class SellerService {
   }
 
   /**
-   * Guarda un producto con el identificador que trae: lo crea o, si ya es suyo, lo cambia; así
-   * repetir un envío que se cortó no lo duplica. Los pedidos hechos no cambian. Dice si ha pasado a
-   * ser otro producto: empieza sin opiniones y sus anuncios se paran.
+   * Con ventas no se convierte en otra cosa: conserva su categoría y, de su primera venta, el nombre
+   * o la portada. Si no, heredaría opiniones que no son suyas o borraría las malas (R2A-01, R2A-02).
    */
-  async saveProduct(ownerId: string, id: string, input: ProductInput): Promise<{ other: boolean }> {
+  private async assertSame(tx: TiendaTx, before: ProductRow, input: ProductInput): Promise<void> {
+    const [first] = await tx
+      .select({ name: orderItems.name, photoId: orderItems.photoId })
+      .from(orderItems)
+      .innerJoin(orders, eq(orders.id, orderItems.orderId))
+      .where(eq(orderItems.productId, before.id))
+      .orderBy(asc(orders.createdAt), asc(orders.id))
+      .limit(1);
+    if (!first) return;
+    const same = first.name === input.name || first.photoId === input.photoIds[0];
+    if (!same || before.category !== input.category) throw new LumenError('CONFLICT');
+  }
+
+  /**
+   * Guarda un producto con el identificador que trae: lo crea o, si ya es suyo, lo cambia; así
+   * repetir un envío que se cortó no lo duplica ni suma existencias. Los pedidos hechos no cambian.
+   */
+  async saveProduct(ownerId: string, id: string, input: ProductInput): Promise<void> {
     const shop = await this.requireShop(ownerId);
     await this.requireSeller(ownerId);
     await this.photos.requireOwn(ownerId, input.photoIds, id);
     const { variants: options, ...change } = input;
-    return this.ctx.db.transaction(async (tx) => {
+    await this.ctx.db.transaction(async (tx) => {
       const [before] = await tx.select().from(products).where(eq(products.id, id)).for('update');
       if (before && before.shopId !== shop.id) throw new LumenError('NOT_FOUND');
-      const other = !!before && isAnother(before, input);
+      if (before?.saveKey && before.saveKey === input.saveKey) return;
       if (before) {
-        const reset = other ? { reviewedSince: this.ctx.clock.now() } : {};
+        await this.assertSame(tx, before, input);
         await tx
           .update(products)
-          .set({ ...change, ...reset })
+          .set({ ...change, saveKey: input.saveKey ?? null })
           .where(eq(products.id, id));
       } else {
         await this.assertRoom(tx, shop.id);
@@ -236,7 +256,6 @@ export class SellerService {
       }
       await this.saveVariants(tx, id, options);
       await tx.update(products).set({ soldOut: SOLD_OUT }).where(eq(products.id, id));
-      return { other };
     });
   }
 
@@ -327,7 +346,7 @@ export class SellerService {
       const status = statusOf(row, now);
       if (status === 'devuelto') return null;
       if (status !== 'incidencia' && status !== 'devolucion') throw new LumenError('CONFLICT');
-      return { returnedAt: now };
+      return { returnedAt: now, returnedBy: 'tienda' };
     });
   }
 

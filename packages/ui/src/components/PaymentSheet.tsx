@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { space } from '../tokens';
 import { Button } from './Button';
 import { KeyValue, Sheet } from './Sheet';
 import { StatusText } from './StatusText';
@@ -41,7 +40,25 @@ export function PaymentSheet({
   children,
 }: PaymentSheetProps) {
   return (
-    <Sheet visible={visible} title={title} onClose={onClose} busy={loading}>
+    <Sheet
+      visible={visible}
+      title={title}
+      onClose={onClose}
+      busy={loading}
+      footer={
+        <>
+          <StatusText message={error} />
+          <Button label={confirmLabel} block onPress={onConfirm} loading={loading} />
+          <Button
+            label={cancelLabel}
+            variant="secondary"
+            block
+            disabled={loading}
+            onPress={onClose}
+          />
+        </>
+      }
+    >
       <Text variant="amountXl" align="center">
         {amount}
       </Text>
@@ -55,17 +72,6 @@ export function PaymentSheet({
           {note}
         </Text>
       ) : null}
-      <StatusText message={error} />
-      <View style={{ gap: space[2] }}>
-        <Button label={confirmLabel} block onPress={onConfirm} loading={loading} />
-        <Button
-          label={cancelLabel}
-          variant="secondary"
-          block
-          disabled={loading}
-          onPress={onClose}
-        />
-      </View>
       {children}
     </Sheet>
   );

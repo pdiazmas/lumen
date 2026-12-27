@@ -9,6 +9,7 @@ export const SHOP: Shop = {
   shippingCents: 350,
   dispatchDays: 2,
   mine: false,
+  problemPercent: null,
 };
 export const PRODUCT_CARD: ProductCard = {
   id: id('00f11'),
@@ -58,12 +59,14 @@ const ORDER = {
   shippedAt: null,
   deliveredAt: null,
   cancelledBy: null,
+  returnedBy: null,
   claimText: '',
   returnText: '',
   returnSentAt: null,
   returnTracking: '',
   disputeText: '',
   upheld: false,
+  decided: false,
   shipBy: '2026-12-31T10:00:00.000Z',
   deadline: '2026-12-31T10:00:00.000Z',
 };
@@ -73,6 +76,8 @@ export const SHOP_ORDER: ShopOrder = {
   shopName: SHOP.name,
   returnUntil: null,
   canClaim: false,
+  claimFrom: null,
+  decisionText: '',
   returnAddress: '',
   refundedCents: 0,
 };
@@ -82,4 +87,5 @@ export const SELLER_ORDER: SellerOrder = {
   adCommissionCents: 90,
   payAt: null,
   paid: false,
+  waiting: true,
 };

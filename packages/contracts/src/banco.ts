@@ -403,6 +403,8 @@ export interface MerchantCharge {
   /** Nombre del comercio, tal como saldrá en los movimientos. */
   merchant: string;
   idempotencyKey: string;
+  /** Lo que cuenta para el cashback, si no es todo: de la Tienda, los productos sin el envío. */
+  rewardCents?: number;
 }
 
 /** Liquidación a un comercio de lo que LUMEN cobró por él (COM-29). */
@@ -421,6 +423,8 @@ export interface MerchantRefund {
   movementId: string;
   amountCents: number;
   idempotencyKey: string;
+  /** Lo que deja de contar para el cashback; sin él, lo mismo que contó el cobro. */
+  rewardCents?: number;
 }
 
 /** Transferencia a un IBAN (BAN-10, m-ban-transferir). El IBAN viaja sin espacios y en mayúsculas. */

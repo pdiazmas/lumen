@@ -6,9 +6,9 @@ export type FeedEntry = { key: string; post: Post; ad: ReelAd | null };
 export const NO_ADS: ReelAds = { ads: [], every: 1 };
 
 /**
- * Intercala un anuncio cada `every` publicaciones (EMP-06). Cada anuncio tiene su hueco fijo: al
- * ocultar uno, su hueco se cierra en vez de llenarse con el siguiente anuncio. El mismo vídeo no
- * sale dos veces, una como anuncio y otra como publicación: se queda la que se vio antes.
+ * Intercala un anuncio cada `every` publicaciones (EMP-06). Al ocultar uno,
+ * su hueco se cierra en vez de llenarse con el siguiente. El mismo vídeo no sale dos veces, una como
+ * anuncio y otra como publicación: si ya se vio, el hueco es para el siguiente anuncio.
  */
 export function withAds(
   posts: Post[],
@@ -17,6 +17,7 @@ export function withAds(
 ): FeedEntry[] {
   const shown = new Set<string>();
   const entries: FeedEntry[] = [];
+  const waiting = [...ads];
   const add = (entry: FeedEntry) => {
     if (shown.has(entry.post.id)) return;
     shown.add(entry.post.id);
@@ -24,8 +25,9 @@ export function withAds(
   };
   posts.forEach((post, i) => {
     add({ key: post.id, post, ad: null });
-    const seen = i + 1;
-    const ad = seen % every === 0 ? ads[seen / every - 1] : undefined;
+    if ((i + 1) % every) return;
+    while (waiting[0] && shown.has(waiting[0].post.id)) waiting.shift();
+    const ad = waiting.shift();
     if (ad && !hidden.has(ad.id)) add({ key: `ad:${ad.id}`, post: ad.post, ad });
   });
   return entries;

@@ -1,6 +1,6 @@
 import type { ShopOrder } from '@lumen/contracts';
-import { Button, EmptyState } from '@lumen/ui';
-import { router } from 'expo-router';
+import { Button, EmptyState, StatusText } from '@lumen/ui';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useFocusedList } from '@/api/useFocusedList';
 import { useEuros } from '@/purchases/useEuros';
@@ -39,6 +39,7 @@ function Rows({ title, orders }: { title: string; orders: ShopOrder[] }) {
 /** Mis compras en la Tienda: las que están en camino y las anteriores (TIE-04). */
 export default function Orders() {
   const { t } = useTranslation();
+  const { hecha } = useLocalSearchParams<{ hecha?: string }>();
   const list = useFocusedList(ordersPage);
   const orders = list.items;
   return (
@@ -48,12 +49,13 @@ export default function Orders() {
       stale={list.failed && !!orders && !list.moreFailed}
       header={<ScreenHeader title={t('tienda.orders')} leading={<BackButton />} />}
     >
+      <StatusText tone="ink" message={hecha ? t('tienda.purchaseDone') : null} />
       {orders ? (
         <>
           <Rows title={t('tienda.ongoing')} orders={orders.filter(isOngoing)} />
           <Rows title={t('tienda.past')} orders={orders.filter((order) => !isOngoing(order))} />
         </>
-      ) : (
+      ) : list.failed ? null : (
         <RowSkeleton rows={4} />
       )}
       <LoadMore {...list} />

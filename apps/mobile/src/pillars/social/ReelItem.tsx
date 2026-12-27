@@ -161,8 +161,11 @@ function Media({
   onIndex,
   inset,
   onCompleted,
+  ad,
 }: {
   post: Post;
+  /** Es un anuncio: se dice antes que nada. */
+  ad: boolean;
   /** La foto que se ve, si hay varias. */
   index: number;
   onIndex: (index: number) => void;
@@ -203,7 +206,7 @@ function Media({
             inset={inset}
             fit={fills(media) ? 'cover' : 'contain'}
             onCompleted={onCompleted}
-            label={mediaLabel(t, post, i)}
+            label={[ad && t('social.ads.label'), mediaLabel(t, post, i)].filter(Boolean).join('. ')}
             style={{ width, height }}
           />
         </View>
@@ -246,6 +249,8 @@ export const ReelItem = memo(function ReelItem({
   const insets = useSafeAreaInsets();
   const [photo, setPhoto] = useState(0);
   const [paused, setPaused] = useState(false);
+  /** Con la hoja del anuncio abierta, el vídeo espera. */
+  const [shopping, setShopping] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [footHeight, setFootHeight] = useState(0);
   const lastTap = useRef(0);
@@ -279,7 +284,7 @@ export const ReelItem = memo(function ReelItem({
     Animated.timing(heart, { toValue: 1, duration: HEART_MS, useNativeDriver: true }).start();
   };
 
-  const playing = active && !paused && !card.sheet;
+  const playing = active && !paused && !card.sheet && !shopping;
   const sound = post.music
     ? `${post.music.title} · ${post.music.artist}`
     : t('social.originalSound', { name: nameOf(post.author) });
@@ -294,6 +299,7 @@ export const ReelItem = memo(function ReelItem({
       >
         <Media
           post={post}
+          ad={!!ad}
           active={playing}
           index={photo}
           onIndex={setPhoto}
@@ -371,7 +377,7 @@ export const ReelItem = memo(function ReelItem({
             style={onMedia}
             message={card.failed ? t('errors.generic') : null}
           />
-          {ad ? <AdCard ad={ad} active={active} onHide={onAdHidden} /> : null}
+          {ad ? <AdCard ad={ad} active={active} onSheet={setShopping} onHide={onAdHidden} /> : null}
         </View>
         <Rail card={card} video={video} paused={paused} onPause={setPaused} />
       </View>

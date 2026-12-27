@@ -1,6 +1,7 @@
 import { Dot, Icon, Text, fontFamily, useTheme } from '@lumen/ui';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import {
+  useCallback,
   useEffect,
   useEffectEvent,
   useRef,
@@ -102,6 +103,8 @@ export function SectionPager({
   const place = () => scroll.current?.scrollTo({ x: index * width, animated: false });
   const resized = useEffectEvent(place);
   useEffect(() => resized(), [width]);
+  // En la web, taparla con otra pantalla mueve la raya a la primera pestaña.
+  useFocusEffect(useCallback(() => x.setValue(index * width), [x, index, width]));
 
   const dating = useUnreadDating();
   const Current = pages[paged[index]?.href ?? initial];

@@ -21,13 +21,13 @@ const SOURCE_ICONS: Record<TopupSource, IconName> = { tarjeta: 'tarjeta', monede
 /**
  * Recargar la cuenta (m-ban-recargar, BAN-11). En el banco de pruebas la recarga es simulada: no se
  * cobra a ninguna tarjeta. La hoja de pago pide confirmar antes de mover nada. Con `volver` se abrió
- * a mitad de una compra, y al acabar se regresa a ella (R7B-01).
+ * a mitad de una compra, y al acabar se regresa a ella (R7B-01); `importe` es lo que le falta.
  */
 export default function Topup() {
   const { t } = useTranslation();
-  const { volver } = useLocalSearchParams<{ volver?: string }>();
+  const { volver, importe = '50' } = useLocalSearchParams<{ volver?: string; importe?: string }>();
   const euros = useEuros();
-  const [amount, setAmount] = useState('50');
+  const [amount, setAmount] = useState(importe);
   const [source, setSource] = useState<TopupSource>('tarjeta');
   const [confirming, setConfirming] = useState(false);
   const [done, setDone] = useState<Movement | null>(null);

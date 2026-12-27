@@ -199,6 +199,7 @@ export function citasAppHarness() {
     clock: () => current().identityEnv.clock,
     /** Reloj de Comida, para que un pedido llegue. */
     comidaClock: () => current().comidaEnv!.clock,
+    tiendaClock: () => current().tiendaEnv!.clock,
     /** El proveedor de verificación simulado: se elige qué contesta. */
     verifier: () => current().identityEnv.verifier,
     /** Correos y SMS que han salido, con su plantilla. */

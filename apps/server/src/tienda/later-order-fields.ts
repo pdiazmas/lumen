@@ -12,4 +12,9 @@ export const LATER_ORDER_FIELDS = [
   'deadline',
   'canClaim',
   'returnAddress',
+  'returnedBy',
+  'decided',
+  'claimFrom',
+  'decisionText',
+  'waiting',
 ];

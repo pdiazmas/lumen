@@ -1,6 +1,4 @@
-import type { SellerOrder } from '@lumen/contracts';
 import { EmptyState } from '@lumen/ui';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFocusedList } from '@/api/useFocusedList';
 import { BackButton } from '@/shell/BackButton';
@@ -8,15 +6,15 @@ import { LoadMore } from '@/shell/LoadMore';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { salesPage } from './pages';
 import { SaleRows } from './SaleRows';
-import { SaleSheet } from './SaleSheet';
 import { RowSkeleton } from './skeletons';
+import { useSaleSheet } from './useSaleSheet';
 
 /** Todas las ventas de la tienda propia, de la última a la primera (TIE-09). */
 export default function SalesHistory() {
   const { t } = useTranslation();
   const list = useFocusedList(salesPage);
   const orders = list.items;
-  const [open, setOpen] = useState<SellerOrder | null>(null);
+  const { open, note, sheet } = useSaleSheet(list.reload);
   return (
     <Screen
       onRefresh={list.reload}
@@ -24,9 +22,10 @@ export default function SalesHistory() {
       stale={list.failed && !!orders && !list.moreFailed}
       header={<ScreenHeader title={t('tienda.sell.allSales')} leading={<BackButton />} />}
     >
+      {note}
       {orders ? (
-        <SaleRows title={t('tienda.sell.newestFirst')} orders={orders} onOpen={setOpen} />
-      ) : (
+        <SaleRows title={t('tienda.sell.newestFirst')} orders={orders} onOpen={open} />
+      ) : list.failed ? null : (
         <RowSkeleton rows={5} />
       )}
       <LoadMore {...list} />
@@ -37,16 +36,7 @@ export default function SalesHistory() {
           text={t('tienda.sell.noSalesText')}
         />
       ) : null}
-      {open ? (
-        <SaleSheet
-          order={open}
-          onClose={() => setOpen(null)}
-          onChanged={async () => {
-            setOpen(null);
-            await list.reload();
-          }}
-        />
-      ) : null}
+      {sheet}
     </Screen>
   );
 }

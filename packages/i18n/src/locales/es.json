@@ -2051,7 +2051,7 @@
       "shopOrder": "Has vendido algo",
       "shopOrderSub": "Prepáralo y márcalo como enviado",
       "shopReturn": "Quieren devolverte un pedido",
-      "shopReturnSub": "Mira qué ha pasado",
+      "shopReturnSub": "Mira qué tienes que hacer",
       "measure": "Hemos tomado una medida sobre algo tuyo",
       "measureSub": "Mira por qué. Puedes reclamar.",
       "appeal": "Hemos contestado a tu reclamación",
@@ -2100,7 +2100,7 @@
       "verdict": "LUMEN ha decidido una incidencia",
       "verdictSub": "Mira cómo ha quedado el pedido",
       "shopClaim": "Un pedido no ha llegado",
-      "shopClaimSub": "Contesta antes de 7 días o devolvemos el dinero",
+      "shopClaimSub": "Contesta a tiempo o devolvemos el dinero",
       "shopDisputed": "La tienda no está de acuerdo",
       "shopDisputedSub": "Lo revisa el equipo de LUMEN",
       "shopCancelled": "Tu pedido se ha cancelado",
@@ -2110,7 +2110,11 @@
       "shopRefunded": "Te hemos devuelto el dinero de un pedido",
       "saleRefunded": "Se ha devuelto el dinero de una venta",
       "shopPaid": "Has cobrado una venta",
-      "shopPaidSub": "El dinero ya está en tu saldo"
+      "shopPaidSub": "El dinero ya está en tu saldo",
+      "shopDelivered": "Damos por entregado tu pedido",
+      "shopDeliveredSub": "Si no lo tienes, dilo ahora",
+      "shopVerdict": "LUMEN ha revisado tu pedido",
+      "saleVerdict": "LUMEN ha revisado una de tus ventas"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -4599,7 +4603,7 @@
       "artesania": "Artesanía"
     },
     "noSaved": "Aún no has guardado nada",
-    "noSavedText": "Toca el marcador de un producto para encontrarlo aquí.",
+    "noSavedText": "Toca el marcador de un producto para encontrarlo aquí. Los que ya no están a la venta no salen.",
     "noResults": "No hay productos",
     "noResultsText": "Prueba con otra palabra u otra categoría.",
     "sold_one": "{{amount}} vendido",
@@ -4668,7 +4672,6 @@
       "devuelto": "Devuelto",
       "incidencia": "No ha llegado"
     },
-    "statusText": {},
     "received": "Ya lo tengo",
     "tracking": "Número de seguimiento",
     "cancel": "Cancelar el pedido",
@@ -4760,12 +4763,18 @@
         "returning": "Ya viene de vuelta. Si no dices nada antes del {{date}}, devolvemos el dinero.",
         "disputed": "Lo está revisando el equipo de LUMEN. Te avisaremos.",
         "upheld": "LUMEN te ha dado la razón: cobras esta venta.",
-        "devuelto": "Hemos devuelto el dinero a quien compró.",
         "cancelledBy": {
           "comprador": "Quien compró lo canceló antes de que saliera.",
           "tienda": "Dijiste que no podías enviarlo.",
           "plazo": "No se envió a tiempo y se canceló solo."
-        }
+        },
+        "returnedBy": {
+          "tienda": "Hemos devuelto el dinero a quien compró.",
+          "plazo": "No contestaste a tiempo y hemos devuelto el dinero a quien compró.",
+          "lumen": "LUMEN ha decidido devolver el dinero a quien compró."
+        },
+        "noAddress": "Quien compró quiere devolverlo y no sabe a dónde. Añade tu dirección antes del {{date}} o devolvemos el dinero.",
+        "decided": "LUMEN lo ha revisado y da el pedido por entregado. Cobras cuando acaba el plazo de devolución."
       },
       "allSales": "Todas las ventas",
       "newestFirst": "De la última a la primera",
@@ -4779,15 +4788,31 @@
         "cuentaText": "Ahí llega el dinero de tus ventas.",
         "cuentaGo": "Ir a Banco"
       },
-      "missingPhoto": "Falta añadir al menos una foto.",
-      "missingCategory": "Falta elegir la categoría.",
       "priceError": "El precio tiene que estar entre {{min}} y {{max}}",
       "youGet": "Recibirás {{amount}} por cada uno, sin el {{percent}} % de LUMEN",
       "repeatedOption": "Hay dos opciones con el mismo nombre.",
       "reservedName": "Ese nombre parece de LUMEN. Elige otro.",
       "shippingError": "Escribe un importe de hasta {{amount}}",
       "returnAddress": "Dirección para devoluciones",
-      "returnAddressHelp": "Solo la ve quien te devuelve algo"
+      "returnAddressHelp": "Solo la ve quien te devuelve algo",
+      "done": "Hecho. La venta está al día.",
+      "before": "antes del {{date}}",
+      "addAddress": "Falta tu dirección de devoluciones",
+      "addAddressText": "Si alguien quiere devolverte algo y no sabe a dónde, le devolvemos el dinero.",
+      "addAddressGo": "Añadir mi dirección",
+      "sameProduct": "Ya se ha vendido, así que no puede convertirse en otro producto. Conserva la categoría y el nombre o la portada, o publícalo como nuevo.",
+      "tooMany": "No caben más productos en tu tienda.",
+      "missing": {
+        "uploading": "Subiendo fotos…",
+        "photo": "Falta añadir al menos una foto.",
+        "name": "Falta el nombre del producto.",
+        "price": "Falta el precio.",
+        "category": "Falta elegir la categoría.",
+        "units": "Falta decir cuántas tienes.",
+        "optionName": "Falta el nombre de alguna opción.",
+        "shopName": "Falta el nombre de la tienda.",
+        "returnAddress": "Falta la dirección completa para devoluciones."
+      }
     },
     "orderBy": "Orden",
     "filters": "Ordenar y filtrar",
@@ -4847,7 +4872,7 @@
       "incidencia": "{{shop}} tiene que contestarte como muy tarde el {{date}}. Si no lo hace, te devolvemos {{amount}}.",
       "disputed": "{{shop}} no está de acuerdo. Lo revisa el equipo de LUMEN y te avisaremos.",
       "devolucion": "Envíaselo a {{shop}} como muy tarde el {{date}} y toca «Ya lo he enviado». Te devolvemos {{amount}} cuando lo reciba.",
-      "noAddress": "{{shop}} no ha puesto dirección de devolución. Toca «Pedir ayuda» y te decimos a dónde enviarlo.",
+      "noAddress": "{{shop}} tiene hasta el {{date}} para decirte a dónde enviarlo. Si no lo hace, te devolvemos {{amount}}.",
       "returning": "Lo enviaste el {{day}}. Te devolvemos {{amount}} cuando {{shop}} lo reciba o, si no dice nada, el {{date}}.",
       "refunded": "Te hemos devuelto {{amount}} a tu saldo.",
       "refunding": "Te estamos devolviendo {{amount}} a tu saldo.",
@@ -4855,6 +4880,14 @@
         "comprador": "Lo cancelaste tú.",
         "tienda": "{{shop}} no podía enviarlo.",
         "plazo": "{{shop}} no lo envió a tiempo."
+      },
+      "assumed": "Han pasado 10 días desde que salió y lo damos por entregado. Si no lo tienes, toca «No me ha llegado».",
+      "decided": "El equipo de LUMEN lo ha revisado y da el pedido por entregado. Si no estás de acuerdo, escríbenos desde «Pedir ayuda».",
+      "review": "Lo revisa el equipo de LUMEN y te avisaremos.",
+      "returnedBy": {
+        "tienda": "{{shop}} ha aceptado devolverte el dinero.",
+        "plazo": "{{shop}} no contestó a tiempo.",
+        "lumen": "El equipo de LUMEN te ha dado la razón."
       }
     },
     "shopSays": "{{shop}} dice: «{{text}}»",
@@ -4880,7 +4913,29 @@
     "sentSend": "Confirmar el envío",
     "keep": "Me lo quedo",
     "keepText": "Se anula la devolución y no te devolvemos {{amount}}.",
-    "keepNo": "Seguir con la devolución"
+    "keepNo": "Seguir con la devolución",
+    "moved": "Esto ha cambiado mientras tanto. Ya ves cómo está ahora.",
+    "purchaseDone": "Compra hecha. Te avisaremos cuando salga.",
+    "lumenSays": "LUMEN explica: «{{text}}»",
+    "receivedTitle": "¿Tienes el pedido?",
+    "receivedText_one": "Empieza el plazo de {{count}} día para devolverlo y ya no podrás decir que no te ha llegado.",
+    "receivedText_other": "Empiezan los {{count}} días para devolverlo y ya no podrás decir que no te ha llegado.",
+    "receivedNo": "Aún no",
+    "claimFrom": "Si no te llega, podrás decirlo desde el {{date}}.",
+    "reviewDone": {
+      "saved": "Gracias por tu opinión. Ya se ve en el producto.",
+      "removed": "Hemos borrado tu opinión."
+    },
+    "problems_one": "El {{percent}} % de sus pedidos del último día no salió o no llegó.",
+    "problems_other": "El {{percent}} % de sus pedidos de los últimos {{count}} días no salió o no llegó.",
+    "clearFilters": "Quitar filtros",
+    "reason": {
+      "fraude": "No es como lo describen o es un engaño",
+      "ilegal": "Está prohibido venderlo",
+      "suplantacion": "Es una imitación",
+      "sexual": "Contenido sexual",
+      "otro": "Otro motivo"
+    }
   },
   "contacts": {
     "title": "Correo y teléfono",

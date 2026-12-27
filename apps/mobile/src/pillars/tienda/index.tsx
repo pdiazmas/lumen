@@ -37,6 +37,13 @@ export default function TiendaPillar() {
       ? t('tienda.results')
       : t(category ? `tienda.category.${category}` : 'tienda.forYou');
   const active = [filters.freeShipping, filters.maxPriceCents].filter(Boolean).length;
+  // El orden elegido también se ve: si no, «Para ti» parecería otra cosa.
+  const chosen = [
+    filters.sort !== NO_FILTERS.sort && t(`tienda.sort.${filters.sort}`),
+    active && t('tienda.filtersOn', { count: active }),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <View testID="lumen-pillar-module:tienda" style={{ flex: 1 }}>
       <Screen
@@ -72,7 +79,8 @@ export default function TiendaPillar() {
           title={title}
           action={
             <Button
-              label={active ? t('tienda.filtersOn', { count: active }) : t('tienda.filters')}
+              label={chosen || t('tienda.filters')}
+              accessibilityLabel={chosen ? `${t('tienda.filters')}: ${chosen}` : undefined}
               icon="ajustes"
               variant="ghost"
               small

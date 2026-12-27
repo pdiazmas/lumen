@@ -270,6 +270,9 @@ export const ads = social.table(
     active: boolean('active').notNull().default(true),
     /** Quitado por el negocio: no se borra, para que quitarlo no evite su comisión. */
     removedAt: ts('removed_at'),
+    /** Las vistas y aperturas que ya se han borrado de `ad_views` por antiguas. */
+    pastViews: integer('past_views').notNull().default(0),
+    pastOpens: integer('past_opens').notNull().default(0),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [

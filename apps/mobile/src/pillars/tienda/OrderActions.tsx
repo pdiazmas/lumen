@@ -1,59 +1,70 @@
-import { RETURN_TEXT_MAX, TRACKING_MAX, type ShopOrder } from '@lumen/contracts';
-import { Button, StatusText, Text, space } from '@lumen/ui';
+import { RETURN_DAYS, RETURN_TEXT_MAX, TRACKING_MAX, type ShopOrder } from '@lumen/contracts';
+import { Button, Text, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
 import { useEuros } from '@/purchases/useEuros';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { tiendaApi } from './api';
 import { TextSheet } from './TextSheet';
+import { inReview } from './texts';
 
 interface Props {
   order: ShopOrder;
-  /** El pedido tal como lo ha dejado el servidor. */
-  onChanged: (order: ShopOrder) => void;
+  /** Da el paso y se queda con el pedido tal como lo ha dejado el servidor. */
+  onStep: (step: () => Promise<ShopOrder>) => Promise<void>;
 }
 
-/** «Ya lo tengo»: desde ese momento corre el plazo de devolución. */
-export function ReceivedButton({ order, onChanged }: Props) {
+/** «Ya lo tengo»: desde ese momento corre el plazo de devolución y ya no se puede reclamar. */
+export function ReceivedButton({ order, onStep }: Props) {
   const { t } = useTranslation();
-  const receive = useAction(async () => onChanged(await tiendaApi.receive(order.id)));
+  const [asking, setAsking] = useState(false);
+  const close = () => setAsking(false);
   return (
-    <View style={{ gap: space[2] }}>
-      <StatusText message={receive.error} />
-      <Button
-        label={t('tienda.received')}
-        block
-        loading={receive.busy}
-        onPress={() => void receive.run()}
-      />
-    </View>
+    <>
+      <Button label={t('tienda.received')} block onPress={() => setAsking(true)} />
+      {asking ? (
+        <ConfirmSheet
+          title={t('tienda.receivedTitle')}
+          text={t('tienda.receivedText', { count: RETURN_DAYS })}
+          confirmLabel={t('tienda.received')}
+          cancelLabel={t('tienda.receivedNo')}
+          onClose={close}
+          onConfirm={async () => {
+            await onStep(() => tiendaApi.receive(order.id));
+            close();
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 
 type Step = 'cancel' | 'claim' | 'return' | 'sent' | 'keep';
 
 /** Lo que quien compró puede hacer con el pedido según cómo vaya. */
-function stepsOf({ status, canClaim, returnUntil, returnSentAt, disputeText }: ShopOrder): Step[] {
+function stepsOf(order: ShopOrder): Step[] {
+  const { status, canClaim, returnUntil, returnSentAt, returnAddress } = order;
   if (status === 'preparando') return ['cancel'];
-  if (status === 'devolucion' && !returnSentAt && !disputeText) return ['sent', 'keep'];
+  if (status === 'devolucion' && !returnSentAt && !inReview(order)) {
+    return returnAddress ? ['sent', 'keep'] : ['keep'];
+  }
   return [...(canClaim ? ['claim' as const] : []), ...(returnUntil ? ['return' as const] : [])];
 }
 
 /** Cancelar, reclamar o devolver un pedido (TIE-04, CUM-09). */
-export function OrderActions({ order, onChanged }: Props) {
+export function OrderActions({ order, onStep }: Props) {
   const { t } = useTranslation();
   const euros = useEuros();
   const day = useFormatDate({ dateStyle: 'long' });
   const [step, setStep] = useState<Step | null>(null);
   const [text, setText] = useState('');
-  const { id, shopName: shop, returnUntil } = order;
+  const { id, shopName: shop, returnUntil, claimFrom, canClaim } = order;
   const values = { shop, amount: euros(order.totalCents) };
   const close = () => setStep(null);
-  const done = async (next: Promise<ShopOrder>) => {
-    onChanged(await next);
+  const done = async (next: () => Promise<ShopOrder>) => {
+    await onStep(next);
     setText('');
     close();
   };
@@ -75,6 +86,11 @@ export function OrderActions({ order, onChanged }: Props) {
             {t('tienda.returnUntil', { date: day(returnUntil) })}
           </Text>
         ) : null}
+        {claimFrom && !canClaim ? (
+          <Text variant="bodySm" tone="inkMuted" align="center">
+            {t('tienda.claimFrom', { date: day(claimFrom) })}
+          </Text>
+        ) : null}
       </View>
       {step === 'cancel' || step === 'keep' ? (
         <ConfirmSheet
@@ -83,7 +99,7 @@ export function OrderActions({ order, onChanged }: Props) {
           cancelLabel={t(`tienda.${step}No`)}
           danger={step === 'cancel'}
           onClose={close}
-          onConfirm={() => done(tiendaApi[step](id))}
+          onConfirm={() => done(() => tiendaApi[step](id))}
         />
       ) : null}
       {step === 'claim' ? (
@@ -94,7 +110,7 @@ export function OrderActions({ order, onChanged }: Props) {
           label={t('tienda.whatHappened')}
           max={RETURN_TEXT_MAX}
           sendLabel={t('tienda.claimSend')}
-          onSend={(typed) => done(tiendaApi.claim(id, typed))}
+          onSend={(typed) => done(() => tiendaApi.claim(id, typed))}
         />
       ) : null}
       {step === 'return' ? (
@@ -105,7 +121,7 @@ export function OrderActions({ order, onChanged }: Props) {
           label={t('tienda.whatHappened')}
           max={RETURN_TEXT_MAX}
           sendLabel={t('tienda.returnSend')}
-          onSend={(typed) => done(tiendaApi.askReturn(id, typed))}
+          onSend={(typed) => done(() => tiendaApi.askReturn(id, typed))}
         />
       ) : null}
       {step === 'sent' ? (
@@ -117,7 +133,7 @@ export function OrderActions({ order, onChanged }: Props) {
           max={TRACKING_MAX}
           line
           sendLabel={t('tienda.sentSend')}
-          onSend={(typed) => done(tiendaApi.sendReturn(id, typed))}
+          onSend={(typed) => done(() => tiendaApi.sendReturn(id, typed))}
         />
       ) : null}
     </>
