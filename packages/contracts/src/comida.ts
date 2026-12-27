@@ -332,7 +332,7 @@ export const ClaimAnswerSchema = z
   .object({ refund: z.boolean(), answer: optionalNote(ISSUE_TEXT_MAX).optional() })
   .strict();
 export type ClaimAnswer = z.infer<typeof ClaimAnswerSchema>;
-const claimHistory = z.object({ orders: z.number().int(), claims: z.number().int() }).strict();
+export const claimHistory = z.object({ orders: z.number().int(), claims: z.number().int() }).strict();
 export const CLAIM_HISTORY_DAYS = 90;
 /** La cola de soporte: además, de quién y de qué restaurante es, y qué contestó este. */
 export const StaffOrderClaimSchema = OrderClaimSchema.extend({

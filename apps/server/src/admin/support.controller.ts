@@ -2,13 +2,11 @@ import type { Citas } from '@lumen/citas';
 import type { Comida } from '@lumen/comida';
 import {
   CaseNumberSchema,
-  ClaimAnswerSchema,
   StaffClaimAnswerSchema,
   LumenError,
   StaffSupportReplySchema,
   StaffSupportSeenSchema,
   type CaseNumber,
-  type ClaimAnswer,
   type StaffClaimAnswer,
   type StaffOrderClaim,
   type StaffShopDispute,
@@ -329,7 +327,7 @@ export class AdminSupportController {
   async decideShopDispute(
     @CurrentStaff() me: StaffPrincipal,
     @IdParam('id') id: string,
-    @ZodBody(ClaimAnswerSchema) body: ClaimAnswer,
+    @ZodBody(StaffClaimAnswerSchema) body: StaffClaimAnswer,
   ): Promise<void> {
     const [dispute] = (await this.tienda?.orders.disputes(id)) ?? [];
     if (!this.tienda || !dispute) throw new LumenError('NOT_FOUND');
@@ -338,6 +336,6 @@ export class AdminSupportController {
       ? 'Desacuerdo de la Tienda devuelto'
       : 'Desacuerdo a favor de la tienda';
     await this.access.record(me, action, { accountId: dispute.buyerId, caseRef: null });
-    await this.tienda.orders.decide(id, body.refund);
+    await this.tienda.orders.decide(id, body);
   }
 }

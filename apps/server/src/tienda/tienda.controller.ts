@@ -34,6 +34,7 @@ import {
   Header,
   HttpCode,
   Inject,
+  Logger,
   Optional,
   Post,
   Put,
@@ -54,7 +55,7 @@ import {
   perHour,
   type Principal,
 } from '../http/pillar';
-import { WhilePaused } from '../security/decorators';
+import { AllowClosed, WhilePaused } from '../security/decorators';
 import { ReportForwarder, reportFrom } from '../moderation/forwarder';
 import { SOCIAL } from '../social/tokens';
 import { LATER_ORDER_FIELDS } from './later-order-fields';
@@ -73,6 +74,8 @@ const REPORT_THROTTLE = perHour(20);
 @Controller('v1/tienda')
 @PillarRoute('tienda')
 export class TiendaController {
+  private readonly log = new Logger(TiendaController.name);
+
   constructor(
     @Inject(TIENDA) private readonly tienda: Tienda,
     private readonly reports: ReportForwarder,
@@ -89,6 +92,7 @@ export class TiendaController {
     return this.tienda.catalog.list(me.accountId, query);
   }
 
+  @LaterFields('problemPercent')
   @Get('products/:id')
   @Throttle(BROWSE_THROTTLE)
   product(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Product> {
@@ -192,6 +196,7 @@ export class TiendaController {
     );
   }
 
+  @LaterFields('problemPercent')
   @Get('shops/:id')
   shop(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Shop> {
     return this.tienda.catalog.shop(me.accountId, id);
@@ -211,6 +216,7 @@ export class TiendaController {
   }
 
   /** El carrito vive en el móvil: esto le dice qué cuesta y qué queda ahora. */
+  @LaterFields('problemPercent')
   @Post('cart')
   @HttpCode(200)
   @Throttle(BROWSE_THROTTLE)
@@ -232,15 +238,26 @@ export class TiendaController {
     const orders = await this.tienda.orders.purchase(
       me.accountId,
       body,
-      async (productIds) =>
-        (await this.social?.ads.openedFor(me.accountId, productIds)) ?? new Map(),
+      (productIds) => this.adsOf(me.accountId, productIds),
     );
     return { orders };
+  }
+
+  /** Si Social no contesta se pierde la comisión del anuncio, no la venta (R2A-12). */
+  private async adsOf(accountId: string, productIds: string[]): Promise<Map<string, string>> {
+    if (!this.social) return new Map();
+    try {
+      return await this.social.ads.openedFor(accountId, productIds);
+    } catch (error) {
+      this.log.error(`No se sabe de qué anuncio viene una compra: ${error}`);
+      return new Map();
+    }
   }
 
   /** Lo que se hizo con la clave de una compra que se quedó sin respuesta (R9B-01). */
   @Get('purchases/:key')
   @WhilePaused()
+  @AllowClosed()
   async placed(
     @CurrentPrincipal() me: Principal,
     @IdParam('key') key: string,
@@ -250,6 +267,8 @@ export class TiendaController {
 
   @LaterFields(...LATER_ORDER_FIELDS, 'returnText', 'nextPage')
   @Get('orders')
+  @WhilePaused()
+  @AllowClosed()
   orders(
     @CurrentPrincipal() me: Principal,
     @ZodQuery(OrderPageQuerySchema) { page }: OrderPageQuery,
@@ -259,12 +278,16 @@ export class TiendaController {
 
   @LaterFields(...LATER_ORDER_FIELDS, 'returnText')
   @Get('orders/:id')
+  @WhilePaused()
+  @AllowClosed()
   order(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ShopOrder> {
     return this.tienda.orders.get(me.accountId, id);
   }
 
   @LaterFields(...LATER_ORDER_FIELDS, 'returnText')
   @Post('orders/:id/cancellation')
+  @WhilePaused()
+  @AllowClosed()
   @HttpCode(200)
   @Throttle(ORDER_THROTTLE)
   cancel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ShopOrder> {
@@ -273,6 +296,8 @@ export class TiendaController {
 
   @LaterFields(...LATER_ORDER_FIELDS, 'returnText')
   @Post('orders/:id/reception')
+  @WhilePaused()
+  @AllowClosed()
   @HttpCode(200)
   @Throttle(ORDER_THROTTLE)
   receive(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ShopOrder> {
@@ -281,6 +306,8 @@ export class TiendaController {
 
   @LaterFields(...LATER_ORDER_FIELDS, 'returnText')
   @Post('orders/:id/return')
+  @WhilePaused()
+  @AllowClosed()
   @HttpCode(200)
   @Throttle(ORDER_THROTTLE)
   askReturn(
@@ -293,6 +320,8 @@ export class TiendaController {
 
   /** «No me ha llegado»: para el cobro de la tienda hasta que se aclare. */
   @Post('orders/:id/claim')
+  @WhilePaused()
+  @AllowClosed()
   @HttpCode(200)
   @Throttle(ORDER_THROTTLE)
   claim(
@@ -305,6 +334,8 @@ export class TiendaController {
 
   /** Ya lo ha mandado de vuelta. */
   @Post('orders/:id/return/shipment')
+  @WhilePaused()
+  @AllowClosed()
   @HttpCode(200)
   @Throttle(ORDER_THROTTLE)
   sendReturn(
@@ -317,6 +348,8 @@ export class TiendaController {
 
   /** Al final se lo queda. */
   @Delete('orders/:id/return')
+  @WhilePaused()
+  @AllowClosed()
   @Throttle(ORDER_THROTTLE)
   keep(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ShopOrder> {
     return this.tienda.orders.keep(me.accountId, id);

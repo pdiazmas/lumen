@@ -2,6 +2,8 @@ import {
   LumenError,
   PRODUCTS_PAGE,
   PRODUCT_PAGES_MAX,
+  SHOP_PROBLEMS_DAYS,
+  SHOP_PROBLEMS_MIN_ORDERS,
   type AdProduct,
   type CartItem,
   type Product,
@@ -15,9 +17,10 @@ import {
 import {
   and,
   asc,
+  count,
   desc,
   eq,
-  gte,
+  gt,
   inArray,
   isNotNull,
   isNull,
@@ -30,6 +33,7 @@ import {
 import type { TiendaContext, TiendaTx } from './context';
 import { orderItems, orders, products, reviews, saved, shops, variants } from './schema';
 import { matching } from './search';
+import { DAY_MS } from './status';
 
 type ProductRow = typeof products.$inferSelect;
 type ShopRow = typeof shops.$inferSelect;
@@ -42,20 +46,25 @@ const ON_SALE = and(products.active, isNull(products.removedAt), OPEN_SHOP);
 const LATEST = desc(products.createdAt);
 /** Lo agotado se ve, pero después de lo que se puede comprar. */
 const AVAILABLE_FIRST = asc(products.soldOut);
-/** Las opiniones que cuentan en la nota: las visibles, de quien se lo quedó y del producto de ahora. */
+/** Las opiniones que cuentan en la nota: las visibles y de quien se lo quedó. */
 export const COUNTED_REVIEW = and(
   isNull(reviews.removedAt),
   eq(reviews.returned, false),
-  or(isNull(products.reviewedSince), gte(reviews.updatedAt, products.reviewedSince)),
+  eq(reviews.authorOut, false),
 );
 
-export const shopView = (row: ShopRow, viewerId: string): Shop => ({
+export const shopView = (
+  row: ShopRow,
+  viewerId: string,
+  problemPercent: number | null = null,
+): Shop => ({
   id: row.id,
   name: row.name,
   description: row.description,
   shippingCents: row.shippingCents,
   dispatchDays: row.dispatchDays,
   mine: row.ownerId === viewerId,
+  problemPercent,
 });
 
 /** Lo que se ve en la Tienda: portada, búsqueda, fichas, guardados y el carrito con lo de ahora. */
@@ -183,7 +192,6 @@ export class CatalogService {
         count: sql<number>`count(*)::int`,
       })
       .from(reviews)
-      .innerJoin(products, eq(products.id, reviews.productId))
       .where(and(inArray(reviews.productId, ids), COUNTED_REVIEW))
       .groupBy(reviews.productId);
     return new Map(rows.map(({ id, ...summary }) => [id, summary]));
@@ -195,17 +203,42 @@ export class CatalogService {
       await this.listed().where(and(eq(products.id, id), ON_SALE, await this.notBlocked(viewerId))),
     );
     if (!row) throw new LumenError('NOT_FOUND');
-    const [[card], options] = await Promise.all([
+    const [[card], options, problems] = await Promise.all([
       this.cards(viewerId, [row]),
       this.variantsOf([id]),
+      this.problemPercent(row.shop.id),
     ]);
     return {
       ...card!,
       description: row.product.description,
       photoIds: row.product.photoIds,
       variants: options.map(({ id: variantId, name, stock }) => ({ id: variantId, name, stock })),
-      shop: shopView(row.shop, viewerId),
+      shop: shopView(row.shop, viewerId, problems),
     };
+  }
+
+  /** De cada cien pedidos recientes de una tienda, los que no envió o no llegaron (R2A-21). */
+  private async problemPercent(shopId: string): Promise<number | null> {
+    const since = new Date(this.ctx.clock.now().getTime() - SHOP_PROBLEMS_DAYS * DAY_MS);
+    const failed = or(
+      inArray(orders.cancelledBy, ['tienda', 'plazo']),
+      and(isNotNull(orders.returnedAt), isNotNull(orders.claimedAt)),
+    );
+    const [row] = await this.ctx.db
+      .select({
+        total: count(),
+        failed: sql<number>`(count(*) filter (where ${failed}))::int`,
+      })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.shopId, shopId),
+          gt(orders.createdAt, since),
+          sql`${orders.cancelledBy} is distinct from 'comprador'`,
+        ),
+      );
+    if (row!.total < SHOP_PROBLEMS_MIN_ORDERS) return null;
+    return Math.round((row!.failed * 100) / row!.total);
   }
 
   variantsOf(productIds: string[]): Promise<(typeof variants.$inferSelect)[]> {
@@ -226,7 +259,7 @@ export class CatalogService {
         .where(and(eq(shops.id, id), OPEN_SHOP, await this.notBlocked(viewerId))),
     );
     if (!row) throw new LumenError('NOT_FOUND');
-    return shopView(row.shop, viewerId);
+    return shopView(row.shop, viewerId, await this.problemPercent(id));
   }
 
   /** Quien vende en este momento: es quien cobrará el pedido. */

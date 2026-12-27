@@ -6,6 +6,9 @@ import {
   PRODUCT_STOCK_MAX,
   SHIP_LIMIT_DAYS,
   SHOP_COMMISSION_PERCENT,
+  CLAIM_HISTORY_DAYS,
+  SILENT_REFUND_DAYS,
+  SILENT_REFUNDS_MAX,
   type CartItem,
   type MovementPlace,
   type PurchaseCreate,
@@ -13,12 +16,14 @@ import {
   type ShopOrder,
   type ShopOrderItem,
   type ShopOrderPage,
+  type StaffClaimAnswer,
   type StaffShopDispute,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import {
   and,
   asc,
+  count,
   countDistinct,
   desc,
   eq,
@@ -37,6 +42,7 @@ import type { TiendaContext, TiendaTx } from './context';
 import { orderItems, orders, products, purchases, reviews, shops, variants } from './schema';
 import {
   canClaim,
+  claimFrom,
   DAY_MS,
   deadlineOf,
   deliveryOf,
@@ -73,7 +79,16 @@ const NO_DELIVERY_DATA = {
   claimText: '',
   returnText: '',
   returnTracking: '',
+  returnAddress: '',
+  disputeText: '',
+  decisionText: '',
 };
+/** Alguno de esos datos sigue ahí: también lo que la otra parte escribió tras una baja. */
+const HAS_DELIVERY_DATA = or(
+  ...(Object.keys(NO_DELIVERY_DATA) as (keyof typeof NO_DELIVERY_DATA)[]).map((name) =>
+    ne(orders[name], ''),
+  ),
+);
 /** Sin unidades de ninguna opción. */
 export const SOLD_OUT = sql<boolean>`not exists (select 1 from ${variants} where ${variants.productId} = ${products.id} and ${variants.stock} > 0)`;
 const percent = (cents: number, rate: number) => Math.round((cents * rate) / 100);
@@ -149,6 +164,8 @@ export class ShopOrderService {
         amountCents: totalCents,
         merchant: groups.length === 1 ? groups[0]![0]!.item.shop.name : 'LUMEN Tienda',
         idempotencyKey,
+        // LUMEN no cobra comisión del envío: tampoco da cashback por él.
+        rewardCents: groups.reduce((sum, lines) => sum + amount(lines), 0),
       })
       .catch(async (error: unknown) => {
         // Con un «no» de Banco no queda nada a medias. Con otro fallo puede haberse cobrado: lo mira
@@ -343,14 +360,23 @@ export class ShopOrderService {
       .where(eq(products.id, productId));
   }
 
-  /** Anula un pago que no llegó a ser pedido y devuelve lo cobrado, si se cobró. */
+  /**
+   * Anula un pago que no llegó a ser pedido y devuelve lo cobrado, si se cobró. Si otro envío con la
+   * misma clave borró el intento al decirle Banco que no, se vuelve a apuntar: lo cobrado no se
+   * queda sin dueño (R2A-08).
+   */
   private async void(purchase: PurchaseRow): Promise<void> {
     const { id, buyerId, idempotencyKey } = purchase;
+    // Sin cerrar hasta comprobar que no se debe nada: el cobro puede llegar después de anularla.
+    const open = { voidedAt: this.ctx.clock.now(), settled: false };
     const [voided] = await this.ctx.db
-      .update(purchases)
-      // Sin cerrar hasta comprobar que no se debe nada: el cobro puede llegar después de anularla.
-      .set({ voidedAt: this.ctx.clock.now(), settled: false })
-      .where(and(eq(purchases.id, id), isNull(purchases.paymentId)))
+      .insert(purchases)
+      .values({ ...purchase, ...open })
+      .onConflictDoUpdate({
+        target: [purchases.buyerId, purchases.idempotencyKey],
+        set: open,
+        setWhere: and(eq(purchases.id, id), isNull(purchases.paymentId)),
+      })
       .returning();
     if (!voided) return;
     const charge = await this.ctx.wallet.findCharge(buyerId, idempotencyKey);
@@ -389,30 +415,19 @@ export class ShopOrderService {
 
   private async views(rows: OrderRow[]): Promise<ShopOrder[]> {
     const now = this.ctx.clock.now();
-    const returning = rows.filter((row) => statusOf(row, now) === 'devolucion');
-    const [items, addresses] = await Promise.all([
-      this.itemsOf(rows.map((row) => row.id)),
-      this.returnAddresses(returning.map((row) => row.shopId)),
-    ]);
+    const items = await this.itemsOf(rows.map((row) => row.id));
     return rows.map((row) => ({
       ...orderView(row, items.get(row.id)!, now),
       canClaim: canClaim(row, now),
-      returnAddress: statusOf(row, now) === 'devolucion' ? (addresses.get(row.shopId) ?? '') : '',
+      claimFrom: iso(claimFrom(row, now)),
+      decisionText: row.decisionText,
+      returnAddress: statusOf(row, now) === 'devolucion' ? row.returnAddress : '',
       shopId: row.shopId,
       shopName: row.shopName,
       shipBy: shipBy(row).toISOString(),
       returnUntil: iso(returnUntil(row, now)),
       refundedCents: row.refundId ? totalOf(row) : 0,
     }));
-  }
-
-  private async returnAddresses(shopIds: string[]): Promise<Map<string, string>> {
-    if (!shopIds.length) return new Map();
-    const rows = await this.ctx.db
-      .select({ id: shops.id, address: shops.returnAddress })
-      .from(shops)
-      .where(inArray(shops.id, shopIds));
-    return new Map(rows.map((row) => [row.id, row.address]));
   }
 
   private async ofPurchase(purchaseId: string): Promise<ShopOrder[]> {
@@ -516,11 +531,31 @@ export class ShopOrderService {
     }
     // Lo que se devuelve ya no cuenta en la nota: si no, inflarla saldría gratis.
     if (!restock) {
+      const kept = await this.keptProducts(tx, order, productIds);
+      const gone = productIds.filter((id) => !kept.has(id));
       await tx
         .update(reviews)
         .set({ returned: true })
-        .where(and(eq(reviews.authorId, order.buyerId), inArray(reviews.productId, productIds)));
+        .where(and(eq(reviews.authorId, order.buyerId), inArray(reviews.productId, gone)));
     }
+  }
+
+  /** De esos productos, los que quien compró se quedó en otro pedido: su opinión sigue contando. */
+  private async keptProducts(tx: TiendaTx, order: OrderRow, productIds: string[]) {
+    const rows = await tx
+      .select({ order: orders, productId: orderItems.productId })
+      .from(orders)
+      .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
+      .where(
+        and(
+          eq(orders.buyerId, order.buyerId),
+          ne(orders.id, order.id),
+          isNull(orders.returnedAt),
+          inArray(orderItems.productId, productIds),
+        ),
+      );
+    const now = this.ctx.clock.now();
+    return new Set(rows.filter((row) => deliveryOf(row.order, now)).map((row) => row.productId));
   }
 
   /** Devuelve el pedido entero. Si la Cartera falla, lo reintenta el repaso de cada hora. */
@@ -534,6 +569,7 @@ export class ShopOrderService {
       movementId: purchase!.paymentId!,
       amountCents: totalOf(row),
       idempotencyKey: row.id,
+      rewardCents: row.subtotalCents,
     });
     const settledAt = this.ctx.clock.now();
     await this.ctx.db
@@ -584,20 +620,48 @@ export class ShopOrderService {
   }
 
   /** Desistimiento: 14 días desde la entrega, sin tener que dar motivos (CUM-09). */
-  askReturn(buyerId: string, id: string, returnText: string): Promise<ShopOrder> {
+  async askReturn(buyerId: string, id: string, returnText: string): Promise<ShopOrder> {
+    const [shop] = await this.ctx.db
+      .select({ returnAddress: shops.returnAddress })
+      .from(shops)
+      .innerJoin(orders, eq(orders.shopId, shops.id))
+      .where(eq(orders.id, id));
     return this.byBuyer(buyerId, id, (row, now) => {
       if (statusOf(row, now) === 'devolucion') return null;
       if (!returnUntil(row, now)) throw new LumenError('CONFLICT');
       // Dado por entregado: al devolverlo confirma que lo tiene.
-      return { returnAskedAt: now, returnText, deliveredAt: deliveryOf(row, now) };
+      return { ...shop, returnAskedAt: now, returnText, deliveredAt: deliveryOf(row, now) };
     });
+  }
+
+  /**
+   * La dirección de la tienda pasa a las devoluciones que aún no se han mandado. Las que la
+   * esperaban empiezan a contar ahora: sin ella no había a dónde enviarlo (R2A-06).
+   */
+  async setReturnAddress(shopId: string, returnAddress: string): Promise<void> {
+    const now = this.ctx.clock.now().toISOString();
+    await this.ctx.db
+      .update(orders)
+      .set({
+        returnAddress,
+        returnAskedAt: sql`case when ${orders.returnAddress} = '' then ${now}::timestamptz else ${orders.returnAskedAt} end`,
+      })
+      .where(
+        and(
+          eq(orders.shopId, shopId),
+          isNotNull(orders.returnAskedAt),
+          isNull(orders.returnSentAt),
+          isNull(orders.returnedAt),
+          isNull(orders.settledAt),
+        ),
+      );
   }
 
   /** Lo ha mandado de vuelta: desde aquí corre el plazo de la tienda para confirmarlo. */
   sendReturn(buyerId: string, id: string, returnTracking: string): Promise<ShopOrder> {
     return this.byBuyer(buyerId, id, (row, now) => {
       if (statusOf(row, now) !== 'devolucion') throw new LumenError('CONFLICT');
-      if (row.disputedAt) throw new LumenError('CONFLICT');
+      if (row.disputedAt || !row.returnAddress) throw new LumenError('CONFLICT');
       return { returnSentAt: row.returnSentAt ?? now, returnTracking };
     });
   }
@@ -608,7 +672,7 @@ export class ShopOrderService {
       const status = statusOf(row, now);
       if (status === 'entregado') return null;
       if (status !== 'devolucion' || row.returnSentAt) throw new LumenError('CONFLICT');
-      return { returnAskedAt: null, returnText: '' };
+      return { returnAskedAt: null, returnText: '', returnAddress: '' };
     });
   }
 
@@ -655,7 +719,17 @@ export class ShopOrderService {
       )
       .orderBy(asc(orders.disputedAt))
       .limit(DISPUTES_SHOWN);
-    const items = await this.itemsOf(rows.map((row) => row.id));
+    const [items, ofBuyer, ofShop] = await Promise.all([
+      this.itemsOf(rows.map((row) => row.id)),
+      this.history(
+        'buyerId',
+        rows.map((row) => row.buyerId),
+      ),
+      this.history(
+        'shopId',
+        rows.map((row) => row.shopId),
+      ),
+    ]);
     return rows.map((row) => ({
       buyerId: row.buyerId,
       sellerId: row.sellerId,
@@ -668,16 +742,45 @@ export class ShopOrderService {
       shopText: row.disputeText,
       tracking: row.tracking,
       returnTracking: row.returnTracking,
+      customerHistory: ofBuyer(row.buyerId),
+      shopHistory: ofShop(row.shopId),
       disputedAt: row.disputedAt!.toISOString(),
     }));
   }
 
-  /** El equipo decide: devolver todo el dinero o dar la razón a la tienda. */
-  async decide(id: string, refund: boolean): Promise<void> {
+  /** Cuántos pedidos llevan últimamente y en cuántos se reclamó o se devolvió algo. */
+  private async history(by: 'buyerId' | 'shopId', ids: string[]) {
+    const since = new Date(this.ctx.clock.now().getTime() - CLAIM_HISTORY_DAYS * DAY_MS);
+    const problem = or(
+      isNotNull(orders.claimedAt),
+      isNotNull(orders.returnAskedAt),
+      isNotNull(orders.decidedAt),
+    );
+    const rows = await this.ctx.db
+      .select({
+        id: orders[by],
+        orders: count(),
+        claims: sql<number>`(count(*) filter (where ${problem}))::int`,
+      })
+      .from(orders)
+      .where(and(inArray(orders[by], ids), gt(orders.createdAt, since)))
+      .groupBy(orders[by]);
+    const found = new Map(rows.map(({ id, ...history }) => [id, history]));
+    return (id: string) => found.get(id) ?? { orders: 0, claims: 0 };
+  }
+
+  /**
+   * El equipo decide: devolver todo el dinero o dar la razón a la tienda. Si se discutía que
+   * hubiera llegado, cuenta como entregado desde ahora, con sus días para devolverlo (CUM-09).
+   */
+  async decide(id: string, decision: StaffClaimAnswer): Promise<void> {
     await this.change(id, (latest, now) => {
       const waits = ['incidencia', 'devolucion'].includes(statusOf(latest, now));
       if (!latest.disputedAt || !waits) throw new LumenError('NOT_FOUND');
-      return refund ? { returnedAt: now } : { upheldAt: now };
+      if (decision.refund) return { returnedAt: now, returnedBy: 'lumen', decidedAt: now };
+      const decided = { decidedAt: now, decisionText: decision.answer };
+      if (!latest.claimedAt) return { ...decided, upheldAt: now };
+      return { ...decided, deliveredAt: now, claimedAt: null, disputedAt: null };
     });
   }
 
@@ -727,12 +830,15 @@ export class ShopOrderService {
 
   private async settleOrder(row: OrderRow, now: Date): Promise<void> {
     if (row.cancelledAt || row.returnedAt) return this.refund(row);
-    if (overdue(row, now)) {
+    const late = overdue(row, now);
+    if (late) {
+      const review = late === 'devolver' && (await this.needsReview(row, now));
       await this.change(row.id, (latest) => {
         const what = overdue(latest, now);
         if (what === 'cancelar') return { cancelledAt: now, cancelledBy: 'plazo' };
-        if (what === 'devolver') return { returnedAt: now };
-        throw new LumenError('CONFLICT');
+        // Otro lo ha cerrado mientras tanto: ya no hay nada que hacer.
+        if (what !== 'devolver') return null;
+        return review ? { disputedAt: now } : { returnedAt: now, returnedBy: 'plazo' };
       });
       return;
     }
@@ -755,6 +861,25 @@ export class ShopOrderService {
     });
   }
 
+  /**
+   * El silencio de la tienda ya le ha devuelto el dinero varias veces: esta la mira el equipo. No si
+   * hay un seguimiento de vuelta o si es la tienda quien no dice a dónde devolverlo.
+   */
+  private async needsReview(row: OrderRow, now: Date): Promise<boolean> {
+    if (row.returnAskedAt && (row.returnTracking || !row.returnSentAt)) return false;
+    const [silent] = await this.ctx.db
+      .select({ value: count() })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.buyerId, row.buyerId),
+          eq(orders.returnedBy, 'plazo'),
+          gt(orders.returnedAt, new Date(now.getTime() - SILENT_REFUND_DAYS * DAY_MS)),
+        ),
+      );
+    return silent!.value >= SILENT_REFUNDS_MAX;
+  }
+
   /** Lo cobrado que aún no se ha devuelto ni ingresado: tiene que estar en la cuenta `comercios`. */
   async heldCents(): Promise<number> {
     const open = await this.ctx.db
@@ -770,7 +895,7 @@ export class ShopOrderService {
     await this.ctx.db
       .update(orders)
       .set(NO_DELIVERY_DATA)
-      .where(and(lt(orders.settledAt, before), ne(orders.address, '')));
+      .where(and(lt(orders.settledAt, before), HAS_DELIVERY_DATA));
   }
 
   /**
@@ -845,11 +970,13 @@ export const orderView = (row: OrderRow, items: ShopOrderItem[], now: Date) => (
   shippedAt: iso(row.shippedAt),
   deliveredAt: iso(deliveryOf(row, now)),
   cancelledBy: row.cancelledBy,
+  returnedBy: row.returnedBy,
   claimText: row.claimText,
   returnText: row.returnText,
   returnSentAt: iso(row.returnSentAt),
   returnTracking: row.returnTracking,
   disputeText: row.disputeText,
   upheld: !!row.upheldAt,
+  decided: !!row.decidedAt,
   deadline: iso(deadlineOf(row, now)),
 });

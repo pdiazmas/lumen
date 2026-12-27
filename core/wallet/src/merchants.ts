@@ -53,6 +53,7 @@ export class MerchantService {
         debit: account,
         credit: merchants,
         amountCents: input.amountCents,
+        rewardCents: input.rewardCents,
         concept: input.merchant,
         origin,
       });
@@ -145,6 +146,7 @@ export class MerchantService {
         from: merchants,
         unclaimed,
         amountCents: input.amountCents,
+        rewardCents: input.rewardCents,
       }),
     );
     const [movement] = await this.movements.hydrate(account, [row]);

@@ -1,6 +1,6 @@
 import { LumenError, type ProductReviewInput, type ProductReviews } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, gte, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { TiendaContext } from './context';
 import { orderItems, orders, products, reviews } from './schema';
 import { deliveryOf } from './status';
@@ -11,19 +11,17 @@ const SHOWN = 30;
 export class ProductReviewService {
   constructor(private readonly ctx: TiendaContext) {}
 
-  /** Los pedidos que recibió con este producto, tal como es ahora. */
+  /** Los pedidos que recibió con este producto. */
   private async received(accountId: string, productId: string) {
     const rows = await this.ctx.db
       .select({ order: orders })
       .from(orders)
       .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
-      .innerJoin(products, eq(products.id, orderItems.productId))
       .where(
         and(
           eq(orders.buyerId, accountId),
           eq(orderItems.productId, productId),
           isNull(orders.cancelledAt),
-          or(isNull(products.reviewedSince), gte(orders.createdAt, products.reviewedSince)),
         ),
       );
     const now = this.ctx.clock.now();
@@ -51,7 +49,6 @@ export class ProductReviewService {
             eq(reviews.productId, productId),
             isNull(products.removedAt),
             isNull(reviews.removedAt),
-            or(isNull(products.reviewedSince), gte(reviews.updatedAt, products.reviewedSince)),
           ),
         )
         .orderBy(desc(sql`${reviews.authorId} = ${viewerId}`), desc(reviews.updatedAt))
@@ -84,6 +81,7 @@ export class ProductReviewService {
     const change = {
       ...input,
       returned: received.every((order) => order.returnedAt),
+      authorOut: !(await this.ctx.people.active([authorId])).has(authorId),
       updatedAt: this.ctx.clock.now(),
     };
     const [saved] = await this.ctx.db
@@ -92,6 +90,11 @@ export class ProductReviewService {
       .onConflictDoUpdate({ target: [reviews.productId, reviews.authorId], set: change })
       .returning({ id: reviews.id });
     return saved!.id;
+  }
+
+  /** Con una medida o al cerrar la cuenta dejan de contar; al levantarla, vuelven. */
+  async setAuthorOut(authorId: string, authorOut: boolean): Promise<void> {
+    await this.ctx.db.update(reviews).set({ authorOut }).where(eq(reviews.authorId, authorId));
   }
 
   /** La que retiró moderación se queda como está: borrarla dejaría publicarla otra vez. */

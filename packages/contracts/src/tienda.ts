@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CentsSchema, IdempotencyKeySchema } from './banco';
+import { claimHistory } from './comida';
 import {
   IdSchema,
   IsoDateTimeSchema,
@@ -96,8 +97,16 @@ export const ShopSchema = z
     dispatchDays: z.number().int(),
     /** Es de quien pregunta: puede gestionarla, pero no comprarse a sí mismo. */
     mine: z.boolean(),
+    /**
+     * De cada cien pedidos recientes, los que la tienda no envió o no llegaron. Solo en su página y en
+     * las fichas, y con bastantes pedidos para que diga algo.
+     */
+    problemPercent: z.number().int().nullable().default(null),
   })
   .strict();
+/** Pedidos desde los que se dice qué parte acaba mal, y de cuántos días se cuentan. */
+export const SHOP_PROBLEMS_MIN_ORDERS = 10;
+export const SHOP_PROBLEMS_DAYS = 90;
 export type Shop = z.infer<typeof ShopSchema>;
 
 /** Una talla, un color o un modelo; el producto sin opciones lleva una sola, sin nombre. */
@@ -231,13 +240,27 @@ export const RETURN_DAYS = 14;
 export const RETURN_SEND_DAYS = 14;
 /** Días que tiene la tienda para confirmar que ha recibido una devolución antes de darla por buena. */
 export const RETURN_LIMIT_DAYS = 14;
+/** Días que tiene la tienda para decir a dónde se le devuelve; sin dirección, se devuelve el dinero. */
+export const RETURN_ADDRESS_DAYS = 7;
+/** Días desde el envío para poder decir «No me ha llegado»: antes, lo normal es que esté de camino. */
+export const CLAIM_AFTER_DAYS = 5;
 /** Días que tiene la tienda para contestar a «No me ha llegado» antes de que se devuelva el dinero. */
 export const CLAIM_LIMIT_DAYS = 7;
+/**
+ * Devoluciones que da el silencio de la tienda a una misma persona en `SILENT_REFUND_DAYS` días. Las
+ * siguientes las mira el equipo: reclamar siempre no puede salir gratis.
+ */
+export const SILENT_REFUNDS_MAX = 3;
+export const SILENT_REFUND_DAYS = 30;
 
 /** Quién cerró un pedido sin servirlo: una de las partes o el plazo para enviarlo. */
 export const ORDER_CANCELLERS = ['comprador', 'tienda', 'plazo'] as const;
 export const OrderCancellerSchema = z.enum(ORDER_CANCELLERS);
 export type OrderCanceller = z.infer<typeof OrderCancellerSchema>;
+/** Quién dio por buena una devolución: la tienda, su silencio o el equipo de LUMEN. */
+export const ORDER_REFUNDERS = ['tienda', 'plazo', 'lumen'] as const;
+export const OrderRefunderSchema = z.enum(ORDER_REFUNDERS);
+export type OrderRefunder = z.infer<typeof OrderRefunderSchema>;
 
 export const TRACKING_MAX = 60;
 export const ShipmentSchema = z.object({ tracking: optionalText(TRACKING_MAX) }).strict();
@@ -279,6 +302,7 @@ const orderFields = {
   /** Cuándo llegó, lo dijera quien compró o se diera por hecho. */
   deliveredAt: IsoDateTimeSchema.nullable().default(null),
   cancelledBy: OrderCancellerSchema.nullable().default(null),
+  returnedBy: OrderRefunderSchema.nullable().default(null),
   /** Lo que contó quien compró al reclamar o al devolver. */
   claimText: z.string().default(''),
   returnText: z.string().default(''),
@@ -289,6 +313,8 @@ const orderFields = {
   disputeText: z.string().default(''),
   /** LUMEN dio la razón a la tienda: ya no se devuelve. */
   upheld: z.boolean().default(false),
+  /** LUMEN ya ha decidido un desacuerdo de este pedido. */
+  decided: z.boolean().default(false),
   /** Hasta cuándo dura el paso de ahora; nulo si no hay plazo o lo decide LUMEN. */
   deadline: IsoDateTimeSchema.nullable().default(null),
 };
@@ -304,6 +330,10 @@ export const ShopOrderSchema = z
     returnUntil: IsoDateTimeSchema.nullable(),
     /** Se puede decir «No me ha llegado». */
     canClaim: z.boolean().default(false),
+    /** De camino: desde cuándo se podrá decir. */
+    claimFrom: IsoDateTimeSchema.nullable().default(null),
+    /** Por qué LUMEN dio la razón a la tienda. */
+    decisionText: z.string().default(''),
     /** A dónde se manda la devolución, solo mientras hace falta. */
     returnAddress: z.string().default(''),
     refundedCents: z.number().int(),
@@ -387,6 +417,8 @@ export const ProductInputSchema = z
       )
       .min(1)
       .max(PRODUCT_VARIANTS_MAX),
+    /** Una por cada vez que se guarda: repetir un envío que se cortó no suma existencias otra vez. */
+    saveKey: IdempotencyKeySchema.optional(),
   })
   .strict()
   // Con varias opciones, cada una con su nombre y sin repetir.
@@ -475,9 +507,13 @@ export const StaffShopDisputeSchema = z
     totalCents: z.number().int(),
     kind: z.enum(['incidencia', 'devolucion']),
     buyerText: z.string(),
+    /** Vacío si la tienda no contestó. */
     shopText: z.string(),
     tracking: z.string(),
     returnTracking: z.string(),
+    /** Pedidos y problemas de los últimos `CLAIM_HISTORY_DAYS`, de quien compró y de la tienda. */
+    customerHistory: claimHistory,
+    shopHistory: claimHistory,
     disputedAt: IsoDateTimeSchema,
   })
   .strict();

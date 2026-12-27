@@ -7,7 +7,7 @@ import {
   type Movement,
 } from '@lumen/contracts';
 import { and, eq, lt, or, sql } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
+import { alias, type PgColumn } from 'drizzle-orm/pg-core';
 import type { AccountService } from './accounts';
 import { idFrom } from './calendar';
 import type { WalletContext, WalletDb, WalletTx } from './context';
@@ -19,7 +19,7 @@ const HOUR_MS = 3600_000;
 const refunds = alias(transfers, 'refunds');
 
 /**
- * Cashback (BAN-21): el 1 % de lo pagado en los pilares, neto de devoluciones, cuando el
+ * Cashback (BAN-21): el 1 % de lo pagado en los pilares (de la Tienda, sin el envío), neto de devoluciones, cuando el
  * cobro ya no suele admitir devolución. Se abona al pedirlo, en un solo asiento. Lo paga LUMEN: sale de la cuenta `exterior`, como una recarga.
  */
 export class CashbackService {
@@ -47,9 +47,12 @@ export class CashbackService {
       ),
     );
     const total = { cents: sql<string>`coalesce(sum(${transfers.amountCents}), 0)` };
-    const [charged] = await db.select(total).from(transfers).where(mature);
+    const rewarded = (from: { rewardCents: PgColumn; amountCents: PgColumn }) => ({
+      cents: sql<string>`coalesce(sum(coalesce(${from.rewardCents}, ${from.amountCents})), 0)`,
+    });
+    const [charged] = await db.select(rewarded(transfers)).from(transfers).where(mature);
     const [returned] = await db
-      .select({ cents: sql<string>`coalesce(sum(${refunds.amountCents}), 0)` })
+      .select(rewarded(refunds))
       .from(transfers)
       .innerJoin(refunds, eq(refunds.refundOf, transfers.id))
       .where(mature);

@@ -159,6 +159,26 @@ describe('Anuncios en Reels (EMP-06)', () => {
     expect((await opened(MARTA)).size).toBe(0);
   });
 
+  test('solo cuenta abrir lo que se enseña, y las cifras no bajan con el tiempo', async () => {
+    await advertise(LAIA, 10);
+    const adId = (await adsFor(MARTA)).ads[0]!.id;
+    const count = async () => {
+      const [ad] = (await mine(LAIA)).ads;
+      return [ad!.views, ad!.opens];
+    };
+    await social().ads.record(MARTA, adId, 'abierto');
+    expect(await count()).toEqual([0, 0]);
+    await social().ads.record(MARTA, adId, 'visto');
+    await social().ads.record(MARTA, adId, 'abierto');
+    await social().ads.setActive(LAIA, adId, false);
+    await social().ads.record(JORDI, adId, 'visto');
+    await social().ads.record(JORDI, adId, 'abierto');
+    expect(await count()).toEqual([2, 1]);
+    later(91 * 24 * HOUR);
+    await social().ads.purgeExpired();
+    expect(await count()).toEqual([2, 1]);
+  });
+
   test('ocultar vale para el reel entero y para siempre, aunque se vuelva a anunciar', async () => {
     const post = await advertise(LAIA, 10);
     const [ad] = (await adsFor(MARTA)).ads;
@@ -200,7 +220,7 @@ describe('Anuncios en Reels (EMP-06)', () => {
       salesOf: async ([adId]) => new Map([[adId!, sold]]),
     });
     expect(panel.ads).toMatchObject([{ ...sold, state: 'activo' }]);
-    await social().ads.pauseProduct(id(10));
+    await social().ads.setActive(LAIA, ad!.id, false);
     expect((await mine(LAIA)).ads).toMatchObject([{ id: ad!.id, state: 'pausado', sales: 0 }]);
     await social().ads.setActive(LAIA, ad!.id, true);
     await social().posts.setArchived(LAIA, post.id, true);

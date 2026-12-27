@@ -17,9 +17,8 @@ import {
   type ShopInput,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import type { Social } from '@lumen/social';
 import type { Tienda } from '@lumen/tienda';
-import { Controller, Get, HttpCode, Inject, Optional, Post, Put, Req } from '@nestjs/common';
+import { Controller, Get, HttpCode, Inject, Post, Put, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { LaterFields } from '../http/later-fields';
@@ -33,8 +32,8 @@ import {
   type Principal,
 } from '../http/pillar';
 import { ReportForwarder } from '../moderation/forwarder';
+import { AllowClosed, WhilePaused } from '../security/decorators';
 import { FileUpload } from '../security/throttling';
-import { SOCIAL } from '../social/tokens';
 import { LATER_ORDER_FIELDS } from './later-order-fields';
 import { TIENDA } from './tokens';
 
@@ -51,16 +50,19 @@ export class TiendaSellerController {
   constructor(
     @Inject(TIENDA) private readonly tienda: Tienda,
     private readonly reports: ReportForwarder,
-    @Optional() @Inject(SOCIAL) private readonly social?: Social,
   ) {}
 
-  @LaterFields(...LATER_ORDER_FIELDS, 'needs', 'payAt')
+  @LaterFields(...LATER_ORDER_FIELDS, 'needs', 'payAt', 'problemPercent')
   @Get()
+  @WhilePaused()
+  @AllowClosed()
   panel(@CurrentPrincipal() me: Principal): Promise<SellerPanel> {
     return this.tienda.seller.panel(me.accountId);
   }
 
+  @LaterFields('problemPercent')
   @Put('shop')
+  @WhilePaused()
   @Throttle(SHOP_THROTTLE)
   async saveShop(
     @CurrentPrincipal() me: Principal,
@@ -76,6 +78,8 @@ export class TiendaSellerController {
 
   /** Todas las ventas, por páginas: el panel solo lleva lo pendiente y las últimas. */
   @Get('orders')
+  @WhilePaused()
+  @AllowClosed()
   sales(
     @CurrentPrincipal() me: Principal,
     @ZodQuery(OrderPageQuerySchema) { page }: OrderPageQuery,
@@ -115,9 +119,7 @@ export class TiendaSellerController {
 
   /** Guarda y pasa el texto por la revisión automática, que solo abre caso (TRV-07). */
   private async saveProduct(accountId: string, id: string, body: ProductInput): Promise<void> {
-    const { other } = await this.tienda.seller.saveProduct(accountId, id, body);
-    // Pasa a ser otro producto: sus anuncios se paran hasta que quien vende los encienda.
-    if (other) await this.social?.ads.pauseProduct(id);
+    await this.tienda.seller.saveProduct(accountId, id, body);
     const options = body.variants.map((option) => option.name).join(' ');
     await this.reports.screen(
       { origin: 'tienda', target: 'producto', targetId: id, accountId },
@@ -137,6 +139,8 @@ export class TiendaSellerController {
   }
 
   @Post('orders/:id/shipment')
+  @WhilePaused()
+  @AllowClosed()
   @HttpCode(204)
   @Throttle(ORDER_THROTTLE)
   ship(
@@ -148,6 +152,8 @@ export class TiendaSellerController {
   }
 
   @Post('orders/:id/rejection')
+  @WhilePaused()
+  @AllowClosed()
   @HttpCode(204)
   @Throttle(ORDER_THROTTLE)
   reject(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
@@ -156,6 +162,8 @@ export class TiendaSellerController {
 
   /** Confirma una devolución recibida, o acepta que un pedido no llegó: se devuelve el dinero. */
   @Post('orders/:id/return')
+  @WhilePaused()
+  @AllowClosed()
   @HttpCode(204)
   @Throttle(ORDER_THROTTLE)
   refund(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
@@ -164,6 +172,8 @@ export class TiendaSellerController {
 
   /** No está de acuerdo con quien compró: lo decide el equipo de LUMEN. */
   @Post('orders/:id/dispute')
+  @WhilePaused()
+  @AllowClosed()
   @HttpCode(204)
   @Throttle(ORDER_THROTTLE)
   dispute(

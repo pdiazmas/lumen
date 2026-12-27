@@ -43,19 +43,27 @@ interface Modules {
 const clock = { now: () => new Date() };
 
 /** Las medidas sobre una cuenta entera, con lo que cada una arrastra en los pilares. */
-export const accountMeasures = (identity: Identity, citas?: Citas, comida?: Comida) => ({
-  // Sus reseñas dejan de contar en la nota de los restaurantes mientras dure la medida.
+export const accountMeasures = (
+  identity: Identity,
+  citas?: Citas,
+  comida?: Comida,
+  tienda?: Tienda,
+) => ({
+  // Sus reseñas dejan de contar en la nota de restaurantes y productos mientras dure la medida.
   restrict: async (id: string) => {
     await identity.staff.restrict(id);
     await comida?.reviews.setAuthorOut(id, true);
+    await tienda?.reviews.setAuthorOut(id, true);
   },
   reinstate: async (id: string) => {
     await identity.staff.reinstate(id);
     await comida?.reviews.setAuthorOut(id, false);
+    await tienda?.reviews.setAuthorOut(id, false);
   },
   close: async (id: string) => {
     await identity.staff.close(id);
     await comida?.reviews.setAuthorOut(id, true);
+    await tienda?.reviews.setAuthorOut(id, true);
     // Sin poder entrar en Citas no puede dejar el plan que paga.
     await citas?.plans.change(id, { plan: 'gratis' });
   },
@@ -98,7 +106,7 @@ export async function bootstrapModeration(
     db: mod.db,
     clock,
     classifier: new RuleClassifier(),
-    accounts: accountMeasures(identity, citas, comida),
+    accounts: accountMeasures(identity, citas, comida, tienda),
     accountByUsername: (username) => identity.staff.idByUsername(username),
     webHosts: config.corsOrigins.flatMap((origin) => URL.parse(origin)?.host ?? []),
     sender,

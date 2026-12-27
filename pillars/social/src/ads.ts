@@ -185,7 +185,9 @@ export class AdService {
     const again = new Date(now.getTime() - REPEAT_AFTER_MS);
     const hidden = event === 'oculto';
     const seen = event === 'visto';
+    // Se abre lo que se está enseñando: si no, se cargaría su comisión a quien ya lo paró (R2A-19).
     const opened = event === 'abierto';
+    if (opened && (!ad.active || ad.removedAt || !(await this.wasShown(viewerId, adId)))) return;
     // Una por persona y día: volver a pasar por él o abrirlo diez veces no infla las cifras.
     const once = (total: PgColumn, last: PgColumn) =>
       sql`${total} + case when ${last} > ${again.toISOString()}::timestamptz then 0 else 1 end`;
@@ -210,6 +212,16 @@ export class AdService {
           lastAt: now,
         },
       });
+  }
+
+  private async wasShown(viewerId: string, adId: string): Promise<boolean> {
+    const [row] = await this.ctx.db
+      .select({ adId: adViews.adId })
+      .from(adViews)
+      .where(
+        and(eq(adViews.viewerId, viewerId), eq(adViews.adId, adId), isNotNull(adViews.seenAt)),
+      );
+    return !!row;
   }
 
   /**
@@ -278,8 +290,8 @@ export class AdService {
                 product,
                 active: ad.active,
                 state: stateOf(ad, row, product),
-                views: Number(total?.views ?? 0),
-                opens: Number(total?.opens ?? 0),
+                views: ad.pastViews + Number(total?.views ?? 0),
+                opens: ad.pastOpens + Number(total?.opens ?? 0),
                 ...(sold?.get(ad.id) ?? NO_SALES),
               },
             ]
@@ -332,11 +344,6 @@ export class AdService {
     if (!changed.length) throw new LumenError('NOT_FOUND');
   }
 
-  /** El producto ha pasado a ser otro: sus anuncios esperan a que el negocio los repase. */
-  async pauseProduct(productId: string): Promise<void> {
-    await this.ctx.db.update(ads).set({ active: false }).where(eq(ads.productId, productId));
-  }
-
   /** Quitar el anuncio no borra el reel. */
   async remove(ownerId: string, adId: string): Promise<void> {
     await this.ctx.db
@@ -353,9 +360,25 @@ export class AdService {
   async purgeExpired(): Promise<void> {
     const before = new Date(this.ctx.clock.now().getTime() - RETENTION_DAYS * DAY_MS);
     // Pedir no ver más un anuncio es una decisión de la persona, no un registro: no caduca.
-    await this.ctx.db
-      .delete(adViews)
-      .where(and(lt(adViews.lastAt, before), eq(adViews.hidden, false)));
+    const old = and(lt(adViews.lastAt, before), eq(adViews.hidden, false));
+    await this.ctx.db.transaction(async (tx) => {
+      const gone = await tx.delete(adViews).where(old).returning();
+      // Quien se anuncia conserva sus totales, sin saber de quién eran.
+      const totals = new Map<string, { views: number; opens: number }>();
+      for (const { adId, views, opens } of gone) {
+        const sums = totals.get(adId) ?? { views: 0, opens: 0 };
+        totals.set(adId, { views: sums.views + views, opens: sums.opens + opens });
+      }
+      for (const [adId, { views, opens }] of totals) {
+        await tx
+          .update(ads)
+          .set({
+            pastViews: sql`${ads.pastViews} + ${views}`,
+            pastOpens: sql`${ads.pastOpens} + ${opens}`,
+          })
+          .where(eq(ads.id, adId));
+      }
+    });
     await this.ctx.db.delete(ads).where(lt(ads.removedAt, before));
   }
 
