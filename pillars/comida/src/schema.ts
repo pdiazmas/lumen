@@ -8,7 +8,8 @@ import type {
   OrderMode,
   PriceLevel,
 } from '@lumen/contracts';
-import { sql } from 'drizzle-orm';
+import { plain } from '@lumen/search';
+import { sql, type SQL } from 'drizzle-orm';
 import {
   boolean,
   check,
@@ -50,6 +51,14 @@ export const restaurants = comida.table('restaurants', {
   ownerId: uuid('owner_id'),
   /** Descuento en la carta por reservar, en tanto por ciento; 0 si no ofrece (COM-19). */
   bookingDiscount: integer('booking_discount').notNull().default(0),
+  /** En pausa no acepta pedidos, esté o no dentro de su horario. */
+  paused: boolean('paused').notNull().default(false),
+  /** Donde se busca, ya sin mayúsculas ni tildes: calcularlo en cada búsqueda era casi todo su coste. */
+  plain: text('plain')
+    .notNull()
+    .generatedAlwaysAs((): SQL =>
+      plain(sql`${restaurants.name} || ' ' || ${restaurants.description}`),
+    ),
 });
 
 export const dishes = comida.table(
@@ -69,6 +78,9 @@ export const dishes = comida.table(
     diets: text('diets').array().$type<Diet[]>().notNull(),
     position: integer('position').notNull(),
     available: boolean('available').notNull().default(true),
+    plain: text('plain')
+      .notNull()
+      .generatedAlwaysAs((): SQL => plain(sql`${dishes.name} || ' ' || ${dishes.section}`)),
   },
   (t) => [
     index('dishes_restaurant_idx').on(t.restaurantId, t.position),
@@ -91,12 +103,9 @@ export const addresses = comida.table(
 );
 
 /**
- * Pedidos. El estado no se guarda: sale de la hora del pedido (ver `timeline.ts`). Nombre, precios y
- * tiempos se copian del restaurante al pedir, para que el ticket no cambie si cambia la carta.
- */
-/**
  * Un cobro que se va a pedir a la Cartera (EST-40). Se escribe antes de cobrar y se borra con el
  * pedido guardado: si el servidor se para entre las dos cosas, queda aquí para devolver el dinero.
+ * Si el pedido falla, el intento se anula y se conserva un tiempo: su clave ya no vale para pedir.
  */
 export const orderIntents = comida.table(
   'order_intents',
@@ -105,12 +114,18 @@ export const orderIntents = comida.table(
     ownerId: uuid('owner_id').notNull(),
     idempotencyKey: uuid('idempotency_key').notNull(),
     createdAt: at('created_at').notNull(),
-    /** Se está devolviendo: ya no puede acabar en pedido. */
+    /** Este cobro ya no puede acabar en pedido: se devuelve. */
     voidedAt: at('voided_at'),
+    /** Ya se ha devuelto, o no había nada que devolver. */
+    settledAt: at('settled_at'),
   },
   (t) => [uniqueIndex('order_intents_key_idx').on(t.ownerId, t.idempotencyKey)],
 );
 
+/**
+ * Pedidos. El estado no se guarda: sale de la hora del pedido (ver `timeline.ts`). Nombre, precios y
+ * tiempos se copian del restaurante al pedir, para que el ticket no cambie si cambia la carta.
+ */
 export const orders = comida.table(
   'orders',
   {
@@ -156,6 +171,13 @@ export const orders = comida.table(
     uniqueIndex('orders_idempotency_idx').on(t.ownerId, t.idempotencyKey),
     index('orders_owner_idx').on(t.ownerId, t.id),
     index('orders_group_idx').on(t.groupId),
+    index('orders_restaurant_idx').on(t.restaurantId, t.createdAt),
+    index('orders_unsettled_idx')
+      .on(t.restaurantId, t.id)
+      .where(sql`${t.settlementId} is null`),
+    index('orders_refund_pending_idx')
+      .on(t.id)
+      .where(sql`${t.refundCents} > 0 and ${t.refundId} is null`),
     check('orders_total_positive', sql`${t.totalCents} > 0`),
   ],
 );
@@ -191,8 +213,10 @@ export const issues = comida.table('issues', {
   createdAt: at('created_at').notNull(),
   /** Las de antes de SEG-28 y las de platos concretos nacen devueltas. */
   status: text('status').$type<IssueStatus>().notNull().default('devuelta'),
-  /** Cuándo rechazó el restaurante un «no llegó»; sin fecha, pasó a soporte por no contestar. */
+  /** Cuándo rechazó el restaurante lo reclamado; sin fecha, pasó a soporte por no contestar. */
   rejectedAt: at('rejected_at'),
+  /** Cuándo se devolvió algo que hubo que revisar; lo devuelto en el acto no lleva fecha. */
+  answeredAt: at('answered_at'),
   /** Cuándo y por qué soporte no lo devolvió. */
   deniedAt: at('denied_at'),
   answer: text('answer').notNull().default(''),
@@ -287,10 +311,6 @@ export const reviews = comida.table(
   ],
 );
 
-/**
- * Reservas de mesa (COM-18). Día y minutos son los del reloj del restaurante, tal como los ve
- * quien reserva: así no hay cambios de hora que mover.
- */
 /** Quién pide mesa, dónde, qué día, a qué hora y para cuántos: lo comparten reservas y esperas. */
 const tableSlot = () => ({
   ownerId: uuid('owner_id').notNull(),
@@ -302,6 +322,10 @@ const tableSlot = () => ({
   partySize: integer('party_size').notNull(),
 });
 
+/**
+ * Reservas de mesa (COM-18). Día y minutos son los del reloj del restaurante, tal como los ve
+ * quien reserva: así no hay cambios de hora que mover.
+ */
 export const reservations = comida.table(
   'reservations',
   {
@@ -313,8 +337,8 @@ export const reservations = comida.table(
     discountPercent: integer('discount_percent').notNull().default(0),
     createdAt: at('created_at').notNull(),
     cancelledAt: at('cancelled_at'),
-    /** La canceló el cierre del restaurante, no quien reservó. */
-    venueClosed: boolean('venue_closed').notNull().default(false),
+    /** La canceló el restaurante (esa mesa, o al cerrar), no quien reservó. */
+    byVenue: boolean('venue_closed').notNull().default(false),
   },
   (t) => [
     index('reservations_restaurant_idx').on(t.restaurantId, t.day),

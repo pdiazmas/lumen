@@ -4,9 +4,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
-import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
+import { useAction } from '@/api/useAction';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { canShareToSocial, openSocialTagged, shareToSocial } from '@/shell/shareToSocial';
@@ -18,7 +18,7 @@ import { comidaApi } from './api';
 import { priceCart, useCart } from './cartStore';
 import { DishSheet } from './DishSheet';
 import { ListsSheet } from './ListsSheet';
-import { useRatingLabel, useRestaurantSummary } from './texts';
+import { useOpening, useRatingLabel, useRestaurantSummary } from './texts';
 
 /** Alto de la foto que abre la ficha. */
 const HERO_HEIGHT = 180;
@@ -34,12 +34,14 @@ export default function Restaurant() {
   const summary = useRestaurantSummary();
   const { id } = useLocalSearchParams<{ id: string }>();
   const ratingLabel = useRatingLabel();
+  const opening = useOpening();
+  const spokenRating = useRatingLabel('comida.ratingSpoken');
   const {
     data: restaurant,
     failed,
     missing,
     reload,
-  } = useResource(useCallback(() => comidaApi.restaurant(id), [id]));
+  } = useFocusedResource(useCallback(() => comidaApi.restaurant(id), [id]));
   const favorite = useAction(async (value: boolean) => {
     await comidaApi.setFavorite(id, value);
     await reload();
@@ -65,6 +67,7 @@ export default function Restaurant() {
     );
   }
   const priced = priceCart(cart, restaurant);
+  const saving = favorite.error ?? recommend.error;
   const inCart = new Map(priced.lines.map((line) => [line.dishId, line.quantity]));
   return (
     <Screen
@@ -125,12 +128,7 @@ export default function Restaurant() {
           {restaurant.description}
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-          <Badge
-            label={t(restaurant.open ? 'comida.openUntil' : 'comida.closed', {
-              time: restaurant.closesAt,
-            })}
-            tone={restaurant.open ? 'success' : 'neutral'}
-          />
+          <Badge label={opening(restaurant)} tone={restaurant.open ? 'success' : 'neutral'} />
           {restaurant.delivery ? (
             <Badge
               label={
@@ -165,6 +163,9 @@ export default function Restaurant() {
           ) : null}
           <Button
             label={restaurant.rating ? ratingLabel(restaurant.rating) : t('comida.reviews')}
+            accessibilityLabel={
+              restaurant.rating ? spokenRating(restaurant.rating) : t('comida.reviews')
+            }
             icon="estrella"
             variant="secondary"
             small
@@ -203,6 +204,7 @@ export default function Restaurant() {
           ) : null}
         </View>
       </View>
+      {saving ? <Text tone="danger">{saving}</Text> : null}
       {restaurant.sections.map((section) => (
         <ListSection key={section.name} title={section.name}>
           {section.dishes.map((item, i) => (

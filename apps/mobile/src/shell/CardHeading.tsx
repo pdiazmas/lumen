@@ -12,7 +12,7 @@ export function CardHeading({
   trailing,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   trailing?: ReactNode;
 }) {
   return (
@@ -29,9 +29,11 @@ export function CardHeading({
         <Text variant="titleMd" accessibilityRole="header">
           {title}
         </Text>
-        <Text variant="bodySm" tone="inkMuted">
-          {subtitle}
-        </Text>
+        {subtitle ? (
+          <Text variant="bodySm" tone="inkMuted">
+            {subtitle}
+          </Text>
+        ) : null}
       </View>
       {trailing}
     </View>

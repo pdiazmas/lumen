@@ -40,7 +40,7 @@ export function comidaCenterSource(
         .where(
           and(
             eq(reservations.ownerId, accountId),
-            reservations.venueClosed,
+            reservations.byVenue,
             gt(reservations.cancelledAt, week),
           ),
         ),

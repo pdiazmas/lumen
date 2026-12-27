@@ -1,6 +1,7 @@
 /** Todos los restaurantes de prueba están en la misma zona horaria. */
 const TIME_ZONE = 'Europe/Madrid';
 export const DAY_MINUTES = 24 * 60;
+const MINUTE_MS = 60_000;
 
 const parts = new Intl.DateTimeFormat('en-CA', {
   timeZone: TIME_ZONE,
@@ -28,6 +29,15 @@ export function localNow(now: Date): { day: string; minutes: number } {
     day: `${value.year}-${value.month}-${value.day}`,
     minutes: Number(value.hour) * 60 + Number(value.minute),
   };
+}
+
+/** La medianoche con la que empezó el día de los restaurantes, también si ese día cambia la hora. */
+export function startOfDay(now: Date): Date {
+  const { day, minutes } = localNow(now);
+  const guess = new Date(Math.floor(now.getTime() / MINUTE_MS) * MINUTE_MS - minutes * MINUTE_MS);
+  const there = localNow(guess);
+  const off = there.day === day ? there.minutes : there.minutes - DAY_MINUTES;
+  return new Date(guess.getTime() - off * MINUTE_MS);
 }
 
 /** El día que cae `days` días después de otro. */

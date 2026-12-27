@@ -20,7 +20,7 @@ type SettlementRow = typeof settlements.$inferSelect;
 const HOUR_MS = 3_600_000;
 const SHOWN = 50;
 /** Pedidos que entran como mucho en una liquidación; el resto, en la siguiente. */
-const BATCH = 500;
+const BATCH = 5_000;
 
 /**
  * Lo que el restaurante gana con un pedido: sus platos, menos lo devuelto al cliente. El envío no
@@ -96,8 +96,8 @@ export class SettlementService {
     const rows = await db
       .select()
       .from(orders)
-      // Lo que no deja nada al restaurante (devuelto entero) no entra en el lote: si no, 500
-      // pedidos así taparían para siempre los que sí hay que liquidar.
+      // Lo que no deja nada al restaurante (devuelto entero) no entra en el lote: si no, un
+      // lote de pedidos así taparían para siempre los que sí hay que liquidar.
       .where(
         and(
           eq(orders.restaurantId, restaurantId),
@@ -152,14 +152,14 @@ export class SettlementService {
   }
 
   /** Si queda algo de este restaurante por ingresar, se pueda ya o no. */
-  private async owes(restaurantId: string): Promise<boolean> {
+  async owes(restaurantId: string, db: ComidaDb | ComidaTx = this.ctx.db): Promise<boolean> {
     const [[stuck], [sold]] = await Promise.all([
-      this.ctx.db
+      db
         .select({ id: settlements.id })
         .from(settlements)
         .where(and(eq(settlements.restaurantId, restaurantId), isNull(settlements.payoutId)))
         .limit(1),
-      this.ctx.db
+      db
         .select({ id: orders.id })
         .from(orders)
         .where(and(eq(orders.restaurantId, restaurantId), isNull(orders.settlementId), EARNS))

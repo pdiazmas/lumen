@@ -2,8 +2,6 @@ import {
   ComidaHomeSchema,
   GroupOrderSchema,
   type GroupOrderCreate,
-  type OpeningHours,
-  type VenueDetails,
   AddressListSchema,
   AddressSchema,
   AvailabilitySchema,
@@ -24,6 +22,7 @@ import {
   RestaurantPanelSchema,
   SettlementListSchema,
   SettlementSchema,
+  VenueSchema,
   type AddressInput,
   type DishInput,
   type OwnedRestaurantInput,
@@ -54,6 +53,8 @@ export const comidaApi = {
   deleteAddress: (addressId: string) =>
     authedRequest(`${BASE}/addresses/${id(addressId)}`, { method: 'DELETE' }),
   orders: () => authedRequest(`${BASE}/orders`, { schema: OrderListSchema }),
+  /** Para las portadas: basta con lo último. */
+  recentOrders: () => authedRequest(`${BASE}/orders?limit=5`, { schema: OrderListSchema }),
   order: (orderId: string) =>
     authedRequest(`${BASE}/orders/${id(orderId)}`, { schema: OrderSchema }),
   placed: (key: string) =>
@@ -75,16 +76,6 @@ export const comidaApi = {
   setRecommended: (restaurantId: string, recommended: boolean) =>
     authedRequest(`${BASE}/restaurants/${id(restaurantId)}/recommendation`, {
       method: recommended ? 'PUT' : 'DELETE',
-    }),
-  setHours: (restaurantId: string, hours: OpeningHours) =>
-    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/hours`, {
-      method: 'PUT',
-      body: hours,
-    }),
-  setDetails: (restaurantId: string, details: VenueDetails) =>
-    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/details`, {
-      method: 'PUT',
-      body: details,
     }),
   setBookingDiscount: (restaurantId: string, percent: number) =>
     authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/discount`, {
@@ -110,9 +101,10 @@ export const comidaApi = {
       body,
       schema: ReviewListSchema,
     }),
-  availability: (restaurantId: string, date: string, party: number) =>
+  /** Con `reservation`, las plazas de esa reserva propia cuentan como libres. */
+  availability: (restaurantId: string, date: string, party: number, reservation?: string) =>
     authedRequest(
-      `${BASE}/restaurants/${id(restaurantId)}/availability${toQuery({ date, party: String(party) })}`,
+      `${BASE}/restaurants/${id(restaurantId)}/availability${toQuery({ date, party: String(party), ...(reservation ? { reservation } : {}) })}`,
       { schema: AvailabilitySchema },
     ),
   reservations: () => authedRequest(`${BASE}/reservations`, { schema: ReservationListSchema }),
@@ -156,6 +148,21 @@ export const comidaApi = {
       body,
       schema: OwnedRestaurantSchema,
     }),
+  venue: (restaurantId: string) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/venue`, { schema: VenueSchema }),
+  setVenue: (restaurantId: string, body: OwnedRestaurantInput) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/venue`, { method: 'PUT', body }),
+  setPaused: (restaurantId: string, paused: boolean) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/pause`, {
+      method: 'PUT',
+      body: { paused },
+    }),
+  closeVenue: (restaurantId: string) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}`, { method: 'DELETE' }),
+  cancelBooking: (reservationId: string) =>
+    authedRequest(`${BASE}/owner/reservations/${id(reservationId)}/cancellation`, {
+      method: 'POST',
+    }),
   panel: (restaurantId: string) =>
     authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}`, {
       schema: RestaurantPanelSchema,
@@ -182,6 +189,8 @@ export const comidaApi = {
       method: 'PUT',
       body: { available },
     }),
+  removeDish: (dishId: string) =>
+    authedRequest(`${BASE}/owner/dishes/${id(dishId)}`, { method: 'DELETE' }),
   rejectOrder: (orderId: string) =>
     authedRequest(`${BASE}/owner/orders/${id(orderId)}/rejection`, { method: 'POST' }),
   answerClaim: (orderId: string, refund: boolean) =>

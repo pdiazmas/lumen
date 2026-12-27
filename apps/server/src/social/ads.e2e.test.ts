@@ -115,15 +115,15 @@ describe('rutas de los anuncios en Reels (EMP-06)', () => {
     expect(await count()).toBe(1);
     // En las pruebas de Comida siempre es mediodía: a esa hora, uno de cenas está cerrado.
     await http()
-      .put(`${base}/hours`)
+      .put(`${base}/venue`)
       .set(laia.auth)
-      .send({ opensAt: '20:00', closesAt: '23:00' })
+      .send({ ...VENUE, opensAt: '20:00', closesAt: '23:00' })
       .expect(204);
     expect(await count()).toBe(0);
     await http()
-      .put(`${base}/hours`)
+      .put(`${base}/venue`)
       .set(laia.auth)
-      .send({ opensAt: '00:00', closesAt: '00:00' })
+      .send({ ...VENUE, opensAt: '00:00', closesAt: '00:00' })
       .expect(204);
     expect(await count()).toBe(1);
     service<FlagService>(FlagService as never).kill(REEL_ADS_FLAG);

@@ -4,6 +4,7 @@ import {
   AvailabilityQuerySchema,
   OrderCreateSchema,
   OrderIssueInputSchema,
+  OrderListQuerySchema,
   FoodListInputSchema,
   FoodListSharingSchema,
   ReservationCreateSchema,
@@ -34,6 +35,7 @@ import {
   type Order,
   type OrderCreate,
   type OrderList,
+  type OrderListQuery,
   type Restaurant,
   type RestaurantList,
   type RestaurantQuery,
@@ -72,6 +74,7 @@ const ISSUE_THROTTLE = perHour(10);
  * 06, 07, 10 a 12, 18, 23, 24, 26, 31 a 33, 38).
  */
 @Controller('v1/comida')
+@LaterFields('opensAt')
 @PillarRoute('comida')
 export class ComidaController {
   constructor(
@@ -146,13 +149,17 @@ export class ComidaController {
 
   @Get('restaurants/:id/availability')
   availability(
+    @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodQuery(AvailabilityQuerySchema) query: AvailabilityQuery,
   ): Promise<Availability> {
-    return this.comida.reservations.availability(id, query.date, query.party);
+    // Al cambiar una reserva, su propia mesa cuenta como libre.
+    const own = query.reservation && { ownerId: me.accountId, reservationId: query.reservation };
+    return this.comida.reservations.availability(id, query.date, query.party, own || undefined);
   }
 
   @Get('reservations')
+  @LaterFields('byVenue')
   async reservations(@CurrentPrincipal() me: Principal): Promise<ReservationList> {
     return { reservations: await this.comida.reservations.list(me.accountId) };
   }
@@ -177,6 +184,7 @@ export class ComidaController {
   }
 
   @Post('reservations/:id/cancellation')
+  @LaterFields('byVenue')
   @HttpCode(200)
   @Throttle(RESERVATION_THROTTLE)
   cancelReservation(
@@ -289,12 +297,16 @@ export class ComidaController {
   }
 
   @Get('orders')
-  @LaterFields('answer')
-  async orders(@CurrentPrincipal() me: Principal): Promise<OrderList> {
-    return { orders: await this.comida.orders.list(me.accountId) };
+  @LaterFields('answer', 'cuisine')
+  async orders(
+    @CurrentPrincipal() me: Principal,
+    @ZodQuery(OrderListQuerySchema) { limit }: OrderListQuery,
+  ): Promise<OrderList> {
+    return { orders: await this.comida.orders.list(me.accountId, limit) };
   }
 
   @Post('orders')
+  @LaterFields('answer', 'cuisine')
   @NeedsPillar('banco')
   @Throttle(ORDER_THROTTLE)
   order(
@@ -314,12 +326,13 @@ export class ComidaController {
   }
 
   @Get('orders/:id')
-  @LaterFields('answer')
+  @LaterFields('answer', 'cuisine')
   getOrder(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Order> {
     return this.comida.orders.get(me.accountId, id);
   }
 
   @Post('orders/:id/cancellation')
+  @LaterFields('answer', 'cuisine')
   @HttpCode(200)
   @Throttle(ORDER_THROTTLE)
   cancel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Order> {
@@ -327,6 +340,7 @@ export class ComidaController {
   }
 
   @Post('orders/:id/issue')
+  @LaterFields('answer', 'cuisine')
   @HttpCode(200)
   @Throttle(ISSUE_THROTTLE)
   report(

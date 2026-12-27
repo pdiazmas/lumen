@@ -838,6 +838,8 @@ describe('cola de soporte (TRV-08)', () => {
       restaurantName: 'Can Segre',
       items: [{ name: 'Arroz de montaña', quantity: 2 }],
       totalCents: 3090,
+      refundCents: 1545,
+      reason: 'falta-algo',
       text: 'No vino nadie.',
       createdAt: NOW,
       username: 'marta',
@@ -851,21 +853,23 @@ describe('cola de soporte (TRV-08)', () => {
       [`POST admin/support/order-claims/${ID}`]: DONE,
     });
     render(<SupportPage />);
-    fireEvent.click(await screen.findByText('Pedidos que no llegaron (1)'));
+    fireEvent.click(await screen.findByText('Incidencias de pedidos (1)'));
     expect(await screen.findByText('Can Segre')).toBeTruthy();
     expect(screen.getByText('@marta')).toBeTruthy();
-    expect(screen.getByText('No contestó a tiempo')).toBeTruthy();
+    expect(screen.getByText(/No contestó a tiempo/)).toBeTruthy();
     // Sin un motivo que se pueda leer no se deniega (JOR-04).
     click('No devolver');
     click('Denegar');
     expect((await screen.findByRole('alert')).textContent).toMatch(/Explica por qué/);
     click('Cancelar');
     expect(screen.getByText(/2 × Arroz de montaña/)).toBeTruthy();
+    expect(screen.getByText(/15,45.*de.*30,90/)).toBeTruthy();
+    expect(screen.getByText('Falta algo')).toBeTruthy();
     click('Devolver');
     expect(calls).toHaveLength(2);
-    fireEvent.click(await screen.findByText(/Devolver 30,90/));
+    fireEvent.click(await screen.findByText(/Devolver 15,45/));
     // La fila desaparece y el foco pasa al resultado, no al principio de la página.
-    const result = await screen.findByText('Pedido devuelto.');
+    const result = await screen.findByText('Dinero devuelto.');
     await waitFor(() => expect(screen.queryByText('Can Segre')).toBeNull());
     expect(document.activeElement).toBe(result.parentElement);
     expect(calls[2]).toMatchObject({ body: { refund: true } });

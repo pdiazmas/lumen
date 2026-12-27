@@ -1,5 +1,6 @@
 import { SETTLEMENT_COMMISSION_PERCENT, type Order, type Settlement } from '@lumen/contracts';
 import type { TFunction } from 'i18next';
+import { shortCode } from './texts';
 
 interface TicketFormat {
   t: TFunction;
@@ -17,11 +18,12 @@ export function orderTicket(order: Order, { t, euros, date }: TicketFormat): str
   );
   return [
     `${t('comida.ticket')} · ${order.restaurantName}`,
-    date(order.createdAt),
+    `${t('comida.orderCode', { code: shortCode(order.id) })} · ${date(order.createdAt)}`,
+    t(`comida.mode.${order.mode}`),
     ...items,
     `${t('comida.subtotal')}: ${euros(order.subtotalCents)}`,
     ...(order.deliveryFeeCents
-      ? [`${t('comida.delivery')}: ${euros(order.deliveryFeeCents)}`]
+      ? [`${t('comida.shipping')}: ${euros(order.deliveryFeeCents)}`]
       : []),
     `${t('comida.total')}: ${euros(order.totalCents)}`,
     ...(order.refundedCents ? [`${t('comida.refunded')}: ${euros(order.refundedCents)}`] : []),

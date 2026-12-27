@@ -24,6 +24,7 @@ import {
 } from '@/components/ui';
 import { api, isValid } from '@/lib/api';
 import {
+  CLAIM_REASON,
   ORIGIN,
   counted,
   formatDateTime,
@@ -62,7 +63,7 @@ function Denial({
   return (
     <section className="card" aria-label="Denegar la devolución">
       <h2>
-        Denegar la devolución de {formatEuros(claim.totalCents)} de {claim.restaurantName}
+        Denegar la devolución de {formatEuros(claim.refundCents)} de {claim.restaurantName}
       </h2>
       <Field label="Por qué no se devuelve" hint="Lo lee quien reclamó." error={issue}>
         {(control) => (
@@ -87,8 +88,8 @@ function Denial({
 }
 
 /**
- * Pedidos de Comida que el cliente dice que no llegaron y el restaurante no ha aceptado o no ha
- * contestado (SEG-28). Soporte devuelve el pedido entero o deniega; queda en el registro.
+ * Incidencias de Comida que el restaurante no ha aceptado o no ha contestado (SEG-28). Soporte
+ * devuelve lo reclamado o lo deniega; queda en el registro.
  */
 function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
   const { result, run } = useAction(claims.reload);
@@ -96,7 +97,7 @@ function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
   const decide = async (orderId: string, body: StaffClaimAnswer) => {
     const saved = await run(
       () => api('POST', `support/order-claims/${orderId}`, body),
-      body.refund ? 'Pedido devuelto.' : 'Devolución denegada.',
+      body.refund ? 'Dinero devuelto.' : 'Devolución denegada.',
     );
     if (saved) setDenying(null);
     return saved;
@@ -107,11 +108,11 @@ function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
         {(list) => {
           const denied = list.find((claim) => claim.orderId === denying);
           return (
-            <section aria-label="Pedidos que no llegaron">
+            <section aria-label="Incidencias de pedidos">
               <Table
-                label="Pedidos que no llegaron"
-                empty="No hay pedidos por revisar."
-                head={['Persona', 'Restaurante', 'Pedido', 'Importe', 'Reclamado', 'Decisión']}
+                label="Incidencias de pedidos"
+                empty="No hay incidencias por revisar."
+                head={['Persona', 'Restaurante', 'Pedido', 'A devolver', 'Reclamado', 'Decisión']}
               >
                 {list.map((claim) => (
                   <tr key={claim.orderId}>
@@ -120,18 +121,21 @@ function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
                       {claim.restaurantName}
                       <p className="mut">
                         {claim.rejectedAt
-                          ? `Dice que sí llegó, ${formatDateTime(claim.rejectedAt)}`
-                          : 'No contestó a tiempo'}
+                          ? `No está de acuerdo, ${formatDateTime(claim.rejectedAt)}`
+                          : 'No contestó a tiempo o ya lo había cobrado'}
                       </p>
                     </td>
                     <td className="free">
+                      <Badge>{CLAIM_REASON[claim.reason]}</Badge>{' '}
                       {claim.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}
                       <p className="mut">
                         {MODE[claim.mode]}, {formatDateTime(claim.orderedAt)}
                       </p>
                       {claim.text ? <Quote>{claim.text}</Quote> : null}
                     </td>
-                    <td className="fix">{formatEuros(claim.totalCents)}</td>
+                    <td className="fix">
+                      {formatEuros(claim.refundCents)} de {formatEuros(claim.totalCents)}
+                    </td>
                     <td className="fix">{formatDateTime(claim.createdAt)}</td>
                     <td>
                       <div className="row">
@@ -139,7 +143,7 @@ function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
                           small
                           variant="solid"
                           label="Devolver"
-                          confirm={`Devolver ${formatEuros(claim.totalCents)}`}
+                          confirm={`Devolver ${formatEuros(claim.refundCents)}`}
                           onConfirm={() => decide(claim.orderId, { refund: true })}
                         />
                         <Button small variant="secondary" onClick={() => setDenying(claim.orderId)}>
@@ -254,7 +258,7 @@ function Resolved() {
 
 const VIEWS = [
   ['abiertos', 'Abiertos'],
-  ['pedidos', 'Pedidos que no llegaron'],
+  ['pedidos', 'Incidencias de pedidos'],
   ['resueltos', 'Últimos resueltos'],
 ] as const;
 

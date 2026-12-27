@@ -1,4 +1,4 @@
-import { isEmptyCopy, WHOLE_COPY } from '@lumen/contracts';
+import { isEmptyCopy, LumenError, WHOLE_COPY } from '@lumen/contracts';
 import { AddressService } from './addresses';
 import type { ComidaContext } from './context';
 import { exportComidaRows } from './export';
@@ -13,12 +13,13 @@ import { RestaurantService } from './restaurants';
 import { ReviewService } from './reviews';
 import { demoVenueId, seedDemo } from './seed';
 
-export * from './context';
-export { COMIDA_COPY } from './export';
-export * as comidaSchema from './schema';
 import { FoodListService } from './lists';
 import { WaitlistService } from './waitlist';
 import { comidaCenterSource } from './center';
+
+export * from './context';
+export { COMIDA_COPY } from './export';
+export * as comidaSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `comida`. */
 export const COMIDA_MIGRATIONS = `${__dirname}/../drizzle`;
@@ -29,12 +30,12 @@ export function createComida(ctx: ComidaContext) {
   const restaurants = new RestaurantService(ctx, reviews);
   const home = new HomeService(ctx, restaurants);
   const reservations = new ReservationService(ctx, restaurants);
-  const waiting = new WaitlistService(ctx, reservations);
+  const waiting = new WaitlistService(ctx, reservations, restaurants);
   const lists = new FoodListService(ctx, restaurants);
   const groups = new GroupOrderService(ctx, restaurants);
   const orders = new OrderService(ctx, restaurants, groups);
   const addresses = new AddressService(ctx);
-  const owners = new OwnerService(ctx, reviews, orders);
+  const owners = new OwnerService(ctx, reviews, orders, reservations);
   const settlements = new SettlementService(ctx, owners, groups);
   return {
     ctx,
@@ -66,10 +67,17 @@ export function createComida(ctx: ComidaContext) {
     },
     /** Las reseñas que borró su autora, pasado el plazo en que pueden hacer falta como prueba. */
     purgeReviews: () => reviews.purgeDeleted(),
-    /** Los «no llegó» que el restaurante no contesta a tiempo pasan a soporte (SEG-28). */
+    /** Las incidencias que el restaurante no contesta a tiempo pasan a soporte (SEG-28). */
     escalateClaims: () => orders.escalateClaims(),
 
-    /** Copia de los datos de Comida de una cuenta (NUC-13). */
+    /** Cerrar un local propio, solo cuando ya no queda nada por cobrar de él (COM-28). */
+    async closeVenue(ownerId: string, restaurantId: string): Promise<void> {
+      await owners.close(ownerId, restaurantId, async (tx) => {
+        if (await settlements.owes(restaurantId, tx)) throw new LumenError('ORDERS_OPEN');
+      });
+    },
+
+    /** Copia de los datos de Comida de una cuenta (NUC-13): todo, no solo lo último. */
     async exportAccount(accountId: string) {
       const [saved, history, booked, liked, own, { listed, ...rows }] = await Promise.all([
         addresses.list(accountId),

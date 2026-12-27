@@ -12,6 +12,7 @@ import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { comidaApi } from './api';
+import { useOpening } from './texts';
 import { firstName } from './HomeModules';
 
 const DAYS_AHEAD = 7;
@@ -40,9 +41,10 @@ interface Option {
  */
 export default function DatePlan() {
   const { t } = useTranslation();
+  const opening = useOpening();
   const peer = IdSchema.safeParse(useLocalSearchParams<{ con?: string }>().con);
   const { data, failed, reload } = useFocusedResource(comidaApi.home);
-  const weekday = useFormatDate({ weekday: 'long', day: 'numeric' });
+  const weekday = useFormatDate({ weekday: 'long', day: 'numeric', month: 'short' });
   const [picked, setPicked] = useState<string | null>(null);
   const [day, setDay] = useState(1);
   const [time, setTime] = useState<Time | null>(null);
@@ -116,11 +118,7 @@ export default function DatePlan() {
                 key={restaurant.id}
                 icon="comida"
                 title={restaurant.name}
-                subtitle={
-                  day === 0
-                    ? `${note} · ${t('comida.plan.closes', { time: restaurant.closesAt })}`
-                    : note
-                }
+                subtitle={day === 0 ? `${note} · ${opening(restaurant)}` : note}
                 selected={picked === restaurant.id}
                 last={i === options.length - 1}
                 onPress={() => setPicked(restaurant.id)}

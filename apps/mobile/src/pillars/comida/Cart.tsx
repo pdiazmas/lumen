@@ -1,4 +1,10 @@
-import { ADDRESS_MAX, ORDER_NOTE_MAX, ORDER_QUANTITY_MAX, type Address } from '@lumen/contracts';
+import {
+  ADDRESS_MAX,
+  ORDER_ACCEPT_MINUTES,
+  ORDER_NOTE_MAX,
+  ORDER_QUANTITY_MAX,
+  type Address,
+} from '@lumen/contracts';
 import {
   Button,
   Chip,
@@ -6,23 +12,23 @@ import {
   KeyValue,
   ListItem,
   PaymentSheet,
+  SecurityAlert,
   Switch,
   Text,
   TextField,
   space,
 } from '@lumen/ui';
-import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router, usePathname } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
-import { useResource } from '@/api/useResource';
 import { AlreadyPlaced } from '@/purchases/AlreadyPlaced';
 import { PAYMENT_ERRORS } from '@/purchases/errors';
 import { useEuros } from '@/purchases/useEuros';
-import { usePayButton } from '@/purchases/usePayButton';
 import { useMoneyAction } from '@/purchases/useMoneyAction';
+import { usePayButton } from '@/purchases/usePayButton';
 import { QuantityStepper } from '@/shell/QuantityStepper';
 import { haptic } from '@/shell/haptics';
 import { BackButton } from '@/shell/BackButton';
@@ -30,6 +36,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
 import {
   clearCart,
+  dropOrdered,
   joinGroup,
   leaveGroup,
   priceCart,
@@ -40,9 +47,15 @@ import {
 } from './cartStore';
 import { GroupNotice } from './GroupNotice';
 import { ModeChips } from './ModeChips';
+import { useAllergenLine } from './texts';
 
 const ADDRESS_MIN = 5;
+const CART_PATH = '/comida/carrito';
+
 const ORDER_ERRORS = { ...PAYMENT_ERRORS, CONFLICT: 'comida.cartOutdated' };
+
+const deliverTo = ({ line, instructions, contactless }: Address) =>
+  setDelivery({ address: line, instructions, contactless });
 
 /**
  * Carrito y pago (m-com-carrito, m-com-pago; COM-10, 11, 24, 33). Los precios salen de la carta de
@@ -51,14 +64,16 @@ const ORDER_ERRORS = { ...PAYMENT_ERRORS, CONFLICT: 'comida.cartOutdated' };
 export default function Cart() {
   const { t } = useTranslation();
   const euros = useEuros();
+  const allergenLine = useAllergenLine();
+  const path = usePathname();
   const cart = useCart();
   const { restaurantId } = cart;
   const {
     data: restaurant,
     failed,
     missing,
-    reload: reloadRestaurant,
-  } = useResource(
+    reload,
+  } = useFocusedResource(
     useCallback(
       async () => (restaurantId ? comidaApi.restaurant(restaurantId) : null),
       [restaurantId],
@@ -69,15 +84,34 @@ export default function Cart() {
   const [confirming, setConfirming] = useState(false);
   const [placedId, setPlacedId] = useState<string | null>(null);
   const { groupId } = cart;
-  const { data: group, reload: reloadGroup } = useResource(
+  const {
+    data: group,
+    missing: groupGone,
+    reload: reloadGroup,
+  } = useFocusedResource(
     useCallback(async () => (groupId ? comidaApi.group(groupId) : null), [groupId]),
   );
   const priced = restaurant ? priceCart(cart, restaurant, group) : null;
   const delivery = priced?.mode === 'domicilio';
+  // Con una sola dirección guardada, es esa; una vez puesta, la persona manda.
+  const suggested = useRef(false);
+  const only = saved?.addresses.length === 1 ? saved.addresses[0] : undefined;
+  useEffect(() => {
+    if (!only || suggested.current) return;
+    suggested.current = true;
+    if (!useCart.getState().delivery.address) deliverTo(only);
+  }, [only]);
   const order = {
     restaurantId: restaurantId ?? '',
     mode: priced?.mode ?? cart.mode,
-    items: priced?.lines.map(({ dishId, quantity, note }) => ({ dishId, quantity, note })) ?? [],
+    items:
+      priced?.lines.map(({ dishId, quantity, note, dish: { allergens, traces } }) => ({
+        dishId,
+        quantity,
+        note,
+        // Lo que se ve aquí: si el plato cambia de alérgenos antes de pagar, no se cobra.
+        seen: { allergens, traces },
+      })) ?? [],
     address: delivery ? (group?.address ?? address.trim()) : '',
     instructions: delivery ? instructions.trim() : '',
     contactless: delivery && contactless,
@@ -93,8 +127,12 @@ export default function Cart() {
     joinGroup(opened);
     router.push({ pathname: '/comida/grupo/[id]', params: { id: opened.id } });
   });
-  const seeOrder = (id: string) =>
-    router.replace({ pathname: '/comida/pedido/[id]', params: { id } });
+  const seeOrder = (id: string) => {
+    const target = { pathname: '/comida/pedido/[id]', params: { id } } as const;
+    // Como pestaña de Comida, el carrito no se sustituye: «Atrás» saldría del pilar.
+    if (path === CART_PATH) router.replace(target);
+    else router.push(target);
+  };
   const pay = useMoneyAction(
     `comida:${order.restaurantId}`,
     async (body: typeof order, idempotencyKey) => {
@@ -107,11 +145,12 @@ export default function Cart() {
     ORDER_ERRORS,
     {
       // La carta, el horario o quién paga el envío del grupo han cambiado: se enseña lo de ahora.
-      onConflict: () => Promise.all([reloadRestaurant(), reloadGroup()]),
+      onConflict: () => Promise.all([reload(), reloadGroup()]),
       wasDone: async (idempotencyKey) => {
         const [id] = (await comidaApi.placed(idempotencyKey)).orderIds;
         if (!id) return false;
-        clearCart();
+        dropOrdered(await comidaApi.order(id));
+        setConfirming(false);
         setPlacedId(id);
         return true;
       },
@@ -124,14 +163,20 @@ export default function Cart() {
   });
   const header = <ScreenHeader title={t('comida.cart')} leading={<BackButton />} />;
 
-  if (placedId) return <AlreadyPlaced header={header} onSee={() => seeOrder(placedId)} />;
+  if (placedId) {
+    const see = () => {
+      setPlacedId(null);
+      seeOrder(placedId);
+    };
+    return <AlreadyPlaced header={header} onSee={see} />;
+  }
   if (!restaurant || !priced?.lines.length) {
     // De un local que ha cerrado no hay nada que esperar: es un carrito vacío.
     const pending = !!restaurantId && !restaurant && !missing;
     return (
       <Screen
         header={header}
-        onRefresh={reloadRestaurant}
+        onRefresh={reload}
         failed={pending && failed}
         loading={pending && !failed}
       >
@@ -139,7 +184,11 @@ export default function Cart() {
           <EmptyState
             icon="carrito"
             title={t('comida.emptyCart')}
-            text={t('comida.emptyCartText')}
+            text={
+              priced?.gone.length
+                ? t('comida.gone', { list: priced.gone.join(', ') })
+                : t('comida.emptyCartText')
+            }
             action={
               <Button
                 label={t('comida.seeRestaurants')}
@@ -152,13 +201,15 @@ export default function Cart() {
       </Screen>
     );
   }
-  const use = (item: Address) =>
-    setDelivery({
-      address: item.line,
-      instructions: item.instructions,
-      contactless: item.contactless,
-    });
-  const ready = restaurant.open && (!delivery || order.address.length >= ADDRESS_MIN);
+  const located = !delivery || order.address.length >= ADDRESS_MIN;
+  // Sin saber cómo va el grupo no se sabe a dónde se entrega ni quién paga el envío.
+  const ready = restaurant.open && located && (!groupId || group?.open === true);
+  // El botón dice qué falta: la explicación, más abajo, puede no verse.
+  const blocked = !restaurant.open
+    ? 'comida.cartClosed'
+    : located
+      ? 'comida.pay'
+      : 'comida.pickAddress';
   const confirm = () => {
     pay.reset();
     setConfirming(true);
@@ -168,7 +219,7 @@ export default function Cart() {
       header={header}
       footer={
         <Button
-          label={t('comida.pay', { amount: euros(priced.totalCents) })}
+          label={t(blocked, { amount: euros(priced.totalCents) })}
           block
           onPress={ready ? confirm : undefined}
         />
@@ -178,7 +229,18 @@ export default function Cart() {
         <Text variant="titleLg" accessibilityRole="header">
           {restaurant.name}
         </Text>
-        {group ? (
+        <View style={{ alignItems: 'flex-start' }}>
+          <Button
+            label={t('comida.addMore')}
+            icon="anadir"
+            variant="secondary"
+            small
+            onPress={() =>
+              router.push({ pathname: '/comida/restaurante/[id]', params: { id: restaurant.id } })
+            }
+          />
+        </View>
+        {group || groupGone ? (
           <GroupNotice group={group} onLeave={leaveGroup} />
         ) : restaurant.delivery && restaurant.pickup ? (
           <ModeChips mode={priced.mode} onChange={setMode} />
@@ -187,26 +249,34 @@ export default function Cart() {
         )}
         {restaurant.open ? null : <Text tone="danger">{t('comida.closedNow')}</Text>}
       </View>
+      {priced.gone.length ? (
+        <SecurityAlert
+          tone="info"
+          title={t('comida.goneTitle')}
+          text={t('comida.gone', { list: priced.gone.join(', ') })}
+        />
+      ) : null}
       <View>
-        {priced.lines.map((line, i) => (
-          <ListItem
-            key={line.dishId}
-            title={line.dish.name}
-            subtitle={
-              line.note
-                ? `${euros(line.dish.priceCents * line.quantity)} · ${line.note}`
-                : euros(line.dish.priceCents * line.quantity)
-            }
-            trailing={
-              <QuantityStepper
-                max={ORDER_QUANTITY_MAX}
-                name={line.dish.name}
-                value={line.quantity}
-                onChange={(quantity) => setLine(restaurant.id, { ...line, quantity })}
-              />
-            }
-            last={i === priced.lines.length - 1}
-          />
+        {priced.lines.map((line) => (
+          <View key={line.dishId} style={{ paddingBottom: space[3] }}>
+            <ListItem
+              title={line.dish.name}
+              subtitle={euros(line.dish.priceCents * line.quantity)}
+              trailing={
+                <QuantityStepper
+                  max={ORDER_QUANTITY_MAX}
+                  name={line.dish.name}
+                  value={line.quantity}
+                  onChange={(quantity) => setLine(restaurant.id, { ...line, quantity })}
+                />
+              }
+              last
+            />
+            {line.note ? <Text variant="bodySm">{line.note}</Text> : null}
+            <Text variant="bodySm" tone="inkMuted">
+              {allergenLine(line.dish)}
+            </Text>
+          </View>
         ))}
       </View>
       {group ? (
@@ -228,7 +298,7 @@ export default function Cart() {
                   label={item.label}
                   icon="ubicacion"
                   selected={item.line === address}
-                  onPress={() => use(item)}
+                  onPress={() => deliverTo(item)}
                 />
               ))}
             </View>
@@ -270,7 +340,6 @@ export default function Cart() {
         ) : null}
         <KeyValue label={t('comida.total')} value={euros(priced.totalCents)} last strong />
       </View>
-      {restaurant.open && !ready ? <Text tone="inkMuted">{t('comida.addressNeeded')}</Text> : null}
       {group ? null : (
         <Button
           label={t('comida.group.start')}
@@ -278,7 +347,7 @@ export default function Cart() {
           variant="ghost"
           loading={openGroup.busy}
           accessibilityHint={t('comida.group.startHint')}
-          onPress={ready ? () => void openGroup.run() : undefined}
+          onPress={located && restaurant.open ? () => void openGroup.run() : undefined}
         />
       )}
       {openGroup.error ? <Text tone="danger">{openGroup.error}</Text> : null}
@@ -293,7 +362,12 @@ export default function Cart() {
             label: t(delivery ? 'comida.delivery' : 'comida.pickupAt'),
             value: delivery ? order.address : restaurant.address,
           },
-          { label: t('comida.cancellation'), value: t('comida.cancellationFree') },
+          {
+            label: t('comida.cancellation'),
+            value: t(delivery ? 'comida.cancellationDelivery' : 'comida.cancellationPickup', {
+              count: ORDER_ACCEPT_MINUTES,
+            }),
+          },
         ]}
         {...payButton}
         cancelLabel={t('common.cancel')}

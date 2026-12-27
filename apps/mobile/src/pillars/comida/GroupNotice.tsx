@@ -5,24 +5,34 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 /** En el carrito, recuerda que esta parte va a un pedido de grupo y deja verlo o salir de él. */
-export function GroupNotice({ group, onLeave }: { group: GroupOrder; onLeave: () => void }) {
+export function GroupNotice({
+  group,
+  onLeave,
+}: {
+  /** `null` si ya no existe o se cerró sin haber pedido en él. */
+  group: GroupOrder | null;
+  onLeave: () => void;
+}) {
   const { t } = useTranslation();
+  const open = group?.open ?? false;
   return (
     <SecurityAlert
-      tone={group.open ? 'info' : 'warning'}
+      tone={open ? 'info' : 'warning'}
       icon="perfil"
-      title={t(group.open ? 'comida.group.inCart' : 'comida.group.closed')}
-      text={t(group.open ? 'comida.group.inCartText' : 'comida.group.closedText')}
+      title={t(open ? 'comida.group.inCart' : 'comida.group.closed')}
+      text={t(open ? 'comida.group.inCartText' : 'comida.group.closedText')}
       actions={
         <View style={{ flexDirection: 'row', gap: space[2] }}>
-          <Button
-            label={t('comida.group.see')}
-            variant="secondary"
-            small
-            onPress={() =>
-              router.push({ pathname: '/comida/grupo/[id]', params: { id: group.id } })
-            }
-          />
+          {group ? (
+            <Button
+              label={t('comida.group.see')}
+              variant="secondary"
+              small
+              onPress={() =>
+                router.push({ pathname: '/comida/grupo/[id]', params: { id: group.id } })
+              }
+            />
+          ) : null}
           <Button label={t('comida.group.leave')} variant="ghost" small onPress={onLeave} />
         </View>
       }

@@ -223,21 +223,21 @@ export class AdminSupportController {
     return cases.map((c) => ({ ...c, username: (c.accountId && names.get(c.accountId)) || null }));
   }
 
-  /** Incidencias «no llegó» que el restaurante no ha aceptado o no ha contestado (SEG-28). */
+  /** Incidencias de pedidos que el restaurante no ha aceptado o no ha contestado (SEG-28). */
   @Get('order-claims')
   async orderClaims(@CurrentStaff() me: StaffPrincipal): Promise<StaffOrderClaim[]> {
     if (!this.comida) return [];
     const claims = await this.comida.orders.claims('soporte');
     const asking = [...new Set(claims.map(({ customerId }) => customerId))];
     const names = await this.identity.staff.usernames(asking);
-    if (asking.length) await this.access.record(me, 'Pedidos que no llegaron', null, asking);
+    if (asking.length) await this.access.record(me, 'Incidencias de pedidos', null, asking);
     return claims.map(({ customerId, ...claim }) => ({
       ...claim,
       username: names.get(customerId) ?? null,
     }));
   }
 
-  /** Soporte decide: devolver el pedido entero o denegar. Queda en el registro. */
+  /** Soporte decide: devolver lo reclamado o denegar. Queda en el registro. */
   @Post('order-claims/:id')
   @HttpCode(204)
   async decideOrderClaim(

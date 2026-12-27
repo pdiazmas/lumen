@@ -58,6 +58,13 @@ function ReviewCard({
             <Button
               label={t(review.reply ? 'comida.owner.changeReply' : 'comida.owner.reply')}
               icon="responder"
+              accessibilityLabel={t(
+                review.reply ? 'comida.owner.changeReplyTo' : 'comida.owner.replyTo',
+                {
+                  stars: t('comida.stars', { count: review.stars }),
+                  date: date(review.updatedAt),
+                },
+              )}
               variant="secondary"
               small
               onPress={onReply}
@@ -77,7 +84,9 @@ export default function Reviews() {
   const { t } = useTranslation();
   const ratingLabel = useRatingLabel();
   const { id, responder } = useLocalSearchParams<{ id: string; responder?: string }>();
-  const { data, failed, reload } = useResource(useCallback(() => comidaApi.reviews(id), [id]));
+  const { data, failed, missing, reload } = useResource(
+    useCallback(() => comidaApi.reviews(id), [id]),
+  );
   const [writing, setWriting] = useState(false);
   const [replying, setReplying] = useState<Review | null>(null);
   const [reporting, setReporting] = useState<Review | null>(null);
@@ -86,6 +95,7 @@ export default function Reviews() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      missing={missing}
       loading={!data && !failed}
       header={<ScreenHeader title={t('comida.reviews')} leading={<BackButton />} />}
       footer={

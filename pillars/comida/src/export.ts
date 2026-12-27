@@ -20,7 +20,9 @@ export const COMIDA_COPY: CopyCoverage = {
     ...['addresses', 'orders', 'order_items', 'issues', 'favorites', 'reservations', 'dishes'],
     ...['food_lists', 'food_list_items'],
   ],
-  omitted: { order_intents: 'dura lo que tarda en cobrarse un pedido' },
+  omitted: {
+    order_intents: 'intentos de cobro sin pedido: claves internas para no cobrar dos veces',
+  },
 };
 
 /** Lo que las listas de la app no enseñan: textos de incidencias, carta propia y lo demás. */

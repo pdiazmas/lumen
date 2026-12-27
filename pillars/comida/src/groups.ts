@@ -141,11 +141,20 @@ export class GroupOrderService {
       address: input.mode === 'domicilio' ? input.address : '',
       createdAt,
     });
-    return this.get(id);
+    return this.get(hostId, id);
   }
 
-  async get(id: string): Promise<GroupOrderView> {
+  /** Cerrado o caducado, el enlace deja de enseñarlo a quien no tomó parte. */
+  async get(viewerId: string, id: string): Promise<GroupOrderView> {
     const row = await this.row(id);
+    if (!this.isOpen(row) && row.hostId !== viewerId) {
+      const [mine] = await this.ctx.db
+        .select({ id: orders.id })
+        .from(orders)
+        .where(and(eq(orders.groupId, id), eq(orders.ownerId, viewerId)))
+        .limit(1);
+      if (!mine) throw new LumenError('NOT_FOUND');
+    }
     const [restaurant, feePaid, parts] = await Promise.all([
       this.restaurants.row(row.restaurantId),
       this.isFeePaid(this.ctx.db, id),
@@ -195,20 +204,32 @@ export class GroupOrderService {
   }
 
   /**
-   * Con el grupo bloqueado, comprueba que sigue abierto y que el envío lo paga quien se calculó: si
-   * dos partes llegan a la vez, la segunda no lo paga otra vez (se rechaza y recalcula).
+   * Con el grupo bloqueado, comprueba que sigue abierto, que cabe una parte más y que el envío lo
+   * paga quien se calculó: si dos partes llegan a la vez, la segunda no lo paga otra vez (se rechaza
+   * y recalcula).
    */
   async hold(tx: ComidaTx, id: string, paysFee: boolean): Promise<void> {
     const row = await this.lock(tx, id);
+    const parts = await this.partCount(tx, id);
     const pending = !(await this.isFeePaid(tx, id));
-    if (!row || !this.isOpen(row) || pending !== paysFee) throw new LumenError('CONFLICT');
+    if (!row || !this.isOpen(row) || parts >= GROUP_PARTS_MAX || pending !== paysFee)
+      throw new LumenError('CONFLICT');
   }
 
-  /** Baja de la cuenta: los grupos que abrió se cierran y pierden la dirección. */
+  /**
+   * Baja de la cuenta: los grupos que abrió se cierran y pierden la dirección, también en los
+   * pedidos de quienes se sumaron, porque es la suya.
+   */
   async purge(hostId: string): Promise<void> {
-    await this.ctx.db
-      .update(groupOrders)
-      .set({ address: '', closedAt: this.ctx.clock.now() })
-      .where(eq(groupOrders.hostId, hostId));
+    await this.ctx.db.transaction(async (tx) => {
+      const closed = await tx
+        .update(groupOrders)
+        .set({ address: '', closedAt: this.ctx.clock.now() })
+        .where(eq(groupOrders.hostId, hostId))
+        .returning({ id: groupOrders.id });
+      if (!closed.length) return;
+      const ids = closed.map((group) => group.id);
+      await tx.update(orders).set({ address: '' }).where(inArray(orders.groupId, ids));
+    });
   }
 }

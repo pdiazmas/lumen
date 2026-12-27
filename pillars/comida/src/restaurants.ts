@@ -2,13 +2,15 @@ import {
   CUISINES,
   DIETS,
   LumenError,
+  RESTAURANTS_SHOWN,
   type AdProduct,
+  type Diet,
   type Dish,
   type Restaurant,
   type RestaurantCard,
   type RestaurantQuery,
 } from '@lumen/contracts';
-import { containsWords, everyWord } from '@lumen/search';
+import { everyWord, plainContains } from '@lumen/search';
 import {
   and,
   arrayContains,
@@ -37,6 +39,12 @@ export function isOpen(row: Pick<RestaurantRow, 'opensAt' | 'closesAt'>, now: Da
     ? minutes >= row.opensAt && minutes < row.closesAt
     : minutes >= row.opensAt || minutes < row.closesAt;
 }
+
+/** Acepta pedidos ahora: dentro de su horario y sin la pausa puesta. */
+export const takesOrders = (
+  row: Pick<RestaurantRow, 'opensAt' | 'closesAt' | 'paused'>,
+  now: Date,
+): boolean => !row.paused && isOpen(row, now);
 
 const dishView = (row: DishRow): Dish => ({
   id: row.id,
@@ -92,8 +100,9 @@ export class RestaurantService {
       deliveryFeeCents: row.deliveryFeeCents,
       delivery: row.delivery,
       pickup: row.pickup,
-      open: isOpen(row, now),
+      open: takesOrders(row, now),
       closesAt: clockText(row.closesAt),
+      ...(row.paused ? {} : { opensAt: clockText(row.opensAt) }),
       rating: ratings.get(row.id) ?? null,
       favorite: mine.has(row.id),
       reservable: row.seats > 0,
@@ -102,7 +111,10 @@ export class RestaurantService {
     }));
   }
 
-  /** Los abiertos primero. La búsqueda mira el restaurante y sus platos: «pizza» encuentra la sección Pizzas. */
+  /**
+   * Los abiertos primero. Cada palabra buscada tiene que estar en el restaurante, su cocina o sus
+   * platos: «pizza» encuentra la sección Pizzas.
+   */
   async list(query: RestaurantQuery, viewerId: string): Promise<RestaurantCard[]> {
     const dishOf = (condition: SQL | undefined) =>
       exists(
@@ -111,21 +123,23 @@ export class RestaurantService {
           .from(dishes)
           .where(and(eq(dishes.restaurantId, restaurants.id), dishes.available, condition)),
       );
-    const { q } = query;
+    const q = query.q?.trim();
+    const bare = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
     // «vegan» también encuentra los locales con platos de la dieta «vegano», y «japonés», los de
     // cocina «japonesa».
     const starting = <T extends string>(options: readonly T[], word: string) => {
-      const wanted = word.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+      const wanted = bare(word);
       return wanted.length >= 3 ? options.filter((option) => option.startsWith(wanted)) : [];
     };
+    const onDiet = (diets: Diet[]) =>
+      diets.length ? dishOf(arrayOverlaps(dishes.diets, diets)) : undefined;
     // Cada palabra, donde sea: «forno margarita» es el local y uno de sus platos.
     const mentions = (word: string) => {
-      const diets = starting(DIETS, word);
       const cuisines = starting(CUISINES, word);
       return or(
-        containsWords([restaurants.name, restaurants.description], word),
-        dishOf(containsWords([dishes.name, dishes.section], word)),
-        diets.length ? dishOf(arrayOverlaps(dishes.diets, diets)) : undefined,
+        plainContains(restaurants.plain, word),
+        dishOf(plainContains(dishes.plain, word)),
+        onDiet(starting(DIETS, word)),
         cuisines.length ? inArray(restaurants.cuisine, cuisines) : undefined,
       );
     };
@@ -139,12 +153,33 @@ export class RestaurantService {
           query.mode === 'domicilio' ? restaurants.delivery : undefined,
           query.mode === 'recoger' ? restaurants.pickup : undefined,
           query.diet ? dishOf(arrayContains(dishes.diets, [query.diet])) : undefined,
-          q ? everyWord(q, mentions) : undefined,
+          // «Sin gluten» es una dieta de dos palabras, no «sin» y «gluten» por separado.
+          q
+            ? or(everyWord(q, mentions), onDiet(starting(DIETS, q.replace(/\s+/g, '-'))))
+            : undefined,
         ),
       )
       .orderBy(asc(restaurants.position));
-    const cards = await this.cards(rows, viewerId);
-    return [...cards.filter((c) => c.open), ...cards.filter((c) => !c.open)];
+    const now = this.ctx.clock.now();
+    const ranked = await this.ranked(rows, query.sort);
+    const shown = [
+      ...ranked.filter((row) => takesOrders(row, now)),
+      ...ranked.filter((row) => !takesOrders(row, now)),
+    ].slice(0, RESTAURANTS_SHOWN);
+    return this.cards(shown, viewerId);
+  }
+
+  /** Se ordena todo lo encontrado antes de cortar: el primero es de verdad el mejor o el más barato. */
+  private async ranked(rows: RestaurantRow[], sort: RestaurantQuery['sort']) {
+    if (sort === 'precio') return rows.sort((a, b) => a.priceLevel - b.priceLevel);
+    if (sort === 'rapidez') return rows.sort((a, b) => a.prepMinutes - b.prepMinutes);
+    if (sort !== 'valoracion') return rows;
+    const ratings = await this.reviews.summaries(rows.map((row) => row.id));
+    // Sin reseñas, al final; con la misma media, primero el que tiene más.
+    const score = ({ id }: RestaurantRow) => ratings.get(id) ?? { average: 0, count: 0 };
+    return rows.sort(
+      (a, b) => score(b).average - score(a).average || score(b).count - score(a).count,
+    );
   }
 
   /** Mis restaurantes guardados, el último primero (COM-07). */
@@ -154,7 +189,8 @@ export class RestaurantService {
       .from(favorites)
       .innerJoin(restaurants, eq(restaurants.id, favorites.restaurantId))
       .where(and(eq(favorites.ownerId, viewerId), restaurants.active))
-      .orderBy(desc(favorites.createdAt));
+      .orderBy(desc(favorites.createdAt))
+      .limit(RESTAURANTS_SHOWN);
     return this.cards(
       rows.map((row) => row.restaurant),
       viewerId,
@@ -244,7 +280,7 @@ export class RestaurantService {
       .orderBy(asc(dishes.position));
     const now = this.ctx.clock.now();
     return (await this.attended(rows))
-      .filter(({ venue }) => !onlyOpen || isOpen(venue, now))
+      .filter(({ venue }) => !onlyOpen || takesOrders(venue, now))
       .map(({ dish, venue }) => ({
         kind: 'plato' as const,
         id: dish.id,

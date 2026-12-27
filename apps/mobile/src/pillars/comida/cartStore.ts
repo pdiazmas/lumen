@@ -11,6 +11,8 @@ import { onSignOut } from '@/state/session';
 
 export interface CartLine {
   dishId: string;
+  /** Para decir cuál falta si el plato sale de la carta. */
+  name: string;
   quantity: number;
   /** Nota para la cocina. */
   note: string;
@@ -25,6 +27,8 @@ interface Cart {
   delivery: Delivery;
   /** Pedido de grupo al que se suma este carrito (COM-14); manda su entrega. */
   groupId: string | null;
+  /** Platos de un pedido repetido que ya no están en la carta. */
+  gone: string[];
 }
 
 export interface Delivery {
@@ -39,13 +43,28 @@ const EMPTY: Cart = {
   lines: [],
   delivery: { address: '', instructions: '', contactless: false },
   groupId: null,
+  gone: [],
 };
 
 /** Carrito del pedido en curso. Solo vive en memoria: no guarda nada de la persona en el móvil. */
 export const useCart = create<Cart>(() => EMPTY);
 
 /** Vacía el carrito tras pedir; la forma de pedir y la dirección se quedan para el siguiente. */
-export const clearCart = () => useCart.setState({ restaurantId: null, lines: [], groupId: null });
+export const clearCart = () =>
+  useCart.setState({ restaurantId: null, lines: [], groupId: null, gone: [] });
+
+/** Quita lo que ya se pidió en una compra anterior; lo que se añadió después se queda (R10B-03). */
+export function dropOrdered(order: Pick<Order, 'items' | 'restaurantId'>) {
+  useCart.setState((cart) => {
+    if (cart.restaurantId !== order.restaurantId) return cart;
+    const lines = cart.lines.flatMap((line) => {
+      const ordered = order.items.find((item) => item.dishId === line.dishId)?.quantity ?? 0;
+      const quantity = line.quantity - ordered;
+      return quantity > 0 ? { ...line, quantity } : [];
+    });
+    return lines.length ? { lines } : { restaurantId: null, lines, groupId: null, gone: [] };
+  });
+}
 
 /** Deja el carrito como al abrir la app. */
 export const resetCart = () => useCart.setState(EMPTY);
@@ -62,6 +81,7 @@ export const joinGroup = (group: Pick<GroupOrder, 'id' | 'restaurantId'>) =>
     groupId: group.id,
     restaurantId: group.restaurantId,
     lines: cart.restaurantId === group.restaurantId ? cart.lines : [],
+    gone: [],
   }));
 
 export const leaveGroup = () => useCart.setState({ groupId: null });
@@ -83,6 +103,7 @@ export function setLine(restaurantId: string, line: CartLine) {
       restaurantId: lines.length ? restaurantId : null,
       lines,
       groupId: same ? cart.groupId : null,
+      gone: same ? cart.gone : [],
     };
   });
 }
@@ -92,17 +113,24 @@ export const canAddLine = (cart: Cart, restaurantId: string, dishId: string) =>
   cart.lines.length < ORDER_ITEMS_MAX ||
   cart.lines.some((l) => l.dishId === dishId);
 
-/** Repetir un pedido: sus platos que siguen en la carta, con las mismas notas. */
+/**
+ * Repetir un pedido: sus platos que siguen en la carta, con las mismas notas. Es un pedido propio:
+ * deja el grupo en el que estuviera el carrito y, si el repetido fue de grupo, no se lleva su
+ * dirección, que es la de quien lo abrió.
+ */
 export function repeatOrder(order: Order) {
-  const lines = order.items.flatMap((item) =>
-    item.dishId ? [{ dishId: item.dishId, quantity: item.quantity, note: item.note }] : [],
+  const lines = order.items.flatMap(({ dishId, name, quantity, note }) =>
+    dishId ? [{ dishId, name, quantity, note }] : [],
   );
+  const gone = order.items.flatMap((item) => (item.dishId ? [] : [item.name]));
   useCart.setState((cart) => ({
     restaurantId: order.restaurantId,
     mode: order.mode,
     lines,
+    groupId: null,
+    gone,
     delivery:
-      order.mode === 'domicilio'
+      order.mode === 'domicilio' && !order.groupId
         ? {
             address: order.address,
             instructions: order.instructions,
@@ -117,7 +145,7 @@ export interface PricedLine extends CartLine {
 }
 
 /**
- * El carrito con los precios de la carta de ahora: un plato que ya no está se cae. El total es
+ * El carrito con los precios de la carta de ahora: un plato que ya no está se cae y se dice. El total es
  * solo lo que se enseña; el que vale es el que calcula el servidor (céntimos enteros).
  */
 export function priceCart(
@@ -129,13 +157,12 @@ export function priceCart(
   const dishes = new Map(
     restaurant.sections.flatMap((section) => section.dishes).map((dish) => [dish.id, dish]),
   );
-  const lines: PricedLine[] =
-    cart.restaurantId === restaurant.id
-      ? cart.lines.flatMap((line) => {
-          const dish = dishes.get(line.dishId);
-          return dish ? [{ ...line, dish }] : [];
-        })
-      : [];
+  const wanted = cart.restaurantId === restaurant.id ? cart.lines : [];
+  const lines: PricedLine[] = wanted.flatMap((line) => {
+    const dish = dishes.get(line.dishId);
+    return dish ? [{ ...line, dish }] : [];
+  });
+  const missing = wanted.filter((line) => !dishes.has(line.dishId)).map((line) => line.name);
   const mode = group?.mode ?? modeFor(cart.mode, restaurant);
   const subtotalCents = lines.reduce((sum, l) => sum + l.dish.priceCents * l.quantity, 0);
   const paysFee = mode === 'domicilio' && (group?.feePending ?? true);
@@ -143,6 +170,8 @@ export function priceCart(
   const count = lines.reduce((sum, l) => sum + l.quantity, 0);
   return {
     lines,
+    /** Lo que se quería y ya no se puede pedir. */
+    gone: [...cart.gone, ...missing],
     mode,
     count,
     subtotalCents,
