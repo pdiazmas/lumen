@@ -1230,9 +1230,22 @@ privacidad y ley, accesibilidad, rendimiento, datos, pagos y textos).
 | Búsqueda              | TRA-05, TRA-07, TRA-13 | Filtros de provincia, contrato y sueldo; una pausa entre letras; las alertas dicen día y sueldo y no se repiten.                                                                                                                                                   |
 | Copia de datos y baja | NUC-23, NUC-24         | La copia lleva todas las candidaturas, contratos, valoraciones y denuncias propias; la baja anula lo que estaba sin firmar y quita el nombre del resto.                                                                                                            |
 
-Abierto para las rondas siguientes: editar o reabrir una oferta y la ficha de la empresa, paginar
-ofertas y candidatos, plazo de conservación de candidaturas, y la revisión de ofertas denunciadas
-desde el panel interno.
+Ronda 2 (c3a3b303): 34 hallazgos de dos auditores (un mes de uso como candidata y como empresa; la
+vida entera de los datos, con bajas, medidas y fechas que pasan). Decisiones D-239 y D-240.
+
+| Tema              | Requisitos             | Qué se ha arreglado                                                                                                                                                                                                                                                                                       |
+| ----------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contratos         | TRA-26, TRA-27, NUC-24 | Renunciar antes del día, pedir que quede sin efecto y responder a esa petición; los que nadie firma caducan. No se firma con la oferta retirada ni con el día pasado, y el sueldo cumple el mínimo del año en que empieza. Se avisa a la persona si la empresa anula, y a la empresa si la persona se va. |
+| Ofertas           | TRA-16, TRA-24         | Editar y reabrir. Un turno lleva hora, duración y lugar, y se ve cuánto se cobra antes de inscribirse. La provincia ya no viene puesta. Publicar dos veces seguidas la misma oferta crea una.                                                                                                             |
+| Empresas y equipo | EMP-01, TRA-22         | Editar los datos, pasar la empresa a otra persona, saber por qué no se ve y poder borrar la cuenta sin esperar a turnos que nadie puede cobrar.                                                                                                                                                           |
+| Búsqueda          | TRA-05                 | Páginas de 60; una empresa que no se ve ya no deja la lista vacía. Un sueldo mal escrito se dice.                                                                                                                                                                                                         |
+| Candidaturas      | TRA-12                 | «Vista» solo si se ha enseñado; un finalista marcado de más vuelve a proceso; con alguien contratado se propone cerrar la oferta; nadie decide sobre su propia candidatura.                                                                                                                               |
+| Formularios       | TRA-01, TRA-02         | Salir con cambios pregunta antes; una carta guardada no pisa lo escrito; la identidad se pide antes de rellenar nada.                                                                                                                                                                                     |
+| Datos personales  | NUC-23, NUC-24         | La copia no lleva datos de otras personas; las condiciones de un contrato que nadie firmó se borran con la cuenta; quien rechaza una invitación desaparece del registro.                                                                                                                                  |
+
+Abierto para las rondas siguientes: letras no latinas en el CV en PDF, recomendadas más allá de las
+60 últimas, plazo de conservación de candidaturas y la revisión de ofertas denunciadas desde el panel
+interno.
 
 ### Auditoría de Mensajes y llamadas (D-160)
 

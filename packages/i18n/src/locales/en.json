@@ -181,7 +181,13 @@
     "andBeforeI": "and",
     "stale": "Couldn’t refresh. You’re seeing the last version that loaded.",
     "loadMore": "Show more",
-    "moreFailed": "Couldn’t load more. Try again."
+    "moreFailed": "Couldn’t load more. Try again.",
+    "unsaved": {
+      "title": "Leave without saving?",
+      "text": "Your changes will be lost.",
+      "leave": "Leave without saving",
+      "stay": "Keep editing"
+    }
   },
   "auth": {
     "createTitle": "Create account",
@@ -2056,7 +2062,11 @@
       "claim": "A customer says their order never arrived",
       "claimSub": "Reply before it goes to support",
       "accepted": "{{name}} accepted your request",
-      "refused": "Your contract was declined"
+      "refused": "Your contract was declined",
+      "renounced": "Someone has withdrawn from their contract",
+      "voided": "Your contract was voided",
+      "releaseAsked": "You’re asked to cancel a contract",
+      "voidedSub": "See it in Applications"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -3862,7 +3872,7 @@
     "companyJobs": "Jobs",
     "close": "Close",
     "closeJob": "Close the job {{title}}",
-    "closeJobText": "It will no longer appear in search or accept applications. Existing ones are kept.",
+    "closeJobText": "It will no longer appear in search or accept applications. Existing ones are kept and you can reopen it.",
     "activity": "Activity",
     "action": {
       "empresa-creada": "Company created",
@@ -3881,7 +3891,12 @@
       "oferta-retirada": "Job taken down after reports: {{subject}}",
       "propiedad-heredada": "New owner: {{subject}}",
       "restaurante-enlazado": "Restaurant linked",
-      "restaurante-desenlazado": "Restaurant unlinked"
+      "restaurante-desenlazado": "Restaurant unlinked",
+      "empresa-editada": "Company details changed: {{subject}}",
+      "oferta-editada": "Job edited: {{subject}}",
+      "oferta-reabierta": "Job reopened: {{subject}}",
+      "propiedad-traspasada": "Company handed to {{subject}}",
+      "anulacion-pedida": "Request to cancel the contract: {{subject}}"
     },
     "rejected": "It cannot be posted",
     "rejectedText": "The job seems to ask for money, bank details or contact outside LUMEN. Change the text and post it again.",
@@ -3928,7 +3943,9 @@
         "paid": "Paid",
         "cancelled": "Voided",
         "refused": "Declined",
-        "owed": "To pay"
+        "owed": "To pay",
+        "expired": "Expired",
+        "released": "Cancelled"
       },
       "payShift": "Pay shift · {{amount}}",
       "payTitle": "Pay the shift",
@@ -3946,10 +3963,6 @@
       "sent": "Contract sent",
       "view": "View contract",
       "viewFor": "View the contract for {{title}} with {{name}}",
-      "refuse": "Decline contract",
-      "refuseText": "The company will see it as declined. Your application still stands and they can send you another one.",
-      "void": "Void contract",
-      "voidText": "{{name}} will no longer be able to sign it. You can send another one afterwards.",
       "companySigned": "Company signature",
       "workerSigned": "Signature of {{name}}",
       "unsigned": "Pending",
@@ -3963,7 +3976,36 @@
       "owedList": "To pay",
       "showPast": "Show past contracts ({{count}})",
       "hidePast": "Hide past contracts",
-      "keep": "No, keep it"
+      "keep": "No, keep it",
+      "workerGone": "No longer on LUMEN",
+      "releaseAsked": "{{name}} is asking to cancel this contract. It’s up to you: unless you accept, it still stands.",
+      "releaseWaiting": "You asked to cancel it. It still stands until {{name}} accepts.",
+      "answer": "Answer",
+      "answerFor": "Answer the request from {{name}} about {{title}}",
+      "needsAccount": "To get paid for this shift you need a Bank account.",
+      "openAccount": "Open an account",
+      "out": {
+        "refuse": {
+          "action": "Decline contract",
+          "text": "The company will see it as declined. Your application still stands and they can send you another one."
+        },
+        "void": {
+          "action": "Void contract",
+          "text": "{{name}} will no longer be able to sign it. You can send another one afterwards."
+        },
+        "renounce": {
+          "action": "Withdraw from contract",
+          "text": "You had already signed it: we’ll tell {{name}} you won’t be going. This can’t be undone."
+        },
+        "accept": {
+          "action": "Agree to cancel it",
+          "text": "The contract for {{title}} with {{name}} will no longer count and you won’t be paid for it. If you have already worked, don’t accept."
+        },
+        "ask": {
+          "action": "Ask to cancel it",
+          "text": "It is already signed: {{name}} decides. Until they accept, the contract stands and the shift is owed."
+        }
+      }
     },
     "rate": {
       "action": "Rate",
@@ -4010,7 +4052,10 @@
       "deleteText": "Applications you already sent keep their text.",
       "full_one": "You can save up to {{count}} letter.",
       "full_other": "You can save up to {{count}} letters.",
-      "pick": "Use a saved letter"
+      "pick": "Use a saved letter",
+      "replace": "Replace what you wrote?",
+      "replaceText": "The saved letter will replace your text.",
+      "replaceAction": "Use the letter"
     },
     "passkey": {
       "title": "A passkey is needed",
@@ -4039,8 +4084,8 @@
       "add": "Invite to team",
       "notFound": "Couldn’t add them",
       "notFoundText": "That user doesn’t exist or hasn’t created a professional profile yet.",
-      "already": "Already on the team or invited",
-      "alreadyText": "That person is already on the team or has a pending invitation.",
+      "already": "Can’t invite them right now",
+      "alreadyText": "That person is already on the team, has a pending invitation or declined it less than a month ago.",
       "removeText": "They will no longer see the company’s panel, jobs or applications.",
       "removeEmployeeText": "They will no longer appear as part of the company’s team.",
       "full": "The team is full",
@@ -4050,7 +4095,14 @@
       "cancelInviteText": "They will no longer be able to accept it. You can invite them again any time.",
       "leave": "Leave the company",
       "leaveText": "You will no longer see its panel. To come back they will have to invite you again.",
-      "keepInvite": "No, keep it"
+      "keepInvite": "No, keep it",
+      "transferTitle": "Change the owner",
+      "transferHelp": "The company goes to whoever you choose. You stay as a manager and can then leave the team.",
+      "transferTo": "Hand the company to {{name}}",
+      "transfer": "Hand over the company",
+      "transferText": "{{name}} will decide who is on the team. To get it back, they will have to return it to you. If it is linked to a restaurant, it will be unlinked.",
+      "transferLimit": "That person already has the maximum number of companies.",
+      "confirmForTransfer": "This is to hand the company to someone else. We won’t ask you again for 10 minutes."
     },
     "recentSearches": "Recent searches",
     "clearSearches": "Clear",
@@ -4092,7 +4144,40 @@
     "skillTooLong": "Up to {{max}} letters per skill",
     "skillsTooMany": "Up to {{max}} skills",
     "deleteAction": "Delete",
-    "closeOffer": "Close job"
+    "closeOffer": "Close job",
+    "needProfileCompany": "A company is run by someone with a professional profile. Create yours and come back to “My companies”.",
+    "editCompany": "Company details",
+    "editCompanyText": "Name, city, sector and description",
+    "verifiedName": "“{{name}}” is a verified name: to change it, write to support.",
+    "unseen": "Your company isn’t visible right now",
+    "unseenText": "The account of the person who owns it is restricted or frozen. Until that is resolved, its jobs don’t appear in search and it can’t post new ones.",
+    "editJob": "Edit job",
+    "jobLocked_one": "There is {{count}} applicant. The type of job, the day and the questions no longer change, and pay can only go up.",
+    "jobLocked_other": "There are {{count}} applicants. The type of job, the day and the questions no longer change, and pay can only go up.",
+    "salaryLowered": "It can’t go down once people have applied",
+    "salaryWrong": "Type just the amount: 18000",
+    "reopen": "Reopen job",
+    "jobsLimit": "The company already has the maximum number of open jobs. Close another one first.",
+    "alreadyHired": "You have already hired someone",
+    "alreadyHiredText": "If you aren’t looking for anyone else, close the job so no one else applies.",
+    "hires_one": "{{count}} hired",
+    "hires_other": "{{count}} hired",
+    "ownApplication": "This is your application: someone else on the team decides on it.",
+    "yearFuture": "{{year}} at the latest",
+    "shift": {
+      "when": "Hours",
+      "hours": "{{from}} – {{to}}",
+      "starts": "Start time",
+      "startsHelp": "Hours and minutes: 20:00",
+      "place": "Where the shift is",
+      "placeHelp": "Optional. The address or meeting point.",
+      "total": "{{amount}} gross"
+    },
+    "errors": {
+      "salaryBelowMinimum": "The job’s pay is below the minimum wage for that day. Raise it in the job and send the contract again.",
+      "hasApplicants": "Someone has just applied: the type of job, the day and the questions can no longer change, and pay can only go up.",
+      "companyUnseen": "The company isn’t visible right now: its panel explains why."
+    }
   },
   "tienda": {
     "loading": "Loading the product…",

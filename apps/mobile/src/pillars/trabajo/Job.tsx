@@ -11,6 +11,7 @@ import {
   Chip,
   EmptyState,
   IconButton,
+  KeyValue,
   ListItem,
   SecurityAlert,
   Sheet,
@@ -22,8 +23,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { ApiError } from '@/api/client';
 import { useAction } from '@/api/useAction';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { useResource } from '@/api/useResource';
+import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { SectionTitle } from '@/shell/ListSection';
 import { ReportReasons } from '@/shell/ReportReasons';
@@ -35,39 +39,22 @@ import { useSession } from '@/state/session';
 import { VerifyFirst } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
 import { LetterChoice } from './LetterChoice';
-import { STATUS_TONE, useSalary } from './texts';
+import { NeedProfile } from './NeedProfile';
+import { STATUS_TONE, useSalary, useShiftHours } from './texts';
 
 type Reason = JobReport['reason'];
-
-/** Sin perfil profesional no hay candidatura: se dice y se lleva a crearlo. */
-function NeedProfile({ onGo }: { onGo: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <SecurityAlert
-      title={t('trabajo.needProfile')}
-      text={t('trabajo.needProfileText')}
-      actions={
-        <Button
-          label={t('trabajo.createProfile')}
-          small
-          onPress={() => {
-            onGo();
-            router.push('/trabajo/perfil');
-          }}
-        />
-      }
-    />
-  );
-}
 
 /** Candidatura rápida (TRA-10): las preguntas de la oferta y una carta opcional (TRA-15). */
 function ApplySheet({
   job,
   onDone,
+  onGone,
   onClose,
 }: {
   job: Job;
   onDone: () => void;
+  /** Ya no admite candidaturas: la ficha de debajo se pone al día. */
+  onGone: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -75,10 +62,15 @@ function ApplySheet({
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [coverLetter, setCoverLetter] = useState('');
   const apply = useAction(async () => {
-    await trabajoApi.apply(job.id, {
-      coverLetter,
-      answers: job.questions.map((q) => ({ questionId: q.id, answer: answers[q.id]!.trim() })),
-    });
+    try {
+      await trabajoApi.apply(job.id, {
+        coverLetter,
+        answers: job.questions.map((q) => ({ questionId: q.id, answer: answers[q.id]!.trim() })),
+      });
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'JOB_CLOSED') onGone();
+      throw error;
+    }
     onDone();
   });
   const answer = (id: string, value: string) => setAnswers((all) => ({ ...all, [id]: value }));
@@ -130,7 +122,7 @@ function ApplySheet({
         multiline
       />
       {needsProfile ? (
-        <NeedProfile onGo={onClose} />
+        <NeedProfile text={t('trabajo.needProfileText')} onGo={onClose} />
       ) : apply.error ? (
         <Text tone="danger" accessibilityLiveRegion="polite">
           {apply.error}
@@ -194,6 +186,8 @@ export default function JobScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const salary = useSalary();
+  const euros = useEuros();
+  const shiftHours = useShiftHours();
   const ago = useTimeAgo();
   const dayLabel = useDayLabel();
   const {
@@ -201,19 +195,15 @@ export default function JobScreen() {
     failed,
     missing,
     reload,
-  } = useResource(useCallback(() => trabajoApi.job(id), [id]));
+  } = useFocusedResource(useCallback(() => trabajoApi.job(id), [id]));
   // Quien gestiona la empresa ve su oferta como gestor: sin inscribirse ni avisos para candidatos.
   const mine = useResource(trabajoApi.myCompanies);
   const [sheet, setSheet] = useState<'apply' | 'profile' | 'report' | null>(null);
   const verified = useSession((s) => s.account?.verified);
   // Se mira antes de abrir el formulario: sin perfil, contestar las preguntas sería en balde.
-  const start = useAction(async () => {
-    const hasProfile = await trabajoApi.profile().then(
-      (state) => Boolean(state.profile),
-      () => true,
-    );
-    setSheet(hasProfile ? 'apply' : 'profile');
-  });
+  const start = useAction(async () =>
+    setSheet((await trabajoApi.hasProfile()) ? 'apply' : 'profile'),
+  );
   const header = (
     <ScreenHeader
       title={t('trabajo.job')}
@@ -298,7 +288,9 @@ export default function JobScreen() {
           <Badge label={t(`trabajo.schedule.${job.schedule}`)} />
           <Badge label={t(`trabajo.contract.${job.contract}`)} />
           {job.shiftDate ? <Badge label={dayLabel(job.shiftDate)} icon="calendario" /> : null}
-          {job.applied ? (
+          {job.signed ? (
+            <Badge label={t('trabajo.hired')} tone="success" />
+          ) : job.applied ? (
             <Badge label={t(`trabajo.status.${job.applied}`)} tone={STATUS_TONE[job.applied]} />
           ) : null}
           {job.underReview ? (
@@ -307,6 +299,21 @@ export default function JobScreen() {
             <Badge label={t('trabajo.closed')} />
           )}
         </View>
+        {job.shiftPlan ? (
+          <View>
+            <KeyValue label={t('trabajo.shift.when')} value={shiftHours(job.shiftPlan)} />
+            <KeyValue
+              label={t('trabajo.deal.shift', { count: job.shiftPlan.hours })}
+              value={t('trabajo.shift.total', {
+                amount: euros(job.shiftPlan.hours * job.salary.minCents),
+              })}
+              last={!job.shiftPlan.place}
+            />
+            {job.shiftPlan.place ? (
+              <KeyValue label={t('trabajo.shift.place')} value={job.shiftPlan.place} last />
+            ) : null}
+          </View>
+        ) : null}
         <Text variant="bodySm" tone="inkMuted">
           {t('trabajo.publishedAgo', { ago: ago(job.publishedAt) })} ·{' '}
           {t('trabajo.applicants', { count: job.applicants })}
@@ -363,6 +370,7 @@ export default function JobScreen() {
         <ApplySheet
           job={job}
           onClose={() => setSheet(null)}
+          onGone={() => void reload()}
           onDone={() => {
             setSheet(null);
             void reload();
@@ -375,7 +383,7 @@ export default function JobScreen() {
           title={t('trabajo.applyTo', { title: job.title })}
           onClose={() => setSheet(null)}
         >
-          <NeedProfile onGo={() => setSheet(null)} />
+          <NeedProfile text={t('trabajo.needProfileText')} onGo={() => setSheet(null)} />
         </Sheet>
       ) : null}
       {sheet === 'report' ? <ReportSheet jobId={job.id} onClose={() => setSheet(null)} /> : null}

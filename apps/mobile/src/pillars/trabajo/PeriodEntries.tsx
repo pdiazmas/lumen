@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { ListSection } from '@/shell/ListSection';
+import { useToday } from '@/shell/useToday';
 
 /** Una etapa con años: sirve igual para experiencia (puesto, empresa) y formación (título, centro). */
 export interface PeriodEntry {
@@ -30,8 +31,18 @@ function EntrySheet({
   const [where, setWhere] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const thisYear = useToday().getFullYear();
   const ordered = !to || Number(to) >= Number(from);
-  const ready = what.trim() && where.trim() && YEAR.test(from) && (!to || YEAR.test(to)) && ordered;
+  const future = (year: string) =>
+    Number(year) > thisYear ? t('trabajo.yearFuture', { year: thisYear }) : undefined;
+  const ready =
+    what.trim() &&
+    where.trim() &&
+    YEAR.test(from) &&
+    (!to || YEAR.test(to)) &&
+    ordered &&
+    !future(from) &&
+    !future(to);
   return (
     <Sheet visible title={title} onClose={onClose}>
       <TextField label={labels.what} value={what} onChangeText={setWhat} maxLength={80} />
@@ -44,6 +55,7 @@ function EntrySheet({
             onChangeText={setFrom}
             keyboardType="number-pad"
             maxLength={4}
+            error={future(from)}
           />
         </View>
         <View style={{ flex: 1 }}>
@@ -54,7 +66,7 @@ function EntrySheet({
             onChangeText={setTo}
             keyboardType="number-pad"
             maxLength={4}
-            error={ordered ? undefined : t('trabajo.yearsOrder')}
+            error={ordered ? future(to) : t('trabajo.yearsOrder')}
           />
         </View>
       </View>

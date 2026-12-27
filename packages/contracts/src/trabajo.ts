@@ -112,6 +112,7 @@ export const JOB_OPTIONS_MAX = 5;
 export const JOB_SKILLS_MAX = 8;
 /** Letras de cada habilidad. */
 export const SKILL_MAX = 30;
+export const SHIFT_HOURS_MAX = 12;
 export const ANSWER_MAX = 400;
 export const COVER_LETTER_MAX = 1200;
 
@@ -165,9 +166,23 @@ export const APPLICATION_NEXT: Record<
   enviada: ['en-proceso', 'finalista', 'descartada'],
   vista: ['en-proceso', 'finalista', 'descartada'],
   'en-proceso': ['finalista', 'descartada'],
-  finalista: ['descartada'],
+  // Volver atrás corrige un toque de más; con un contrato vivo, el servidor no lo permite.
+  finalista: ['en-proceso', 'descartada'],
   descartada: [],
 };
+
+const TimeSchema = z.iso.time({ precision: -1 });
+export const SHIFT_PLACE_MAX = 120;
+/** Cuándo empieza un turno suelto, cuánto dura y dónde es: sin eso no se sabe si encaja (TRA-24). */
+export const ShiftPlanSchema = z
+  .object({
+    startsAt: TimeSchema,
+    hours: z.number().int(),
+    /** Dirección o punto de encuentro; vacía si se dice después. */
+    place: z.string(),
+  })
+  .strict();
+export type ShiftPlan = z.infer<typeof ShiftPlanSchema>;
 
 export const JobCardSchema = z
   .object({
@@ -180,6 +195,8 @@ export const JobCardSchema = z
     contract: JobContractSchema,
     /** Día en que se trabaja un turno suelto (TRA-24); `null` en el resto de ofertas. */
     shiftDate: IsoDateSchema.nullable(),
+    /** Solo en turnos publicados con su horario. */
+    shiftPlan: ShiftPlanSchema.optional(),
     salary: SalarySchema,
     publishedAt: IsoDateTimeSchema,
     /** Personas ya inscritas (TRA-11). */
@@ -187,6 +204,10 @@ export const JobCardSchema = z
     /** Estado de mi candidatura, si me he inscrito. */
     applied: ApplicationStatusSchema.nullable(),
     open: z.boolean(),
+    /** Ya he firmado el contrato de esta oferta. */
+    signed: z.literal(true).optional(),
+    /** Personas ya contratadas; solo lo ve el equipo de la empresa. */
+    hires: z.number().int().optional(),
     /** Retirada por denuncias mientras LUMEN la revisa; solo lo ve el equipo de la empresa. */
     underReview: z.literal(true).optional(),
   })
@@ -200,7 +221,10 @@ export const JobSchema = JobCardSchema.extend({
 }).strict();
 export type Job = z.infer<typeof JobSchema>;
 
-export const JobListSchema = z.object({ jobs: z.array(JobCardSchema) }).strict();
+/** `next` pide la página siguiente; sin él, no hay más. */
+export const JobListSchema = z
+  .object({ jobs: z.array(JobCardSchema), next: z.string().optional() })
+  .strict();
 export type JobList = z.infer<typeof JobListSchema>;
 
 /** Filtros de búsqueda (TRA-05). `minSalaryCents` compara con el máximo de la banda anual. */
@@ -219,6 +243,10 @@ export const JobQuerySchema = z
   .strict();
 export type JobQuery = z.infer<typeof JobQuerySchema>;
 
+/** Lo que se pide al servidor: la búsqueda y, si no es la primera página, desde dónde sigue. */
+export const JobSearchSchema = JobQuerySchema.extend({ after: IdSchema.optional() }).strict();
+export type JobSearch = z.infer<typeof JobSearchSchema>;
+
 export const JobCreateSchema = z
   .object({
     title: short(JOB_TITLE_MAX),
@@ -229,6 +257,15 @@ export const JobCreateSchema = z
     contract: JobContractSchema,
     /** Obligatorio en un turno suelto; en el resto se ignora. */
     shiftDate: IsoDateSchema.nullable().optional(),
+    /** Hora, duración y lugar del turno; la primera app no los manda. */
+    shiftPlan: z
+      .object({
+        startsAt: TimeSchema,
+        hours: z.number().int().min(1).max(SHIFT_HOURS_MAX),
+        place: z.string().trim().max(SHIFT_PLACE_MAX),
+      })
+      .strict()
+      .optional(),
     salary: z
       .object({ ...SalaryFields, agreement: visibleText(120, 3) })
       .strict()
@@ -386,6 +423,8 @@ export const MyCompanySchema = CompanyCardSchema.extend({
   /** Restaurante de Comida enlazado: sus ofertas salen en su ficha (TRA-29). */
   restaurantId: IdSchema.nullable(),
   role: CompanyRoleSchema,
+  /** Nadie de fuera la ve ahora: quien responde de ella tiene la cuenta con una medida o congelada. */
+  unseen: z.literal(true).optional(),
 }).strict();
 export type MyCompany = z.infer<typeof MyCompanySchema>;
 export const MyCompanyListSchema = z.object({ companies: z.array(MyCompanySchema) }).strict();
@@ -411,6 +450,8 @@ export const ApplicantSchema = z
     contracted: z.boolean(),
     /** La persona ya firmó: es una contratación y su candidatura no se mueve. */
     hired: z.literal(true).optional(),
+    /** Es la candidatura de quien mira, que entró en el equipo después: no decide sobre ella. */
+    own: z.literal(true).optional(),
   })
   .strict();
 export type Applicant = z.infer<typeof ApplicantSchema>;
@@ -446,6 +487,9 @@ export type CompanyMemberList = z.infer<typeof CompanyMemberListSchema>;
 export const CompanyMemberAddSchema = z
   .object({ username: UsernameSchema, role: z.enum(INVITABLE_ROLES) })
   .strict();
+/** A quién pasa la empresa: alguien de su equipo que ya la gestiona. */
+export const CompanyOwnerSchema = z.object({ accountId: IdSchema }).strict();
+export type CompanyOwner = z.infer<typeof CompanyOwnerSchema>;
 export type CompanyMemberAdd = z.infer<typeof CompanyMemberAddSchema>;
 
 /** Registro de quién hizo qué en la empresa (EMP-08). No guarda datos de candidatos. */
@@ -467,7 +511,17 @@ export const COMPANY_ACTIONS = [
   'propiedad-heredada',
   'restaurante-enlazado',
   'restaurante-desenlazado',
+  'empresa-editada',
+  'oferta-editada',
+  'oferta-reabierta',
+  'propiedad-traspasada',
+  'anulacion-pedida',
 ] as const;
+/** Los apuntes que entiende la primera app repartida: con uno que no conoce, no abre el registro. */
+export const FIRST_COMPANY_ACTIONS: readonly string[] = COMPANY_ACTIONS.slice(
+  0,
+  COMPANY_ACTIONS.indexOf('contrato-rechazado'),
+);
 export const CompanyActivitySchema = z
   .object({
     id: IdSchema,
@@ -499,10 +553,28 @@ export type CompanyStats = z.infer<typeof CompanyStatsSchema>;
 /* ---------- Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28) ---------- */
 
 export const CONTRACT_TERMS_MAX = 1000;
-export const SHIFT_HOURS_MAX = 12;
 export const RATING_COMMENT_MAX = 300;
 
 const DaySchema = z.iso.date();
+
+/**
+ * Lo que las respuestas de Trabajo han ido ganando después de la primera app repartida, que rechaza
+ * lo que no conoce: el servidor no se lo manda.
+ */
+export const TRABAJO_LATER_FIELDS = [
+  'shiftPlan',
+  'signed',
+  'hires',
+  'underReview',
+  'next',
+  'unseen',
+  'own',
+  'cancelled',
+  'releaseAskedAt',
+  'expired',
+  'needsAccount',
+  'workerGone',
+] as const;
 
 /** Lo que la empresa propone a una persona finalista. En un turno suelto, las horas son obligatorias. */
 export const ContractOfferSchema = z
@@ -546,6 +618,16 @@ export const WorkContractSchema = z
     cancelled: z.object({ at: IsoDateTimeSchema, by: ContractSideSchema }).strict().optional(),
     /** Estrellas que he puesto yo a la otra parte, si ya he valorado. */
     myRating: z.number().int().nullable(),
+    /** Hora y lugar del turno, copiados de la oferta. */
+    shiftPlan: ShiftPlanSchema.optional(),
+    /** La empresa ha pedido dejar sin efecto un contrato ya firmado: decide la persona. */
+    releaseAskedAt: IsoDateTimeSchema.optional(),
+    /** Nadie lo firmó antes del día en que empezaba: ya no se puede. */
+    expired: z.literal(true).optional(),
+    /** Turno por cobrar de quien aún no tiene cuenta en Banco: sin ella no le pueden pagar. */
+    needsAccount: z.literal(true).optional(),
+    /** La persona contratada ya no tiene cuenta en LUMEN. */
+    workerGone: z.literal(true).optional(),
   })
   .strict();
 export type WorkContract = z.infer<typeof WorkContractSchema>;

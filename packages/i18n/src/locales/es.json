@@ -181,7 +181,13 @@
     "andBeforeI": "e",
     "stale": "No se ha podido actualizar. Ves lo último que cargó.",
     "loadMore": "Ver más",
-    "moreFailed": "No se ha podido cargar más. Inténtalo de nuevo."
+    "moreFailed": "No se ha podido cargar más. Inténtalo de nuevo.",
+    "unsaved": {
+      "title": "¿Salir sin guardar?",
+      "text": "Lo que has cambiado se perderá.",
+      "leave": "Salir sin guardar",
+      "stay": "Seguir editando"
+    }
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -2056,7 +2062,11 @@
       "claim": "Un cliente dice que su pedido no llegó",
       "claimSub": "Contesta antes de que pase a soporte",
       "accepted": "{{name}} ha aceptado tu solicitud",
-      "refused": "Han rechazado tu contrato"
+      "refused": "Han rechazado tu contrato",
+      "renounced": "Alguien ha renunciado a su contrato",
+      "voided": "Han anulado tu contrato",
+      "releaseAsked": "Te piden dejar sin efecto un contrato",
+      "voidedSub": "Míralo en Candidaturas"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -3862,7 +3872,7 @@
     "companyJobs": "Ofertas",
     "close": "Cerrar",
     "closeJob": "Cerrar la oferta {{title}}",
-    "closeJobText": "Dejará de salir en la búsqueda y no admitirá más candidaturas. Las que ya hay se conservan.",
+    "closeJobText": "Dejará de salir en la búsqueda y no admitirá más candidaturas. Las que ya hay se conservan y podrás reabrirla.",
     "activity": "Actividad",
     "action": {
       "empresa-creada": "Empresa creada",
@@ -3881,7 +3891,12 @@
       "oferta-retirada": "Oferta retirada por denuncias: {{subject}}",
       "propiedad-heredada": "Cambio de propietario: {{subject}}",
       "restaurante-enlazado": "Restaurante enlazado",
-      "restaurante-desenlazado": "Restaurante desenlazado"
+      "restaurante-desenlazado": "Restaurante desenlazado",
+      "empresa-editada": "Datos de la empresa cambiados: {{subject}}",
+      "oferta-editada": "Oferta corregida: {{subject}}",
+      "oferta-reabierta": "Oferta reabierta: {{subject}}",
+      "propiedad-traspasada": "Empresa pasada a {{subject}}",
+      "anulacion-pedida": "Petición de dejar sin efecto el contrato: {{subject}}"
     },
     "rejected": "No se puede publicar",
     "rejectedText": "La oferta parece pedir dinero, datos bancarios o contactar fuera de LUMEN. Cambia el texto y vuelve a publicarla.",
@@ -3928,7 +3943,9 @@
         "paid": "Pagado",
         "cancelled": "Anulado",
         "refused": "Rechazado",
-        "owed": "Por pagar"
+        "owed": "Por pagar",
+        "expired": "Caducado",
+        "released": "Sin efecto"
       },
       "payShift": "Pagar turno · {{amount}}",
       "payTitle": "Pagar el turno",
@@ -3946,10 +3963,6 @@
       "sent": "Contrato enviado",
       "view": "Ver contrato",
       "viewFor": "Ver el contrato de {{title}} con {{name}}",
-      "refuse": "Rechazar contrato",
-      "refuseText": "La empresa lo verá como rechazado. Tu candidatura sigue en pie y podrá enviarte otro.",
-      "void": "Anular contrato",
-      "voidText": "{{name}} ya no podrá firmarlo. Después puedes enviarle otro.",
       "companySigned": "Firma de la empresa",
       "workerSigned": "Firma de {{name}}",
       "unsigned": "Pendiente",
@@ -3963,7 +3976,36 @@
       "owedList": "Por pagar",
       "showPast": "Ver contratos anteriores ({{count}})",
       "hidePast": "Ocultar contratos anteriores",
-      "keep": "No, dejarlo"
+      "keep": "No, dejarlo",
+      "workerGone": "Ya no está en LUMEN",
+      "releaseAsked": "{{name}} pide dejar este contrato sin efecto. Decides tú: si no aceptas, sigue en pie.",
+      "releaseWaiting": "Has pedido dejarlo sin efecto. Sigue en pie hasta que {{name}} acepte.",
+      "answer": "Responder",
+      "answerFor": "Responder a la petición de {{name}} por {{title}}",
+      "needsAccount": "Para cobrar este turno necesitas una cuenta en Banco.",
+      "openAccount": "Abrir cuenta",
+      "out": {
+        "refuse": {
+          "action": "Rechazar contrato",
+          "text": "La empresa lo verá como rechazado. Tu candidatura sigue en pie y podrá enviarte otro."
+        },
+        "void": {
+          "action": "Anular contrato",
+          "text": "{{name}} ya no podrá firmarlo. Después puedes enviarle otro."
+        },
+        "renounce": {
+          "action": "Renunciar al contrato",
+          "text": "Ya lo habías firmado: avisaremos a {{name}} de que no irás. No se puede deshacer."
+        },
+        "accept": {
+          "action": "Aceptar que quede sin efecto",
+          "text": "El contrato de {{title}} con {{name}} dejará de valer y no se te pagará por él. Si ya has trabajado, no lo aceptes."
+        },
+        "ask": {
+          "action": "Pedir que quede sin efecto",
+          "text": "Ya está firmado: decide {{name}}. Hasta que acepte, el contrato sigue en pie y el turno se debe."
+        }
+      }
     },
     "rate": {
       "action": "Valorar",
@@ -4010,7 +4052,10 @@
       "deleteText": "Las candidaturas ya enviadas conservan su texto.",
       "full_one": "Puedes guardar {{count}} carta como máximo.",
       "full_other": "Puedes guardar {{count}} cartas como máximo.",
-      "pick": "Usar una carta guardada"
+      "pick": "Usar una carta guardada",
+      "replace": "¿Cambiar lo que has escrito?",
+      "replaceText": "La carta guardada sustituirá tu texto.",
+      "replaceAction": "Usar la carta"
     },
     "passkey": {
       "title": "Hace falta una passkey",
@@ -4039,8 +4084,8 @@
       "add": "Invitar al equipo",
       "notFound": "No se ha podido añadir",
       "notFoundText": "Ese usuario no existe o aún no ha creado su perfil profesional.",
-      "already": "Ya está en el equipo o invitada",
-      "alreadyText": "Esa persona ya forma parte del equipo o tiene la invitación pendiente.",
+      "already": "No se puede invitar ahora",
+      "alreadyText": "Esa persona ya está en el equipo, tiene la invitación pendiente o la rechazó hace menos de un mes.",
       "removeText": "Dejará de ver el panel, las ofertas y las candidaturas de la empresa.",
       "removeEmployeeText": "Dejará de figurar como parte del equipo de la empresa.",
       "full": "El equipo está completo",
@@ -4050,7 +4095,14 @@
       "cancelInviteText": "Ya no podrá aceptarla. Puedes volver a invitarle cuando quieras.",
       "leave": "Salir de la empresa",
       "leaveText": "Dejarás de ver su panel. Para volver tendrán que invitarte otra vez.",
-      "keepInvite": "No, mantenerla"
+      "keepInvite": "No, mantenerla",
+      "transferTitle": "Cambiar de propietario",
+      "transferHelp": "La empresa pasa a quien elijas. Tú te quedas como gestor y ya podrás salir del equipo.",
+      "transferTo": "Pasar la empresa a {{name}}",
+      "transfer": "Pasar la empresa",
+      "transferText": "{{name}} decidirá quién está en el equipo. Para recuperarla tendrá que devolvértela. Si está enlazada con un restaurante, dejará de estarlo.",
+      "transferLimit": "Esa persona ya tiene el máximo de empresas.",
+      "confirmForTransfer": "Es para pasar la empresa a otra persona. No te lo pediremos otra vez en 10 minutos."
     },
     "recentSearches": "Búsquedas recientes",
     "clearSearches": "Borrar",
@@ -4092,7 +4144,40 @@
     "skillTooLong": "Cada habilidad, {{max}} letras como mucho",
     "skillsTooMany": "Como mucho, {{max}} habilidades",
     "deleteAction": "Eliminar",
-    "closeOffer": "Cerrar oferta"
+    "closeOffer": "Cerrar oferta",
+    "needProfileCompany": "Una empresa la lleva alguien con perfil profesional. Crea el tuyo y vuelve a «Mis empresas».",
+    "editCompany": "Datos de la empresa",
+    "editCompanyText": "Nombre, ciudad, sector y descripción",
+    "verifiedName": "«{{name}}» es un nombre verificado: para cambiarlo, escribe a soporte.",
+    "unseen": "Tu empresa no se ve ahora mismo",
+    "unseenText": "La cuenta de quien la tiene a su nombre está limitada o congelada. Hasta que se resuelva, sus ofertas no salen en la búsqueda y no puede publicar.",
+    "editJob": "Editar oferta",
+    "jobLocked_one": "Hay {{count}} persona inscrita. El tipo de oferta, el día y las preguntas ya no cambian, y el sueldo solo puede subir.",
+    "jobLocked_other": "Hay {{count}} personas inscritas. El tipo de oferta, el día y las preguntas ya no cambian, y el sueldo solo puede subir.",
+    "salaryLowered": "Con gente inscrita no puede bajar",
+    "salaryWrong": "Escribe solo la cifra: 18.000",
+    "reopen": "Reabrir oferta",
+    "jobsLimit": "La empresa ya tiene el máximo de ofertas abiertas. Cierra otra antes.",
+    "alreadyHired": "Ya has contratado a alguien",
+    "alreadyHiredText": "Si no buscas a nadie más, cierra la oferta para que no se inscriba más gente.",
+    "hires_one": "{{count}} contratada",
+    "hires_other": "{{count}} contratadas",
+    "ownApplication": "Es tu candidatura: la decide otra persona del equipo.",
+    "yearFuture": "Como mucho, {{year}}",
+    "shift": {
+      "when": "Horario",
+      "hours": "{{from}} – {{to}}",
+      "starts": "Hora de inicio",
+      "startsHelp": "Hora y minutos: 20:00",
+      "place": "Dónde es el turno",
+      "placeHelp": "Opcional. La dirección o el punto de encuentro.",
+      "total": "{{amount}} brutos"
+    },
+    "errors": {
+      "salaryBelowMinimum": "El sueldo de la oferta no llega al salario mínimo de ese día. Súbelo en la oferta y envía el contrato otra vez.",
+      "hasApplicants": "Alguien acaba de inscribirse: el tipo de oferta, el día y las preguntas ya no se pueden cambiar, y el sueldo solo puede subir.",
+      "companyUnseen": "La empresa no está visible ahora mismo: su panel explica por qué."
+    }
   },
   "tienda": {
     "loading": "Cargando el producto…",

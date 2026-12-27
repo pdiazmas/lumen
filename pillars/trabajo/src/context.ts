@@ -16,6 +16,8 @@ export interface IdentityPort {
   isVerified(accountId: string): Promise<boolean>;
   /** De estas cuentas, las que pueden contratar: ni congeladas ni con una medida de moderación. */
   activeAmong(accountIds: string[]): Promise<Set<string>>;
+  /** De estas cuentas, las que tienen una medida de moderación: congelarse uno mismo no lo es. */
+  restrictedAmong(accountIds: string[]): Promise<Set<string>>;
   hasPasskey(accountId: string): Promise<boolean>;
   /** La cuenta con ese nombre de usuario, para sumarla al equipo de una empresa (EMP-01). */
   accountByUsername(username: string): Promise<string | null>;
@@ -33,6 +35,8 @@ export interface WalletPort {
     payerId: string,
     payment: { to: string; amountCents: number; concept: string; idempotencyKey: string },
   ): Promise<{ id: string }>;
+  /** De estas personas, las que tienen dónde cobrar. */
+  canReceive(accountIds: string[]): Promise<Set<string>>;
 }
 
 export interface TrabajoContext {

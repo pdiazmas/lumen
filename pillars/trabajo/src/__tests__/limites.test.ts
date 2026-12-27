@@ -22,6 +22,7 @@ import {
   sentShift,
   signedShift,
   trabajo,
+  search,
 } from './harness';
 
 /** Del 21-12 a las 13:00 a las 00:30 del día siguiente en Madrid: en UTC aún es la víspera. */
@@ -153,9 +154,12 @@ describe('Candidaturas: dos personas a la vez (TRA-12, TRA-15, TRA-20)', () => {
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
   });
 
-  it('una persona finalista no vuelve a «en proceso», y abrir la lista no la mueve', async () => {
+  it('una finalista vuelve a «en proceso» si no tiene contrato, y abrir la lista no la mueve', async () => {
     const { applicationId, job: shift } = await finalist();
     await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
+    await trabajo().applications.setStatus(LAIA, applicationId, 'en-proceso');
+    await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
+    await trabajo().contracts.offer(LAIA, applicationId, OFFER);
     await expect(
       trabajo().applications.setStatus(LAIA, applicationId, 'en-proceso'),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
@@ -185,8 +189,7 @@ describe('Publicar y buscar (TRA-05, TRA-33, TRA-36)', () => {
   });
 
   it('«%» y «_» se buscan tal cual', async () => {
-    for (const q of ['%', '_', 'c%r'])
-      expect(await trabajo().jobs.search(MARTA, { q })).toEqual([]);
+    for (const q of ['%', '_', 'c%r']) expect(await search(MARTA, { q })).toEqual([]);
   });
 
   it.each([
@@ -325,6 +328,7 @@ describe('Baja de la cuenta: qué la frena y qué no (NUC-14)', () => {
         await trabajo().profiles.save(POL, profile({ name: 'Pol' }));
         await trabajo().companies.addMember(LAIA, company.id, { username: 'pol', role: 'gestor' });
       }
+      later(UNTIL_SHIFT);
       await expect(trabajo().assertSettled(LAIA)).rejects.toMatchObject({ code: 'SHIFTS_UNPAID' });
     },
   );

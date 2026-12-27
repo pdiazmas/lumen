@@ -1,15 +1,4 @@
-import { COMPANY_NAME_MAX, JOB_CATEGORIES, type JobCategory } from '@lumen/contracts';
-import {
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  ListItem,
-  Sheet,
-  Text,
-  TextField,
-  space,
-} from '@lumen/ui';
+import { Badge, Button, Card, EmptyState, ListItem, Sheet, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,62 +7,13 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { CardHeading } from '@/shell/CardHeading';
-import { Choice } from '@/shell/Choice';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { useNeedsVerification, VerifyScreen } from '@/shell/VerifyFirst';
+import { useNeedsVerification } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
-import { PasskeyNeeded } from './PasskeyNeeded';
-
-function NewCompany({ onSaved, onClose }: { onSaved: () => void; onClose: () => void }) {
-  const { t } = useTranslation();
-  const [name, setName] = useState('');
-  const [city, setCity] = useState('');
-  const [description, setDescription] = useState('');
-  const [sector, setSector] = useState<JobCategory>('hosteleria');
-  const save = useAction(async () => {
-    await trabajoApi.createCompany({ name, city, description, sector });
-    onSaved();
-  });
-  return (
-    <Sheet visible title={t('trabajo.newCompany')} onClose={onClose}>
-      <TextField
-        label={t('trabajo.companyName')}
-        value={name}
-        onChangeText={setName}
-        maxLength={COMPANY_NAME_MAX}
-      />
-      <TextField label={t('trabajo.city')} value={city} onChangeText={setCity} maxLength={60} />
-      <Choice
-        title={t('trabajo.categoryLabel')}
-        options={JOB_CATEGORIES}
-        value={sector}
-        label={(item) => t(`trabajo.category.${item}`)}
-        onChange={setSector}
-      />
-      <TextField
-        label={t('trabajo.companyAbout')}
-        value={description}
-        onChangeText={setDescription}
-        maxLength={600}
-        multiline
-      />
-      {save.errorCode === 'PASSKEY_REQUIRED' ? (
-        <PasskeyNeeded onGo={onClose} />
-      ) : save.error ? (
-        <Text tone="danger" accessibilityLiveRegion="polite">
-          {save.errorCode === 'LIMIT_REACHED' ? t('trabajo.companyLimit') : save.error}
-        </Text>
-      ) : null}
-      <Button
-        label={t('trabajo.createCompany')}
-        block
-        loading={save.busy}
-        onPress={name.trim() && city.trim() ? () => void save.run() : undefined}
-      />
-    </Sheet>
-  );
-}
+import { CompanySheet } from './CompanySheet';
+import { NeedProfile } from './NeedProfile';
+import { VerifyWork } from './VerifyWork';
 
 /** Mis empresas (m-emp-cuentas; EMP-01): las que gestiono, con mi rol, y crear una nueva. */
 export default function MyCompanies() {
@@ -92,7 +32,12 @@ export default function MyCompanies() {
     await trabajoApi.answerInvitation(companyId, accept);
     await reload();
   });
-  const [adding, setAdding] = useState(false);
+  const [sheet, setSheet] = useState<'company' | 'profile' | null>(null);
+  const close = () => setSheet(null);
+  // La empresa la firma alguien con perfil: se mira antes de rellenar el formulario.
+  const start = useAction(async () =>
+    setSheet((await trabajoApi.hasProfile()) ? 'company' : 'profile'),
+  );
   /** Llegando desde el panel de un restaurante, tocar una empresa la enlaza con él (TRA-29). */
   const venue = useLocalSearchParams<{ restaurante?: string; nombre?: string }>();
   const link = useAction(async (companyId: string, linked: boolean) => {
@@ -103,14 +48,7 @@ export default function MyCompanies() {
   const invitations = data?.invitations ?? [];
   const unverified = useNeedsVerification(missing);
   if (unverified) {
-    return (
-      <VerifyScreen
-        title={t('trabajo.myCompanies')}
-        leading={<BackButton />}
-        text={t('trabajo.verifyFirstText')}
-        back="/trabajo/empresas"
-      />
-    );
+    return <VerifyWork title={t('trabajo.myCompanies')} back="/trabajo/empresas" />;
   }
   return (
     <Screen
@@ -123,7 +61,8 @@ export default function MyCompanies() {
           label={t('trabajo.newCompany')}
           icon="anadir"
           block
-          onPress={() => setAdding(true)}
+          loading={start.busy}
+          onPress={() => void start.run()}
         />
       }
     >
@@ -211,14 +150,19 @@ export default function MyCompanies() {
           );
         })}
       </View>
-      {adding ? (
-        <NewCompany
-          onClose={() => setAdding(false)}
+      {sheet === 'company' ? (
+        <CompanySheet
+          onClose={close}
           onSaved={() => {
-            setAdding(false);
+            close();
             void reload();
           }}
         />
+      ) : null}
+      {sheet === 'profile' ? (
+        <Sheet visible title={t('trabajo.newCompany')} onClose={close}>
+          <NeedProfile text={t('trabajo.needProfileCompany')} onGo={close} />
+        </Sheet>
       ) : null}
     </Screen>
   );

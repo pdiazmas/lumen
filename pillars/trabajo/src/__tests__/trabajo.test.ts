@@ -14,10 +14,12 @@ import {
   identity,
   job,
   laiaCompany,
+  DAY,
   later,
   offer,
   profile,
   trabajo,
+  search,
 } from './harness';
 
 describe('Perfil profesional (TRA-01, TRA-03)', () => {
@@ -47,7 +49,7 @@ describe('Empresas que no atiende nadie', () => {
     const { id } = await trabajo().jobs.publish(LAIA, company.id, offer({ questions: [] }));
     await trabajo().profiles.save(MARTA, profile());
     const seen = async (viewer: string) =>
-      (await trabajo().jobs.search(viewer, { company: company.id })).map((card) => card.id);
+      (await search(viewer, { company: company.id })).map((card) => card.id);
     identity.inactive.add(LAIA);
     expect(await seen(MARTA)).toEqual([]);
     expect(await seen(LAIA)).toEqual([id]);
@@ -58,7 +60,7 @@ describe('Empresas que no atiende nadie', () => {
       trabajo().applications.apply(MARTA, id, { answers: [] } as never),
     ).rejects.toMatchObject({ code: 'JOB_CLOSED' });
     // Las de prueba, sin propietario, se siguen viendo.
-    expect((await trabajo().jobs.search(MARTA, {})).length).toBeGreaterThan(0);
+    expect((await search(MARTA, {})).length).toBeGreaterThan(0);
     identity.inactive.delete(LAIA);
     expect(await seen(MARTA)).toEqual([id]);
   });
@@ -66,7 +68,7 @@ describe('Empresas que no atiende nadie', () => {
 
 describe('Búsqueda de ofertas (TRA-05, TRA-11, TRA-33)', () => {
   it('enseña todas las ofertas abiertas con su salario, convenio e inscritos', async () => {
-    const cards = await trabajo().jobs.search(MARTA, {});
+    const cards = await search(MARTA, {});
     expect(cards).toHaveLength(8);
     for (const card of cards) {
       expect(card.salary.minCents).toBeGreaterThan(0);
@@ -79,11 +81,11 @@ describe('Búsqueda de ofertas (TRA-05, TRA-11, TRA-33)', () => {
 
   it('filtra por texto, sector, provincia, jornada, contrato y salario', async () => {
     const titles = async (query: Parameters<ReturnType<typeof trabajo>['jobs']['search']>[1]) =>
-      (await trabajo().jobs.search(MARTA, query)).map((card) => card.title);
+      (await search(MARTA, query)).map((card) => card.title);
     expect(await titles({ q: 'react' })).toEqual(['Desarrollador o desarrolladora móvil']);
     expect(await titles({ q: '100%' })).toEqual([]);
     // También por la empresa y la provincia, mezcladas con el puesto (R7-02).
-    const [card] = await trabajo().jobs.search(MARTA, { q: 'react' });
+    const [card] = await search(MARTA, { q: 'react' });
     expect(await titles({ q: `móvil ${card!.company.name}` })).toEqual([card!.title]);
     expect(await titles({ q: 'azafata barcelona' })).toEqual(['Azafato o azafata de congreso']);
     expect(await titles({ category: 'logistica' })).toEqual(['Mozo o moza de almacén']);
@@ -231,7 +233,7 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     });
     const published = await trabajo().jobs.publish(LAIA, company.id, offer());
     expect(published.questions[0]!.id).toBeTruthy();
-    expect((await trabajo().jobs.search(MARTA, { q: 'ayudante' }))[0]).toMatchObject({
+    expect((await search(MARTA, { q: 'ayudante' }))[0]).toMatchObject({
       title: 'Ayudante de cocina',
       company: { name: 'Taverna Laia', verified: false },
     });
@@ -312,7 +314,7 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     });
     await trabajo().jobs.close(LAIA, published.id);
     await trabajo().jobs.close(LAIA, published.id);
-    expect(await trabajo().jobs.search(MARTA, { q: 'ayudante' })).toEqual([]);
+    expect(await search(MARTA, { q: 'ayudante' })).toEqual([]);
     await trabajo().profiles.save(MARTA, profile());
     await expect(
       trabajo().applications.apply(MARTA, published.id, { coverLetter: '', answers: [] }),
@@ -388,6 +390,9 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     await trabajo().companies.answerInvitation(MARTA, company.id, false);
     expect(await trabajo().companies.invitations(MARTA)).toEqual([]);
     expect(await invited()).toEqual([]);
+    // No se insiste: en un mes no se le puede volver a invitar.
+    await expect(add()).rejects.toMatchObject({ code: 'CONFLICT' });
+    later(31 * DAY);
     await add();
     await trabajo().companies.answerInvitation(MARTA, company.id, true);
     await expect(
@@ -460,9 +465,9 @@ describe('Denuncias de ofertas (TRA-36)', () => {
     await trabajo().moderation.report(MARTA, id, { reason: 'pide-dinero' });
     await trabajo().moderation.report(MARTA, id, { reason: 'falsa' });
     await trabajo().moderation.report(LAIA, id, { reason: 'pide-datos' });
-    expect(await trabajo().jobs.search(POL, { category: 'administracion' })).toHaveLength(1);
+    expect(await search(POL, { category: 'administracion' })).toHaveLength(1);
     await trabajo().moderation.report(POL, id, { reason: 'falsa' });
-    expect(await trabajo().jobs.search(POL, { category: 'administracion' })).toEqual([]);
+    expect(await search(POL, { category: 'administracion' })).toEqual([]);
     await expect(trabajo().jobs.get(POL, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
@@ -541,9 +546,9 @@ describe('Turnos por día (TRA-24)', () => {
       offer({ title: 'Sala fija', shiftDate: '2027-01-09' }),
     );
     expect(steady.shiftDate).toBeNull();
-    const found = await trabajo().jobs.search(MARTA, { shiftDate: '2027-01-09' });
+    const found = await search(MARTA, { shiftDate: '2027-01-09' });
     expect(found.map((card) => card.title)).toEqual(['Barra del sábado']);
-    expect(await trabajo().jobs.search(MARTA, { shiftDate: '2027-01-10' })).toEqual([]);
+    expect(await search(MARTA, { shiftDate: '2027-01-10' })).toEqual([]);
   });
 });
 

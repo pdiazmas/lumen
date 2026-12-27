@@ -11,9 +11,10 @@ import {
   type MyCompany,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { exclusively, type TrabajoContext, type TrabajoDb } from './context';
 import { assertCompanyName, assertLegitimate, plain } from './fraud';
+import { workDay } from './localtime';
 import type { ProfileService } from './profiles';
 import { activity, applications, companies, contracts, jobs, members } from './schema';
 
@@ -23,6 +24,8 @@ type Action = CompanyActivity['action'];
 /** Empresas por cuenta: basta para probar sin dejar que alguien llene el directorio. */
 const COMPANIES_PER_ACCOUNT = 3;
 const ACTIVITY_SHOWN = 100;
+/** Quien rechaza una invitación no recibe otra de la misma empresa en este tiempo. */
+const REINVITE_DAYS = 30;
 /** Respuestas que cuentan para el tiempo de respuesta: las de los últimos meses. */
 const RESPONSES_DAYS = 90;
 /** Roles que publican ofertas y mueven candidaturas; «empleado» solo consulta (EMP-01). */
@@ -30,6 +33,18 @@ export const MANAGERS: CompanyRole[] = ['propietario', 'gestor'];
 
 /** Un contrato que aún se puede rechazar o anular. */
 export const unsigned = and(isNull(contracts.workerSignedAt), isNull(contracts.cancelledAt));
+
+/**
+ * Un contrato firmado del que aún no se ha trabajado nada. Incluye los de hoy: quien se va paga antes
+ * los turnos de hoy, así que solo queda alguno si se firmó mientras se borraba la cuenta.
+ */
+export const notWorked = (today: string) =>
+  and(
+    isNotNull(contracts.workerSignedAt),
+    isNull(contracts.cancelledAt),
+    isNull(contracts.paidAt),
+    gte(contracts.startsOn, today),
+  );
 
 export const companyCard = (row: CompanyRow): CompanyCard => ({
   id: row.id,
@@ -59,10 +74,38 @@ export class CompanyService {
     return new Map(rows.map((row) => [row.id, row]));
   }
 
-  mine = (accountId: string): Promise<MyCompany[]> => this.memberships(accountId, false);
+  /** Mis empresas; las que nadie de fuera ve ahora lo dicen. */
+  async mine(accountId: string): Promise<MyCompany[]> {
+    const own = await this.memberships(accountId, false);
+    const unseen = await this.unattended(own.map((company) => company.id));
+    return own.map((company) => ({
+      ...company,
+      ...(unseen.has(company.id) ? { unseen: true as const } : {}),
+    }));
+  }
 
   /** Empresas que han invitado a la cuenta y esperan su respuesta (SEG-36). */
-  invitations = (accountId: string): Promise<MyCompany[]> => this.memberships(accountId, true);
+  async invitations(accountId: string): Promise<MyCompany[]> {
+    const pending = await this.memberships(accountId, true);
+    const blocked = await this.blockedWith(
+      accountId,
+      pending.map((company) => company.id),
+    );
+    return pending.filter((company) => !blocked.has(company.id));
+  }
+
+  /** De estas empresas, las que tienen de propietario a alguien con quien hay bloqueo (SEG-43). */
+  async blockedWith(accountId: string, companyIds: string[]): Promise<Set<string>> {
+    if (!companyIds.length) return new Set();
+    const owners = await this.ctx.db
+      .select({ id: members.companyId, accountId: members.accountId })
+      .from(members)
+      .where(and(inArray(members.companyId, companyIds), eq(members.role, 'propietario')));
+    const blocked = await Promise.all(
+      owners.map((owner) => this.ctx.identity.isBlockedBetween(accountId, owner.accountId)),
+    );
+    return new Set(owners.filter((_, i) => blocked[i]).map((owner) => owner.id));
+  }
 
   private async memberships(accountId: string, pending: boolean): Promise<MyCompany[]> {
     const rows = await this.ctx.db
@@ -97,11 +140,9 @@ export class CompanyService {
     };
     await exclusively(this.ctx, `companies:${accountId}`, async (tx) => {
       // Solo cuentan las propias: que otra empresa te invite no te quita sitio para la tuya.
-      const [owned] = await tx
-        .select({ total: count() })
-        .from(members)
-        .where(and(eq(members.accountId, accountId), eq(members.role, 'propietario')));
-      if (owned!.total >= COMPANIES_PER_ACCOUNT) throw new LumenError('LIMIT_REACHED');
+      if ((await this.owned(tx, accountId)) >= COMPANIES_PER_ACCOUNT) {
+        throw new LumenError('LIMIT_REACHED');
+      }
       await tx.insert(companies).values(row);
       await tx.insert(members).values({ companyId: row.id, accountId, role: 'propietario' });
       await this.log(row.id, accountId, 'empresa-creada', row.name, { db: tx });
@@ -112,6 +153,67 @@ export class CompanyService {
       restaurantId: null,
       role: 'propietario',
     };
+  }
+
+  /** Los datos públicos de la empresa los cambia su propietario. */
+  async update(accountId: string, companyId: string, input: CompanyCreate): Promise<MyCompany> {
+    await this.assertOwner(accountId, companyId);
+    const row = await this.row(companyId);
+    assertLegitimate(input.name, input.city, input.description);
+    if (input.name !== row.name) {
+      // LUMEN verificó ese nombre: con otro, la insignia mentiría.
+      if (row.verified) throw new LumenError('CONTENT_REJECTED');
+      assertCompanyName(input.name);
+      await this.assertNotVerified(input.name);
+    }
+    await this.ctx.db.update(companies).set(input).where(eq(companies.id, companyId));
+    await this.log(companyId, accountId, 'empresa-editada', input.name);
+    return (await this.mine(accountId)).find((company) => company.id === companyId)!;
+  }
+
+  /**
+   * La empresa pasa a otra persona del equipo que ya la gestiona; quien la tenía se queda de gestor y
+   * ya puede irse. El restaurante enlazado era suyo, no de la empresa.
+   */
+  async transfer(ownerId: string, companyId: string, accountId: string): Promise<void> {
+    await this.assertOwner(ownerId, companyId);
+    if (ownerId === accountId) throw new LumenError('CONFLICT');
+    if (!MANAGERS.includes(await this.role(accountId, companyId))) throw new LumenError('CONFLICT');
+    const name = (await this.profiles.get(accountId))?.name ?? '';
+    await exclusively(this.ctx, `companies:${accountId}`, async (tx) => {
+      if ((await this.owned(tx, accountId)) >= COMPANIES_PER_ACCOUNT) {
+        throw new LumenError('LIMIT_REACHED');
+      }
+      const change = (id: string, from: CompanyRole, to: CompanyRole) =>
+        tx
+          .update(members)
+          .set({ role: to })
+          .where(
+            and(
+              eq(members.companyId, companyId),
+              eq(members.accountId, id),
+              eq(members.role, from),
+              eq(members.pending, false),
+            ),
+          )
+          .returning({ role: members.role });
+      // Las dos a la vez o ninguna: si alguien salió del equipo mientras tanto, no se mueve nada.
+      const left = await change(ownerId, 'propietario', 'gestor');
+      const taken = await change(accountId, 'gestor', 'propietario');
+      if (!left.length || !taken.length) throw new LumenError('CONFLICT');
+      await tx.update(companies).set({ restaurantId: null }).where(eq(companies.id, companyId));
+      await this.log(companyId, ownerId, 'propiedad-traspasada', name, {
+        db: tx,
+        about: accountId,
+      });
+    });
+  }
+
+  private async owned(db: TrabajoDb, accountId: string): Promise<number> {
+    return db.$count(
+      members,
+      and(eq(members.accountId, accountId), eq(members.role, 'propietario')),
+    );
   }
 
   /** Nadie crea una empresa con el nombre de otra que LUMEN ya ha verificado. */
@@ -136,24 +238,31 @@ export class CompanyService {
   }
 
   /**
-   * De estas empresas, las que no puede atender nadie: todos sus propietarios tienen la cuenta
-   * congelada o con una medida de moderación. Su equipo las sigue viendo.
+   * De estas empresas, las que nadie de fuera ve: ninguno de sus propietarios está activo. Si solo ha
+   * congelado su cuenta y hay un gestor activo que atienda, la empresa sigue abierta; con una medida
+   * de moderación, no. Con `viewerId`, las de su equipo no cuentan: él las sigue viendo.
    */
-  async unattended(viewerId: string, companyIds: string[]): Promise<Set<string>> {
+  async unattended(companyIds: string[], viewerId?: string): Promise<Set<string>> {
     if (!companyIds.length) return new Set();
     const team = await this.ctx.db
       .select({ id: members.companyId, accountId: members.accountId, role: members.role })
       .from(members)
       .where(and(inArray(members.companyId, companyIds), eq(members.pending, false)));
     const owners = team.filter((member) => member.role === 'propietario');
+    const managers = team.filter((member) => member.role === 'gestor');
     const active = await this.ctx.identity.activeAmong([
-      ...new Set(owners.map((o) => o.accountId)),
+      ...new Set([...owners, ...managers].map((member) => member.accountId)),
     ]);
+    const away = owners.filter((owner) => !active.has(owner.accountId));
+    if (!away.length) return new Set();
+    const restricted = await this.ctx.identity.restrictedAmong(away.map((o) => o.accountId));
+    const banned = new Set(away.filter((o) => restricted.has(o.accountId)).map((o) => o.id));
     const seen = new Set([
       ...owners.filter((owner) => active.has(owner.accountId)).map((owner) => owner.id),
+      ...managers.filter((m) => active.has(m.accountId) && !banned.has(m.id)).map((m) => m.id),
       ...team.filter((member) => member.accountId === viewerId).map((member) => member.id),
     ]);
-    return new Set(owners.map((owner) => owner.id).filter((id) => !seen.has(id)));
+    return new Set(away.map((owner) => owner.id).filter((id) => !seen.has(id)));
   }
 
   /** El rol de la cuenta en la empresa; para quien no es miembro, la empresa no existe. */
@@ -232,6 +341,7 @@ export class CompanyService {
       const rows = await tx.select().from(members).where(eq(members.companyId, companyId));
       if (rows.some((row) => row.accountId === accountId)) throw new LumenError('CONFLICT');
       if (rows.length >= COMPANY_MEMBERS_MAX) throw new LumenError('LIMIT_REACHED');
+      if (await this.refusedLately(tx, companyId, accountId)) throw new LumenError('CONFLICT');
       await tx.insert(members).values({
         companyId,
         accountId,
@@ -253,6 +363,10 @@ export class CompanyService {
       eq(members.accountId, accountId),
       eq(members.pending, true),
     );
+    // Con bloqueo de por medio la invitación ya no se enseña: tampoco se acepta.
+    if (accept && (await this.blockedWith(accountId, [companyId])).size) {
+      throw new LumenError('NOT_FOUND');
+    }
     const rows = accept
       ? await this.ctx.db
           .update(members)
@@ -264,13 +378,33 @@ export class CompanyService {
     if (!row) throw new LumenError('NOT_FOUND');
     if (!accept) {
       // Quien rechaza no deja su nombre en el registro de una empresa a la que ha dicho que no.
-      await this.log(companyId, null, 'invitacion-rechazada', `@${row.username ?? ''}`, {
-        about: accountId,
-      });
+      await this.ctx.db
+        .update(activity)
+        .set({ subject: '' })
+        .where(and(eq(activity.companyId, companyId), eq(activity.subjectId, accountId)));
+      await this.log(companyId, null, 'invitacion-rechazada', '', { about: accountId });
       return;
     }
     const name = (await this.profiles.get(accountId))?.name ?? '';
     await this.log(companyId, accountId, 'miembro-anadido', name, { about: accountId });
+  }
+
+  /** Si dijo que no hace poco: insistir es molestar. */
+  private async refusedLately(db: TrabajoDb, companyId: string, accountId: string) {
+    const since = new Date(this.ctx.clock.now().getTime() - REINVITE_DAYS * 24 * 3_600_000);
+    const [refused] = await db
+      .select({ id: activity.id })
+      .from(activity)
+      .where(
+        and(
+          eq(activity.companyId, companyId),
+          eq(activity.subjectId, accountId),
+          eq(activity.action, 'invitacion-rechazada'),
+          gte(activity.at, since),
+        ),
+      )
+      .limit(1);
+    return Boolean(refused);
   }
 
   /**
@@ -398,35 +532,43 @@ export class CompanyService {
     await this.ctx.db.update(companies).set({ responseHours }).where(eq(companies.id, companyId));
   }
 
-  /**
-   * Una empresa no se queda sin dueño: la hereda quien ya la gestionaba. Un empleado no: pasaría a
-   * ver candidaturas que nadie le confió. Sin heredero, la empresa se cierra: ni ofertas abiertas,
-   * ni invitaciones, ni contratos por firmar a los que nadie va a contestar.
-   */
-  private async inherit(tx: TrabajoDb, companyId: string): Promise<void> {
-    // El restaurante enlazado era de quien se va, no de la empresa.
-    await tx.update(companies).set({ restaurantId: null }).where(eq(companies.id, companyId));
-    const [heir] = await tx
-      .select({ accountId: members.accountId })
+  /** Quien heredaría cada empresa: un gestor con la cuenta activa, o no la atendería nadie. */
+  private async heirs(db: TrabajoDb, companyIds: string[]): Promise<Map<string, string>> {
+    const managers = await db
+      .select({ companyId: members.companyId, accountId: members.accountId })
       .from(members)
       .where(
         and(
-          eq(members.companyId, companyId),
+          inArray(members.companyId, companyIds),
           eq(members.pending, false),
           eq(members.role, 'gestor'),
         ),
       )
-      .orderBy(asc(members.accountId))
-      .limit(1);
+      .orderBy(desc(members.accountId));
+    const active = await this.ctx.identity.activeAmong(managers.map((m) => m.accountId));
+    return new Map(
+      managers.filter((m) => active.has(m.accountId)).map((m) => [m.companyId, m.accountId]),
+    );
+  }
+
+  /**
+   * Una empresa no se queda sin dueño: la hereda quien ya la gestionaba. Un empleado no: pasaría a
+   * ver candidaturas que nadie le confió. Sin heredero, la empresa se cierra: ni ofertas abiertas,
+   * ni invitaciones, ni contratos por firmar o por empezar a los que nadie va a atender.
+   */
+  private async inherit(tx: TrabajoDb, companyId: string): Promise<void> {
+    // El restaurante enlazado era de quien se va, no de la empresa.
+    await tx.update(companies).set({ restaurantId: null }).where(eq(companies.id, companyId));
+    const heir = (await this.heirs(tx, [companyId])).get(companyId);
     if (heir) {
       await tx
         .update(members)
         .set({ role: 'propietario' })
-        .where(and(eq(members.companyId, companyId), eq(members.accountId, heir.accountId)));
-      const name = (await this.profiles.get(heir.accountId, tx))?.name ?? '';
+        .where(and(eq(members.companyId, companyId), eq(members.accountId, heir)));
+      const name = (await this.profiles.get(heir, tx))?.name ?? '';
       await this.log(companyId, null, 'propiedad-heredada', name, {
         db: tx,
-        about: heir.accountId,
+        about: heir,
       });
       return;
     }
@@ -438,7 +580,7 @@ export class CompanyService {
     await tx
       .update(contracts)
       .set({ cancelledAt: now, cancelledBy: 'empresa' })
-      .where(and(eq(contracts.companyId, companyId), unsigned));
+      .where(and(eq(contracts.companyId, companyId), or(unsigned, notWorked(workDay(now)))));
     await tx
       .delete(members)
       .where(and(eq(members.companyId, companyId), eq(members.pending, true)));
@@ -452,18 +594,8 @@ export class CompanyService {
       .where(and(eq(members.accountId, accountId), eq(members.role, 'propietario')));
     if (!owned.length) return [];
     const ids = owned.map((row) => row.companyId);
-    const heirs = await this.ctx.db
-      .select({ companyId: members.companyId })
-      .from(members)
-      .where(
-        and(
-          inArray(members.companyId, ids),
-          eq(members.role, 'gestor'),
-          eq(members.pending, false),
-        ),
-      );
-    const inherited = new Set(heirs.map((row) => row.companyId));
-    return ids.filter((id) => !inherited.has(id));
+    const heirs = await this.heirs(this.ctx.db, ids);
+    return ids.filter((id) => !heirs.has(id));
   }
 
   /**

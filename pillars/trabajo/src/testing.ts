@@ -18,6 +18,8 @@ export function fakeIdentity() {
   const withoutPasskey = new Set<string>();
   /** Cuentas congeladas o con una medida de moderación. */
   const inactive = new Set<string>();
+  /** De ellas, las que tienen una medida de moderación. */
+  const restricted = new Set<string>();
   /** Nombre de usuario → cuenta, para sumar gente al equipo de una empresa. */
   const usernames = new Map<string, string>();
   /** Parejas de cuentas con bloqueo entre ellas, escritas `a|b`. */
@@ -26,7 +28,10 @@ export function fakeIdentity() {
     unverified,
     withoutPasskey,
     inactive,
-    activeAmong: async (ids: string[]) => new Set(ids.filter((id) => !inactive.has(id))),
+    restricted,
+    restrictedAmong: async (ids: string[]) => new Set(ids.filter((id) => restricted.has(id))),
+    activeAmong: async (ids: string[]) =>
+      new Set(ids.filter((id) => !inactive.has(id) && !restricted.has(id))),
     isVerified: async (id: string) => !unverified.has(id),
     hasPasskey: async (id: string) => !withoutPasskey.has(id),
     accountByUsername: async (username: string) => usernames.get(username) ?? null,

@@ -181,7 +181,13 @@
     "andBeforeI": "i",
     "stale": "No s’ha pogut actualitzar. Veus l’últim que es va carregar.",
     "loadMore": "Mostra’n més",
-    "moreFailed": "No se n’ha pogut carregar més. Torna-ho a provar."
+    "moreFailed": "No se n’ha pogut carregar més. Torna-ho a provar.",
+    "unsaved": {
+      "title": "Vols sortir sense desar?",
+      "text": "El que has canviat es perdrà.",
+      "leave": "Surt sense desar",
+      "stay": "Continua editant"
+    }
   },
   "auth": {
     "createTitle": "Crea un compte",
@@ -2056,7 +2062,11 @@
       "claim": "Un client diu que la seva comanda no va arribar",
       "claimSub": "Contesta abans que passi a suport",
       "accepted": "{{name}} ha acceptat la teva sol·licitud",
-      "refused": "Han rebutjat el teu contracte"
+      "refused": "Han rebutjat el teu contracte",
+      "renounced": "Algú ha renunciat al seu contracte",
+      "voided": "Han anul·lat el teu contracte",
+      "releaseAsked": "Et demanen deixar sense efecte un contracte",
+      "voidedSub": "Mira-ho a Candidatures"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -3862,7 +3872,7 @@
     "companyJobs": "Ofertes",
     "close": "Tanca",
     "closeJob": "Tanca l’oferta {{title}}",
-    "closeJobText": "Deixarà de sortir a la cerca i no admetrà més candidatures. Les que ja hi ha es conserven.",
+    "closeJobText": "Deixarà de sortir a la cerca i no admetrà més candidatures. Les que ja hi ha es conserven i la podràs reobrir.",
     "activity": "Activitat",
     "action": {
       "empresa-creada": "Empresa creada",
@@ -3881,7 +3891,12 @@
       "oferta-retirada": "Oferta retirada per denúncies: {{subject}}",
       "propiedad-heredada": "Canvi de propietari: {{subject}}",
       "restaurante-enlazado": "Restaurant enllaçat",
-      "restaurante-desenlazado": "Restaurant desenllaçat"
+      "restaurante-desenlazado": "Restaurant desenllaçat",
+      "empresa-editada": "Dades de l’empresa canviades: {{subject}}",
+      "oferta-editada": "Oferta corregida: {{subject}}",
+      "oferta-reabierta": "Oferta reoberta: {{subject}}",
+      "propiedad-traspasada": "Empresa passada a {{subject}}",
+      "anulacion-pedida": "Petició de deixar sense efecte el contracte: {{subject}}"
     },
     "rejected": "No es pot publicar",
     "rejectedText": "L’oferta sembla demanar diners, dades bancàries o contactar fora de LUMEN. Canvia el text i torna a publicar-la.",
@@ -3928,7 +3943,9 @@
         "paid": "Pagat",
         "cancelled": "Anul·lat",
         "refused": "Rebutjat",
-        "owed": "Per pagar"
+        "owed": "Per pagar",
+        "expired": "Caducat",
+        "released": "Sense efecte"
       },
       "payShift": "Paga el torn · {{amount}}",
       "payTitle": "Paga el torn",
@@ -3946,10 +3963,6 @@
       "sent": "Contracte enviat",
       "view": "Mostra el contracte",
       "viewFor": "Mostra el contracte de {{title}} amb {{name}}",
-      "refuse": "Rebutja el contracte",
-      "refuseText": "L’empresa el veurà com a rebutjat. La teva candidatura continua i te’n podrà enviar un altre.",
-      "void": "Anul·la el contracte",
-      "voidText": "{{name}} ja no el podrà signar. Després li’n pots enviar un altre.",
       "companySigned": "Signatura de l’empresa",
       "workerSigned": "Signatura de {{name}}",
       "unsigned": "Pendent",
@@ -3963,7 +3976,36 @@
       "owedList": "Per pagar",
       "showPast": "Mostra els contractes anteriors ({{count}})",
       "hidePast": "Amaga els contractes anteriors",
-      "keep": "No, deixa’l"
+      "keep": "No, deixa’l",
+      "workerGone": "Ja no és a LUMEN",
+      "releaseAsked": "{{name}} demana deixar aquest contracte sense efecte. Ho decideixes tu: si no ho acceptes, continua en peu.",
+      "releaseWaiting": "Has demanat deixar-lo sense efecte. Continua en peu fins que {{name}} ho accepti.",
+      "answer": "Respon",
+      "answerFor": "Respon a la petició de {{name}} per {{title}}",
+      "needsAccount": "Per cobrar aquest torn necessites un compte a Banc.",
+      "openAccount": "Obre un compte",
+      "out": {
+        "refuse": {
+          "action": "Rebutja el contracte",
+          "text": "L’empresa el veurà com a rebutjat. La teva candidatura continua i te’n podrà enviar un altre."
+        },
+        "void": {
+          "action": "Anul·la el contracte",
+          "text": "{{name}} ja no el podrà signar. Després li’n pots enviar un altre."
+        },
+        "renounce": {
+          "action": "Renuncia al contracte",
+          "text": "Ja l’havies signat: avisarem {{name}} que no hi aniràs. No es pot desfer."
+        },
+        "accept": {
+          "action": "Accepta que quedi sense efecte",
+          "text": "El contracte de {{title}} amb {{name}} deixarà de valer i no se’t pagarà per ell. Si ja has treballat, no ho acceptis."
+        },
+        "ask": {
+          "action": "Demana que quedi sense efecte",
+          "text": "Ja està signat: ho decideix {{name}}. Fins que no ho accepti, el contracte continua en peu i el torn es deu."
+        }
+      }
     },
     "rate": {
       "action": "Valora",
@@ -4010,7 +4052,10 @@
       "deleteText": "Les candidatures ja enviades conserven el seu text.",
       "full_one": "Pots desar {{count}} carta com a màxim.",
       "full_other": "Pots desar {{count}} cartes com a màxim.",
-      "pick": "Fes servir una carta desada"
+      "pick": "Fes servir una carta desada",
+      "replace": "Vols canviar el que has escrit?",
+      "replaceText": "La carta desada substituirà el teu text.",
+      "replaceAction": "Fes servir la carta"
     },
     "passkey": {
       "title": "Cal una passkey",
@@ -4039,8 +4084,8 @@
       "add": "Convida a l’equip",
       "notFound": "No s’ha pogut afegir",
       "notFoundText": "Aquest usuari no existeix o encara no ha creat el seu perfil professional.",
-      "already": "Ja és a l’equip o convidada",
-      "alreadyText": "Aquesta persona ja forma part de l’equip o té la invitació pendent.",
+      "already": "Ara no es pot convidar",
+      "alreadyText": "Aquesta persona ja és a l’equip, té la invitació pendent o la va rebutjar fa menys d’un mes.",
       "removeText": "Deixarà de veure el panell, les ofertes i les candidatures de l’empresa.",
       "removeEmployeeText": "Deixarà de constar com a part de l’equip de l’empresa.",
       "full": "L’equip és complet",
@@ -4050,7 +4095,14 @@
       "cancelInviteText": "Ja no la podrà acceptar. El pots tornar a convidar quan vulguis.",
       "leave": "Surt de l’empresa",
       "leaveText": "Deixaràs de veure el seu panell. Per tornar-hi t’hauran de convidar una altra vegada.",
-      "keepInvite": "No, mantén-la"
+      "keepInvite": "No, mantén-la",
+      "transferTitle": "Canvia de propietari",
+      "transferHelp": "L’empresa passa a qui triïs. Tu et quedes com a gestor i ja podràs sortir de l’equip.",
+      "transferTo": "Passa l’empresa a {{name}}",
+      "transfer": "Passa l’empresa",
+      "transferText": "{{name}} decidirà qui és a l’equip. Per recuperar-la te l’haurà de tornar. Si està enllaçada amb un restaurant, deixarà d’estar-ho.",
+      "transferLimit": "Aquesta persona ja té el màxim d’empreses.",
+      "confirmForTransfer": "És per passar l’empresa a una altra persona. No t’ho tornarem a demanar en 10 minuts."
     },
     "recentSearches": "Cerques recents",
     "clearSearches": "Esborra",
@@ -4092,7 +4144,40 @@
     "skillTooLong": "Cada habilitat, {{max}} lletres com a màxim",
     "skillsTooMany": "Com a màxim, {{max}} habilitats",
     "deleteAction": "Elimina",
-    "closeOffer": "Tanca l’oferta"
+    "closeOffer": "Tanca l’oferta",
+    "needProfileCompany": "Una empresa la porta algú amb perfil professional. Crea el teu i torna a «Les meves empreses».",
+    "editCompany": "Dades de l’empresa",
+    "editCompanyText": "Nom, ciutat, sector i descripció",
+    "verifiedName": "«{{name}}» és un nom verificat: per canviar-lo, escriu a suport.",
+    "unseen": "La teva empresa no es veu ara mateix",
+    "unseenText": "El compte de qui la té al seu nom està limitat o congelat. Fins que es resolgui, les seves ofertes no surten a la cerca i no pot publicar.",
+    "editJob": "Edita l’oferta",
+    "jobLocked_one": "Hi ha {{count}} persona inscrita. El tipus d’oferta, el dia i les preguntes ja no canvien, i el sou només pot pujar.",
+    "jobLocked_other": "Hi ha {{count}} persones inscrites. El tipus d’oferta, el dia i les preguntes ja no canvien, i el sou només pot pujar.",
+    "salaryLowered": "Amb gent inscrita no pot baixar",
+    "salaryWrong": "Escriu només la xifra: 18.000",
+    "reopen": "Reobre l’oferta",
+    "jobsLimit": "L’empresa ja té el màxim d’ofertes obertes. Tanca’n una altra abans.",
+    "alreadyHired": "Ja has contractat algú",
+    "alreadyHiredText": "Si no busques ningú més, tanca l’oferta perquè no s’hi inscrigui més gent.",
+    "hires_one": "{{count}} contractada",
+    "hires_other": "{{count}} contractades",
+    "ownApplication": "És la teva candidatura: la decideix una altra persona de l’equip.",
+    "yearFuture": "Com a molt, {{year}}",
+    "shift": {
+      "when": "Horari",
+      "hours": "{{from}} – {{to}}",
+      "starts": "Hora d’inici",
+      "startsHelp": "Hora i minuts: 20:00",
+      "place": "On és el torn",
+      "placeHelp": "Opcional. L’adreça o el punt de trobada.",
+      "total": "{{amount}} bruts"
+    },
+    "errors": {
+      "salaryBelowMinimum": "El sou de l’oferta no arriba al salari mínim d’aquell dia. Puja’l a l’oferta i torna a enviar el contracte.",
+      "hasApplicants": "Algú s’acaba d’inscriure: el tipus d’oferta, el dia i les preguntes ja no es poden canviar, i el sou només pot pujar.",
+      "companyUnseen": "L’empresa no és visible ara mateix: el seu panell explica per què."
+    }
   },
   "tienda": {
     "loading": "Carregant el producte…",

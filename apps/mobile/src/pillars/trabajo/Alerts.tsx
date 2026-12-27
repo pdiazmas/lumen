@@ -8,14 +8,17 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useNeedsVerification } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
 import { useQuerySummary } from './texts';
+import { VerifyWork } from './VerifyWork';
 
 /** Alertas de empleo (m-tra-alertas; TRA-13): búsquedas guardadas con sus ofertas nuevas. */
 export default function Alerts() {
   const { t } = useTranslation();
   const summary = useQuerySummary();
-  const { data, failed, reload } = useFocusedResource(trabajoApi.alerts);
+  const { data, failed, missing, reload } = useFocusedResource(trabajoApi.alerts);
+  const unverified = useNeedsVerification(missing);
   const [removing, setRemoving] = useState<JobAlert | null>(null);
   const remove = async (alert: JobAlert) => {
     await trabajoApi.deleteAlert(alert.id);
@@ -23,6 +26,7 @@ export default function Alerts() {
     await reload();
   };
   const alerts = data?.alerts ?? [];
+  if (unverified) return <VerifyWork title={t('trabajo.alerts')} back="/trabajo/alertas" />;
   return (
     <Screen
       onRefresh={reload}

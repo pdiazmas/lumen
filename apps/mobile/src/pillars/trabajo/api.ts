@@ -31,6 +31,7 @@ import {
   type JobCreate,
   type JobQuery,
   type JobReport,
+  type JobSearch,
   type WorkProfileInput,
 } from '@lumen/contracts';
 import { toQuery } from '@/api/query';
@@ -43,9 +44,15 @@ const id = encodeURIComponent;
 /** Perfil profesional, ofertas, candidaturas, alertas y el lado de la empresa. */
 export const trabajoApi = {
   profile: () => authedRequest(`${BASE}/profile`, { schema: WorkProfileStateSchema }),
+  /** Si no se sabe, que sí: ya lo dirá el servidor al enviar. */
+  hasProfile: () =>
+    trabajoApi.profile().then(
+      (state) => Boolean(state.profile),
+      () => true,
+    ),
   saveProfile: (body: WorkProfileInput) =>
     authedRequest(`${BASE}/profile`, { method: 'PUT', body, schema: WorkProfileSchema }),
-  jobs: (query: JobQuery) =>
+  jobs: (query: JobSearch) =>
     authedRequest(`${BASE}/jobs${toQuery(query)}`, { schema: JobListSchema }),
   recommended: () => authedRequest(`${BASE}/jobs/recommended`, { schema: JobListSchema }),
   job: (jobId: string) => authedRequest(`${BASE}/jobs/${id(jobId)}`, { schema: JobSchema }),
@@ -85,7 +92,7 @@ export const trabajoApi = {
       method: 'POST',
       schema: WorkContractSchema,
     }),
-  /** Rechazar (quien iba a firmarlo) o anular (la empresa) un contrato sin firmar. */
+  /** Dejar un contrato sin efecto; firmado, la empresa solo lo pide y decide la persona. */
   cancelContract: (contractId: string) =>
     authedRequest(`${BASE}/contracts/${id(contractId)}/cancellation`, {
       method: 'POST',
@@ -123,6 +130,18 @@ export const trabajoApi = {
     }),
   createCompany: (body: CompanyCreate) =>
     authedRequest(`${EMPLOYER}/companies`, { method: 'POST', body, schema: MyCompanySchema }),
+  updateCompany: (companyId: string, body: CompanyCreate) =>
+    authedRequest(`${EMPLOYER}/companies/${id(companyId)}`, {
+      method: 'PUT',
+      body,
+      schema: MyCompanySchema,
+    }),
+  /** La empresa pasa a otra persona que la gestiona. */
+  transfer: (companyId: string, accountId: string) =>
+    authedRequest(`${EMPLOYER}/companies/${id(companyId)}/owner`, {
+      method: 'PUT',
+      body: { accountId },
+    }),
   companyJobs: (companyId: string) =>
     authedRequest(`${EMPLOYER}/companies/${id(companyId)}/jobs`, { schema: JobListSchema }),
   publish: (companyId: string, body: JobCreate) =>
@@ -137,6 +156,10 @@ export const trabajoApi = {
     authedRequest(`${EMPLOYER}/companies/${id(companyId)}/activity`, {
       schema: CompanyActivityListSchema,
     }),
+  updateJob: (jobId: string, body: JobCreate) =>
+    authedRequest(`${EMPLOYER}/jobs/${id(jobId)}`, { method: 'PUT', body, schema: JobSchema }),
+  reopenJob: (jobId: string) =>
+    authedRequest(`${EMPLOYER}/jobs/${id(jobId)}/reopening`, { method: 'POST' }),
   closeJob: (jobId: string) =>
     authedRequest(`${EMPLOYER}/jobs/${id(jobId)}/closing`, { method: 'POST' }),
   applicants: (jobId: string) =>

@@ -12,7 +12,6 @@ import {
   Chip,
   IconButton,
   ListItem,
-  SecurityAlert,
   Sheet,
   Switch,
   Text,
@@ -30,10 +29,13 @@ import { EditScreen } from '@/shell/EditScreen';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection, SectionTitle } from '@/shell/ListSection';
+import { useUnsaved } from '@/shell/useUnsaved';
+import { useNeedsVerification } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
 import { parseSkills, useSkillsError } from './texts';
 import { ProfileDocuments } from './ProfileDocuments';
 import { PeriodEntries } from './PeriodEntries';
+import { VerifyWork } from './VerifyWork';
 
 const EMPTY: WorkProfile = {
   name: '',
@@ -94,7 +96,7 @@ export default function Profile() {
   const [addingLanguage, setAddingLanguage] = useState(false);
   const [savedOnce, setSavedOnce] = useState(false);
   // Lo último guardado (o cargado), para saber si hay cambios que guardar.
-  const [baseline, setBaseline] = useState('');
+  const [baseline, setBaseline] = useState(snapshot(EMPTY, ''));
   // Lo que venga del servidor rellena el formulario una sola vez: después manda lo que se escribe.
   useEffect(() => {
     if (!data || loaded) return;
@@ -116,7 +118,11 @@ export default function Profile() {
     setBaseline(snapshot(profile, skills));
   });
   const exists = Boolean(data?.profile) || savedOnce;
-  const notVerified = save.errorCode === 'FORBIDDEN';
+  const changed = snapshot(profile, skills) !== baseline;
+  const unsaved = useUnsaved(loaded && changed);
+  // Se pide antes de rellenar nada: al guardar, el servidor no lo aceptaría.
+  const unverified = useNeedsVerification(loaded && !data?.profile);
+  if (unverified) return <VerifyWork title={t('trabajo.profile')} back="/trabajo/perfil" />;
   // Sin lo guardado no se pinta el formulario: vacío parecería un perfil nuevo y «Guardar» pisaría
   // el de verdad al volver la conexión.
   if (!loaded) {
@@ -138,7 +144,7 @@ export default function Profile() {
       canSave={Boolean(
         profile.name.trim() && profile.headline.trim() && !skillsError(skills, PROFILE_SKILLS_MAX),
       )}
-      changed={snapshot(profile, skills) !== baseline}
+      changed={changed}
     >
       {/* Arriba del todo: al final del formulario quedaba junto al pie «Guardar» y no se llegaba. */}
       {exists ? (
@@ -153,16 +159,8 @@ export default function Profile() {
           />
         </ListSection>
       ) : null}
-      {notVerified ? (
-        <SecurityAlert
-          title={t('kyc.title')}
-          text={t('trabajo.verifyFirstText')}
-          actions={
-            <Button label={t('kyc.verify')} small onPress={() => router.push('/verificacion')} />
-          }
-        />
-      ) : null}
-      {savedOnce && !save.error ? <Text tone="success">{t('trabajo.profileSaved')}</Text> : null}
+      {savedOnce && !changed ? <Text tone="success">{t('trabajo.profileSaved')}</Text> : null}
+      {unsaved.sheet}
       <Switch
         label={t('trabajo.openToWork')}
         description={t('trabajo.openToWorkText')}

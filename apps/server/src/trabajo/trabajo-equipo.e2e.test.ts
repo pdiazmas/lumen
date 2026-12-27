@@ -1,3 +1,4 @@
+import { APP_CONTRACT, APP_CONTRACT_HEADER } from '@lumen/contracts';
 import { citasAppHarness } from '../testing/citas-app';
 import { JOB_PROFILE } from '../testing/trabajo';
 
@@ -53,11 +54,14 @@ describe('equipo, baja y pagos de Trabajo por la API (EMP-01, SEG-36, NUC-14, TR
     const laia = await person('laiagiro');
     const pol = await person('polvidal');
     const marta = await person('martasoler');
+    const nil = await person('nilroca');
     const base = await company(laia);
-    await invite(base, laia, 'polvidal', 'gestor').expect(204);
-    await http().get(`${base}/contracts`).set(pol.auth).expect(404);
-    await http().delete(invitation(base)).set(pol.auth).expect(204);
-    expect(await roles(pol)).toEqual([]);
+    await invite(base, laia, 'nilroca', 'gestor').expect(204);
+    await http().get(`${base}/contracts`).set(nil.auth).expect(404);
+    await http().delete(invitation(base)).set(nil.auth).expect(204);
+    expect(await roles(nil)).toEqual([]);
+    // Quien ha dicho que no descansa un mes antes de que se lo vuelvan a pedir.
+    await invite(base, laia, 'nilroca', 'gestor').expect(409);
     for (const [who, role] of [
       ['polvidal', 'gestor'],
       ['martasoler', 'empleado'],
@@ -135,6 +139,60 @@ describe('equipo, baja y pagos de Trabajo por la API (EMP-01, SEG-36, NUC-14, TR
     await http().post(invitation(base)).set(pol.auth).expect(204);
     await leave().expect(204);
     expect(await roles(pol)).toEqual(['propietario']);
+  });
+
+  test('se corrige la empresa y la oferta, se reabre y se traspasa; la app antigua no recibe lo nuevo', async () => {
+    await start('', { trabajo: true });
+    const laia = await person('laiagiro');
+    const pol = await person('polvidal');
+    const base = await company(laia);
+    await invite(base, laia, 'polvidal', 'gestor').expect(204);
+    await http().post(invitation(base)).set(pol.auth).expect(204);
+    const details = { name: 'Taverna Nova', sector: 'eventos', city: 'Lleida', description: '' };
+    await http().put(base).set(pol.auth).send(details).expect(403);
+    const edited = await http().put(base).set(laia.auth).send(details).expect(200);
+    expect(edited.body).toMatchObject(details);
+
+    const shiftPlan = { startsAt: '20:00', hours: 5, place: 'Carrer Major 1' };
+    const offer = { ...SHIFT, shiftPlan };
+    const { body: created } = await http()
+      .post(`${base}/jobs`)
+      .set(laia.auth)
+      .send(offer)
+      .expect(201);
+    const jobUrl = `/v1/trabajo/employer/jobs/${created.id as string}`;
+    const title = 'Refuerzo de cocina';
+    await http()
+      .put(jobUrl)
+      .set(pol.auth)
+      .send({ ...offer, title })
+      .expect(200);
+    await http().post(`${jobUrl}/closing`).set(laia.auth).expect(204);
+    await http().post(`${jobUrl}/reopening`).set(laia.auth).expect(204);
+
+    const seen = (path: string, app: Record<string, string>) =>
+      http().get(path).set(laia.auth).set(app).expect(200);
+    const now = { [APP_CONTRACT_HEADER]: String(APP_CONTRACT) };
+    expect(
+      (await seen(`/v1/trabajo/jobs?company=${base.split('/').at(-1)}`, now)).body.jobs,
+    ).toMatchObject([{ title, open: true, shiftPlan }]);
+    expect(
+      (await seen(`/v1/trabajo/jobs?company=${base.split('/').at(-1)}`, {})).body.jobs[0].shiftPlan,
+    ).toBeUndefined();
+    const actions = async (app: Record<string, string>) =>
+      (await seen(`${base}/activity`, app)).body.activity.map(
+        (entry: { action: string }) => entry.action,
+      );
+    expect(await actions(now)).toEqual(
+      expect.arrayContaining(['empresa-editada', 'oferta-editada', 'oferta-reabierta']),
+    );
+    expect(await actions({})).not.toContain('oferta-editada');
+
+    const pass = (accountId: string) =>
+      http().put(`${base}/owner`).set(laia.auth).send({ accountId });
+    await pass(laia.accountId).expect(409);
+    await pass(pol.accountId).expect(204);
+    expect([await roles(laia), await roles(pol)]).toEqual([['gestor'], ['propietario']]);
   });
 
   test('pagar turnos tiene un tope por hora', async () => {

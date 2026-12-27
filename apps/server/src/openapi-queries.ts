@@ -1,4 +1,5 @@
 import {
+  APP_CONTRACT_HEADER,
   AccountSearchSchema,
   AuditQuerySchema,
   AvailabilityQuerySchema,
@@ -10,7 +11,7 @@ import {
   FeedQuerySchema,
   HashtagQuerySchema,
   InboxQuerySchema,
-  JobQuerySchema,
+  JobSearchSchema,
   ModerationQueueQuerySchema,
   MonthQuerySchema,
   MovementQuerySchema,
@@ -68,7 +69,7 @@ export const QUERIES: Record<string, z.ZodObject> = {
   'get /v1/social/reels': ReelsQuerySchema,
   'get /v1/social/saved/posts': SavedQuerySchema,
   'get /v1/tienda/products': ProductQuerySchema,
-  'get /v1/trabajo/jobs': JobQuerySchema,
+  'get /v1/trabajo/jobs': JobSearchSchema,
   'get /v1/trabajo/profile/cv': CvQuerySchema,
   'put /v1/social/media': PhotoUploadQuerySchema,
   'put /v1/social/media/video': VideoUploadQuerySchema,
@@ -84,4 +85,7 @@ export const HEADERS: Record<string, z.ZodObject> = {
   'get /v1/home': City,
   'get /v1/notices': City,
   'get /v1/social/media/{id}': Range,
+  'get /v1/trabajo/employer/companies/{id}/activity': z.object({
+    [APP_CONTRACT_HEADER.toLowerCase()]: z.string().optional(),
+  }),
 };

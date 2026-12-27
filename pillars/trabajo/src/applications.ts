@@ -6,14 +6,14 @@ import {
   type ApplicationCreate,
   type ApplicationStatus,
   type ApplicationStatusUpdate,
-  type ContractSide,
   type JobQuestion,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, gte, isNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { unsigned, type CompanyService } from './companies';
 import type { TrabajoContext, TrabajoDb } from './context';
 import type { JobService } from './jobs';
+import { workDay } from './localtime';
 import type { ProfileService } from './profiles';
 import type { RatingService } from './ratings';
 import { applications, contracts } from './schema';
@@ -76,7 +76,7 @@ export class ApplicationService {
     const rows = await this.ctx.db
       .select()
       .from(applications)
-      .where(eq(applications.candidateId, candidateId))
+      .where(and(eq(applications.candidateId, candidateId), isNull(applications.withdrawnAt)))
       .orderBy(desc(applications.id))
       .limit(limit);
     return this.views(candidateId, rows);
@@ -99,6 +99,7 @@ export class ApplicationService {
         and(
           eq(applications.candidateId, candidateId),
           ne(applications.status, 'enviada'),
+          isNull(applications.withdrawnAt),
           gte(applications.updatedAt, since),
         ),
       )
@@ -143,19 +144,30 @@ export class ApplicationService {
 
   /**
    * Retirar la candidatura la borra: la empresa deja de ver el perfil, y el contrato que estuviera
-   * por firmar queda rechazado.
+   * por firmar queda rechazado. De una descartada queda solo que lo fue.
    */
   async withdraw(candidateId: string, id: string): Promise<void> {
     await this.ctx.db.transaction(async (tx) => {
       const [own] = await tx
-        .select({ id: applications.id })
+        .select()
         .from(applications)
-        .where(and(eq(applications.id, id), eq(applications.candidateId, candidateId)))
+        .where(
+          and(
+            eq(applications.id, id),
+            eq(applications.candidateId, candidateId),
+            isNull(applications.withdrawnAt),
+          ),
+        )
         .for('update');
       // La de otra persona no existe para quien pregunta.
       if (!own) throw new LumenError('NOT_FOUND');
-      await this.dropContract(tx, id, 'trabajador');
-      await tx.delete(applications).where(eq(applications.id, id));
+      await this.dropContract(tx, id, null);
+      await (own.status === 'descartada'
+        ? tx
+            .update(applications)
+            .set({ coverLetter: '', answers: [], withdrawnAt: this.ctx.clock.now() })
+            .where(eq(applications.id, id))
+        : tx.delete(applications).where(eq(applications.id, id)));
     });
   }
 
@@ -166,12 +178,21 @@ export class ApplicationService {
   private async dropContract(
     tx: TrabajoDb,
     applicationId: string,
-    by: ContractSide,
+    /** Quien descarta, de la empresa; sin nadie, la persona ha retirado su candidatura. */
+    actorId: string | null,
   ): Promise<void> {
-    await tx
+    const dropped = await tx
       .update(contracts)
-      .set({ cancelledAt: this.ctx.clock.now(), cancelledBy: by })
-      .where(and(eq(contracts.applicationId, applicationId), unsigned));
+      .set({
+        cancelledAt: this.ctx.clock.now(),
+        cancelledBy: actorId ? 'empresa' : 'trabajador',
+      })
+      .where(and(eq(contracts.applicationId, applicationId), unsigned))
+      .returning({ companyId: contracts.companyId, jobTitle: contracts.jobTitle });
+    for (const { companyId, jobTitle } of dropped) {
+      const action = actorId ? 'contrato-anulado' : 'contrato-rechazado';
+      await this.companies.log(companyId, actorId, action, jobTitle, { db: tx });
+    }
     const [signed] = await tx
       .select({ id: contracts.id })
       .from(contracts)
@@ -186,19 +207,28 @@ export class ApplicationService {
     const rows = await this.ctx.db
       .select()
       .from(applications)
-      .where(eq(applications.jobId, jobId))
-      .orderBy(sql`${applications.status} = 'descartada'`, desc(applications.id))
+      .where(and(eq(applications.jobId, jobId), isNull(applications.withdrawnAt)))
+      // Las que nadie ha visto, delante: si no caben todas, salen al volver a abrir la lista.
+      .orderBy(
+        sql`case ${applications.status} when 'enviada' then 0 when 'descartada' then 2 else 1 end`,
+        desc(applications.id),
+      )
       .limit(APPLICANTS_SHOWN);
-    // De una vez y solo las que siguen nuevas: otra persona del equipo puede haberlas movido ya.
-    await this.ctx.db
-      .update(applications)
-      .set({ status: 'vista', updatedAt: this.ctx.clock.now() })
-      .where(and(eq(applications.jobId, jobId), eq(applications.status, 'enviada')));
+    // Solo las que se enseñan y siguen nuevas: otra persona del equipo puede haberlas movido ya.
+    const fresh = rows.filter((row) => row.status === 'enviada').map((row) => row.id);
+    if (fresh.length)
+      await this.ctx.db
+        .update(applications)
+        .set({ status: 'vista', updatedAt: this.ctx.clock.now() })
+        .where(and(inArray(applications.id, fresh), eq(applications.status, 'enviada')));
     const candidateIds = rows.map((row) => row.candidateId);
     const [profiles, stars, contracted, hired] = await Promise.all([
       this.profiles.byAccount(candidateIds),
       this.ratings.ofWorkers(candidateIds),
-      this.ratings.contracted(rows.map((row) => row.id)),
+      this.ratings.contracted(
+        rows.map((row) => row.id),
+        workDay(this.ctx.clock.now()),
+      ),
       this.ratings.hired(rows.map((row) => row.id)),
     ]);
     const unreachable = await this.unreachable(actorId, rows);
@@ -224,17 +254,21 @@ export class ApplicationService {
             : null,
         contracted: contracted.has(row.id),
         ...(hired.has(row.id) ? { hired: true as const } : {}),
+        ...(row.candidateId === actorId ? { own: true as const } : {}),
       };
     });
   }
 
-  /** Candidatos a los que se podría escribir pero hay bloqueo con quien mira (SEG-43). */
+  /** Candidatos elegidos a los que no se puede escribir: hay bloqueo (SEG-43) o una medida de LUMEN. */
   private async unreachable(actorId: string, rows: ApplicationRow[]): Promise<Set<string>> {
-    const chosen = rows.filter((row) => CHAT_STATUSES.includes(row.status));
-    const blocked = await Promise.all(
-      chosen.map((row) => this.ctx.identity.isBlockedBetween(actorId, row.candidateId)),
-    );
-    return new Set(chosen.filter((_, i) => blocked[i]).map((row) => row.candidateId));
+    const chosen = rows
+      .filter((row) => CHAT_STATUSES.includes(row.status))
+      .map((row) => row.candidateId);
+    const [active, blocked] = await Promise.all([
+      this.ctx.identity.activeAmong(chosen),
+      Promise.all(chosen.map((id) => this.ctx.identity.isBlockedBetween(actorId, id))),
+    ]);
+    return new Set(chosen.filter((id, i) => blocked[i] || !active.has(id)));
   }
 
   /** La empresa mueve la candidatura de estado (TRA-12) y queda en su registro (EMP-08). */
@@ -244,7 +278,7 @@ export class ApplicationService {
     status: ApplicationStatusUpdate['status'],
   ): Promise<void> {
     const [row] = await this.ctx.db.select().from(applications).where(eq(applications.id, id));
-    if (!row) throw new LumenError('NOT_FOUND');
+    if (!row || row.withdrawnAt) throw new LumenError('NOT_FOUND');
     const job = await this.jobs.row(row.jobId);
     await this.companies.assertManager(actorId, job.companyId);
     // Quien entró en el equipo después de inscribirse no decide sobre su propia candidatura.
@@ -260,12 +294,21 @@ export class ApplicationService {
         .where(and(eq(applications.id, id), eq(applications.status, row.status)))
         .returning({ id: applications.id });
       if (!moved.length) throw new LumenError('CONFLICT');
-      if (status === 'descartada') await this.dropContract(tx, id, 'empresa');
+      // Con un contrato en pie, la candidatura no da marcha atrás.
+      if (status === 'en-proceso' && (await this.hasContract(tx, id))) {
+        throw new LumenError('CONFLICT');
+      }
+      if (status === 'descartada') await this.dropContract(tx, id, actorId);
       await this.companies.log(job.companyId, actorId, 'candidatura-actualizada', job.title, {
         db: tx,
       });
     });
     if (!row.respondedAt) await this.companies.refreshResponseTime(job.companyId);
+  }
+
+  private async hasContract(tx: TrabajoDb, applicationId: string): Promise<boolean> {
+    const live = and(eq(contracts.applicationId, applicationId), isNull(contracts.cancelledAt));
+    return (await tx.$count(contracts, live)) > 0;
   }
 
   async purge(candidateId: string): Promise<void> {

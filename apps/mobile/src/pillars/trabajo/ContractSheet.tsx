@@ -38,7 +38,7 @@ export function ContractSheet({
   const euros = useEuros();
   const dayLabel = useDayLabel();
   const [typed, setTyped] = useState('');
-  const [hours, setHours] = useState('');
+  const [hours, setHours] = useState(job.shiftPlan ? String(job.shiftPlan.hours) : '');
   const [terms, setTerms] = useState('');
   const shift = job.contract === 'turno';
   const startsOn = job.shiftDate ?? isoDay(typed);

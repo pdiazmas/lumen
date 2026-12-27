@@ -1,19 +1,25 @@
 import {
   JOB_CATEGORIES,
   JOB_SCHEDULES,
+  type JobCard,
   type JobCategory,
+  type JobQuery,
   type JobSchedule,
 } from '@lumen/contracts';
 import { Button, Chip, EmptyState, IconButton, Text, TextField } from '@lumen/ui';
-import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { usePaged } from '@/api/usePaged';
 import { useDebounced } from '@/shell/useDebounced';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection } from '@/shell/ListSection';
+import { LoadError } from '@/shell/LoadError';
+import { Loading } from '@/shell/Loading';
+import { LoadMore } from '@/shell/LoadMore';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { dayFromToday, useDayLabel } from '@/shell/calendarDay';
 import { VerifyFirst } from '@/shell/VerifyFirst';
@@ -24,6 +30,8 @@ import { restoreRecentSearches, useRecentSearches } from './recentSearches';
 
 const QUERY_MIN = 2;
 const RECOMMENDED_SHOWN = 3;
+/** Ofertas de una página del servidor. */
+const FIRST_PAGE = 60;
 
 /** Días que se ofrecen para buscar turnos sueltos. */
 const SHIFT_DAYS = Array.from({ length: 7 }, (_, i) => i);
@@ -40,7 +48,8 @@ export default function TrabajoPillar() {
   const [day, setDay] = useState<string | null>(null);
   const dayLabel = useDayLabel();
   // El día solo filtra turnos por horas (TRA-24): al quitar esa jornada deja de contar.
-  const shiftDate = schedule === 'horas' ? day : null;
+  const hourly = schedule === 'horas';
+  const shiftDate = hourly ? day : null;
   const [more, setMore] = useState<MoreFilters>({});
   const [filtersOpen, setFiltersOpen] = useState(false);
   const moreCount = Object.keys(more).length;
@@ -50,18 +59,40 @@ export default function TrabajoPillar() {
   const q = useDebounced(typed);
   const filtering = Boolean(q || category || schedule || moreCount);
   const query = useCallback(
-    () => ({
+    (): JobQuery => ({
       ...(q ? { q } : {}),
       ...(category ? { category } : {}),
       ...(schedule ? { schedule } : {}),
       ...(shiftDate ? { shiftDate } : {}),
       ...more,
+      // Un mínimo anual no encaja con ningún trabajo por horas: mientras se buscan, no cuenta.
+      ...(hourly ? { minSalaryCents: undefined } : {}),
     }),
-    [q, category, schedule, shiftDate, more],
+    [q, category, schedule, shiftDate, more, hourly],
   );
-  // Al volver de una oferta, las tarjetas traen ya los inscritos y mi candidatura.
-  const { data, failed, missing, reload } = useFocusedResource(
-    useCallback(() => trabajoApi.jobs(query()), [query]),
+  const list = usePaged<JobCard>(
+    useCallback(
+      async (cursor) => {
+        const { jobs, next } = await trabajoApi.jobs({
+          ...query(),
+          ...(cursor ? { after: cursor } : {}),
+        });
+        return { items: jobs, next: next ?? null };
+      },
+      [query],
+    ),
+  );
+  const { items: jobs, loaded, failed, reload } = list;
+  // Al volver de una oferta, las tarjetas traen ya los inscritos y mi candidatura. Con más páginas
+  // cargadas no se recarga: se perdería el sitio por el que se iba.
+  const refresh = useRef(reload);
+  refresh.current = jobs.length > FIRST_PAGE ? () => undefined : reload;
+  const opened = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (opened.current) refresh.current();
+      opened.current = true;
+    }, []),
   );
   const recommended = useFocusedResource(trabajoApi.recommended);
   const recent = useRecentSearches();
@@ -79,8 +110,8 @@ export default function TrabajoPillar() {
   const picks = recommended.data?.jobs.slice(0, RECOMMENDED_SHOWN) ?? [];
   // Sin recomendadas es que ya está inscrito en todo lo abierto (lo propio no se recomienda): se
   // dice, en vez de dejar el bloque vacío.
-  const allApplied = Boolean(recommended.data) && !picks.length && Boolean(data?.jobs.length);
-  if (missing && !data) {
+  const allApplied = Boolean(recommended.data) && !picks.length && jobs.length > 0;
+  if (recommended.missing && !jobs.length) {
     return (
       <View testID="lumen-pillar-module:trabajo" style={{ flex: 1 }}>
         <Screen header={<ScreenHeader title={t('nav.trabajo')} big />}>
@@ -93,10 +124,10 @@ export default function TrabajoPillar() {
     <View testID="lumen-pillar-module:trabajo" style={{ flex: 1 }}>
       <Screen
         onRefresh={async () => {
-          await Promise.all([reload(), recommended.reload()]);
+          reload();
+          await recommended.reload();
         }}
-        failed={failed && !data}
-        loading={!data && !failed}
+        stale={list.stale}
         header={
           <ScreenHeader
             title={t('nav.trabajo')}
@@ -186,7 +217,7 @@ export default function TrabajoPillar() {
             />
           ))}
         </HorizontalRow>
-        {schedule === 'horas' ? (
+        {hourly ? (
           <HorizontalRow>
             {SHIFT_DAYS.map((offset) => {
               const item = dayFromToday(offset);
@@ -212,9 +243,11 @@ export default function TrabajoPillar() {
             <Text tone="inkMuted">{t('trabajo.allApplied')}</Text>
           </ListSection>
         ) : null}
-        {data?.jobs.length ? (
+        {failed ? <LoadError onRetry={reload} /> : null}
+        {loaded || failed ? null : <Loading />}
+        {jobs.length ? (
           <ListSection
-            title={t(filtering ? 'trabajo.results' : 'trabajo.latest', { count: data.jobs.length })}
+            title={t(filtering ? 'trabajo.results' : 'trabajo.latest', { count: jobs.length })}
             action={
               filtering ? (
                 <Button
@@ -227,7 +260,8 @@ export default function TrabajoPillar() {
               ) : undefined
             }
           >
-            <JobRows jobs={data.jobs} />
+            <JobRows jobs={jobs} />
+            <LoadMore {...list} />
           </ListSection>
         ) : null}
         {save.error ? (
@@ -235,7 +269,7 @@ export default function TrabajoPillar() {
             {save.error}
           </Text>
         ) : null}
-        {data && !data.jobs.length ? (
+        {loaded && !jobs.length ? (
           <EmptyState
             icon="buscar"
             title={t('trabajo.noResults')}
@@ -255,6 +289,7 @@ export default function TrabajoPillar() {
         {filtersOpen ? (
           <JobFilters
             value={more}
+            hourly={hourly}
             onApply={(filters) => {
               change(setMore)(filters);
               setFiltersOpen(false);

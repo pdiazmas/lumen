@@ -306,8 +306,9 @@ describe('Buscar e inscribirse (TRA-05, TRA-10)', () => {
     ['JOB_CLOSED', 'Esta oferta acaba de cerrarse y ya no admite candidaturas.'],
     ['PROFILE_REQUIRED', 'Falta tu perfil profesional'],
   ])('al inscribirse, %s se explica', async (code, text) => {
+    const job = { ...JOB, shiftDate: dayFromToday(1) };
     mockServer({
-      [JOB_PATH]: [{ ...JOB, shiftDate: dayFromToday(1) }],
+      [JOB_PATH]: [job, { ...job, open: false }],
       '/v1/trabajo/profile': [{ profile: APPLICANT.profile }],
       [`${JOB_PATH}/applications`]: [serverFailure(409, code)],
     });
@@ -347,6 +348,21 @@ describe('Avisos de Trabajo en el centro (TRV-04)', () => {
       { kind: 'trabajo.signed', detail: 'rechazado', ref: null },
       'Han rechazado tu contrato',
       '/trabajo/empresas',
+    ],
+    [
+      { kind: 'trabajo.signed', detail: 'renuncia' },
+      'Alguien ha renunciado a su contrato',
+      { pathname: '/trabajo/empresas/[id]', params: { id: COMPANY.id } },
+    ],
+    [
+      { kind: 'trabajo.voided', detail: 'peticion' },
+      'Te piden dejar sin efecto un contrato',
+      { pathname: '/trabajo/candidaturas', params: { volver: '1' } },
+    ],
+    [
+      { kind: 'trabajo.voided', detail: 'anulado' },
+      'Han anulado tu contrato',
+      { pathname: '/trabajo/candidaturas', params: { volver: '1' } },
     ],
     [
       { kind: 'trabajo.invite', ref: null },

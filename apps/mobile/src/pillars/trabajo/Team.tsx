@@ -4,7 +4,16 @@ import {
   type CompanyMember,
   type CompanyMemberAdd,
 } from '@lumen/contracts';
-import { Avatar, Button, ListItem, SecurityAlert, Text, TextField, space } from '@lumen/ui';
+import {
+  Avatar,
+  Button,
+  ListItem,
+  SecurityAlert,
+  StatusText,
+  Text,
+  TextField,
+  space,
+} from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
@@ -15,6 +24,7 @@ import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection, SectionTitle } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { trabajoApi } from './api';
 
 type Role = CompanyMemberAdd['role'];
@@ -50,8 +60,19 @@ export default function Team() {
     setLeaving(null);
     await reload();
   };
+  const [heir, setHeir] = useState<CompanyMember | null>(null);
+  const transfer = useConfirmedAction(
+    async (member: CompanyMember) => {
+      await trabajoApi.transfer(id, member.accountId);
+      setHeir(null);
+      await reload();
+    },
+    { LIMIT_REACHED: 'trabajo.team.transferLimit' },
+    { reason: 'trabajo.team.confirmForTransfer' },
+  );
   const members = data?.members ?? [];
   const owner = data?.company?.role === 'propietario';
+  const managers = members.filter((member) => member.role === 'gestor' && !member.pending);
   const leaveTitle = ({ pending, name }: CompanyMember) =>
     t(pending ? 'trabajo.team.cancelInviteName' : 'trabajo.team.removeName', { name });
   const leaveText = ({ pending, role: current }: CompanyMember) => {
@@ -97,6 +118,23 @@ export default function Team() {
           ))}
         </View>
       </ListSection>
+      <StatusText message={transfer.error} />
+      {owner && managers.length ? (
+        // La empresa es de alguien: quien la deja elige antes quién responde de ella.
+        <ListSection title={t('trabajo.team.transferTitle')}>
+          <Text tone="inkMuted">{t('trabajo.team.transferHelp')}</Text>
+          {managers.map((member, i) => (
+            <ListItem
+              key={member.accountId}
+              leading={<Avatar name={member.name} />}
+              title={t('trabajo.team.transferTo', { name: member.name })}
+              chevron
+              last={i === managers.length - 1}
+              onPress={() => setHeir(member)}
+            />
+          ))}
+        </ListSection>
+      ) : null}
       {owner ? (
         <View style={{ gap: space[4] }}>
           {add.errorCode === 'NOT_FOUND' ? (
@@ -151,6 +189,19 @@ export default function Team() {
             onPress={() => void add.run()}
           />
         </View>
+      ) : null}
+      {transfer.sheet}
+      {heir ? (
+        <ConfirmSheet
+          title={t('trabajo.team.transferTo', { name: heir.name })}
+          confirmLabel={t('trabajo.team.transfer')}
+          text={t('trabajo.team.transferText', { name: heir.name })}
+          onConfirm={async () => {
+            setHeir(null);
+            void transfer.run(heir);
+          }}
+          onClose={() => setHeir(null)}
+        />
       ) : null}
       {leaving ? (
         <ConfirmSheet
