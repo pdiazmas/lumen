@@ -86,6 +86,6 @@ export const HEADERS: Record<string, z.ZodObject> = {
   'get /v1/notices': City,
   'get /v1/social/media/{id}': Range,
   'get /v1/trabajo/employer/companies/{id}/activity': z.object({
-    [APP_CONTRACT_HEADER]: z.string().optional(),
+    [APP_CONTRACT_HEADER.toLowerCase()]: z.string().optional(),
   }),
 };

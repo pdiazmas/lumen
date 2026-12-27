@@ -95316,7 +95316,7 @@
               "type": "string"
             },
             "required": false,
-            "name": "X-Lumen-App",
+            "name": "x-lumen-app",
             "in": "header"
           }
         ],
