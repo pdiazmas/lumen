@@ -234,7 +234,7 @@ export default function SupportCasePage() {
     <Page title={ref ? `Caso ${ref}` : 'Caso de soporte'} about={ref}>
       <TemporaryAccess />
       <CaseLoaded resource={thread} path={`support/cases/${id}`}>
-        {({ case: item, messages, email, plus, dating }) => (
+        {({ case: item, messages, email, plus, dating, datingFailed }) => (
           <>
             <div className="row">
               <strong className="wrap">{item.subject}</strong>
@@ -264,6 +264,11 @@ export default function SupportCasePage() {
               </>
             ) : null}
             {plus ? <Plus plus={plus} /> : null}
+            {datingFailed ? (
+              <Alert title="No se puede leer Citas ahora">
+                No sabemos si tiene un plan ni si está fuera. Vuelve a abrir el caso en un rato.
+              </Alert>
+            ) : null}
             {dating?.plan || dating?.inheritedUntil ? (
               <Dating
                 dating={dating}

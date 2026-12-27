@@ -6,6 +6,7 @@ import {
   type Citas,
   type IdentityPort,
 } from '@lumen/citas';
+import { Logger } from '@nestjs/common';
 import { initCrypto } from '@lumen/crypto';
 import type { Identity } from '@lumen/identity';
 import type { AppConfig } from '../config';
@@ -51,6 +52,7 @@ export async function bootstrapCitas(
     clock: { now: () => new Date() },
     keys: deriveCitasKeys(config.citas.masterKey),
     billing: identity.ctx.billing,
+    warn: (message) => new Logger('Citas').warn(message),
   });
   return { citas, close };
 }

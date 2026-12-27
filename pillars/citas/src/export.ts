@@ -64,7 +64,9 @@ export async function exportCitasAccount(
   ]);
   const used = new Set(row ? mediaInUse(row) : []);
   // Una foto quitada que sigue guardada lo está por una denuncia: eso no se dice.
-  const visible = media.filter(({ id, heldUntil }) => !heldUntil || used.has(id));
+  const visible = media.filter(
+    ({ id, heldUntil, removingAt }) => used.has(id) || (!heldUntil && !removingAt),
+  );
   const likes = await ctx.db.select().from(s.likes).where(eq(s.likes.likerId, accountId));
   const reports = await evidence.by(accountId);
   const profileIds = await profiles.idsOf([...likes, ...passes, ...reports].map((r) => r.targetId));

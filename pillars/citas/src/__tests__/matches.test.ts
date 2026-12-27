@@ -157,8 +157,8 @@ describe('Centro de avisos e Inicio (TRV-02, TRV-04)', () => {
   const viewer = (accountId: string) => ({ accountId, sessionId: 'sesion' });
 
   test('avisa de los matches y de los likes; de un like no dice de quién es, ni con plan', async () => {
-    await like(laia, marta);
     await like(marta, laia);
+    await like(laia, marta);
     await like(jordi, marta);
     const notices = await env.citas.center.notices!(viewer(marta));
     expect(notices.map((n) => [n.kind, n.actors.map((a) => a.username), n.others])).toEqual([
@@ -168,6 +168,15 @@ describe('Centro de avisos e Inicio (TRV-02, TRV-04)', () => {
     await env.citas.plans.change(marta, buyPlan('plus'));
     const [likeNotice] = await env.citas.center.notices!(viewer(marta));
     expect(likeNotice).toMatchObject({ actors: [], others: 1 });
+  });
+
+  test('quien cierra el match ya lo ha visto: solo se avisa a la otra persona (AVI-07)', async () => {
+    await like(laia, marta);
+    env.clock.offsetMs += 1000;
+    await like(marta, laia);
+    expect(await env.citas.center.notices!(viewer(marta))).toEqual([]);
+    expect(await env.citas.center.notices!(viewer(laia))).toHaveLength(1);
+    expect(await env.citas.center.homeItems!(viewer(marta))).toHaveLength(1);
   });
 
   test('en Inicio, los matches de la última semana y los likes por contestar', async () => {
@@ -186,8 +195,8 @@ describe('Centro de avisos e Inicio (TRV-02, TRV-04)', () => {
   });
 
   test('con el perfil en pausa no se anuncian likes, y los matches siguen (INT-10)', async () => {
-    await like(laia, marta);
     await like(marta, laia);
+    await like(laia, marta);
     await like(jordi, marta);
     await env.citas.profiles.setVisibility(marta, { paused: true, incognito: false });
     expect((await env.citas.center.notices!(viewer(marta))).map((n) => n.kind)).toEqual([

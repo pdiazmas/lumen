@@ -28,6 +28,8 @@ export type Draft =
 /** Cada cuánto se guarda lo que se está escribiendo, por si el sistema cierra la app. */
 const DRAFT_SAVE_MS = 1_000;
 
+const below = (above: string, text: string) => (above.trim() ? `${above}\n\n${text}` : text);
+
 /**
  * El texto del campo. Se guarda como borrador del chat y se recupera al volver; responder no lo
  * toca, y editar un mensaje lo aparta hasta que se termina.
@@ -38,6 +40,8 @@ function useDraftText({ runtime, peerId, mode }: ChatScope, draft: Draft) {
   const aside = useRef<string | null>(null);
   // Hasta leer lo guardado no se guarda nada: un campo recién montado lo borraría.
   const loaded = useRef(false);
+  /** Hay un texto preparado puesto antes de leer lo guardado. */
+  const prepared = useRef(false);
   const write = useCallback((value: string) => {
     latest.current = value;
     setText(value);
@@ -64,7 +68,9 @@ function useDraftText({ runtime, peerId, mode }: ChatScope, draft: Draft) {
   useEffect(() => {
     void runtime.draft(peerId, mode).then((saved) => {
       loaded.current = true;
-      if (saved && !latest.current) write(saved);
+      const typed = latest.current;
+      if (!saved || (typed && !prepared.current)) return;
+      write(saved.includes(typed) ? saved : below(saved, typed));
     });
     return save;
   }, [runtime, peerId, mode, write, save]);
@@ -84,11 +90,14 @@ function useDraftText({ runtime, peerId, mode }: ChatScope, draft: Draft) {
     }
   }, [draft, write]);
 
-  // Otra pantalla puede dejar un texto preparado (el plan de una cita): se pone, sin enviarlo.
+  // Otra pantalla puede dejar un texto preparado (el plan de una cita): se pone, sin enviarlo, detrás
+  // de lo que se estuviera escribiendo.
   useFocusEffect(
     useCallback(() => {
       const offered = takeChatDraft(peerId);
-      if (offered) write(offered);
+      if (!offered || latest.current.includes(offered)) return;
+      prepared.current = !loaded.current;
+      write(below(latest.current, offered));
     }, [peerId, write]),
   );
   return { text, write, latest };

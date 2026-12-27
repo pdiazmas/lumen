@@ -33,7 +33,9 @@ import {
   CHECK_AFTER_MS,
   DATE_FORMAT,
   datePhase,
+  lastContact,
   startDate,
+  useHasWritten,
   type DatePlan,
 } from './datePlan';
 import { GoneNotice } from './GoneNotice';
@@ -41,6 +43,8 @@ import { nameOf } from './ProfileView';
 
 /** Días que se ofrecen, desde hoy: la seguridad se activa cuando la cita ya está cerca. */
 const DAYS = 14;
+/** Hasta esta hora se ofrece también ayer: la cita de anoche puede seguir. */
+const LATE_HOUR = 6;
 const TIME = /^([01]?\d|2[0-3])[:.,h ]?([0-5]\d)$/;
 
 /** Día elegido y hora escrita («21:00», «21.00» o «2100»), en hora local; null si no es una hora. */
@@ -56,21 +60,25 @@ function Form({
   runtime,
   match,
   current,
+  trusted,
 }: {
   runtime: MessagingRuntime;
   match: Match;
   /** La cita que ya está avisada, si hay una. */
   current: DatePlan | null;
+  /** A quién se avisó la última vez. */
+  trusted: PublicProfile | null;
 }) {
   const { t } = useTranslation();
   const dayLabel = useDayLabel();
   const when = useFormatDate(DATE_FORMAT);
-  const hour = useFormatDate({ hour: '2-digit', minute: '2-digit' });
   const [place, setPlace] = useState('');
   const [day, setDay] = useState(() => dayFromToday(0));
   const [time, setTime] = useState('');
-  const [contact, setContact] = useState<PublicProfile | null>(null);
+  const [contact, setContact] = useState(trusted);
   const [check, setCheck] = useState(true);
+  const [first] = useState(() => (new Date().getHours() < LATE_HOUR ? -1 : 0));
+  const written = useHasWritten(contact?.accountId);
   const { profile } = match;
   const name = nameOf(profile);
   const startsAt = startOf(day, time);
@@ -100,6 +108,7 @@ function Form({
         share: t('citas.dateShareMessage', { name: who, place: place.trim(), when: when(start) }),
         check: t('citas.dateCheckNotice'),
       },
+      contact,
     );
     // Solo cabe una, y la nueva ya está puesta: quien esperaba noticias de la otra se entera de que no
     // hace falta. Si no sale ahora, queda pendiente en su chat. De una que ya pasó no hay nada que decir.
@@ -156,7 +165,7 @@ function Form({
       />
       <ListSection radiogroup title={t('citas.dateDay')}>
         <HorizontalRow>
-          {Array.from({ length: DAYS }, (_, i) => dayFromToday(i)).map((d) => (
+          {Array.from({ length: DAYS }, (_, i) => dayFromToday(first + i)).map((d) => (
             <Chip key={d} label={dayLabel(d)} selected={d === day} onPress={() => setDay(d)} />
           ))}
         </HorizontalRow>
@@ -184,10 +193,16 @@ function Form({
           </View>
         )}
       </ListSection>
+      {contact && !written ? (
+        <SecurityAlert
+          title={t('citas.contactSilent', { contact: contactName(contact) })}
+          text={t('citas.contactSilentText')}
+        />
+      ) : null}
       <Switch
         label={
           checkAt
-            ? t('citas.dateCheckAt', { time: hour(checkAt.toISOString()) })
+            ? t('citas.dateCheckAt', { time: when(checkAt.toISOString()) })
             : t('citas.dateCheck')
         }
         description={t('citas.dateCheckHint')}
@@ -211,8 +226,13 @@ export default function DateSafety() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const runtime = useMessaging((s) => s.runtime);
   const load = useCallback(async () => {
-    const [match, current] = await Promise.all([citasApi.match(id), activeDate()]);
-    return { match, current };
+    const [match, current, contact] = await Promise.all([
+      citasApi.match(id),
+      activeDate(),
+      lastContact(),
+    ]);
+    // La última vez pudo ser justo la persona con quien se queda ahora.
+    return { match, current, trusted: contact?.accountId === id ? null : contact };
   }, [id]);
   const { data, failed, missing, reload } = useFocusedResource(load);
   if (!runtime) return <MessagingFallback title={t('citas.dateSafety')} />;

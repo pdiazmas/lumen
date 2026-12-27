@@ -1,6 +1,10 @@
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
+import type { PublicProfile } from '@lumen/contracts';
+import { useCallback } from 'react';
 import type { MessagingRuntime } from '@/messaging/runtime';
+import { useMessagingData } from '@/messaging/state';
+import { DATE_CHECK_ID } from '@/shell/comeBack';
 import { reminderChannel } from '@/shell/reminderChannel';
 import { noticeLink } from '@/shell/useNotificationLinks';
 import { secureValue } from '@/state/secureValue';
@@ -35,10 +39,15 @@ export const DATE_FORMAT = {
 export const CHECK_AFTER_MS = 2 * 3600_000;
 /** Cuánto se espera a la ubicación exacta antes de mandar la última conocida. */
 export const LOCATE_MS = 15_000;
-const CHECK_ID = 'citas-comprobacion';
 /** Dónde y con quién es la cita: en el llavero, como todo lo sensible del móvil (SEC-05). */
 const stored = secureValue<DatePlan & { accountId?: string }>('lumen.citas.cita');
-onSignOut(() => void stored.clear().catch(() => undefined));
+/** A quién se avisó la última vez: suele ser la misma persona, y así no hay que buscarla. */
+const trusted = secureValue<{ accountId?: string; contact: PublicProfile }>('lumen.citas.contacto');
+// Si la sesión la cierra el servidor en plena cita, siguen aquí para cuando esa persona vuelva a entrar.
+onSignOut(() => {
+  if (useSession.getState().expelled) return;
+  for (const value of [stored, trusted]) void value.clear().catch(() => undefined);
+});
 
 /** Pasado este tiempo ya no está en curso, y más tarde deja de guardarse con quién y dónde fue. */
 const OVER_MS = 12 * 3600_000;
@@ -63,16 +72,54 @@ export async function activeDate(): Promise<DatePlan | null> {
   const { accountId, ...plan } = saved;
   if (accountId === me && Date.now() - Date.parse(plan.startsAt) < FORGET_MS) return plan;
   await stored.clear();
+  await silence();
   return null;
+}
+
+/** La cita y qué pasa ahora con la pregunta, que no se promete si se ha quitado el permiso. */
+export async function currentDate() {
+  const plan = await activeDate();
+  if (!plan) return { plan, asked: false };
+  const asked = !!plan.checkAt && Date.parse(plan.checkAt) <= Date.now();
+  if (!plan.checkAt || asked) return { plan, asked: asked && datePhase(plan) === 'inProgress' };
+  const allowed = await Notifications.getPermissionsAsync().then(
+    ({ granted }) => granted,
+    () => true,
+  );
+  return { plan: allowed ? plan : { ...plan, checkAt: null, checkDenied: true }, asked };
+}
+
+export async function lastContact(): Promise<PublicProfile | null> {
+  const saved = await trusted.load();
+  return saved && saved.accountId === useSession.getState().account?.id ? saved.contact : null;
+}
+
+/**
+ * Si esa persona te ha escrito alguna vez en LUMEN. Si no, tu mensaje le llega como solicitud, sin
+ * aviso, o no le llega: no se puede contar con que lo vea.
+ */
+export function useHasWritten(contactId: string | undefined): boolean {
+  const read = useCallback(
+    async (runtime: MessagingRuntime) =>
+      !contactId || (await runtime.thread('social', contactId)).some(({ mine }) => !mine),
+    [contactId],
+  );
+  return useMessagingData(read) ?? true;
+}
+
+/** Quita la pregunta, la programada y la que ya se está enseñando. */
+async function silence(): Promise<void> {
+  await Notifications.cancelScheduledNotificationAsync(DATE_CHECK_ID).catch(() => undefined);
+  await Notifications.dismissNotificationAsync(DATE_CHECK_ID).catch(() => undefined);
 }
 
 /** Programa la pregunta y dice si ha podido: sin permiso o con un fallo del sistema, no. */
 async function scheduleCheck(at: string, body: string): Promise<boolean> {
   try {
-    await Notifications.cancelScheduledNotificationAsync(CHECK_ID);
+    await silence();
     if (!(await Notifications.requestPermissionsAsync()).granted) return false;
     await Notifications.scheduleNotificationAsync({
-      identifier: CHECK_ID,
+      identifier: DATE_CHECK_ID,
       content: { title: 'LUMEN', body, data: noticeLink('/citas/cita-en-curso') },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -95,19 +142,29 @@ export async function startDate(
   runtime: MessagingRuntime,
   plan: DatePlan,
   texts: { share: string; check: string },
+  contact?: PublicProfile,
 ): Promise<void> {
   await runtime.sendText(plan.contactId, 'social', texts.share);
   const accountId = useSession.getState().account?.id;
   await stored.save({ ...plan, accountId, checkAt: null, checkDenied: plan.checkAt !== null });
   if (plan.checkAt && (await scheduleCheck(plan.checkAt, texts.check)))
     await stored.save({ ...plan, accountId });
+  if (contact) await trusted.save({ accountId, contact }).catch(() => undefined);
+}
+
+/** «Todo bien, seguimos»: se vuelve a preguntar dentro de otras dos horas. */
+export async function askAgain(plan: DatePlan, body: string): Promise<void> {
+  const accountId = useSession.getState().account?.id;
+  const checkAt = new Date(Date.now() + CHECK_AFTER_MS).toISOString();
+  const asked = await scheduleCheck(checkAt, body);
+  await stored.save({ ...plan, accountId, checkAt: asked ? checkAt : null, checkDenied: !asked });
 }
 
 /** Termina o cancela la cita. Con `text`, antes le dice al contacto cómo ha quedado; si eso falla, no termina. */
 export async function endDate(runtime: MessagingRuntime, plan: DatePlan, text: string | null) {
   if (text) await runtime.sendText(plan.contactId, 'social', text);
   await stored.clear();
-  await Notifications.cancelScheduledNotificationAsync(CHECK_ID).catch(() => undefined);
+  await silence();
 }
 
 /** La ubicación exacta, o la última conocida si el GPS no contesta a tiempo. */

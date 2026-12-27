@@ -43,4 +43,6 @@ export interface CitasContext {
   keys: CitasKeys;
   /** Tienda del Núcleo que confirma las compras de planes. */
   billing: StoreBilling;
+  /** Al registro del servidor, sin datos de nadie. */
+  warn?(message: string): void;
 }

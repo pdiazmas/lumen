@@ -1,5 +1,5 @@
 import { LumenError } from '@lumen/contracts';
-import { is } from 'drizzle-orm';
+import { eq, is, isNotNull } from 'drizzle-orm';
 import { PgTable } from 'drizzle-orm/pg-core';
 import { citasSchema } from '../index';
 import { buyPlan, createDatingProfile, PEOPLE, setupDaters, uploadDatingPhoto } from '../testing';
@@ -80,6 +80,40 @@ describe('fotos y audios', () => {
     expect(await env.citas.purgeOrphans()).toBe(1);
     await expect(env.citas.openMedia(laia, answer.id)).resolves.toBeDefined();
     await expect(env.citas.openMedia(laia, spare.id)).rejects.toEqual(NOT_FOUND);
+  });
+
+  test('un almacén que no contesta no retiene ni a quien guarda ni a quien le da like (VOL-01)', async () => {
+    let finish = () => undefined as void;
+    const remove = env.blobs.delete.bind(env.blobs);
+    const slow = new Promise<void>((resolve) => (finish = resolve));
+    env.blobs.delete = async (key) => {
+      await slow;
+      await remove(key);
+    };
+    const [old] = await photosOf(laia);
+    await saveLaia();
+    await env.like(marta, laia);
+    // Ya se está borrando: no se puede volver a poner.
+    await expect(
+      saveLaia({ photoIds: [old!, ...(await photosOf(laia)).slice(1)] }),
+    ).rejects.toEqual(VALIDATION_FAILED);
+    finish();
+    env.blobs.delete = remove;
+    await env.citas.purgeOrphans();
+    expect(
+      await env.db.select().from(citasSchema.media).where(isNotNull(citasSchema.media.removingAt)),
+    ).toEqual([]);
+  });
+
+  test('la limpieza no se lleva una foto que se acaba de poner (VOL-03)', async () => {
+    const [used] = await photosOf(laia);
+    // Marcada con lo que se veía antes de que la pusieran en el perfil.
+    await env.db
+      .update(citasSchema.media)
+      .set({ removingAt: env.clock.now() })
+      .where(eq(citasSchema.media.id, used!));
+    await env.citas.purgeOrphans();
+    await expect(env.citas.openMedia(laia, used!)).resolves.toBeDefined();
   });
 
   test('la misma foto no vale en el perfil y en una respuesta', async () => {
@@ -242,4 +276,34 @@ describe('likes', () => {
     const { likes } = await env.citas.matches.received(marta);
     expect(likes.map((l) => l.profile?.displayName)).toEqual(['Jordi', 'Laia']);
   });
+});
+
+test('con miles de likes, un destacado no se queda fuera del tope ni un perfil dañado lo rompe (VOL-02, VOL-08)', async () => {
+  await env.like(laia, marta, { superlike: true });
+  const [row] = await env.db
+    .select()
+    .from(citasSchema.profiles)
+    .where(eq(citasSchema.profiles.accountId, jordi));
+  // Copias de Jordi: lo cifrado va atado a su cuenta, así que ninguna se puede leer.
+  const crowd = Array.from({ length: 500 }, (_, i) => {
+    const suffix = String(i).padStart(12, '0');
+    return {
+      accountId: `01900000-0000-7000-9000-${suffix}`,
+      id: `01900000-0000-7000-a000-${suffix}`,
+    };
+  });
+  for (const { accountId } of crowd) env.identity.add(accountId, `u${accountId.slice(-4)}`, 'X');
+  await env.db.insert(citasSchema.profiles).values(crowd.map((ids) => ({ ...row!, ...ids })));
+  await env.db.insert(citasSchema.likes).values(
+    crowd.map(({ accountId }) => ({
+      likerId: accountId,
+      targetId: marta,
+      item: null,
+      comment: null,
+      superlike: false,
+      createdAt: new Date(env.clock.now().getTime() + HOUR_MS),
+    })),
+  );
+  expect((await env.citas.matches.received(marta)).likes).toMatchObject([{ superlike: true }]);
+  expect(await env.discovered(marta)).toEqual([laia, jordi]);
 });

@@ -1,5 +1,6 @@
 import type { DatingAnswer, DatingProfile, LikedItem } from '@lumen/contracts';
 import { Badge, Button, Chip, IconButton, Text, radius, space, useTheme } from '@lumen/ui';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { i18n } from '@/shell/i18n';
@@ -73,6 +74,7 @@ export function ProfileView({
   profile,
   distanceKm,
   far,
+  note,
   onLike,
 }: {
   profile: DatingProfile;
@@ -80,6 +82,8 @@ export function ProfileView({
   distanceKm?: number | null;
   /** Se sabe, y es más lejos que el último tramo. */
   far?: boolean;
+  /** Lo que te ha dicho, debajo de quién es. */
+  note?: ReactNode;
   onLike?: (item: LikedItem) => void;
 }) {
   const { t } = useTranslation();
@@ -131,6 +135,7 @@ export function ProfileView({
           )}
         </View>
       </View>
+      {note}
       {first ? photo(first, 1) : null}
       {profile.answers.map((answer, i) => (
         <View key={answer.prompt} style={{ gap: space[4] }}>

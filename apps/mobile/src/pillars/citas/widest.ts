@@ -11,4 +11,5 @@ export const isWidest = (wanted: DatingPreferences) =>
   wanted.interestedIn.length === GenderSchema.options.length &&
   wanted.ageMin === DATING_AGE_MIN &&
   wanted.ageMax === DATING_AGE_MAX &&
-  wanted.maxDistanceKm === DATING_DISTANCE_MAX_KM;
+  wanted.maxDistanceKm === DATING_DISTANCE_MAX_KM &&
+  !wanted.intentions.length;

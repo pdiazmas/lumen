@@ -11,7 +11,19 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { clampRange, cleanPhoto, readLimited, transcodeAudio } from '@lumen/media';
-import { and, eq, inArray, isNull, lte, notExists, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  not,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import type { CitasContext, CitasDb } from './context';
@@ -75,13 +87,24 @@ export class CitasMediaService {
     };
   }
 
-  /** Comprueba que los ids son del dueño y del tipo pedido, y los devuelve en el mismo orden. */
+  /**
+   * Comprueba que los ids son del dueño y del tipo pedido, y los devuelve en el mismo orden. Los
+   * bloquea hasta que acabe la transacción: así ninguna limpieza se lleva uno que se está poniendo.
+   */
   async owned(db: CitasDb, ownerId: string, ids: string[], kind: Kind): Promise<MediaRow[]> {
     if (!ids.length) return [];
     const rows = await db
       .select()
       .from(media)
-      .where(and(eq(media.ownerId, ownerId), eq(media.kind, kind), inArray(media.id, ids)));
+      .where(
+        and(
+          eq(media.ownerId, ownerId),
+          eq(media.kind, kind),
+          inArray(media.id, ids),
+          isNull(media.removingAt),
+        ),
+      )
+      .for('share');
     const byId = new Map(rows.map((r) => [r.id, r]));
     return ids.map((id) => {
       const row = byId.get(id);
@@ -97,22 +120,13 @@ export class CitasMediaService {
   }
 
   /**
-   * Borra las fotos y notas de voz del dueño que ya no usa su perfil; con `ids`, solo entre esas. Con
-   * el perfil bloqueado, para no borrar una que se esté poniendo a la vez. Si el almacén falla no pasa
-   * nada: lo que quede lo borra `purgeOrphans`.
+   * Borra las fotos y notas de voz del dueño que ya no usa su perfil; con `ids`, solo entre esas. Nadie
+   * espera al almacén de archivos, que puede ir lento: lo que falle lo acaba `purgeOrphans`.
    */
-  async removeUnused(ownerId: string, ids?: string[]): Promise<void> {
-    const chosen = ids && inArray(media.id, ids);
-    await this.ctx.db
-      .transaction(async (tx) => {
-        await tx
-          .select({ id: profiles.accountId })
-          .from(profiles)
-          .where(eq(profiles.accountId, ownerId))
-          .for('update');
-        await this.remove(tx, await this.unused(tx, and(eq(media.ownerId, ownerId), chosen)));
-      })
-      .catch(() => undefined);
+  removeUnused(ownerId: string, ids?: string[]): void {
+    this.clean(and(eq(media.ownerId, ownerId), ids && inArray(media.id, ids))).catch(
+      () => undefined,
+    );
   }
 
   /** Al borrar la cuenta se van todas, también las retenidas por una denuncia. */
@@ -126,17 +140,47 @@ export class CitasMediaService {
     if (ids.length) await db.update(media).set({ heldUntil: until }).where(inArray(media.id, ids));
   }
 
-  /** Subidas de hace más de un día que nadie ha puesto en su perfil. */
-  async purgeOrphans(): Promise<number> {
+  /** Subidas de hace más de un día que nadie ha puesto en su perfil, y lo que quedó a medio borrar. */
+  purgeOrphans(): Promise<number> {
     const before = new Date(this.ctx.clock.now().getTime() - ORPHAN_MS);
-    const { db } = this.ctx;
-    return this.remove(db, await this.unused(db, lte(media.createdAt, before)));
+    return this.clean(or(lte(media.createdAt, before), isNotNull(media.removingAt)));
   }
 
-  /** Lo que no sale en el perfil de quien lo subió, en una sola consulta (GRA-02). */
-  private unused(db: CitasDb, where: SQL | undefined): Promise<MediaRow[]> {
-    const free = or(isNull(media.heldUntil), lte(media.heldUntil, this.ctx.clock.now()));
-    const using = db
+  /**
+   * Marca lo que no usa ningún perfil y lo borra después, sin tener la base ocupada mientras responde
+   * el almacén. La marca espera a los guardados que estén poniendo alguno (`owned`), pero no ve lo que
+   * acaban de escribir: por eso se mira otra vez antes de borrar.
+   */
+  private async clean(where: SQL | undefined): Promise<number> {
+    const { db, clock } = this.ctx;
+    const now = clock.now();
+    const free = or(isNull(media.heldUntil), lte(media.heldUntil, now));
+    const marked = await db
+      .update(media)
+      .set({ removingAt: now })
+      .where(and(where, free, not(this.inUse())))
+      .returning({ id: media.id });
+    await db
+      .update(media)
+      .set({ removingAt: null })
+      .where(and(where, isNotNull(media.removingAt), this.inUse()));
+    if (!marked.length) return 0;
+    const ids = inArray(
+      media.id,
+      marked.map(({ id }) => id),
+    );
+    return this.remove(
+      db,
+      await db
+        .select()
+        .from(media)
+        .where(and(ids, free, isNotNull(media.removingAt))),
+    );
+  }
+
+  /** Si sale en el perfil de quien lo subió, en la misma consulta (GRA-02). */
+  private inUse(): SQL {
+    const using = this.ctx.db
       .select({ one: sql`1` })
       .from(profiles)
       .where(
@@ -148,10 +192,7 @@ export class CitasMediaService {
           ),
         ),
       );
-    return db
-      .select()
-      .from(media)
-      .where(and(where, free, notExists(using)));
+    return exists(using);
   }
 
   private async store(

@@ -41,7 +41,7 @@ describe('Inicio y centro de avisos: lo que no se comprobaba', () => {
       await verify(person.auth);
       await createDatingProfile(citas(), person.accountId);
     }
-    await matchDaters(citas(), laia.accountId, marta.accountId);
+    await matchDaters(citas(), marta.accountId, laia.accountId);
     const unread = async () =>
       (await http().get('/v1/notices').set(marta.auth).expect(200)).body.unread;
     const [shown] = (await http().get('/v1/notices').set(marta.auth).expect(200)).body.notices;

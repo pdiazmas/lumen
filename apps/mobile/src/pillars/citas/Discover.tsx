@@ -153,9 +153,6 @@ export function Discover({
       {target ? (
         <>
           {superliked ? <Badge icon="estrella" label={t('citas.superlikedYou')} /> : null}
-          {discover.card?.liked ? (
-            <LikeNote key={target.accountId} name={nameOf(target)} like={discover.card.liked} />
-          ) : null}
           <SwipeCard
             resetKey={target.accountId}
             onLeft={() => quick.run('pass')}
@@ -165,6 +162,15 @@ export function Discover({
               profile={target}
               distanceKm={discover.card?.distanceKm}
               far={discover.card?.far}
+              note={
+                discover.card?.liked ? (
+                  <LikeNote
+                    key={target.accountId}
+                    name={nameOf(target)}
+                    like={discover.card.liked}
+                  />
+                ) : null
+              }
               onLike={(item) => open({ target, item, superlike: false })}
             />
           </SwipeCard>

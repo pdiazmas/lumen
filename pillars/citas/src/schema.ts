@@ -151,6 +151,8 @@ export const media = citas.table(
     durationMs: integer('duration_ms'),
     /** Estaba en un perfil denunciado: no se borra antes, aunque ya solo la vea moderación. */
     heldUntil: ts('held_until'),
+    /** Ya no la usa el perfil y su archivo se está borrando: no se puede volver a poner. */
+    removingAt: ts('removing_at'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('media_owner').on(t.ownerId)],

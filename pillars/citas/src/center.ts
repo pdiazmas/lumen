@@ -23,11 +23,11 @@ export function citasCenterSource(
   profiles: ProfileService,
   matches: MatchService,
 ): CenterSource {
-  const activity = async (accountId: string) => {
+  const activity = async (accountId: string, which: 'recent' | 'announced') => {
     const profile = await profiles.row(accountId);
     if (!profile) return null;
     const [recent, received] = await Promise.all([
-      matches.recent(accountId),
+      matches[which](accountId),
       matches.received(accountId),
     ]);
     // Apagar Citas es pausarla: no se anuncia nada nuevo de quien no quiere estar.
@@ -38,7 +38,7 @@ export function citasCenterSource(
     topic: 'citas',
 
     async notices({ accountId }): Promise<Notice[]> {
-      const found = await activity(accountId);
+      const found = await activity(accountId, 'announced');
       if (!found) return [];
       const matchNotices: Notice[] = found.matches.map((m) => ({
         id: `citas.match:${m.profile.accountId}`,
@@ -66,7 +66,7 @@ export function citasCenterSource(
     },
 
     async homeItems({ accountId }): Promise<HomeItem[]> {
-      const found = await activity(accountId);
+      const found = await activity(accountId, 'recent');
       if (!found || found.paused) return [];
       const since = new Date(ctx.clock.now().getTime() - RECENT_MS).toISOString();
       const recent = found.matches.filter((m) => m.matchedAt > since);

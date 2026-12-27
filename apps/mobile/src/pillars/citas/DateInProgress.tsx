@@ -1,4 +1,4 @@
-import { Button, EmptyState, ListItem, SecurityAlert, space, StatusText } from '@lumen/ui';
+import { Button, EmptyState, ListItem, SecurityAlert, space, StatusText, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,17 +7,19 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { MessagingGate } from '@/features/messaging/MessagingGate';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { useMessagingData } from '@/messaging/state';
+import { useMessaging, useMessagingData } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import {
-  activeDate,
+  askAgain,
+  currentDate,
   DATE_FORMAT,
   endDate,
   datePhase,
   helpLocation,
+  useHasWritten,
   type DatePlan,
 } from './datePlan';
 
@@ -33,12 +35,59 @@ function useWaiting(contactId: string): boolean {
   return useMessagingData(read) ?? false;
 }
 
-function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePlan }) {
+/** Siempre a mano, no solo después de avisar: no depende de la conexión ni del contacto. */
+function Emergency() {
+  const { t } = useTranslation();
+  return (
+    <Button
+      label={t('citas.call112')}
+      variant="solid"
+      icon="telefono"
+      block
+      onPress={() => void Linking.openURL(EMERGENCY)}
+    />
+  );
+}
+
+/** Con quién, dónde y cuándo. */
+function useSummary({ matchName: name, place, startsAt }: DatePlan): string {
   const { t } = useTranslation();
   const when = useFormatDate(DATE_FORMAT);
+  return t('citas.dateSummary', { name, place, when: when(startsAt) });
+}
+
+/** Lo que se puede hacer aunque el chat no arranque (la cuenta congelada, o sin cifrado aún). */
+function WithoutChat({ plan }: { plan: DatePlan }) {
+  const summary = useSummary(plan);
+  return (
+    <View style={{ gap: space[4] }}>
+      <Text>{summary}</Text>
+      <Emergency />
+      <MessagingGate>{() => null}</MessagingGate>
+    </View>
+  );
+}
+
+function InProgress({
+  runtime,
+  plan,
+  asked,
+  reload,
+}: {
+  runtime: MessagingRuntime;
+  plan: DatePlan;
+  /** Ya se ha preguntado si todo va bien. */
+  asked: boolean;
+  reload: () => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const when = useFormatDate(DATE_FORMAT);
+  const hour = useFormatDate({ hour: '2-digit', minute: '2-digit' });
   const [helped, setHelped] = useState(false);
   const [where, setWhere] = useState<'Sent' | 'Failed' | null>(null);
   const waiting = useWaiting(plan.contactId);
+  const written = useHasWritten(plan.contactId);
+  const summary = useSummary(plan);
   const { matchName: name, contactName: contact } = plan;
   const tell = (text: string) => runtime.sendText(plan.contactId, 'social', text);
   /** La ubicación tarda: va en otro mensaje, detrás de la petición de ayuda. */
@@ -52,6 +101,10 @@ function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePl
     await tell(t('citas.helpMessage', { name: plan.matchWho ?? name, place: plan.place }));
     setHelped(true);
     void locate.run();
+  });
+  const goOn = useAction(async () => {
+    await askAgain(plan, t('citas.dateCheckNotice'));
+    await reload();
   });
   const started = datePhase(plan) !== 'planned';
   const silent = t(started ? 'citas.dateEndSilent' : 'citas.dateCancelSilent');
@@ -77,13 +130,25 @@ function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePl
         />
       ) : null}
       {waiting ? null : (
-        <SecurityAlert
-          tone="success"
-          title={t('citas.dateShared', { contact })}
-          text={t('citas.dateSummary', { name, place: plan.place, when: when(plan.startsAt) })}
-        />
+        <SecurityAlert tone="success" title={t('citas.dateShared', { contact })} text={summary} />
       )}
-      {plan.checkAt ? (
+      {asked ? (
+        <SecurityAlert
+          title={t('citas.dateAsk')}
+          text={t('citas.dateAskText')}
+          actions={
+            <Button
+              label={t('citas.dateGoOn')}
+              variant="solid"
+              small
+              loading={goOn.busy}
+              onPress={() => void goOn.run()}
+            />
+          }
+        />
+      ) : null}
+      <StatusText message={goOn.error} />
+      {plan.checkAt && !asked && datePhase(plan) !== 'over' ? (
         <ListItem title={t('citas.dateCheckAt', { time: when(plan.checkAt) })} last />
       ) : null}
       {plan.checkDenied ? (
@@ -104,7 +169,9 @@ function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePl
         <SecurityAlert
           tone="danger"
           title={t(waiting ? 'citas.helpNotSent' : 'citas.helpSent', { contact })}
-          text={t(waiting ? 'citas.helpNotSentText' : 'citas.helpCall')}
+          text={t(
+            waiting ? 'citas.helpNotSentText' : written ? 'citas.helpCall' : 'citas.helpCallUnsure',
+          )}
         />
       ) : null}
       <StatusText variant="bodySm" tone="inkMuted" message={whereText} />
@@ -116,21 +183,18 @@ function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePl
         loading={help.busy}
         onPress={() => void help.run()}
       />
-      {/* Siempre a mano, no solo después de avisar: no depende de la conexión ni del contacto. */}
-      <Button
-        label={t('citas.call112')}
-        variant="solid"
-        icon="telefono"
-        block
-        onPress={() => void Linking.openURL(EMERGENCY)}
-      />
+      <Emergency />
       <Button
         label={t(started ? 'citas.dateEnd' : 'citas.dateCancel')}
         variant="secondary"
         block
         loading={end.busy}
         onPress={() =>
-          void end.run(t(started ? 'citas.dateEndMessage' : 'citas.dateCancelMessage', { name }))
+          void end.run(
+            started
+              ? t('citas.dateEndMessage', { name, time: hour(new Date().toISOString()) })
+              : t('citas.dateCancelMessage', { name }),
+          )
         }
       />
       <StatusText message={end.error} />
@@ -147,12 +211,11 @@ function InProgress({ runtime, plan }: { runtime: MessagingRuntime; plan: DatePl
   );
 }
 
-const loadPlan = async () => ({ plan: await activeDate() });
-
 /** Cita en curso (m-cit-sos, CIT-23): pedir ayuda al contacto con la ubicación o terminar la cita. */
 export default function DateInProgress() {
   const { t } = useTranslation();
-  const { data } = useFocusedResource(loadPlan);
+  const { data, reload } = useFocusedResource(currentDate);
+  const runtime = useMessaging((s) => s.runtime);
   const plan = data?.plan;
   return (
     <Screen
@@ -164,7 +227,11 @@ export default function DateInProgress() {
       }
     >
       {plan ? (
-        <MessagingGate>{(runtime) => <InProgress runtime={runtime} plan={plan} />}</MessagingGate>
+        runtime ? (
+          <InProgress runtime={runtime} plan={plan} asked={data.asked} reload={reload} />
+        ) : (
+          <WithoutChat plan={plan} />
+        )
       ) : null}
       {data && !plan ? (
         <EmptyState

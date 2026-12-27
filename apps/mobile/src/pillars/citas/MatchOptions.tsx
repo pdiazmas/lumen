@@ -23,10 +23,13 @@ type Step = 'unmatch' | 'block' | 'report';
  */
 export function MatchOptions({
   target,
+  talking,
   onClose,
   onDone,
 }: {
   target: DatingProfile;
+  /** Si ya hay conversación: sin ella no hay de qué despedirse. */
+  talking: boolean;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -67,7 +70,7 @@ export function MatchOptions({
           chevron
           onPress={() => go(`/citas/cita/${target.accountId}`)}
         />
-        {runtime ? (
+        {talking ? (
           <ListItem
             title={t('citas.farewell')}
             subtitle={t('citas.farewellHint')}

@@ -1,6 +1,6 @@
 import type { DatingProfile, Match as MatchView } from '@lumen/contracts';
 import { Button, Card, IconButton, Text, TextField, space, StatusText } from '@lumen/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -13,7 +13,7 @@ import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { citasApi } from './api';
+import { citasApi, isShut } from './api';
 import { noteMatch } from './chatRules';
 import { CitasAvatar } from './CitasMedia';
 import { Comment } from './Comment';
@@ -139,6 +139,7 @@ function Found({ match, me }: { match: MatchView; me: DatingProfile }) {
       {options ? (
         <MatchOptions
           target={profile}
+          talking={!!talking}
           onClose={() => setOptions(false)}
           onDone={() => router.replace('/citas/matches')}
         />
@@ -154,6 +155,7 @@ export default function MatchScreen() {
   const load = useCallback(async () => {
     const [match, status] = await Promise.all([
       citasApi.match(id).catch(async (error: unknown) => {
+        if (isShut(error)) return 'shut' as const;
         // Si el match sigue y no se puede enseñar, no se dice que ya no existe.
         if (!(error instanceof ApiError && error.code === 'NOT_FOUND')) throw error;
         if ((await citasApi.matchIds()).suspended.includes(id)) return null;
@@ -164,6 +166,8 @@ export default function MatchScreen() {
     return { match, me: status.profile };
   }, [id]);
   const { data, failed, missing, reload } = useFocusedResource(load);
+  // Es quien mira quien no puede entrar: la portada dice por qué.
+  if (data?.match === 'shut') return <Redirect href="/citas" />;
   if (data?.match && data.me && !missing) return <Found match={data.match} me={data.me} />;
   return (
     <Screen

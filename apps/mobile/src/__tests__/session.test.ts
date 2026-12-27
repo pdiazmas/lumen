@@ -4,10 +4,22 @@ import { AppState } from 'react-native';
 import { z } from 'zod';
 import { request } from '@/api/client';
 import { activeDate, startDate } from '@/pillars/citas/datePlan';
+import { DATE_CHECK_ID } from '@/shell/comeBack';
 import '@/state/leaveNoTrace';
 import { authedRequest, useSession } from '@/state/session';
 import { tokenStorage } from '@/state/tokenStorage';
 import { signedIn } from '@/testing/router';
+
+/** Una cita avisada a un contacto de confianza. */
+const plan = {
+  matchId: 'm',
+  matchName: 'Laia',
+  contactId: 'c',
+  contactName: 'Jordi',
+  place: 'Lleida',
+  startsAt: '2099-12-24T20:00:00.000Z',
+  checkAt: null,
+};
 
 /** Respuestas en orden: el estado HTTP y, si es un error, su código. */
 function server(...replies: { status: number; code?: string; body?: unknown }[]) {
@@ -200,16 +212,28 @@ describe('Cambiar de cuenta con peticiones a medias (PRI-01)', () => {
     expect(clearDisk).toHaveBeenCalled();
   });
 
+  test('si la sesión la cierra el servidor en plena cita, la cita y su pregunta siguen (AVI-03)', async () => {
+    await startDate({ sendText: jest.fn() } as never, plan, { share: '', check: '' });
+    const { account, tokens } = useSession.getState();
+    jest
+      .mocked(Notifications.getAllScheduledNotificationsAsync)
+      .mockResolvedValueOnce([{ identifier: DATE_CHECK_ID }, { identifier: 'volver-1' }] as never);
+    jest.mocked(Notifications.cancelAllScheduledNotificationsAsync).mockClear();
+    jest.mocked(Notifications.cancelScheduledNotificationAsync).mockClear();
+    await useSession.getState().signOut({ expelled: true });
+    await new Promise((done) => setTimeout(done, 0));
+    expect(Notifications.cancelAllScheduledNotificationsAsync).not.toHaveBeenCalled();
+    expect(jest.mocked(Notifications.cancelScheduledNotificationAsync).mock.calls).toEqual([
+      ['volver-1'],
+    ]);
+    await useSession.getState().signIn(tokens!, account!);
+    expect(await activeDate()).toMatchObject(plan);
+    await useSession.getState().signOut();
+    await useSession.getState().signIn(tokens!, account!);
+    expect(await activeDate()).toBeNull();
+  });
+
   test('la cita guardada por otra cuenta no se enseña y se borra (PRI-04)', async () => {
-    const plan = {
-      matchId: 'm',
-      matchName: 'Laia',
-      contactId: 'c',
-      contactName: 'Jordi',
-      place: 'Lleida',
-      startsAt: '2026-12-24T20:00:00.000Z',
-      checkAt: null,
-    };
     await startDate({ sendText: jest.fn() } as never, plan, { share: '', check: '' });
     expect(await activeDate()).toMatchObject(plan);
     const { account } = useSession.getState();

@@ -55049,6 +55049,9 @@
                         "inheritedUntil"
                       ],
                       "additionalProperties": false
+                    },
+                    "datingFailed": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -55056,7 +55059,8 @@
                     "messages",
                     "email",
                     "plus",
-                    "dating"
+                    "dating",
+                    "datingFailed"
                   ],
                   "additionalProperties": false
                 }

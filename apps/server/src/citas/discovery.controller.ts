@@ -90,7 +90,8 @@ export class CitasDiscoveryController extends CitasEndpoints {
 
   @Get('matches')
   @Throttle(READ_THROTTLE)
-  matches(@CurrentPrincipal() me: Principal): Promise<Matches> {
+  async matches(@CurrentPrincipal() me: Principal): Promise<Matches> {
+    await this.citas.profiles.seen(me.accountId);
     return this.citas.matches.list(me.accountId);
   }
 
@@ -115,10 +116,11 @@ export class CitasDiscoveryController extends CitasEndpoints {
 
   @Get('matches/:accountId')
   @Throttle(READ_THROTTLE)
-  match(
+  async match(
     @CurrentPrincipal() me: Principal,
     @IdParam('accountId') accountId: string,
   ): Promise<Match> {
+    await this.citas.profiles.seen(me.accountId);
     return this.citas.matches.one(me.accountId, accountId);
   }
 
