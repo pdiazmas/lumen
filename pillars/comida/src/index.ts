@@ -65,8 +65,12 @@ export function createComida(ctx: ComidaContext) {
       await orders.assertSettled(accountId);
       await settlements.cashOut(accountId);
     },
-    /** Las reseñas que borró su autora, pasado el plazo en que pueden hacer falta como prueba. */
-    purgeReviews: () => reviews.purgeDeleted(),
+    /** Lo que pasa su plazo (docs/RETENCION.md): reseñas borradas, notas de mesas y esperas. */
+    async purgeExpired(): Promise<void> {
+      await reviews.purgeDeleted();
+      await reservations.purgeNotes();
+      await waiting.purgePast();
+    },
     /** Las incidencias que el restaurante no contesta a tiempo pasan a soporte (SEG-28). */
     escalateClaims: () => orders.escalateClaims(),
 
@@ -79,11 +83,10 @@ export function createComida(ctx: ComidaContext) {
 
     /** Copia de los datos de Comida de una cuenta (NUC-13): todo, no solo lo último. */
     async exportAccount(accountId: string) {
-      const [saved, history, booked, liked, own, { listed, ...rows }] = await Promise.all([
+      const [saved, history, booked, own, { listed, ...rows }] = await Promise.all([
         addresses.list(accountId),
         orders.list(accountId, WHOLE_COPY),
         reservations.list(accountId, WHOLE_COPY),
-        restaurants.favorites(accountId),
         lists.list(accountId),
         exportComidaRows(ctx, accountId),
       ]);
@@ -92,7 +95,6 @@ export function createComida(ctx: ComidaContext) {
         addresses: saved,
         orders: history,
         reservations: booked,
-        favorites: liked.map((restaurant) => restaurant.name),
         lists: own.map(({ id, name, shared }) => ({
           name,
           shared,

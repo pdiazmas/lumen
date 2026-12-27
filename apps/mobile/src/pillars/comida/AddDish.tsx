@@ -10,9 +10,10 @@ import {
   type OwnedDish,
 } from '@lumen/contracts';
 import { Button, SecurityAlert, Text, TextField } from '@lumen/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { unlessGone } from '@/api/unlessGone';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
@@ -22,7 +23,10 @@ import { euroCents, euroText } from '@/shell/euroCents';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { useFieldErrors } from '@/shell/useFieldErrors';
+import { useUnsaved } from '@/shell/useUnsaved';
 import { comidaApi } from './api';
+
+const SAVE_ERRORS = { CONFLICT: 'comida.owner.menuFull' };
 
 /**
  * Un plato nuevo en la carta o, con `plato`, la corrección de uno que ya está (COM-28). Los
@@ -77,6 +81,9 @@ function DishForm({ restaurantId, dish }: { restaurantId: string; dish?: OwnedDi
     priceCents: euroCents(price),
     ...labels,
   });
+  const written = JSON.stringify([section, name, description, price, allergens, traces, diets]);
+  const [initial] = useState(written);
+  const { exit, sheet } = useUnsaved(written !== initial);
   const check = useFieldErrors(body.error?.issues);
   const clashes = dietClashes(labels);
   const save = useAction(async () => {
@@ -84,18 +91,17 @@ function DishForm({ restaurantId, dish }: { restaurantId: string; dish?: OwnedDi
     await (dish
       ? comidaApi.updateDish(dish.id, body.data)
       : comidaApi.addDish(restaurantId, body.data));
-    router.back();
-  });
+    exit();
+  }, SAVE_ERRORS);
   const allergenLabel = (item: Allergen) => t(`comida.allergen.${item}`);
   return (
     <EditScreen
       title={t(dish ? 'comida.owner.editDish' : 'comida.owner.addDish')}
       save={save}
       canSave={body.success}
+      changed={written !== initial}
     >
-      {save.errorCode === 'CONFLICT' ? (
-        <Text tone="danger">{t('comida.owner.menuFull')}</Text>
-      ) : null}
+      {sheet}
       <TextField
         label={t('comida.owner.dishName')}
         value={name}
@@ -172,8 +178,8 @@ function DishForm({ restaurantId, dish }: { restaurantId: string; dish?: OwnedDi
           text={t('comida.owner.removeDishText', { name: dish.name })}
           danger
           onConfirm={async () => {
-            await comidaApi.removeDish(dish.id);
-            router.back();
+            await unlessGone(comidaApi.removeDish(dish.id));
+            exit();
           }}
           onClose={() => setRemoving(false)}
         />

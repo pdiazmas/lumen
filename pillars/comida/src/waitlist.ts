@@ -1,7 +1,7 @@
 import { LumenError, WAITLIST_MAX, type WaitlistEntry, type WaitlistJoin } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, eq, gte, sql } from 'drizzle-orm';
-import type { ComidaContext } from './context';
+import { and, asc, eq, gt, gte, lt, or, sql } from 'drizzle-orm';
+import { lockAccount, type ComidaContext } from './context';
 import { clockMinutes, clockText, localNow } from './localtime';
 import type { ReservationService } from './reservations';
 import type { RestaurantService } from './restaurants';
@@ -110,24 +110,35 @@ export class WaitlistService {
     if (free) throw new LumenError('CONFLICT');
     const { seats } = await this.venues.row(input.restaurantId);
     if (input.partySize > seats) throw new LumenError('VALIDATION_FAILED');
-    if ((await this.list(ownerId)).length >= WAITLIST_MAX)
-      throw new LumenError('RESERVATIONS_LIMIT');
     const createdAt = this.ctx.clock.now();
-    await this.ctx.db
-      .insert(waitlist)
-      .values({
-        id: uuidv7(createdAt.getTime()),
-        ownerId,
-        restaurantId: input.restaurantId,
-        day: input.date,
-        minutes: clockMinutes(input.time),
-        partySize: input.partySize,
-        createdAt,
-      })
-      .onConflictDoUpdate({
-        target: [waitlist.ownerId, waitlist.restaurantId, waitlist.day, waitlist.minutes],
-        set: { partySize: input.partySize },
-      });
+    const { day, minutes } = localNow(createdAt);
+    await this.ctx.db.transaction(async (tx) => {
+      // Con la cuenta bloqueada, varias a la vez no se saltan el tope (R3B-09).
+      await lockAccount(tx, ownerId);
+      const waiting = await tx.$count(
+        waitlist,
+        and(
+          eq(waitlist.ownerId, ownerId),
+          or(gt(waitlist.day, day), and(eq(waitlist.day, day), gt(waitlist.minutes, minutes))),
+        ),
+      );
+      if (waiting >= WAITLIST_MAX) throw new LumenError('RESERVATIONS_LIMIT');
+      await tx
+        .insert(waitlist)
+        .values({
+          id: uuidv7(createdAt.getTime()),
+          ownerId,
+          restaurantId: input.restaurantId,
+          day: input.date,
+          minutes: clockMinutes(input.time),
+          partySize: input.partySize,
+          createdAt,
+        })
+        .onConflictDoUpdate({
+          target: [waitlist.ownerId, waitlist.restaurantId, waitlist.day, waitlist.minutes],
+          set: { partySize: input.partySize },
+        });
+    });
     return this.list(ownerId);
   }
 
@@ -138,6 +149,12 @@ export class WaitlistService {
       .returning({ id: waitlist.id });
     // La de otra persona no se distingue de una que no existe.
     if (!gone.length) throw new LumenError('NOT_FOUND');
+  }
+
+  /** Las de días que ya han pasado no esperan nada. */
+  async purgePast(): Promise<void> {
+    const { day } = localNow(this.ctx.clock.now());
+    await this.ctx.db.delete(waitlist).where(lt(waitlist.day, day));
   }
 
   /** Baja de la cuenta: fuera todas sus esperas. */

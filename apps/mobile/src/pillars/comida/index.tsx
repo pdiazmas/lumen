@@ -23,7 +23,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
-import { useResource } from '@/api/useResource';
+import { useResourceFor } from '@/api/useResourceFor';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
 import { RestaurantRow } from './RestaurantRow';
@@ -33,6 +33,8 @@ import { ModeChips } from './ModeChips';
 import { isActive, useOrderStatus } from './texts';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection } from '@/shell/ListSection';
+import { LoadError } from '@/shell/LoadError';
+import { useSayChange } from '@/shell/useSayChange';
 
 const QUERY_MIN = 2;
 /** Pausa entre teclas antes de buscar, para no lanzar una petición por letra. */
@@ -80,7 +82,7 @@ export default function ComidaPillar() {
     );
     return () => clearTimeout(timer);
   }, [query]);
-  const { data, failed, reload } = useResource(
+  const { data, failed, reload } = useResourceFor(
     useCallback(
       () =>
         saved
@@ -95,11 +97,19 @@ export default function ComidaPillar() {
       [saved, mode, q, cuisine, diet, sort],
     ),
   );
+  const found = data?.restaurants.length;
+  useSayChange(
+    found === undefined
+      ? null
+      : found
+        ? t('comida.lists.places', { count: found })
+        : t(saved ? 'comida.noSaved' : 'comida.noResults'),
+    [saved, mode, q, cuisine, diet, sort].join('|'),
+  );
   return (
     <View testID="lumen-pillar-module:comida" style={{ flex: 1 }}>
       <Screen
         onRefresh={reload}
-        failed={failed && !data}
         loading={!data && !failed}
         header={
           <ScreenHeader
@@ -179,6 +189,8 @@ export default function ComidaPillar() {
             />
           ))}
         </HorizontalRow>
+        {/* En el sitio de la lista: arriba movería los filtros que se están tocando. */}
+        {failed && !data ? <LoadError onRetry={reload} /> : null}
         {data?.restaurants.length ? (
           <ListSection
             title={t(

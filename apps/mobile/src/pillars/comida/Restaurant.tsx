@@ -1,5 +1,5 @@
 import type { Dish } from '@lumen/contracts';
-import { Badge, Button, IconButton, ListItem, Text, space } from '@lumen/ui';
+import { Badge, Button, IconButton, ListItem, StatusText, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -71,6 +71,7 @@ export default function Restaurant() {
   const inCart = new Map(priced.lines.map((line) => [line.dishId, line.quantity]));
   return (
     <Screen
+      stale={failed}
       // El nombre va grande en el cuerpo: repetirlo en la cabecera lo enseñaba dos veces.
       header={
         <ScreenHeader
@@ -175,7 +176,8 @@ export default function Restaurant() {
           />
           <Button
             label={t(restaurant.recommended ? 'comida.recommended' : 'comida.recommend')}
-            icon="confirmar"
+            // «✓» es elegido en toda la app: sin recomendarlo aún, no va.
+            icon={restaurant.recommended ? 'confirmar' : 'anadir'}
             variant={restaurant.recommended ? 'solid' : 'secondary'}
             small
             accessibilityState={{ selected: restaurant.recommended }}
@@ -204,7 +206,7 @@ export default function Restaurant() {
           ) : null}
         </View>
       </View>
-      {saving ? <Text tone="danger">{saving}</Text> : null}
+      <StatusText message={saving} />
       {restaurant.sections.map((section) => (
         <ListSection key={section.name} title={section.name}>
           {section.dishes.map((item, i) => (

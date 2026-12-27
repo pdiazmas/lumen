@@ -14,6 +14,7 @@ export function Chip({
   selected = false,
   icon,
   accessibilityLabel,
+  disabled,
   onPress,
 }: {
   label: string;
@@ -21,6 +22,8 @@ export function Chip({
   accessibilityLabel?: string;
   selected?: boolean;
   icon?: IconName;
+  /** Se está guardando otra: se ve apagada en vez de no hacer caso al toque. */
+  disabled?: boolean;
   onPress?: () => void;
 }) {
   const { colors, highContrast, skin } = useTheme();
@@ -78,12 +81,13 @@ export function Chip({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled: !!disabled }}
+      disabled={disabled}
       aria-pressed={selected}
       onPress={onPress}
       hitSlop={(size.touch - height) / 2}
       {...focusProps}
-      style={[box, focusStyle]}
+      style={[box, disabled ? { opacity: 0.5 } : null, focusStyle]}
     >
       {content}
     </Pressable>

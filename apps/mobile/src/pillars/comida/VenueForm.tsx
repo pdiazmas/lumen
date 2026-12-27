@@ -8,17 +8,19 @@ import {
   type PriceLevel,
   type Venue,
 } from '@lumen/contracts';
-import { Switch, Text, TextField, space } from '@lumen/ui';
+import { StatusText, Switch, TextField, space } from '@lumen/ui';
+import type { Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import type { useAction } from '@/api/useAction';
+import { useAction } from '@/api/useAction';
 import { Choice } from '@/shell/Choice';
 import { EditScreen } from '@/shell/EditScreen';
 import { euroCents, euroText } from '@/shell/euroCents';
 import { SectionTitle } from '@/shell/ListSection';
 import { endTime, maskTime } from '@/shell/masks';
 import { useFieldErrors } from '@/shell/useFieldErrors';
+import { useUnsaved } from '@/shell/useUnsaved';
 
 const PRICE_LEVELS: readonly PriceLevel[] = [1, 2, 3];
 const PREP_MIN = 5;
@@ -49,17 +51,16 @@ const NEW_VENUE: Venue = {
 export function VenueForm({
   title,
   venue = NEW_VENUE,
-  save,
+  onSave,
   notice,
   children,
 }: {
   title: string;
   venue?: Venue;
-  save: Omit<ReturnType<typeof useAction>, 'run'> & {
-    run: (body: OwnedRestaurantInput) => Promise<void>;
-  };
-  /** Aviso sobre los campos. */
-  notice?: ReactNode;
+  /** Guarda la ficha; si devuelve una pantalla, se va a ella en vez de volver. */
+  onSave: (body: OwnedRestaurantInput) => Promise<Href | void>;
+  /** Aviso sobre los campos, según por qué no se ha podido guardar. */
+  notice?: (refused: ReturnType<typeof useAction>['errorCode']) => ReactNode;
   /** Lo que va tras los campos. */
   children?: ReactNode;
 }) {
@@ -91,16 +92,19 @@ export function VenueForm({
     deliveryFeeCents: delivery ? euroCents(fee) : 0,
   };
   const body = OwnedRestaurantInputSchema.safeParse(input);
+  const written = JSON.stringify(input);
+  const [initial] = useState(written);
+  const { exit, sheet } = useUnsaved(written !== initial);
+  const save = useAction(async () => {
+    if (body.success) exit((await onSave(body.data)) ?? undefined);
+  });
   const check = useFieldErrors(body.error?.issues);
   const opening = check('opensAt', t('comida.owner.hourError'));
   const closing = check('closesAt', t('comida.owner.hourError'));
   return (
-    <EditScreen
-      title={title}
-      save={{ ...save, run: async () => (body.success ? save.run(body.data) : undefined) }}
-      canSave={body.success}
-    >
-      {notice}
+    <EditScreen title={title} save={save} canSave={body.success} changed={written !== initial}>
+      {sheet}
+      {notice?.(save.errorCode)}
       <TextField
         label={t('comida.owner.name')}
         value={name}
@@ -127,7 +131,7 @@ export function VenueForm({
         <Switch label={t('comida.mode.recoger')} value={pickup} onChange={setPickup} />
         <Switch label={t('comida.mode.domicilio')} value={delivery} onChange={setDelivery} last />
       </View>
-      {pickup || delivery ? null : <Text tone="danger">{t('comida.owner.servingError')}</Text>}
+      <StatusText message={pickup || delivery ? null : t('comida.owner.servingError')} />
       {delivery ? (
         <TextField
           label={t('comida.owner.deliveryFee')}

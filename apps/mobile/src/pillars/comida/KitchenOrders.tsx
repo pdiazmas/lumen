@@ -1,5 +1,5 @@
 import type { KitchenOrder } from '@lumen/contracts';
-import { Badge, Button, Card, ListItem, Text, space } from '@lumen/ui';
+import { Badge, Button, Card, ListItem, StatusText, Text, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -105,7 +105,7 @@ export function KitchenOrders({
   return (
     <ListSection title={t('comida.owner.kitchen')}>
       <View style={{ gap: space[3] }}>
-        {late ? <Text tone="danger">{t('comida.owner.rejectLate')}</Text> : null}
+        <StatusText message={late ? t('comida.owner.rejectLate') : null} />
         {byGroup(orders).map((order) => (
           <KitchenCard key={order.id} order={order} onReject={() => setRejecting(order)} />
         ))}

@@ -1,8 +1,10 @@
-import { Button, EmptyState, Switch, space } from '@lumen/ui';
+import { Button, EmptyState, StatusText, Switch, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, View } from 'react-native';
+import { unlessGone } from '@/api/unlessGone';
+import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
@@ -25,6 +27,10 @@ export default function FoodList() {
   const { data, failed, missing, reload } = useFocusedResource(
     useCallback(() => comidaApi.list(id), [id]),
   );
+  const share = useAction(async (shared: boolean) => {
+    await comidaApi.shareList(id, shared);
+    await reload();
+  });
   const [removing, setRemoving] = useState(false);
   return (
     <Screen
@@ -47,11 +53,10 @@ export default function FoodList() {
             description={t('comida.lists.shareText')}
             value={data.shared}
             last
-            onChange={async (shared) => {
-              await comidaApi.shareList(id, shared);
-              await reload();
-            }}
+            disabled={share.busy}
+            onChange={(shared) => void share.run(shared)}
           />
+          <StatusText message={share.error} />
           {data.shared ? (
             <Button
               label={t('comida.lists.send')}
@@ -93,7 +98,7 @@ export default function FoodList() {
           text={t('comida.lists.removeText', { name: data.name })}
           danger
           onConfirm={async () => {
-            await comidaApi.removeList(id);
+            await unlessGone(comidaApi.removeList(id));
             router.back();
           }}
           onClose={() => setRemoving(false)}

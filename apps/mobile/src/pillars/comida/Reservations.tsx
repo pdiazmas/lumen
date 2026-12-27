@@ -1,9 +1,10 @@
 import type { Reservation, WaitlistEntry } from '@lumen/contracts';
-import { Badge, Button, Card, EmptyState, Text, space } from '@lumen/ui';
+import { Badge, Button, Card, EmptyState, StatusText, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { unlessGone } from '@/api/unlessGone';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
@@ -92,7 +93,13 @@ function ReservationCard({
             label={t('comida.reserveAgain')}
             variant="secondary"
             small
-            accessibilityLabel={t('comida.reserveAgainAt', place)}
+            accessibilityLabel={t(
+              // En la que se canceló no se estuvo.
+              reservation.status === 'cancelada'
+                ? 'comida.reserveAgainIn'
+                : 'comida.reserveAgainAt',
+              place,
+            )}
             onPress={() =>
               router.push({
                 pathname: '/comida/reservar/[id]',
@@ -107,9 +114,16 @@ function ReservationCard({
 }
 
 /** Una hora llena que se está esperando: avisa cuando queda sitio y lleva a reservar. */
-function WaitingCard({ entry, onLeave }: { entry: WaitlistEntry; onLeave: () => void }) {
+function WaitingCard({ entry, onLeft }: { entry: WaitlistEntry; onLeft: () => Promise<void> }) {
   const { t } = useTranslation();
   const dayLabel = useDayLabel();
+  const when = useWhen();
+  // Dos esperas en el mismo sitio se distinguen por su día y su hora.
+  const place = { name: entry.restaurantName, when: when(entry) };
+  const leave = useAction(async () => {
+    await unlessGone(comidaApi.leaveWaitlist(entry.id));
+    await onLeft();
+  });
   return (
     <Card>
       <View style={{ gap: space[2] }}>
@@ -129,7 +143,7 @@ function WaitingCard({ entry, onLeave }: { entry: WaitlistEntry; onLeave: () => 
               label={t('comida.reserve')}
               variant="secondary"
               small
-              accessibilityLabel={t('comida.waitlist.reserveAt', { name: entry.restaurantName })}
+              accessibilityLabel={t('comida.waitlist.reserveAt', place)}
               onPress={() =>
                 router.push({
                   pathname: '/comida/reservar/[id]',
@@ -147,10 +161,12 @@ function WaitingCard({ entry, onLeave }: { entry: WaitlistEntry; onLeave: () => 
             label={t('comida.waitlist.leave')}
             variant="ghost"
             small
-            accessibilityLabel={t('comida.waitlist.leaveAt', { name: entry.restaurantName })}
-            onPress={onLeave}
+            accessibilityLabel={t('comida.waitlist.leaveAt', place)}
+            loading={leave.busy}
+            onPress={() => void leave.run()}
           />
         </View>
+        <StatusText message={leave.error} />
       </View>
     </Card>
   );
@@ -166,10 +182,6 @@ export default function Reservations() {
     }, []),
   );
   const waiting = data?.entries ?? [];
-  const leave = useAction(async (entryId: string) => {
-    await comidaApi.leaveWaitlist(entryId);
-    await reload();
-  });
   const when = useWhen();
   const [cancelling, setCancelling] = useState<Reservation | null>(null);
   const all = data?.reservations ?? [];
@@ -187,6 +199,7 @@ export default function Reservations() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && !!data}
       loading={!data && !failed}
       header={<ScreenHeader title={t('comida.reservations')} leading={<BackButton />} />}
     >
@@ -196,9 +209,8 @@ export default function Reservations() {
       {waiting.length ? (
         <ListSection title={t('comida.waitlist.title')}>
           <View style={{ gap: space[3] }}>
-            {leave.error ? <Text tone="danger">{leave.error}</Text> : null}
             {waiting.map((entry) => (
-              <WaitingCard key={entry.id} entry={entry} onLeave={() => void leave.run(entry.id)} />
+              <WaitingCard key={entry.id} entry={entry} onLeft={reload} />
             ))}
           </View>
         </ListSection>

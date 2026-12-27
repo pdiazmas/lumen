@@ -1,4 +1,4 @@
-import { Badge, Button, EmptyState, KeyValue, ListItem, Text, space } from '@lumen/ui';
+import { Badge, Button, EmptyState, KeyValue, ListItem, StatusText, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -54,6 +54,7 @@ export default function GroupOrderScreen() {
     <Screen
       header={header}
       onRefresh={reload}
+      stale={failed}
       footer={
         data.open ? (
           <Button
@@ -139,7 +140,7 @@ export default function GroupOrderScreen() {
           onPress={() => void close.run()}
         />
       ) : null}
-      {close.error ? <Text tone="danger">{close.error}</Text> : null}
+      <StatusText message={close.error} />
     </Screen>
   );
 }

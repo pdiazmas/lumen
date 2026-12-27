@@ -302,9 +302,9 @@ export class ComidaController {
   @LaterFields('answer', 'cuisine', 'allergens', 'traces')
   async orders(
     @CurrentPrincipal() me: Principal,
-    @ZodQuery(OrderListQuerySchema) { limit }: OrderListQuery,
+    @ZodQuery(OrderListQuerySchema) { limit, before }: OrderListQuery,
   ): Promise<OrderList> {
-    return { orders: await this.comida.orders.list(me.accountId, limit) };
+    return { orders: await this.comida.orders.list(me.accountId, limit, before) };
   }
 
   @Post('orders')

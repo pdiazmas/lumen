@@ -7,6 +7,7 @@ import {
   IconButton,
   KeyValue,
   ListItem,
+  StatusText,
   Text,
   space,
 } from '@lumen/ui';
@@ -34,7 +35,7 @@ export default function Settlements() {
   const { id, nombre = '' } = useLocalSearchParams<{ id: string; nombre?: string }>();
   const euros = useEuros();
   const date = useFormatDate({ dateStyle: 'medium' });
-  const { data, failed, reload } = useFocusedResource(
+  const { data, failed, missing, reload } = useFocusedResource(
     useCallback(() => comidaApi.settlements(id), [id]),
   );
   const [confirming, setConfirming] = useState(false);
@@ -58,6 +59,9 @@ export default function Settlements() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && !!data}
+      loading={!data && !failed}
+      missing={missing && !data}
       header={<ScreenHeader title={t('comida.settle.title')} leading={<BackButton />} />}
       footer={
         pending?.orders || stuck ? (
@@ -99,11 +103,9 @@ export default function Settlements() {
       <Text variant="bodySm" tone="inkMuted">
         {t('comida.settle.pendingHelp', { percent: SETTLEMENT_COMMISSION_PERCENT })}
       </Text>
-      {collect.error ? (
-        <Text tone="danger">
-          {collect.errorCode === 'NOT_FOUND' ? t('comida.settle.needAccount') : collect.error}
-        </Text>
-      ) : null}
+      <StatusText
+        message={collect.errorCode === 'NOT_FOUND' ? t('comida.settle.needAccount') : collect.error}
+      />
       {data?.settlements.length ? (
         <ListSection title={t('comida.settle.history')}>
           {data.settlements.map((settlement, i) => (

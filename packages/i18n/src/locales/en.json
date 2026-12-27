@@ -3474,12 +3474,14 @@
       "text": "Tell us more",
       "refund": "That’s {{amount}}. We refund it right away; if we recently refunded another order, the restaurant reviews it first.",
       "send": "Send report",
-      "done": "Report: {{reason}}. We’re refunding {{amount}}.",
+      "done": "Issue: {{reason}}. We’re refunding {{amount}}.",
       "review": "You’re asking for {{amount}} back. The restaurant reviews it; if it doesn’t answer within {{hours}} hours, the LUMEN team decides.",
       "pending": "Issue: {{reason}}. The restaurant is reviewing it.",
       "support": "Issue: {{reason}}. The LUMEN team is reviewing it.",
       "denied": "Issue: {{reason}}. After review, the money was not refunded. If you disagree, write to Help.",
-      "notHanded": "I wasn’t given it"
+      "notHanded": "I wasn’t given it",
+      "items": "Which dishes?",
+      "pickItems": "Select the dishes"
     },
     "socialPhotos": "Photos on Social",
     "ticket": "Receipt",
@@ -3629,7 +3631,7 @@
     "rejectedText": "The restaurant couldn’t prepare your order. We’re refunding {{amount}}.",
     "bookingDiscount": "−{{percent}}% when you book",
     "bookingDiscountText": "The discount applies to the menu when you arrive, for bookings made through LUMEN.",
-    "discountAtTable": "−{{percent}}% off the menu with this booking",
+    "discountAtTable": "{{percent}}% off the menu with this booking",
     "recommend": "Recommend",
     "recommended": "You recommend it",
     "recommendHint": "People who follow you will see you recommend it",
@@ -3710,8 +3712,8 @@
       "free": "Spot open",
       "waiting": "Waiting",
       "leave": "Stop waiting",
-      "leaveAt": "Stop waiting at {{name}}",
-      "reserveAt": "Book at {{name}}",
+      "leaveAt": "Stop waiting at {{name}}, {{when}}",
+      "reserveAt": "Book at {{name}}, {{when}}",
       "limit": "You’re already waiting for {{count}} time slots. Leave one from your bookings to join another."
     },
     "lists": {
@@ -3793,7 +3795,12 @@
     "reservationRefused": "This restaurant can’t take more bookings from you for that day.",
     "reservationNotMoved": "It couldn’t be changed: the booking is no longer active, or that day can’t take more bookings from you.",
     "discountMoved": "If you change the day, time or party, today’s discount applies",
-    "discountMovedText": "Your booking has −{{before}}% and would now get −{{after}}%."
+    "discountMovedText": "Your booking has −{{before}}% and would now get −{{after}}%.",
+    "addressLabelError": "Give it a name.",
+    "modeLabel": "How you get it",
+    "percent": "{{percent}}%",
+    "quoted": "“{{text}}”",
+    "reserveAgainIn": "Book again at {{name}}"
   },
   "trabajo": {
     "search": "Search jobs",

@@ -3,6 +3,7 @@ import { Badge, Button, Card, Text, TextField, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { unlessSettled } from '@/api/unlessGone';
 import { useEuros } from '@/purchases/useEuros';
 import { CardHeading } from '@/shell/CardHeading';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
@@ -40,7 +41,9 @@ export function OrderClaims({
     setWhy('');
   };
   const answer = async ({ claim, refund }: Answer) => {
-    await comidaApi.answerClaim(claim.orderId, refund ? { refund } : { refund, answer: why });
+    await unlessSettled(
+      comidaApi.answerClaim(claim.orderId, refund ? { refund } : { refund, answer: why }),
+    );
     close();
     await onChanged();
   };
@@ -71,7 +74,9 @@ export function OrderClaims({
                 </Text>
               ) : null}
               <Text>{claim.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}</Text>
-              {claim.text ? <Text tone="inkMuted">{`«${claim.text}»`}</Text> : null}
+              {claim.text ? (
+                <Text tone="inkMuted">{t('comida.quoted', { text: claim.text })}</Text>
+              ) : null}
               <Text variant="bodySm" tone="inkMuted">
                 {t('comida.claims.amount', {
                   refund: euros(claim.refundCents),

@@ -208,11 +208,12 @@ export class OrderService {
     return row;
   }
 
-  async list(ownerId: string, max = ORDERS_SHOWN): Promise<Order[]> {
+  /** Del más nuevo al más viejo; `before` es el último que ya se ha visto. */
+  async list(ownerId: string, max = ORDERS_SHOWN, before?: string): Promise<Order[]> {
     const rows = await this.ctx.db
       .select()
       .from(orders)
-      .where(eq(orders.ownerId, ownerId))
+      .where(and(eq(orders.ownerId, ownerId), before ? lt(orders.id, before) : undefined))
       .orderBy(desc(orders.id))
       .limit(max);
     return this.view(rows);
@@ -425,11 +426,16 @@ export class OrderService {
 
   /** Devuelve el cobro de un intento anulado. La clave es la del intento: nunca se devuelve dos veces. */
   private async giveBack(intent: IntentRow, charge: { id: string; amountCents: number }) {
-    await this.ctx.wallet.refund(intent.ownerId, {
-      movementId: charge.id,
-      amountCents: charge.amountCents,
-      idempotencyKey: intent.id,
-    });
+    await this.ctx.wallet
+      .refund(intent.ownerId, {
+        movementId: charge.id,
+        amountCents: charge.amountCents,
+        idempotencyKey: intent.id,
+      })
+      .catch((error: unknown) => {
+        // Ya se devolvió con la clave de otro intento, de cuando se borraban al anularse (R3B-04).
+        if (!(error instanceof LumenError && error.code === 'CONFLICT')) throw error;
+      });
     await this.ctx.db
       .update(orderIntents)
       .set({ settledAt: this.ctx.clock.now() })
@@ -854,7 +860,19 @@ export class OrderService {
     await this.ctx.db.transaction(async (tx) => {
       await tx.update(orders).set({ address: '', instructions: '' }).where(inArray(orders.id, ids));
       await tx.update(orderItems).set({ note: '' }).where(inArray(orderItems.orderId, ids));
-      await tx.update(issues).set({ text: '', answer: '' }).where(inArray(issues.orderId, ids));
+      await tx
+        .update(issues)
+        .set({ text: '', answer: '', venueAnswer: '' })
+        .where(inArray(issues.orderId, ids));
     });
+  }
+
+  /** Baja de quien vende: lo que le explicó a soporte de sus clientes. */
+  async forgetAnswers(restaurantIds: string[]): Promise<void> {
+    const sold = this.ctx.db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(inArray(orders.restaurantId, restaurantIds));
+    await this.ctx.db.update(issues).set({ venueAnswer: '' }).where(inArray(issues.orderId, sold));
   }
 }

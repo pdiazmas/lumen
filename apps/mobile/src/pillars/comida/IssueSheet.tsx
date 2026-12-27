@@ -6,13 +6,15 @@ import {
   type IssueReason,
   type Order,
 } from '@lumen/contracts';
-import { Button, Checkbox, Chip, Sheet, Text, TextField, space } from '@lumen/ui';
+import { Button, Checkbox, Sheet, StatusText, Text, TextField, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { ApiError } from '@/api/client';
+import { unlessSettled } from '@/api/unlessGone';
 import { useAction } from '@/api/useAction';
 import { useEuros } from '@/purchases/useEuros';
+import { Choice } from '@/shell/Choice';
+import { SectionTitle } from '@/shell/ListSection';
 import { comidaApi } from './api';
 import { issueReasonKey } from './texts';
 
@@ -42,28 +44,24 @@ export function IssueSheet({
   const reviewed =
     whole || items.length === order.items.length || refundCents > AUTO_REFUND_MAX_CENTS;
   const send = useAction(async () => {
-    try {
-      await comidaApi.reportOrder(order.id, { reason, items: whole ? [] : items, text });
-    } catch (error) {
-      // Ya se envió antes o ha pasado el plazo: el pedido lo cuenta.
-      if (!(error instanceof ApiError && error.code === 'CONFLICT')) throw error;
-    }
+    await unlessSettled(
+      comidaApi.reportOrder(order.id, { reason, items: whole ? [] : items, text }),
+    );
     onDone();
   });
   return (
-    <Sheet visible title={t('comida.issue.title')} onClose={onClose}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-        {ISSUE_REASONS.map((item) => (
-          <Chip
-            key={item}
-            label={t(issueReasonKey(item, order.mode))}
-            selected={reason === item}
-            onPress={() => setReason(item)}
-          />
-        ))}
-      </View>
+    <Sheet visible title={t('comida.issue.open')} onClose={onClose} busy={send.busy}>
+      <Choice
+        wrap
+        title={t('comida.issue.title')}
+        options={ISSUE_REASONS}
+        value={reason}
+        label={(item) => t(issueReasonKey(item, order.mode))}
+        onChange={setReason}
+      />
       {whole ? null : (
-        <View>
+        <View style={{ gap: space[1] }}>
+          <SectionTitle>{t('comida.issue.items')}</SectionTitle>
           {order.items.map((item, i) => (
             <Checkbox
               key={`${item.name}-${i}`}
@@ -90,9 +88,9 @@ export function IssueSheet({
           })}
         </Text>
       ) : null}
-      {send.error ? <Text tone="danger">{send.error}</Text> : null}
+      <StatusText message={send.error} />
       <Button
-        label={t('comida.issue.send')}
+        label={t(refundCents ? 'comida.issue.send' : 'comida.issue.pickItems')}
         variant="solid"
         block
         loading={send.busy}

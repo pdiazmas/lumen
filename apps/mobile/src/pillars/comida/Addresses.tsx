@@ -1,10 +1,17 @@
-import { ADDRESSES_MAX, ADDRESS_MAX, ORDER_NOTE_MAX, type Address } from '@lumen/contracts';
+import {
+  ADDRESSES_MAX,
+  ADDRESS_MAX,
+  AddressInputSchema,
+  ORDER_NOTE_MAX,
+  type Address,
+} from '@lumen/contracts';
 import {
   Button,
   EmptyState,
   IconButton,
   ListItem,
   Sheet,
+  StatusText,
   Switch,
   Text,
   TextField,
@@ -17,10 +24,10 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFieldErrors } from '@/shell/useFieldErrors';
 import { comidaApi } from './api';
 
 const LABEL_MAX = 30;
-const LINE_MIN = 5;
 
 function NewAddress({ onSaved, onClose }: { onSaved: () => void; onClose: () => void }) {
   const { t } = useTranslation();
@@ -28,19 +35,22 @@ function NewAddress({ onSaved, onClose }: { onSaved: () => void; onClose: () => 
   const [line, setLine] = useState('');
   const [instructions, setInstructions] = useState('');
   const [contactless, setContactless] = useState(false);
+  const body = AddressInputSchema.safeParse({ label, line, instructions, contactless });
+  const check = useFieldErrors(body.error?.issues);
   const save = useAction(async () => {
-    await comidaApi.saveAddress({ label, line, instructions, contactless });
+    if (!body.success) return;
+    await comidaApi.saveAddress(body.data);
     onSaved();
   });
-  const ready = label.trim() && line.trim().length >= LINE_MIN;
   return (
-    <Sheet visible title={t('comida.newAddress')} onClose={onClose}>
+    <Sheet visible title={t('comida.newAddress')} onClose={onClose} busy={save.busy}>
       <TextField
         label={t('comida.addressLabel')}
         help={t('comida.addressLabelHelp')}
         value={label}
         onChangeText={setLabel}
         maxLength={LABEL_MAX}
+        {...check('label', t('comida.addressLabelError'))}
       />
       <TextField
         label={t('comida.address')}
@@ -48,6 +58,7 @@ function NewAddress({ onSaved, onClose }: { onSaved: () => void; onClose: () => 
         onChangeText={setLine}
         maxLength={ADDRESS_MAX}
         autoComplete="street-address"
+        {...check('line', t('comida.owner.addressError'))}
       />
       <TextField
         label={t('comida.instructions')}
@@ -63,12 +74,12 @@ function NewAddress({ onSaved, onClose }: { onSaved: () => void; onClose: () => 
         onChange={setContactless}
         last
       />
-      {save.error ? <Text tone="danger">{save.error}</Text> : null}
+      <StatusText message={save.error} />
       <Button
         label={t('common.save')}
         block
         loading={save.busy}
-        onPress={ready ? () => void save.run() : undefined}
+        onPress={body.success ? () => void save.run() : undefined}
       />
     </Sheet>
   );
