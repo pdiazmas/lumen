@@ -10,15 +10,19 @@ import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 import { Choice } from '@/shell/Choice';
 import { trabajoApi } from './api';
+import { Lacking } from './Lacking';
 import { NeedProfile } from './NeedProfile';
 import { PasskeyNeeded } from './PasskeyNeeded';
 
 /** Los datos públicos de una empresa: crear una nueva o corregir `company` (EMP-01, TRA-22). */
 export function CompanySheet({
+  visible,
   company,
   onSaved,
   onClose,
 }: {
+  /** Cerrada, conserva lo escrito. */
+  visible: boolean;
   company?: MyCompany;
   onSaved: () => void;
   onClose: () => void;
@@ -34,11 +38,12 @@ export function CompanySheet({
       await (company ? trabajoApi.updateCompany(company.id, body) : trabajoApi.createCompany(body));
       onSaved();
     },
-    { LIMIT_REACHED: 'trabajo.companyLimit' },
+    { LIMIT_REACHED: 'trabajo.companyLimit', CONTENT_REJECTED: 'trabajo.errors.companyName' },
   );
   return (
     <Sheet
-      visible
+      visible={visible}
+      busy={save.busy}
       title={t(company ? 'trabajo.editCompany' : 'trabajo.newCompany')}
       onClose={onClose}
     >
@@ -74,6 +79,12 @@ export function CompanySheet({
       ) : (
         <StatusText message={save.error} />
       )}
+      <Lacking
+        fields={[
+          name.trim() ? '' : t('trabajo.companyName'),
+          city.trim() ? '' : t('trabajo.city'),
+        ].filter(Boolean)}
+      />
       <Button
         label={t(company ? 'common.save' : 'trabajo.createCompany')}
         block

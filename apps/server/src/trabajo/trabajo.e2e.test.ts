@@ -128,6 +128,13 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
       'oferta-publicada',
       'empresa-creada',
     ]);
+    // La página siguiente empieza después del último apunte que se dio.
+    const rest = await http()
+      .get(`/v1/trabajo/employer/companies/${company.body.id}/activity`)
+      .query({ after: log.body.activity[1].id })
+      .set(laia.auth)
+      .expect(200);
+    expect(rest.body).toEqual({ activity: [log.body.activity[2]] });
 
     // La copia de datos lleva las candidaturas, y la baja las borra.
     await http().delete(`/v1/trabajo/applications/${sent.body.id}`).set(marta.auth).expect(204);

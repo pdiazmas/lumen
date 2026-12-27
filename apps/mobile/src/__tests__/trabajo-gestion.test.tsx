@@ -209,7 +209,7 @@ describe('Publicar (TRA-16, TRA-24, TRA-33)', () => {
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/publicar` });
     await fillShift(dayFromToday(-1), '3');
     expect(screen.queryByRole('button', { name: 'Media jornada' })).toBeNull();
-    expect(screen.getByText('Elige un día de hoy en adelante')).toBeTruthy();
+    expect(screen.getByText('Elige un día de hoy a un año')).toBeTruthy();
     expect(screen.getByText(/^Como mínimo .*el salario mínimo$/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar oferta' }));
     expect(calls.some((c) => c.body)).toBe(false);

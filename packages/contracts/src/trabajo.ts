@@ -108,6 +108,10 @@ export const COMPANY_NAME_MAX = 60;
 export const JOB_TITLE_MAX = 80;
 export const JOB_DESCRIPTION_MAX = 2000;
 export const JOB_QUESTIONS_MAX = 5;
+/** Letras de una pregunta. */
+export const JOB_QUESTION_MAX = 160;
+/** Con cuántos días de antelación se puede publicar un turno o empezar un contrato. */
+export const START_MAX_DAYS = 366;
 export const JOB_OPTIONS_MAX = 5;
 export const JOB_SKILLS_MAX = 8;
 /** Letras de cada habilidad. */
@@ -141,7 +145,7 @@ export type CompanyCard = z.infer<typeof CompanyCardSchema>;
 /** Pregunta de selección: con opciones es de elegir una; sin ellas, de respuesta libre (TRA-15). */
 export const JobQuestionInputSchema = z
   .object({
-    text: short(160),
+    text: short(JOB_QUESTION_MAX),
     options: z.array(short(60)).min(2).max(JOB_OPTIONS_MAX).nullable(),
   })
   .strict();
@@ -516,24 +520,45 @@ export const COMPANY_ACTIONS = [
   'oferta-reabierta',
   'propiedad-traspasada',
   'anulacion-pedida',
+  'anulacion-aceptada',
+  'contrato-renunciado',
+  'invitacion-cancelada',
 ] as const;
 /** Los apuntes que entiende la primera app repartida: con uno que no conoce, no abre el registro. */
 export const FIRST_COMPANY_ACTIONS: readonly string[] = COMPANY_ACTIONS.slice(
   0,
   COMPANY_ACTIONS.indexOf('contrato-rechazado'),
 );
+/** Partes de una oferta que se pueden corregir. */
+export const JOB_CHANGES = [
+  'puesto',
+  'descripcion',
+  'sueldo',
+  'horario',
+  'provincia',
+  'preguntas',
+] as const;
+export type JobChange = (typeof JOB_CHANGES)[number];
 export const CompanyActivitySchema = z
   .object({
     id: IdSchema,
     action: z.enum(COMPANY_ACTIONS),
     actorName: z.string(),
     subject: z.string(),
+    /** Qué partes cambiaron, cuando el apunte es de una oferta corregida. */
+    changed: z.array(z.enum(JOB_CHANGES)).optional(),
     at: IsoDateTimeSchema,
   })
   .strict();
 export type CompanyActivity = z.infer<typeof CompanyActivitySchema>;
+export const CompanyActivityQuerySchema = z.object({ after: IdSchema.optional() }).strict();
+export type CompanyActivityQuery = z.infer<typeof CompanyActivityQuerySchema>;
 export const CompanyActivityListSchema = z
-  .object({ activity: z.array(CompanyActivitySchema) })
+  .object({
+    activity: z.array(CompanyActivitySchema),
+    /** Hay más apuntes: se piden con este `after`. */
+    next: IdSchema.optional(),
+  })
   .strict();
 export type CompanyActivityList = z.infer<typeof CompanyActivityListSchema>;
 
@@ -574,6 +599,7 @@ export const TRABAJO_LATER_FIELDS = [
   'expired',
   'needsAccount',
   'workerGone',
+  'changed',
 ] as const;
 
 /** Lo que la empresa propone a una persona finalista. En un turno suelto, las horas son obligatorias. */
@@ -620,7 +646,7 @@ export const WorkContractSchema = z
     myRating: z.number().int().nullable(),
     /** Hora y lugar del turno, copiados de la oferta. */
     shiftPlan: ShiftPlanSchema.optional(),
-    /** La empresa ha pedido dejar sin efecto un contrato ya firmado: decide la persona. */
+    /** La empresa pidió dejar sin efecto el contrato ya firmado: decide, o decidió, la persona. */
     releaseAskedAt: IsoDateTimeSchema.optional(),
     /** Nadie lo firmó antes del día en que empezaba: ya no se puede. */
     expired: z.literal(true).optional(),

@@ -150,8 +150,11 @@ export default function MyCompanies() {
           );
         })}
       </View>
-      {sheet === 'company' ? (
+      {data ? (
         <CompanySheet
+          // Al crear una, la siguiente empieza en blanco.
+          key={data.companies.length}
+          visible={sheet === 'company'}
           onClose={close}
           onSaved={() => {
             close();

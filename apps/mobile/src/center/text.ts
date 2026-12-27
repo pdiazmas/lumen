@@ -23,9 +23,10 @@ type SocialKind =
   'comment' | 'mention' | 'follow' | 'collab' | 'event' | 'eventCancelled' | 'request' | 'accepted';
 
 /** Lo que contesta la persona a un contrato, si no es firmarlo. */
-const ANSWERS: Record<string, 'refused' | 'renounced'> = {
+const ANSWERS: Record<string, 'refused' | 'renounced' | 'released'> = {
   rechazado: 'refused',
   renuncia: 'renounced',
+  acordado: 'released',
 };
 
 /** Cómo se escriben los importes y las fechas en el idioma de la persona. */

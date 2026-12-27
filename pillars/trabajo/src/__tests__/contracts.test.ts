@@ -22,7 +22,7 @@ import {
 } from './harness';
 
 const actions = async (companyId: string) =>
-  (await trabajo().companies.activity(LAIA, companyId)).map((entry) => entry.action);
+  (await trabajo().companies.activity(LAIA, companyId)).activity.map((entry) => entry.action);
 const contractOf = async (workerId = MARTA) => (await trabajo().contracts.listMine(workerId))[0]!;
 
 describe('Pago del turno: solo consta pagado si la Cartera lo confirma (TRA-27)', () => {
@@ -82,7 +82,7 @@ describe('Vida del contrato (TRA-26)', () => {
     expect(refused.cancelled?.by).toBe('trabajador');
     await trabajo().contracts.cancel(MARTA, id);
     await expect(trabajo().contracts.sign(MARTA, id)).rejects.toMatchObject({ code: 'CONFLICT' });
-    const [first] = await trabajo().companies.activity(LAIA, company.id);
+    const [first] = (await trabajo().companies.activity(LAIA, company.id)).activity;
     // El registro no dice quién lo rechazó: no guarda nombres de candidatos.
     expect(first).toMatchObject({ action: 'contrato-rechazado', actorName: '' });
     const second = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
@@ -218,7 +218,7 @@ describe('Vida del contrato (TRA-26)', () => {
 });
 
 describe('Baja de la cuenta con contratos (NUC-14)', () => {
-  it('quien lleva sola una empresa paga antes los turnos firmados', async () => {
+  it('quien responde de una empresa paga antes los turnos firmados', async () => {
     const { id, company } = await signedShift();
     // Uno que aún no ha llegado no la frena: se anula al irse.
     await expect(trabajo().assertSettled(LAIA)).resolves.toBeUndefined();
@@ -229,10 +229,12 @@ describe('Baja de la cuenta con contratos (NUC-14)', () => {
     await expect(trabajo().assertSettled(LAIA)).resolves.toBeUndefined();
     bank.without.clear();
     await expect(trabajo().assertSettled(MARTA)).resolves.toBeUndefined();
-    // Con otra persona que la gestiona, puede pagarlos ella.
+    // Con otra persona que la gestiona tampoco: no hereda ni recibe una deuda que no es suya.
     await join(company.id, POL, 'pol');
-    await expect(trabajo().assertSettled(LAIA)).resolves.toBeUndefined();
-    await trabajo().companies.removeMember(LAIA, company.id, POL);
+    await expect(trabajo().assertSettled(LAIA)).rejects.toMatchObject({ code: 'SHIFTS_UNPAID' });
+    await expect(trabajo().companies.transfer(LAIA, company.id, POL)).rejects.toMatchObject({
+      code: 'SHIFTS_UNPAID',
+    });
     await trabajo().contracts.pay(LAIA, id);
     await expect(trabajo().assertSettled(LAIA)).resolves.toBeUndefined();
   });
@@ -271,7 +273,7 @@ describe('Baja de la cuenta con contratos (NUC-14)', () => {
     await join(company.id, MARTA, 'marta', 'empleado');
     await trabajo().purgeAccount(MARTA);
     await trabajo().purgeAccount(LAIA);
-    const log = await trabajo().companies.activity(POL, company.id);
+    const log = (await trabajo().companies.activity(POL, company.id)).activity;
     expect(log[0]).toMatchObject({ action: 'propiedad-heredada', subject: 'pol', actorName: '' });
     expect(JSON.stringify(log)).not.toMatch(/marta|Laia Soler/);
   });

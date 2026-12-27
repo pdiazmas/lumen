@@ -111,6 +111,9 @@ export default function TrabajoPillar() {
   // Sin recomendadas es que ya está inscrito en todo lo abierto (lo propio no se recomienda): se
   // dice, en vez de dejar el bloque vacío.
   const allApplied = Boolean(recommended.data) && !picks.length && jobs.length > 0;
+  // Con más páginas por cargar, lo que se ve no es el total.
+  const total = filtering ? 'results' : 'latest';
+  const title = `trabajo.${total}${list.next ? 'More' : ''}` as const;
   if (recommended.missing && !jobs.length) {
     return (
       <View testID="lumen-pillar-module:trabajo" style={{ flex: 1 }}>
@@ -247,7 +250,7 @@ export default function TrabajoPillar() {
         {loaded || failed ? null : <Loading />}
         {jobs.length ? (
           <ListSection
-            title={t(filtering ? 'trabajo.results' : 'trabajo.latest', { count: jobs.length })}
+            title={t(title, { count: jobs.length })}
             action={
               filtering ? (
                 <Button

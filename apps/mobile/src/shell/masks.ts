@@ -1,3 +1,5 @@
+import { IsoDateSchema } from '@lumen/contracts';
+
 /**
  * Fechas y horas que se escriben solo con cifras: el teclado numérico no trae guiones ni dos
  * puntos (y así el sistema no los cambia por comillas o rayas), los pone el propio campo.
@@ -25,3 +27,6 @@ export function isoDay(masked: string): string {
   const [day = '', month = '', year = ''] = masked.split('/');
   return year.length === 4 ? `${year}-${month}-${day}` : '';
 }
+
+/** Si el día escrito existe: «2027-02-31» no. */
+export const isRealDay = (iso: string) => IsoDateSchema.safeParse(iso).success;

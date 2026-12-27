@@ -24,11 +24,14 @@ export const bank = {
   answerLost: false,
   /** Dice que no con este motivo. */
   refusal: null as LumenError | null,
+  /** Lo que pasa mientras la Cartera está pagando. */
+  meanwhile: null as (() => Promise<unknown>) | null,
   /** Personas sin cuenta en Banco. */
   without: new Set<string>(),
 };
 const wallet: WalletPort = {
   pay: async (payerId, payment) => {
+    await bank.meanwhile?.();
     if (bank.down) throw new Error('Cartera caída');
     if (bank.refusal) throw bank.refusal;
     // Como la Cartera de verdad, el turno es de toda la empresa: lo pague quien lo pague, una vez.
@@ -155,6 +158,7 @@ beforeEach(async () => {
     down: false,
     answerLost: false,
     refusal: null,
+    meanwhile: null,
     without: new Set(),
   });
   env = await createTestTrabajo(identity, wallet);

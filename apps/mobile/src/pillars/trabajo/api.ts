@@ -152,8 +152,8 @@ export const trabajoApi = {
     }),
   stats: (companyId: string) =>
     authedRequest(`${EMPLOYER}/companies/${id(companyId)}/stats`, { schema: CompanyStatsSchema }),
-  activity: (companyId: string) =>
-    authedRequest(`${EMPLOYER}/companies/${id(companyId)}/activity`, {
+  activity: (companyId: string, after?: string) =>
+    authedRequest(`${EMPLOYER}/companies/${id(companyId)}/activity${toQuery({ after })}`, {
       schema: CompanyActivityListSchema,
     }),
   updateJob: (jobId: string, body: JobCreate) =>

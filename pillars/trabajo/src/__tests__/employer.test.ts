@@ -211,7 +211,7 @@ describe('Equipo e invitaciones (EMP-01, SEG-36, SEG-43)', () => {
     await trabajo().companies.addMember(LAIA, company.id, { username: 'marta', role: 'gestor' });
     expect((await trabajo().companies.team(LAIA, company.id))[1]!.name).toBe('@marta');
     await trabajo().companies.answerInvitation(MARTA, company.id, false);
-    const log = await trabajo().companies.activity(LAIA, company.id);
+    const log = (await trabajo().companies.activity(LAIA, company.id)).activity;
     expect(log[0]).toMatchObject({ action: 'invitacion-rechazada', subject: '' });
     expect(JSON.stringify(log)).not.toMatch(/Secreta|@marta/);
   });
@@ -301,7 +301,7 @@ describe('Oferta retirada por denuncias (TRA-36)', () => {
     expect((await trabajo().jobs.ofCompany(LAIA, company.id))[0]).toMatchObject({
       underReview: true,
     });
-    const [last] = await trabajo().companies.activity(LAIA, company.id);
+    const [last] = (await trabajo().companies.activity(LAIA, company.id)).activity;
     expect(last).toMatchObject({ action: 'oferta-retirada', actorName: '' });
     await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
     await expect(

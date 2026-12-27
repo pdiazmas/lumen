@@ -60,13 +60,28 @@ export function assertLegitimate(...texts: string[]): void {
   if (texts.some(looksFraudulent)) throw new LumenError('CONTENT_REJECTED');
 }
 
-/** Una empresa no se llama como LUMEN: «L U M E N» letra a letra también cuenta, «Illumenia» no. */
+/**
+ * Una empresa no se llama como LUMEN ni dice en su nombre que está verificada: «L U M E N» letra a
+ * letra también cuenta, «Illumenia» no.
+ */
 export function assertCompanyName(name: string): void {
-  const words = plain(name)
+  const words = undisguised(name)
+    .replace(/l·l/g, 'll')
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
   const spelled = words.filter((word) => word.length === 1).join('');
-  if (words.includes('lumen') || spelled.includes('lumen')) {
+  const posing = words.some((word) => word.startsWith('lumen') || /^verificad[ao]s?$/.test(word));
+  if (posing || spelled.includes('lumen') || /[✓✔☑✅]/u.test(name)) {
     throw new LumenError('CONTENT_REJECTED');
   }
 }
+
+/** Cifras que hacen de letra: «C4n Segre», «LUM3N». */
+const DIGITS: Record<string, string> = { '0': 'o', '1': 'l', '3': 'e', '4': 'a', '5': 's' };
+const undisguised = (name: string) => plain(name).replace(/[01345]/g, (digit) => DIGITS[digit]!);
+
+/** El nombre sin lo que no lo distingue: espacios, signos, cifras por letras ni forma jurídica. */
+export const companyKey = (name: string): string =>
+  undisguised(name)
+    .replace(/[\s,]+(s\.? ?l\.? ?u?|s\.? ?a)\.?$/, '')
+    .replace(/[^\p{L}\p{N}]/gu, '');

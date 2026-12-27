@@ -37,7 +37,7 @@ const turn = (change: Parameters<typeof offer>[0] = {}) =>
     ...change,
   });
 const actions = async (companyId: string) =>
-  (await trabajo().companies.activity(LAIA, companyId)).map((entry) => entry.action);
+  (await trabajo().companies.activity(LAIA, companyId)).activity.map((entry) => entry.action);
 
 /** Marta, finalista de un puesto fijo, y cómo enviarle el contrato. */
 async function steadyFinalist(jobId: string) {
@@ -174,7 +174,7 @@ describe('Bajas (NUC-14)', () => {
     await trabajo().purgeAccount(MARTA);
     const [left] = await trabajo().contracts.ofCompany(LAIA, company.id);
     expect(left).toMatchObject({ cancelled: { by: 'trabajador' }, workerGone: true });
-    expect((await actions(company.id))[0]).toBe('contrato-rechazado');
+    expect((await actions(company.id))[0]).toBe('contrato-renunciado');
     expect(await noticesOf(LAIA)).toEqual(['trabajo.signed:renuncia']);
   });
 
@@ -401,7 +401,10 @@ describe('Descartada y retirada (TRA-12)', () => {
     await trabajo().applications.withdraw(MARTA, applicationId);
     expect(await trabajo().applications.list(MARTA)).toEqual([]);
     expect(await trabajo().applications.applicants(LAIA, job.id)).toEqual([]);
-    expect((await trabajo().applications.apply(MARTA, job.id, EMPTY)).status).toBe('descartada');
+    await expect(trabajo().applications.apply(MARTA, job.id, EMPTY)).rejects.toMatchObject(
+      refusal('CONFLICT'),
+    );
+    expect((await trabajo().jobs.get(LAIA, job.id)).applicants).toBe(0);
     expect(await trabajo().applications.applicants(LAIA, job.id)).toEqual([]);
     expect(await noticesOf(LAIA)).toEqual([]);
     expect(await actions(company.id)).toContain('candidatura-actualizada');

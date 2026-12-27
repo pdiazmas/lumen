@@ -1,5 +1,5 @@
 import type { WorkContract } from '@lumen/contracts';
-import { Button, KeyValue, Sheet, StatusText, Text } from '@lumen/ui';
+import { Button, KeyValue, Sheet, StatusText, Text, announce } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -48,6 +48,7 @@ export function ContractDetails({
   const sign = useAction(async () => {
     await trabajoApi.sign(contract.id);
     haptic.success();
+    announce(t('trabajo.said.signed'));
     onDone();
   });
   const signing = stateOf(contract) === 'pending' && contract.side === 'trabajador';

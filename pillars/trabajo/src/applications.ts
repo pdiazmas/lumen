@@ -16,7 +16,7 @@ import type { JobService } from './jobs';
 import { workDay } from './localtime';
 import type { ProfileService } from './profiles';
 import type { RatingService } from './ratings';
-import { applications, contracts } from './schema';
+import { applications, contracts, jobs } from './schema';
 
 type ApplicationRow = typeof applications.$inferSelect;
 
@@ -113,32 +113,40 @@ export class ApplicationService {
    */
   async apply(candidateId: string, jobId: string, input: ApplicationCreate): Promise<Application> {
     const job = await this.jobs.row(jobId);
-    if (!this.jobs.isOpen(job) || (await this.jobs.isUnattended(candidateId, job.companyId))) {
+    if (await this.jobs.isUnattended(candidateId, job.companyId)) {
       throw new LumenError('JOB_CLOSED');
     }
     // Quien gestiona la empresa no se inscribe en sus propias ofertas.
     if (await this.companies.isMember(candidateId, job.companyId))
       throw new LumenError('FORBIDDEN');
     if (!(await this.profiles.get(candidateId))) throw new LumenError('PROFILE_REQUIRED');
-    assertAnswered(job.questions, input.answers);
     const now = this.ctx.clock.now();
-    await this.ctx.db
-      .insert(applications)
-      .values({
-        id: uuidv7(),
-        jobId,
-        candidateId,
-        status: 'enviada',
-        ...input,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .onConflictDoNothing();
-    const [row] = await this.ctx.db
-      .select()
-      .from(applications)
-      .where(and(eq(applications.jobId, jobId), eq(applications.candidateId, candidateId)));
-    const [view] = await this.views(candidateId, [row!]);
+    const row = await this.ctx.db.transaction(async (tx) => {
+      // Mientras se inscribe, la empresa no la cierra ni le cambia el sueldo o las preguntas.
+      const [current] = await tx.select().from(jobs).where(eq(jobs.id, jobId)).for('share');
+      if (!this.jobs.isOpen(current!)) throw new LumenError('JOB_CLOSED');
+      assertAnswered(current!.questions, input.answers);
+      await tx
+        .insert(applications)
+        .values({
+          id: uuidv7(),
+          jobId,
+          candidateId,
+          status: 'enviada',
+          ...input,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoNothing();
+      const [own] = await tx
+        .select()
+        .from(applications)
+        .where(and(eq(applications.jobId, jobId), eq(applications.candidateId, candidateId)));
+      return own!;
+    });
+    // La empresa ya la descartó y la persona la retiró: volver a mandarla no llegaría a nadie.
+    if (row.withdrawnAt) throw new LumenError('CONFLICT');
+    const [view] = await this.views(candidateId, [row]);
     return view!;
   }
 

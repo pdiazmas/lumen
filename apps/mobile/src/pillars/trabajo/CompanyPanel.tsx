@@ -3,7 +3,6 @@ import { Badge, Button, EmptyState, ListItem, SecurityAlert, Text } from '@lumen
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useSession } from '@/state/session';
 import { useEuros } from '@/purchases/useEuros';
@@ -12,15 +11,13 @@ import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { StatGrid } from '@/shell/StatGrid';
-import { useFormatDate } from '@/shell/useFormatDate';
+import { ActivityLog } from './ActivityLog';
 import { trabajoApi } from './api';
 import { CloseJob } from './CloseJob';
 import { CompanySheet } from './CompanySheet';
 import { isOwed } from './contractState';
 import { ContractList } from './Contracts';
 import { JobRows } from './JobRow';
-
-const ACTIVITY_SHOWN = 8;
 
 const stateKey = (job: JobCard) => {
   if (job.underReview) return 'trabajo.underReview';
@@ -110,7 +107,6 @@ function ManagerPanel({
   onEdited: () => Promise<unknown>;
 }) {
   const { t } = useTranslation();
-  const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const jobs = useFocusedResource(useCallback(() => trabajoApi.companyJobs(id), [id]));
   const activity = useFocusedResource(useCallback(() => trabajoApi.activity(id), [id]));
   const contracts = useFocusedResource(useCallback(() => trabajoApi.companyContracts(id), [id]));
@@ -134,7 +130,6 @@ function ManagerPanel({
     { key: 'openOffers' as const, jobs: list.filter((job) => job.open) },
     { key: 'closedOffers' as const, jobs: list.filter((job) => !job.open) },
   ].filter((group) => group.jobs.length);
-  const log = activity.data?.activity.slice(0, ACTIVITY_SHOWN) ?? [];
   return (
     <Screen
       onRefresh={reload}
@@ -229,23 +224,13 @@ function ManagerPanel({
         last
         onPress={() => router.push({ pathname: '/trabajo/empresas/[id]/equipo', params: { id } })}
       />
-      {log.length ? (
-        <ListSection title={t('trabajo.activity')}>
-          <View>
-            {log.map((entry, i) => (
-              <ListItem
-                key={entry.id}
-                title={t(`trabajo.action.${entry.action}`, { subject: entry.subject })}
-                subtitle={[entry.actorName, date(entry.at)].filter(Boolean).join(' · ')}
-                last={i === log.length - 1}
-              />
-            ))}
-          </View>
-        </ListSection>
-      ) : null}
+      <ActivityLog companyId={id} entries={activity.data?.activity ?? []} />
       {company?.role === 'gestor' ? <LeaveCompany id={id} /> : null}
-      {editing ? (
+      {company?.role === 'propietario' ? (
         <CompanySheet
+          // Tras guardar parte de lo guardado.
+          key={JSON.stringify(company)}
+          visible={editing}
           company={company}
           onClose={() => setEditing(false)}
           onSaved={() => {

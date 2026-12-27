@@ -1247,6 +1247,19 @@ Abierto para las rondas siguientes: letras no latinas en el CV en PDF, recomenda
 60 últimas, plazo de conservación de candidaturas y la revisión de ofertas denunciadas desde el panel
 interno.
 
+Ronda 3 (d63ebe42): 32 hallazgos de dos auditores (accesibilidad, idiomas y formularios; abusos entre
+personas y empresas con prisas y a la vez). Decisión D-241.
+
+| Tema              | Requisitos     | Qué se ha arreglado                                                                                                                                                                                                                    |
+| ----------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contratos         | TRA-26, TRA-27 | Pagar y dejar sin efecto a la vez ya no pueden salir bien los dos. El contrato conserva el nombre de la empresa y se firma viendo la hora y el lugar. Si quien paga no tiene cuenta en Banco, se dice, en vez de culpar a quien cobra. |
+| Ofertas           | TRA-16, TRA-36 | Inscribirse mientras alguien edita espera su turno, y las condiciones no cambian a quien ya está dentro. Una oferta retirada no se publica otra vez con el mismo texto, y una ya revisada empieza de cero sus denuncias.               |
+| Empresas y equipo | EMP-01, EMP-08 | No se traspasa con turnos sin pagar ni a quien no está activo. Nombres casi iguales a los de una verificada, rechazados. El registro se lee entero, por páginas, dice qué cambió y no apunta lo que no cambia nada.                    |
+| Formularios       | TRA-16, TRV-13 | Cada campo dice qué le pasa y el botón, qué falta. Las preguntas de más ya no se borran en silencio. Cerrar una hoja conserva lo escrito. Los días que no existen se dicen.                                                            |
+| Idiomas y lectura | TRV-13         | Correcciones en catalán e inglés, avisos para el lector de pantalla al firmar, cerrar o cargar más, y textos que no se cortan a 320 px.                                                                                                |
+
+Sin arreglar en esta ronda: el «atrás» del navegador en la versión web, que no se publica.
+
 ### Auditoría de Mensajes y llamadas (D-160)
 
 Pau, 24-12: diez rondas en cada ámbito, encontrar y arreglar.

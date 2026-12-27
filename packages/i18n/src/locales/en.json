@@ -187,7 +187,8 @@
       "text": "Your changes will be lost.",
       "leave": "Leave without saving",
       "stay": "Keep editing"
-    }
+    },
+    "loadedMore": "More loaded"
   },
   "auth": {
     "createTitle": "Create account",
@@ -2066,7 +2067,8 @@
       "renounced": "Someone has withdrawn from their contract",
       "voided": "Your contract was voided",
       "releaseAsked": "You’re asked to cancel a contract",
-      "voidedSub": "See it in Applications"
+      "voidedSub": "See it in Applications",
+      "released": "A contract was voided as you asked"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -3773,7 +3775,7 @@
     "report": "Report job",
     "sendReport": "Send report",
     "reported": "Report sent",
-    "reportedText": "Thanks. Someone on our team will review the offer and tell you what we did in “Your reports”.",
+    "reportedText": "Thanks. Someone on our team will review the job and tell you what we did in “Your reports”.",
     "reason": {
       "pide-dinero": "It asks for money to start",
       "pide-datos": "It asks for bank details or documents",
@@ -3789,7 +3791,7 @@
     "withdrawText": "The company will no longer see your profile. If they sent you an unsigned contract, it will be declined. You can apply again while the job stays open.",
     "alerts": "Alerts",
     "noAlerts": "No alerts",
-    "noAlertsText": "Search for a job and tap “Create alert” next to the results, or “Notify me about new jobs” when there are none.",
+    "noAlertsText": "Search for a job and tap “Create alert” next to the results, or “Save as an alert” if there are none. You will see how many new jobs it has here.",
     "freshJobs_zero": "No new jobs",
     "freshJobs_one": "{{count}} new job",
     "freshJobs_other": "{{count}} new jobs",
@@ -3884,8 +3886,8 @@
       "contrato-firmado": "Contract signed: {{subject}}",
       "miembro-anadido": "Added to the team: {{subject}}",
       "miembro-quitado": "Removed from the team: {{subject}}",
-      "miembro-invitado": "Invited to the team: {{subject}}",
-      "invitacion-rechazada": "Invitation declined: {{subject}}",
+      "miembro-invitado": "Invitation to the team {{subject}}",
+      "invitacion-rechazada": "Invitation declined",
       "contrato-rechazado": "Contract declined: {{subject}}",
       "contrato-anulado": "Contract voided: {{subject}}",
       "oferta-retirada": "Job taken down after reports: {{subject}}",
@@ -3896,16 +3898,19 @@
       "oferta-editada": "Job edited: {{subject}}",
       "oferta-reabierta": "Job reopened: {{subject}}",
       "propiedad-traspasada": "Company handed to {{subject}}",
-      "anulacion-pedida": "Request to cancel the contract: {{subject}}"
+      "anulacion-pedida": "Request to cancel the contract: {{subject}}",
+      "anulacion-aceptada": "Agreed to void the contract: {{subject}}",
+      "contrato-renunciado": "Withdrew from the contract: {{subject}}",
+      "invitacion-cancelada": "Invitation cancelled"
     },
     "rejected": "It cannot be posted",
-    "rejectedText": "The job seems to ask for money, bank details or contact outside LUMEN. Change the text and post it again.",
+    "rejectedText": "The job seems to ask for money, bank details or contact outside LUMEN. Change the text and post it again. A job removed after reports can’t be posted again either.",
     "jobTitle": "Role",
     "jobDescription": "Description",
     "jobDescriptionHelp": "Tasks, hours and what you offer",
     "contractLabel": "Type of job",
     "categoryLabel": "Sector",
-    "scheduleLabel": "Hours",
+    "scheduleLabel": "Working hours",
     "salaryMinYear": "Gross salary per year (€)",
     "salaryMinHour": "Gross per hour (€)",
     "salaryMax": "Up to (€)",
@@ -3950,7 +3955,7 @@
       "payShift": "Pay shift · {{amount}}",
       "payTitle": "Pay the shift",
       "payTo": "To",
-      "hours": "Hours",
+      "hours": "Number of hours",
       "hoursAt_one": "{{count}} hour at {{amount}}",
       "hoursAt_other": "{{count}} hours at {{amount}}",
       "from": "From",
@@ -3980,8 +3985,8 @@
       "workerGone": "No longer on LUMEN",
       "releaseAsked": "{{name}} is asking to cancel this contract. It’s up to you: unless you accept, it still stands.",
       "releaseWaiting": "You asked to cancel it. It still stands until {{name}} accepts.",
-      "answer": "Answer",
-      "answerFor": "Answer the request from {{name}} about {{title}}",
+      "answer": "See request",
+      "answerFor": "See the request from {{name}} about {{title}}",
       "needsAccount": "To get paid for this shift you need a Bank account.",
       "openAccount": "Open an account",
       "out": {
@@ -4005,7 +4010,8 @@
           "action": "Ask to cancel it",
           "text": "It is already signed: {{name}} decides. Until they accept, the contract stands and the shift is owed."
         }
-      }
+      },
+      "notNow": "Not now"
     },
     "rate": {
       "action": "Rate",
@@ -4063,7 +4069,7 @@
       "create": "Create a passkey",
       "error": "Managing a company needs a passkey."
     },
-    "allApplied": "You have applied to every open job. We will tell you about new ones.",
+    "allApplied": "You have applied to every open job. New ones will show up here.",
     "questions": "Questions for applicants",
     "questionsHelp": "Optional. One per line, up to {{max}}. Answered when applying.",
     "team": {
@@ -4085,14 +4091,14 @@
       "notFound": "Couldn’t add them",
       "notFoundText": "That user doesn’t exist or hasn’t created a professional profile yet.",
       "already": "Can’t invite them right now",
-      "alreadyText": "That person is already on the team, has a pending invitation or declined it less than a month ago.",
+      "alreadyText": "That person is already on the team, has a pending invitation, declined it less than a month ago or has been invited several times today.",
       "removeText": "They will no longer see the company’s panel, jobs or applications.",
       "removeEmployeeText": "They will no longer appear as part of the company’s team.",
       "full": "The team is full",
       "fullText": "Remove someone or cancel an invitation before inviting anyone else.",
       "cancelInvite": "Withdraw",
       "cancelInviteName": "Withdraw the invitation for {{name}}",
-      "cancelInviteText": "They will no longer be able to accept it. You can invite them again any time.",
+      "cancelInviteText": "They won’t be able to accept it. You can invite them again.",
       "leave": "Leave the company",
       "leaveText": "You will no longer see its panel. To come back they will have to invite you again.",
       "keepInvite": "No, keep it",
@@ -4109,7 +4115,7 @@
     "searchAgain": "Search “{{term}}” again",
     "shiftDay": "Shift day",
     "shiftsOn": "Shifts on: {{day}}",
-    "notifyMe": "Notify me about new jobs",
+    "notifyMe": "Save as an alert",
     "jobClosed": "Job closed",
     "openOffers": "Open jobs ({{count}})",
     "closedOffers": "Closed jobs ({{count}})",
@@ -4118,10 +4124,9 @@
     "applyClosed": "This job has just closed and no longer takes applications.",
     "underReview": "Under review",
     "underReviewText": "Several people have reported it. It is hidden from search and takes no applications until LUMEN reviews it.",
-    "shiftDayError": "Pick today or a later day",
     "salaryFloor": "At least {{amount}}, the minimum wage",
     "salaryCeiling": "At most {{amount}} per hour",
-    "salaryOrder": "It must be higher than the first",
+    "salaryOrder": "It can’t be lower than the first",
     "employeePanel": "You’re on the team as an employee: you see the company’s jobs. Applications and contracts are handled by its managers.",
     "showProfile": "Show full profile",
     "showProfileOf": "Show the full profile of {{name}}",
@@ -4150,10 +4155,10 @@
     "editCompanyText": "Name, city, sector and description",
     "verifiedName": "“{{name}}” is a verified name: to change it, write to support.",
     "unseen": "Your company isn’t visible right now",
-    "unseenText": "The account of the person who owns it is restricted or frozen. Until that is resolved, its jobs don’t appear in search and it can’t post new ones.",
+    "unseenText": "Until this is resolved, its jobs do not show in search and it cannot post or hire. Whoever owns it can see why in their account.",
     "editJob": "Edit job",
-    "jobLocked_one": "There is {{count}} applicant. The type of job, the day and the questions no longer change, and pay can only go up.",
-    "jobLocked_other": "There are {{count}} applicants. The type of job, the day and the questions no longer change, and pay can only go up.",
+    "jobLocked_one": "{{count}} person has applied. You can fix the wording and raise the pay. The rest no longer changes.",
+    "jobLocked_other": "{{count}} people have applied. You can fix the wording and raise the pay. The rest no longer changes.",
     "salaryLowered": "It can’t go down once people have applied",
     "salaryWrong": "Type just the amount: 18000",
     "reopen": "Reopen job",
@@ -4165,7 +4170,7 @@
     "ownApplication": "This is your application: someone else on the team decides on it.",
     "yearFuture": "{{year}} at the latest",
     "shift": {
-      "when": "Hours",
+      "when": "Time",
       "hours": "{{from}} – {{to}}",
       "starts": "Start time",
       "startsHelp": "Hours and minutes: 20:00",
@@ -4175,9 +4180,36 @@
     },
     "errors": {
       "salaryBelowMinimum": "The job’s pay is below the minimum wage for that day. Raise it in the job and send the contract again.",
-      "hasApplicants": "Someone has just applied: the type of job, the day and the questions can no longer change, and pay can only go up.",
-      "companyUnseen": "The company isn’t visible right now: its panel explains why."
-    }
+      "hasApplicants": "Someone has just applied: now you can only fix the wording and raise the pay.",
+      "companyUnseen": "The company isn’t visible right now: its panel explains why.",
+      "companyName": "This can’t be used: the name looks like LUMEN’s or a verified company’s, or the text asks for money or personal data.",
+      "owedShifts": "Pay the outstanding shifts first: whoever takes over the company can’t be left with that debt.",
+      "payerUnavailable": "You need a Bank account to pay the shift. Open one and try again.",
+      "withdrawn": "The company already turned down your application for this job."
+    },
+    "resultsMore": "More than {{count}} results",
+    "latestMore": "More than {{count}} recent jobs",
+    "salaryWrongHour": "Type just the number: 11.50",
+    "agreementShort": "Type the name of the agreement",
+    "questionsTooMany": "At most {{max}} questions",
+    "questionLength": "Each question, 2 to {{max}} characters",
+    "skillTooShort": "Each skill, at least 2 characters",
+    "badDay": "That day does not exist",
+    "changed": {
+      "puesto": "position",
+      "descripcion": "description",
+      "sueldo": "pay",
+      "horario": "schedule",
+      "provincia": "location",
+      "preguntas": "questions"
+    },
+    "said": {
+      "closed": "Job closed",
+      "reopened": "Job reopened",
+      "signed": "Contract signed",
+      "moved": "{{name}}: {{status}}"
+    },
+    "allActivity": "See all"
   },
   "tienda": {
     "loading": "Loading the product…",

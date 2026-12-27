@@ -67,7 +67,10 @@ export default function Team() {
       setHeir(null);
       await reload();
     },
-    { LIMIT_REACHED: 'trabajo.team.transferLimit' },
+    {
+      LIMIT_REACHED: 'trabajo.team.transferLimit',
+      SHIFTS_UNPAID: 'trabajo.errors.owedShifts',
+    },
     { reason: 'trabajo.team.confirmForTransfer' },
   );
   const members = data?.members ?? [];
@@ -128,6 +131,7 @@ export default function Team() {
               key={member.accountId}
               leading={<Avatar name={member.name} />}
               title={t('trabajo.team.transferTo', { name: member.name })}
+              fullText
               chevron
               last={i === managers.length - 1}
               onPress={() => setHeir(member)}
