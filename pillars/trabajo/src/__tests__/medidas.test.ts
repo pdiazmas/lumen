@@ -47,7 +47,7 @@ describe('Una medida de LUMEN (D-188)', () => {
     await expect(trabajo().jobs.get(MARTA, job)).rejects.toMatchObject(refused('NOT_FOUND'));
   });
 
-  it('tampoco actúa desde la empresa de otra persona ni se inscribe, pero paga lo que debe', async () => {
+  it('tampoco actúa desde la empresa de otra persona ni se inscribe ni paga por ella', async () => {
     const { id, company, applicationId, job } = await signedShift();
     await join(company.id, POL, 'pol');
     identity.restricted.add(POL);
@@ -70,7 +70,19 @@ describe('Una medida de LUMEN (D-188)', () => {
       await expect(attempt()).rejects.toMatchObject(refused('FORBIDDEN'));
     }
     later(UNTIL_SHIFT);
-    expect((await trabajo().contracts.pay(POL, id)).paidAt).not.toBeNull();
+    await expect(trabajo().contracts.pay(POL, id)).rejects.toMatchObject(refused('FORBIDDEN'));
+  });
+
+  it('quien responde paga lo firmado antes de la medida, y nadie firma después, ni su equipo', async () => {
+    const { id, company } = await sentShift();
+    await join(company.id, MARTA, 'marta', 'empleado');
+    identity.restricted.add(LAIA);
+    await expect(trabajo().contracts.sign(MARTA, id)).rejects.toMatchObject(refused('JOB_CLOSED'));
+    identity.restricted.delete(LAIA);
+    await trabajo().contracts.sign(MARTA, id);
+    identity.restricted.add(LAIA);
+    later(UNTIL_SHIFT);
+    expect((await trabajo().contracts.pay(LAIA, id)).paidAt).not.toBeNull();
   });
 });
 

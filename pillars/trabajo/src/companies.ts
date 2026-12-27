@@ -592,6 +592,15 @@ export class CompanyService {
     }
   }
 
+  /**
+   * Quien paga un turno. Con una medida, solo quien responde de la empresa, que es quien lo debe: en
+   * la de otra persona se siguen firmando contratos, y serían una salida para su dinero.
+   */
+  async assertPayer(accountId: string, companyId: string): Promise<void> {
+    await this.assertManager(accountId, companyId);
+    if ((await this.role(accountId, companyId)) !== 'propietario') await this.assertFree(accountId);
+  }
+
   /** Publicar, mirar candidaturas y contratar en nombre de la empresa. */
   async assertRecruiter(accountId: string, companyId: string): Promise<void> {
     await this.assertManager(accountId, companyId);

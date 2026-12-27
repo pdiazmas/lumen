@@ -371,7 +371,8 @@ export class ContractService {
     // Retirada por denuncias, o con una medida sobre quien responde de la empresa, no se cierra
     // ningún trato: el contrato espera a que LUMEN la revise.
     const job = await this.jobs.row(row.jobId);
-    if (job.hiddenAt || (await this.jobs.isUnattended(workerId, row.companyId))) {
+    // También si la persona es del equipo: por ahí saldría el dinero de una cuenta con una medida.
+    if (job.hiddenAt || (await this.companies.unattended([row.companyId])).size) {
       throw new LumenError('JOB_CLOSED');
     }
     // Una firma detrás de otra: dos turnos a la misma hora no se firman a la vez.
@@ -468,7 +469,7 @@ export class ContractService {
    */
   async pay(actorId: string, id: string): Promise<WorkContract> {
     const row = await this.row(id);
-    await this.companies.assertManager(actorId, row.companyId);
+    await this.companies.assertPayer(actorId, row.companyId);
     if (row.paidAt) return this.view('empresa', row);
     const amountCents = shiftTotal(row);
     const agreed = row.workerSignedAt && !row.cancelledAt;
