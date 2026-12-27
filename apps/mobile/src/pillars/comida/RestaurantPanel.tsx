@@ -152,7 +152,7 @@ function Management({
 }
 
 /**
- * Panel del restaurante (COM-28, EMP-03): primero lo que corre prisa (incidencias, pedidos y mesas),
+ * Panel del restaurante (COM-28, EMP-03): primero lo que corre prisa (pedidos, incidencias y mesas),
  * luego la carta y al final lo demás. De cada cliente solo se ve lo que pidió o cuántos vienen,
  * nunca quién es. Se actualiza solo mientras está a la vista.
  */
@@ -217,8 +217,8 @@ export default function RestaurantPanel() {
             />
             {pause.error ? <Text tone="danger">{pause.error}</Text> : null}
           </View>
-          {data.claims ? <OrderClaims claims={data.claims} onChanged={reload} /> : null}
           <KitchenOrders orders={data.orders.filter((o) => !finished(o))} onChanged={reload} />
+          {data.claims ? <OrderClaims claims={data.claims} onChanged={reload} /> : null}
           <TableBookings bookings={data.reservations} onChanged={reload} />
           <FinishedOrders orders={data.orders.filter(finished)} />
           <Menu id={id} panel={data} reload={reload} />

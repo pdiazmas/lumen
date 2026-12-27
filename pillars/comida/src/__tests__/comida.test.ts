@@ -760,7 +760,7 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
   });
 
   test('hay un tope de reservas por venir, y la baja anula las pendientes y borra las notas', async () => {
-    for (const time of ['12:00', '14:00', '16:00', '18:00', '20:00']) await book(MARTA, { time });
+    for (const day of [22, 23, 24, 25, 26]) await book(MARTA, { date: `2026-12-${day}` });
     await expect(book(MARTA, { time: '22:00' })).rejects.toMatchObject({
       code: 'RESERVATIONS_LIMIT',
     });
@@ -1066,7 +1066,7 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
     later(2 * HOUR);
     await comida().orders.report(MARTA, order.id, { reason: 'no-llego', items: [], text: '' });
     expect(await kinds(LAIA)).toEqual(['comida.booking', 'comida.claim']);
-    await comida().owners.answerClaim(LAIA, order.id, true);
+    await comida().owners.answerClaim(LAIA, order.id, { refund: true });
     later(3 * 24 * HOUR);
     expect(await kinds(LAIA)).toEqual([]);
   });

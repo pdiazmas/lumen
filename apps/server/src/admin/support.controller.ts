@@ -37,6 +37,10 @@ const accountsOf = (cases: { accountId: string | null }[]) => [
   ...new Set(cases.flatMap(({ accountId }) => accountId ?? [])),
 ];
 
+/** A quién le afecta una incidencia: quien pidió y quien lleva el restaurante, si no es de prueba. */
+const partiesOf = (claim: { customerId: string; venueOwnerId: string | null }) =>
+  [claim.customerId, claim.venueOwnerId].filter((id) => id !== null);
+
 /**
  * Cola de soporte (d-adm-soporte). Abrir un caso da acceso temporal a esa persona y queda en el
  * registro. El panel no puede ver ni cambiar credenciales de nadie.
@@ -227,13 +231,25 @@ export class AdminSupportController {
   @Get('order-claims')
   async orderClaims(@CurrentStaff() me: StaffPrincipal): Promise<StaffOrderClaim[]> {
     if (!this.comida) return [];
-    const claims = await this.comida.orders.claims('soporte');
+    const own = await this.access.ownership(me);
+    // Ni las que pone uno ni las de su propio restaurante (PER-14).
+    const claims = (await this.comida.orders.claims('soporte')).filter(
+      (claim) => !partiesOf(claim).some(own),
+    );
+    if (!claims.length) return [];
     const asking = [...new Set(claims.map(({ customerId }) => customerId))];
-    const names = await this.identity.staff.usernames(asking);
-    if (asking.length) await this.access.record(me, 'Incidencias de pedidos', null, asking);
-    return claims.map(({ customerId, ...claim }) => ({
+    const venues = [...new Set(claims.map(({ restaurantId }) => restaurantId))];
+    const [names, ofCustomer, ofVenue] = await Promise.all([
+      this.identity.staff.usernames(asking),
+      this.comida.orders.claimHistory('ownerId', asking),
+      this.comida.orders.claimHistory('restaurantId', venues),
+    ]);
+    await this.access.record(me, 'Incidencias de pedidos', null, asking);
+    return claims.map(({ customerId, restaurantId, venueOwnerId: _owner, ...claim }) => ({
       ...claim,
       username: names.get(customerId) ?? null,
+      customerHistory: ofCustomer(customerId),
+      venueHistory: ofVenue(restaurantId),
     }));
   }
 
@@ -248,7 +264,7 @@ export class AdminSupportController {
     if (!this.comida) throw new LumenError('NOT_FOUND');
     const claim = (await this.comida.orders.claims('soporte')).find((c) => c.orderId === id);
     if (!claim) throw new LumenError('NOT_FOUND');
-    await this.access.assertNotOwn(me, [claim.customerId]);
+    await this.access.assertNotOwn(me, partiesOf(claim));
     const action = body.refund ? 'Incidencia de pedido devuelta' : 'Incidencia de pedido denegada';
     await this.access.record(me, action, { accountId: claim.customerId, caseRef: null });
     const answer = body.refund ? undefined : body.answer;

@@ -33,6 +33,29 @@ export const INVISIBLE =
 const LONE_SURROGATE = /\p{Surrogate}/gu;
 /** Algo que se lee: una letra, un número, un signo o un emoji. */
 const READABLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
+const tidy = (text: string) =>
+  text
+    .replace(LONE_SURROGATE, '')
+    .replace(INVISIBLE, '')
+    .replace(/[^\S\n]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+/** Un texto que se puede dejar en blanco, con la misma limpieza que `visibleText`. */
+export const optionalText = (max: number) =>
+  z.string().transform(tidy).pipe(z.string().max(max)).meta({ maxLength: max });
+
+/**
+ * Una nota para quien trabaja con prisa, que también puede quedar en blanco: todo seguido, porque
+ * con saltos de línea una sola tarjeta taparía las demás.
+ */
+export const optionalNote = (max: number) =>
+  z
+    .string()
+    .transform((text) => tidy(text).replace(/\s+/g, ' '))
+    .pipe(z.string().max(max))
+    .meta({ maxLength: max });
+
 /**
  * Texto corto de una persona: sin caracteres invisibles, medios emojis (la base no los admite) ni más
  * de una línea en blanco seguida, y con algo que leer.
@@ -40,14 +63,7 @@ const READABLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
 export const visibleText = (max: number, min = 1) =>
   z
     .string()
-    .transform((text) =>
-      text
-        .replace(LONE_SURROGATE, '')
-        .replace(INVISIBLE, '')
-        .replace(/[^\S\n]+$/gm, '')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim(),
-    )
+    .transform(tidy)
     .pipe(z.string().min(min).max(max).regex(READABLE))
     // Lo que se declara en OpenAPI: la transformación esconde los topes de dentro.
     .meta({ minLength: min, maxLength: max });

@@ -194,6 +194,9 @@ export const orderItems = comida.table(
     unitPriceCents: integer('unit_price_cents').notNull(),
     quantity: integer('quantity').notNull(),
     note: text('note').notNull(),
+    /** Lo que se declaraba al pedirlo (COM-23); los pedidos de antes no lo guardaban. */
+    allergens: text('allergens').array().$type<Allergen[]>(),
+    traces: text('traces').array().$type<Allergen[]>(),
   },
   (t) => [
     primaryKey({ columns: [t.orderId, t.position] }),
@@ -220,6 +223,8 @@ export const issues = comida.table('issues', {
   /** Cuándo y por qué soporte no lo devolvió. */
   deniedAt: at('denied_at'),
   answer: text('answer').notNull().default(''),
+  /** Lo que el restaurante le explicó a soporte al no estar de acuerdo. */
+  venueAnswer: text('venue_answer').notNull().default(''),
 });
 
 /** Liquidaciones al dueño del restaurante (COM-29). Lo calculado no se edita. */

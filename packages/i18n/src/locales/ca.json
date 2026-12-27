@@ -2060,7 +2060,7 @@
       "booking_one": "Una reserva nova",
       "booking_other": "{{count}} reserves noves",
       "bookingSub": "Al teu restaurant",
-      "claim": "Un client diu que la seva comanda no va arribar",
+      "claim": "Un client té un problema amb la seva comanda",
       "claimSub": "Contesta abans que passi a suport",
       "accepted": "{{name}} ha acceptat la teva sol·licitud",
       "refused": "Han rebutjat el teu contracte",
@@ -2643,7 +2643,9 @@
     "openAccount": "Obre el meu compte de Banc",
     "alreadyPlaced": "La teva compra anterior sí que es va fer",
     "alreadyPlacedText": "Es va tallar la connexió i no vam veure la resposta. No t’hem cobrat una altra vegada i hem buidat el cistell.",
-    "seeOrder": "Mostra la comanda"
+    "seeOrder": "Mostra la comanda",
+    "alreadyPlacedKept": "Es va tallar la connexió i no vam veure la resposta. No t’hem cobrat una altra vegada. Al cistell hi queda el que vas afegir després.",
+    "seeCart": "Mostra el cistell"
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -3476,7 +3478,8 @@
       "review": "Demanes que et tornin {{amount}}. Ho revisa el restaurant; si en {{hours}} hores no respon, decideix l’equip de LUMEN.",
       "pending": "Incidència: {{reason}}. L’està revisant el restaurant.",
       "support": "Incidència: {{reason}}. L’està revisant l’equip de LUMEN.",
-      "denied": "Incidència: {{reason}}. Després de revisar-la, no s’han tornat els diners. Si no hi estàs d’acord, escriu a Ajuda."
+      "denied": "Incidència: {{reason}}. Després de revisar-la, no s’han tornat els diners. Si no hi estàs d’acord, escriu a Ajuda.",
+      "notHanded": "No me l’han donat"
     },
     "socialPhotos": "Fotos a Social",
     "ticket": "Tiquet",
@@ -3581,8 +3584,8 @@
       "keptTitle": "Val per al que és nou",
       "keptText": "Les comandes fetes i les reserves confirmades segueixen com estaven, encara que canviïs l’horari o les places.",
       "closeVenue": "Tanca el restaurant per sempre",
-      "closeVenueText": "{{name}} deixa de sortir a LUMEN i se’n cancel·len les properes reserves. No es pot desfer.",
-      "closeOwed": "Encara hi ha comandes en marxa, incidències o vendes sense cobrar. Tanca-les i torna-ho a provar.",
+      "closeVenueText": "{{name}} deixa de sortir a LUMEN i se’n cancel·len les properes reserves. Els teus cobraments es continuen veient des dels moviments de Banc. No es pot desfer.",
+      "closeOwed": "Encara no es pot tancar: hi ha comandes de les últimes 24 hores, incidències en revisió o vendes sense cobrar. A «Cobraments i factures» veus què falta.",
       "groupPart": "Part del grup {{code}}",
       "note": "Nota: {{note}}",
       "rejectLate": "Aquesta comanda ja no es pot rebutjar: ha sortit o l’han cancel·lada.",
@@ -3593,7 +3596,10 @@
       "replyTo": "Respon a la ressenya de {{stars}} del {{date}}",
       "changeReplyTo": "Canvia la resposta a la ressenya de {{stars}} del {{date}}",
       "finished": "Acabats",
-      "allTables": "Mostra totes les taules"
+      "allTables": "Mostra totes les taules",
+      "readyFor": "Per a les {{time}}",
+      "returned": "Tornat: {{amount}}",
+      "cancelTableLate": "Aquesta taula ja no es pot cancel·lar: ha començat o l’han cancel·lada."
     },
     "settle": {
       "title": "Cobraments",
@@ -3616,7 +3622,9 @@
       "net": "Ingressat",
       "shareInvoice": "Comparteix la factura del {{date}}",
       "invoiceNote": "Document de prova sense validesa fiscal.",
-      "entry": "Cobraments i factures"
+      "entry": "Cobraments i factures",
+      "waiting": "En termini de reclamació",
+      "disputed": "En revisió per LUMEN"
     },
     "rejectedText": "El restaurant no ha pogut preparar la teva comanda. Et tornem {{amount}}.",
     "bookingDiscount": "−{{percent}} % en reservar",
@@ -3649,7 +3657,7 @@
       "open": "Obert",
       "closed": "El grup està tancat",
       "closedText": "Ja no admet parts. Pots demanar pel teu compte sortint del grup.",
-      "how": "Cada persona hi afegeix el que vol i ho paga amb el seu compte. Cada part arriba a la seva hora.",
+      "how": "Cada persona hi afegeix el que vol i ho paga amb el seu compte. Cada part està llesta a la seva hora.",
       "pickup": "Es recull a",
       "feePending": "El paga la primera part",
       "feePaid": "Ja està pagat",
@@ -3669,7 +3677,8 @@
       "inCart": "Aquesta part va a una comanda de grup",
       "inCartText": "Va a l’adreça del grup. Només pagues la teva part.",
       "see": "Veure el grup",
-      "leave": "Sortir"
+      "leave": "Sortir",
+      "inCartPickup": "Es recull al restaurant. Només pagues la teva part."
     },
     "plan": {
       "title": "Planeja la cita",
@@ -3743,7 +3752,10 @@
       "deadline": "Respon abans de: {{time}}. Després decideix l’equip de LUMEN.",
       "disagree": "No hi estic d’acord",
       "disagreeLabel": "No estic d’acord amb la incidència de la comanda {{code}}",
-      "disagreeText": "L’equip de LUMEN revisarà el cas i decidirà."
+      "disagreeText": "L’equip de LUMEN revisarà el cas i decidirà.",
+      "disagreeWhy": "Què va passar",
+      "disagreeHelp": "Opcional. Només ho llegeix l’equip de LUMEN.",
+      "ordered": "{{mode}} · demanat el {{time}}"
     },
     "soldOut": "Aquest plat ja no està a la venda.",
     "loadingDish": "Carregant el plat…",
@@ -3774,7 +3786,14 @@
     "pickAddress": "Falta l’adreça de lliurament",
     "cartClosed": "Tancat ara",
     "readySince": "Des de les {{time}}",
-    "moreRestaurants": "Hi ha més locals. Cerca pel nom o filtra per veure’ls."
+    "moreRestaurants": "Hi ha més locals. Cerca pel nom o filtra per veure’ls.",
+    "cancelChanged": "La comanda ha avançat mentre la miraves: ara et tornem {{amount}}. Si vols, encara la pots cancel·lar.",
+    "cancellationGroupFee_one": "Gratis el primer minut, tret de l’enviament si queda algú més al grup. Després no es torna el menjar.",
+    "cancellationGroupFee_other": "Gratis els primers {{count}} minuts, tret de l’enviament si queda algú més al grup. Després no es torna el menjar.",
+    "reservationRefused": "Aquest restaurant no admet més reserves teves per a aquell dia.",
+    "reservationNotMoved": "No s’ha pogut canviar: la reserva ja no està activa o aquell dia no admet més reserves teves.",
+    "discountMoved": "Si canvies dia, hora o persones, s’aplica el descompte d’ara",
+    "discountMovedText": "La teva reserva té −{{before}} % i ara seria −{{after}} %."
   },
   "trabajo": {
     "search": "Cerca feina",

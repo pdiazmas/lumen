@@ -17,7 +17,7 @@ import { Choice } from '@/shell/Choice';
 import { EditScreen } from '@/shell/EditScreen';
 import { euroCents, euroText } from '@/shell/euroCents';
 import { SectionTitle } from '@/shell/ListSection';
-import { maskTime } from '@/shell/masks';
+import { endTime, maskTime } from '@/shell/masks';
 import { useFieldErrors } from '@/shell/useFieldErrors';
 
 const PRICE_LEVELS: readonly PriceLevel[] = [1, 2, 3];
@@ -92,6 +92,8 @@ export function VenueForm({
   };
   const body = OwnedRestaurantInputSchema.safeParse(input);
   const check = useFieldErrors(body.error?.issues);
+  const opening = check('opensAt', t('comida.owner.hourError'));
+  const closing = check('closesAt', t('comida.owner.hourError'));
   return (
     <EditScreen
       title={title}
@@ -161,7 +163,11 @@ export function VenueForm({
             onChangeText={(text) => setOpensAt(maskTime(text))}
             keyboardType="number-pad"
             maxLength={5}
-            {...check('opensAt', t('comida.owner.hourError'))}
+            {...opening}
+            onBlur={() => {
+              setOpensAt(endTime(opensAt));
+              opening.onBlur();
+            }}
           />
         </View>
         <View style={{ flex: 1 }}>
@@ -171,7 +177,11 @@ export function VenueForm({
             onChangeText={(text) => setClosesAt(maskTime(text))}
             keyboardType="number-pad"
             maxLength={5}
-            {...check('closesAt', t('comida.owner.hourError'))}
+            {...closing}
+            onBlur={() => {
+              setClosesAt(endTime(closesAt));
+              closing.onBlur();
+            }}
           />
         </View>
       </View>

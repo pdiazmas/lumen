@@ -1,5 +1,15 @@
 import { SETTLEMENT_COMMISSION_PERCENT } from '@lumen/contracts';
-import { Badge, Button, Card, EmptyState, IconButton, ListItem, Text, space } from '@lumen/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  IconButton,
+  KeyValue,
+  ListItem,
+  Text,
+  space,
+} from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -38,6 +48,11 @@ export default function Settlements() {
   });
   const pending = data?.pending;
   const stuck = data?.settlements.some((settlement) => !settlement.paid) ?? false;
+  /** Lo vendido que aún no se puede cobrar, y por qué. */
+  const held = (['waiting', 'disputed'] as const).flatMap((key) => {
+    const sum = data?.[key];
+    return sum?.orders ? [{ key, amount: euros(sum.netCents) }] : [];
+  });
   const amount = euros(pending?.netCents ?? 0);
   return (
     <Screen
@@ -68,6 +83,18 @@ export default function Settlements() {
             </Text>
           </View>
         </Card>
+      ) : null}
+      {held.length ? (
+        <View>
+          {held.map((sum, i) => (
+            <KeyValue
+              key={sum.key}
+              label={t(`comida.settle.${sum.key}`)}
+              value={sum.amount}
+              last={i === held.length - 1}
+            />
+          ))}
+        </View>
       ) : null}
       <Text variant="bodySm" tone="inkMuted">
         {t('comida.settle.pendingHelp', { percent: SETTLEMENT_COMMISSION_PERCENT })}

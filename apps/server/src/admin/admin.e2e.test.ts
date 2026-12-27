@@ -541,10 +541,12 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     const [review] = await service<Identity>(IDENTITY).staff.kycQueue();
     // La suya no le sale en la cola: no la podría abrir.
     expect((await http().get('/v1/admin/people/kyc').set(ops).expect(200)).body).toEqual([]);
-    const order = randomUUID();
-    jest
-      .spyOn(service<Comida>(COMIDA).orders, 'claims')
-      .mockResolvedValue([{ orderId: order, customerId: ana.accountId }] as never);
+    // Un pedido suyo y otro hecho en su restaurante.
+    const [order, hers] = [randomUUID(), randomUUID()];
+    jest.spyOn(service<Comida>(COMIDA).orders, 'claims').mockResolvedValue([
+      { orderId: order, customerId: ana.accountId, venueOwnerId: randomUUID() },
+      { orderId: hers, customerId: randomUUID(), venueOwnerId: ana.accountId },
+    ] as never);
 
     const attempts: [typeof boss, 'get' | 'post', string, object?][] = [
       [ops, 'get', `people/accounts/${ana.accountId}`],
@@ -554,11 +556,14 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       [ops, 'get', `support/cases/${help}`],
       [ops, 'post', `support/cases/${help}/reopen`],
       [ops, 'post', `support/order-claims/${order}`, { refund: true }],
+      [ops, 'post', `support/order-claims/${hers}`, { refund: true }],
     ];
     for (const [auth, method, path, body] of attempts) {
       const res = await http()[method](`/v1/admin/${path}`).set(auth).send(body);
       expect([path, res.status, res.body.error?.code]).toEqual([path, 403, 'OWN_ACCOUNT']);
     }
+    const claims = await http().get('/v1/admin/support/order-claims').set(ops).expect(200);
+    expect(claims.body).toEqual([]);
     const queue = await http().get('/v1/admin/support/cases').set(ops).expect(200);
     expect(queue.body).toEqual({ cases: [], total: 0 });
     await http()

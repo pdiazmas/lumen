@@ -59233,16 +59233,7 @@
                         "type": "string",
                         "format": "date-time"
                       },
-                      "restaurantName": {
-                        "type": "string"
-                      },
-                      "username": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "mode": {
+                      "orderedMode": {
                         "type": "string",
                         "enum": [
                           "domicilio",
@@ -59252,6 +59243,50 @@
                       "orderedAt": {
                         "type": "string",
                         "format": "date-time"
+                      },
+                      "restaurantName": {
+                        "type": "string"
+                      },
+                      "username": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "venueAnswer": {
+                        "type": "string"
+                      },
+                      "customerHistory": {
+                        "type": "object",
+                        "properties": {
+                          "orders": {
+                            "type": "integer"
+                          },
+                          "claims": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "orders",
+                          "claims"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "venueHistory": {
+                        "type": "object",
+                        "properties": {
+                          "orders": {
+                            "type": "integer"
+                          },
+                          "claims": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "orders",
+                          "claims"
+                        ],
+                        "additionalProperties": false
                       },
                       "rejectedAt": {
                         "type": [
@@ -59269,10 +59304,13 @@
                       "refundCents",
                       "text",
                       "createdAt",
+                      "orderedMode",
+                      "orderedAt",
                       "restaurantName",
                       "username",
-                      "mode",
-                      "orderedAt",
+                      "venueAnswer",
+                      "customerHistory",
+                      "venueHistory",
                       "rejectedAt"
                     ],
                     "additionalProperties": false
@@ -72674,8 +72712,7 @@
                       ]
                     },
                     "description": {
-                      "type": "string",
-                      "maxLength": 200
+                      "type": "string"
                     },
                     "address": {
                       "type": "string"
@@ -73514,6 +73551,20 @@
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "readyAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "returnedCents": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "underReview": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           }
                         },
                         "required": [
@@ -73577,6 +73628,17 @@
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "orderedMode": {
+                            "type": "string",
+                            "enum": [
+                              "domicilio",
+                              "recoger"
+                            ]
+                          },
+                          "orderedAt": {
+                            "type": "string",
+                            "format": "date-time"
                           }
                         },
                         "required": [
@@ -73626,6 +73688,12 @@
                           "discountPercent": {
                             "type": "integer",
                             "exclusiveMinimum": 0
+                          },
+                          "started": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           }
                         },
                         "required": [
@@ -76162,8 +76230,7 @@
                             ]
                           },
                           "notes": {
-                            "type": "string",
-                            "maxLength": 200
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -76416,8 +76483,7 @@
                       ]
                     },
                     "notes": {
-                      "type": "string",
-                      "maxLength": 200
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -77383,6 +77449,38 @@
                       ],
                       "additionalProperties": false
                     },
+                    "waiting": {
+                      "type": "object",
+                      "properties": {
+                        "orders": {
+                          "type": "integer"
+                        },
+                        "netCents": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "orders",
+                        "netCents"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "disputed": {
+                      "type": "object",
+                      "properties": {
+                        "orders": {
+                          "type": "integer"
+                        },
+                        "netCents": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "orders",
+                        "netCents"
+                      ],
+                      "additionalProperties": false
+                    },
                     "settlements": {
                       "type": "array",
                       "items": {
@@ -77853,6 +77951,10 @@
                 "properties": {
                   "refund": {
                     "type": "boolean"
+                  },
+                  "answer": {
+                    "type": "string",
+                    "maxLength": 300
                   }
                 },
                 "required": [
@@ -78386,8 +78488,7 @@
                       ]
                     },
                     "notes": {
-                      "type": "string",
-                      "maxLength": 200
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -78594,8 +78695,7 @@
                       ]
                     },
                     "notes": {
-                      "type": "string",
-                      "maxLength": 200
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -80931,6 +81031,50 @@
                                     "null"
                                   ],
                                   "format": "uuid"
+                                },
+                                "allergens": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "gluten",
+                                      "crustaceos",
+                                      "huevos",
+                                      "pescado",
+                                      "cacahuetes",
+                                      "soja",
+                                      "lacteos",
+                                      "frutos-secos",
+                                      "apio",
+                                      "mostaza",
+                                      "sesamo",
+                                      "sulfitos",
+                                      "altramuces",
+                                      "moluscos"
+                                    ]
+                                  }
+                                },
+                                "traces": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "gluten",
+                                      "crustaceos",
+                                      "huevos",
+                                      "pescado",
+                                      "cacahuetes",
+                                      "soja",
+                                      "lacteos",
+                                      "frutos-secos",
+                                      "apio",
+                                      "mostaza",
+                                      "sesamo",
+                                      "sulfitos",
+                                      "altramuces",
+                                      "moluscos"
+                                    ]
+                                  }
                                 }
                               },
                               "required": [
@@ -81297,6 +81441,21 @@
                                 ]
                               },
                               "maxItems": 14
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "diets": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "vegano",
+                                  "vegetariano",
+                                  "sin-gluten"
+                                ]
+                              },
+                              "maxItems": 14
                             }
                           },
                           "required": [
@@ -81427,6 +81586,50 @@
                               "null"
                             ],
                             "format": "uuid"
+                          },
+                          "allergens": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "gluten",
+                                "crustaceos",
+                                "huevos",
+                                "pescado",
+                                "cacahuetes",
+                                "soja",
+                                "lacteos",
+                                "frutos-secos",
+                                "apio",
+                                "mostaza",
+                                "sesamo",
+                                "sulfitos",
+                                "altramuces",
+                                "moluscos"
+                              ]
+                            }
+                          },
+                          "traces": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "gluten",
+                                "crustaceos",
+                                "huevos",
+                                "pescado",
+                                "cacahuetes",
+                                "soja",
+                                "lacteos",
+                                "frutos-secos",
+                                "apio",
+                                "mostaza",
+                                "sesamo",
+                                "sulfitos",
+                                "altramuces",
+                                "moluscos"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -81931,6 +82134,50 @@
                               "null"
                             ],
                             "format": "uuid"
+                          },
+                          "allergens": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "gluten",
+                                "crustaceos",
+                                "huevos",
+                                "pescado",
+                                "cacahuetes",
+                                "soja",
+                                "lacteos",
+                                "frutos-secos",
+                                "apio",
+                                "mostaza",
+                                "sesamo",
+                                "sulfitos",
+                                "altramuces",
+                                "moluscos"
+                              ]
+                            }
+                          },
+                          "traces": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "gluten",
+                                "crustaceos",
+                                "huevos",
+                                "pescado",
+                                "cacahuetes",
+                                "soja",
+                                "lacteos",
+                                "frutos-secos",
+                                "apio",
+                                "mostaza",
+                                "sesamo",
+                                "sulfitos",
+                                "altramuces",
+                                "moluscos"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -82290,6 +82537,50 @@
                               "null"
                             ],
                             "format": "uuid"
+                          },
+                          "allergens": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "gluten",
+                                "crustaceos",
+                                "huevos",
+                                "pescado",
+                                "cacahuetes",
+                                "soja",
+                                "lacteos",
+                                "frutos-secos",
+                                "apio",
+                                "mostaza",
+                                "sesamo",
+                                "sulfitos",
+                                "altramuces",
+                                "moluscos"
+                              ]
+                            }
+                          },
+                          "traces": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "gluten",
+                                "crustaceos",
+                                "huevos",
+                                "pescado",
+                                "cacahuetes",
+                                "soja",
+                                "lacteos",
+                                "frutos-secos",
+                                "apio",
+                                "mostaza",
+                                "sesamo",
+                                "sulfitos",
+                                "altramuces",
+                                "moluscos"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -82686,6 +82977,50 @@
                               "null"
                             ],
                             "format": "uuid"
+                          },
+                          "allergens": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "gluten",
+                                "crustaceos",
+                                "huevos",
+                                "pescado",
+                                "cacahuetes",
+                                "soja",
+                                "lacteos",
+                                "frutos-secos",
+                                "apio",
+                                "mostaza",
+                                "sesamo",
+                                "sulfitos",
+                                "altramuces",
+                                "moluscos"
+                              ]
+                            }
+                          },
+                          "traces": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "gluten",
+                                "crustaceos",
+                                "huevos",
+                                "pescado",
+                                "cacahuetes",
+                                "soja",
+                                "lacteos",
+                                "frutos-secos",
+                                "apio",
+                                "mostaza",
+                                "sesamo",
+                                "sulfitos",
+                                "altramuces",
+                                "moluscos"
+                              ]
+                            }
                           }
                         },
                         "required": [

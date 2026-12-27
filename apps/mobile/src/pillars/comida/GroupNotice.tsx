@@ -20,7 +20,13 @@ export function GroupNotice({
       tone={open ? 'info' : 'warning'}
       icon="perfil"
       title={t(open ? 'comida.group.inCart' : 'comida.group.closed')}
-      text={t(open ? 'comida.group.inCartText' : 'comida.group.closedText')}
+      text={t(
+        !open
+          ? 'comida.group.closedText'
+          : group?.mode === 'recoger'
+            ? 'comida.group.inCartPickup'
+            : 'comida.group.inCartText',
+      )}
       actions={
         <View style={{ flexDirection: 'row', gap: space[2] }}>
           {group ? (

@@ -305,7 +305,7 @@ describe('Mesas (COM-18, COM-31)', () => {
 
   test('las de hoy que ya han pasado no gastan el tope, y no se espera un sitio imposible', async () => {
     for (const time of ['14:00', '14:30']) await book(MARTA, time, 2, '2026-12-21');
-    for (const time of ['12:00', '15:00', '18:00']) await book(MARTA, time);
+    for (const day of ['23', '24', '25']) await book(MARTA, '14:00', 2, `2026-12-${day}`);
     await expect(book(MARTA, '21:00')).rejects.toMatchObject({ code: 'RESERVATIONS_LIMIT' });
     later(3 * HOUR);
     expect((await book(MARTA, '21:00')).status).toBe('confirmada');
@@ -325,10 +325,46 @@ describe('Mesas (COM-18, COM-31)', () => {
     const times = ['13:00', '15:30', '18:00', '20:30', '23:00'];
     const wait = (who: string, time: string, date = TOMORROW) =>
       comida().waitlist.join(who, { restaurantId: venueId, date, time, partySize: 2 });
-    for (const time of times) await book(LUCIA, time, 2, '2026-12-23');
+    for (const [i, time] of times.entries()) {
+      await book([LUCIA, POL, LAIA][Math.floor(i / 2)]!, time, 2, '2026-12-23');
+    }
     for (const time of times) await wait(MARTA, time, '2026-12-23');
     await book(POL, '14:00');
     await expect(wait(MARTA, '14:00')).rejects.toMatchObject({ code: 'RESERVATIONS_LIMIT' });
+  });
+
+  test('dos mesas al día por local, y ninguna más si el local ya le ha cancelado una (R2B-08)', async () => {
+    const first = await book(MARTA, '14:00');
+    await book(MARTA, '18:00');
+    await expect(book(MARTA, '21:00')).rejects.toMatchObject({ code: 'CONFLICT' });
+    await comida().owners.cancelBooking(LAIA, first.id);
+    await expect(book(MARTA, '14:00')).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect((await book(MARTA, '14:00', 2, '2026-12-23')).status).toBe('confirmada');
+  });
+
+  test('cambiar de hora quita la espera de ese día y se lleva el descuento de ahora', async () => {
+    await comida().owners.setVenue(LAIA, venueId, { ...HOUSE, seats: 2 });
+    await comida().owners.setBookingDiscount(LAIA, venueId, 30);
+    const mine = await book(MARTA, '14:00');
+    const other = await book(POL, '21:00');
+    const night = { date: TOMORROW, time: '21:00', partySize: 2 };
+    await comida().waitlist.join(MARTA, { restaurantId: venueId, ...night });
+    await comida().reservations.cancel(POL, other.id);
+    await comida().owners.setBookingDiscount(LAIA, venueId, 0);
+    const change = { ...night, occasion: 'ninguna' as const, notes: '' };
+    const moved = await comida().reservations.update(MARTA, mine.id, change);
+    expect(moved).toMatchObject({ time: '21:00', discountPercent: 0 });
+    expect(await comida().waitlist.list(MARTA)).toEqual([]);
+  });
+
+  test('el panel marca la mesa que ya ha llegado y quita la que ha terminado (R2B-09)', async () => {
+    await book(MARTA, '14:00', 2, '2026-12-21');
+    const tables = async () => (await comida().owners.panel(LAIA, venueId)).reservations;
+    expect((await tables())[0]).not.toHaveProperty('started');
+    later(HOUR + 30 * 60_000);
+    expect(await tables()).toMatchObject([{ time: '14:00', started: true }]);
+    later(2 * HOUR);
+    expect(await tables()).toEqual([]);
   });
 
   test('el restaurante ve el descuento prometido en cada mesa', async () => {
@@ -380,7 +416,7 @@ describe('Avisos y copia de datos (TRV-04, NUC-13)', () => {
     later(2 * HOUR);
     await comida().orders.report(MARTA, kept.id, { reason: 'no-llego', items: [], text: '' });
     expect(await notices(LAIA)).toEqual(['comida.claim']);
-    await comida().owners.answerClaim(LAIA, kept.id, true);
+    await comida().owners.answerClaim(LAIA, kept.id, { refund: true });
     expect(await notices(MARTA)).toEqual(['comida.rejected']);
     later(8 * 24 * HOUR);
     expect(await notices(MARTA)).toEqual([]);

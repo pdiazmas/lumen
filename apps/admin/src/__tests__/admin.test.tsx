@@ -843,9 +843,12 @@ describe('cola de soporte (TRV-08)', () => {
       text: 'No vino nadie.',
       createdAt: NOW,
       username: 'marta',
-      mode: 'domicilio',
+      orderedMode: 'domicilio',
       orderedAt: NOW,
       rejectedAt: null,
+      venueAnswer: 'Salió completo de cocina.',
+      customerHistory: { orders: 6, claims: 4 },
+      venueHistory: { orders: 80, claims: 1 },
     };
     const calls = mockApi({
       'GET admin/support/order-claims': [{ body: [claim] }, { body: [] }],
@@ -857,6 +860,8 @@ describe('cola de soporte (TRV-08)', () => {
     expect(await screen.findByText('Can Segre')).toBeTruthy();
     expect(screen.getByText('@marta')).toBeTruthy();
     expect(screen.getByText(/No contestó a tiempo/)).toBeTruthy();
+    expect(screen.getByText(/Salió completo de cocina/)).toBeTruthy();
+    expect(screen.getByText('4 de 6 pedidos con incidencia en 90 días')).toBeTruthy();
     // Sin un motivo que se pueda leer no se deniega (JOR-04).
     click('No devolver');
     click('Denegar');

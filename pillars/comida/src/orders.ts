@@ -1,5 +1,7 @@
 import {
   AUTO_REFUND_DAYS,
+  AUTO_REFUND_MAX_CENTS,
+  CLAIM_HISTORY_DAYS,
   eachOrFail,
   CLAIM_REVIEW_HOURS,
   ISSUE_WINDOW_HOURS,
@@ -14,7 +16,20 @@ import {
   type OrderItem,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { lockAccount, type ComidaContext, type ComidaTx } from './context';
 import type { GroupOrderService } from './groups';
 import { takesOrders, type RestaurantService } from './restaurants';
@@ -30,6 +45,7 @@ import {
 import { cancellationOf, courierProgress, rejectable, statusOf, timeline } from './timeline';
 
 type OrderRow = typeof orders.$inferSelect;
+type DishRow = typeof dishes.$inferSelect;
 type ItemRow = typeof orderItems.$inferSelect;
 type IntentRow = typeof orderIntents.$inferSelect;
 
@@ -58,6 +74,15 @@ function reportable(row: OrderRow, now: Date): boolean {
   const deadline = timeline(row).doneAt.getTime() + ISSUE_WINDOW_HOURS * HOUR_MS;
   return !row.settlementId && statusOf(row, now) === 'entregado' && now.getTime() < deadline;
 }
+
+type Served = Pick<DishRow, 'allergens' | 'traces'> & Partial<Pick<DishRow, 'name' | 'diets'>>;
+
+/** El plato sigue siendo el que se vio: mismo nombre, mismos alérgenos y ninguna dieta de menos. */
+const isSameDish = (seen: Served, now: DishRow) =>
+  (seen.name ?? now.name) === now.name &&
+  sameValues(seen.allergens, now.allergens) &&
+  sameValues(seen.traces, now.traces) &&
+  (seen.diets ?? []).every((diet) => now.diets.includes(diet));
 
 /** Los mismos valores, en cualquier orden. */
 const sameValues = (a: readonly string[], b: readonly string[]) =>
@@ -120,6 +145,7 @@ export class OrderService {
       unitPriceCents: item.unitPriceCents,
       note: item.note,
       dishId: stillThere.has(item.dishId) ? item.dishId : null,
+      ...(item.allergens && item.traces ? { allergens: item.allergens, traces: item.traces } : {}),
     });
     const now = this.ctx.clock.now();
     const feePayers = await this.groups.feePayers(rows);
@@ -277,12 +303,10 @@ export class OrderService {
     if (input.items.some((item) => !dishOf.has(item.dishId))) throw new LumenError('CONFLICT');
     const lines = input.items.map(({ seen, ...item }, position) => {
       const dish = dishOf.get(item.dishId)!;
-      // Los alérgenos han cambiado desde que la persona los vio: tiene que verlos antes de pagar.
-      const changed =
-        seen &&
-        !(sameValues(seen.allergens, dish.allergens) && sameValues(seen.traces, dish.traces));
-      if (changed) throw new LumenError('CONFLICT');
-      return { ...item, position, name: dish.name, unitPriceCents: dish.priceCents };
+      // Ha cambiado desde que la persona lo vio: tiene que verlo antes de pagar.
+      if (seen && !isSameDish(seen, dish)) throw new LumenError('CONFLICT');
+      const { name, priceCents: unitPriceCents, allergens, traces } = dish;
+      return { ...item, position, name, unitPriceCents, allergens, traces };
     });
     const subtotalCents = lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0);
     const paysFee = mode === 'domicilio' && (group?.paysFee ?? true);
@@ -340,6 +364,7 @@ export class OrderService {
           .where(eq(restaurants.id, restaurant.id))
           .for('share');
         if (!venue?.active) throw new LumenError('CONFLICT');
+        await this.assertServed(tx, menu);
         await tx.insert(orders).values({
           id,
           ownerId,
@@ -358,17 +383,7 @@ export class OrderService {
           idempotencyKey: input.idempotencyKey,
           createdAt,
         });
-        await tx.insert(orderItems).values(
-          lines.map(({ position, dishId, name, unitPriceCents, quantity, note }) => ({
-            orderId: id,
-            position,
-            dishId,
-            name,
-            unitPriceCents,
-            quantity,
-            note,
-          })),
-        );
+        await tx.insert(orderItems).values(lines.map((line) => ({ ...line, orderId: id })));
       });
     } catch (error) {
       // Anular espera a la otra petición igual que esté guardando el pedido de este cobro.
@@ -381,6 +396,15 @@ export class OrderService {
       throw error;
     }
     return this.get(ownerId, id);
+  }
+
+  /** Mientras se cobraba, ningún plato se ha retirado ni ha cambiado de alérgenos. */
+  private async assertServed(tx: ComidaTx, menu: DishRow[]): Promise<void> {
+    const ids = menu.map((dish) => dish.id);
+    const now = await tx.select().from(dishes).where(inArray(dishes.id, ids)).for('share');
+    const isServed = (dish: DishRow) =>
+      now.some((row) => row.id === dish.id && row.available && isSameDish(dish, row));
+    if (!menu.every(isServed)) throw new LumenError('CONFLICT');
   }
 
   /**
@@ -470,9 +494,10 @@ export class OrderService {
 
   /**
    * Cancela según la política (COM-38). Primero queda escrito cuánto se devuelve y después se
-   * devuelve: si la Cartera falla, `settleRefunds` lo reintenta.
+   * devuelve: si la Cartera falla, `settleRefunds` lo reintenta. `expectedRefundCents` es lo que la
+   * persona ha visto que recuperaría.
    */
-  async cancel(ownerId: string, id: string): Promise<Order> {
+  async cancel(ownerId: string, id: string, expectedRefundCents = 0): Promise<Order> {
     const [cancelled, fees] = await this.ctx.db.transaction(async (tx) => {
       const row = await lockOwned(tx, ownerId, id);
       if (row.cancelledAt) return [row, []];
@@ -481,6 +506,8 @@ export class OrderService {
       const now = this.ctx.clock.now();
       const { allowed, refundCents } = cancellationOf(row, now, feeKept);
       if (!allowed) throw new LumenError('CONFLICT');
+      // Con la pantalla abierta ha empezado la cocina o ha entrado alguien al grupo: que lo sepa antes.
+      if (refundCents < expectedRefundCents) throw new LumenError('CONFLICT');
       const [updated] = await tx
         .update(orders)
         .set({ cancelledAt: now, refundCents, feeKept })
@@ -538,8 +565,10 @@ export class OrderService {
       if (positions.some((position) => !lines.some((line) => line.position === position)))
         throw new LumenError('VALIDATION_FAILED');
       const issue = { reason: input.reason, positions };
+      const claimed = claimedCents(row, issue, lines);
       const partial = positions.length > 0 && positions.length < lines.length;
-      const automatic = partial && !(await this.refundedLately(tx, ownerId, now));
+      const small = partial && claimed <= AUTO_REFUND_MAX_CENTS;
+      const automatic = small && !(await this.refundedLately(tx, ownerId, now));
       await tx.insert(issues).values({
         ...issue,
         orderId: id,
@@ -550,7 +579,7 @@ export class OrderService {
       if (!automatic) return null;
       const [updated] = await tx
         .update(orders)
-        .set({ refundCents: claimedCents(row, issue, lines) })
+        .set({ refundCents: claimed })
         .where(eq(orders.id, id))
         .returning();
       return updated!;
@@ -580,7 +609,12 @@ export class OrderService {
   /** Las incidencias en un estado: las del restaurante que las revisa o la cola de soporte. */
   async claims(status: 'revision' | 'soporte', restaurantId?: string) {
     const rows = await this.ctx.db
-      .select({ issue: issues, order: orders, restaurantName: restaurants.name })
+      .select({
+        issue: issues,
+        order: orders,
+        restaurantName: restaurants.name,
+        venueOwnerId: restaurants.ownerId,
+      })
       .from(issues)
       .innerJoin(orders, eq(orders.id, issues.orderId))
       .innerJoin(restaurants, eq(restaurants.id, orders.restaurantId))
@@ -600,14 +634,16 @@ export class OrderService {
           .where(inArray(orderItems.orderId, ids))
           .orderBy(asc(orderItems.position))
       : [];
-    return rows.map(({ issue, order, restaurantName }) => {
+    return rows.map(({ issue, order, restaurantName, venueOwnerId }) => {
       const lines = items.filter((line) => line.orderId === order.id);
       const { reason, positions } = issue;
       return {
         orderId: order.id,
         /** Quien reclama: el restaurante no lo ve y el equipo ve su nombre. */
         customerId: order.ownerId,
+        restaurantId: order.restaurantId,
         restaurantName,
+        venueOwnerId,
         reason,
         items: lines
           .filter((line) => reason === 'no-llego' || positions.includes(line.position))
@@ -616,11 +652,25 @@ export class OrderService {
         refundCents: claimedCents(order, issue, lines),
         text: issue.text,
         createdAt: issue.createdAt.toISOString(),
-        mode: order.mode,
+        orderedMode: order.mode,
         orderedAt: order.createdAt.toISOString(),
+        venueAnswer: issue.venueAnswer,
         rejectedAt: issue.rejectedAt?.toISOString() ?? null,
       };
     });
+  }
+
+  /** Cuántos pedidos y cuántas incidencias llevan últimamente estas cuentas o estos restaurantes. */
+  async claimHistory(by: 'ownerId' | 'restaurantId', ids: string[]) {
+    const since = new Date(this.ctx.clock.now().getTime() - CLAIM_HISTORY_DAYS * DAY_MS);
+    const rows = await this.ctx.db
+      .select({ id: orders[by], orders: count(), claims: count(issues.orderId) })
+      .from(orders)
+      .leftJoin(issues, eq(issues.orderId, orders.id))
+      .where(and(inArray(orders[by], ids), gt(orders.createdAt, since)))
+      .groupBy(orders[by]);
+    const found = new Map(rows.map(({ id, ...history }) => [id, history]));
+    return (id: string) => found.get(id) ?? { orders: 0, claims: 0 };
   }
 
   /** Los «no llegó» de esta persona que soporte no devolvió en el último mes. */
@@ -682,7 +732,7 @@ export class OrderService {
 
   /**
    * Respuesta a una incidencia en revisión. El restaurante (`revision`) devuelve lo reclamado o la
-   * pasa a soporte; soporte (`soporte`) lo devuelve o lo deniega con un motivo (`answer`).
+   * pasa a soporte; soporte (`soporte`) lo devuelve o lo deniega. `answer` es el motivo de un «no».
    */
   async answerClaim(
     from: 'revision' | 'soporte',
@@ -705,7 +755,7 @@ export class OrderService {
         .update(issues)
         .set({
           status: next,
-          ...(next === 'soporte' && !refund ? { rejectedAt: now } : {}),
+          ...(next === 'soporte' && !refund ? { rejectedAt: now, venueAnswer: answer } : {}),
           ...(next === 'devuelta' ? { answeredAt: now } : {}),
           ...(next === 'denegada' ? { deniedAt: now, answer } : {}),
         })

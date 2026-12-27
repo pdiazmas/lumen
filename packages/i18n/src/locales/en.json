@@ -2060,7 +2060,7 @@
       "booking_one": "One new booking",
       "booking_other": "{{count}} new bookings",
       "bookingSub": "At your restaurant",
-      "claim": "A customer says their order never arrived",
+      "claim": "A customer has a problem with their order",
       "claimSub": "Reply before it goes to support",
       "accepted": "{{name}} accepted your request",
       "refused": "Your contract was declined",
@@ -2643,7 +2643,9 @@
     "openAccount": "Open my Bank account",
     "alreadyPlaced": "Your earlier purchase did go through",
     "alreadyPlacedText": "The connection dropped and we didn’t see the reply. We haven’t charged you again and we’ve emptied your cart.",
-    "seeOrder": "See the order"
+    "seeOrder": "See the order",
+    "alreadyPlacedKept": "The connection dropped and we didn’t see the reply. We haven’t charged you again. What you added later is still in your cart.",
+    "seeCart": "See the cart"
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -3476,7 +3478,8 @@
       "review": "You’re asking for {{amount}} back. The restaurant reviews it; if it doesn’t answer within {{hours}} hours, the LUMEN team decides.",
       "pending": "Issue: {{reason}}. The restaurant is reviewing it.",
       "support": "Issue: {{reason}}. The LUMEN team is reviewing it.",
-      "denied": "Issue: {{reason}}. After review, the money was not refunded. If you disagree, write to Help."
+      "denied": "Issue: {{reason}}. After review, the money was not refunded. If you disagree, write to Help.",
+      "notHanded": "I wasn’t given it"
     },
     "socialPhotos": "Photos on Social",
     "ticket": "Receipt",
@@ -3581,8 +3584,8 @@
       "keptTitle": "Applies to what’s new",
       "keptText": "Existing orders and confirmed bookings stay as they were, even if you change hours or seats.",
       "closeVenue": "Close the restaurant for good",
-      "closeVenueText": "{{name}} disappears from LUMEN and its upcoming bookings are cancelled. This can’t be undone.",
-      "closeOwed": "There are still active orders, issues or sales you haven’t collected. Settle them and try again.",
+      "closeVenueText": "{{name}} disappears from LUMEN and its upcoming bookings are cancelled. You can still see your payouts from your Bank activity. This can’t be undone.",
+      "closeOwed": "It can’t be closed yet: there are orders from the last 24 hours, issues under review or sales you haven’t collected. “Payouts and invoices” shows what’s left.",
       "groupPart": "Part of group {{code}}",
       "note": "Note: {{note}}",
       "rejectLate": "That order can no longer be rejected: it has left or was cancelled.",
@@ -3593,7 +3596,10 @@
       "replyTo": "Reply to the {{stars}} review from {{date}}",
       "changeReplyTo": "Change the reply to the {{stars}} review from {{date}}",
       "finished": "Finished",
-      "allTables": "See all tables"
+      "allTables": "See all tables",
+      "readyFor": "For {{time}}",
+      "returned": "Refunded: {{amount}}",
+      "cancelTableLate": "That table can’t be cancelled any more: it has started or was already cancelled."
     },
     "settle": {
       "title": "Payouts",
@@ -3616,7 +3622,9 @@
       "net": "Paid in",
       "shareInvoice": "Share the invoice from {{date}}",
       "invoiceNote": "Test document with no tax validity.",
-      "entry": "Payouts and invoices"
+      "entry": "Payouts and invoices",
+      "waiting": "Within the dispute window",
+      "disputed": "Under review by LUMEN"
     },
     "rejectedText": "The restaurant couldn’t prepare your order. We’re refunding {{amount}}.",
     "bookingDiscount": "−{{percent}}% when you book",
@@ -3649,7 +3657,7 @@
       "open": "Open",
       "closed": "The group is closed",
       "closedText": "It no longer takes new parts. Leave the group to order on your own.",
-      "how": "Everyone adds their own food and pays with their account. Each part arrives at its own time.",
+      "how": "Everyone adds their own food and pays with their account. Each part is ready at its own time.",
       "pickup": "Pick up at",
       "feePending": "Paid by the first part",
       "feePaid": "Already paid",
@@ -3669,7 +3677,8 @@
       "inCart": "This part goes to a group order",
       "inCartText": "It goes to the group’s address. You only pay for your part.",
       "see": "See the group",
-      "leave": "Leave"
+      "leave": "Leave",
+      "inCartPickup": "It’s picked up at the restaurant. You only pay for your part."
     },
     "plan": {
       "title": "Plan a date",
@@ -3743,7 +3752,10 @@
       "deadline": "Answer by: {{time}}. After that, the LUMEN team decides.",
       "disagree": "I disagree",
       "disagreeLabel": "Disagree with the issue on order {{code}}",
-      "disagreeText": "The LUMEN team will review the case and decide."
+      "disagreeText": "The LUMEN team will review the case and decide.",
+      "disagreeWhy": "What happened",
+      "disagreeHelp": "Optional. Only the LUMEN team reads it.",
+      "ordered": "{{mode}} · ordered on {{time}}"
     },
     "soldOut": "This dish is no longer on sale.",
     "loadingDish": "Loading the dish…",
@@ -3774,7 +3786,14 @@
     "pickAddress": "Delivery address missing",
     "cartClosed": "Closed now",
     "readySince": "Since {{time}}",
-    "moreRestaurants": "There are more places. Search by name or filter to see them."
+    "moreRestaurants": "There are more places. Search by name or filter to see them.",
+    "cancelChanged": "Your order moved on while you were looking: you now get {{amount}} back. You can still cancel it if you want.",
+    "cancellationGroupFee_one": "Free for the first minute, except delivery if anyone else stays in the group. After that, food is not refunded.",
+    "cancellationGroupFee_other": "Free for the first {{count}} minutes, except delivery if anyone else stays in the group. After that, food is not refunded.",
+    "reservationRefused": "This restaurant can’t take more bookings from you for that day.",
+    "reservationNotMoved": "It couldn’t be changed: the booking is no longer active, or that day can’t take more bookings from you.",
+    "discountMoved": "If you change the day, time or party, today’s discount applies",
+    "discountMovedText": "Your booking has −{{before}}% and would now get −{{after}}%."
   },
   "trabajo": {
     "search": "Search jobs",

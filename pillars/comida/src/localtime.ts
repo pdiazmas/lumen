@@ -23,7 +23,12 @@ export const clockText = (minutes: number) =>
 export const clockMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 
 /** Día (`AAAA-MM-DD`) y minutos desde medianoche en el reloj de los restaurantes. */
-export function localNow(now: Date): { day: string; minutes: number } {
+export interface LocalNow {
+  day: string;
+  minutes: number;
+}
+
+export function localNow(now: Date): LocalNow {
   const value = Object.fromEntries(parts.formatToParts(now).map((part) => [part.type, part.value]));
   return {
     day: `${value.year}-${value.month}-${value.day}`,
