@@ -13,7 +13,7 @@ import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
-import { Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { render } from '@testing-library/react-native';
 import { ReportSheet } from '@/features/messaging/ReportSheet';
@@ -617,14 +617,14 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
     });
 
     /** Una cita que ya ha preguntado si todo va bien y no se ha contestado. */
-    const askedAbout = async (hours = 3) => {
+    const askedAbout = async (hours = 3, checkAt = () => hoursAgo(1)) => {
       const start = hoursAgo(hours);
       await dateWith(async (marta) => {
         await jordiAt(start)(marta);
         const saved = JSON.parse((await SecureStore.getItemAsync('lumen.citas.cita'))!);
         await SecureStore.setItemAsync(
           'lumen.citas.cita',
-          JSON.stringify({ ...saved, checkAt: hoursAgo(1), checkDenied: false }),
+          JSON.stringify({ ...saved, checkAt: checkAt(), checkDenied: false }),
         );
       });
       await act(() => router.replace('/citas/cita-en-curso'));
@@ -642,6 +642,37 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
       expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
       const { checkAt } = (await activeDate())!;
       expect(Date.parse(checkAt!) - Date.now()).toBeGreaterThan(1.9 * 3600_000);
+    });
+
+    test('con la cita abierta, «¿Todo bien?» sale a su hora', async () => {
+      const soon = () => new Date(Date.now() + 1500).toISOString();
+      await askedAbout(2, soon);
+      expect(await screen.findByText(/^Te preguntaremos si todo va bien/)).toBeTruthy();
+      expect(await screen.findByText('¿Todo bien?', {}, { timeout: 4000 })).toBeTruthy();
+      expect(screen.queryByText(/^Te preguntaremos si todo va bien/)).toBeNull();
+    });
+
+    test('una cita que aún no ha empezado lo dice, y cambia al empezar', async () => {
+      await dateWith(jordiAt(new Date(Date.now() + 2500).toISOString()));
+      await act(() => router.replace('/citas/cita-en-curso'));
+      expect(await screen.findByText('Tu próxima cita')).toBeTruthy();
+      expect(await screen.findByText('Cita en curso', {}, { timeout: 5000 })).toBeTruthy();
+    });
+
+    test('al volver a la app se mira otra vez si ya hay permiso para preguntar', async () => {
+      jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({ granted: false } as never);
+      await askedAbout(1, () => new Date(Date.now() + 3600_000).toISOString());
+      expect(await screen.findByText(/^Sin permiso para enviarte avisos/)).toBeTruthy();
+      jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({ granted: true } as never);
+      const calls = jest.mocked(AppState.addEventListener).mock.calls;
+      const move = (to: 'background' | 'active') =>
+        act(async () => {
+          AppState.currentState = to;
+          calls.forEach(([event, run]) => event === 'change' && run(to));
+        });
+      await move('background');
+      await move('active');
+      expect(await screen.findByText(/^Te preguntaremos si todo va bien/)).toBeTruthy();
     });
 
     test('pasadas doce horas, seguir dice cuándo se vuelve a preguntar (APP-04)', async () => {
