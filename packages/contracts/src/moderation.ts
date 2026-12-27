@@ -29,6 +29,8 @@ export const MODERATION_TARGETS = [
   'oferta',
   'resena',
   'respuesta',
+  'local',
+  'lista',
   'mensajes',
   'enlace',
 ] as const;
@@ -45,6 +47,8 @@ export const REMOVABLE_TARGETS: readonly ModerationTarget[] = [
   'oferta',
   'resena',
   'respuesta',
+  'local',
+  'lista',
 ];
 
 /** Motivos comunes a todos los pilares (d-trv-denunciar). Cada pilar traduce los suyos. */

@@ -7,8 +7,9 @@ import {
   type OrderMode,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
+import { lt, ne, and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { ComidaContext, ComidaTx } from './context';
+import { DAY_MS, NOTES_KEPT_DAYS } from './localtime';
 import type { RestaurantService } from './restaurants';
 import { groupOrders, orderItems, orders } from './schema';
 import { rejectable, statusOf } from './timeline';
@@ -266,13 +267,23 @@ export class GroupOrderService {
     if (!row || !this.isOpen(row) || pending !== paysFee) throw new LumenError('CONFLICT');
   }
 
+  /** La dirección de un grupo, pasado el plazo de las de sus pedidos. */
+  async purgeAddresses(): Promise<void> {
+    const before = new Date(this.ctx.clock.now().getTime() - NOTES_KEPT_DAYS * DAY_MS);
+    await this.ctx.db
+      .update(groupOrders)
+      .set({ address: '' })
+      .where(and(lt(groupOrders.createdAt, before), ne(groupOrders.address, '')));
+  }
+
   /**
    * Baja de la cuenta: los grupos que abrió se cierran y pierden la dirección, también en los
    * pedidos de quienes se sumaron, porque es la suya.
    */
   async purge(hostId: string): Promise<void> {
-    // Dos pasos sueltos: quien cancela su parte bloquea antes el pedido y después el grupo, y en una
-    // sola transacción se esperarían el uno al otro (R3B-07). Repetirla acaba lo que faltara.
+    // Paso a paso y pedido a pedido: quien cancela su parte bloquea el suyo, el grupo y el de quien
+    // pagó el envío, y con varios a la vez se esperarían el uno al otro (R3B-07). Repetirla acaba lo
+    // que faltara.
     const closed = await this.ctx.db
       .update(groupOrders)
       .set({ address: '', closedAt: this.ctx.clock.now() })
@@ -280,6 +291,12 @@ export class GroupOrderService {
       .returning({ id: groupOrders.id });
     if (!closed.length) return;
     const ids = closed.map((group) => group.id);
-    await this.ctx.db.update(orders).set({ address: '' }).where(inArray(orders.groupId, ids));
+    const parts = await this.ctx.db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(inArray(orders.groupId, ids));
+    for (const { id } of parts) {
+      await this.ctx.db.update(orders).set({ address: '' }).where(eq(orders.id, id));
+    }
   }
 }

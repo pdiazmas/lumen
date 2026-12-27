@@ -34,7 +34,7 @@ const GROUP_THROTTLE = perHour(20);
  * lo sabe Social y qué se recomienda lo sabe Comida: se cruzan aquí, y ninguno conoce al otro.
  */
 @Controller('v1/comida')
-@LaterFields('opensAt')
+@LaterFields('opensAt', 'personal')
 @PillarRoute('comida')
 export class ComidaHomeController {
   private readonly people: Pick<IdentityPort, 'profiles'>;

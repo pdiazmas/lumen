@@ -5,6 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 import { comidaApi } from './api';
 
+/** Se contesta a lo que se ha leído: si la reseña cambia entre medias, no se envía. */
+const REPLY_ERRORS = { CONFLICT: 'comida.owner.replyChanged' };
+
 /** Respuesta pública del restaurante a una reseña (EMP-05); guardarla vacía la quita. */
 export function ReplySheet({
   review,
@@ -18,9 +21,9 @@ export function ReplySheet({
   const { t } = useTranslation();
   const [text, setText] = useState(review.reply ?? '');
   const save = useAction(async () => {
-    await comidaApi.replyReview(review.id, text.trim());
+    await comidaApi.replyReview(review.id, { text: text.trim(), seen: review.updatedAt });
     await onSaved();
-  });
+  }, REPLY_ERRORS);
   return (
     <Sheet visible title={t('comida.owner.reply')} onClose={onClose} busy={save.busy}>
       <TextField

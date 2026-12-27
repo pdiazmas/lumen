@@ -116,7 +116,7 @@ export const canAddLine = (cart: Cart, restaurantId: string, dishId: string) =>
 /**
  * Repetir un pedido: sus platos que siguen en la carta, con las mismas notas. Es un pedido propio:
  * deja el grupo en el que estuviera el carrito y, si el repetido fue de grupo, no se lleva su
- * dirección, que es la de quien lo abrió.
+ * dirección, que es la de quien lo abrió. La de un pedido antiguo ya se ha borrado: vale la del carrito.
  */
 export function repeatOrder(order: Order) {
   const lines = order.items.flatMap(({ dishId, name, quantity, note }) =>
@@ -130,7 +130,7 @@ export function repeatOrder(order: Order) {
     groupId: null,
     gone,
     delivery:
-      order.mode === 'domicilio' && !order.groupId
+      order.mode === 'domicilio' && order.address && !order.groupId
         ? {
             address: order.address,
             instructions: order.instructions,

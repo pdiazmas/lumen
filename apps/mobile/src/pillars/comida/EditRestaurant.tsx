@@ -1,3 +1,4 @@
+import { ISSUE_WINDOW_HOURS } from '@lumen/contracts';
 import { Button, SecurityAlert, StatusText, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -30,7 +31,9 @@ function CloseVenue({ id, name }: { id: string; name: string }) {
   };
   return (
     <View style={{ gap: space[3] }}>
-      <StatusText message={owed ? t('comida.owner.closeOwed') : null} />
+      <StatusText
+        message={owed ? t('comida.owner.closeOwed', { hours: ISSUE_WINDOW_HOURS }) : null}
+      />
       <Button
         label={t('comida.owner.closeVenue')}
         variant="danger"

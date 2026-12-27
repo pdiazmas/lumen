@@ -1,4 +1,4 @@
-import { SETTLEMENT_COMMISSION_PERCENT } from '@lumen/contracts';
+import { ISSUE_WINDOW_HOURS, SETTLEMENT_COMMISSION_PERCENT } from '@lumen/contracts';
 import {
   Badge,
   Button,
@@ -101,7 +101,10 @@ export default function Settlements() {
         </View>
       ) : null}
       <Text variant="bodySm" tone="inkMuted">
-        {t('comida.settle.pendingHelp', { percent: SETTLEMENT_COMMISSION_PERCENT })}
+        {t('comida.settle.pendingHelp', {
+          hours: ISSUE_WINDOW_HOURS,
+          percent: SETTLEMENT_COMMISSION_PERCENT,
+        })}
       </Text>
       <StatusText
         message={collect.errorCode === 'NOT_FOUND' ? t('comida.settle.needAccount') : collect.error}
@@ -112,10 +115,16 @@ export default function Settlements() {
             <ListItem
               key={settlement.id}
               title={`${date(settlement.createdAt)} · ${euros(settlement.netCents)}`}
-              subtitle={t('comida.settle.row', {
-                count: settlement.orders,
-                commission: euros(settlement.commissionCents),
-              })}
+              subtitle={[
+                t('comida.settle.row', {
+                  count: settlement.orders,
+                  commission: euros(settlement.commissionCents),
+                }),
+                settlement.shippingCents &&
+                  t('comida.settle.rowShipping', { amount: euros(settlement.shippingCents) }),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
               trailing={
                 settlement.paid ? (
                   <IconButton

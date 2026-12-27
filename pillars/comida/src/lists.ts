@@ -9,7 +9,7 @@ import { uuidv7 } from '@lumen/crypto';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { lockAccount, type ComidaContext } from './context';
 import type { RestaurantService } from './restaurants';
-import { foodListItems, foodLists, restaurants } from './schema';
+import { LISTED, foodListItems, foodLists, restaurants } from './schema';
 
 type ListRow = typeof foodLists.$inferSelect;
 
@@ -78,7 +78,9 @@ export class FoodListService {
   }
 
   async setShared(ownerId: string, id: string, shared: boolean): Promise<void> {
-    await this.owned(ownerId, id);
+    const list = await this.owned(ownerId, id);
+    // Moderación la retiró: se queda para quien la hizo.
+    if (shared && list.removedAt) throw new LumenError('FORBIDDEN');
     await this.ctx.db.update(foodLists).set({ shared }).where(eq(foodLists.id, id));
   }
 
@@ -112,7 +114,7 @@ export class FoodListService {
   async get(viewerId: string, id: string): Promise<FoodListDetail> {
     const [row] = await this.ctx.db.select().from(foodLists).where(eq(foodLists.id, id));
     const mine = row?.ownerId === viewerId;
-    if (!row || !(mine || row.shared)) throw new LumenError('NOT_FOUND');
+    if (!row || !(mine || (row.shared && !row.removedAt))) throw new LumenError('NOT_FOUND');
     // Lo de una cuenta con una medida no lo ve nadie más (D-188).
     if (!mine && !(await this.ctx.activeAmong([row.ownerId])).has(row.ownerId))
       throw new LumenError('NOT_FOUND');
@@ -120,7 +122,7 @@ export class FoodListService {
       .select({ restaurant: restaurants })
       .from(foodListItems)
       .innerJoin(restaurants, eq(restaurants.id, foodListItems.restaurantId))
-      .where(and(eq(foodListItems.listId, id), restaurants.active))
+      .where(and(eq(foodListItems.listId, id), LISTED))
       .orderBy(desc(foodListItems.createdAt));
     return {
       id: row.id,

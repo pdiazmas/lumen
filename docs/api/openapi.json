@@ -45723,6 +45723,8 @@
                               "oferta",
                               "resena",
                               "respuesta",
+                              "local",
+                              "lista",
                               "mensajes",
                               "enlace"
                             ]
@@ -45874,6 +45876,8 @@
                               "oferta",
                               "resena",
                               "respuesta",
+                              "local",
+                              "lista",
                               "mensajes",
                               "enlace"
                             ]
@@ -52462,6 +52466,8 @@
                               "oferta",
                               "resena",
                               "respuesta",
+                              "local",
+                              "lista",
                               "mensajes",
                               "enlace"
                             ]
@@ -54651,6 +54657,8 @@
                               "oferta",
                               "resena",
                               "respuesta",
+                              "local",
+                              "lista",
                               "mensajes",
                               "enlace"
                             ]
@@ -54908,6 +54916,8 @@
                           "oferta",
                           "resena",
                           "respuesta",
+                          "local",
+                          "lista",
                           "mensajes",
                           "enlace"
                         ]
@@ -55320,6 +55330,8 @@
                             "oferta",
                             "resena",
                             "respuesta",
+                            "local",
+                            "lista",
                             "mensajes",
                             "enlace"
                           ]
@@ -56511,6 +56523,8 @@
                           "oferta",
                           "resena",
                           "respuesta",
+                          "local",
+                          "lista",
                           "mensajes",
                           "enlace"
                         ]
@@ -57056,6 +57070,8 @@
                               "oferta",
                               "resena",
                               "respuesta",
+                              "local",
+                              "lista",
                               "mensajes",
                               "enlace"
                             ]
@@ -71632,6 +71648,9 @@
                         "additionalProperties": false
                       }
                     },
+                    "personal": {
+                      "type": "boolean"
+                    },
                     "deals": {
                       "type": "array",
                       "items": {
@@ -75740,6 +75759,13 @@
                           "updatedAt": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "from": {
+                            "type": "string",
+                            "enum": [
+                              "pedido",
+                              "reserva"
+                            ]
                           }
                         },
                         "required": [
@@ -75972,6 +75998,13 @@
                           "updatedAt": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "from": {
+                            "type": "string",
+                            "enum": [
+                              "pedido",
+                              "reserva"
+                            ]
                           }
                         },
                         "required": [
@@ -78365,6 +78398,9 @@
                           "netCents": {
                             "type": "integer"
                           },
+                          "shippingCents": {
+                            "type": "integer"
+                          },
                           "paid": {
                             "type": "boolean"
                           },
@@ -78536,6 +78572,9 @@
                       "type": "integer"
                     },
                     "netCents": {
+                      "type": "integer"
+                    },
+                    "shippingCents": {
                       "type": "integer"
                     },
                     "paid": {
@@ -79105,6 +79144,10 @@
                   "text": {
                     "type": "string",
                     "maxLength": 500
+                  },
+                  "seen": {
+                    "type": "string",
+                    "format": "date-time"
                   }
                 },
                 "required": [

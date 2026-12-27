@@ -68,7 +68,10 @@ export function HomeModules() {
           }),
         }))}
       />
-      <Module title={t('comida.home.forYou')} items={data.forYou.map(cuisine)} />
+      {/* Sin historial o sin permiso no es para nadie en particular: ya salen en los descuentos. */}
+      {data.personal === false ? null : (
+        <Module title={t('comida.home.forYou')} items={data.forYou.map(cuisine)} />
+      )}
       <Module
         title={t('comida.home.deals')}
         items={data.deals.map((restaurant) => ({

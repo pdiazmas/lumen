@@ -1,10 +1,13 @@
-import { SecurityAlert } from '@lumen/ui';
+import { SETTLEMENT_COMMISSION_PERCENT } from '@lumen/contracts';
+import { SecurityAlert, space } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { VerifyFirst } from '@/shell/VerifyFirst';
 import { useSession } from '@/state/session';
 import { comidaApi } from './api';
+import { FoodTerms } from './FoodTerms';
 import { VenueForm } from './VenueForm';
 
 function Form() {
@@ -23,7 +26,16 @@ function Form() {
             title={t('comida.owner.cannotOpen')}
             text={t(refused === 'FORBIDDEN' ? 'comida.owner.needVerified' : 'comida.owner.limit')}
           />
-        ) : null
+        ) : (
+          <View style={{ gap: space[2] }}>
+            <SecurityAlert
+              tone="info"
+              title={t('comida.owner.costTitle')}
+              text={t('comida.owner.costText', { percent: SETTLEMENT_COMMISSION_PERCENT })}
+            />
+            <FoodTerms />
+          </View>
+        )
       }
     />
   );

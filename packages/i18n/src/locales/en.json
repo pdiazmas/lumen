@@ -2162,7 +2162,9 @@
       "oferta": "Job offer",
       "resena": "Review",
       "evento": "Event",
-      "respuesta": "Reply to a review"
+      "respuesta": "Reply to a review",
+      "local": "Restaurant",
+      "lista": "List of restaurants"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -2357,7 +2359,7 @@
       "comida": {
         "late": {
           "q": "My order has not arrived",
-          "a": "Open the order in Orders and tap I have a problem with my order. The restaurant reviews it and, if it does not reply within 24 hours, the LUMEN team does. If it never arrived, we refund the amount to your account."
+          "a": "Open the order in Orders and tap I have a problem with my order. You have 24 hours from delivery, also if something is missing or arrived in bad condition. The restaurant reviews it and, if it does not reply within 24 hours, the LUMEN team does. If it is confirmed, we refund the amount to your account. After that time, write to us from Help."
         },
         "cancel": {
           "q": "How to cancel an order",
@@ -2481,6 +2483,16 @@
             "text": "If you break the Community guidelines we may warn you, remove content, restrict the account or close it. Other people can’t see a restricted account, and it can’t write, call or sell. We will always tell you why and you can appeal: a different person on the team reviews it."
           },
           {
+            "pillar": "comida",
+            "heading": "Food: if you order or book",
+            "text": "The restaurant prepares and sells the food; LUMEN takes payment, delivers and handles refunds. You can cancel an order free of charge during the first {{acceptMinutes}} minutes. After that the food is not refunded; the delivery fee is, only while the order has not left and the rest of a group does not need it. If something goes wrong, you have {{claimHours}} hours from delivery to report it in the order; after that, write to us from Help. This time limit does not take away your legal rights. Booking a table is free and you can cancel the booking until its time."
+          },
+          {
+            "pillar": "comida",
+            "heading": "Food: if you have a restaurant",
+            "text": "You are responsible for what you publish, for the allergens and for the food you serve. LUMEN keeps {{foodCommission}}% of the dishes and the delivery fee, and each order can be collected {{claimHours}} hours after delivery. An issue about part of an order of up to €{{autoRefund}} may be refunded at once without asking you; you have {{reviewHours}} hours to answer the rest and, if you do not, LUMEN decides. Restaurants are listed in order: open ones first and, among them, those that have been here longest; people can sort them by rating, price or speed, and nobody pays to appear earlier. If we remove the venue or restrict your account, it stops being listed, we tell you why and you can appeal."
+          },
+          {
             "heading": "Changes",
             "text": "If we change these terms we’ll tell you in advance and ask you to accept them again."
           }
@@ -2511,7 +2523,7 @@
           {
             "pillar": "comida",
             "heading": "In Food",
-            "text": "Your addresses, orders, bookings and reviews. The restaurant only sees what it needs to serve you."
+            "text": "Your addresses, orders, bookings and reviews; also your issues, lists, waiting lists and the places you recommend, which your followers see with your name. If you write an allergy in a note, it is health data and is only used to serve you. The restaurant sees the dishes, your notes and what you say in an issue, but not your name or address. The LUMEN team sees your username if it has to decide an issue."
           },
           {
             "pillar": "trabajo",
@@ -2533,7 +2545,7 @@
           },
           {
             "heading": "How long we keep it",
-            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales, contracts and moderation decisions remain without your contact details, although notes you wrote on payments and your business name may still be there. The name and email of anyone who reports illegal content are erased six months after the decision. What you write to support without signing in is erased 90 days after it is resolved, or after six months if it goes unanswered; you can ask us to erase it sooner. For an account closed for breaking the rules we keep a fingerprint of its contact for one year, which cannot be read back, so that another one is not opened with it. In Dating, if there was a report, a block, an unmatch or your profile was taken down, we keep for a year, encrypted, who it was with and fingerprints of the contacts, so it still applies if someone comes back with another account."
+            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales, contracts and moderation decisions remain without your contact details, although notes you wrote on payments and your business name may still be there. The name and email of anyone who reports illegal content are erased six months after the decision. What you write to support without signing in is erased 90 days after it is resolved, or after six months if it goes unanswered; you can ask us to erase it sooner. For an account closed for breaking the rules we keep a fingerprint of its contact for one year, which cannot be read back, so that another one is not opened with it. In Dating, if there was a report, a block, an unmatch or your profile was taken down, we keep for a year, encrypted, who it was with and fingerprints of the contacts, so it still applies if someone comes back with another account. In Food, the address and notes of each order or booking are erased after 30 days, and what you write in an issue, 90 days after it is decided; if the issue is still open, we wait until it is decided. When you delete your account, your bookings are erased too."
           },
           {
             "heading": "Your rights",
@@ -2619,7 +2631,7 @@
           {
             "pillar": "comida",
             "heading": "Restaurants",
-            "text": "The restaurant pays LUMEN {{foodCommission}}% of each order. Whoever orders sees the total before paying."
+            "text": "The restaurant pays LUMEN {{foodCommission}}% of the dishes sold. Whoever orders pays the delivery fee, which goes to LUMEN for delivering. They see the total before paying."
           },
           {
             "pillar": "tienda",
@@ -3284,7 +3296,6 @@
   "comida": {
     "all": "All",
     "search": "Search restaurants or dishes",
-    "nearYou": "Near you",
     "toPickUp": "For pickup",
     "noResults": "No restaurants like that",
     "noResultsText": "Try another cuisine or clear the search.",
@@ -3305,7 +3316,7 @@
     "noAllergens": "The restaurant says it has none of the 14 allergens.",
     "traces": "May contain: {{list}}.",
     "kitchenNote": "Note for the kitchen",
-    "kitchenNoteHelp": "For example, \"no onion\". If you have an allergy, tell the restaurant too.",
+    "kitchenNoteHelp": "For example, \"no onion\". The restaurant reads it: if you have an allergy, say so here and check with them. Only write what they need to know.",
     "add": "Add · {{amount}}",
     "update": "Update cart",
     "remove": "Remove from cart",
@@ -3421,11 +3432,10 @@
     "stars_one": "{{count}} star",
     "stars_other": "{{count}} stars",
     "yourReview": "Your review",
-    "verifiedCustomer": "Verified customer",
     "reviews": "Reviews",
     "changeReview": "Change my review",
     "writeReview": "Write a review",
-    "reviewsOnlyCustomers": "Only people who received an order or went with a booking can write.",
+    "reviewsOnlyCustomers": "Only people who received an order or had a booking that was not cancelled can write. We do not check whether they went.",
     "noReviews": "No reviews yet",
     "noReviewsText": "They will show up when customers write the first one.",
     "reserveTable": "Book a table",
@@ -3447,7 +3457,7 @@
       "trabajo": "Work"
     },
     "reservationNotes": "Notes for the restaurant",
-    "reservationNotesHelp": "Allergies, high chair, quiet table…",
+    "reservationNotesHelp": "Allergies, high chair, quiet table… The restaurant reads them: only write what it needs to know.",
     "reservation": {
       "confirmada": "Confirmed",
       "pasada": "Past",
@@ -3485,7 +3495,11 @@
       "denied": "Issue: {{reason}}. After review, the money was not refunded. If you disagree, write to Help.",
       "notHanded": "I wasn’t given it",
       "items": "Which dishes?",
-      "pickItems": "Select the dishes"
+      "pickItems": "Select the dishes",
+      "textHelp": "Optional. The restaurant will read it and, if needed, so will the LUMEN team.",
+      "until": "You can report a problem here until {{when}}.",
+      "over": "The time to report a problem here has ended. If you still have a problem with this order, write to us.",
+      "write": "Write to Help"
     },
     "socialPhotos": "Photos on Social",
     "ticket": "Receipt",
@@ -3591,7 +3605,7 @@
       "keptText": "Existing orders and confirmed bookings stay as they were, even if you change hours or seats.",
       "closeVenue": "Close the restaurant for good",
       "closeVenueText": "{{name}} disappears from LUMEN and its upcoming bookings are cancelled. You can still see your payouts from your Bank activity. This can’t be undone.",
-      "closeOwed": "It can’t be closed yet: there are orders from the last 24 hours, issues under review or sales you haven’t collected. “Payouts and invoices” shows what’s left.",
+      "closeOwed": "It can’t be closed yet: there are orders from the last {{hours}} hours, issues under review or sales you haven’t collected. “Payouts and invoices” shows what’s left.",
       "groupPart": "Part of group {{code}}",
       "note": "Note: {{note}}",
       "rejectLate": "That order can no longer be rejected: it has left or was cancelled.",
@@ -3605,14 +3619,18 @@
       "allTables": "See all tables",
       "readyFor": "For {{time}}",
       "returned": "Refunded: {{amount}}",
-      "cancelTableLate": "That table can’t be cancelled any more: it has started or was already cancelled."
+      "cancelTableLate": "That table can’t be cancelled any more: it has started or was already cancelled.",
+      "deliveryFeeHelp": "The customer pays it and it goes to LUMEN, which delivers. It is not part of your payouts.",
+      "costTitle": "What it costs",
+      "costText": "Opening it is free. LUMEN keeps {{percent}}% of the dishes sold and the delivery fee, which pays for delivery.",
+      "replyChanged": "The review changed while you were writing. Close it and read it again before replying."
     },
     "settle": {
       "title": "Payouts",
       "pending": "To collect",
       "pendingOrders_one": "{{count}} closed order",
       "pendingOrders_other": "{{count}} closed orders",
-      "pendingHelp": "An order can be collected 24 hours after delivery, once it can no longer be disputed. LUMEN keeps a {{percent}}% commission.",
+      "pendingHelp": "An order can be collected {{hours}} hours after delivery, once it can no longer be disputed. LUMEN keeps {{percent}}% of the dishes and the delivery fee.",
       "collect": "Collect {{amount}}",
       "collectText": "It is paid into your LUMEN Bank account.",
       "needAccount": "To collect you need a LUMEN Bank account. Open one and try again: nothing pending is lost.",
@@ -3630,7 +3648,9 @@
       "invoiceNote": "Test document with no tax validity.",
       "entry": "Payouts and invoices",
       "waiting": "Within the dispute window",
-      "disputed": "Under review by LUMEN"
+      "disputed": "Under review by LUMEN",
+      "shipping": "Delivery fees, which go to LUMEN and are not part of sales",
+      "rowShipping": "delivery {{amount}}"
     },
     "rejectedText": "The restaurant couldn’t prepare your order. We’re refunding {{amount}}.",
     "bookingDiscount": "−{{percent}}% when you book",
@@ -3701,11 +3721,11 @@
       "noChat": "Open this from a chat",
       "noChatText": "The proposal is written into your conversation with that person. Choose “Plan a date” in their chat."
     },
-    "reservationsLimit": "You already have 5 active bookings. Cancel one to book another.",
+    "reservationsLimit": "You already have the maximum number of active bookings. Cancel one to book another.",
     "slotFull": "No room left at that time. Pick another.",
     "sortBy": "Sort: {{by}}",
     "sort": {
-      "recomendado": "recommended",
+      "recomendado": "default",
       "valoracion": "top rated",
       "precio": "cheapest",
       "rapidez": "fastest"
@@ -3808,7 +3828,24 @@
     "quoted": "“{{text}}”",
     "reserveAgainIn": "Book again at {{name}}",
     "venueGone": "No longer available",
-    "venueGoneText": "You can’t order from {{name}} on LUMEN any more. Your cart stays as it was."
+    "venueGoneText": "You can’t order from {{name}} on LUMEN any more. Your cart stays as it was.",
+    "toDoor": "Delivery",
+    "sortHow": {
+      "recomendado": "Open ones first and, among them, those that have been on LUMEN longest. No restaurant pays to appear earlier.",
+      "valoracion": "Open ones first and, among them, the best average rating. No restaurant pays to appear earlier.",
+      "precio": "Open ones first and, among them, by the price level each one declares. No restaurant pays to appear earlier.",
+      "rapidez": "Open ones first and, among them, by the preparation time each one declares. No restaurant pays to appear earlier."
+    },
+    "reviewFrom": {
+      "pedido": "Ordered on LUMEN",
+      "reserva": "Booked a table on LUMEN"
+    },
+    "cancelledToo": "You have cancelled several orders at this restaurant today. Try again tomorrow.",
+    "partsLimit": "You already have the maximum number of parts in this group.",
+    "tablesDropped": "You have cancelled several tables for that day at this restaurant. Choose another day.",
+    "terms": "Food terms",
+    "ticketPaid": "Paid with the LUMEN bank account",
+    "ticketClaim": "Problems with the order: in the app, up to {{hours}} hours after you receive it. After that, from Help."
   },
   "trabajo": {
     "search": "Search jobs",

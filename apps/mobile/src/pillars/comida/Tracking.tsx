@@ -29,7 +29,15 @@ import { comidaApi } from './api';
 import { CancelSheet } from './CancelSheet';
 import { IssueSheet } from './IssueSheet';
 import { CourierTrack } from './CourierTrack';
-import { isActive, issueReasonKey, shortCode, statusKey, useAllergenLine, useClock } from './texts';
+import {
+  claimUntil,
+  isActive,
+  issueReasonKey,
+  shortCode,
+  statusKey,
+  useAllergenLine,
+  useClock,
+} from './texts';
 import { orderTicket } from './ticket';
 import { useRepeatOrder } from './useRepeatOrder';
 
@@ -189,6 +197,12 @@ export default function Tracking() {
         amount: euros(order.issue.refundCents),
       })
     : null;
+  // El botón de reclamar ya no está: se dice por qué y a quién acudir.
+  const tooLate =
+    order.status === 'entregado' &&
+    !order.canReport &&
+    !order.issue &&
+    Date.parse(claimUntil(order)) < Date.now();
   // Listo es ya, no «sobre las»: lo grande es que se puede ir a por él.
   const waiting = active && order.status !== 'listo';
   return (
@@ -203,7 +217,9 @@ export default function Tracking() {
               icon="compartir"
               label={t('comida.shareTicket')}
               onPress={() =>
-                void Share.share({ message: orderTicket(order, { t, euros, date: day }) })
+                void Share.share({
+                  message: orderTicket(order, { t, euros, date: day, allergenLine }),
+                })
               }
             />
           }
@@ -306,12 +322,29 @@ export default function Tracking() {
         </Text>
       ) : null}
       {order.canReport ? (
-        <Button
-          label={t('comida.issue.open')}
-          variant="secondary"
-          block
-          onPress={() => setReporting(true)}
-        />
+        <View style={{ gap: space[2] }}>
+          <Button
+            label={t('comida.issue.open')}
+            variant="secondary"
+            block
+            onPress={() => setReporting(true)}
+          />
+          <Text variant="bodySm" tone="inkMuted" align="center">
+            {t('comida.issue.until', { when: day(claimUntil(order)) })}
+          </Text>
+        </View>
+      ) : null}
+      {tooLate ? (
+        <View style={{ gap: space[2] }}>
+          <Text variant="bodySm" tone="inkMuted" align="center">
+            {t('comida.issue.over')}
+          </Text>
+          <Button
+            label={t('comida.issue.write')}
+            variant="ghost"
+            onPress={() => router.push('/ayuda/nuevo')}
+          />
+        </View>
       ) : null}
       {/* Donde estaba el botón, que es donde se está mirando al enviarla. */}
       {reported ? <StatusText tone="ink" message={issueText} /> : null}

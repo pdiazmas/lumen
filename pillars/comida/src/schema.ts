@@ -9,7 +9,7 @@ import type {
   PriceLevel,
 } from '@lumen/contracts';
 import { plain } from '@lumen/search';
-import { sql, type SQL } from 'drizzle-orm';
+import { and, isNull, sql, type SQL } from 'drizzle-orm';
 import {
   boolean,
   check,
@@ -45,6 +45,8 @@ export const restaurants = comida.table('restaurants', {
   closesAt: integer('closes_at').notNull(),
   position: integer('position').notNull(),
   active: boolean('active').notNull().default(true),
+  /** Moderación lo ha retirado: no se enseña ni admite nada nuevo, y lo ya pagado se atiende. */
+  removedAt: at('removed_at'),
   /** Plazas del comedor que se pueden reservar a la vez; 0 si no admite reservas (COM-18). */
   seats: integer('seats').notNull().default(0),
   /** Cuenta que lo dio de alta y lo gestiona (COM-28); los de prueba no tienen. */
@@ -60,6 +62,9 @@ export const restaurants = comida.table('restaurants', {
       plain(sql`${restaurants.name} || ' ' || ${restaurants.description}`),
     ),
 });
+
+/** Los que se enseñan y admiten algo nuevo: ni cerrados ni retirados por moderación. */
+export const LISTED = and(restaurants.active, isNull(restaurants.removedAt))!;
 
 export const dishes = comida.table(
   'dishes',
@@ -284,6 +289,8 @@ export const foodLists = comida.table(
     ownerId: uuid('owner_id').notNull(),
     name: text('name').notNull(),
     shared: boolean('shared').notNull().default(false),
+    /** Moderación la ha retirado: solo la ve quien la hizo. */
+    removedAt: at('removed_at'),
     createdAt: at('created_at').notNull(),
   },
   (t) => [index('food_lists_owner_idx').on(t.ownerId, t.id)],

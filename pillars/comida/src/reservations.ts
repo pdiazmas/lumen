@@ -16,6 +16,7 @@ import { uuidv7 } from '@lumen/crypto';
 import { and, asc, count, desc, eq, gt, gte, isNull, lt, ne, not, or, sql } from 'drizzle-orm';
 import { lockAccount, type ComidaContext, type ComidaDb, type ComidaTx as Tx } from './context';
 import {
+  NOTES_KEPT_DAYS,
   DAY_MINUTES,
   addDays,
   clockMinutes,
@@ -24,15 +25,13 @@ import {
   type LocalNow,
 } from './localtime';
 import type { RestaurantRow, RestaurantService } from './restaurants';
-import { reservations, restaurants, waitlist } from './schema';
+import { LISTED, reservations, restaurants, waitlist } from './schema';
 
 type Row = typeof reservations.$inferSelect;
 type When = Pick<ReservationUpdate, 'date' | 'time' | 'partySize'>;
 
 /** Con cuánta antelación mínima se reserva para hoy. */
 const NOTICE_MINUTES = 30;
-/** Lo que se guardan las notas de una reserva desde su día (docs/RETENCION.md). */
-const NOTES_KEPT_DAYS = 30;
 /** La última mesa se da una hora antes del cierre. */
 const LAST_SEATING_MINUTES = 60;
 const RESERVATIONS_SHOWN = 50;
@@ -145,7 +144,7 @@ export class ReservationService {
     const [restaurant] = await tx
       .select()
       .from(restaurants)
-      .where(and(eq(restaurants.id, restaurantId), restaurants.active))
+      .where(and(eq(restaurants.id, restaurantId), LISTED))
       .for('update');
     if (!restaurant) throw new LumenError('NOT_FOUND');
     const slot = clockMinutes(when.time);
@@ -321,9 +320,16 @@ export class ReservationService {
 
   /** Cambia día, hora, comensales o notas de una reserva que aún no ha pasado (COM-31). */
   async update(ownerId: string, id: string, input: ReservationUpdate): Promise<Reservation> {
-    await this.restaurantService.venue((await this.owned(ownerId, id)).restaurantId);
+    const { restaurantId } = await this.owned(ownerId, id);
+    await this.restaurantService.venue(restaurantId);
     await this.ctx.db.transaction(async (tx) => {
       await lockAccount(tx, ownerId);
+      // Antes que la reserva, como quien cierra el local: al revés se esperarían el uno al otro (R5B-03).
+      await tx
+        .select({ id: restaurants.id })
+        .from(restaurants)
+        .where(eq(restaurants.id, restaurantId))
+        .for('update');
       // Se lee con la cuenta bloqueada: otro cambio a la vez puede haberla movido de hora.
       const [current] = await tx
         .select()
@@ -333,7 +339,6 @@ export class ReservationService {
       if (!current) throw new LumenError('NOT_FOUND');
       const past = !isUpcoming(current, localNow(this.ctx.clock.now()));
       if (current.cancelledAt || past) throw new LumenError('CONFLICT');
-      const { restaurantId } = current;
       // Cambiar solo las notas o venir menos gente no pide sitio nuevo: vale aunque el local haya
       // cambiado el horario o las plazas desde que se reservó.
       const fits =
@@ -412,21 +417,8 @@ export class ReservationService {
       .where(and(lt(reservations.day, addDays(day, -NOTES_KEPT_DAYS)), ne(reservations.notes, '')));
   }
 
-  /** Baja de la cuenta: las reservas por venir se anulan y todas quedan sin notas. */
+  /** Baja de la cuenta: no movieron dinero, así que no queda ninguna; las mesas por venir se liberan. */
   async purge(ownerId: string): Promise<void> {
-    const now = this.ctx.clock.now();
-    await this.ctx.db.transaction(async (tx) => {
-      await tx
-        .update(reservations)
-        .set({ cancelledAt: now })
-        .where(
-          and(
-            eq(reservations.ownerId, ownerId),
-            isNull(reservations.cancelledAt),
-            upcomingFrom(localNow(now)),
-          ),
-        );
-      await tx.update(reservations).set({ notes: '' }).where(eq(reservations.ownerId, ownerId));
-    });
+    await this.ctx.db.delete(reservations).where(eq(reservations.ownerId, ownerId));
   }
 }

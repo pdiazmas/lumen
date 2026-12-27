@@ -162,6 +162,13 @@
       "when": 1798381542615,
       "tag": "0022_respuestas",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798386060423,
+      "tag": "0023_retiradas",
+      "breakpoints": true
     }
   ]
 }

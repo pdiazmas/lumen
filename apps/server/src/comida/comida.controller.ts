@@ -184,7 +184,7 @@ export class ComidaController {
     @IdParam('id') id: string,
     @ZodBody(ReviewReportSchema) body: ReviewReport,
   ): Promise<void> {
-    return this.report('cuenta', me, id, body);
+    return this.report('local', me, id, body);
   }
 
   /** Una lista que ha compartido otra persona. */
@@ -196,11 +196,11 @@ export class ComidaController {
     @IdParam('id') id: string,
     @ZodBody(ReviewReportSchema) body: ReviewReport,
   ): Promise<void> {
-    return this.report('cuenta', me, id, body);
+    return this.report('lista', me, id, body);
   }
 
   private async report(
-    target: 'resena' | 'respuesta' | 'cuenta',
+    target: 'resena' | 'respuesta' | 'local' | 'lista',
     { accountId }: Principal,
     targetId: string,
     body: ReviewReport,
@@ -298,10 +298,7 @@ export class ComidaController {
     await this.comida.lists.setShared(accountId, id, body.shared);
     if (!body.shared) return;
     const { name } = await this.comida.lists.get(accountId, id);
-    await this.reports.screen(
-      { origin: 'comida', target: 'cuenta', targetId: id, accountId },
-      name,
-    );
+    await this.reports.screen({ origin: 'comida', target: 'lista', targetId: id, accountId }, name);
   }
 
   @Put('lists/:id/restaurants/:restaurantId')

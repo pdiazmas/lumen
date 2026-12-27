@@ -34,8 +34,14 @@ const DAYS_IN_VIEW = 3;
 const DAYS = Array.from({ length: DAYS_SHOWN }, (_, i) => i);
 const PARTIES = Array.from({ length: PARTY_MAX }, (_, i) => i + 1);
 
-const RESERVE_ERRORS = { CONFLICT: 'comida.reservationRefused' };
-const CHANGE_ERRORS = { CONFLICT: 'comida.reservationNotMoved' };
+const RESERVE_ERRORS = {
+  CONFLICT: 'comida.reservationRefused',
+  LIMIT_REACHED: 'comida.tablesDropped',
+};
+const CHANGE_ERRORS = {
+  CONFLICT: 'comida.reservationNotMoved',
+  LIMIT_REACHED: 'comida.tablesDropped',
+};
 
 /** Lo que ya viene elegido: una reserva que se cambia o una hora que se esperaba (COM-31). */
 type Preset = Partial<Pick<Reservation, 'date' | 'time' | 'partySize'>>;
@@ -64,9 +70,10 @@ function ReserveForm({
     ),
   );
   const { data: waitlist, reload: reloadWaitlist } = useResource(comidaApi.waitlist);
-  // La hora elegida solo vale si sigue libre con este día y estos comensales (la mía siempre).
+  // La hora elegida solo vale si sigue libre con este día y estos comensales (la mía, si no somos más).
   const free = (slot: { time: string; free: boolean }) =>
-    slot.free || (current?.date === date && current.time === slot.time);
+    slot.free ||
+    (current?.date === date && current.time === slot.time && party <= current.partySize);
   const chosen = data?.slots.some((slot) => slot.time === time && free(slot)) ? time : null;
   const save = useAction(
     async () => {

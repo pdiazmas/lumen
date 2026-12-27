@@ -1,13 +1,12 @@
 import { noticeOf, noticePerRef, type CenterSource, type Notice } from '@lumen/contracts';
 import { and, desc, eq, gt, gte, isNull, type SQL } from 'drizzle-orm';
 import type { ComidaContext } from './context';
-import { localNow } from './localtime';
+import { DAY_MS, localNow } from './localtime';
 import { orders, issues, reservations, restaurants } from './schema';
 import { rejectable } from './timeline';
 import type { OrderService } from './orders';
 import type { WaitlistService } from './waitlist';
 
-const DAY_MS = 24 * 3600_000;
 /** Lo que se recuerda un cambio que ya no tiene nada que hacer. */
 const RECENT_MS = 7 * DAY_MS;
 /** Un pedido más viejo ya no está en cocina, tarde lo que tarde el restaurante. */

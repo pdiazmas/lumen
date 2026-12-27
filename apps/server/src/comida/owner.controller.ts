@@ -69,7 +69,7 @@ export class ComidaOwnerController {
 
   /** Lo que se publica pasa por la revisión automática, que solo abre caso (TRV-07). */
   private async screen(accountId: string, targetId: string, texts: string[]): Promise<void> {
-    const place = { origin: 'comida', target: 'cuenta', targetId, accountId } as const;
+    const place = { origin: 'comida', target: 'local', targetId, accountId } as const;
     await this.reports.screen(place, texts.join('\n'));
   }
 
@@ -102,7 +102,7 @@ export class ComidaOwnerController {
   }
 
   @Get('restaurants/:id/settlements')
-  @LaterFields('waiting', 'disputed')
+  @LaterFields('waiting', 'disputed', 'shippingCents')
   settlements(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
@@ -112,6 +112,7 @@ export class ComidaOwnerController {
 
   /** Cobra en la cuenta de Banco del dueño lo vendido y ya cerrado, sin la comisión (COM-29). */
   @Post('restaurants/:id/settlements')
+  @LaterFields('shippingCents')
   @Throttle(SETTLE_THROTTLE)
   settle(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Settlement> {
     return this.comida.settlements.settle(me.accountId, id);
@@ -183,7 +184,12 @@ export class ComidaOwnerController {
     @ZodBody(ReviewReplySchema) body: ReviewReply,
   ): Promise<void> {
     const { accountId } = me;
-    await this.comida.owners.reply(accountId, id, body.text);
+    await this.comida.owners.reply(
+      accountId,
+      id,
+      body.text,
+      body.seen ? new Date(body.seen) : undefined,
+    );
     const reply = { origin: 'comida', target: 'respuesta', targetId: id, accountId } as const;
     await this.reports.screen(reply, body.text);
   }

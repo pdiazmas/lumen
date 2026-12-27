@@ -1,11 +1,11 @@
 import { LumenError, WAITLIST_MAX, type WaitlistEntry, type WaitlistJoin } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, eq, gt, gte, lt, or, sql } from 'drizzle-orm';
+import { not, and, asc, eq, gt, gte, lt, or, sql } from 'drizzle-orm';
 import { lockAccount, type ComidaContext } from './context';
 import { clockMinutes, clockText, localNow } from './localtime';
 import type { ReservationService } from './reservations';
 import type { RestaurantService } from './restaurants';
-import { restaurants, waitlist } from './schema';
+import { LISTED, restaurants, waitlist } from './schema';
 
 /**
  * Lista de espera de una hora llena (COM-31). Apuntarse no guarda mesa: cuando alguien cancela,
@@ -66,7 +66,7 @@ export class WaitlistService {
       .select({ entry: waitlist, restaurantName: restaurants.name })
       .from(waitlist)
       .innerJoin(restaurants, eq(restaurants.id, waitlist.restaurantId))
-      .where(and(eq(waitlist.ownerId, ownerId), gte(waitlist.day, day), restaurants.active))
+      .where(and(eq(waitlist.ownerId, ownerId), gte(waitlist.day, day), LISTED))
       .orderBy(asc(waitlist.day), asc(waitlist.minutes));
     const entries = await Promise.all(
       rows.map(async ({ entry, restaurantName }) => {
@@ -120,6 +120,14 @@ export class WaitlistService {
         and(
           eq(waitlist.ownerId, ownerId),
           or(gt(waitlist.day, day), and(eq(waitlist.day, day), gt(waitlist.minutes, minutes))),
+          // Apuntarse otra vez a la misma hora solo cambia cuántos son.
+          not(
+            and(
+              eq(waitlist.restaurantId, input.restaurantId),
+              eq(waitlist.day, input.date),
+              eq(waitlist.minutes, clockMinutes(input.time)),
+            )!,
+          ),
         ),
       );
       if (waiting >= WAITLIST_MAX) throw new LumenError('RESERVATIONS_LIMIT');

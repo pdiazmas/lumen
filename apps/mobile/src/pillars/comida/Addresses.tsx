@@ -1,4 +1,5 @@
 import {
+  ADDRESS_LABEL_MAX,
   ADDRESSES_MAX,
   ADDRESS_MAX,
   AddressInputSchema,
@@ -27,8 +28,6 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFieldErrors } from '@/shell/useFieldErrors';
 import { comidaApi } from './api';
 
-const LABEL_MAX = 30;
-
 function NewAddress({ onSaved, onClose }: { onSaved: () => void; onClose: () => void }) {
   const { t } = useTranslation();
   const [label, setLabel] = useState('');
@@ -49,7 +48,7 @@ function NewAddress({ onSaved, onClose }: { onSaved: () => void; onClose: () => 
         help={t('comida.addressLabelHelp')}
         value={label}
         onChangeText={setLabel}
-        maxLength={LABEL_MAX}
+        maxLength={ADDRESS_LABEL_MAX}
         {...check('label', t('comida.addressLabelError'))}
       />
       <TextField

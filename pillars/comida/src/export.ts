@@ -1,7 +1,8 @@
 import { collectExport, type CopyCoverage } from '@lumen/contracts';
-import { and, eq, getTableName, isNotNull, ne } from 'drizzle-orm';
+import { inArray, and, eq, getTableName, isNotNull, ne } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { ComidaContext } from './context';
+import { clockText } from './localtime';
 import * as s from './schema';
 
 /** Tablas con datos de la cuenta que no salen en ninguna lista de Comida, y de quién son. */
@@ -25,8 +26,31 @@ export const COMIDA_COPY: CopyCoverage = {
   },
 };
 
+/** Las que solo guardan de qué local son: en la copia va su nombre, aunque ya haya cerrado. */
+const BY_VENUE = ['reviews', 'recommendations', 'waitlist', 'groupOrders'] as const;
+type Rows = Record<string, Record<string, unknown>[]>;
+
+async function venueNames({ db }: ComidaContext, rows: Rows): Promise<Map<unknown, string>> {
+  const ids = BY_VENUE.flatMap((key) => rows[key]!.map((row) => String(row.restaurantId)));
+  const found = await db
+    .select({ id: s.restaurants.id, name: s.restaurants.name })
+    .from(s.restaurants)
+    .where(inArray(s.restaurants.id, ids));
+  return new Map(found.map(({ id, name }) => [id, name]));
+}
+
+/** Con el nombre del local y la hora escrita, y sin las marcas internas (R5A-10). */
+function readable(
+  { restaurantId, minutes, authorOut: _, ...row }: Record<string, unknown>,
+  names: Map<unknown, string>,
+) {
+  const time = typeof minutes === 'number' ? { time: clockText(minutes) } : {};
+  return { restaurant: names.get(restaurantId), ...row, ...time };
+}
+
 /** Lo que las listas de la app no enseñan: textos de incidencias, carta propia y lo demás. */
-export async function exportComidaRows({ db }: ComidaContext, accountId: string) {
+export async function exportComidaRows(ctx: ComidaContext, accountId: string) {
+  const { db } = ctx;
   const [issues, answers, replies, menu, listed, liked, rows] = await Promise.all([
     db
       .select({ issue: s.issues })
@@ -64,9 +88,13 @@ export async function exportComidaRows({ db }: ComidaContext, accountId: string)
       .where(eq(s.favorites.ownerId, accountId)),
     collectExport(OWN, ([table, owner]) => db.select().from(table).where(eq(owner, accountId))),
   ]);
+  const names = await venueNames(ctx, rows);
   return {
     listed,
     ...rows,
+    ...Object.fromEntries(
+      BY_VENUE.map((key) => [key, rows[key]!.map((row) => readable(row, names))]),
+    ),
     favorites: liked.map(({ name }) => name),
     issues: issues.map(({ issue: { venueAnswer: _, ...issue } }) => issue),
     claimAnswers: answers,
