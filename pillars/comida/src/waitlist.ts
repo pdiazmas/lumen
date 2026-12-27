@@ -1,6 +1,6 @@
 import { LumenError, WAITLIST_MAX, type WaitlistEntry, type WaitlistJoin } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, eq, gte } from 'drizzle-orm';
+import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import type { ComidaContext } from './context';
 import { clockMinutes, clockText, localNow } from './localtime';
 import type { ReservationService } from './reservations';
@@ -39,17 +39,24 @@ export class WaitlistService {
   async openings(ownerId: string): Promise<{ entry: WaitlistEntry; since: Date }[]> {
     const now = this.ctx.clock.now();
     const entries = await this.current(ownerId);
-    const changed = entries.filter(({ entry, freeSince }) => entry.free !== (freeSince !== null));
-    await Promise.all(
-      changed.map(({ entry }) =>
-        this.ctx.db
+    const checked = await Promise.all(
+      entries.map(async ({ entry, freeSince }) => {
+        if (entry.free === (freeSince !== null)) return { entry, freeSince };
+        // Dos lecturas a la vez (Inicio y los avisos) se quedan con la misma fecha: la primera.
+        const [saved] = await this.ctx.db
           .update(waitlist)
-          .set({ freeSince: entry.free ? now : null })
-          .where(eq(waitlist.id, entry.id)),
-      ),
+          .set({
+            freeSince: entry.free
+              ? sql`coalesce(${waitlist.freeSince}, ${sql.param(now, waitlist.freeSince)})`
+              : null,
+          })
+          .where(eq(waitlist.id, entry.id))
+          .returning({ freeSince: waitlist.freeSince });
+        return { entry, freeSince: saved?.freeSince ?? null };
+      }),
     );
-    return entries.flatMap(({ entry, freeSince }) =>
-      entry.free ? [{ entry, since: freeSince ?? now }] : [],
+    return checked.flatMap(({ entry, freeSince }) =>
+      entry.free && freeSince ? [{ entry, since: freeSince }] : [],
     );
   }
 
@@ -68,7 +75,11 @@ export class WaitlistService {
           time: clockText(entry.minutes),
           partySize: entry.partySize,
         };
-        const free = await this.freeAt(when, entry.restaurantId);
+        // Un restaurante que ha dejado de atender no estropea la lista de los demás.
+        const free = await this.freeAt(when, entry.restaurantId).catch((error: unknown) => {
+          if (error instanceof LumenError && error.code === 'NOT_FOUND') return undefined;
+          throw error;
+        });
         // Una hora que ya no se puede pedir (ha pasado) no se enseña.
         return free === undefined
           ? []

@@ -275,6 +275,8 @@ export const OrderIssueSchema = z
     createdAt: IsoDateTimeSchema,
     /** Solo si aún se revisa o se denegó; sin él, la incidencia está devuelta. */
     status: IssueStatusSchema.optional(),
+    /** Por qué no se ha devuelto. */
+    answer: z.string().optional(),
   })
   .strict();
 export type OrderIssue = z.infer<typeof OrderIssueSchema>;
@@ -295,11 +297,22 @@ export const OrderClaimSchema = z
 export type OrderClaim = z.infer<typeof OrderClaimSchema>;
 export const ClaimAnswerSchema = z.object({ refund: z.boolean() }).strict();
 export type ClaimAnswer = z.infer<typeof ClaimAnswerSchema>;
-/** La cola de soporte: además, de qué restaurante es y si dijo que no o no contestó. */
+/** La cola de soporte: además, de quién y de qué restaurante es, y qué contestó este. */
 export const StaffOrderClaimSchema = OrderClaimSchema.extend({
   restaurantName: z.string(),
-  denied: z.boolean(),
+  username: z.string().nullable(),
+  mode: OrderModeSchema,
+  orderedAt: IsoDateTimeSchema,
+  /** Cuándo lo rechazó el restaurante; nulo si no contestó a tiempo. */
+  rejectedAt: IsoDateTimeSchema.nullable(),
 }).strict();
+export const CLAIM_ANSWER_MAX = 500;
+/** Lo que decide soporte: si no se devuelve, quien reclamó lee por qué. */
+export const StaffClaimAnswerSchema = z.discriminatedUnion('refund', [
+  z.object({ refund: z.literal(true) }).strict(),
+  z.object({ refund: z.literal(false), answer: visibleText(CLAIM_ANSWER_MAX, 10) }).strict(),
+]);
+export type StaffClaimAnswer = z.infer<typeof StaffClaimAnswerSchema>;
 export type StaffOrderClaim = z.infer<typeof StaffOrderClaimSchema>;
 
 /** Lo que se devuelve si se cancela ahora (COM-38). */
@@ -356,12 +369,6 @@ export const OrderListQuerySchema = z
   .object({ limit: z.coerce.number().int().min(1).max(ORDERS_SHOWN).optional() })
   .strict();
 export type OrderListQuery = z.infer<typeof OrderListQuerySchema>;
-
-/** Qué pasó con un pago del que se perdió la respuesta: su pedido, o nada y la clave queda anulada. */
-export const OrderAttemptSchema = z.object({ idempotencyKey: IdSchema }).strict();
-export type OrderAttempt = z.infer<typeof OrderAttemptSchema>;
-export const OrderAttemptResultSchema = z.object({ order: OrderSchema.nullable() }).strict();
-export type OrderAttemptResult = z.infer<typeof OrderAttemptResultSchema>;
 
 export const OrderListSchema = z.object({ orders: z.array(OrderSchema) }).strict();
 export type OrderList = z.infer<typeof OrderListSchema>;

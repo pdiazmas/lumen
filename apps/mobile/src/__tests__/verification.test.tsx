@@ -1,9 +1,17 @@
+import type { VerificationState } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 import { verificationExit } from '@/features/kyc/exit';
 import { useSession } from '@/state/session';
 
 const SESSION_ID = 'sesion-kyc-0123456789';
+
+/** La cuenta en ese estado, también para quien la vuelve a pedir. */
+function withState(verification: VerificationState) {
+  const account = { ...TEST_ACCOUNT, verification };
+  useSession.getState().setAccount(account);
+  mockServer({ '/v1/account': [account, account] });
+}
 
 describe('Verificación de identidad (NUC-05, NUC-06)', () => {
   beforeEach(signedIn);
@@ -13,7 +21,7 @@ describe('Verificación de identidad (NUC-05, NUC-06)', () => {
     const calls = mockServer({
       '/v1/identity-verification': [{ sessionId: SESSION_ID }],
       [`/v1/identity-verification/${SESSION_ID}/complete`]: [{ verification: 'approved' }],
-      '/v1/account': [verified],
+      '/v1/account': [verified, verified],
     });
     await renderRouter(routes(), { initialUrl: '/verificacion' });
     expect(screen.getByText('Qué hacemos con tus datos')).toBeTruthy();
@@ -37,18 +45,26 @@ describe('Verificación de identidad (NUC-05, NUC-06)', () => {
       '/v1/identity-verification',
       `/v1/identity-verification/${SESSION_ID}/complete`,
       '/v1/account',
+      '/v1/account',
     ]);
   });
 
   test('un menor de edad no queda verificado', async () => {
-    useSession.getState().setAccount({ ...TEST_ACCOUNT, verification: 'underage' });
+    withState('underage');
     await renderRouter(routes(), { initialUrl: '/verificacion/estado' });
     expect(screen.getByText('Menor de 18 años')).toBeTruthy();
     expect(screen.getByText('LUMEN es solo para adultos.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ayuda y soporte' })).toBeTruthy();
+  });
+
+  test('en revisión no se vuelve a empezar: se enseña cómo está', async () => {
+    withState('pending');
+    await renderRouter(routes(), { initialUrl: '/verificacion' });
+    await waitFor(() => expect(screen).toHavePathname('/verificacion/estado'));
   });
 
   test('si se rechaza, ofrece repetir', async () => {
-    useSession.getState().setAccount({ ...TEST_ACCOUNT, verification: 'rejected' });
+    withState('rejected');
     await renderRouter(routes(), { initialUrl: '/verificacion/estado' });
     await fireEvent.press(screen.getByRole('button', { name: 'Repetir' }));
     await waitFor(() => expect(screen.getByText('Qué hacemos con tus datos')).toBeTruthy());

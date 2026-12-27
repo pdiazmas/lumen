@@ -1,4 +1,4 @@
-import { Button, Logo, Text } from '@lumen/ui';
+import { Button, Logo, StatusText, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { completeSignIn } from '@/api/completeSignIn';
@@ -51,11 +51,7 @@ export default function Entrar() {
         {t('auth.welcomeBack')}
       </Text>
       <Text tone="inkMuted">{t(supported ? 'auth.signInPasskey' : 'auth.codeHelp')}</Text>
-      {error ? (
-        <Text variant="bodySm" tone="danger">
-          {error}
-        </Text>
-      ) : null}
+      <StatusText variant="bodySm" message={error} />
     </HeroScreen>
   );
 }

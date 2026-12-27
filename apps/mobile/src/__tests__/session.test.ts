@@ -1,12 +1,25 @@
 import { Image } from 'expo-image';
 import * as Notifications from 'expo-notifications';
+import { AppState } from 'react-native';
 import { z } from 'zod';
 import { request } from '@/api/client';
 import { activeDate, startDate } from '@/pillars/citas/datePlan';
+import { DATE_CHECK_ID } from '@/shell/comeBack';
 import '@/state/leaveNoTrace';
 import { authedRequest, useSession } from '@/state/session';
 import { tokenStorage } from '@/state/tokenStorage';
 import { signedIn } from '@/testing/router';
+
+/** Una cita avisada a un contacto de confianza. */
+const plan = {
+  matchId: 'm',
+  matchName: 'Laia',
+  contactId: 'c',
+  contactName: 'Jordi',
+  place: 'Lleida',
+  startsAt: '2099-12-24T20:00:00.000Z',
+  checkAt: null,
+};
 
 /** Respuestas en orden: el estado HTTP y, si es un error, su código. */
 function server(...replies: { status: number; code?: string; body?: unknown }[]) {
@@ -26,6 +39,13 @@ const fresh = {
   refreshToken: 'refresco-nuevo-0123456789', // gitleaks:allow (token sintético de pruebas)
   refreshExpiresAt: '2099-01-01T00:00:00Z',
 };
+
+/** Lo que la sesión hace al volver a la app; se engancha al cargarse, antes que ninguna prueba. */
+const listeners = jest.mocked(AppState.addEventListener).mock.calls.map(([, run]) => run);
+async function comeBack() {
+  listeners.forEach((run) => (run as (state: string) => void)('active'));
+  await new Promise((done) => setTimeout(done, 0));
+}
 
 describe('Renovar la sesión', () => {
   beforeEach(signedIn);
@@ -47,6 +67,29 @@ describe('Renovar la sesión', () => {
     expect(useSession.getState().status).toBe('signedOut');
   });
 
+  const reply = (status: number, body: unknown) => ({
+    ok: status < 400,
+    status,
+    json: async () => body,
+  });
+
+  test('dos peticiones que caducan a la vez renuevan una sola vez, y las dos siguen', async () => {
+    let renewals = 0;
+    global.fetch = jest.fn(async (url: string, init: { headers: Record<string, string> }) => {
+      if (url.endsWith('/v1/auth/refresh')) {
+        renewals += 1;
+        return reply(200, fresh);
+      }
+      return init.headers.Authorization === `Bearer ${fresh.accessToken}`
+        ? reply(204, null)
+        : reply(401, { error: { code: 'UNAUTHENTICATED', message: '' } });
+    }) as unknown as typeof fetch;
+    await Promise.all([authedRequest('/v1/uno'), authedRequest('/v1/dos')]);
+    // Repetir un refresco ya usado es lo que hace un ladrón: el servidor cerraría la sesión.
+    expect(renewals).toBe(1);
+    expect(useSession.getState().status).toBe('signedIn');
+  });
+
   test('una petición que caduca justo después de renovar no renueva otra vez', async () => {
     const refreshes: unknown[] = [];
     let release: () => void = () => undefined;
@@ -54,11 +97,6 @@ describe('Renovar la sesión', () => {
       release = resolve;
     });
     global.fetch = jest.fn(async (url: string, init: { headers: Record<string, string> }) => {
-      const reply = (status: number, body: unknown) => ({
-        ok: status < 400,
-        status,
-        json: async () => body,
-      });
       if (url.endsWith('/v1/auth/refresh')) {
         refreshes.push(url);
         return reply(200, fresh);
@@ -143,6 +181,20 @@ describe('Cambiar de cuenta con peticiones a medias (PRI-01)', () => {
     );
     await authedRequest('/v1/account');
     expect(useSession.getState().tokens?.accessToken).toBe(fresh.accessToken);
+    // Al volver a la app se guardan: si no, la próxima vez se abriría con los ya gastados.
+    expect(await tokenStorage.load()).not.toEqual(fresh);
+    await comeBack();
+    expect(await tokenStorage.load()).toEqual(fresh);
+  });
+
+  test('si el llavero no se deja leer, no se borra nada y se lee al volver a la app (S3-04)', async () => {
+    await tokenStorage.save(fresh);
+    useSession.setState({ status: 'loading', tokens: null, account: null });
+    jest.spyOn(tokenStorage, 'load').mockRejectedValueOnce(new Error('bloqueado'));
+    await useSession.getState().restore();
+    expect(useSession.getState().status).toBe('signedOut');
+    await comeBack();
+    expect(useSession.getState()).toMatchObject({ status: 'signedIn', tokens: fresh });
   });
 
   test('unos tokens guardados con otro formato no abren una sesión rota', async () => {
@@ -160,18 +212,30 @@ describe('Cambiar de cuenta con peticiones a medias (PRI-01)', () => {
     expect(clearDisk).toHaveBeenCalled();
   });
 
-  test('la cita guardada por otra cuenta no se enseña y se borra (PRI-04)', async () => {
-    const plan = {
-      matchId: 'm',
-      matchName: 'Laia',
-      contactId: 'c',
-      contactName: 'Jordi',
-      place: 'Lleida',
-      startsAt: '2026-12-24T20:00:00.000Z',
-      checkAt: null,
-    };
+  test('si la sesión la cierra el servidor en plena cita, la cita y su pregunta siguen (AVI-03)', async () => {
     await startDate({ sendText: jest.fn() } as never, plan, { share: '', check: '' });
-    expect(await activeDate()).toEqual(plan);
+    const { account, tokens } = useSession.getState();
+    jest
+      .mocked(Notifications.getAllScheduledNotificationsAsync)
+      .mockResolvedValueOnce([{ identifier: DATE_CHECK_ID }, { identifier: 'volver-1' }] as never);
+    jest.mocked(Notifications.cancelAllScheduledNotificationsAsync).mockClear();
+    jest.mocked(Notifications.cancelScheduledNotificationAsync).mockClear();
+    await useSession.getState().signOut({ expelled: true });
+    await new Promise((done) => setTimeout(done, 0));
+    expect(Notifications.cancelAllScheduledNotificationsAsync).not.toHaveBeenCalled();
+    expect(jest.mocked(Notifications.cancelScheduledNotificationAsync).mock.calls).toEqual([
+      ['volver-1'],
+    ]);
+    await useSession.getState().signIn(tokens!, account!);
+    expect(await activeDate()).toMatchObject(plan);
+    await useSession.getState().signOut();
+    await useSession.getState().signIn(tokens!, account!);
+    expect(await activeDate()).toBeNull();
+  });
+
+  test('la cita guardada por otra cuenta no se enseña y se borra (PRI-04)', async () => {
+    await startDate({ sendText: jest.fn() } as never, plan, { share: '', check: '' });
+    expect(await activeDate()).toMatchObject(plan);
     const { account } = useSession.getState();
     useSession.setState({ account: { ...account!, id: '01900000-0000-7000-8000-0000000000ff' } });
     expect(await activeDate()).toBeNull();

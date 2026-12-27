@@ -104,7 +104,7 @@ export function passphraseSalt(): Uint8Array {
   return randomBytes(SIZES.pwhashSalt);
 }
 
-/** Hash de contraseña con Argon2id para guardar en servidor (verificación en dos pasos, NUC-04). */
+/** Hash de contraseña con Argon2id donde no hay Node: el código de los chats ocultos, en el móvil. */
 export function hashPassword(password: string): string {
   return lib().pwhashStr(utf8(password), SIZES.opsModerate, SIZES.memModerate);
 }
@@ -144,11 +144,6 @@ export function equalConstantTime(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && lib().equal(a, b);
 }
 
-/** Borra una clave de memoria en cuanto deja de hacer falta. */
-export function wipe(buf: Uint8Array): void {
-  buf.fill(0);
-}
-
 function assertKey(key: Uint8Array) {
   if (!(key instanceof Uint8Array) || key.length !== KEY_BYTES) throw new Error('Clave no válida');
   if (key.every((b) => b === 0)) throw new Error('Clave no válida');
@@ -157,23 +152,38 @@ function assertKey(key: Uint8Array) {
 const encoder = new TextEncoder();
 const utf8 = (text: string) => encoder.encode(text);
 
-function toHex(bytes: Uint8Array): string {
+export function toHex(bytes: Uint8Array): string {
   let out = '';
   for (const b of bytes) out += b.toString(16).padStart(2, '0');
   return out;
 }
 
 const URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const URL_CODES = Uint8Array.from(URL_ALPHABET, (letter) => letter.charCodeAt(0));
+/** Bytes que se pasan a texto de una vez; múltiplo de 3 para no partir ninguna letra. */
+const CHUNK_BYTES = 6 * 1024;
+/** Valor de cada letra por su código: buscarla en el alfabeto tardaba segundos con una foto (PERF-12). */
+const URL_VALUES = new Uint8Array(128);
+for (let i = 0; i < URL_ALPHABET.length; i++) URL_VALUES[URL_ALPHABET.charCodeAt(i)] = i;
 
-/** base64url sin relleno, como `URLSAFE_NO_PADDING` de libsodium. */
+/**
+ * base64url sin relleno, como `URLSAFE_NO_PADDING` de libsodium. Por trozos: letra a letra, la copia de
+ * un historial grande paraba la app varios segundos y llenaba la memoria (R5A-02).
+ */
 function toBase64Url(bytes: Uint8Array): string {
-  let out = '';
-  for (let i = 0; i < bytes.length; i += 3) {
-    const n = (bytes[i]! << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
-    const chars = Math.min(4, Math.ceil(((bytes.length - i) * 8) / 6));
-    for (let c = 0; c < chars; c++) out += URL_ALPHABET[(n >> (18 - 6 * c)) & 63];
+  const parts: string[] = [];
+  for (let start = 0; start < bytes.length; start += CHUNK_BYTES) {
+    const chunk = bytes.subarray(start, start + CHUNK_BYTES);
+    const codes = new Uint8Array(Math.ceil((chunk.length * 8) / 6));
+    let at = 0;
+    for (let i = 0; i < chunk.length; i += 3) {
+      const n = (chunk[i]! << 16) | ((chunk[i + 1] ?? 0) << 8) | (chunk[i + 2] ?? 0);
+      // Lo que se pasa del final, si el último grupo no está completo, no cabe y se ignora.
+      for (let shift = 18; shift >= 0; shift -= 6) codes[at++] = URL_CODES[(n >> shift) & 63]!;
+    }
+    parts.push(String.fromCharCode(...codes));
   }
-  return out;
+  return parts.join('');
 }
 
 function fromBase64Url(text: string): Uint8Array {
@@ -183,8 +193,8 @@ function fromBase64Url(text: string): Uint8Array {
   let bits = 0;
   let value = 0;
   let at = 0;
-  for (const char of text) {
-    value = (value << 6) | URL_ALPHABET.indexOf(char);
+  for (let i = 0; i < text.length; i++) {
+    value = (value << 6) | URL_VALUES[text.charCodeAt(i)]!;
     bits += 6;
     if (bits >= 8) {
       bits -= 8;

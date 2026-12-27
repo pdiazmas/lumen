@@ -2,7 +2,6 @@ import type { Comida } from '@lumen/comida';
 import {
   AddressInputSchema,
   AvailabilityQuerySchema,
-  OrderAttemptSchema,
   OrderCreateSchema,
   OrderIssueInputSchema,
   OrderListQuerySchema,
@@ -13,6 +12,7 @@ import {
   WaitlistJoinSchema,
   RestaurantQuerySchema,
   ReviewInputSchema,
+  ReviewReportSchema,
   type Availability,
   type AvailabilityQuery,
   type OrderIssueInput,
@@ -28,30 +28,33 @@ import {
   type WaitlistJoin,
   type ReviewInput,
   type ReviewList,
+  type ReviewReport,
   type Address,
   type AddressInput,
   type AddressList,
   type Order,
-  type OrderAttempt,
-  type OrderAttemptResult,
   type OrderCreate,
   type OrderList,
   type OrderListQuery,
   type Restaurant,
   type RestaurantList,
   type RestaurantQuery,
+  type PlacedPurchase,
 } from '@lumen/contracts';
 import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
+import { LaterFields } from '../http/later-fields';
 import { Throttle } from '@nestjs/throttler';
 import {
   CurrentPrincipal,
   IdParam,
+  NeedsPillar,
   PillarRoute,
   ZodBody,
   ZodQuery,
   perHour,
   type Principal,
 } from '../http/pillar';
+import { ReportForwarder } from '../moderation/forwarder';
 import { COMIDA } from './tokens';
 
 /** Pedir mueve dinero: un límite bajo frena pruebas automáticas y errores en bucle. */
@@ -62,6 +65,7 @@ const LIST_THROTTLE = perHour(120);
 /** Buscar y explorar locales: de sobra para una persona, corto para quien rastrea el catálogo. */
 const SEARCH_THROTTLE = perHour(900);
 const REVIEW_THROTTLE = perHour(20);
+const REPORT_THROTTLE = perHour(20);
 /** Reclamar devuelve dinero: pocas por hora. */
 const ISSUE_THROTTLE = perHour(10);
 
@@ -72,7 +76,10 @@ const ISSUE_THROTTLE = perHour(10);
 @Controller('v1/comida')
 @PillarRoute('comida')
 export class ComidaController {
-  constructor(@Inject(COMIDA) private readonly comida: Comida) {}
+  constructor(
+    @Inject(COMIDA) private readonly comida: Comida,
+    private readonly reports: ReportForwarder,
+  ) {}
 
   @Get('restaurants')
   @Throttle(SEARCH_THROTTLE)
@@ -126,6 +133,19 @@ export class ComidaController {
     return this.comida.reviews.remove(me.accountId, id);
   }
 
+  /** Denuncia de una reseña: va a la cola común de moderación (TRV-22, MED-07). */
+  @Post('reviews/:id/report')
+  @HttpCode(204)
+  @Throttle(REPORT_THROTTLE)
+  reportReview(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ReviewReportSchema) body: ReviewReport,
+  ): Promise<void> {
+    const reviews = this.comida.moderation;
+    return this.reports.reportReview({ origin: 'comida', id, reviews }, me.accountId, body);
+  }
+
   @Get('restaurants/:id/availability')
   availability(
     @CurrentPrincipal() me: Principal,
@@ -138,6 +158,7 @@ export class ComidaController {
   }
 
   @Get('reservations')
+  @LaterFields('byVenue')
   async reservations(@CurrentPrincipal() me: Principal): Promise<ReservationList> {
     return { reservations: await this.comida.reservations.list(me.accountId) };
   }
@@ -162,6 +183,7 @@ export class ComidaController {
   }
 
   @Post('reservations/:id/cancellation')
+  @LaterFields('byVenue')
   @HttpCode(200)
   @Throttle(RESERVATION_THROTTLE)
   cancelReservation(
@@ -274,6 +296,7 @@ export class ComidaController {
   }
 
   @Get('orders')
+  @LaterFields('answer')
   async orders(
     @CurrentPrincipal() me: Principal,
     @ZodQuery(OrderListQuerySchema) { limit }: OrderListQuery,
@@ -281,18 +304,8 @@ export class ComidaController {
     return { orders: await this.comida.orders.list(me.accountId, limit) };
   }
 
-  /** Se perdió la respuesta de un pago y se va a pagar otra cosa: o aparece su pedido o se anula. */
-  @Post('orders/attempts')
-  @HttpCode(200)
-  @Throttle(ORDER_THROTTLE)
-  async attempt(
-    @CurrentPrincipal() me: Principal,
-    @ZodBody(OrderAttemptSchema) { idempotencyKey }: OrderAttempt,
-  ): Promise<OrderAttemptResult> {
-    return { order: await this.comida.orders.abandon(me.accountId, idempotencyKey) };
-  }
-
   @Post('orders')
+  @NeedsPillar('banco')
   @Throttle(ORDER_THROTTLE)
   order(
     @CurrentPrincipal() me: Principal,
@@ -301,7 +314,17 @@ export class ComidaController {
     return this.comida.orders.create(me.accountId, body);
   }
 
+  /** Lo que se hizo con la clave de una compra que se quedó sin respuesta (R9B-01). */
+  @Get('purchases/:key')
+  async placed(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('key') key: string,
+  ): Promise<PlacedPurchase> {
+    return { orderIds: await this.comida.orders.placedWith(me.accountId, key) };
+  }
+
   @Get('orders/:id')
+  @LaterFields('answer')
   getOrder(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Order> {
     return this.comida.orders.get(me.accountId, id);
   }

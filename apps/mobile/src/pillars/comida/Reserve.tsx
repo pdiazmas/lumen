@@ -7,7 +7,7 @@ import {
   type Occasion,
   type Reservation,
 } from '@lumen/contracts';
-import { Button, Chip, EmptyState, SecurityAlert, Text, TextField, space } from '@lumen/ui';
+import { Button, Chip, SecurityAlert, Text, TextField, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,7 @@ import { View } from 'react-native';
 import { ApiError } from '@/api/client';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
+import { LoadError } from '@/shell/LoadError';
 import { BackButton } from '@/shell/BackButton';
 import { haptic } from '@/shell/haptics';
 import { Choice } from '@/shell/Choice';
@@ -200,7 +201,7 @@ function ReserveForm({
             ) : null}
           </View>
         ) : null}
-        {failed ? <Text tone="danger">{t('comida.loadFailed')}</Text> : null}
+        {failed ? <LoadError onRetry={reload} /> : null}
       </View>
       <Choice
         title={t('comida.occasion.title')}
@@ -254,11 +255,14 @@ export default function Reserve() {
   if (current) return <ReserveForm restaurantId={id} current={current} />;
   return (
     <Screen
+      onRefresh={mine.reload}
+      failed={mine.failed}
+      loading={!mine.failed}
+      // Con las reservas delante y sin esa, es que ya no está.
+      missing={!!mine.data}
       header={<ScreenHeader title={t('comida.changeReservation')} leading={<BackButton />} />}
     >
-      {mine.failed || mine.data ? (
-        <EmptyState icon="sin-conexion" title={t('comida.loadFailed')} />
-      ) : null}
+      {null}
     </Screen>
   );
 }

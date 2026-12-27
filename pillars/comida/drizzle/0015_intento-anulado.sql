@@ -1,0 +1,1 @@
+ALTER TABLE "comida"."order_intents" ADD COLUMN "voided_at" timestamp with time zone;

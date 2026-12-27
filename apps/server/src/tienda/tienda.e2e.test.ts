@@ -78,8 +78,13 @@ describe('rutas de la Tienda (TIE)', () => {
     const cart = await post(marta, '/v1/tienda/cart', { variantIds: [variant.id] }).expect(200);
     expect(cart.body.items).toMatchObject([{ priceCents: 2_000, stock: 3 }]);
     await post(laia, '/v1/tienda/purchases', purchase(variant.id)).expect(403);
-    const paid = await post(marta, '/v1/tienda/purchases', purchase(variant.id)).expect(201);
+    const order = purchase(variant.id);
+    const placed = `/v1/tienda/purchases/${order.idempotencyKey}`;
+    expect(await get(marta, placed)).toEqual({ orderIds: [] });
+    const paid = await post(marta, '/v1/tienda/purchases', order).expect(201);
     const [{ id }] = paid.body.orders;
+    expect(await get(marta, placed)).toEqual({ orderIds: [id] });
+    expect(await get(laia, placed)).toEqual({ orderIds: [] });
     expect(await balance(marta)).toBe(before - 2_400);
     // Con un pedido sin enviar, la baja se niega antes de borrar nada.
     const leaving = await http().delete('/v1/account').set(marta.auth).send({ confirm: true });
@@ -106,6 +111,10 @@ describe('rutas de la Tienda (TIE)', () => {
       refundedCents: 2_400,
     });
     expect(await balance(marta)).toBe(before);
+    const [refund] = (await get(marta, '/v1/banco/movements')).movements;
+    expect(await get(marta, `/v1/banco/movements/${refund.id}/origin`)).toMatchObject({
+      place: { pillar: 'tienda', kind: 'pedido', id },
+    });
   });
 
   test('una compra desde un anuncio de Reels lleva su comisión, y solo si se abrió', async () => {
@@ -144,6 +153,54 @@ describe('rutas de la Tienda (TIE)', () => {
     expect(await commissions()).toEqual([100, 0]);
   });
 
+  test('una opinión se denuncia, y un aviso con la dirección de la tienda lleva a quien la lleva (MED-07)', async () => {
+    const { laia, shop, product } = await seller({ moderation: true });
+    const marta = await withBank(await user('martasoler'));
+    const [variant] = product.variants;
+    const paid = await post(marta, '/v1/tienda/purchases', purchase(variant.id)).expect(201);
+    const [{ id: order }] = paid.body.orders;
+    await post(laia, `/v1/tienda/seller/orders/${order}/shipment`, { tracking: '' }).expect(204);
+    await post(marta, `/v1/tienda/orders/${order}/reception`).expect(200);
+    const review = { stars: 1, text: 'Quien vende esto da asco' };
+    const written = await put(marta, `/v1/tienda/products/${product.id}/review`, review).expect(
+      200,
+    );
+    const { id } = written.body.reviews[0];
+    await post(marta, `/v1/tienda/reviews/${id}/report`, { reason: 'harassment' }).expect(404);
+    await post(laia, `/v1/tienda/reviews/${id}/report`, { reason: 'harassment' }).expect(204);
+    await http()
+      .post('/v1/illegal-content')
+      .send({
+        url: `https://lumen.app/tienda/tiendas/${shop.id}`,
+        explanation: 'Vende copias de mis piezas con mi firma.',
+        childAbuse: false,
+        name: 'Pere Vila',
+        email: 'pere@example.com',
+        language: 'es',
+        goodFaith: true,
+      })
+      .expect(201);
+    const staff = await staffAuth('moderacion');
+    const { cases } = (await http().get('/v1/admin/moderation/cases').set(staff).expect(200)).body;
+    expect(cases).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          ...{ origin: 'tienda', target: 'resena', reason: 'acoso', accountId: marta.accountId },
+        }),
+        expect.objectContaining({ target: 'cuenta', accountId: laia.accountId }),
+      ]),
+    );
+    // Cambiarla después no esconde lo que se denunció (REP9-04).
+    const edited = { stars: 5, text: 'Todo estupendo' };
+    await put(marta, `/v1/tienda/products/${product.id}/review`, edited).expect(200);
+    const reported = cases.find((item: { target: string }) => item.target === 'resena');
+    const seen = await http().get(`/v1/admin/moderation/cases/${reported.id}`).set(staff);
+    expect(seen.body).toMatchObject({
+      evidence: { text: edited.text },
+      changedFrom: [review.text],
+    });
+  });
+
   test('un producto denunciado llega a moderación, que puede retirarlo', async () => {
     const { product } = await seller({ moderation: true });
     const marta = await user('martasoler');
@@ -151,7 +208,7 @@ describe('rutas de la Tienda (TIE)', () => {
     await post(marta, report, { reason: 'fraude', text: 'Es una copia' }).expect(204);
     const staff = await staffAuth('moderacion');
     const queue = await http().get('/v1/admin/moderation/cases').set(staff).expect(200);
-    const found = queue.body.find((item: { origin: string }) => item.origin === 'tienda');
+    const found = queue.body.cases.find((item: { origin: string }) => item.origin === 'tienda');
     expect(found).toMatchObject({ target: 'producto' });
     await http()
       .post(`/v1/admin/moderation/cases/${found.id}/decision`)
@@ -160,6 +217,7 @@ describe('rutas de la Tienda (TIE)', () => {
         action: 'retirar',
         ground: 'condiciones',
         statement: 'El producto es una falsificación y no se puede vender aquí.',
+        seen: 0,
       })
       .expect((res) => expect(res.status).toBeLessThan(300));
     await http().get(`/v1/tienda/products/${product.id}`).set(marta.auth).expect(404);

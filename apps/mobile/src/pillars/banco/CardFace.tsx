@@ -16,7 +16,11 @@ export function CardFace({ card }: { card: Card }) {
     <View
       accessible
       // En voz alta, «terminada en 3950»: los puntos de la tarjeta se leen como viñetas.
-      accessibilityLabel={`${t(`banco.cardKind.${card.kind}`)}. ${t('banco.cardEnding', { last: card.last4 })}`}
+      accessibilityLabel={[
+        t(`banco.cardKind.${card.kind}`),
+        t('banco.cardEnding', { last: card.last4 }),
+        ...(off ? [t(`banco.cardStatus.${card.status}`)] : []),
+      ].join('. ')}
       style={{
         aspectRatio: CARD_RATIO,
         justifyContent: 'space-between',

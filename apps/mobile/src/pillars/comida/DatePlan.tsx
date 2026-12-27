@@ -16,8 +16,17 @@ import { firstName } from './HomeModules';
 
 const DAYS_AHEAD = 7;
 const DAY_MS = 86_400_000;
-const TIMES = ['13:30', '14:30', '20:30', '21:30'] as const;
+const TIMES = ['11:00', '13:30', '14:30', '18:00', '20:30', '21:30'] as const;
 type Time = (typeof TIMES)[number];
+
+/** Las horas que se pueden proponer: hoy, solo las que no han pasado. */
+const timesOn = (day: number, now: Date): Time[] => {
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  return TIMES.filter((time) => {
+    const [hours, rest] = time.split(':').map(Number);
+    return day > 0 || hours! * 60 + rest! > minutes;
+  });
+};
 
 interface Option {
   restaurant: RestaurantCard;
@@ -36,12 +45,15 @@ export default function DatePlan() {
   const weekday = useFormatDate({ weekday: 'long', day: 'numeric', month: 'short' });
   const [picked, setPicked] = useState<string | null>(null);
   const [day, setDay] = useState(1);
-  const [wanted, setTime] = useState<Time>('21:30');
-  // Hoy, solo las horas que aún no han pasado.
-  const now = new Date();
-  const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  const times = day ? TIMES : TIMES.filter((value) => value > clock);
-  const time = times.includes(wanted) ? wanted : times[0];
+  const [time, setTime] = useState<Time | null>(null);
+
+  /** La hora con la que se calculan las opciones: se mira otra vez al elegir día y al proponer. */
+  const [now, setNow] = useState(() => new Date());
+  const days = Array.from({ length: DAYS_AHEAD }, (_, i) => i).filter(
+    (offset) => timesOn(offset, now).length,
+  );
+  const times = timesOn(day, now);
+  const at = time && times.includes(time) ? time : null;
 
   const dayText = (offset: number) => weekday(new Date(Date.now() + offset * DAY_MS).toISOString());
   const byFriends: Option[] = (data?.friends ?? []).map(({ restaurant, people, others }) => ({
@@ -58,10 +70,13 @@ export default function DatePlan() {
   const chosen = options.find(({ restaurant }) => restaurant.id === picked)?.restaurant;
 
   const propose = () => {
-    if (!chosen || !time || !peer.success) return;
+    if (!chosen || !peer.success || !at) return;
+    // La pantalla puede quedarse abierta hasta que se pase la hora elegida.
+    const current = new Date();
+    if (!timesOn(day, current).includes(at)) return setNow(current);
     offerChatDraft(
       peer.data,
-      t('comida.plan.message', { place: chosen.name, day: dayText(day), time }),
+      t('comida.plan.message', { place: chosen.name, day: dayText(day), time: at }),
     );
     router.back();
   };
@@ -69,6 +84,7 @@ export default function DatePlan() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('comida.plan.title')} leading={<BackButton />} />}
       footer={
         options.length ? (
@@ -76,7 +92,7 @@ export default function DatePlan() {
             label={t('comida.plan.propose')}
             variant="primary"
             block
-            onPress={chosen && time && peer.success ? propose : undefined}
+            onPress={chosen && peer.success && at ? propose : undefined}
           />
         ) : undefined
       }
@@ -100,7 +116,11 @@ export default function DatePlan() {
                 key={restaurant.id}
                 icon="comida"
                 title={restaurant.name}
-                subtitle={note}
+                subtitle={
+                  day === 0
+                    ? `${note} · ${t('comida.plan.closes', { time: restaurant.closesAt })}`
+                    : note
+                }
                 selected={picked === restaurant.id}
                 last={i === options.length - 1}
                 onPress={() => setPicked(restaurant.id)}
@@ -109,15 +129,18 @@ export default function DatePlan() {
           </ListSection>
           <Choice
             title={t('comida.plan.day')}
-            options={Array.from({ length: DAYS_AHEAD }, (_, i) => i)}
+            options={days}
             value={day}
             label={dayText}
-            onChange={setDay}
+            onChange={(chosenDay) => {
+              setNow(new Date());
+              setDay(chosenDay);
+            }}
           />
           <Choice
             title={t('comida.plan.time')}
             options={times}
-            value={time ?? null}
+            value={at}
             label={(value) => value}
             onChange={setTime}
           />

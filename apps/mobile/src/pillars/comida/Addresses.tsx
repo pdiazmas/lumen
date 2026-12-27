@@ -90,6 +90,7 @@ export default function Addresses() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('comida.addresses')} leading={<BackButton />} />}
       footer={
         <Button

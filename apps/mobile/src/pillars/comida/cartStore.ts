@@ -29,11 +29,6 @@ interface Cart {
   groupId: string | null;
   /** Platos de un pedido repetido que ya no están en la carta. */
   gone: string[];
-  /**
-   * Clave del cobro de este carrito. Vive aquí y no en la pantalla: si se pierde la respuesta y se
-   * sale del carrito, volver a pagar lo mismo no lo cobra dos veces.
-   */
-  attempt: { signature: string; key: string } | null;
 }
 
 export interface Delivery {
@@ -49,7 +44,6 @@ const EMPTY: Cart = {
   delivery: { address: '', instructions: '', contactless: false },
   groupId: null,
   gone: [],
-  attempt: null,
 };
 
 /** Carrito del pedido en curso. Solo vive en memoria: no guarda nada de la persona en el móvil. */
@@ -57,28 +51,20 @@ export const useCart = create<Cart>(() => EMPTY);
 
 /** Vacía el carrito tras pedir; la forma de pedir y la dirección se quedan para el siguiente. */
 export const clearCart = () =>
-  useCart.setState({ restaurantId: null, lines: [], groupId: null, gone: [], attempt: null });
+  useCart.setState({ restaurantId: null, lines: [], groupId: null, gone: [] });
 
-/**
- * Un pago anterior del que no llegó respuesta y que era de otro pedido: antes de cobrar este hay que
- * saber si aquel se hizo.
- */
-export function unansweredPayment(signature: string): string | null {
-  const { attempt } = useCart.getState();
-  return attempt && attempt.signature !== signature ? attempt.key : null;
+/** Quita lo que ya se pidió en una compra anterior; lo que se añadió después se queda (R10B-03). */
+export function dropOrdered(order: Pick<Order, 'items' | 'restaurantId'>) {
+  useCart.setState((cart) => {
+    if (cart.restaurantId !== order.restaurantId) return cart;
+    const lines = cart.lines.flatMap((line) => {
+      const ordered = order.items.find((item) => item.dishId === line.dishId)?.quantity ?? 0;
+      const quantity = line.quantity - ordered;
+      return quantity > 0 ? { ...line, quantity } : [];
+    });
+    return lines.length ? { lines } : { restaurantId: null, lines, groupId: null, gone: [] };
+  });
 }
-
-/** La clave con la que se paga este pedido: la misma mientras el pedido no cambie. */
-export function paymentKey(signature: string, newKey: () => string): string {
-  const { attempt } = useCart.getState();
-  if (attempt?.signature === signature) return attempt.key;
-  const key = newKey();
-  useCart.setState({ attempt: { signature, key } });
-  return key;
-}
-
-/** Ya se sabe qué fue de ese pago: el siguiente es otro. */
-export const forgetPaymentKey = () => useCart.setState({ attempt: null });
 
 /** Deja el carrito como al abrir la app. */
 export const resetCart = () => useCart.setState(EMPTY);
@@ -130,7 +116,7 @@ export const canAddLine = (cart: Cart, restaurantId: string, dishId: string) =>
 /**
  * Repetir un pedido: sus platos que siguen en la carta, con las mismas notas. Es un pedido propio:
  * deja el grupo en el que estuviera el carrito y, si el repetido fue de grupo, no se lleva su
- * dirección, que es la de quien lo abrió. Un pago sin respuesta se comprueba antes de cobrar este.
+ * dirección, que es la de quien lo abrió.
  */
 export function repeatOrder(order: Order) {
   const lines = order.items.flatMap(({ dishId, name, quantity, note }) =>
@@ -143,7 +129,6 @@ export function repeatOrder(order: Order) {
     lines,
     groupId: null,
     gone,
-    attempt: cart.attempt && { ...cart.attempt, signature: '' },
     delivery:
       order.mode === 'domicilio' && !order.groupId
         ? {

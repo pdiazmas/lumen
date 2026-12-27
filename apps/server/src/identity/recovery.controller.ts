@@ -2,6 +2,7 @@ import {
   RecoveryFinishRequestSchema,
   RecoveryRequestSchema,
   RecoveryStartRequestSchema,
+  RecoveryVerifyRequestSchema,
   type AuthResult,
   type RecoveryStatus,
 } from '@lumen/contracts';
@@ -30,9 +31,9 @@ export class RecoveryController {
   @Post('verify')
   @HttpCode(200)
   verify(
-    @ZodBody(RecoveryRequestSchema) body: z.infer<typeof RecoveryRequestSchema>,
+    @ZodBody(RecoveryVerifyRequestSchema) body: z.infer<typeof RecoveryVerifyRequestSchema>,
   ): Promise<RecoveryStatus> {
-    return this.identity.recovery.verify(body.recoveryId);
+    return this.identity.recovery.verify(body.recoveryId, body.language);
   }
 
   @Post('status')

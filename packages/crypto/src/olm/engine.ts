@@ -75,8 +75,7 @@ export interface SafetyNumber {
   scannable: B64;
 }
 
-/** Errores que la app distingue por su código. */
-/** `NO_DEVICES`: la otra persona no tiene ningún dispositivo registrado al que cifrar. */
+/** Errores que la app distingue por su código. `NO_DEVICES`: la otra persona no tiene ningún dispositivo registrado al que cifrar. */
 export type E2eErrorCode =
   'UNTRUSTED_IDENTITY' | 'DUPLICATE_MESSAGE' | 'INVALID_MESSAGE' | 'NO_DEVICES';
 

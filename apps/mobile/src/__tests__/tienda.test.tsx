@@ -1,7 +1,7 @@
 import type { CartItem, OwnProduct, SellerPanel, ShopOrder } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { addToCart, priceShopCart, resetShopCart, useShopCart } from '@/pillars/tienda/cartStore';
-import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import { mockServer, routes, serverFailure, signedIn, TEST_ACCOUNT } from '@/testing/router';
 import { PRODUCT, PRODUCT_CARD, SELLER_ORDER, SHOP, SHOP_ORDER } from '@/testing/tiendaFixtures';
 import { useSession } from '@/state/session';
 
@@ -182,7 +182,19 @@ describe('vender (TIE-07 a TIE-10)', () => {
     ...change,
   });
 
+  test('sin la identidad verificada se dice antes de rellenar nada (R7-03)', async () => {
+    mockServer({
+      '/v1/tienda/seller': [
+        panel({ shop: null, pending: 0, toCollectCents: 0, orders: [], products: [] }),
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/tienda/mi-tienda' });
+    expect(await screen.findByRole('button', { name: 'Verificar' })).toBeTruthy();
+    expect(screen.queryByLabelText('Nombre de la tienda')).toBeNull();
+  });
+
   test('sin tienda explica la comisión y se abre con sus datos', async () => {
+    useSession.setState({ account: { ...TEST_ACCOUNT, verified: true } });
     const none = panel({ shop: null, pending: 0, toCollectCents: 0, orders: [], products: [] });
     const calls = mockServer({
       '/v1/tienda/seller': [none, none, panel()],

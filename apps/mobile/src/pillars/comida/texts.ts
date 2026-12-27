@@ -8,6 +8,7 @@ import {
   type RestaurantCard,
 } from '@lumen/contracts';
 import { useTranslation } from 'react-i18next';
+import { useDecimal } from '@/shell/useDecimal';
 import { useFormatDate } from '@/shell/useFormatDate';
 
 /** Margen que se enseña sobre el tiempo de cocina: «25–35 min». */
@@ -79,13 +80,10 @@ export function useOrderStatus() {
  * estrellas, que en pantalla lo cuenta el icono.
  */
 export function useRatingLabel(key: 'comida.rating' | 'comida.ratingSpoken' = 'comida.rating') {
-  const { t, i18n } = useTranslation();
-  const average = new Intl.NumberFormat(i18n.language, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
+  const { t } = useTranslation();
+  const decimal = useDecimal();
   return (rating: RatingSummary) =>
-    t(key, { average: average.format(rating.average), count: rating.count });
+    t(key, { average: decimal(rating.average), count: rating.count });
 }
 
 export { dayFromToday, useDayLabel } from '@/shell/calendarDay';

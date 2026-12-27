@@ -106,7 +106,7 @@ export class ReservationService {
     party: number,
     except?: { ownerId: string; reservationId: string },
   ): Promise<Availability> {
-    const restaurant = await this.restaurantService.row(restaurantId);
+    const restaurant = await this.restaurantService.venue(restaurantId);
     // Solo vale la propia: con la de otra persona se vería cuántas plazas ocupa.
     if (except) await this.owned(except.ownerId, except.reservationId);
     const taken = await this.taken(this.ctx.db, restaurantId, date, except?.reservationId);
@@ -208,6 +208,7 @@ export class ReservationService {
 
   async create(ownerId: string, input: ReservationCreate): Promise<Reservation> {
     const createdAt = this.ctx.clock.now();
+    await this.restaurantService.venue(input.restaurantId);
     const id = await this.ctx.db.transaction(async (tx) => {
       await lockAccount(tx, ownerId);
       // Repetir la misma reserva (un reintento con mala red) devuelve la que ya hay: una sola mesa.
@@ -268,6 +269,7 @@ export class ReservationService {
 
   /** Cambia día, hora, comensales o notas de una reserva que aún no ha pasado (COM-31). */
   async update(ownerId: string, id: string, input: ReservationUpdate): Promise<Reservation> {
+    await this.restaurantService.venue((await this.owned(ownerId, id)).restaurantId);
     await this.ctx.db.transaction(async (tx) => {
       await lockAccount(tx, ownerId);
       // Se lee con la cuenta bloqueada: otro cambio a la vez puede haberla movido de hora.
@@ -335,21 +337,6 @@ export class ReservationService {
       )
       .returning({ id: reservations.id });
     return gone.length;
-  }
-
-  /** Las que ha anulado el restaurante y aún no han pasado: hay que buscar otro sitio. */
-  async cancelledByVenue(ownerId: string) {
-    return this.ctx.db
-      .select()
-      .from(reservations)
-      .where(
-        and(
-          eq(reservations.ownerId, ownerId),
-          reservations.byVenue,
-          upcomingFrom(localNow(this.ctx.clock.now())),
-        ),
-      )
-      .orderBy(desc(reservations.cancelledAt));
   }
 
   /** Baja de la cuenta: las reservas por venir se anulan y todas quedan sin notas. */

@@ -14,7 +14,15 @@ import {
 import { dayFromToday } from '@/pillars/comida/texts';
 import { takeChatDraft } from '@/shell/chatDraft';
 import { CARD } from '@/testing/comidaFixtures';
-import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import {
+  mockServer,
+  noAnswer,
+  routes,
+  serverFailure,
+  signedIn,
+  TEST_ACCOUNT,
+} from '@/testing/router';
+import { useSession } from '@/state/session';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
 const FRICANDO = {
@@ -250,7 +258,7 @@ describe('Carrito y pago (COM-10, COM-11, COM-24, COM-33)', () => {
       screen.getByText('Contiene: Gluten, Sulfitos. Puede contener: Frutos secos.'),
     ).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Pagar 30,90 €' }));
-    expect(screen.getByText('Cartera de LUMEN')).toBeTruthy();
+    expect(screen.getByText('Cuenta de Banco')).toBeTruthy();
     expect(
       screen.getByText(/^Gratis los primeros \d+ minutos\. Después solo se devuelve el envío\.$/),
     ).toBeTruthy();
@@ -327,64 +335,116 @@ describe('Carrito y pago (COM-10, COM-11, COM-24, COM-33)', () => {
     );
   });
 
-  test('una negativa se explica en el carrito, y solo un cambio de carta estrena clave de pago', async () => {
+  type Sent = { idempotencyKey: string; expectedTotalCents: number };
+  const sentIn = (calls: { path: string; body: unknown }[]) =>
+    calls.filter((c) => c.path === '/v1/comida/orders').map((c) => c.body as Sent);
+  const confirm = () => screen.getByRole('button', { name: 'Pagar ahora' });
+
+  test('si la carta ha cambiado enseña el total de ahora, y pagar es otro pedido (R8A-04)', async () => {
     withCart();
     setMode('recoger');
+    const dearer = {
+      ...RESTAURANT,
+      sections: RESTAURANT.sections.map((section) => ({
+        ...section,
+        dishes: section.dishes.map((dish) => ({ ...dish, priceCents: dish.priceCents + 100 })),
+      })),
+    };
     const calls = await openCart({
-      [RESTAURANT_PATH]: [RESTAURANT, RESTAURANT, RESTAURANT],
+      [RESTAURANT_PATH]: [RESTAURANT, dearer],
       '/v1/comida/orders': [
+        serverFailure(409, 'CONFLICT'),
+        serverFailure(403, 'FORBIDDEN'),
         serverFailure(402, 'INSUFFICIENT_FUNDS'),
-        serverFailure(409, 'CONFLICT'),
-        serverFailure(409, 'CONFLICT'),
       ],
     });
-    const pay = async () => {
-      await fireEvent.press(await screen.findByRole('button', { name: 'Pagar 29,00 €' }));
-      await fireEvent.press(await screen.findByRole('button', { name: 'Pagar ahora' }));
-    };
-    await pay();
-    expect(await screen.findByText(/No tienes saldo suficiente. Recarga/)).toBeTruthy();
-    // La hoja se cierra y el arreglo está a un toque.
-    expect(screen.queryByRole('button', { name: 'Pagar ahora' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Recargar' })).toBeTruthy();
-    await pay();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pagar 29,00 €' }));
+    await fireEvent.press(confirm());
     expect(await screen.findByText(/La carta o el horario han cambiado/)).toBeTruthy();
-    await pay();
-    await waitFor(() => expect(calls.filter((c) => c.body)).toHaveLength(3));
-    const keys = calls
-      .filter((c) => c.body)
-      .map((c) => (c.body as { idempotencyKey: string }).idempotencyKey);
-    expect(keys[0]).toBe(keys[1]);
-    expect(keys[2]).not.toBe(keys[1]);
+    expect(screen.getAllByText(/^31,00\s€$/).length).toBeGreaterThan(0);
+    await fireEvent.press(confirm());
+    expect(await screen.findByText(/Ahora no puedes pagar con tu cuenta/)).toBeTruthy();
+    await fireEvent.press(confirm());
+    expect(await screen.findByText(/No tienes saldo suficiente. Recarga/)).toBeTruthy();
+    const [first, second] = sentIn(calls);
+    expect(second).toMatchObject({ expectedTotalCents: 3100 });
+    expect(second!.idempotencyKey).not.toBe(first!.idempotencyKey);
     expect(useCart.getState().lines).toHaveLength(1);
   });
 
-  test('si se perdió la respuesta de un pago, no se cobra otro pedido sin saber qué fue de aquel', async () => {
+  /** Paga 29,00 € para recoger, se corta la respuesta y sale del carrito. Devuelve lo que mandó. */
+  const payWithoutAnswer = async () => {
     withCart();
     setMode('recoger');
-    const calls = await openCart({
-      [RESTAURANT_PATH]: [RESTAURANT, RESTAURANT],
-      '/v1/comida/orders': [serverFailure(500, 'INTERNAL'), order()],
-      '/v1/comida/orders/attempts': [{ order: order() }],
+    const first = await openCart({ '/v1/comida/orders': [noAnswer()] });
+    await fireEvent.press(screen.getByRole('button', { name: 'Pagar 29,00 €' }));
+    await fireEvent.press(confirm());
+    expect(await screen.findByText(/no se hará dos veces/)).toBeTruthy();
+    await screen.unmount();
+    return sentIn(first)[0]!;
+  };
+
+  test('tras un corte, salir del carrito y volver a pagar no pide dos veces (R8A-01)', async () => {
+    const { idempotencyKey } = await payWithoutAnswer();
+    const again = await openCart({
+      '/v1/comida/orders': [order({ mode: 'recoger' })],
       [ORDER_PATH]: twice(order()),
     });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Pagar 29,00 €' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Pagar ahora' }));
-    expect(await screen.findByText('Algo ha ido mal. Inténtalo de nuevo.')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pagar 29,00 €' }));
+    await fireEvent.press(confirm());
+    await waitFor(() => expect(screen).toHavePathname(`/comida/pedido/${order().id}`));
+    expect(sentIn(again)[0]!.idempotencyKey).toBe(idempotencyKey);
+  });
 
-    // Cambia el pedido: ya no es el mismo cobro.
-    setLine(CARD.id, { dishId: FRICANDO.id, name: FRICANDO.name, quantity: 1, note: '' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Pagar 14,50 €' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Pagar ahora' }));
-    expect(await screen.findByText(/^Tu pago anterior sí llegó/)).toBeTruthy();
-    const sent = calls.filter((c) => c.body);
-    expect(sent.map((c) => c.path)).toEqual(['/v1/comida/orders', '/v1/comida/orders/attempts']);
-    expect(sent[1]!.body).toEqual({
-      idempotencyKey: (sent[0]!.body as { idempotencyKey: string }).idempotencyKey,
+  test('si aquella compra llegó y el carrito ha cambiado, no se paga otra: se enseña (R9B-01)', async () => {
+    const { idempotencyKey } = await payWithoutAnswer();
+    const again = await openCart({
+      [`/v1/comida/purchases/${idempotencyKey}`]: [{ orderIds: [order().id] }],
+      [`/v1/comida/orders/${order().id}`]: [order()],
     });
-    await fireEvent.press(screen.getByRole('button', { name: 'Ver el pedido' }));
-    expect(await screen.findByText('Llega sobre las')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Quitar uno de Fricandó amb moixernons'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pagar 14,50 €' }));
+    await fireEvent.press(confirm());
+    expect(await screen.findByText('Tu compra anterior sí se hizo')).toBeTruthy();
+    expect(sentIn(again)).toEqual([]);
+    expect(useCart.getState().lines).toEqual([]);
+  });
+
+  test('si aquella compra aún se está cobrando, no se paga otra (R10A-04)', async () => {
+    const { idempotencyKey } = await payWithoutAnswer();
+    const again = await openCart({
+      [`/v1/comida/purchases/${idempotencyKey}`]: [serverFailure(409, 'CONFLICT')],
+    });
+    await fireEvent.press(screen.getByLabelText('Quitar uno de Fricandó amb moixernons'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pagar 14,50 €' }));
+    await fireEvent.press(confirm());
+    expect(await screen.findByText(/no se hará dos veces/)).toBeTruthy();
+    expect(sentIn(again)).toEqual([]);
+  });
+
+  test.each([
+    ['falta la cuenta de Banco, se ofrece abrirla', null, /Para pagar necesitas tu cuenta/],
+    [
+      'es el restaurante el que ya no está, se dice que ha cambiado',
+      {
+        iban: 'ES1299990001001234564417',
+        balanceCents: 5000,
+        weekDeltaCents: 0,
+        openedAt: '2026-12-01T10:00:00.000Z',
+      },
+      /La carta o el horario han cambiado/,
+    ],
+  ])('si al pagar %s (R10B-02)', async (_what, account, message) => {
+    withCart();
+    setMode('recoger');
+    await openCart({
+      [RESTAURANT_PATH]: twice(RESTAURANT),
+      '/v1/comida/orders': [serverFailure(404, 'NOT_FOUND')],
+      '/v1/banco/account': [{ verified: true, sandbox: true, account }],
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Pagar 29,00 €' }));
+    await fireEvent.press(confirm());
+    expect(await screen.findByText(message)).toBeTruthy();
   });
 
   test('la cantidad se cambia desde el carrito', async () => {
@@ -442,7 +502,7 @@ describe('Seguimiento y cancelación (COM-12, COM-38)', () => {
     expect(screen.getByText('1,90 €')).toBeTruthy();
     expect(screen.getByText('29,00 €')).toBeTruthy();
     await fireEvent.press(screen.getAllByRole('button', { name: 'Cancelar pedido' }).at(-1)!);
-    expect(await screen.findByText('Te hemos devuelto 1,90 € a tu Cartera.')).toBeTruthy();
+    expect(await screen.findByText('Te devolvemos 1,90 € a tu cuenta de Banco.')).toBeTruthy();
     expect(calls.some((c) => c.path === `${ORDER_PATH}/cancellation`)).toBe(true);
     expect(screen.queryByRole('button', { name: 'Cancelar pedido' })).toBeNull();
   });
@@ -589,6 +649,7 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
         },
       ],
       [`${RESTAURANT_PATH}/review`]: [{ rating: null, reviews: [], canReview: true }],
+      [`/v1/comida/reviews/${other.id}/report`]: [null],
     });
     await renderRouter(routes(), { initialUrl: `/comida/resenas/${CARD.id}` });
     expect(await screen.findByText('Buen arroz.')).toBeTruthy();
@@ -599,6 +660,12 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
     expect(await screen.findByText('4,5 · 2 reseñas')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cambiar mi reseña' })).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/review'))?.body).toEqual({ stars: 5, text: '' });
+    // Solo se denuncia la de otra persona, y va por su id porque no lleva nombre (MED-07).
+    await fireEvent.press(screen.getByRole('button', { name: 'Denunciar reseña' }));
+    await fireEvent.press(screen.getByText('Acoso'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar denuncia' }));
+    expect(await screen.findByText(/Gracias/)).toBeTruthy();
+    expect(calls.at(-1)).toMatchObject({ body: { reason: 'harassment' } });
   });
 
   test('sin haber comido allí no hay botón de reseña y se explica por qué', async () => {
@@ -636,7 +703,7 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
     ).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar incidencia' }));
     expect(
-      await screen.findByText(/^Incidencia: Falta algo\. Te hemos devuelto 29,00\s€\.$/),
+      await screen.findByText(/^Incidencia: Falta algo\. Te devolvemos 29,00\s€\.$/),
     ).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/issue'))?.body).toEqual({
       reason: 'falta-algo',
@@ -919,7 +986,15 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     expect(screen.getByRole('button', { name: 'Abrir un restaurante' })).toBeTruthy();
   });
 
-  test('abrir un restaurante manda los datos en céntimos y sin identidad verificada lo explica', async () => {
+  test('sin la identidad verificada se dice antes de rellenar nada (R7-03)', async () => {
+    mockServer({});
+    await renderRouter(routes(), { initialUrl: '/comida/abrir' });
+    expect(await screen.findByRole('button', { name: 'Verificar' })).toBeTruthy();
+    expect(screen.queryByLabelText('Nombre del restaurante')).toBeNull();
+  });
+
+  test('abrir un restaurante manda los datos en céntimos, y si el servidor no lo ve verificado lo explica', async () => {
+    useSession.setState({ account: { ...TEST_ACCOUNT, verified: true } });
     const calls = mockServer({
       [`${OWNER}/restaurants`]: [serverFailure(403, 'FORBIDDEN'), OWNED],
     });
@@ -1247,6 +1322,32 @@ describe('Portada personal, recomendar y descuentos (COM-01, COM-08, COM-19)', (
     await waitFor(() => expect(screen.queryByText('Pide otra vez')).toBeNull());
   });
 
+  test('a quien ya ha pedido se le pregunta una vez si se pueden usar sus pedidos (NUC-10)', async () => {
+    const consent = (decidedAt: string | null) => ({
+      consents: [
+        { purpose: 'cross_orders_food', granted: !!decidedAt, version: '2026-12', decidedAt },
+      ],
+    });
+    const calls = mockServer({
+      '/v1/comida/home': [HOME, HOME],
+      '/v1/comida/restaurants': [{ restaurants: [CARD] }],
+      '/v1/consents': [
+        consent(null),
+        consent('2026-12-25T10:00:00.000Z'),
+        consent('2026-12-25T10:00:00.000Z'),
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/comida' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Permitir' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Permitir' })).toBeNull());
+    expect(calls.filter((c) => c.path === '/v1/consents')[1]?.body).toEqual({
+      decisions: [{ purpose: 'cross_orders_food', granted: true }],
+    });
+    await waitFor(() =>
+      expect(calls.filter((c) => c.path === '/v1/comida/home').length).toBeGreaterThan(1),
+    );
+  });
+
   test('recomendar un restaurante lo marca y se puede quitar', async () => {
     const calls = mockServer({
       [RESTAURANT_PATH]: [RESTAURANT, { ...RESTAURANT, recommended: true }],
@@ -1334,6 +1435,26 @@ describe('Planificador de cita (CIT-25)', () => {
     expect(takeChatDraft('otra')).toBeNull();
     expect(takeChatDraft(PEER)).toMatch(/^¿Te apetece ir a Can Segre el .+ a las 13:30\?$/);
     expect(takeChatDraft(PEER)).toBeNull();
+  });
+
+  test('hoy solo se proponen las horas que quedan (MEJ-05)', async () => {
+    mockServer({ '/v1/comida/home': [{ again: [card], forYou: [], deals: [], friends: [] }] });
+    await renderRouter(routes(), { initialUrl: `/comida/plan?con=${PEER}` });
+    const day = (name: RegExp) => screen.getByRole('button', { name });
+    await screen.findByText('Can Segre');
+    // El router de las pruebas vuelve al reloj de verdad al arrancar: se cambia después.
+    jest.useFakeTimers({ now: new Date().setHours(19, 0) });
+    const weekday = new Intl.DateTimeFormat('es', { weekday: 'long' });
+    const [today, tomorrow] = [0, 1].map(
+      (offset) => new RegExp(`^${weekday.format(Date.now() + offset * 86_400_000)}`),
+    );
+    await fireEvent.press(day(today!));
+    expect(screen.queryByRole('button', { name: '18:00' })).toBeNull();
+    expect(screen.getByRole('button', { name: '20:30' })).toBeTruthy();
+    expect(screen.getByText(/hoy cierra a las/)).toBeTruthy();
+    await fireEvent.press(day(tomorrow!));
+    expect(screen.getByRole('button', { name: '18:00' })).toBeTruthy();
+    jest.useRealTimers();
   });
 
   test('sin recomendaciones ni sitios habituales lo dice', async () => {

@@ -44,20 +44,22 @@ export function statusOf(order: OrderTimes, now: Date): OrderStatus {
   return 'entregado';
 }
 
+/** El restaurante puede rechazar un pedido hasta que sale de cocina. */
+export function rejectable(order: OrderTimes, now: Date): boolean {
+  const status = statusOf(order, now);
+  return status === 'recibido' || status === 'en-cocina';
+}
+
 /**
  * Política de cancelación (COM-38): gratis hasta que el restaurante acepta; con la comida ya en
- * cocina se devuelve solo el envío; cuando ha salido o está lista ya no se puede cancelar. En un
- * pedido de grupo con más partes el reparto se hace igual, así que su envío no vuelve.
+ * cocina se devuelve solo el envío; cuando ha salido o está lista ya no se puede cancelar. Con
+ * `keepsFee` el envío no se devuelve: lo paga por el resto de su grupo.
  */
-export function cancellationOf(
-  order: OrderTimes,
-  now: Date,
-  deliveredAnyway: boolean,
-): OrderCancellation {
+export function cancellationOf(order: OrderTimes, now: Date, keepsFee = false): OrderCancellation {
   const status = statusOf(order, now);
-  const feeCents = deliveredAnyway ? 0 : order.deliveryFeeCents;
-  const foodCents = order.totalCents - order.deliveryFeeCents;
-  if (status === 'recibido') return { allowed: true, refundCents: foodCents + feeCents };
+  const feeCents = keepsFee ? 0 : order.deliveryFeeCents;
+  const dishesCents = order.totalCents - order.deliveryFeeCents;
+  if (status === 'recibido') return { allowed: true, refundCents: dishesCents + feeCents };
   if (status === 'en-cocina') return { allowed: true, refundCents: feeCents };
   return { allowed: false, refundCents: 0 };
 }

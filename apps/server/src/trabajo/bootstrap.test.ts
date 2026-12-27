@@ -1,5 +1,6 @@
 import type { Identity } from '@lumen/identity';
-import { trabajoIdentityPort } from './bootstrap';
+import type { Wallet } from '@lumen/wallet';
+import { trabajoIdentityPort, trabajoWalletPort } from './bootstrap';
 
 /** Una identidad de mentira con lo único que el puerto consulta. */
 const identityWith = (passkeys: number) =>
@@ -16,5 +17,15 @@ describe('la identidad vista desde Trabajo (EMP-09)', () => {
 
   test('donde no lo es, no se consulta', async () => {
     expect(await trabajoIdentityPort(identityWith(0)).hasPasskey('a')).toBe(true);
+  });
+});
+
+describe('la Cartera vista desde Trabajo (TRA-27)', () => {
+  test('el contrato va como origen de la nómina: la Cartera lo paga una sola vez', async () => {
+    const payroll = jest.fn(async () => ({ id: 'movimiento' }));
+    const port = trabajoWalletPort({ payments: { payroll } } as unknown as Wallet);
+    const payment = { to: 'marta', amountCents: 5500, concept: 'Barra', idempotencyKey: 'c1' };
+    expect(await port.pay('laia', payment)).toEqual({ id: 'movimiento' });
+    expect(payroll).toHaveBeenCalledWith('laia', payment, 'contrato:c1');
   });
 });

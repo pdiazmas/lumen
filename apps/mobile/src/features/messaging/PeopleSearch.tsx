@@ -9,6 +9,9 @@ import { LoadError } from '@/shell/LoadError';
 import type { SearchCount } from '@/shell/useSearchResults';
 import { useDirectorySearch } from './useDirectorySearch';
 
+/** Lo más largo que admiten los buscadores del servidor. */
+const QUERY_MAX = 40;
+
 interface PeopleSearchProps {
   onChoose: (profile: PublicProfile) => void;
   /** Cuentas que no se ofrecen (ya elegidas o ya en el grupo). */
@@ -48,6 +51,7 @@ export function PeopleSearch({
         autoCapitalize="none"
         autoCorrect={false}
         autoFocus={autoFocus}
+        maxLength={QUERY_MAX}
       />
       {count === 0 && !more ? <EmptyState icon="buscar" title={t('messages.noResults')} /> : null}
       {count === 'failed' && !more ? <LoadError onRetry={refreshVisible} /> : null}
@@ -62,8 +66,9 @@ export function PeopleSearch({
                 subtitle={`@${p.username}`}
                 last={i === results.length - 1}
                 onPress={() => {
-                  // Elegida la persona, la búsqueda vuelve a empezar: no queda un «nadie» engañoso.
-                  setQuery('');
+                  // Elegida la persona, la búsqueda vuelve a empezar: no queda un «nadie» engañoso. En
+                  // la global se sigue mirando: al volver de un perfil están los demás.
+                  if (!more) setQuery('');
                   onChoose(p);
                 }}
               />

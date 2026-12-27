@@ -90,7 +90,7 @@ export class FoodListService {
       await this.ctx.db.delete(foodListItems).where(item);
       return;
     }
-    await this.restaurantService.row(restaurantId);
+    await this.restaurantService.venue(restaurantId, ownerId);
     await this.ctx.db.transaction(async (tx) => {
       // Bloqueada: si se borra a la vez, lo dice; y el tope vale aunque se añadan varios juntos.
       const [list] = await tx

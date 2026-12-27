@@ -41,12 +41,12 @@ export class ReportService implements ModerationEnforcer {
 
   /** Mensajes adjuntos de estas denuncias, para el equipo de moderación (TRV-22). */
   async evidence(_target: unknown, _accountId: string, sourceIds: string[]): Promise<CaseEvidence> {
-    if (sourceIds.length === 0) return { text: null, mediaIds: [], messages: [] };
+    if (sourceIds.length === 0) return { text: null, mediaIds: [], messages: [], told: [] };
     const rows = await this.ctx.db
       .select({ evidence: reports.evidence })
       .from(reports)
       .where(inArray(reports.id, sourceIds))
       .orderBy(asc(reports.createdAt));
-    return { text: null, mediaIds: [], messages: rows.flatMap((r) => r.evidence) };
+    return { text: null, mediaIds: [], messages: rows.flatMap((r) => r.evidence), told: [] };
   }
 }

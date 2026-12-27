@@ -7,7 +7,7 @@ import { useAction } from '@/api/useAction';
 
 const STARS = Array.from({ length: STARS_MAX }, (_, i) => i + 1);
 
-/** Hoja para valorar con estrellas y un comentario opcional: una empresa, una persona, un restaurante. */
+/** Hoja para valorar con estrellas y y, donde alguien lo lee, un comentario opcional. */
 export function RatingSheet({
   title,
   commentMax,
@@ -16,7 +16,8 @@ export function RatingSheet({
   onClose,
 }: {
   title: string;
-  commentMax: number;
+  /** Sin él, solo se piden estrellas. */
+  commentMax?: number;
   initial?: { stars: number; text: string };
   onSend: (stars: number, text: string) => Promise<void>;
   onClose: () => void;
@@ -28,7 +29,7 @@ export function RatingSheet({
     if (stars) await onSend(stars, text);
   });
   return (
-    <Sheet visible title={title} onClose={onClose}>
+    <Sheet visible title={title} onClose={onClose} busy={send.busy}>
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={t('common.rating.stars')}
@@ -45,14 +46,16 @@ export function RatingSheet({
           />
         ))}
       </View>
-      <TextField
-        label={t('common.rating.comment')}
-        help={t('common.optional')}
-        value={text}
-        onChangeText={setText}
-        maxLength={commentMax}
-        multiline
-      />
+      {commentMax ? (
+        <TextField
+          label={t('common.rating.comment')}
+          help={t('common.optional')}
+          value={text}
+          onChangeText={setText}
+          maxLength={commentMax}
+          multiline
+        />
+      ) : null}
       <StatusText message={send.error} />
       <Button
         label={t('common.rating.send')}

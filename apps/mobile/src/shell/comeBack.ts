@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { reminderChannel } from './reminderChannel';
 
 /** Hora local del recordatorio: por la tarde, nunca de noche. */
 const HOUR = 19;
@@ -22,9 +23,12 @@ function reminderDate(now: Date, day: number): Date {
  * En iOS se programa por el calendario y no por un instante: de viaje suena a las 19:30 de donde se
  * esté. Android solo admite el instante; se corrige al volver a abrir la app.
  */
-function triggerFor(date: Date): Notifications.SchedulableNotificationTriggerInput {
+function triggerFor(
+  date: Date,
+  channelId: string,
+): Notifications.SchedulableNotificationTriggerInput {
   if (Platform.OS !== 'ios') {
-    return { type: Notifications.SchedulableTriggerInputTypes.DATE, date };
+    return { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId };
   }
   return {
     type: Notifications.SchedulableTriggerInputTypes.CALENDAR,
@@ -46,9 +50,23 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
   return result;
 }
 
+/** La pregunta de si todo va bien en una cita (CIT-23). */
+export const DATE_CHECK_ID = 'citas-comprobacion';
+
 /** Al cerrar la sesión: todo lo programado (también eventos y citas) era de quien se va. */
 export const cancelEveryReminder = () =>
   inTurn(() => Notifications.cancelAllScheduledNotificationsAsync());
+
+/** Lo mismo cuando la cierra el servidor, sin quitar la de una cita que puede estar pasando ahora. */
+export const cancelMostReminders = () =>
+  inTurn(async () => {
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(
+      scheduled
+        .filter(({ identifier: id }) => id !== DATE_CHECK_ID)
+        .map(({ identifier: id }) => Notifications.cancelScheduledNotificationAsync(id)),
+    );
+  });
 
 /**
  * Recordatorios para volver a LUMEN: uno por día durante los próximos días, cada uno sobre un
@@ -66,11 +84,12 @@ export const scheduleComeBack = (texts: string[], enabled: boolean, now = new Da
     if (!enabled) return;
     const { granted } = await Notifications.getPermissionsAsync();
     if (!granted) return;
+    const channelId = await reminderChannel('volver');
     for (const [day, body] of texts.slice(0, MAX_DAYS).entries()) {
       await Notifications.scheduleNotificationAsync({
         identifier: identifier(day),
         content: { title: 'LUMEN', body, sound: true },
-        trigger: triggerFor(reminderDate(now, day + 1)),
+        trigger: triggerFor(reminderDate(now, day + 1), channelId),
       });
     }
   });

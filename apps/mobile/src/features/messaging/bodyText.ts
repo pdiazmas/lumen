@@ -1,7 +1,9 @@
 import type { ReactionEmoji } from '@lumen/contracts';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { MessageBody } from '@/messaging/store';
+import { hiddenKind } from '@/messaging/hiddenKind';
+import type { MessagingRuntime } from '@/messaging/runtime';
+import type { MessageBody, StoredMessage } from '@/messaging/store';
 
 const ATTACHMENT_KEYS = {
   image: 'messages.photo',
@@ -9,14 +11,6 @@ const ATTACHMENT_KEYS = {
   voice: 'messages.voice',
   file: 'messages.document',
 } as const;
-
-/** Tamaño legible: 2 GB, 3.4 MB, 120 KB. */
-export const formatBytes = (bytes: number) => {
-  const [unit, size] =
-    bytes >= 1024 ** 3 ? ['GB', 1024 ** 3] : bytes >= 1024 ** 2 ? ['MB', 1024 ** 2] : ['KB', 1024];
-  const value = bytes / size;
-  return `${unit === 'KB' ? Math.max(1, Math.round(value)) : Number(value.toFixed(1))} ${unit}`;
-};
 
 export const REACTION_KEYS: Record<ReactionEmoji, string> = {
   '👍': 'messages.reactionLike',
@@ -30,6 +24,10 @@ export const REACTION_KEYS: Record<ReactionEmoji, string> = {
 export const systemKey = (body: Extract<MessageBody, { kind: 'system' }>) =>
   body.event === 'timer' && !body.timer ? 'timerOff' : body.event;
 
+/** Sin los caracteres que dan la vuelta al texto: con ellos «…fdp.exe» se leía «…exe.pdf» (ADJ2-16). */
+const plainName = (name?: string) =>
+  name?.replace(/[\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, '');
+
 /** Texto corto de un mensaje: vista previa de la bandeja, citas y lectores de pantalla. */
 export function useBodyText() {
   const { t } = useTranslation();
@@ -41,11 +39,15 @@ export function useBodyText() {
         case 'attachment':
           return body.viewOnce
             ? t('messages.viewOnceLabel', { type: t(ATTACHMENT_KEYS[body.attachment.type]) })
-            : (body.caption ?? body.attachment.name ?? t(ATTACHMENT_KEYS[body.attachment.type]));
+            : (body.caption ??
+                plainName(body.attachment.name) ??
+                t(ATTACHMENT_KEYS[body.attachment.type]));
         case 'opened':
-          return `${t(ATTACHMENT_KEYS[body.type])} · ${t('messages.opened')}`;
+          return `${t(ATTACHMENT_KEYS[body.type])} · ${t('messages.opened', { context: body.type })}`;
         case 'contact':
-          return body.contact.displayName ?? `@${body.contact.username}`;
+          return t('messages.contactPreview', {
+            name: body.contact.displayName ?? `@${body.contact.username}`,
+          });
         case 'poll':
           return `📊 ${body.poll.question}`;
         case 'event':
@@ -57,5 +59,18 @@ export function useBodyText() {
       }
     },
     [t],
+  );
+}
+
+/** El texto corto de un mensaje donde no se puede tocar para verlo: si parece ofensivo, lo dice (CIT-21). */
+export function useShownText(runtime: MessagingRuntime | null) {
+  const { t } = useTranslation();
+  const bodyText = useBodyText();
+  return useCallback(
+    (message: StoredMessage) =>
+      runtime && hiddenKind(runtime.rules(message.mode), message) === 'offensive'
+        ? t('messages.hiddenOffensive')
+        : bodyText(message.body),
+    [runtime, t, bodyText],
   );
 }

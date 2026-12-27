@@ -18,15 +18,17 @@ import {
   TextField,
   space,
 } from '@lumen/ui';
-import { randomUUID } from 'expo-crypto';
-import { router, usePathname, type Href } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useEuros } from '@/purchases/useEuros';
-import { ApiError } from '@/api/client';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { AlreadyPlaced } from '@/purchases/AlreadyPlaced';
+import { PAYMENT_ERRORS } from '@/purchases/errors';
+import { useEuros } from '@/purchases/useEuros';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
+import { usePayButton } from '@/purchases/usePayButton';
 import { QuantityStepper } from '@/shell/QuantityStepper';
 import { haptic } from '@/shell/haptics';
 import { BackButton } from '@/shell/BackButton';
@@ -34,15 +36,13 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
 import {
   clearCart,
-  forgetPaymentKey,
+  dropOrdered,
   joinGroup,
   leaveGroup,
-  paymentKey,
   priceCart,
   setDelivery,
   setLine,
   setMode,
-  unansweredPayment,
   useCart,
 } from './cartStore';
 import { GroupNotice } from './GroupNotice';
@@ -52,24 +52,7 @@ import { useAllergenLine } from './texts';
 const ADDRESS_MIN = 5;
 const CART_PATH = '/comida/carrito';
 
-interface Refusal {
-  text: string;
-  /** A dónde ir a arreglarlo; el carrito se queda como está. */
-  fix?: { label: string; href: Href };
-}
-/**
- * Rechazos que reintentar no arregla: se cierra la hoja de pago y el carrito dice qué hacer. El
- * resto (sin conexión, un fallo suelto) se queda en la hoja, donde se puede volver a pagar.
- */
-const REFUSALS: Partial<Record<ApiError['code'], Refusal>> = {
-  CONFLICT: { text: 'comida.cartOutdated' },
-  FORBIDDEN: { text: 'comida.cannotOrder' },
-  INSUFFICIENT_FUNDS: {
-    text: 'comida.noFunds',
-    fix: { label: 'banco.topup', href: '/banco/recargar' },
-  },
-  NOT_FOUND: { text: 'comida.needsAccount', fix: { label: 'comida.openBank', href: '/banco' } },
-};
+const ORDER_ERRORS = { ...PAYMENT_ERRORS, CONFLICT: 'comida.cartOutdated' };
 
 const deliverTo = ({ line, instructions, contactless }: Address) =>
   setDelivery({ address: line, instructions, contactless });
@@ -88,6 +71,7 @@ export default function Cart() {
   const {
     data: restaurant,
     failed,
+    missing,
     reload,
   } = useFocusedResource(
     useCallback(
@@ -98,7 +82,7 @@ export default function Cart() {
   const { data: saved } = useFocusedResource(comidaApi.addresses);
   const { address, instructions, contactless } = cart.delivery;
   const [confirming, setConfirming] = useState(false);
-  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const [placedId, setPlacedId] = useState<string | null>(null);
   const { groupId } = cart;
   const {
     data: group,
@@ -143,61 +127,67 @@ export default function Cart() {
     joinGroup(opened);
     router.push({ pathname: '/comida/grupo/[id]', params: { id: opened.id } });
   });
-  const pay = useAction(async () => {
-    try {
-      const signature = JSON.stringify(order);
-      const unanswered = unansweredPayment(signature);
-      if (unanswered) {
-        const { order: placed } = await comidaApi.settleAttempt({ idempotencyKey: unanswered });
-        forgetPaymentKey();
-        if (placed) {
-          setConfirming(false);
-          setRefusal({
-            text: 'comida.alreadyPaid',
-            fix: {
-              label: 'comida.seeOrder',
-              href: { pathname: '/comida/pedido/[id]', params: { id: placed.id } },
-            },
-          });
-          return;
-        }
-      }
-      const idempotencyKey = paymentKey(signature, randomUUID);
-      const placed = await comidaApi.createOrder({ ...order, idempotencyKey });
+  const seeOrder = (id: string) => {
+    const target = { pathname: '/comida/pedido/[id]', params: { id } } as const;
+    // Como pestaña de Comida, el carrito no se sustituye: «Atrás» saldría del pilar.
+    if (path === CART_PATH) router.replace(target);
+    else router.push(target);
+  };
+  const pay = useMoneyAction(
+    `comida:${order.restaurantId}`,
+    async (body: typeof order, idempotencyKey) => {
+      const placed = await comidaApi.createOrder({ ...body, idempotencyKey });
       setConfirming(false);
       clearCart();
       haptic.success();
-      const target = { pathname: '/comida/pedido/[id]', params: { id: placed.id } } as const;
-      // Como pestaña de Comida, el carrito no se sustituye: «Atrás» saldría del pilar.
-      if (path === CART_PATH) router.replace(target);
-      else router.push(target);
-    } catch (error) {
-      const refused = error instanceof ApiError ? REFUSALS[error.code] : undefined;
-      if (!refused) throw error;
-      setConfirming(false);
-      setRefusal(refused);
-      if (refused === REFUSALS.CONFLICT) {
-        forgetPaymentKey();
-        await Promise.all([reload(), reloadGroup()]);
-      }
-    }
+      seeOrder(placed.id);
+    },
+    ORDER_ERRORS,
+    {
+      // La carta, el horario o quién paga el envío del grupo han cambiado: se enseña lo de ahora.
+      onConflict: () => Promise.all([reload(), reloadGroup()]),
+      wasDone: async (idempotencyKey) => {
+        const [id] = (await comidaApi.placed(idempotencyKey)).orderIds;
+        if (!id) return false;
+        dropOrdered(await comidaApi.order(id));
+        setConfirming(false);
+        setPlacedId(id);
+        return true;
+      },
+    },
+  );
+  const payButton = usePayButton(pay, {
+    label: t('comida.confirmPay'),
+    onPay: () => void pay.run(order),
+    onClose: () => setConfirming(false),
   });
   const header = <ScreenHeader title={t('comida.cart')} leading={<BackButton />} />;
 
+  if (placedId) {
+    const see = () => {
+      setPlacedId(null);
+      seeOrder(placedId);
+    };
+    return <AlreadyPlaced header={header} onSee={see} />;
+  }
   if (!restaurant || !priced?.lines.length) {
-    const waiting = restaurantId && !restaurant && !failed;
+    // De un local que ha cerrado no hay nada que esperar: es un carrito vacío.
+    const pending = !!restaurantId && !restaurant && !missing;
     return (
-      <Screen header={header}>
-        {waiting ? null : (
+      <Screen
+        header={header}
+        onRefresh={reload}
+        failed={pending && failed}
+        loading={pending && !failed}
+      >
+        {pending ? null : (
           <EmptyState
-            icon={failed ? 'sin-conexion' : 'carrito'}
-            title={t(failed ? 'comida.loadFailed' : 'comida.emptyCart')}
+            icon="carrito"
+            title={t('comida.emptyCart')}
             text={
-              failed
-                ? undefined
-                : priced?.gone.length
-                  ? t('comida.gone', { list: priced.gone.join(', ') })
-                  : t('comida.emptyCartText')
+              priced?.gone.length
+                ? t('comida.gone', { list: priced.gone.join(', ') })
+                : t('comida.emptyCartText')
             }
             action={
               <Button
@@ -221,7 +211,7 @@ export default function Cart() {
       ? 'comida.pay'
       : 'comida.pickAddress';
   const confirm = () => {
-    setRefusal(null);
+    pay.reset();
     setConfirming(true);
   };
   return (
@@ -259,23 +249,6 @@ export default function Cart() {
         )}
         {restaurant.open ? null : <Text tone="danger">{t('comida.closedNow')}</Text>}
       </View>
-      {refusal ? (
-        <SecurityAlert
-          tone="warning"
-          title={t('comida.notOrdered')}
-          text={t(refusal.text)}
-          actions={
-            refusal.fix ? (
-              <Button
-                label={t(refusal.fix.label)}
-                variant="secondary"
-                small
-                onPress={() => router.push(refusal.fix!.href)}
-              />
-            ) : undefined
-          }
-        />
-      ) : null}
       {priced.gone.length ? (
         <SecurityAlert
           tone="info"
@@ -396,13 +369,8 @@ export default function Cart() {
             }),
           },
         ]}
-        confirmLabel={t('comida.confirmPay')}
+        {...payButton}
         cancelLabel={t('common.cancel')}
-        onConfirm={() => void pay.run()}
-        // Con el cobro en marcha la hoja no se va: aún no se sabe si hay pedido.
-        onClose={() => (pay.busy ? undefined : setConfirming(false))}
-        loading={pay.busy}
-        error={pay.error}
         note={t('comida.consumerNote')}
       />
     </Screen>

@@ -1,7 +1,7 @@
 import { Button } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useFocusedResource } from '@/api/useFocusedResource';
+import { useFreshResource } from '@/center/fresh';
 import { SummaryCard, SummaryLines } from '@/center/SummaryCard';
 import { comidaApi } from './api';
 import { isActive, useOrderStatus } from './texts';
@@ -15,7 +15,7 @@ import { pillarPhotos } from '@/shell/photos';
 export default function ComidaHomeSummary() {
   const { t } = useTranslation();
   const status = useOrderStatus();
-  const { data } = useFocusedResource(comidaApi.recentOrders);
+  const { data } = useFreshResource(comidaApi.recentOrders);
   const { repeat, sheet } = useRepeatOrder();
   if (!data) return null;
   const active = data.orders.find(isActive);

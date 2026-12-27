@@ -1,4 +1,4 @@
-import { EMPLOYMENT_STATUSES, type EmploymentStatus } from '@lumen/contracts';
+import { EMPLOYMENT_STATUSES, type BankStatus, type EmploymentStatus } from '@lumen/contracts';
 import {
   Button,
   Checkbox,
@@ -8,6 +8,7 @@ import {
   Text,
   TextField,
   space,
+  StatusText,
 } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -23,7 +24,13 @@ const ADDRESS_MIN = 5;
  * Abrir la cuenta (m-ban-abrir, BAN-01, BAN-45): con la identidad ya verificada solo faltan la
  * dirección fiscal y la situación laboral. Sin verificar, se pide verificarla primero (NUC-06).
  */
-export function OpenAccount({ verified, onOpened }: { verified: boolean; onOpened: () => void }) {
+export function OpenAccount({
+  status: { verified, restricted },
+  onOpened,
+}: {
+  status: BankStatus;
+  onOpened: () => void;
+}) {
   const { t } = useTranslation();
   const [address, setAddress] = useState('');
   const [employment, setEmployment] = useState<EmploymentStatus | null>(null);
@@ -33,6 +40,17 @@ export function OpenAccount({ verified, onOpened }: { verified: boolean; onOpene
     await bancoApi.open({ address: address.trim(), employment, acceptTerms: true });
     onOpened();
   });
+  if (restricted) {
+    return (
+      <Screen header={<ScreenHeader title={t('banco.openTitle')} />}>
+        <EmptyState
+          icon="banco"
+          title={t('banco.cashOut.restricted')}
+          text={t('banco.cashOut.noOpening')}
+        />
+      </Screen>
+    );
+  }
   const ready = address.trim().length >= ADDRESS_MIN && employment !== null && accepted;
   return (
     <Screen
@@ -63,6 +81,7 @@ export function OpenAccount({ verified, onOpened }: { verified: boolean; onOpene
         <>
           <TextField
             label={t('banco.address')}
+            help={t('banco.addressHelp')}
             value={address}
             onChangeText={setAddress}
             autoComplete="street-address"
@@ -87,10 +106,15 @@ export function OpenAccount({ verified, onOpened }: { verified: boolean; onOpene
             tone="info"
             icon="candado"
             title={t('banco.custodyTitle')}
-            text={t('banco.custodyText')}
+            text={t('banco.fees.custodyText')}
+          />
+          <Button
+            label={t('banco.seeFees')}
+            variant="ghost"
+            onPress={() => router.push('/banco/comisiones')}
           />
           <Checkbox label={t('banco.acceptTerms')} value={accepted} onChange={setAccepted} />
-          {open.error ? <Text tone="danger">{open.error}</Text> : null}
+          <StatusText message={open.error} />
         </>
       ) : null}
     </Screen>

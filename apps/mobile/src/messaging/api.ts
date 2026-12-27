@@ -5,7 +5,6 @@ import {
   DirectorySearchResponseSchema,
   InboxResponseSchema,
   KeyCountResponseSchema,
-  PublicProfileSchema,
   RegisterDeviceResponseSchema,
   CreatedResponseSchema,
   SendMessageResponseSchema,
@@ -48,8 +47,14 @@ export const directoryApi = {
         schema: DirectorySearchResponseSchema,
       })
     ).profiles,
-  profile: (accountId: string) =>
-    authedRequest(`/v1/profiles/${encodeURIComponent(accountId)}`, { schema: PublicProfileSchema }),
+  profiles: async (ids: string[]) =>
+    (
+      await authedRequest('/v1/profiles', {
+        method: 'POST',
+        body: { ids },
+        schema: DirectorySearchResponseSchema,
+      })
+    ).profiles,
 };
 
 /** Copia de seguridad: el servidor solo recibe bytes ya cifrados en el móvil (MSG-28). */

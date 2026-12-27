@@ -15,10 +15,12 @@ export interface BalanceCardProps {
   iban?: string;
   /** Cómo se lee el IBAN en voz alta («IBAN terminado en 4417»): los puntos no se leen bien. */
   ibanLabel?: string;
-  hideLabel?: string;
-  showLabel?: string;
+  /** Tocar el IBAN (verlo entero, copiarlo). */
+  onIbanPress?: () => void;
+  hideLabel: string;
+  showLabel: string;
   /** Lo que se oye en lugar del importe mientras está tapado. */
-  hiddenLabel?: string;
+  hiddenLabel: string;
 }
 
 /** Saldo a 44 px con cifras tabulares y botón para ocultarlo. */
@@ -31,9 +33,10 @@ export function BalanceCard({
   deltaTone = 'success',
   iban,
   ibanLabel,
-  hideLabel = 'Ocultar',
-  showLabel = 'Mostrar',
-  hiddenLabel = 'Saldo oculto',
+  onIbanPress,
+  hideLabel,
+  showLabel,
+  hiddenLabel,
 }: BalanceCardProps) {
   return (
     <View style={{ gap: space[2], paddingVertical: space[2] }}>
@@ -66,16 +69,26 @@ export function BalanceCard({
         </Text>
       ) : null}
       {iban ? (
-        <Text
-          variant="mono"
-          tone="inkSubtle"
-          style={{ fontSize: 13 }}
+        <Pressable
+          accessibilityRole={onIbanPress && !hidden ? 'button' : undefined}
           accessibilityLabel={hidden ? undefined : ibanLabel}
           accessibilityElementsHidden={hidden}
           importantForAccessibility={hidden ? 'no' : 'auto'}
+          disabled={!onIbanPress || hidden}
+          onPress={onIbanPress}
+          style={{
+            minHeight: onIbanPress ? size.touch : undefined,
+            flexDirection: 'row',
+            alignItems: 'center',
+            alignSelf: 'flex-start',
+            gap: space[1],
+          }}
         >
-          {hidden ? '•••• ••••' : iban}
-        </Text>
+          <Text variant="mono" tone="inkSubtle" style={{ fontSize: 13 }}>
+            {hidden ? '•••• ••••' : iban}
+          </Text>
+          {onIbanPress && !hidden ? <Icon name="copiar" size={16} tone="inkMuted" /> : null}
+        </Pressable>
       ) : null}
     </View>
   );

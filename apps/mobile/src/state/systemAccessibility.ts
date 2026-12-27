@@ -37,11 +37,16 @@ const SOURCES: Source[] = [
     read: AccessibilityInfo.isReduceMotionEnabled,
     event: 'reduceMotionChanged',
   },
-  {
-    key: 'screenReader',
-    read: AccessibilityInfo.isScreenReaderEnabled,
-    event: 'screenReaderChanged',
-  },
+  // Un navegador no dice si hay lector de pantalla: responde siempre que sí.
+  ...(Platform.OS === 'web'
+    ? []
+    : ([
+        {
+          key: 'screenReader',
+          read: AccessibilityInfo.isScreenReaderEnabled,
+          event: 'screenReaderChanged',
+        },
+      ] as const)),
   ...(Platform.OS === 'ios'
     ? ([
         { key: 'boldText', read: AccessibilityInfo.isBoldTextEnabled, event: 'boldTextChanged' },

@@ -172,6 +172,7 @@ export default function RestaurantPanel() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       missing={missing}
       header={
         <ScreenHeader

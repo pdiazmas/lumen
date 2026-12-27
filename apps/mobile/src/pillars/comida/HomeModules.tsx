@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { AskCrossing } from '@/features/privacy/AskCrossing';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { joinList } from '@/shell/joinList';
 import { SectionTitle } from '@/shell/ListSection';
@@ -47,7 +48,7 @@ function Module({
  */
 export function HomeModules() {
   const { t } = useTranslation();
-  const { data } = useFocusedResource(comidaApi.home);
+  const { data, reload } = useFocusedResource(comidaApi.home);
   if (!data) return null;
   const cuisine = (restaurant: RestaurantCard) => ({
     restaurant,
@@ -56,6 +57,7 @@ export function HomeModules() {
   return (
     <>
       <Module title={t('comida.home.again')} items={data.again.map(cuisine)} />
+      {data.again.length ? <AskCrossing purpose="cross_orders_food" onGranted={reload} /> : null}
       <Module
         title={t('comida.home.friends')}
         items={data.friends.map(({ restaurant, people, others }) => ({

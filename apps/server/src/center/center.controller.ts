@@ -1,21 +1,25 @@
 import {
+  noticeForOldApp,
+  NoticesQuerySchema,
   NoticesSeenSchema,
   type CenterSource,
   type Home,
   type Notices,
+  type NoticesQuery,
   type NoticesSeen,
   type Pillar,
 } from '@lumen/contracts';
-import { createCenter } from '@lumen/center';
+import { createCenter, markSeen } from '@lumen/center';
 import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
 import { Controller, Get, Headers, HttpCode, Inject, Logger, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { LaterFields } from '../http/later-fields';
 import { perHour } from '../http/routes';
 import { IDENTITY } from '../identity/tokens';
 import { ADULT_PILLARS } from '../security/adult.guard';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { ZodBody } from '../security/validation';
+import { ZodBody, ZodQuery } from '../security/validation';
 
 /** Fuente del centro y el pilar al que pertenece (null para el Núcleo, que siempre está). */
 export interface PillarSource {
@@ -57,14 +61,13 @@ export class CenterController {
         .map((s) => s.source),
       seen: notificationPrefs,
       topics: async (accountId) => (await notificationPrefs.get(accountId)).topics,
-      // Los avisos llevan la hora de cada pilar: se comparan con el reloj del servidor.
-      clock: { now: () => new Date() },
       onFailure: (topic, error) =>
         this.logger.warn({ topic, error: error instanceof Error ? error.name : 'unknown' }),
     });
   }
 
   @Get('home')
+  @LaterFields('failed')
   @Throttle(READ_THROTTLE)
   async home(
     @CurrentPrincipal() me: Principal,
@@ -77,9 +80,13 @@ export class CenterController {
   @Throttle(READ_THROTTLE)
   async notices(
     @CurrentPrincipal() me: Principal,
+    @ZodQuery(NoticesQuerySchema) { tolerant }: NoticesQuery,
     @Headers('x-lumen-city') city?: string,
   ): Promise<Notices> {
-    return (await this.center(city, me.accountId)).notices(me);
+    const center = await this.center(city, me.accountId);
+    if (tolerant) return center.notices(me);
+    const { notices, unread } = await center.notices(me, noticeForOldApp);
+    return { notices, unread };
   }
 
   @Post('notices/seen')
@@ -90,6 +97,7 @@ export class CenterController {
     @ZodBody(NoticesSeenSchema.optional()) body?: NoticesSeen,
   ): Promise<void> {
     const until = body?.until ? new Date(body.until) : undefined;
-    await (await this.center(undefined, me.accountId)).markSeen(me.accountId, until);
+    // Los avisos llevan la hora de cada pilar: se comparan con el reloj del servidor.
+    await markSeen(this.identity.notificationPrefs, me.accountId, new Date(), until);
   }
 }

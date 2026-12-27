@@ -8,7 +8,8 @@ import type {
   OrderMode,
   PriceLevel,
 } from '@lumen/contracts';
-import { sql } from 'drizzle-orm';
+import { plain } from '@lumen/search';
+import { sql, type SQL } from 'drizzle-orm';
 import {
   boolean,
   check,
@@ -21,19 +22,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-
-/**
- * El texto en el que se busca, ya sin mayúsculas ni acentos: calcularlo en cada búsqueda era casi
- * todo lo que costaba. Tiene que quitar lo mismo que `plain` en `restaurants.ts`.
- */
-const searchable = (columns: string) =>
-  text('plain')
-    .notNull()
-    .generatedAlwaysAs(
-      sql.raw(
-        `translate(lower(${columns}), 'áàäâãéèëêíìïîóòöôõúùüûñç·', 'aaaaaeeeeiiiiooooouuuunc')`,
-      ),
-    );
 
 /** Esquema de Comida, en su propia base de datos (NFR-08). */
 export const comida = pgSchema('comida');
@@ -65,7 +53,12 @@ export const restaurants = comida.table('restaurants', {
   bookingDiscount: integer('booking_discount').notNull().default(0),
   /** En pausa no acepta pedidos, esté o no dentro de su horario. */
   paused: boolean('paused').notNull().default(false),
-  plain: searchable(`name || ' ' || description`),
+  /** Donde se busca, ya sin mayúsculas ni tildes: calcularlo en cada búsqueda era casi todo su coste. */
+  plain: text('plain')
+    .notNull()
+    .generatedAlwaysAs((): SQL =>
+      plain(sql`${restaurants.name} || ' ' || ${restaurants.description}`),
+    ),
 });
 
 export const dishes = comida.table(
@@ -85,7 +78,9 @@ export const dishes = comida.table(
     diets: text('diets').array().$type<Diet[]>().notNull(),
     position: integer('position').notNull(),
     available: boolean('available').notNull().default(true),
-    plain: searchable(`name || ' ' || section`),
+    plain: text('plain')
+      .notNull()
+      .generatedAlwaysAs((): SQL => plain(sql`${dishes.name} || ' ' || ${dishes.section}`)),
   },
   (t) => [
     index('dishes_restaurant_idx').on(t.restaurantId, t.position),
@@ -157,6 +152,14 @@ export const orders = comida.table(
     /** Lo que toca devolver por la cancelación y el movimiento con el que se devolvió. */
     refundCents: integer('refund_cents').notNull().default(0),
     refundId: uuid('refund_id'),
+    /** Se canceló, pero su envío no se devolvió: lo sigue usando el resto del grupo (COM-14). */
+    feeKept: boolean('fee_kept').notNull().default(false),
+    /**
+     * Al final no quedó nadie en el grupo y ese envío también se devuelve: la clave de la devolución,
+     * que se escribe al decidirlo, y su movimiento.
+     */
+    feeRefundKey: uuid('fee_refund_key'),
+    feeRefundId: uuid('fee_refund_id'),
     /** Liquidación en la que se pagó al restaurante (COM-29). */
     settlementId: uuid('settlement_id'),
     /** Lo canceló el restaurante, no quien pidió (COM-28). */
@@ -210,10 +213,13 @@ export const issues = comida.table('issues', {
   createdAt: at('created_at').notNull(),
   /** Las de antes de SEG-28 y las de platos concretos nacen devueltas. */
   status: text('status').$type<IssueStatus>().notNull().default('devuelta'),
-  /** El restaurante contestó que no; si pasa a soporte sin contestar, se queda en `false`. */
-  denied: boolean('denied').notNull().default(false),
-  /** Cuándo se decidió lo que hubo que revisar. */
+  /** Cuándo rechazó el restaurante lo reclamado; sin fecha, pasó a soporte por no contestar. */
+  rejectedAt: at('rejected_at'),
+  /** Cuándo se devolvió algo que hubo que revisar; lo devuelto en el acto no lleva fecha. */
   answeredAt: at('answered_at'),
+  /** Cuándo y por qué soporte no lo devolvió. */
+  deniedAt: at('denied_at'),
+  answer: text('answer').notNull().default(''),
 });
 
 /** Liquidaciones al dueño del restaurante (COM-29). Lo calculado no se edita. */
@@ -291,6 +297,13 @@ export const reviews = comida.table(
     /** Respuesta pública del restaurante (EMP-05). */
     reply: text('reply'),
     updatedAt: at('updated_at').notNull(),
+    /** Retirada por moderación: nadie la ve ni cuenta en la media. */
+    removedAt: at('removed_at'),
+    /**
+     * Borrada por quien la escribió, ya sin su texto. La fila se queda para que, si vuelve a escribir,
+     * sea la misma reseña y no se libre de lo que se le denunció.
+     */
+    deletedAt: at('deleted_at'),
   },
   (t) => [
     uniqueIndex('reviews_author_idx').on(t.restaurantId, t.authorId),
@@ -324,8 +337,8 @@ export const reservations = comida.table(
     discountPercent: integer('discount_percent').notNull().default(0),
     createdAt: at('created_at').notNull(),
     cancelledAt: at('cancelled_at'),
-    /** La canceló el restaurante, no quien reservó. */
-    byVenue: boolean('by_venue').notNull().default(false),
+    /** La canceló el restaurante (esa mesa, o al cerrar), no quien reservó. */
+    byVenue: boolean('venue_closed').notNull().default(false),
   },
   (t) => [
     index('reservations_restaurant_idx').on(t.restaurantId, t.day),

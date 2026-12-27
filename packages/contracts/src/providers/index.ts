@@ -35,13 +35,6 @@ export interface MessageSender {
   ): Promise<void>;
 }
 
-export interface PushSender {
-  send(
-    deviceToken: string,
-    payload: { title: string; body: string; data?: Record<string, string> },
-  ): Promise<void>;
-}
-
 /** Resultado de la revisión automática (TRV-07): motivos probables y confianza de 0 a 1. */
 export interface Classification {
   reasons: ModerationReason[];
@@ -54,12 +47,6 @@ export interface Classification {
  */
 export interface ContentClassifier {
   classifyText(text: string): Promise<Classification>;
-}
-
-export interface GeoProvider {
-  geocode(address: string): Promise<{ lat: number; lng: number } | null>;
-  /** Distancia aproximada en km, redondeada (CIT: nunca la ubicación exacta). */
-  approxDistanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number;
 }
 
 export interface BankingProvider {

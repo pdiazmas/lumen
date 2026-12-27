@@ -26,6 +26,7 @@ import {
 import type { Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { LaterFields } from '../http/later-fields';
 import {
   CurrentPrincipal,
   IdParam,
@@ -35,7 +36,7 @@ import {
   type Principal,
 } from '../http/pillar';
 import { IDENTITY } from '../identity/tokens';
-import { trabajoIdentityPort } from '../trabajo/bootstrap';
+import { isVerified } from '../http/ports';
 import { COMIDA } from './tokens';
 
 /** Abrir un restaurante lo pone a la vista de todos: muy pocas veces por hora. */
@@ -55,6 +56,7 @@ export class ComidaOwnerController {
   ) {}
 
   @Get('restaurants')
+  @LaterFields('paused')
   async list(@CurrentPrincipal() me: Principal): Promise<OwnedRestaurantList> {
     return { restaurants: await this.comida.owners.list(me.accountId) };
   }
@@ -66,12 +68,13 @@ export class ComidaOwnerController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(OwnedRestaurantInputSchema) body: OwnedRestaurantInput,
   ): Promise<OwnedRestaurant> {
-    const verified = await trabajoIdentityPort(this.identity).isVerified(me.accountId);
+    const verified = await isVerified(this.identity)(me.accountId);
     if (!verified) throw new LumenError('FORBIDDEN');
     return this.comida.owners.create(me.accountId, body);
   }
 
   @Get('restaurants/:id')
+  @LaterFields('paused', 'discountPercent', 'reason', 'refundCents')
   panel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<RestaurantPanel> {
     return this.comida.owners.panel(me.accountId, id);
   }

@@ -55,10 +55,11 @@ export default function Restaurant() {
   if (!restaurant) {
     return (
       <Screen
-        header={<ScreenHeader title={t('nav.comida')} leading={<BackButton />} />}
-        failed={failed}
-        missing={missing}
         onRefresh={reload}
+        failed={failed}
+        loading={!failed}
+        missing={missing}
+        header={<ScreenHeader title={t('nav.comida')} leading={<BackButton />} />}
       >
         {null}
       </Screen>

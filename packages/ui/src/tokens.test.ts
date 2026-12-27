@@ -32,8 +32,16 @@ describe('Contraste WCAG 2.1 AA de los tokens (NFR-13)', () => {
       }
     });
   }
-  test.each(themes)('alto contraste, %s: los textos y los estados llegan a 7:1', (name) => {
-    const c = makeTheme(name, { highContrast: true }).colors;
+  test.each(
+    themes.flatMap((name) => [
+      { name, skin: undefined, where: name },
+      { name, skin: orbitaSkin, where: `${name} con la piel de Social` },
+    ]),
+  )('alto contraste, $where: los textos, los estados y el botón llegan a 7:1', ({ name, skin }) => {
+    const theme = makeTheme(name, { highContrast: true }, skin);
+    const c = theme.colors;
+    expect(contrastRatio(c.brandInk, c.brand)).toBeGreaterThanOrEqual(7);
+    if (theme.skin) expect(contrastRatio(theme.skin.link, c.surface0)).toBeGreaterThanOrEqual(7);
     for (const ink of [
       'ink',
       'inkMuted',
@@ -42,6 +50,7 @@ describe('Contraste WCAG 2.1 AA de los tokens (NFR-13)', () => {
       'danger',
       'warning',
       'info',
+      'brandText',
     ] as const) {
       for (const s of surfaces) expect(contrastRatio(c[ink], c[s])).toBeGreaterThanOrEqual(7);
     }

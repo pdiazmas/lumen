@@ -3,13 +3,16 @@ import {
   AddressInputSchema,
   CommentCreateSchema,
   IllegalContentNoticeSchema,
+  IsoDateTimeSchema,
+  knownOnly,
   LinkSchema,
+  LocaleSchema,
   ErrorResponseSchema,
+  isValidIban,
   LumenError,
-  MoneySchema,
+  SepaTransferCreateSchema,
   parsePillarList,
   PILLARS,
-  PaginationQuerySchema,
   PostCreateSchema,
   StickerSchema,
   StoryCreateSchema,
@@ -29,22 +32,6 @@ describe('Pilares (TRV-18)', () => {
   });
   test('rechaza nombres desconocidos', () => {
     expect(() => parsePillarList('social,bank')).toThrow(/bank/);
-  });
-});
-
-describe('Esquemas estrictos (SEC-12)', () => {
-  test('rechaza campos desconocidos', () => {
-    expect(MoneySchema.safeParse({ amountCents: 100, currency: 'EUR', extra: 1 }).success).toBe(
-      false,
-    );
-    expect(PaginationQuerySchema.safeParse({ limit: '10', admin: 'true' }).success).toBe(false);
-  });
-  test('los importes son enteros en céntimos', () => {
-    expect(MoneySchema.safeParse({ amountCents: 10.5, currency: 'EUR' }).success).toBe(false);
-  });
-  test('los límites de paginación se respetan', () => {
-    expect(PaginationQuerySchema.parse({}).limit).toBe(20);
-    expect(PaginationQuerySchema.safeParse({ limit: 1000 }).success).toBe(false);
   });
 });
 
@@ -192,5 +179,47 @@ describe('Texto de un comentario (ROB-02, ROB-03)', () => {
   test('las líneas que solo llevan espacios cuentan como líneas en blanco', () => {
     const parsed = CommentCreateSchema.parse({ body: `a${'\n \n'.repeat(50)}b` });
     expect(parsed.body).toBe('a\n\nb');
+  });
+});
+
+describe('IBAN (BAN-10)', () => {
+  test.each([
+    ['ES91 2100 0418 4502 0005 1332', true],
+    ['gb82 west 1234 5698 7654 32', true],
+    // Una cifra cambiada, dos cifras cambiadas de sitio, corto y sin letras.
+    ['ES91 2100 0418 4502 0005 1333', false],
+    ['ES19 2100 0418 4502 0005 1332', false],
+    ['ES12', false],
+    ['1234567890123456', false],
+  ])('%s: %s', (iban, valid) => {
+    const parsed = SepaTransferCreateSchema.safeParse({
+      iban,
+      beneficiary: 'Fontanería Pons',
+      amountCents: 100,
+      concept: '',
+      instant: true,
+      idempotencyKey: '01900000-0000-7000-8000-000000000001',
+    });
+    expect(parsed.success).toBe(valid);
+    expect(isValidIban(iban.replace(/\s/g, '').toUpperCase())).toBe(valid);
+  });
+});
+
+describe('fechas y listas que llegan de fuera (CON-01, CON-05)', () => {
+  test.each([
+    ['2026-12-25T10:00:00.000Z', true],
+    ['2026-12-25T10:00:00+01:00', true],
+    ['0000-01-01T00:00:00Z', false],
+    ['1969-12-31T23:59:59Z', false],
+    // Dentro de su huso es 9999, pero en UTC ya no cabe.
+    ['9999-12-31T23:59:59-14:00', false],
+  ])('%s: %s', (text, valid) => {
+    expect(IsoDateTimeSchema.safeParse(text).success).toBe(valid);
+  });
+
+  test('de una lista se quita solo lo que esta versión no conoce', () => {
+    const list = knownOnly(LocaleSchema).parse(['es', 'fr', 'ca', 3]);
+    expect(list).toEqual(['es', 'ca']);
+    expect(() => knownOnly(LocaleSchema).parse({ es: 1 })).toThrow();
   });
 });

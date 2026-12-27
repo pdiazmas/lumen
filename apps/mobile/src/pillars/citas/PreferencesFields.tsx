@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { ListSection } from '@/shell/ListSection';
+import { LocationNotice } from './LocationNotice';
 import { Stepper } from './Stepper';
 
 const DISTANCE_STEP = 5;
@@ -25,10 +26,13 @@ function IntentionFilter({
   value,
   onChange,
   allowed,
+  friends,
 }: {
   value: Intention[];
   onChange: (value: Intention[]) => void;
   allowed: boolean;
+  /** Busca amistad: ver solo a quien busca lo mismo no es de pago. */
+  friends: boolean;
 }) {
   const { t } = useTranslation();
   return (
@@ -45,12 +49,21 @@ function IntentionFilter({
           ))}
         </View>
       ) : (
-        <ListItem
-          title={t('citas.intentionFilterPlus')}
-          chevron
-          last
-          onPress={() => router.push('/citas/planes')}
-        />
+        <>
+          {friends ? (
+            <Switch
+              label={t('citas.onlyFriends')}
+              value={value.length === 1 && value[0] === 'amistad'}
+              onChange={(only) => onChange(only ? ['amistad'] : [])}
+            />
+          ) : null}
+          <ListItem
+            title={t('citas.intentionFilterPlus')}
+            chevron
+            last
+            onPress={() => router.push('/citas/planes')}
+          />
+        </>
       )}
     </ListSection>
   );
@@ -63,11 +76,17 @@ function IntentionFilter({
 export function PreferencesFields({
   value,
   onChange,
+  located,
   filters,
+  intention,
 }: {
   value: DatingPreferences;
   onChange: (value: DatingPreferences) => void;
+  /** LUMEN guarda una ubicación aproximada con la que medir distancias. */
+  located: boolean;
   filters?: boolean;
+  /** Lo que busca quien elige. */
+  intention?: Intention;
 }) {
   const { t } = useTranslation();
   const set = (change: Partial<DatingPreferences>) => onChange({ ...value, ...change });
@@ -110,6 +129,7 @@ export function PreferencesFields({
           format={(km) => t('citas.km', { value: km })}
           onChange={(maxDistanceKm) => set({ maxDistanceKm })}
         />
+        <LocationNotice located={located} />
       </ListSection>
       <Switch
         label={t('citas.expandRange')}
@@ -122,6 +142,7 @@ export function PreferencesFields({
           value={value.intentions}
           onChange={(intentions) => set({ intentions })}
           allowed={filters}
+          friends={intention === 'amistad'}
         />
       )}
     </View>

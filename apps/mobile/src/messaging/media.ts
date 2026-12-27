@@ -1,9 +1,10 @@
 import { MAX_ATTACHMENT_BYTES } from '@lumen/contracts';
-import { File } from 'expo-file-system';
+import { File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { askPermission } from '@/shell/permission';
 import type { OutgoingFile } from './runtime';
+import { EmptyFileError } from './sendFailure';
 
 /** Sin «alta calidad», las fotos se reducen y los archivos tienen un tope más bajo (MSG-09). */
 const STANDARD_MAX_BYTES = 100 * 1024 * 1024;
@@ -18,6 +19,7 @@ export class FileTooLargeError extends Error {
 const maxBytes = (hd: boolean) => (hd ? MAX_ATTACHMENT_BYTES : STANDARD_MAX_BYTES);
 
 function checkSize(size: number, hd: boolean) {
+  if (!size) throw new EmptyFileError();
   if (size > maxBytes(hd)) throw new FileTooLargeError(maxBytes(hd));
 }
 
@@ -37,6 +39,9 @@ async function cleanImage(asset: ImagePicker.ImagePickerAsset, hd: boolean): Pro
   }
   const image = await context.renderAsync();
   const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: hd ? 0.95 : 0.75 });
+  // La original lleva la ubicación: la copia que hizo el selector no se queda en el móvil (PRI-06).
+  const picked = new File(asset.uri);
+  if (asset.uri.startsWith(Paths.cache.uri) && picked.exists) picked.delete();
   checkSize(new File(saved.uri).size, hd);
   return {
     uri: saved.uri,
@@ -66,21 +71,38 @@ const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
   quality: 1,
 };
 
+/** Cuánto puede estar abierto un selector antes de que salir de la app vuelva a contar como salir. */
+const PICKER_MAX_MS = 5 * 60_000;
+let pickingSince: number | null = null;
+
+/** En Android la cámara y la galería son otra pantalla del sistema: no es que se deje la app. */
+export const isPicking = (now = Date.now()) =>
+  pickingSince !== null && now - pickingSince < PICKER_MAX_MS;
+
+async function picking<T>(open: () => Promise<T>): Promise<T> {
+  pickingSince = Date.now();
+  try {
+    return await open();
+  } finally {
+    pickingSince = null;
+  }
+}
+
 async function firstAsset(result: ImagePicker.ImagePickerResult, hd: boolean) {
   return result.canceled || !result.assets[0] ? null : toOutgoing(result.assets[0], hd);
 }
 
 export async function pickFromGallery(hd: boolean): Promise<OutgoingFile | null> {
-  return firstAsset(await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS), hd);
+  return firstAsset(await picking(() => ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS)), hd);
 }
 
 export async function takePhoto(hd: boolean): Promise<OutgoingFile | null> {
   if (!(await askPermission(ImagePicker.requestCameraPermissionsAsync))) return null;
-  return firstAsset(await ImagePicker.launchCameraAsync(PICKER_OPTIONS), hd);
+  return firstAsset(await picking(() => ImagePicker.launchCameraAsync(PICKER_OPTIONS)), hd);
 }
 
 export async function pickDocument(hd: boolean): Promise<OutgoingFile | null> {
-  const picked = await File.pickFileAsync();
+  const picked = await picking(() => File.pickFileAsync());
   if (picked.canceled) return null;
   const file = picked.result;
   checkSize(file.size, hd);

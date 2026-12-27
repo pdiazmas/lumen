@@ -1,0 +1,56 @@
+import { collectExport, type CopyCoverage } from '@lumen/contracts';
+import { and, eq, getTableName, isNotNull } from 'drizzle-orm';
+import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
+import type { TiendaContext } from './context';
+import * as s from './schema';
+
+/** Tablas con datos de la cuenta y de quién son. */
+const OWN: Record<string, [PgTable, PgColumn]> = {
+  purchases: [s.purchases, s.purchases.buyerId],
+  photos: [s.photos, s.photos.ownerId],
+  reviews: [s.reviews, s.reviews.authorId],
+  reports: [s.reports, s.reports.reporterId],
+};
+
+export const TIENDA_COPY: CopyCoverage = {
+  included: [
+    ...Object.values(OWN).map(([table]) => getTableName(table)),
+    ...['orders', 'order_items', 'saved', 'shops', 'products', 'variants'],
+  ],
+  omitted: {},
+};
+
+/** Lo que las listas de la app no enseñan: devoluciones con su texto, denuncias y ventas. */
+export async function exportTiendaRows({ db }: TiendaContext, accountId: string) {
+  const { orders } = s;
+  const [returns, sales, rows] = await Promise.all([
+    db
+      .select({
+        orderId: orders.id,
+        text: orders.returnText,
+        askedAt: orders.returnAskedAt,
+        returnedAt: orders.returnedAt,
+      })
+      .from(orders)
+      .where(and(eq(orders.buyerId, accountId), isNotNull(orders.returnAskedAt))),
+    // De lo vendido, sin nada de quien compró: sus datos son suyos.
+    db
+      .select({
+        orderId: orders.id,
+        subtotalCents: orders.subtotalCents,
+        shippingCents: orders.shippingCents,
+        commissionCents: orders.commissionCents,
+        adCommissionCents: orders.adCommissionCents,
+        tracking: orders.tracking,
+        createdAt: orders.createdAt,
+        shippedAt: orders.shippedAt,
+        deliveredAt: orders.deliveredAt,
+        cancelledAt: orders.cancelledAt,
+        returnedAt: orders.returnedAt,
+      })
+      .from(orders)
+      .where(eq(orders.sellerId, accountId)),
+    collectExport(OWN, ([table, owner]) => db.select().from(table).where(eq(owner, accountId))),
+  ]);
+  return { ...rows, returns, sales };
+}

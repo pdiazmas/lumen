@@ -1,8 +1,9 @@
 import { Chip, space } from '@lumen/ui';
-import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { SectionTitle } from '@/shell/ListSection';
+
+const WRAPPED = { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] } as const;
 
 interface Options<T> {
   title: string;
@@ -11,10 +12,6 @@ interface Options<T> {
   /** Lo que se lee en voz alta, si el texto solo no dice de qué grupo es. */
   spoken?: (option: T) => string;
 }
-
-const Wrapped = ({ children }: { children: ReactNode }) => (
-  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>{children}</View>
-);
 
 /** Elegir una opción entre unas pocas, en una fila de pastillas; `null` si aún no hay ninguna. */
 export function Choice<T extends string | number>({
@@ -27,7 +24,7 @@ export function Choice<T extends string | number>({
   onChange,
 }: Options<T> & {
   value: T | null;
-  /** En varias líneas, para que la elegida no quede fuera de la pantalla. */
+  /** Todas a la vista, en varias líneas si hace falta, en vez de una fila que se desliza. */
   wrap?: boolean;
   onChange: (option: T) => void;
 }) {
@@ -43,7 +40,7 @@ export function Choice<T extends string | number>({
   return (
     <View style={{ gap: space[2] }} accessibilityRole="radiogroup" accessibilityLabel={title}>
       <SectionTitle>{title}</SectionTitle>
-      {wrap ? <Wrapped>{chips}</Wrapped> : <HorizontalRow>{chips}</HorizontalRow>}
+      {wrap ? <View style={WRAPPED}>{chips}</View> : <HorizontalRow>{chips}</HorizontalRow>}
     </View>
   );
 }
@@ -60,7 +57,7 @@ export function MultiChoice<T extends string>({
   return (
     <View style={{ gap: space[2] }} accessibilityLabel={title}>
       <SectionTitle>{title}</SectionTitle>
-      <Wrapped>
+      <View style={WRAPPED}>
         {options.map((option) => (
           <Chip
             key={option}
@@ -76,7 +73,7 @@ export function MultiChoice<T extends string>({
             }
           />
         ))}
-      </Wrapped>
+      </View>
     </View>
   );
 }

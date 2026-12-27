@@ -85,7 +85,7 @@ describe('la tarjeta', () => {
   test('de noche con «No molestar» solo pasan los de seguridad (DAT-10)', async () => {
     const prefs = { quietHours: true, lockScreenContent: false, topics: {} } as never;
     jest.spyOn(Date.prototype, 'getHours').mockReturnValue(2);
-    useNotificationPrefs.setState({ prefs });
+    useNotificationPrefs.setState({ prefs, fresh: true });
     await open([notice('tienda.order', 9), ...first.notices]);
     expect(screen.queryByText('Tienes 1 aviso nuevo')).toBeNull();
     jest.restoreAllMocks();

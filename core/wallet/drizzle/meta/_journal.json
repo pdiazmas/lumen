@@ -64,6 +64,41 @@
       "when": 1797974471557,
       "tag": "0008_recibos",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798139181939,
+      "tag": "0009_origen",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798142480433,
+      "tag": "0010_operaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798232059270,
+      "tag": "0011_rechazos",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798243304505,
+      "tag": "0012_hucha-repetida",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798251842417,
+      "tag": "0013_indices-cashback",
+      "breakpoints": true
     }
   ]
 }

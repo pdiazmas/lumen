@@ -11,14 +11,10 @@ import {
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { AllowFrozen } from '../security/decorators';
+import { AllowClosed, AllowFrozen, RecentlyConfirmed } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
 import { BLOCK_LISTENERS, IDENTITY, type BlockListener } from './tokens';
-
-/** Reactivar prueba una contraseña o una passkey: pocos intentos por hora. */
-const UNFREEZE_THROTTLE = { default: { limit: 5, ttl: 3_600_000 } };
 
 /** Bloqueos, avisos, bloqueo de emergencia y recuperaciones en curso de la cuenta propia. */
 @Controller('v1')
@@ -69,18 +65,19 @@ export class SafetyController {
   }
 
   @Post('account/unfreeze')
-  @Throttle(UNFREEZE_THROTTLE)
   @HttpCode(204)
   @AllowFrozen()
+  @AllowClosed()
   unfreeze(
     @CurrentPrincipal() me: Principal,
     @ZodBody(UnfreezeRequestSchema) body: UnfreezeRequest,
   ) {
-    return this.identity.emergency.unfreeze(me.accountId, body);
+    return this.identity.emergency.unfreeze(me, body);
   }
 
   @Get('account/recovery')
   @AllowFrozen()
+  @AllowClosed()
   pendingRecovery(@CurrentPrincipal() me: Principal): Promise<PendingRecovery> {
     return this.identity.recovery.pending(me.accountId);
   }
@@ -88,7 +85,9 @@ export class SafetyController {
   @Delete('account/recovery')
   @HttpCode(204)
   @AllowFrozen()
+  @AllowClosed()
+  @RecentlyConfirmed()
   cancelRecovery(@CurrentPrincipal() me: Principal) {
-    return this.identity.recovery.cancel(me.accountId);
+    return this.identity.recovery.cancel(me);
   }
 }

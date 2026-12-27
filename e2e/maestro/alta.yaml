@@ -46,10 +46,10 @@ env:
 - takeScreenshot: 06-pilares
 - tapOn: 'Continuar'
 - extendedWaitUntil:
-    visible: 'Entrar en LUMEN'
+    visible: 'Activa tus modos'
     timeout: 30000
 - takeScreenshot: 07-modos
-- tapOn: 'Entrar en LUMEN'
+- tapOn: 'Continuar'
 - extendedWaitUntil:
     visible: 'Rechazar todo lo opcional'
     timeout: 30000

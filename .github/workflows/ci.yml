@@ -6,6 +6,8 @@ on:
   pull_request:
   push:
     branches: [main, test, alpha, beta]
+  # Los avisos de seguridad nuevos salen aunque nadie suba código.
+  schedule: [{ cron: '0 6 * * 1' }]
 
 permissions:
   contents: read
@@ -16,42 +18,27 @@ concurrency:
 
 env:
   EXPO_NO_TELEMETRY: '1'
-  TRIVY_VERSION: '0.77.0'
-  GITLEAKS_VERSION: '8.30.1'
-  OSV_SCANNER_VERSION: '2.8.0'
-  SEMGREP_VERSION: '1.190.0'
-  WASM_BINDGEN_VERSION: '0.2.130'
-  WASM_BINDGEN_SHA256: '9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f'
+  # Las herramientas, por huella y no solo por etiqueta: una etiqueta se puede mover.
+  TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+  GITLEAKS: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+  OSV_SCANNER: ghcr.io/google/osv-scanner:v2.8.0@sha256:ac5adadd5ad1bedcb2b09b68f7955084237754dbcc2cb77220fdb05d3d71cb7e
+  PROMETHEUS: prom/prometheus:v3.5.0@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
+  SEMGREP: semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
 
 jobs:
-  calidad:
-    name: Lint, tipos, pruebas y pilares
+  comprobar:
+    name: Lint, tipos y contrato
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version-file: .nvmrc, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - name: Rust y wasm-bindgen para el núcleo criptográfico (packages/crypto/rust)
-        # rust-toolchain.toml fija la versión y el destino wasm32; wasm-bindgen-cli, la misma que el crate.
-        run: |
-          rustup show active-toolchain
-          curl -fsSL -o /tmp/wasm-bindgen.tar.gz "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${WASM_BINDGEN_VERSION}/wasm-bindgen-${WASM_BINDGEN_VERSION}-x86_64-unknown-linux-musl.tar.gz"
-          echo "${WASM_BINDGEN_SHA256}  /tmp/wasm-bindgen.tar.gz" | sha256sum -c -
-          tar -xzf /tmp/wasm-bindgen.tar.gz -C /tmp
-          sudo install "/tmp/wasm-bindgen-${WASM_BINDGEN_VERSION}-x86_64-unknown-linux-musl/wasm-bindgen" /usr/local/bin/
-        working-directory: packages/crypto/rust
+        # Con la historia, para comparar con las migraciones y las apps ya publicadas.
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: ./.github/actions/preparar
       - name: Núcleo criptográfico sin avisos de clippy
         run: cargo clippy --locked --all-targets --features ffi -- -D warnings
         working-directory: packages/crypto/rust
-      - name: ffmpeg para las pruebas de vídeo de Social
-        # Un repositorio ajeno del runner (Microsoft) a veces responde 403: no debe tumbar el CI.
-        run: |
-          sudo apt-get update || true
-          sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Tokens del sistema de diseño al día
         run: node packages/ui/scripts/generate.mjs --check
       - name: Dependencias fijadas (SEC-04)
@@ -60,42 +47,103 @@ jobs:
         run: pnpm case:check
       - name: Pantallas solo con el sistema de diseño y accesibles (NFR-13, NFR-21)
         run: pnpm design:check
-      - name: Migraciones en orden de fecha
+      - name: Migraciones en orden de fecha y sin cambiar las publicadas
         run: pnpm migrations:check
+        env:
+          {
+            MIGRATIONS_BASE: "${{ github.event_name == 'push' && github.event.before || 'HEAD^' }}",
+          }
       - run: pnpm format:check
       - run: pnpm lint
+      - name: Las propias comprobaciones detectan lo que dicen
+        run: pnpm test:scripts
       - run: pnpm duplicates
       - run: pnpm build
       - run: pnpm typecheck
-      # De dos en dos: con todos los paquetes a la vez las bases de prueba se quedan sin CPU.
-      - run: pnpm test --concurrency=2
-      # Aparte: con las demás suites a la vez mediría el reparto de CPU y no la API.
+      - name: El contrato OpenAPI publicado está al día
+        run: pnpm openapi && git diff --exit-code docs/api
+      - name: Las apps ya instaladas entienden el contrato
+        run: pnpm api:check
+
+  # Por partes y a la vez: en un solo trabajo se esperaban casi veinte minutos.
+  pruebas:
+    name: Pruebas · ${{ matrix.parte }}
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # El servidor va en dos mitades que duran lo mismo; `resto` es todo lo que no está en la primera.
+          - parte: servidor, pilares
+            orden: pnpm --filter @lumen/server test "src/(banco|comida|social|tienda|trabajo)/"
+          - parte: servidor, resto
+            orden: pnpm --filter @lumen/server test --testPathIgnorePatterns /node_modules/ src/performance/ '\.pg\.test\.ts$' "src/(banco|comida|social|tienda|trabajo)/"
+          - parte: app y panel
+            orden: pnpm test --filter=@lumen/mobile --filter=@lumen/admin
+          # De dos en dos: con todos los paquetes a la vez las bases de prueba se quedan sin CPU.
+          - parte: núcleo
+            orden: pnpm test --concurrency=2 --filter='./core/**' --filter='./packages/**'
+          - parte: pilares
+            orden: pnpm test --concurrency=2 --filter='./pillars/**'
+          - parte: recorridos
+            orden: pnpm test --filter=@lumen/journeys
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/preparar
+      - name: ffmpeg para las pruebas de vídeo de Social
+        # Un repositorio ajeno del runner (Microsoft) a veces responde 403: no debe tumbar el CI.
+        run: |
+          sudo apt-get update || true
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pnpm build
+      - run: ${{ matrix.orden }}
+      # En test y main la app y el servidor solo llevan Social y Citas: lo que mira qué pilares hay
+      # se prueba también así.
+      - name: Lo mismo con solo Social y Citas, como en test y main (TRV-18)
+        if: >-
+          contains(fromJSON('["test", "main"]'), github.base_ref || github.ref_name)
+          && matrix.parte != 'pilares'
+        env: { LUMEN_PILLARS: 'social,citas', EXPO_PUBLIC_LUMEN_PILLARS: 'social,citas' }
+        run: ${{ matrix.orden }}
+
+  arranque:
+    name: Arranque, tiempos y binario
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/preparar
+      - run: pnpm build
+      # Aparte de las demás pruebas: con ellas a la vez mediría el reparto de CPU y no la API.
       - name: Tiempo de respuesta de la API (NFR-03)
         run: pnpm test:latency
+      # PGlite pone en fila lo que llega a la vez: los bloqueos del dinero solo se prueban de verdad aquí.
+      - name: Carreras del dinero con PostgreSQL (BAN-02)
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -qc "alter user postgres password 'postgres'"
+          pnpm --filter @lumen/wallet test:pg
       # Arranque real (main.js) con PostgreSQL, como en docs/PROBAR.md: las pruebas montan el
       # servidor por piezas y no ven fallos del arranque. Claves de un solo uso, generadas aquí.
       - name: El servidor arranca con PostgreSQL
         run: |
-          sudo systemctl start postgresql
-          sudo -u postgres psql -qc "alter user postgres password 'postgres'"
           pnpm test:postgres
           url=postgres://postgres:postgres@localhost:5432
-          export NODE_ENV=development LUMEN_PILLARS=social,citas DATABASE_URL=$url/lumen
+          export NODE_ENV=development LUMEN_PILLARS=social,citas
           for module in identity messaging social citas moderation support analytics staff ledger comida trabajo tienda; do
             sudo -u postgres createdb "lumen_$module"
             export "${module^^}_DATABASE_URL=$url/lumen_$module"
           done
-          sudo -u postgres createdb lumen
           for key in IDENTITY CITAS STAFF; do export "${key}_MASTER_KEY=$(openssl rand -base64 32)"; done
           node apps/server/dist/main.js > server.log 2>&1 &
-          for _ in $(seq 60); do curl -sf localhost:3000/v1/health && exit 0; sleep 1; done
+          for _ in $(seq 60); do curl -sf localhost:3000/v1/health/ready && exit 0; sleep 1; done
           cat server.log
           exit 1
-      # En test y main la app y el servidor solo llevan Social y Citas: las pruebas corren también así.
-      - name: Pruebas con solo Social y Citas, como en test y main (TRV-18)
-        if: contains(fromJSON('["test", "main"]'), github.base_ref || github.ref_name)
-        env: { LUMEN_PILLARS: 'social,citas', EXPO_PUBLIC_LUMEN_PILLARS: 'social,citas' }
-        run: pnpm test --concurrency=2
       - name: Pilares excluidos del binario público (TRV-18)
         run: pnpm pillars:verify
 
@@ -106,18 +154,23 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, fetch-depth: 0 }
+      - name: Las alertas saltan cuando deben (NFR-12)
+        run: >
+          docker run --rm -v "$PWD/infra/observability:/rules:ro" --entrypoint promtool "$PROMETHEUS"
+          test rules /rules/alerts.test.yml
       - name: gitleaks (secretos en todo el historial)
-        run: docker run --rm -v "$PWD:/repo" "ghcr.io/gitleaks/gitleaks:v${GITLEAKS_VERSION}" git /repo --redact --no-banner --exit-code 1
+        run: docker run --rm -v "$PWD:/repo" "$GITLEAKS" git /repo --redact --no-banner --exit-code 1
       - name: Semgrep (reglas de LUMEN y conjuntos públicos)
         run: >
-          docker run --rm -v "$PWD:/src" -w /src "semgrep/semgrep:${SEMGREP_VERSION}"
+          docker run --rm -v "$PWD:/src" -w /src "$SEMGREP"
           semgrep scan --metrics=off --error --severity ERROR --severity WARNING
           --config security/semgrep --config p/typescript --config p/nodejs --config p/secrets --config p/docker-compose
       - name: osv-scanner (vulnerabilidades en dependencias)
-        run: docker run --rm -v "$PWD:/src" "ghcr.io/google/osv-scanner:v${OSV_SCANNER_VERSION}" scan source --config /src/osv-scanner.toml --lockfile /src/pnpm-lock.yaml
+        run: docker run --rm -v "$PWD:/src" "$OSV_SCANNER" scan source --config /src/osv-scanner.toml --lockfile /src/pnpm-lock.yaml --lockfile /src/packages/crypto/rust/Cargo.lock
 
   contenedor:
     name: SBOM y análisis del contenedor
+    # También en el repaso semanal: los fallos nuevos de Alpine o ffmpeg no esperan a un cambio nuestro.
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -127,6 +180,19 @@ jobs:
         run: docker build -f infra/docker/server.Dockerfile -t lumen-server:ci .
       - name: Construir la imagen de las copias de seguridad
         run: docker build -f infra/docker/server.Dockerfile --target backup -t lumen-backup:ci .
+      # La imagen tal y como se despliega: sin privilegios, de solo lectura y solo con lo de producción.
+      - name: La imagen arranca y atiende
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -qc "alter user postgres password 'postgres'"
+          url=postgres://postgres:postgres@localhost:5432
+          docker run -d --name lumen --network host --read-only --tmpfs /tmp --cap-drop ALL \
+            -e NODE_ENV=development -e DEV_BLOB_DIR=/tmp/blobs -e "DATABASE_SERVER_URL=$url" \
+            -e "IDENTITY_MASTER_KEY=$(openssl rand -base64 32)" -e "CITAS_MASTER_KEY=$(openssl rand -base64 32)" \
+            -e "STAFF_MASTER_KEY=$(openssl rand -base64 32)" lumen-server:ci
+          for _ in $(seq 60); do curl -sf localhost:3000/v1/health/ready && exit 0; sleep 1; done
+          docker logs lumen
+          exit 1
       - name: SBOM (syft)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
@@ -137,6 +203,22 @@ jobs:
             upload-artifact: true,
           }
       - name: trivy (vulnerabilidades críticas y altas bloquean)
-        run: >
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "aquasec/trivy:${TRIVY_VERSION}"
-          image --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed --no-progress lumen-server:ci
+        run: |
+          for image in lumen-server:ci lumen-backup:ci; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY" \
+              image --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed --no-progress "$image"
+          done
+
+  # Una sola comprobación que exigir en GitHub, sin tener que cambiarla al repartir los trabajos.
+  ci:
+    name: CI
+    if: always()
+    needs: [comprobar, pruebas, arranque, seguridad, contenedor]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Todo ha salido bien
+        env: { RESULTADOS: "${{ join(needs.*.result, ' ') }}" }
+        run: |
+          echo "$RESULTADOS"
+          ! grep -qE 'failure|cancelled' <<< "$RESULTADOS"

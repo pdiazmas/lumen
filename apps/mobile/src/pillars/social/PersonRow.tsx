@@ -24,6 +24,7 @@ export function PersonRow({
       last={last}
       onPress={onPress}
       trailing={trailing}
+      trailingControl={Boolean(trailing)}
     />
   );
 }

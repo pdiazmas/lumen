@@ -95,6 +95,8 @@ export default function Orders() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && !!data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('comida.orders')} leading={<BackButton />} />}
     >
       <OrderRows

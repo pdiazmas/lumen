@@ -187,6 +187,7 @@ export default function Reservations() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('comida.reservations')} leading={<BackButton />} />}
     >
       {upcoming.length ? (

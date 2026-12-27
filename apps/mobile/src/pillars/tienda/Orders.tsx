@@ -43,6 +43,8 @@ export default function Orders() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && !!data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('tienda.orders')} leading={<BackButton />} />}
     >
       <Rows title={t('tienda.ongoing')} orders={orders.filter(isOngoing)} />

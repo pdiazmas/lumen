@@ -142,30 +142,18 @@ describe('Pagos de los que no llegó la respuesta (ROB-04)', () => {
     };
   };
 
-  test('si el pedido se hizo, se recupera; si no, la clave se anula y no se cobra', async () => {
-    const paid = meal();
-    const { id } = await order(MARTA, paid);
-    expect(await comida().orders.abandon(MARTA, paid.idempotencyKey)).toMatchObject({ id });
-    // De otra persona no se sabe nada.
-    expect(await comida().orders.abandon(POL, paid.idempotencyKey)).toBeNull();
-
+  test('si se perdió la respuesta, la limpieza lo devuelve y esa clave ya no hace otro pedido', async () => {
     const lost = meal();
     env.wallet.loseNextChargeReply = true;
     await expect(order(MARTA, lost)).rejects.toMatchObject({ code: 'INTERNAL' });
-    expect(balance(MARTA)).toBe(10_000 - 2 * 1800);
-    expect(await comida().orders.abandon(MARTA, lost.idempotencyKey)).toBeNull();
-    await expect(order(MARTA, lost)).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(balance(MARTA)).toBe(10_000 - 1800);
     later(11 * MINUTE);
     expect(await comida().settleIntents()).toBe(1);
-    expect(balance(MARTA)).toBe(10_000 - 1800);
-  });
-
-  test('una clave anulada antes de llegar el cobro devuelve lo que se cobre después', async () => {
-    const input = meal();
-    afterCharge(() => comida().orders.abandon(MARTA, input.idempotencyKey));
-    await expect(order(MARTA, input)).rejects.toMatchObject({ code: 'CONFLICT' });
     expect(balance(MARTA)).toBe(10_000);
+    // El cobro de esa clave es para siempre: repetirla sería un pedido sin pagar.
+    await expect(order(MARTA, lost)).rejects.toMatchObject({ code: 'CONFLICT' });
     expect(await comida().orders.list(MARTA)).toEqual([]);
+    await comida().assertSettled(MARTA);
   });
 
   test('la limpieza de cada hora en pleno cobro no deja a nadie sin pedido y sin dinero', async () => {
@@ -183,7 +171,6 @@ describe('Pagos de los que no llegó la respuesta (ROB-04)', () => {
     const { id } = await order(MARTA, input);
     await comida().orders.cancel(MARTA, id);
     await expect(order(MARTA, input)).rejects.toMatchObject({ code: 'CONFLICT' });
-    expect(await comida().orders.abandon(MARTA, input.idempotencyKey)).toBeNull();
     expect(balance(MARTA)).toBe(10_000);
   });
 
@@ -202,10 +189,10 @@ describe('Pagos de los que no llegó la respuesta (ROB-04)', () => {
       [POL, second],
     ] as const) {
       env.wallet.failNextRefund = true;
-      await expect(comida().orders.cancel(who, id)).rejects.toMatchObject({ code: 'INTERNAL' });
+      expect((await comida().orders.cancel(who, id)).status).toBe('cancelado');
     }
     env.wallet.failNextRefund = true;
-    await expect(comida().settleRefunds()).rejects.toThrow('1 de 2 fallan');
+    await expect(comida().settleRefunds()).rejects.toThrow('Han fallado 1 de 2');
     expect(await comida().settleRefunds()).toBe(1);
     expect([balance(MARTA), balance(POL)]).toEqual([10_000, 10_000]);
   });
@@ -239,7 +226,7 @@ describe('Reclamaciones con y sin revisión (SEG-03)', () => {
     expect(reported.issue).toMatchObject({ refundCents: 0, status: 'revision' });
     await comida().owners.answerClaim(LAIA, id, false);
     expect(await comida().orders.claims('soporte')).toMatchObject([
-      { orderId: id, denied: true, refundCents: 1600 },
+      { orderId: id, rejectedAt: expect.any(String), refundCents: 1600 },
     ]);
     await comida().orders.answerClaim('soporte', id, true);
     // El envío sí llegó: no vuelve.
@@ -397,7 +384,7 @@ describe('Baja con dinero pendiente (EST-45)', () => {
     await comida().assertSettled(POL);
     const { id } = await order();
     env.wallet.failNextRefund = true;
-    await expect(comida().orders.cancel(MARTA, id)).rejects.toMatchObject({ code: 'INTERNAL' });
+    await comida().orders.cancel(MARTA, id);
     await expect(comida().assertSettled(MARTA)).rejects.toMatchObject(open);
     await comida().settleRefunds();
     await comida().assertSettled(MARTA);

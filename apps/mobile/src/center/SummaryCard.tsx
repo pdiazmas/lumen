@@ -72,11 +72,16 @@ export function SummaryCard({
           </Text>
           <Icon name="siguiente" size={16} tone="inkSubtle" />
         </Pressable>
-        {action ? <View style={{ paddingRight: space[3] }}>{action}</View> : null}
+        {action ? (
+          <View style={{ paddingRight: space[3], paddingTop: space[2] }}>{action}</View>
+        ) : null}
       </View>
       <Pressable
         accessible={false}
         accessibilityRole="none"
+        // Con teclado basta con pararse en la cabecera, que lleva al mismo sitio.
+        focusable={false}
+        tabIndex={-1}
         accessibilityLabel={spoken}
         onPress={open}
         style={({ pressed }) => ({

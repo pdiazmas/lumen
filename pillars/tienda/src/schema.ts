@@ -190,6 +190,8 @@ export const reviews = tienda.table(
     stars: integer('stars').notNull(),
     text: text('text').notNull(),
     updatedAt: at('updated_at').notNull(),
+    /** Retirada por moderación: nadie la ve ni cuenta en la media. */
+    removedAt: at('removed_at'),
   },
   (t) => [
     uniqueIndex('reviews_author').on(t.productId, t.authorId),

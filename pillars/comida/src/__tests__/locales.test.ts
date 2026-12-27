@@ -349,7 +349,7 @@ describe('Mesas (COM-18, COM-31)', () => {
     await expect(comida().owners.cancelBooking(LAIA, mine.id)).rejects.toMatchObject({
       code: 'CONFLICT',
     });
-    expect(await notices(MARTA)).toEqual(['comida.booking']);
+    expect(await notices(MARTA)).toEqual(['comida.tableCancelled']);
     await comida().waitlist.join(POL, {
       restaurantId: venueId,
       date: TOMORROW,
@@ -374,14 +374,14 @@ describe('Mesas (COM-18, COM-31)', () => {
 describe('Avisos y copia de datos (TRV-04, NUC-13)', () => {
   test('el local sabe de cada pedido y reclamación; el cliente, de lo que se decide', async () => {
     const [kept, refused] = [await order(), await order()];
-    expect(await notices(LAIA)).toEqual(['comida.order', 'comida.order']);
+    expect(await notices(LAIA)).toEqual(['comida.order']);
     await comida().owners.rejectOrder(LAIA, refused.id);
     expect(await notices(MARTA)).toEqual(['comida.rejected']);
     later(2 * HOUR);
     await comida().orders.report(MARTA, kept.id, { reason: 'no-llego', items: [], text: '' });
     expect(await notices(LAIA)).toEqual(['comida.claim']);
     await comida().owners.answerClaim(LAIA, kept.id, true);
-    expect(await notices(MARTA)).toEqual(['comida.rejected', 'comida.issue']);
+    expect(await notices(MARTA)).toEqual(['comida.rejected']);
     later(8 * 24 * HOUR);
     expect(await notices(MARTA)).toEqual([]);
   });
@@ -407,22 +407,21 @@ describe('Avisos y copia de datos (TRV-04, NUC-13)', () => {
     await comida().restaurants.setRecommended(MARTA, venueId, true);
     await comida().groups.create(MARTA, { restaurantId: venueId, mode: 'recoger', address: '' });
     expect(await comida().exportAccount(MARTA)).toMatchObject({
-      reviews: [{ restaurant: 'Casa Laia', stars: 5 }],
-      recommendations: ['Casa Laia'],
-      groups: [{ mode: 'recoger' }],
+      reviews: [{ restaurantId: venueId, stars: 5 }],
+      recommendations: [{ restaurantId: venueId }],
+      groupOrders: [{ mode: 'recoger' }],
     });
     expect(await comida().exportAccount(LAIA)).toMatchObject({
-      venues: [{ name: 'Casa Laia', settlements: [] }],
+      ownRestaurants: [{ name: 'Casa Laia' }],
     });
   });
 
   test('sin permiso para usar los pedidos, «Para ti» son los destacados de todo el mundo', async () => {
     await order();
-    const [personal, neutral, nobody] = await Promise.all([
-      comida().home.modules(MARTA, true),
-      comida().home.modules(MARTA, false),
-      comida().home.modules(POL, true),
-    ]);
+    const personal = await comida().home.modules(MARTA);
+    env.discreet.add(MARTA);
+    const neutral = await comida().home.modules(MARTA);
+    const nobody = await comida().home.modules(POL);
     expect(personal.forYou.every((card) => card.cuisine === 'mediterranea')).toBe(true);
     expect(neutral.forYou.map((card) => card.id)).toEqual(nobody.forYou.map((card) => card.id));
     expect(neutral.again.map((card) => card.id)).toEqual([venueId]);

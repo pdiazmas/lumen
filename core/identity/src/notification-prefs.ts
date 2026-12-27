@@ -15,7 +15,9 @@ export class NotificationPrefsService {
       .select()
       .from(notificationPrefs)
       .where(eq(notificationPrefs.accountId, accountId));
-    return row?.prefs ?? NOTIFICATION_DEFAULTS;
+    // Lo guardado antes de que existiera un tema no lo lleva: vale el valor por defecto.
+    const topics = { ...NOTIFICATION_DEFAULTS.topics, ...row?.prefs.topics };
+    return { ...NOTIFICATION_DEFAULTS, ...row?.prefs, topics };
   }
 
   async seenAt(accountId: string): Promise<Date | null> {
