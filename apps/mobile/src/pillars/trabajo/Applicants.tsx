@@ -20,16 +20,19 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { useFocusedList } from '@/api/useFocusedList';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { CardHeading } from '@/shell/CardHeading';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { LoadMore } from '@/shell/LoadMore';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { dayFromToday } from '@/shell/calendarDay';
 import { trabajoApi } from './api';
 import { ApplicantProfile } from './ApplicantProfile';
 import { CloseJob } from './CloseJob';
 import { ContractSheet } from './ContractSheet';
+import { HiddenJob } from './HiddenJob';
 import { STATUS_TONE } from './texts';
 
 type Next = ApplicationStatusUpdate['status'];
@@ -53,6 +56,8 @@ function ApplicantCard({
     );
     onChanged();
   });
+  // De quien se descartó, el servidor solo manda el nombre y el titular.
+  const discarded = applicant.status === 'descartada';
   const [discarding, setDiscarding] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const latest = profile.experience[0];
@@ -87,15 +92,17 @@ function ApplicantCard({
             <Badge label={t('trabajo.rate.summary', applicant.rating)} icon="estrella" />
           </View>
         ) : null}
-        <Text variant="bodySm" tone="inkMuted">
-          {[
-            t(`trabajo.province.${profile.province}`),
-            t(`trabajo.available.${profile.availability}`),
-            latest ? `${latest.role}, ${latest.company}` : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
+        {discarded ? null : (
+          <Text variant="bodySm" tone="inkMuted">
+            {[
+              t(`trabajo.province.${profile.province}`),
+              t(`trabajo.available.${profile.availability}`),
+              latest ? `${latest.role}, ${latest.company}` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+        )}
         {profile.skills.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
             {profile.skills.map((skill) => (
@@ -104,15 +111,17 @@ function ApplicantCard({
           </View>
         ) : null}
         {expanded ? <ApplicantProfile profile={profile} /> : null}
-        <Button
-          label={t(expanded ? 'trabajo.hideProfile' : 'trabajo.showProfile')}
-          variant="ghost"
-          small
-          accessibilityLabel={
-            expanded ? undefined : t('trabajo.showProfileOf', { name: profile.name })
-          }
-          onPress={() => setExpanded(!expanded)}
-        />
+        {discarded ? null : (
+          <Button
+            label={t(expanded ? 'trabajo.hideProfile' : 'trabajo.showProfile')}
+            variant="ghost"
+            small
+            accessibilityLabel={
+              expanded ? undefined : t('trabajo.showProfileOf', { name: profile.name })
+            }
+            onPress={() => setExpanded(!expanded)}
+          />
+        )}
         {applicant.answers.map((entry, i) => (
           <View key={`${i}:${entry.question}`}>
             <Text variant="label" tone="inkMuted">
@@ -226,7 +235,7 @@ function ManageJob({
     { LIMIT_REACHED: 'trabajo.jobsLimit' },
   );
   const past = job.shiftDate !== null && job.shiftDate < dayFromToday(0);
-  if (job.underReview || (!job.open && past)) return null;
+  if (job.underReview || job.removed || (!job.open && past)) return null;
   return (
     <View style={{ gap: space[3] }}>
       {job.open && hired ? (
@@ -286,20 +295,27 @@ function ManageJob({
 export default function Applicants() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, failed, missing, reload } = useFocusedResource(
-    useCallback(() => trabajoApi.applicants(id), [id]),
+  const list = useFocusedList(
+    useCallback(
+      async (after?: string) => {
+        const page = await trabajoApi.applicants(id, after);
+        return { items: page.applicants, next: page.next };
+      },
+      [id],
+    ),
   );
+  const { items, failed, missing, reload } = list;
   // La oferta dice si es un turno suelto: de eso dependen las horas y el día del contrato.
   const job = useFocusedResource(useCallback(() => trabajoApi.job(id), [id]));
-  const applicants = data?.applicants ?? [];
+  const applicants = items ?? [];
   const reloadAll = async () => {
     await Promise.all([reload(), job.reload()]);
   };
   return (
     <Screen
       onRefresh={reloadAll}
-      failed={failed && !data}
-      loading={!data && !failed}
+      failed={failed && !items}
+      loading={!items && !failed}
       missing={missing}
       header={<ScreenHeader title={t('trabajo.applicantsTitle')} leading={<BackButton />} />}
     >
@@ -308,14 +324,15 @@ export default function Applicants() {
           {job.data.title}
         </Text>
       ) : null}
-      {job.data && data ? (
+      {job.data ? <HiddenJob job={job.data} /> : null}
+      {job.data && items ? (
         <ManageJob
           job={job.data}
           hired={applicants.some((applicant) => applicant.hired)}
           onChanged={() => void reloadAll()}
         />
       ) : null}
-      {data && !applicants.length ? (
+      {items && !applicants.length ? (
         <EmptyState
           icon="perfil"
           title={t('trabajo.noApplicants')}
@@ -330,6 +347,7 @@ export default function Applicants() {
           onChanged={() => void reload()}
         />
       ))}
+      <LoadMore {...list} />
     </Screen>
   );
 }

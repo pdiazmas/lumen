@@ -27,9 +27,12 @@ test('sin palabras no hay condición', () => {
 });
 
 test('ni tildes ni mayúsculas cuentan, ni en lo guardado ni en lo que se busca', () => {
-  const { sql, params } = new PgDialect().sqlToQuery(containsWords(name, 'giro')!);
+  const { sql } = new PgDialect().sqlToQuery(containsWords(name, 'giro')!);
   expect(sql).toMatch(/^translate\(lower\("people"\."name"\), .+ like translate\(lower\(\$\d\), /);
-  const [accented, plain] = params as [string, string];
+  // Las dos tablas van escritas en la consulta: así la misma cuenta vale para una columna calculada.
+  const [accented, plain] = [...sql.matchAll(/'((?:[^']|'')+)'/g)].map(([, table]) =>
+    table!.replaceAll("''", "'"),
+  ) as [string, string];
   expect(accented).toHaveLength(plain.length);
   const fold = (value: string) =>
     [...value.toLowerCase()].map((c) => plain[accented.indexOf(c)] ?? c).join('');

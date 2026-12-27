@@ -9,6 +9,7 @@ import { IDENTITY } from '../identity/tokens';
 import { MODERATION } from '../moderation/tokens';
 import { citasAppHarness } from '../testing/citas-app';
 import { PIXEL } from '../testing/e2e';
+import { JOB_PROFILE } from '../testing/trabajo';
 
 const REMOVAL = {
   action: 'retirar',
@@ -143,6 +144,47 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     expect(mine.body.reports).toMatchObject([
       { target: 'oferta', decision: { action: 'sin-infraccion' } },
     ]);
+  });
+
+  test('una oferta que excluye y una empresa denunciada llegan a la cola con su motivo (D-242)', async () => {
+    const { people } = await openJob();
+    const [marta, laia] = [people[0]!, people[1]!];
+    await http().put('/v1/trabajo/profile').set(laia.auth).send(JOB_PROFILE).expect(200);
+    const { body: company } = await http()
+      .post('/v1/trabajo/employer/companies')
+      .set(laia.auth)
+      .send({ name: 'Taverna Laia', sector: 'hosteleria', city: 'Lleida', description: 'Tapas.' })
+      .expect(201);
+    await http()
+      .post(`/v1/trabajo/employer/companies/${company.id}/jobs`)
+      .set(laia.auth)
+      .send({
+        title: 'Sala',
+        description: 'Chica joven para servir mesas.',
+        category: 'hosteleria',
+        province: 'lleida',
+        schedule: 'completa',
+        contract: 'indefinido',
+        salary: { minCents: 1_900_000, maxCents: 1_900_000, period: 'anual', agreement: 'Sala' },
+        skills: [],
+        questions: [],
+      })
+      .expect(201);
+    await http()
+      .post(`/v1/trabajo/companies/${company.id}/reports`)
+      .set(marta.auth)
+      .send({ reason: 'falsa' })
+      .expect(204);
+    const { modAuth } = await team();
+    const { cases } = (await http().get('/v1/admin/moderation/cases').set(modAuth).expect(200))
+      .body;
+    expect(cases).toHaveLength(2);
+    expect(cases).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ target: 'oferta', reason: 'discriminacion' }),
+        expect.objectContaining({ target: 'cuenta', origin: 'trabajo' }),
+      ]),
+    );
   });
 
   test('un aviso sin cuenta: se busca el contenido, se retira y se contesta por correo (USO-06)', async () => {

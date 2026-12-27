@@ -34,6 +34,8 @@ const MESSAGE_KEYS: ErrorMessages = {
   SHIFTS_UNPAID: 'privacy.shiftsUnpaid',
   SALARY_BELOW_MINIMUM: 'trabajo.errors.salaryBelowMinimum',
   JOB_HAS_APPLICANTS: 'trabajo.errors.hasApplicants',
+  QUESTION_NOT_ALLOWED: 'trabajo.errors.questionNotAllowed',
+  SHIFT_OVERLAP: 'trabajo.errors.shiftOverlap',
   COMPANY_UNSEEN: 'trabajo.errors.companyUnseen',
   LIMIT_REACHED: 'errors.limitReached',
   CONTENT_REJECTED: 'errors.contentRejected',

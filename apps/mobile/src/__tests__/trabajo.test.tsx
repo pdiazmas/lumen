@@ -352,7 +352,7 @@ describe('Contrato y valoración (TRA-26, TRA-28)', () => {
     await fireEvent.press(screen.getByRole('button', { name: '4 estrellas' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar valoración' }));
     expect(await screen.findByText('Tu valoración: 4 estrellas')).toBeTruthy();
-    expect(calls.find((c) => c.path.endsWith('/ratings'))?.body).toEqual({ stars: 4, comment: '' });
+    expect(calls.find((c) => c.path.endsWith('/ratings'))?.body).toEqual({ stars: 4 });
   });
 });
 

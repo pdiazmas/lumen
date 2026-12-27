@@ -1,8 +1,9 @@
-import type { JobList } from '@lumen/contracts';
+import type { JobCard } from '@lumen/contracts';
 import { EmptyState, type IconName } from '@lumen/ui';
 import { usePathname } from 'expo-router';
-import { useResource } from '@/api/useResource';
+import { useFocusedList } from '@/api/useFocusedList';
 import { BackButton } from '@/shell/BackButton';
+import { LoadMore } from '@/shell/LoadMore';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useNeedsVerification } from '@/shell/VerifyFirst';
 import { JobRows } from './JobRow';
@@ -16,23 +17,25 @@ export function JobListScreen({
 }: {
   title: string;
   /** Tiene que ser estable entre pintados (`useCallback`). */
-  load: () => Promise<JobList>;
+  load: (after?: string) => Promise<{ items: JobCard[]; next?: string }>;
   empty: { icon: IconName; title: string; text: string };
 }) {
-  const { data, failed, missing, reload } = useResource(load);
+  const list = useFocusedList(load);
+  const { items, failed, missing, reload } = list;
   const path = usePathname();
   const unverified = useNeedsVerification(missing);
   if (unverified) return <VerifyWork title={title} back={path} />;
   return (
     <Screen
       onRefresh={reload}
-      failed={failed && !data}
-      loading={!data && !failed}
+      failed={failed && !items}
+      loading={!items && !failed}
       missing={missing}
       header={<ScreenHeader title={title} leading={<BackButton />} />}
     >
-      {data && !data.jobs.length ? <EmptyState {...empty} /> : null}
-      <JobRows jobs={data?.jobs ?? []} />
+      {items && !items.length ? <EmptyState {...empty} /> : null}
+      <JobRows jobs={items ?? []} />
+      <LoadMore {...list} />
     </Screen>
   );
 }

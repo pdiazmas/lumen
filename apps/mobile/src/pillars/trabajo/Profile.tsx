@@ -159,6 +159,15 @@ export default function Profile() {
           />
         </ListSection>
       ) : null}
+      {data?.workRating ? (
+        <View style={{ gap: space[1] }}>
+          <SectionTitle>{t('trabajo.rate.mineTitle')}</SectionTitle>
+          <Text>{t('trabajo.rate.summary', data.workRating)}</Text>
+          <Text variant="bodySm" tone="inkMuted">
+            {t('trabajo.rate.mineText')}
+          </Text>
+        </View>
+      ) : null}
       {savedOnce && !changed ? <Text tone="success">{t('trabajo.profileSaved')}</Text> : null}
       {unsaved.sheet}
       <Switch

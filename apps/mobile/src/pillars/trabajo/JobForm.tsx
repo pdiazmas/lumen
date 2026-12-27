@@ -12,6 +12,7 @@ import {
   JobCreateSchema,
   SHIFT_HOURS_MAX,
   START_MAX_DAYS,
+  mayExclude,
   SHIFT_PLACE_MAX,
   salaryFloorCents,
   type Job,
@@ -32,6 +33,7 @@ import { isRealDay, isoDay, maskDay, maskTime } from '@/shell/masks';
 import { useUnsaved } from '@/shell/useUnsaved';
 import { trabajoApi } from './api';
 import { PasskeyNeeded } from './PasskeyNeeded';
+import { ShiftHints } from './ShiftHints';
 import { parseSkills, useSkillsError } from './texts';
 
 /** Un separador a medio escribir, «14,», no es un error todavía. */
@@ -211,6 +213,9 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
         maxLength={JOB_DESCRIPTION_MAX}
         multiline
       />
+      {mayExclude(`${title}. ${description}`) ? (
+        <SecurityAlert title={t('trabajo.mayExclude')} text={t('trabajo.mayExcludeText')} />
+      ) : null}
       {locked ? null : (
         <Choice<JobContract>
           title={t('trabajo.contractLabel')}
@@ -261,6 +266,9 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
               </View>
             </View>
           )}
+          {hours && !badHours && CLOCK.test(startsAt) ? (
+            <ShiftHints startsAt={startsAt} hours={shiftHours} />
+          ) : null}
           <TextField
             label={t('trabajo.shift.place')}
             help={t('trabajo.shift.placeHelp')}

@@ -173,6 +173,25 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
       .set(me.auth)
       .expect(200);
     expect(page.body).toMatchObject({ name: 'Nòmada Tech', verified: true });
+
+    // Una empresa entera se denuncia igual, y las listas solo siguen desde donde se dijo.
+    const laia = await verified('laiagiro');
+    await http().put('/v1/trabajo/profile').set(laia.auth).send(JOB_PROFILE).expect(200);
+    const { body: company } = await tavern(laia.auth);
+    const report = `/v1/trabajo/companies/${company.id}/reports`;
+    await http().post(report).set(me.auth).send({ reason: 'falsa' }).expect(204);
+    await http().post(report).set(laia.auth).send({ reason: 'falsa' }).expect(403);
+    const jobs = `/v1/trabajo/employer/companies/${company.id}/jobs`;
+    await http().get(`${jobs}?after=${jobId}`).set(laia.auth).expect(400);
+    await http().get(`${jobs}?after=0_${jobId}`).set(laia.auth).expect(200);
+
+    // Una pregunta que no se puede hacer no se publica y dice cuál es el problema.
+    const asked = await http()
+      .post(jobs)
+      .set(laia.auth)
+      .send({ ...OFFER, questions: [{ text: '¿Qué edad tienes?', options: null }] })
+      .expect(422);
+    expect(asked.body.error.code).toBe('QUESTION_NOT_ALLOWED');
   });
 
   test('turno: contrato, firma, pago por la Cartera una sola vez y valoraciones (TRA-24, 26 a 28)', async () => {

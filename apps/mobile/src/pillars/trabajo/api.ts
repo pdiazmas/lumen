@@ -64,7 +64,10 @@ export const trabajoApi = {
     }),
   report: (jobId: string, body: JobReport) =>
     authedRequest(`${BASE}/jobs/${id(jobId)}/reports`, { method: 'POST', body }),
-  applications: () => authedRequest(`${BASE}/applications`, { schema: ApplicationListSchema }),
+  reportCompany: (companyId: string, body: JobReport) =>
+    authedRequest(`${BASE}/companies/${id(companyId)}/reports`, { method: 'POST', body }),
+  applications: (after?: string) =>
+    authedRequest(`${BASE}/applications${toQuery({ after })}`, { schema: ApplicationListSchema }),
   withdraw: (applicationId: string) =>
     authedRequest(`${BASE}/applications/${id(applicationId)}`, { method: 'DELETE' }),
   alerts: () => authedRequest(`${BASE}/alerts`, { schema: JobAlertListSchema }),
@@ -86,7 +89,8 @@ export const trabajoApi = {
     authedRequest(`${BASE}/letters/${id(letterId)}`, { method: 'DELETE' }),
   company: (companyId: string) =>
     authedRequest(`${BASE}/companies/${id(companyId)}`, { schema: CompanySchema }),
-  contracts: () => authedRequest(`${BASE}/contracts`, { schema: WorkContractListSchema }),
+  contracts: (after?: string) =>
+    authedRequest(`${BASE}/contracts${toQuery({ after })}`, { schema: WorkContractListSchema }),
   sign: (contractId: string) =>
     authedRequest(`${BASE}/contracts/${id(contractId)}/signature`, {
       method: 'POST',
@@ -142,8 +146,10 @@ export const trabajoApi = {
       method: 'PUT',
       body: { accountId },
     }),
-  companyJobs: (companyId: string) =>
-    authedRequest(`${EMPLOYER}/companies/${id(companyId)}/jobs`, { schema: JobListSchema }),
+  companyJobs: (companyId: string, after?: string) =>
+    authedRequest(`${EMPLOYER}/companies/${id(companyId)}/jobs${toQuery({ after })}`, {
+      schema: JobListSchema,
+    }),
   publish: (companyId: string, body: JobCreate) =>
     authedRequest(`${EMPLOYER}/companies/${id(companyId)}/jobs`, {
       method: 'POST',
@@ -162,8 +168,10 @@ export const trabajoApi = {
     authedRequest(`${EMPLOYER}/jobs/${id(jobId)}/reopening`, { method: 'POST' }),
   closeJob: (jobId: string) =>
     authedRequest(`${EMPLOYER}/jobs/${id(jobId)}/closing`, { method: 'POST' }),
-  applicants: (jobId: string) =>
-    authedRequest(`${EMPLOYER}/jobs/${id(jobId)}/applicants`, { schema: ApplicantListSchema }),
+  applicants: (jobId: string, after?: string) =>
+    authedRequest(`${EMPLOYER}/jobs/${id(jobId)}/applicants${toQuery({ after })}`, {
+      schema: ApplicantListSchema,
+    }),
   setStatus: (applicationId: string, body: ApplicationStatusUpdate) =>
     authedRequest(`${EMPLOYER}/applications/${id(applicationId)}/status`, { method: 'PUT', body }),
   offerContract: (applicationId: string, body: ContractOffer) =>
@@ -172,8 +180,8 @@ export const trabajoApi = {
       body,
       schema: WorkContractSchema,
     }),
-  companyContracts: (companyId: string) =>
-    authedRequest(`${EMPLOYER}/companies/${id(companyId)}/contracts`, {
+  companyContracts: (companyId: string, after?: string) =>
+    authedRequest(`${EMPLOYER}/companies/${id(companyId)}/contracts${toQuery({ after })}`, {
       schema: WorkContractListSchema,
     }),
   payShift: (contractId: string, body: ShiftPayment) =>
