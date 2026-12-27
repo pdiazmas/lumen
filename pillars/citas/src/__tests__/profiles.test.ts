@@ -61,7 +61,7 @@ describe('perfil de Citas', () => {
         interestedIn: ['mujer', 'hombre', 'no-binario'],
         ageMin: 18,
         ageMax: 99,
-        maxDistanceKm: 30,
+        maxDistanceKm: 50,
         expandRange: true,
         intentions: [],
       },

@@ -83,12 +83,17 @@ describe('denunciar siempre se puede, y separa siempre (CIT-24)', () => {
   });
 
   test('un mensaje que abre un caso solo llega a quien lo revisa, y no consta como denuncia', async () => {
-    await env.citas.flag(laia, 'Te voy a encontrar');
-    const { messages } = await env.citas.moderation.evidence('perfil', laia, []);
-    expect(messages).toMatchObject([{ text: 'Te voy a encontrar' }]);
+    await env.citas.flag(laia, 'like', 'Te voy a encontrar');
+    const { recorded } = await env.citas.moderation.evidence('perfil', laia, []);
+    expect(recorded).toMatchObject([{ text: 'Te voy a encontrar' }]);
+    // Lo mismo con el perfil: editarlo después no borra lo que abrió el caso (INT-02).
+    await env.citas.flag(laia, 'perfil', 'Insulto que ya no está');
+    const { text } = await env.citas.moderation.evidence('perfil', laia, []);
+    expect(text).toContain('Insulto que ya no está');
+    expect(text).toContain('Mercado, vermut y siesta');
     expect(await env.citas.exportAccount(laia)).toMatchObject({ reports: [] });
     expect(await env.citas.moderation.evidence('perfil', marta, [])).toMatchObject({
-      messages: [],
+      recorded: [],
     });
   });
 });
@@ -109,4 +114,83 @@ describe('lo que dice el estado propio', () => {
       ownPlan: 'plus',
     });
   });
+});
+
+describe('planes con una medida, y al dejarlos (CIT-30)', () => {
+  test('a quien no puede ver a nadie no se le cobra, pero sí puede dejarlo (INT-08)', async () => {
+    await env.citas.plans.change(marta, buyPlan('plus'));
+    env.identity.restricted.add(marta);
+    const denied = { code: 'FORBIDDEN' };
+    await expect(env.citas.plans.change(marta, buyPlan('premium'))).rejects.toMatchObject(denied);
+    await env.citas.plans.change(marta, buyPlan('gratis'));
+    env.identity.restricted.delete(marta);
+    await env.citas.moderation.remove('perfil', marta);
+    await expect(env.citas.plans.change(marta, buyPlan('plus'))).rejects.toMatchObject(denied);
+  });
+
+  test('soporte ve el plan también después de dejarlo, durante un año (INT-06)', async () => {
+    expect(await env.citas.profiles.forStaff(marta)).toEqual({ plan: null, inheritedUntil: null });
+    await env.citas.plans.change(marta, buyPlan('plus'));
+    await env.citas.plans.leave(marta);
+    expect((await env.citas.profiles.forStaff(marta)).plan).toEqual({
+      plan: 'plus',
+      since: expect.any(String),
+      leftAt: expect.any(String),
+    });
+    expect(await env.citas.profiles.status(marta)).toMatchObject({ plan: 'gratis' });
+    env.clock.offsetMs += 366 * DAY_MS;
+    await env.citas.purgeExpired();
+    expect((await env.citas.profiles.forStaff(marta)).plan).toBeNull();
+  });
+});
+
+test('quien lleva un mes sin abrir Citas no sale a gente nueva hasta que vuelve (MEJ-07)', async () => {
+  env.clock.offsetMs += 31 * DAY_MS;
+  expect(await env.discovered(marta)).toEqual([]);
+  await env.citas.profiles.enter(laia);
+  expect(await env.discovered(marta)).toEqual([laia]);
+  // A quien le dio like sí se le puede contestar.
+  await env.like(jordi, marta);
+  expect((await env.discovered(marta)).sort()).toEqual([laia, jordi].sort());
+});
+
+test('un destacado enseña su mensaje en Descubrir; un me gusta normal ni se nombra (MEJ-01)', async () => {
+  await env.like(laia, marta, { comment: '¿Un vermut?', superlike: true });
+  await env.like(jordi, marta, { comment: 'Hola' });
+  const { cards } = await env.citas.discovery.discover(marta);
+  expect(cards.map(({ superlike, liked }) => ({ superlike, liked }))).toEqual([
+    { superlike: true, liked: { item: null, comment: '¿Un vermut?' } },
+    { superlike: false, liked: null },
+  ]);
+});
+
+test('quien te ha dado like sale aunque solo encaje al ampliar y aún queden otros (MEJ-03)', async () => {
+  // Laia tiene 28: fuera del rango de Marta, pero dentro al ampliarlo. Jordi, de 29, encaja.
+  await env.prefs(marta, { ageMin: 29, ageMax: 40, expandRange: true });
+  expect(await env.discovered(marta)).toEqual([jordi]);
+  await env.like(laia, marta);
+  expect(await env.discovered(marta)).toEqual([laia, jordi]);
+});
+
+test('quien busca amistad filtra por amistad sin plan (MEJ-11)', async () => {
+  const friends = { intention: 'amistad' as const };
+  await createDatingProfile(env.citas, marta, friends);
+  await createDatingProfile(env.citas, jordi, {
+    gender: 'hombre',
+    birthDate: '1997-07-07',
+    ...friends,
+  });
+  await env.prefs(marta, { intentions: ['amistad'] });
+  expect(await env.discovered(marta)).toEqual([jordi]);
+  // Cualquier otro filtro sigue siendo de pago.
+  await env.prefs(marta, { intentions: ['pareja'] });
+  expect((await env.discovered(marta)).sort()).toEqual([laia, jordi].sort());
+});
+
+test('más allá del último tramo se dice que está lejos, no que no se sabe (MEJ-10)', async () => {
+  await env.citas.locate(marta, { lat: 41.6, lon: 0.6 });
+  await env.citas.locate(laia, { lat: 28.1, lon: -15.4 });
+  await env.like(laia, marta);
+  const [card] = (await env.citas.discovery.discover(marta)).cards;
+  expect(card).toMatchObject({ distanceKm: null, far: true });
 });

@@ -27,7 +27,7 @@ export class EvidenceService {
     db: CitasDb,
     reporterId: string,
     { targetId, reason, details, messages }: DatingReport,
-    profile: ReportEvidence['profile'],
+    { profile, declared }: Pick<ReportEvidence, 'profile' | 'declared'>,
   ): Promise<string> {
     const id = uuidv7();
     const now = this.ctx.clock.now();
@@ -36,7 +36,7 @@ export class EvidenceService {
       .from(likes)
       .where(and(eq(likes.likerId, targetId), eq(likes.targetId, reporterId)));
     const comment = like?.text ? { text: like.text, sentAt: like.sentAt.toISOString() } : undefined;
-    const evidence: ReportEvidence = { details, messages, profile, comment };
+    const evidence: ReportEvidence = { details, messages, profile, declared, comment };
     await this.media.hold(db, profile?.mediaIds ?? [], new Date(now.getTime() + HOLD_MS));
     await db.insert(reports).values({
       id,
@@ -49,12 +49,20 @@ export class EvidenceService {
     return id;
   }
 
-  /** Un mensaje suyo que ha abierto un caso solo: quien lo revisa tiene que poder leerlo (TRV-07). */
-  async flag(accountId: string, text: string): Promise<void> {
+  /**
+   * Lo que ha abierto un caso solo, el mensaje de un like o el perfil: quien lo revisa tiene que poder
+   * leerlo, aunque se borre o se cambie después (TRV-07).
+   */
+  async flag(accountId: string, what: 'like' | 'perfil', text: string): Promise<void> {
     const id = uuidv7();
     const createdAt = this.ctx.clock.now();
-    const comment = { text, sentAt: createdAt.toISOString() };
-    const evidence: ReportEvidence = { details: null, messages: [], comment };
+    const evidence: ReportEvidence = {
+      details: null,
+      messages: [],
+      ...(what === 'like'
+        ? { comment: { text, sentAt: createdAt.toISOString() } }
+        : { profile: { text, mediaIds: [] } }),
+    };
     await this.ctx.db.insert(reports).values({
       id,
       reporterId: accountId,

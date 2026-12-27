@@ -91,8 +91,8 @@ function Evidence({
 }: {
   detail: StaffCase;
 }) {
-  const { text, about, mediaIds, messages, told } = evidence;
-  const nothing = !text && mediaIds.length === 0 && messages.length === 0;
+  const { text, about, mediaIds, messages, recorded = [], told } = evidence;
+  const nothing = !text && !mediaIds.length && !messages.length && !recorded.length;
   const aboutAge = item.target === 'cuenta' && item.reason === 'menor';
   const byVerification = aboutAge && item.detection === 'automatica';
   const minor = aboutAge && verification === 'underage';
@@ -123,8 +123,13 @@ function Evidence({
               key={id}
               caseId={item.id}
               mediaId={id}
-              label={`foto o vídeo ${i + 1} de ${mediaIds.length}`}
+              label={`archivo ${i + 1} de ${mediaIds.length}`}
             />
+          ))}
+          {recorded.map((m, i) => (
+            <Quote key={i} by={`Mensaje de un me gusta · ${formatDateTime(m.sentAt)}`}>
+              {m.text}
+            </Quote>
           ))}
           {messages.length > 0 ? (
             <span className="mut">

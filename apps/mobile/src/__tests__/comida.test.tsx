@@ -1311,6 +1311,26 @@ describe('Planificador de cita (CIT-25)', () => {
     expect(takeChatDraft(PEER)).toBeNull();
   });
 
+  test('hoy solo se proponen las horas que quedan (MEJ-05)', async () => {
+    mockServer({ '/v1/comida/home': [{ again: [card], forYou: [], deals: [], friends: [] }] });
+    await renderRouter(routes(), { initialUrl: `/comida/plan?con=${PEER}` });
+    const day = (name: RegExp) => screen.getByRole('button', { name });
+    await screen.findByText('Can Segre');
+    // El router de las pruebas vuelve al reloj de verdad al arrancar: se cambia después.
+    jest.useFakeTimers({ now: new Date().setHours(19, 0) });
+    const weekday = new Intl.DateTimeFormat('es', { weekday: 'long' });
+    const [today, tomorrow] = [0, 1].map(
+      (offset) => new RegExp(`^${weekday.format(Date.now() + offset * 86_400_000)}`),
+    );
+    await fireEvent.press(day(today!));
+    expect(screen.queryByRole('button', { name: '18:00' })).toBeNull();
+    expect(screen.getByRole('button', { name: '20:30' })).toBeTruthy();
+    expect(screen.getByText(/hoy cierra a las/)).toBeTruthy();
+    await fireEvent.press(day(tomorrow!));
+    expect(screen.getByRole('button', { name: '18:00' })).toBeTruthy();
+    jest.useRealTimers();
+  });
+
   test('sin recomendaciones ni sitios habituales lo dice', async () => {
     mockServer({ '/v1/comida/home': [{ again: [], forYou: [], deals: [], friends: [] }] });
     await renderRouter(routes(), { initialUrl: `/comida/plan?con=${PEER}` });

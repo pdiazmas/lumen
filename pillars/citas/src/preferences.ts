@@ -10,11 +10,11 @@ import type { CitasContext, CitasDb } from './context';
 import { preferences, type SensitivePreferences } from './schema';
 import { sealJson, unsealJson } from './sealing';
 
-/** Por defecto: todos los géneros, 30 km y unos años arriba y abajo de la propia edad. */
+/** Por defecto: todos los géneros, 50 km y unos años arriba y abajo de la propia edad. */
 export const defaultPreferences = (age: number | null): DatingPreferences => ({
   interestedIn: [...GenderSchema.options],
   ...(age === null ? { ageMin: DATING_AGE_MIN, ageMax: DATING_AGE_MAX } : datingAgeRange(age)),
-  maxDistanceKm: 30,
+  maxDistanceKm: 50,
   expandRange: true,
   intentions: [],
 });

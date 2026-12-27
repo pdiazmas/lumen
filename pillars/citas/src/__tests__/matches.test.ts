@@ -185,6 +185,17 @@ describe('Centro de avisos e Inicio (TRV-02, TRV-04)', () => {
     ]);
   });
 
+  test('con el perfil en pausa no se anuncian likes, y los matches siguen (INT-10)', async () => {
+    await like(laia, marta);
+    await like(marta, laia);
+    await like(jordi, marta);
+    await env.citas.profiles.setVisibility(marta, { paused: true, incognito: false });
+    expect((await env.citas.center.notices!(viewer(marta))).map((n) => n.kind)).toEqual([
+      'citas.match',
+    ]);
+    expect(await env.citas.center.homeItems!(viewer(marta))).toEqual([]);
+  });
+
   test('sin perfil de Citas no aporta nada', async () => {
     expect(await env.citas.center.notices!(viewer(PEOPLE.aina))).toEqual([]);
     expect(await env.citas.center.homeItems!(viewer(PEOPLE.aina))).toEqual([]);

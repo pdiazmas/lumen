@@ -72,11 +72,14 @@ export function AnswerCard({
 export function ProfileView({
   profile,
   distanceKm,
+  far,
   onLike,
 }: {
   profile: DatingProfile;
   /** null: no se sabe, porque una de las dos personas no comparte su ubicación. */
   distanceKm?: number | null;
+  /** Se sabe, y es más lejos que el último tramo. */
+  far?: boolean;
   onLike?: (item: LikedItem) => void;
 }) {
   const { t } = useTranslation();
@@ -119,7 +122,11 @@ export function ProfileView({
           {profile.job ? <Chip label={profile.job} /> : null}
           {distanceKm === undefined ? null : (
             <Chip
-              label={distanceKm ? t('citas.away', { km: distanceKm }) : t('citas.awayUnknown')}
+              label={
+                distanceKm
+                  ? t('citas.away', { km: distanceKm })
+                  : t(far ? 'citas.awayFar' : 'citas.awayUnknown')
+              }
             />
           )}
         </View>

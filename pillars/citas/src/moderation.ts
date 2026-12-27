@@ -9,6 +9,7 @@ import type { CitasContext } from './context';
 import type { EvidenceService } from './evidence';
 import type { CitasMediaService } from './media';
 import { reviewable, type ProfileService } from './profiles';
+import type { ReportEvidence } from './schema';
 
 /**
  * Lo que Citas hace con las decisiones de moderación (TRV-07): retirar el perfil de Descubrir y
@@ -42,18 +43,23 @@ export class CitasModeration implements ModerationEnforcer {
     const texts = new Set(versions.flatMap((v) => v?.text || []));
     const [account] = await this.ctx.identity.anyProfiles([accountId]);
     // En «menor» o «perfil falso», lo que hay que juzgar es justo esto.
-    const declared = row && [
-      account?.displayName,
-      `${ageOn(row.birthDate, this.ctx.clock.now())} años`,
-      row.gender,
-    ];
+    const told = new Set(reports.flatMap((r) => (r.declared ? this.who(r.declared) : [])));
+    const now = row && this.who({ name: account?.displayName ?? null, ...row });
+    const before = [...told].filter((who) => who !== now).join('; ');
+    const about = before && now ? `Al denunciarlo: ${before}. Ahora: ${now}` : (now ?? before);
     return {
-      ...(declared && { about: declared.filter(Boolean).join(', ') }),
+      ...(about && { about }),
       text: [...texts].join('\n\n') || null,
       mediaIds: [...new Set(versions.flatMap((v) => v?.mediaIds ?? []))],
-      messages: reports.flatMap((r) => [...(r.comment ? [r.comment] : []), ...r.messages]),
+      messages: reports.flatMap((r) => r.messages),
+      recorded: reports.flatMap((r) => r.comment ?? []),
       told: reports.flatMap((r) => (r.details ? [r.details] : [])),
     };
+  }
+
+  private who({ name, birthDate, gender }: NonNullable<ReportEvidence['declared']>): string {
+    const age = `${ageOn(birthDate, this.ctx.clock.now())} años`;
+    return [name, age, gender].filter(Boolean).join(', ');
   }
 
   openEvidence(mediaId: string): Promise<OpenedMedia> {

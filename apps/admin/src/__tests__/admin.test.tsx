@@ -221,14 +221,33 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
       [media]: { body: { type: 'image/jpeg' } },
     });
     as('moderacion', <CasePage />);
-    const open = await screen.findByText('Ver foto o vídeo 1 de 1');
+    const open = await screen.findByText('Abrir archivo 1 de 1');
     expect(calls.some((c) => c.route === media)).toBe(false);
     fireEvent.click(open);
-    const image = await screen.findByAltText('foto o vídeo 1 de 1');
+    const image = await screen.findByAltText('archivo 1 de 1');
     expect(image.getAttribute('src')).toBe('blob:foto');
     expect(calls.find((c) => c.route === media)?.headers).toMatchObject({
       Authorization: 'Bearer token-de-prueba',
     });
+  });
+
+  test('una nota de voz denunciada se puede escuchar (INT-01)', async () => {
+    URL.createObjectURL = jest.fn(() => 'blob:voz');
+    URL.revokeObjectURL = jest.fn();
+    const recorded = [{ sentAt: '2026-12-20T10:00:00.000Z', text: 'Lo del me gusta' }];
+    mockApi({
+      [`GET admin/moderation/cases/${ID}`]: {
+        body: { ...detail, evidence: { ...detail.evidence, mediaIds: [OTHER], recorded } },
+      },
+      [`GET admin/moderation/cases/${ID}/media/${OTHER}`]: { body: { type: 'audio/mp4' } },
+    });
+    as('moderacion', <CasePage />);
+    fireEvent.click(await screen.findByText('Abrir archivo 1 de 1'));
+    const player = await screen.findByLabelText('archivo 1 de 1');
+    expect(player.tagName).toBe('AUDIO');
+    // Lo que LUMEN guarda no va con el aviso de «no puede comprobarlos» (INT-04).
+    expect(screen.getByText('Lo del me gusta')).toBeTruthy();
+    expect(screen.queryByText(/LUMEN no puede comprobarlos/)).toBeNull();
   });
 
   test('se lee lo que se denunció aunque después lo hayan cambiado (REP9-04)', async () => {
@@ -687,7 +706,7 @@ describe('cola de soporte (TRV-08)', () => {
 
   test('contesta diciendo hasta dónde ha leído, y lo confirma', async () => {
     const calls = mockApi({
-      [thread]: { body: { case: supportCase, messages, email: null, plus: null } },
+      [thread]: { body: { case: supportCase, messages, email: null, plus: null, dating: null } },
       [reply]: DONE,
     });
     render(<SupportCasePage />);
@@ -704,17 +723,39 @@ describe('cola de soporte (TRV-08)', () => {
     expect((screen.getByLabelText('Respuesta') as HTMLTextAreaElement).value).toBe('');
   });
 
+  test('enseña su plan de Citas y levanta una retirada heredada tras confirmarlo (INT-05)', async () => {
+    const lift = `POST admin/support/cases/${ID}/dating-removal/lift`;
+    const dating = {
+      plan: { plan: 'plus', since: NOW, leftAt: LATER },
+      inheritedUntil: LATER,
+    };
+    const calls = mockApi({
+      [thread]: { body: { case: supportCase, messages, email: null, plus: null, dating } },
+      [lift]: DONE,
+    });
+    render(<SupportCasePage />);
+    expect(await screen.findByText(/^Plan Plus desde el .* lo dejó el/)).toBeTruthy();
+    click('Dejarle entrar en Citas');
+    expect(calls.some((c) => c.route === lift)).toBe(false);
+    click('Levantar la retirada que venía de su cuenta anterior');
+    expect((await screen.findByRole('status')).textContent).toBe(
+      'Hecho: ya puede entrar en Citas.',
+    );
+    expect(calls.some((c) => c.route === lift)).toBe(true);
+  });
+
   test('si la persona ha escrito mientras tanto, lo enseña y conserva el borrador (DAT-07)', async () => {
     const newer = { ...messages[0], id: OTHER, text: 'Me han robado la cuenta.' };
     mockApi({
       [thread]: [
-        { body: { case: supportCase, messages, email: null, plus: null } },
+        { body: { case: supportCase, messages, email: null, plus: null, dating: null } },
         {
           body: {
             case: { ...supportCase, updatedAt: LATER },
             messages: [...messages, newer],
             email: null,
             plus: null,
+            dating: null,
           },
         },
       ],
@@ -741,7 +782,9 @@ describe('cola de soporte (TRV-08)', () => {
 
     const unknown = { ...supportCase, accountId: null, username: null };
     const calls = mockApi({
-      [thread]: { body: { case: unknown, messages, email: 'marta@example.test', plus: null } },
+      [thread]: {
+        body: { case: unknown, messages, email: 'marta@example.test', plus: null, dating: null },
+      },
       [`DELETE admin/support/cases/${ID}`]: DONE,
     });
     render(<SupportCasePage />);

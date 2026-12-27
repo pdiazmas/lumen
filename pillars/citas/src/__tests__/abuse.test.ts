@@ -88,6 +88,18 @@ describe('irse y volver no sirve para volver a escribir a nadie (CIT-24)', () =>
     });
   });
 
+  test('soporte levanta la retirada heredada, nunca una decidida sobre esta cuenta (INT-05)', async () => {
+    await env.citas.moderation.remove('perfil', jordi);
+    await expect(env.citas.profiles.liftInherited(jordi)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    await comeBack();
+    await env.citas.profiles.status(AGAIN);
+    expect((await env.citas.profiles.forStaff(AGAIN)).inheritedUntil).toEqual(expect.any(String));
+    await env.citas.profiles.liftInherited(AGAIN);
+    expect((await env.citas.profiles.status(AGAIN)).removed).toBe(false);
+  });
+
   test('borrar la cuenta dos veces no borra lo que se recordaba', async () => {
     await report(marta, await env.idOf(jordi));
     await env.citas.moderation.remove('perfil', jordi);

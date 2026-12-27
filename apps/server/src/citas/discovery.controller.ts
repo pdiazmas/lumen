@@ -21,7 +21,7 @@ import { Throttle } from '@nestjs/throttler';
 import { LaterFields } from '../http/later-fields';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { AllowUnverified } from '../security/decorators';
+import { AllowUnverified, WhilePaused } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 import { datingProfile, ReportForwarder, reportFrom } from '../moderation/forwarder';
 import { AllowRemoved } from './removed.guard';
@@ -48,7 +48,7 @@ export class CitasDiscoveryController extends CitasEndpoints {
 
   @Get('discover')
   @Throttle(DISCOVER_THROTTLE)
-  @LaterFields('superlike')
+  @LaterFields('superlike', 'liked', 'far')
   discover(@CurrentPrincipal() me: Principal): Promise<Discover> {
     return this.citas.discovery.discover(me.accountId);
   }
@@ -63,7 +63,7 @@ export class CitasDiscoveryController extends CitasEndpoints {
     const result = await this.citas.likes.like(me.accountId, body);
     const { comment } = body;
     if (comment && (await this.reports.screen(datingProfile(me.accountId), comment)))
-      await this.citas.flag(me.accountId, comment);
+      await this.citas.flag(me.accountId, 'like', comment);
     return result;
   }
 
@@ -125,6 +125,7 @@ export class CitasDiscoveryController extends CitasEndpoints {
   /** Deshacer el match: los dos dejan de verse y el chat de Citas se borra en los dos móviles. */
   @Delete('matches/:accountId')
   @AllowUnverified()
+  @WhilePaused()
   @HttpCode(204)
   @Throttle(SWIPE_THROTTLE)
   async unmatch(
@@ -137,6 +138,7 @@ export class CitasDiscoveryController extends CitasEndpoints {
   /** Denunciar un perfil: queda para moderación y las dos personas dejan de verse en Citas. */
   @Post('reports')
   @AllowUnverified()
+  @WhilePaused()
   @Throttle(REPORT_THROTTLE)
   async report(
     @CurrentPrincipal() me: Principal,

@@ -47,13 +47,13 @@ function MatchStrip({ matches }: { matches: Match[] }) {
 function ChatSection({
   title,
   fresh = [],
-  chats,
+  chats = [],
   profiles,
 }: {
   title: string;
   /** Matches a los que nadie ha escrito aún: van delante, con su pregunta para empezar. */
   fresh?: Match[];
-  chats: ChatRow[];
+  chats?: ChatRow[];
   profiles: ReadonlyMap<string, DatingProfile>;
 }) {
   // Como en la fila de matches: su foto y su nombre de Citas, no los de su cuenta de LUMEN.
@@ -67,17 +67,20 @@ function ChatSection({
   if (!chats.length && !fresh.length) return null;
   return (
     <ListSection title={title}>
-      {fresh.map(({ profile }, i) => (
-        <ListItem
-          key={profile.accountId}
-          leading={<CitasAvatar profile={profile} name={nameOf(profile)} />}
-          title={nameOf(profile)}
-          subtitle={profile.opener ?? t('citas.writeFirst')}
-          trailing={<Badge label={t('citas.newMatch')} />}
-          last={!chats.length && i === fresh.length - 1}
-          onPress={() => router.push(`/citas/match/${profile.accountId}`)}
-        />
-      ))}
+      {fresh.map((match, i) => {
+        const { profile } = match;
+        return (
+          <ListItem
+            key={profile.accountId}
+            leading={<CitasAvatar profile={profile} name={nameOf(profile)} />}
+            title={nameOf(profile)}
+            subtitle={profile.opener ?? t('citas.writeFirst')}
+            trailing={isNew(match) ? <Badge label={t('citas.newMatch')} /> : undefined}
+            last={!chats.length && i === fresh.length - 1}
+            onPress={() => router.push(`/citas/match/${profile.accountId}`)}
+          />
+        );
+      })}
       {chats.map((c, i) => (
         <ConversationRow
           key={c.peerId}
@@ -97,11 +100,11 @@ const loadMatches = async () => {
 };
 
 const DAY_MS = 24 * 3600_000;
-/** Un match sin mensajes es nuevo una semana; después sigue en la fila de arriba. */
+/** Un match sin mensajes es nuevo una semana; después pasa a «Aún no habéis hablado». */
 const NEW_DAYS = 7;
 const isNew = ({ matchedAt }: Match) => Date.now() - Date.parse(matchedAt) < NEW_DAYS * DAY_MS;
 
-/** Los chats de Citas y los matches que parecen nuevos solo porque su chat está oculto. */
+/** Los chats de Citas y los matches que parecen sin hablar solo porque su chat está oculto. */
 const readChats = (matches: Match[]) => async (runtime: MessagingRuntime) => {
   const [chats, hidden] = await Promise.all([
     runtime.conversations('dating'),
@@ -122,7 +125,7 @@ export default function MatchesScreen() {
   const { t } = useTranslation();
   const { data, failed, missing, reload } = useFocusedResource(loadMatches);
   // Con una función nueva en cada pintado se volvería a leer sin fin.
-  const read = useMemo(() => readChats(data?.matches.filter(isNew) ?? []), [data]);
+  const read = useMemo(() => readChats(data?.matches ?? []), [data]);
   const local = useMessagingData(read, { keep: true });
   const chats = local?.chats;
   const unverified = useNeedsVerification(missing);
@@ -141,10 +144,9 @@ export default function MatchesScreen() {
   const profiles = new Map(data?.matches.map(({ profile }) => [profile.accountId, profile]));
   const talked = new Set(chats?.map((c) => c.peerId));
   // Sin chat en este aparato (la web) no se sabe a quién se ha escrito ya.
-  const fresh = local
-    ? data?.matches.filter(
-        (m) =>
-          isNew(m) && !talked.has(m.profile.accountId) && !local.hidden.has(m.profile.accountId),
+  const silent = local
+    ? (data?.matches ?? []).filter(
+        ({ profile: { accountId } }) => !talked.has(accountId) && !local.hidden.has(accountId),
       )
     : [];
   // Sin conexión no se sabe si siguen siendo matches: se enseñan los chats de este móvil.
@@ -161,13 +163,18 @@ export default function MatchesScreen() {
       {data && data.matches.length ? <MatchStrip matches={data.matches} /> : null}
       <ChatSection
         title={t('citas.yourTurn')}
-        fresh={fresh}
+        fresh={silent.filter(isNew)}
         chats={mine.filter((c) => !c.last.mine)}
         profiles={profiles}
       />
       <ChatSection
         title={t('citas.theirTurn')}
         chats={mine.filter((c) => c.last.mine)}
+        profiles={profiles}
+      />
+      <ChatSection
+        title={t('citas.notYetTalked')}
+        fresh={silent.filter((m) => !isNew(m))}
         profiles={profiles}
       />
       {data?.likesReceived ? (

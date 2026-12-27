@@ -1,5 +1,6 @@
 import type { Citas } from '@lumen/citas';
 import { profileIdOf } from '@lumen/citas/testing';
+import { FlagService } from '@lumen/flags';
 import { APP_CONTRACT_HEADER } from '@lumen/contracts';
 import { citasAppHarness } from '../testing/citas-app';
 import { PIXEL } from '../testing/e2e';
@@ -265,6 +266,23 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
     });
     const status = await http().get('/v1/citas/status').set(marta.auth).expect(200);
     expect(status.body).toMatchObject({ plan: 'plus', visibility: { paused: false } });
+  });
+
+  test('con el pilar en pausa se puede salir y protegerse, y nada más (INT-09)', async () => {
+    await start();
+    const marta = await user('martasoler');
+    await verify(marta.auth);
+    await http()
+      .put('/v1/citas/profile')
+      .set(marta.auth)
+      .send(await profileOf(marta.auth))
+      .expect(200);
+    service<FlagService>(FlagService as never).pause(['citas']);
+    await http().get('/v1/citas/status').set(marta.auth).expect(404);
+    await http().get('/v1/citas/discover').set(marta.auth).expect(404);
+    await http().delete('/v1/citas/plan').set(marta.auth).expect(204);
+    await http().delete(`/v1/citas/matches/${marta.accountId}`).set(marta.auth).expect(204);
+    await http().delete('/v1/citas/profile').set(marta.auth).expect(204);
   });
 
   test('con el pilar apagado las rutas no existen', async () => {

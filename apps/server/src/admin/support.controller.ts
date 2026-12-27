@@ -1,3 +1,4 @@
+import type { Citas } from '@lumen/citas';
 import type { Comida } from '@lumen/comida';
 import {
   CaseNumberSchema,
@@ -20,6 +21,7 @@ import type { QueuedCase, Support } from '@lumen/support';
 import type { Wallet } from '@lumen/wallet';
 import { Delete, Get, HttpCode, Inject, Optional, Post } from '@nestjs/common';
 import { WALLET } from '../banco/tokens';
+import { CITAS } from '../citas/tokens';
 import { COMIDA } from '../comida/tokens';
 import { IdParam } from '../http/routes';
 import { IDENTITY } from '../identity/tokens';
@@ -46,6 +48,7 @@ export class AdminSupportController {
     private readonly access: AdminAccess,
     @Optional() @Inject(WALLET) private readonly wallet?: Wallet,
     @Optional() @Inject(COMIDA) private readonly comida?: Comida,
+    @Optional() @Inject(CITAS) private readonly citas?: Citas,
   ) {}
 
   @Get('cases')
@@ -92,7 +95,8 @@ export class AdminSupportController {
     const [named] = await this.named([thread.case]);
     const { accountId } = thread.case;
     const plus = accountId ? await this.identity.plus.forStaff(accountId) : null;
-    return { ...thread, case: named!, plus };
+    const dating = (accountId && (await this.citas?.profiles.forStaff(accountId))) || null;
+    return { ...thread, case: named!, plus, dating };
   }
 
   @Post('cases/:id/messages')
@@ -139,6 +143,20 @@ export class AdminSupportController {
     if (accountId) throw new LumenError('FORBIDDEN');
     await this.access.record(me, 'Caso de soporte borrado', { accountId, caseRef });
     await this.support.cases.remove(id);
+  }
+
+  /**
+   * Levanta en Citas la retirada que venía de otra cuenta con su mismo contacto. No toca una decidida
+   * sobre esta cuenta: esa se reclama y la mira moderación.
+   */
+  @Post('cases/:id/dating-removal/lift')
+  @NeedsPillar('citas')
+  @HttpCode(204)
+  async liftRemoval(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
+    const item = await this.unresolved(id);
+    if (!this.citas || !item.accountId) throw new LumenError('NOT_FOUND');
+    await this.audited(me, item, 'Retirada heredada de Citas levantada');
+    await this.citas.profiles.liftInherited(item.accountId);
   }
 
   /**

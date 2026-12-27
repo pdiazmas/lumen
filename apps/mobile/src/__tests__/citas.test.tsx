@@ -211,10 +211,10 @@ const JORDI: DatingProfile = {
   displayName: 'Jordi Vidal',
   gender: 'hombre',
 };
-type Card = Omit<DiscoverCard, 'superlike'> & Partial<DiscoverCard>;
+type Card = Pick<DiscoverCard, 'profile' | 'distanceKm'> & Partial<DiscoverCard>;
 const discoverOf = (cards: Card[], superlikesLeft = 1): Discover[] =>
   Array.from({ length: 3 }, () => ({
-    cards: cards.map((card) => ({ superlike: false, ...card })),
+    cards: cards.map((card) => ({ superlike: false, liked: null, far: false, ...card })),
     superlikesLeft,
   }));
 const withProfile = () => [status({ profile: PROFILE }), status({ profile: PROFILE })];
@@ -246,6 +246,9 @@ const PEOPLE: PublicProfile[] = [
   })),
   PERE,
 ];
+
+const bodiesOf = (calls: { path: string; body: unknown }[], path: string) =>
+  calls.filter((c) => c.path === path).map((c) => c.body);
 
 describe('Descubrir (CIT-05, CIT-06, CIT-07)', () => {
   test('con perfil, la portada es Descubrir: distancia y like destacado a una respuesta', async () => {
@@ -815,9 +818,6 @@ describe('Lo que falla a medias (auditoría de Citas, ronda 1)', () => {
 
 describe('Ajustes, ocultarse, planes y likes recibidos (CIT-09, CIT-28, CIT-30, CIT-36)', () => {
   const hidden = (contacts = 0, people: PublicProfile[] = []) => ({ contacts, people });
-  const bodiesOf = (calls: { path: string; body: unknown }[], path: string) =>
-    calls.filter((c) => c.path === path).map((c) => c.body);
-
   test('pausa, incógnito y ocultarse de los contactos de la agenda', async () => {
     const calls = mockServer({
       '/v1/citas/status': Array.from({ length: 3 }, () => status({ profile: PROFILE })),
@@ -874,6 +874,8 @@ describe('Ajustes, ocultarse, planes y likes recibidos (CIT-09, CIT-28, CIT-30, 
         { visible: false, likes: [blurred] },
       ],
       '/v1/citas/status': [
+        status({ profile: PROFILE }),
+        // Antes de cobrar se vuelve a mirar.
         status({ profile: PROFILE }),
         status({ profile: PROFILE, plan: 'plus' }),
       ],
@@ -1032,13 +1034,26 @@ describe('Seguridad y claridad (auditoría de Citas, ronda 2)', () => {
   test('antes de enviar un mensaje ofensivo con el me gusta, avisa', async () => {
     const calls = mockServer({
       '/v1/citas/status': withProfile(),
-      '/v1/citas/discover': discoverOf([{ profile: LAIA, distanceKm: null, superlike: true }]),
+      '/v1/citas/discover': discoverOf([
+        {
+          profile: LAIA,
+          distanceKm: null,
+          far: true,
+          superlike: true,
+          liked: { item: { kind: 'respuesta', prompt: 'domingo' }, comment: '¿Vamos al mercado?' },
+        },
+      ]),
       '/v1/citas/likes': [{ match: false, superlikesLeft: 0 }],
     });
     const sent = () => calls.filter((c) => c.path === '/v1/citas/likes').length;
     await renderRouter(routes(), { initialUrl: '/citas' });
     expect(await screen.findByText('Te ha dado un like destacado')).toBeTruthy();
-    expect(screen.getByText('Distancia desconocida')).toBeTruthy();
+    // Un destacado se lee antes de decidir (MEJ-01), y se dice que está lejos (MEJ-10).
+    expect(screen.getByText('«¿Vamos al mercado?»')).toBeTruthy();
+    expect(
+      screen.getByText('A Laia le gustó tu respuesta «Un domingo perfecto es…».'),
+    ).toBeTruthy();
+    expect(screen.getByText('A más de 500 km')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Like destacado a Laia' }));
     await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'zorra');
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar como like destacado' }));
@@ -1235,6 +1250,9 @@ describe('Con la red lenta o cambios de la otra persona (auditoría de Citas, ro
     await fireEvent.changeText(screen.getByLabelText('Mes'), '3');
     await fireEvent.changeText(screen.getByLabelText('Año'), '2000');
     await fireEvent.press(screen.getByRole('button', { name: 'Mujer' }));
+    // Nadie elige por ti qué buscas (MEJ-09).
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+    await fireEvent.press(screen.getByText('Aún no lo sé'));
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Añadir foto' }));
     expect(await screen.findByText(/^Alguna foto no se ha subido/)).toBeTruthy();
@@ -1424,6 +1442,23 @@ describe('El chat y quien va con malas intenciones (auditoría de Citas, ronda 4
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
   });
 
+  test('con la conversación en marcha, el match no vuelve a pedir la pregunta y ofrece despedirse', async () => {
+    await talking();
+    mockServer({
+      '/v1/citas/status': withProfile(),
+      [LAIA_MATCH_PATH]: [LAIA_MATCH, LAIA_MATCH],
+      [IDS]: idsOf(LAIA.accountId),
+    });
+    await renderRouter(routes(), { initialUrl: `/citas/match/${LAIA.accountId}` });
+    expect(await screen.findByRole('button', { name: 'Escribir a Laia' })).toBeTruthy();
+    expect(screen.queryByLabelText('Tu respuesta')).toBeNull();
+    expect(screen.queryByText('¿Playa o montaña? Justifica tu respuesta.')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Opciones de Laia' }));
+    await fireEvent.press(await screen.findByText('Despedirme'));
+    // Se deja escrito en el chat, sin enviarlo.
+    expect(await screen.findByDisplayValue(/^Me ha gustado hablar contigo/)).toBeTruthy();
+  });
+
   test('un match antiguo o con el chat oculto no sale como nuevo', async () => {
     const { marta } = await talking();
     await marta.setSecretCode('1234');
@@ -1437,6 +1472,8 @@ describe('El chat y quien va con malas intenciones (auditoría de Citas, ronda 4
     await renderRouter(routes(), { initialUrl: '/citas/matches' });
     expect(await screen.findByRole('button', { name: 'Abrir el match con Jordi' })).toBeTruthy();
     await settled();
+    // El antiguo sin mensajes tiene su sección; el oculto no se delata (MEJ-04).
+    expect(screen.getByText('Aún no habéis hablado')).toBeTruthy();
     expect(screen.queryByText('Nuevo')).toBeNull();
   });
 
@@ -1499,6 +1536,7 @@ describe('El chat y quien va con malas intenciones (auditoría de Citas, ronda 4
     expect(screen.getByText('Mujer')).toBeTruthy();
     expect(screen.queryByText('Hombre')).toBeNull();
     expect(screen.queryByLabelText('Fecha de nacimiento')).toBeNull();
+    await fireEvent.press(screen.getByText('Amistad'));
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled();
   });
 
@@ -1596,5 +1634,71 @@ describe('Lo que se ve y se entiende (auditoría de Citas, ronda 5)', () => {
     expect((await asked).accountIds).toEqual([]);
     expect(ids).toHaveBeenCalledTimes(2);
     ids.mockRestore();
+  });
+});
+
+describe('Producto (auditoría de Citas, ronda 6)', () => {
+  const widest = {
+    interestedIn: ['mujer', 'hombre', 'no-binario'] as const,
+    ageMin: 18,
+    ageMax: 99,
+    maxDistanceKm: 160,
+    expandRange: true,
+    intentions: [],
+  };
+
+  test('si ya se busca sin límites, no se propone ampliar (MEJ-02)', async () => {
+    const wide = () =>
+      status({
+        profile: PROFILE,
+        preferences: { ...widest, interestedIn: [...widest.interestedIn] },
+      });
+    mockServer({
+      '/v1/citas/status': [wide(), wide(), wide(), wide()],
+      '/v1/citas/discover': discoverOf([]),
+      '/v1/citas/matches': matchesOf([]),
+    });
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    expect(await screen.findByText(/^Ya buscas sin límites/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cambiar preferencias' })).toBeNull();
+  });
+
+  test('quien busca amistad puede ver solo a quien busca lo mismo, sin plan (MEJ-11)', async () => {
+    const calls = mockServer({
+      '/v1/citas/status': [status({ profile: { ...PROFILE, intention: 'amistad' } })],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/preferencias' });
+    const name = 'Ver solo a quien también busca amistad';
+    await fireEvent.press(await screen.findByRole('switch', { name }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() =>
+      expect(bodiesOf(calls, '/v1/citas/preferences')).toMatchObject([{ intentions: ['amistad'] }]),
+    );
+  });
+
+  test('con una medida del equipo no se vende ningún plan (INT-08)', async () => {
+    mockServer({
+      '/v1/citas/status': [
+        status({ profile: PROFILE, restricted: true, plan: 'plus', ownPlan: 'plus' }),
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/planes' });
+    expect(await screen.findByRole('button', { name: 'Dejar mi plan de Citas' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Elegir Premium' })).toBeNull();
+  });
+
+  test('si el plan ya se compró en otro móvil, no se paga otra vez (INT-11)', async () => {
+    const calls = mockServer({
+      '/v1/citas/status': [
+        status({ profile: PROFILE }),
+        status({ profile: PROFILE, plan: 'plus', ownPlan: 'plus' }),
+        status({ profile: PROFILE, plan: 'plus', ownPlan: 'plus' }),
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/planes' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir Plus' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar compra' }));
+    expect(await screen.findByRole('button', { name: 'Elegir Gratis' })).toBeTruthy();
+    expect(bodiesOf(calls, '/v1/citas/plan')).toEqual([]);
   });
 });

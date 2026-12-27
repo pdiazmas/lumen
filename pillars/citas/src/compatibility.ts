@@ -91,5 +91,14 @@ export const fits = (range: Range, person: ProfileRow, today: Date, km: number |
   withinAges(range, ageOn(person.birthDate, today)) &&
   (km === null || km <= range.maxDistanceKm);
 
+/** El día de una fecha (AAAA-MM-DD). */
+export const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
+
+/** Busca amistad y quiere ver solo a quien busca lo mismo. */
+export const isOnlyFriends = (
+  { intention }: Pick<ProfileRow, 'intention'>,
+  { intentions }: Pick<Range, 'intentions'>,
+) => intention === 'amistad' && intentions.length === 1 && intentions[0] === 'amistad';
+
 /** El filtro por intención es una ventaja de quien mira: no quita a nadie de lo que ven otros. */
 export const withoutIntentions = <T extends Range>(range: T): T => ({ ...range, intentions: [] });

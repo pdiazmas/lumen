@@ -1832,7 +1832,7 @@
     "retiredOpen": "See the decision",
     "birthDateWrong": "That date doesn’t exist.",
     "birthDateFixed": "It can’t be changed. If it’s wrong, delete your profile: after 30 days you can create it with the right one.",
-    "aboutMissing": "To continue, choose how you identify and enter your date of birth.",
+    "aboutMissing": "To continue, say what you’re looking for, how you identify and your date of birth.",
     "preferencesMissing": "Choose at least one gender you’re interested in.",
     "consentMissing": "We need your consent to create your profile.",
     "contactsEmpty": "There are no valid phone numbers in your contacts, so nothing has changed.",
@@ -1851,7 +1851,7 @@
     "whereFailed": "We couldn’t send your location, only the place of the date.",
     "dateEndSilent": "End without letting them know",
     "downgradeTitle": "Go back to the free plan",
-    "downgradeText": "You’ll no longer see who liked you, and you lose the filters and extra super likes.",
+    "downgradeText": "This is immediate, even if you have paid time left: you’ll no longer see who liked you, and you lose the filters and extra super likes.",
     "playVoice": "Play voice answer, {{time}}",
     "welcomeVerifiedText": "Your Dating profile doesn’t show on your other profiles. Only your matches see your LUMEN username.",
     "welcomeAgainText": "Your identity is no longer verified. Verify it to get back to your profile.",
@@ -1882,7 +1882,7 @@
     "dateReplacesText": "If you turn this one on, the other is cancelled and we’ll tell {{contact}}.",
     "nowHidden": "You and {{name}} will no longer see each other",
     "nowShown": "You’re no longer hidden from {{name}}",
-    "downgradePremiumText": "You’ll stop seeing who liked you, your likes will no longer be seen first, and you’ll lose the filters and extra super likes.",
+    "downgradePremiumText": "This is immediate, even if you have paid time left: you’ll stop seeing who liked you, your likes will no longer be seen first, and you’ll lose the filters and extra super likes.",
     "safetySection": "Safety",
     "itemChanged": "They’ve changed that part of their profile. Close this and choose another photo or answer.",
     "dateWith": "With {{name}}, {{when}}",
@@ -1942,7 +1942,17 @@
     "missingPhotos_one": "{{count}} photo",
     "missingPhotos_other": "{{count}} photos",
     "missingAnswers_one": "{{count}} answer",
-    "missingAnswers_other": "{{count}} answers"
+    "missingAnswers_other": "{{count}} answers",
+    "awayFar": "More than 500 km away",
+    "emptyWidest": "You’re already searching with no age or distance limits. Come back later.",
+    "likeSeen": "They read a like once you match or if they have Plus; a super like, before they decide.",
+    "goDiscover": "Go to Discover",
+    "notYetTalked": "You haven’t talked yet",
+    "farewell": "Say goodbye",
+    "farewellHint": "We’ll write a message for you to send",
+    "farewellMessage": "I’ve enjoyed talking with you, but I don’t think we’re a match. I wish you all the best.",
+    "onlyFriends": "Only show people also looking for friendship",
+    "awayText": "If you go 30 days without opening Dating, new people stop seeing you until you come back."
   },
   "center": {
     "topic": {
@@ -3590,7 +3600,8 @@
       "message": "Fancy going to {{place}} on {{day}} at {{time}}?",
       "empty": "No places to suggest yet",
       "emptyText": "Once you order or follow people who recommend restaurants, they will show here.",
-      "browse": "See restaurants"
+      "browse": "See restaurants",
+      "closes": "closes at {{time}} today"
     },
     "addressNeeded": "Enter the delivery address to order.",
     "reservationsLimit": "You already have 5 active bookings. Cancel one to book another.",

@@ -38,7 +38,16 @@ export class SafetyService {
         tx,
         reporterId,
         { ...report, targetId },
-        reported ? reviewable(reported) : undefined,
+        reported
+          ? {
+              profile: reviewable(reported),
+              declared: {
+                name: (await this.ctx.identity.anyProfiles([targetId]))[0]?.displayName ?? null,
+                birthDate: reported.birthDate,
+                gender: reported.gender,
+              },
+            }
+          : {},
       );
       await this.likes.separate(tx, reporterId, targetId);
       return stored;

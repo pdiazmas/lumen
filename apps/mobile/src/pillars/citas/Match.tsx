@@ -1,4 +1,4 @@
-import type { DatingProfile, Match as MatchView, ModeKey } from '@lumen/contracts';
+import type { DatingProfile, Match as MatchView } from '@lumen/contracts';
 import { Button, Card, IconButton, Text, TextField, space, StatusText } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -9,7 +9,8 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { OffensiveWarning } from '@/features/messaging/OffensiveWarning';
 import { isOffensive } from '@/messaging/offensive';
-import { useMessaging } from '@/messaging/state';
+import type { MessagingRuntime } from '@/messaging/runtime';
+import { useMessaging, useMessagingData } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
@@ -18,14 +19,9 @@ import { CitasAvatar } from './CitasMedia';
 import { Comment } from './Comment';
 import { GoneNotice } from './GoneNotice';
 import { MatchOptions } from './MatchOptions';
+import { DATING, openDatingChat } from './openDatingChat';
 import { nameOf } from './ProfileView';
 import { useLikedText } from './useLikedText';
-
-const DATING: ModeKey = 'dating';
-
-/** Abre el chat cifrado de Citas con un match. */
-export const openDatingChat = (peerId: string) =>
-  router.replace({ pathname: '/mensajes/[id]', params: { id: peerId, modo: DATING } });
 
 /** Match (m-cit-match): os habéis gustado, qué le gustó y su pregunta para empezar (CIT-10, CIT-11). */
 function Found({ match, me }: { match: MatchView; me: DatingProfile }) {
@@ -37,11 +33,21 @@ function Found({ match, me }: { match: MatchView; me: DatingProfile }) {
   const [warned, setWarned] = useState(false);
   const { profile } = match;
   const name = nameOf(profile);
+  const { accountId } = profile;
+  const talking = useMessagingData(
+    useCallback(
+      async (messaging: MessagingRuntime) =>
+        (await messaging.conversations(DATING)).some((c) => c.peerId === accountId),
+      [accountId],
+    ),
+  );
+  /** Su pregunta sirve para empezar: con la conversación en marcha, contestarla ahí la cortaría. */
+  const opener = talking ? null : profile.opener;
   /** La respuesta a su pregunta es el primer mensaje del chat; sin ella, solo se abre. */
   const send = useAction(async () => {
     noteMatch(profile.accountId);
-    if (runtime && profile.opener && answer.trim()) {
-      const text = t('citas.openerReply', { question: profile.opener, answer: answer.trim() });
+    if (runtime && opener && answer.trim()) {
+      const text = t('citas.openerReply', { question: opener, answer: answer.trim() });
       await runtime.sendText(profile.accountId, DATING, text);
     }
     openDatingChat(profile.accountId);
@@ -69,7 +75,7 @@ function Found({ match, me }: { match: MatchView; me: DatingProfile }) {
             <OffensiveWarning onEdit={() => setWarned(false)} onSend={() => void send.run()} />
           ) : (
             <Button
-              label={t(profile.opener ? 'citas.replyTo' : 'citas.writeTo', { name })}
+              label={t(opener ? 'citas.replyTo' : 'citas.writeTo', { name })}
               block
               loading={send.busy}
               onPress={reply}
@@ -111,15 +117,15 @@ function Found({ match, me }: { match: MatchView; me: DatingProfile }) {
           onPress={() => router.push(`/citas/persona/${profile.accountId}`)}
         />
       </View>
-      {profile.opener ? (
+      {opener ? (
         <Card>
           <Text variant="bodySm" tone="inkMuted">
             {t('citas.openerFrom', { name })}
           </Text>
-          <Text variant="titleSm">{profile.opener}</Text>
+          <Text variant="titleSm">{opener}</Text>
         </Card>
       ) : null}
-      {profile.opener && runtime ? (
+      {opener && runtime ? (
         <TextField
           label={t('citas.openerAnswer')}
           value={answer}

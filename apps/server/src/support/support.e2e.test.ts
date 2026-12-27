@@ -2,7 +2,7 @@ import { enrollMember } from '@lumen/staff/testing';
 import { citasAppHarness } from '../testing/citas-app';
 
 describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
-  const { start, http, user, staff, verify } = citasAppHarness();
+  const { start, http, user, staff, staffAuth, verify, inheritRemoval } = citasAppHarness();
 
   test('la persona abre un caso, soporte contesta desde el panel y le llega el aviso', async () => {
     await start('', { moderation: true, support: true, banco: true });
@@ -153,5 +153,31 @@ describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
       for (let i = 0; i < limit; i++) expect([path, await send(i)]).toEqual([path, 400]);
       expect([path, await send(limit)]).toEqual([path, 429]);
     }
+  });
+
+  test('soporte ve el plan de Citas y levanta una retirada heredada, con registro (INT-05, INT-06)', async () => {
+    await start('', { moderation: true, support: true });
+    const marta = await user('martasoler');
+    await verify(marta.auth);
+    const { body: item } = await http()
+      .post('/v1/support/cases')
+      .set(marta.auth)
+      .send({ topic: 'citas', subject: 'No puedo entrar', text: 'Este número es nuevo.' })
+      .expect(201);
+    const auth = await staffAuth('soporte');
+    const url = `/v1/admin/support/cases/${item.id}`;
+    const dating = async () => (await http().get(url).set(auth).expect(200)).body.dating;
+    expect(await dating()).toEqual({ plan: null, inheritedUntil: null });
+    // Sin retirada heredada no hay nada que levantar.
+    await http().post(`${url}/dating-removal/lift`).set(auth).expect(409);
+    const until = new Date(Date.now() + 86_400_000);
+    await inheritRemoval(marta.accountId, until);
+    expect(await dating()).toEqual({ plan: null, inheritedUntil: until.toISOString() });
+    await http()
+      .post(`${url}/dating-removal/lift`)
+      .set(await staffAuth())
+      .expect(403);
+    await http().post(`${url}/dating-removal/lift`).set(auth).expect(204);
+    expect(await dating()).toEqual({ plan: null, inheritedUntil: null });
   });
 });

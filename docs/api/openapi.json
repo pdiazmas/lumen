@@ -39667,6 +39667,86 @@
                           "superlike": {
                             "type": "boolean",
                             "default": false
+                          },
+                          "liked": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "item": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "foto"
+                                        ]
+                                      },
+                                      "mediaId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "mediaId"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "respuesta"
+                                        ]
+                                      },
+                                      "prompt": {
+                                        "type": "string",
+                                        "enum": [
+                                          "domingo",
+                                          "peor-cita",
+                                          "me-conquistas",
+                                          "no-negociable",
+                                          "plan-ideal",
+                                          "dato-curioso",
+                                          "cancion",
+                                          "viaje"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "prompt"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "comment": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "default": null,
+                            "required": [
+                              "item",
+                              "comment"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "far": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -52279,6 +52359,26 @@
                             "additionalProperties": false
                           }
                         },
+                        "recorded": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "sentAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "sentAt",
+                              "text"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "told": {
                           "type": "array",
                           "items": {
@@ -54897,13 +54997,66 @@
                         "endsAt"
                       ],
                       "additionalProperties": false
+                    },
+                    "dating": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "plan": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "plan": {
+                              "type": "string",
+                              "enum": [
+                                "plus",
+                                "premium"
+                              ]
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "leftAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "plan",
+                            "since",
+                            "leftAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "inheritedUntil": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "plan",
+                        "inheritedUntil"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "case",
                     "messages",
                     "email",
-                    "plus"
+                    "plus",
+                    "dating"
                   ],
                   "additionalProperties": false
                 }
@@ -55498,6 +55651,119 @@
     "/v1/admin/support/cases/{id}/call": {
       "post": {
         "summary": "Anunciar en la app de la persona que LUMEN la va a llamar",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/support/cases/{id}/dating-removal/lift": {
+      "post": {
+        "summary": "Levantar en Citas la retirada heredada de una cuenta anterior",
         "security": [
           {
             "staff": []
