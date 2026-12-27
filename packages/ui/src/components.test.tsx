@@ -302,7 +302,7 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     await wrap(
       <SecurityAlert title="¿Todo bien?" text="Tu cita sigue." actions={<Button label="Sí" />} />,
     );
-    expect(screen.getByLabelText('¿Todo bien?. Tu cita sigue.')).toHaveProp('accessible', true);
+    expect(screen.getByLabelText('¿Todo bien? Tu cita sigue.')).toHaveProp('accessible', true);
     expect(screen.getByRole('button', { name: 'Sí' })).toBeTruthy();
   });
 
