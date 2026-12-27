@@ -5,10 +5,12 @@ import {
   type CvDocument,
   type Locale,
 } from '@lumen/contracts';
+import { ActivityLog } from './activity';
 import { AlertService } from './alerts';
 import { ApplicationService } from './applications';
 import { trabajoCenterSource } from './center';
 import { CompanyService } from './companies';
+import { CompanyClosure } from './company-closure';
 import type { TrabajoContext } from './context';
 import { ContractService } from './contracts';
 import { cvFileName, cvPdf } from './cv';
@@ -32,7 +34,9 @@ export const TRABAJO_MIGRATIONS = `${__dirname}/../drizzle`;
 /** Pilar Trabajo (TRA): perfil profesional, ofertas, candidaturas, alertas y empresas. */
 export function createTrabajo(ctx: TrabajoContext) {
   const profiles = new ProfileService(ctx);
-  const companies = new CompanyService(ctx, profiles);
+  const records = new ActivityLog(ctx, profiles);
+  const companies = new CompanyService(ctx, profiles, records);
+  const closure = new CompanyClosure(ctx, profiles, records);
   const ratings = new RatingService(ctx);
   const jobs = new JobService(ctx, companies, profiles, ratings);
   const applications = new ApplicationService(ctx, jobs, companies, profiles, ratings);
@@ -114,7 +118,7 @@ export function createTrabajo(ctx: TrabajoContext) {
       await alerts.purge(accountId);
       await letters.purge(accountId);
       await moderation.purge(accountId);
-      await companies.purge(accountId);
+      await closure.purge(accountId);
       await profiles.purge(accountId);
     },
   };

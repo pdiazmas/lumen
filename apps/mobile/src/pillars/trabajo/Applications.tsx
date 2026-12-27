@@ -14,6 +14,7 @@ import { useNeedsVerification, VerifyScreen } from '@/shell/VerifyFirst';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
 import { ContractList } from './Contracts';
+import { ShiftSummary } from './ShiftSummary';
 import { myContracts } from './lists';
 import { STATUS_TONE, useJobSummary } from './texts';
 
@@ -40,6 +41,10 @@ export default function Applications() {
     await reload();
   };
   const applications = list.items ?? [];
+  // Las que acabaron en contrato ya están arriba, en los contratos: aquí se pliegan.
+  const open = applications.filter((application) => !application.hired);
+  const hired = applications.filter((application) => application.hired);
+  const [showHired, setShowHired] = useState(false);
   const unverified = useNeedsVerification(list.missing || contracts.missing);
   if (unverified) {
     return (
@@ -57,6 +62,7 @@ export default function Applications() {
       loading={(!list.items && !list.failed) || (!contracts.items && !contracts.failed)}
       header={<ScreenHeader title={t('trabajo.applications')} />}
     >
+      <ShiftSummary contracts={contracts.items ?? []} />
       <ContractList
         contracts={contracts.items}
         list={contracts}
@@ -74,7 +80,7 @@ export default function Applications() {
         />
       ) : null}
       {applications.length ? <SectionTitle>{t('trabajo.applications')}</SectionTitle> : null}
-      {applications.map((application) => (
+      {(showHired ? [...open, ...hired] : open).map((application) => (
         <Card
           key={application.id}
           onPress={() =>
@@ -127,6 +133,14 @@ export default function Applications() {
           </View>
         </Card>
       ))}
+      {hired.length ? (
+        <Button
+          label={t(showHired ? 'trabajo.hideHired' : 'trabajo.showHired')}
+          variant="ghost"
+          small
+          onPress={() => setShowHired(!showHired)}
+        />
+      ) : null}
       <LoadMore {...list} />
       {withdrawing ? (
         <ConfirmSheet

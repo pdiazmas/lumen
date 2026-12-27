@@ -1,5 +1,8 @@
 import {
+  APPLICANT_GROUPS,
   APPLICATION_NEXT,
+  type ApplicantGroup,
+  type ApplicantQuery,
   LumenError,
   type Applicant,
   type ApplicantList,
@@ -10,13 +13,26 @@ import {
   type ApplicationStatusUpdate,
   type JobQuestion,
   type WorkProfile,
+  workDay,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, gte, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
-import { unsigned, type CompanyService } from './companies';
-import type { TrabajoContext, TrabajoDb } from './context';
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  ne,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import type { CompanyService } from './companies';
+import { atomically, type TrabajoContext, type TrabajoDb } from './context';
+import { unsigned } from './contract-state';
 import type { JobService } from './jobs';
-import { workDay } from './localtime';
 import type { ProfileService } from './profiles';
 import { following, inOrder, pageOf, rankOf } from './ranked';
 import type { RatingService } from './ratings';
@@ -56,6 +72,10 @@ const justName = ({ name, headline, province, availability }: WorkProfile): Work
   languages: [],
   openToWork: false,
 });
+
+/** Para la empresa, una candidatura recién enviada y una que ya abrió están en el mismo punto. */
+const inGroup = (group: ApplicantGroup): SQL =>
+  inArray(applications.status, group === 'vista' ? ['enviada', 'vista'] : [group]);
 
 /** Estados en los que la empresa puede escribir a la persona (TRA-14). */
 const CHAT_STATUSES: ApplicationStatus[] = ['en-proceso', 'finalista'];
@@ -111,7 +131,8 @@ export class ApplicationService {
 
   /**
    * Las candidaturas propias que han cambiado de estado desde una fecha, sin oferta ni empresa:
-   * lo justo para el centro de avisos, que lo pide a menudo (EST-61).
+   * lo justo para el centro de avisos, que lo pide a menudo (EST-61). De una finalista con contrato
+   * enviado o firmado ya avisa el contrato.
    */
   movedSince(candidateId: string, since: Date): Promise<MovedApplication[]> {
     return this.ctx.db
@@ -128,6 +149,16 @@ export class ApplicationService {
           ne(applications.status, 'enviada'),
           isNull(applications.withdrawnAt),
           gte(applications.updatedAt, since),
+          or(
+            ne(applications.status, 'finalista'),
+            notInArray(
+              applications.id,
+              this.ctx.db
+                .select({ id: contracts.applicationId })
+                .from(contracts)
+                .where(and(eq(contracts.workerId, candidateId), isNull(contracts.cancelledAt))),
+            ),
+          ),
         ),
       )
       .orderBy(desc(applications.id))
@@ -148,7 +179,7 @@ export class ApplicationService {
       throw new LumenError('FORBIDDEN');
     if (!(await this.profiles.get(candidateId))) throw new LumenError('PROFILE_REQUIRED');
     const now = this.ctx.clock.now();
-    const row = await this.ctx.db.transaction(async (tx) => {
+    const row = await atomically(this.ctx, async (tx) => {
       // Mientras se inscribe, la empresa no la cierra ni le cambia el sueldo o las preguntas.
       const [current] = await tx.select().from(jobs).where(eq(jobs.id, jobId)).for('share');
       if (!this.jobs.isOpen(current!)) throw new LumenError('JOB_CLOSED');
@@ -182,7 +213,7 @@ export class ApplicationService {
    * por firmar queda rechazado. De una descartada queda solo que lo fue.
    */
   async withdraw(candidateId: string, id: string): Promise<void> {
-    await this.ctx.db.transaction(async (tx) => {
+    await atomically(this.ctx, async (tx) => {
       const [own] = await tx
         .select()
         .from(applications)
@@ -228,7 +259,7 @@ export class ApplicationService {
       .returning({ companyId: contracts.companyId, jobTitle: contracts.jobTitle });
     for (const { companyId, jobTitle } of dropped) {
       const action = actorId ? 'contrato-anulado' : 'contrato-rechazado';
-      await this.companies.log(companyId, actorId, action, jobTitle, { db: tx });
+      await this.companies.records.add(companyId, actorId, action, jobTitle, { db: tx });
     }
     const [signed] = await tx
       .select({ id: contracts.id })
@@ -238,10 +269,15 @@ export class ApplicationService {
   }
 
   /** Candidatos de una oferta, para quien gestiona la empresa. Abrirla marca las nuevas como vistas. */
-  async applicants(actorId: string, jobId: string, after?: string): Promise<ApplicantList> {
+  async applicants(
+    actorId: string,
+    jobId: string,
+    { after, status }: ApplicantQuery = {},
+  ): Promise<ApplicantList> {
     const job = await this.jobs.row(jobId);
     await this.companies.assertManager(actorId, job.companyId);
-    const { rows, next } = await this.page(eq(applications.jobId, jobId), after);
+    const ofJob = eq(applications.jobId, jobId);
+    const { rows, next } = await this.page(and(ofJob, status && inGroup(status))!, after);
     // Solo las que se enseñan y siguen nuevas: otra persona del equipo puede haberlas movido ya.
     const fresh = rows.filter((row) => row.status === 'enviada').map((row) => row.id);
     if (fresh.length)
@@ -250,14 +286,17 @@ export class ApplicationService {
         .set({ status: 'vista', updatedAt: this.ctx.clock.now() })
         .where(and(inArray(applications.id, fresh), eq(applications.status, 'enviada')));
     const candidateIds = rows.map((row) => row.candidateId);
-    const [profiles, stars, contracted, hired] = await Promise.all([
+    const today = workDay(this.ctx.clock.now());
+    const [profiles, stars, contracted, hired, worked, totals] = await Promise.all([
       this.profiles.byAccount(candidateIds),
       this.ratings.ofWorkers(candidateIds),
       this.ratings.contracted(
         rows.map((row) => row.id),
-        workDay(this.ctx.clock.now()),
+        today,
       ),
       this.ratings.hired(rows.map((row) => row.id)),
+      this.ratings.workedAt(job.companyId, candidateIds, today),
+      this.totals(ofJob),
     ]);
     const unreachable = await this.unreachable(actorId, rows);
     const questionText = new Map(job.questions.map((question) => [question.id, question.text]));
@@ -287,11 +326,30 @@ export class ApplicationService {
               : null,
           contracted: contracted.has(row.id),
           ...(hired.has(row.id) ? { hired: true as const } : {}),
+          ...(worked.has(row.candidateId) && !discarded
+            ? { workedBefore: worked.get(row.candidateId)! }
+            : {}),
           ...(row.candidateId === actorId ? { own: true as const } : {}),
         },
       ];
     });
-    return { applicants, ...(next ? { next } : {}) };
+    return { applicants, totals, ...(next ? { next } : {}) };
+  }
+
+  /** Cuántas candidaturas tiene la oferta en cada grupo. */
+  private async totals(ofJob: SQL): Promise<Record<ApplicantGroup, number>> {
+    const counts = await Promise.all(
+      APPLICANT_GROUPS.map((group) =>
+        this.ctx.db.$count(
+          applications,
+          and(ofJob, isNull(applications.withdrawnAt), inGroup(group)),
+        ),
+      ),
+    );
+    return Object.fromEntries(APPLICANT_GROUPS.map((group, i) => [group, counts[i]!])) as Record<
+      ApplicantGroup,
+      number
+    >;
   }
 
   /** Candidatos elegidos a los que no se puede escribir: hay bloqueo (SEG-43) o una medida de LUMEN. */
@@ -321,7 +379,7 @@ export class ApplicationService {
     if (row.status === status) return;
     if (!APPLICATION_NEXT[row.status].includes(status)) throw new LumenError('CONFLICT');
     const now = this.ctx.clock.now();
-    await this.ctx.db.transaction(async (tx) => {
+    await atomically(this.ctx, async (tx) => {
       const moved = await tx
         .update(applications)
         .set({ status, updatedAt: now, respondedAt: row.respondedAt ?? now })
@@ -334,9 +392,15 @@ export class ApplicationService {
         throw new LumenError('CONFLICT');
       }
       if (status === 'descartada') await this.dropContract(tx, id, actorId);
-      await this.companies.log(job.companyId, actorId, 'candidatura-actualizada', job.title, {
-        db: tx,
-      });
+      await this.companies.records.add(
+        job.companyId,
+        actorId,
+        'candidatura-actualizada',
+        job.title,
+        {
+          db: tx,
+        },
+      );
     });
     if (!row.respondedAt) await this.companies.refreshResponseTime(job.companyId);
   }

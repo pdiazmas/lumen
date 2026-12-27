@@ -1,7 +1,7 @@
 /** Lo común a las pruebas de Trabajo: personas, una Cartera de mentira y empresas de prueba. */
 import type { JobCreate, JobSearch, LumenError, WorkProfileInput } from '@lumen/contracts';
 import type { WalletPort } from '../context';
-import { createTestTrabajo, fakeIdentity } from '../testing';
+import { createTestTrabajo, fakeIdentity, testDatabase } from '../testing';
 
 export const MARTA = '01900000-0000-7000-8000-000000000001';
 export const LAIA = '01900000-0000-7000-8000-000000000002';
@@ -151,7 +151,15 @@ export const join = async (
   await trabajo().companies.answerInvitation(accountId, companyId, true);
 };
 
+// Una base por archivo, vaciada entre pruebas: crearla cuesta mucho más que casi cualquier prueba.
+let database: Awaited<ReturnType<typeof testDatabase>>;
+beforeAll(async () => {
+  database = await testDatabase();
+});
+afterAll(() => database.client.close());
+
 beforeEach(async () => {
+  await database.clear();
   identity = fakeIdentity();
   Object.assign(bank, {
     paid: [],
@@ -161,9 +169,8 @@ beforeEach(async () => {
     meanwhile: null,
     without: new Set(),
   });
-  env = await createTestTrabajo(identity, wallet);
+  env = await createTestTrabajo(identity, wallet, database);
 });
-afterEach(() => env.close());
 
 /** El turno de Laia, enviado a Marta como contrato y aún sin firmar. */
 export const sentShift = async () => {

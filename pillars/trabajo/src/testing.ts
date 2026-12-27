@@ -44,14 +44,25 @@ export function fakeIdentity() {
   };
 }
 
-export async function createTestTrabajo(
-  identity: IdentityPort = fakeIdentity(),
-  wallet?: WalletPort,
-) {
-  await initCrypto();
+/** Una base vacía con las migraciones aplicadas; `clear` la deja otra vez como nueva. */
+export async function testDatabase() {
   const client = new PGlite();
   const db = drizzle({ client, schema });
   await migrate(db, { migrationsFolder: TRABAJO_MIGRATIONS });
+  const { rows } = await client.query<{ name: string }>(
+    `select format('%I.%I', schemaname, tablename) as name from pg_tables where schemaname = 'trabajo'`,
+  );
+  const tables = rows.map(({ name }) => name).join(', ');
+  return { client, db, clear: () => client.exec('truncate '.concat(tables, ' cascade')) };
+}
+
+export async function createTestTrabajo(
+  identity: IdentityPort = fakeIdentity(),
+  wallet?: WalletPort,
+  database?: Awaited<ReturnType<typeof testDatabase>>,
+) {
+  await initCrypto();
+  const { client, db } = database ?? (await testDatabase());
   const clock = {
     base: new Date('2026-12-21T13:00:00+01:00').getTime(),
     offsetMs: 0,

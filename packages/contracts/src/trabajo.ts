@@ -55,10 +55,6 @@ export const SALARY_PERIODS = ['anual', 'hora'] as const;
 export const SalaryPeriodSchema = z.enum(SALARY_PERIODS);
 export type SalaryPeriod = z.infer<typeof SalaryPeriodSchema>;
 
-/**
- * Retribución de la oferta, obligatoria para publicar (TRA-33, CUM-08): banda en céntimos brutos
- * y convenio aplicable. Una cifra única se expresa con el mismo mínimo y máximo.
- */
 /** Tope de una retribución: un millón de euros. No es dinero que se mueva: solo se enseña. */
 export const SALARY_MAX_CENTS = 100_000_000;
 const SalaryCentsSchema = z.number().int().min(1).max(SALARY_MAX_CENTS);
@@ -69,6 +65,10 @@ const SalaryFields = {
   period: SalaryPeriodSchema,
 };
 
+/**
+ * Retribución de la oferta, obligatoria para publicar (TRA-33, CUM-08): banda en céntimos brutos
+ * y convenio aplicable. Una cifra única se expresa con el mismo mínimo y máximo.
+ */
 export const SalarySchema = z
   .object({
     ...SalaryFields,
@@ -105,9 +105,12 @@ export function salaryFloorCents(
 export const HOURLY_MAX_CENTS = 50_000;
 
 export const COMPANY_NAME_MAX = 60;
+export const SCHOOL_NAME_MAX = 80;
 export const JOB_TITLE_MAX = 80;
 export const JOB_DESCRIPTION_MAX = 2000;
 export const JOB_QUESTIONS_MAX = 5;
+/** Un convenio no se nombra con menos letras. */
+export const JOB_AGREEMENT_MIN = 3;
 /** Letras de una pregunta. */
 export const JOB_QUESTION_MAX = 160;
 /** Con cuántos días de antelación se puede publicar un turno o empezar un contrato. */
@@ -142,8 +145,8 @@ export const CompanyCardSchema = z
   .strict();
 export type CompanyCard = z.infer<typeof CompanyCardSchema>;
 
-/** Desde dónde sigue una lista que pone delante lo pendiente: su grupo y el último elemento leído. */
-export const RankedCursorSchema = z.string().regex(/^\d_[0-9a-f-]{36}$/);
+/** Desde dónde sigue una lista que pone delante lo pendiente: el puesto y el último elemento leído. */
+export const RankedCursorSchema = z.string().regex(/^\d{1,6}_[0-9a-f-]{36}$/);
 export const RankedPageQuerySchema = z.object({ after: RankedCursorSchema.optional() }).strict();
 export type RankedPageQuery = z.infer<typeof RankedPageQuerySchema>;
 
@@ -180,12 +183,12 @@ export const APPLICATION_NEXT: Record<
   descartada: [],
 };
 
-const TimeSchema = z.iso.time({ precision: -1 });
+export const ShiftTimeSchema = z.iso.time({ precision: -1 });
 export const SHIFT_PLACE_MAX = 120;
 /** Cuándo empieza un turno suelto, cuánto dura y dónde es: sin eso no se sabe si encaja (TRA-24). */
 export const ShiftPlanSchema = z
   .object({
-    startsAt: TimeSchema,
+    startsAt: ShiftTimeSchema,
     hours: z.number().int(),
     /** Dirección o punto de encuentro; vacía si se dice después. */
     place: z.string(),
@@ -239,6 +242,8 @@ export const JobSchema = JobCardSchema.extend({
   questions: z.array(JobQuestionSchema),
   /** Por qué la han denunciado, sin decir quién; solo mientras está en revisión y para su equipo. */
   reportedFor: z.array(z.enum(JOB_REPORT_REASONS)).optional(),
+  /** Quien mira ya tiene firmado otro turno a esa hora: puede inscribirse, pero no firmar los dos. */
+  clash: z.literal(true).optional(),
 }).strict();
 export type Job = z.infer<typeof JobSchema>;
 
@@ -281,14 +286,14 @@ export const JobCreateSchema = z
     /** Hora, duración y lugar del turno; la primera app no los manda. */
     shiftPlan: z
       .object({
-        startsAt: TimeSchema,
+        startsAt: ShiftTimeSchema,
         hours: z.number().int().min(1).max(SHIFT_HOURS_MAX),
         place: z.string().trim().max(SHIFT_PLACE_MAX),
       })
       .strict()
       .optional(),
     salary: z
-      .object({ ...SalaryFields, agreement: visibleText(120, 3) })
+      .object({ ...SalaryFields, agreement: visibleText(120, JOB_AGREEMENT_MIN) })
       .strict()
       .refine((salary) => salary.maxCents >= salary.minCents, { path: ['maxCents'] }),
     skills: z.array(SkillSchema).max(JOB_SKILLS_MAX),
@@ -319,7 +324,7 @@ export const ExperienceSchema = z
   .object({ role: short(80), company: short(COMPANY_NAME_MAX), ...PeriodFields })
   .strict();
 export const EducationSchema = z
-  .object({ title: short(80), school: short(80), ...PeriodFields })
+  .object({ title: short(80), school: short(SCHOOL_NAME_MAX), ...PeriodFields })
   .strict();
 export const LanguageSchema = z
   .object({ name: short(30), level: z.enum(LANGUAGE_LEVELS) })
@@ -449,6 +454,8 @@ export const MyCompanySchema = CompanyCardSchema.extend({
   role: CompanyRoleSchema,
   /** Nadie de fuera la ve ahora: quien responde de ella tiene la cuenta con una medida o congelada. */
   unseen: z.literal(true).optional(),
+  /** Lo que espera a quien la gestiona: turnos ya pasados sin pagar y candidaturas sin abrir. */
+  pending: z.object({ unpaid: z.number().int(), applicants: z.number().int() }).strict().optional(),
 }).strict();
 export type MyCompany = z.infer<typeof MyCompanySchema>;
 export const MyCompanyListSchema = z.object({ companies: z.array(MyCompanySchema) }).strict();
@@ -474,15 +481,30 @@ export const ApplicantSchema = z
     contracted: z.boolean(),
     /** La persona ya firmó: es una contratación y su candidatura no se mueve. */
     hired: z.literal(true).optional(),
+    /** Turnos o puestos que ya ha hecho en esta empresa. */
+    workedBefore: z.number().int().optional(),
     /** Es la candidatura de quien mira, que entró en el equipo después: no decide sobre ella. */
     own: z.literal(true).optional(),
   })
   .strict();
 export type Applicant = z.infer<typeof ApplicantSchema>;
+/** Cómo ve la empresa las candidaturas: al abrirlas, las enviadas pasan a vistas. */
+export const APPLICANT_GROUPS = ['vista', 'en-proceso', 'finalista', 'descartada'] as const;
+const ApplicantGroupSchema = z.enum(APPLICANT_GROUPS);
+export type ApplicantGroup = z.infer<typeof ApplicantGroupSchema>;
 export const ApplicantListSchema = z
-  .object({ applicants: z.array(ApplicantSchema), next: RankedCursorSchema.optional() })
+  .object({
+    applicants: z.array(ApplicantSchema),
+    next: RankedCursorSchema.optional(),
+    /** Cuántas hay en cada grupo, sin contar el filtro. */
+    totals: z.record(ApplicantGroupSchema, z.number().int()).optional(),
+  })
   .strict();
 export type ApplicantList = z.infer<typeof ApplicantListSchema>;
+export const ApplicantQuerySchema = RankedPageQuerySchema.extend({
+  status: ApplicantGroupSchema.optional(),
+}).strict();
+export type ApplicantQuery = z.infer<typeof ApplicantQuerySchema>;
 
 /** La empresa no puede devolver una candidatura a «enviada». */
 export const ApplicationStatusUpdateSchema = z
@@ -626,6 +648,10 @@ export const TRABAJO_LATER_FIELDS = [
   'workRating',
   'jobContract',
   'endsOn',
+  'clash',
+  'pending',
+  'workedBefore',
+  'totals',
 ] as const;
 
 /** Lo que la empresa propone a una persona finalista. En un turno suelto, las horas son obligatorias. */
@@ -671,7 +697,7 @@ export const WorkContractSchema = z
     companySignedAt: IsoDateTimeSchema,
     workerSignedAt: IsoDateTimeSchema.nullable(),
     paidAt: IsoDateTimeSchema.nullable(),
-    /** Rechazado por la persona o anulado por la empresa antes de firmarse. */
+    /** Sin efecto y por quién: rechazado, anulado, o dejado de acuerdo después de firmarse. */
     cancelled: z.object({ at: IsoDateTimeSchema, by: ContractSideSchema }).strict().optional(),
     /** Estrellas que he puesto yo a la otra parte, si ya he valorado. */
     myRating: z.number().int().nullable(),

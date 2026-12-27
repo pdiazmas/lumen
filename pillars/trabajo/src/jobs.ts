@@ -15,6 +15,7 @@ import {
   type JobQuestion,
   type JobSearch,
   type WorkProfile,
+  workDay,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { containsWords, everyWord, plainContains } from '@lumen/search';
@@ -33,18 +34,16 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { companyCard, type CompanyService } from './companies';
-import { exclusively, type TrabajoContext, type TrabajoDb } from './context';
+import { atomically, exclusively, type TrabajoContext, type TrabajoDb } from './context';
+import { signed } from './contract-state';
 import { asksForbidden, assertLegitimate } from './fraud';
-import { workDay } from './localtime';
 import type { ProfileService } from './profiles';
 import { following, inOrder, pageOf, rankOf } from './ranked';
 import type { RatingService } from './ratings';
 import { applications, companies, contracts, jobs, reports } from './schema';
+import { clashes } from './shifts';
 
 export type JobRow = typeof jobs.$inferSelect;
-
-/** Un contrato que está en pie y firmado por las dos partes. */
-export const signed = and(isNotNull(contracts.workerSignedAt), isNull(contracts.cancelledAt));
 
 const JOBS_SHOWN = 60;
 /** Cuántas tandas se leen como mucho para llenar una página. */
@@ -112,16 +111,14 @@ export class JobService {
         .where(and(inArray(applications.jobId, ids), isNull(applications.withdrawnAt)))
         .groupBy(applications.jobId),
       this.ctx.db
-        .select({
-          jobId: applications.jobId,
-          status: applications.status,
-          signed: sql<boolean>`exists (select 1 from ${contracts} where ${contracts.applicationId} = ${applications.id} and ${signed})`,
-        })
+        .select({ id: applications.id, jobId: applications.jobId, status: applications.status })
         .from(applications)
         .where(and(inArray(applications.jobId, ids), eq(applications.candidateId, viewerId))),
     ]);
+    const hired = await this.ratings.hired(mine.map((row) => row.id));
     const applicants = new Map(totals.map((row) => [row.jobId, row.total]));
     const applied = new Map(mine.map((row) => [row.jobId, row]));
+    const isSigned = (jobId: string) => hired.has(applied.get(jobId)?.id ?? '');
     return rows.map((row) => ({
       id: row.id,
       title: row.title,
@@ -141,7 +138,7 @@ export class JobService {
       publishedAt: row.publishedAt.toISOString(),
       applicants: applicants.get(row.id) ?? 0,
       applied: applied.get(row.id)?.status ?? null,
-      ...(applied.get(row.id)?.signed ? { signed: true as const } : {}),
+      ...(isSigned(row.id) ? { signed: true as const } : {}),
       open: this.isOpen(row),
     }));
   }
@@ -183,8 +180,10 @@ export class JobService {
       );
       for (const row of batch) {
         last = row;
-        if (!closed.has(row.companyId)) rows.push(row);
-        if (rows.length === JOBS_SHOWN) return { rows, next: row.id };
+        if (closed.has(row.companyId)) continue;
+        // Con la página llena, la siguiente solo se ofrece si hay algo que enseñar en ella.
+        if (rows.length === JOBS_SHOWN) return { rows, next: rows.at(-1)!.id };
+        rows.push(row);
       }
       if (batch.length < JOBS_SHOWN) return { rows };
     }
@@ -266,10 +265,18 @@ export class JobService {
     return {
       ...card!,
       ...(team ? await this.withdrawn(row, true) : {}),
+      ...(card!.open && !card!.signed && (await this.clashes(viewerId, row))
+        ? { clash: true as const }
+        : {}),
       description: row.description,
       skills: row.skills,
       questions: row.questions,
     };
+  }
+
+  private async clashes(workerId: string, { shiftDay, shiftPlan }: JobRow): Promise<boolean> {
+    if (!shiftDay) return false;
+    return clashes(this.ctx.db, workerId, { startsOn: shiftDay, shiftPlan, hours: null });
   }
 
   /** Retirada por LUMEN, o en revisión por lo que han denunciado: nunca quién. */
@@ -395,9 +402,12 @@ export class JobService {
         .limit(1);
       if (twin?.hiddenAt) throw new LumenError('CONTENT_REJECTED');
       if (twin) return twin.id;
+      await this.companies.assertOpen(tx, companyId);
       await this.assertRoom(tx, companyId);
       await tx.insert(jobs).values(row);
-      await this.companies.log(companyId, actorId, 'oferta-publicada', row.title, { db: tx });
+      await this.companies.records.add(companyId, actorId, 'oferta-publicada', row.title, {
+        db: tx,
+      });
       return row.id;
     });
     return this.get(actorId, id);
@@ -419,7 +429,7 @@ export class JobService {
     await this.companies.assertManager(actorId, companyId);
     await this.companies.assertSeen(companyId);
     this.assertPublishable(input);
-    await this.ctx.db.transaction(async (tx) => {
+    await atomically(this.ctx, async (tx) => {
       // Bloqueada: quien se inscriba a la vez se inscribe en la de antes o en la nueva, no a medias.
       const [row] = await tx.select().from(jobs).where(eq(jobs.id, id)).for('update');
       if (!this.isOpen(row!)) throw new LumenError('JOB_CLOSED');
@@ -435,7 +445,7 @@ export class JobService {
         .update(jobs)
         .set({ ...next, reviewedAt: null })
         .where(eq(jobs.id, id));
-      await this.companies.log(companyId, actorId, 'oferta-editada', next.title, {
+      await this.companies.records.add(companyId, actorId, 'oferta-editada', next.title, {
         db: tx,
         changed,
       });
@@ -489,12 +499,18 @@ export class JobService {
   async close(actorId: string, id: string): Promise<void> {
     const { companyId } = await this.row(id);
     await this.companies.assertManager(actorId, companyId);
-    const [closed] = await this.ctx.db
-      .update(jobs)
-      .set({ closedAt: this.ctx.clock.now() })
-      .where(and(eq(jobs.id, id), isNull(jobs.closedAt)))
-      .returning();
-    if (closed) await this.companies.log(companyId, actorId, 'oferta-cerrada', closed.title);
+    await atomically(this.ctx, async (tx) => {
+      const [closed] = await tx
+        .update(jobs)
+        .set({ closedAt: this.ctx.clock.now() })
+        .where(and(eq(jobs.id, id), isNull(jobs.closedAt)))
+        .returning();
+      if (closed) {
+        await this.companies.records.add(companyId, actorId, 'oferta-cerrada', closed.title, {
+          db: tx,
+        });
+      }
+    });
   }
 
   /** Vuelve a abrir una oferta cerrada: con sus candidaturas y su fecha, si aún se puede ofrecer. */
@@ -506,6 +522,7 @@ export class JobService {
     if (row.hiddenAt || (row.shiftDay && row.shiftDay < today)) throw new LumenError('JOB_CLOSED');
     assertFloor(row, row.shiftDay ?? today);
     await exclusively(this.ctx, `jobs:${row.companyId}`, async (tx) => {
+      await this.companies.assertOpen(tx, row.companyId);
       await this.assertRoom(tx, row.companyId);
       const [opened] = await tx
         .update(jobs)
@@ -513,7 +530,9 @@ export class JobService {
         .where(and(eq(jobs.id, id), isNotNull(jobs.closedAt)))
         .returning();
       if (opened) {
-        await this.companies.log(row.companyId, actorId, 'oferta-reabierta', row.title, { db: tx });
+        await this.companies.records.add(row.companyId, actorId, 'oferta-reabierta', row.title, {
+          db: tx,
+        });
       }
     });
   }

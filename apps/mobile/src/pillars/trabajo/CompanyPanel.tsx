@@ -21,7 +21,7 @@ import { isOwed } from './contractState';
 import { ContractList } from './Contracts';
 import { JobRows } from './JobRow';
 import { contractsOf, jobsOfCompany } from './lists';
-import { jobStateKey } from './texts';
+import { jobStateKey, useShiftWhen } from './texts';
 
 /** Salir del equipo por decisión propia; el propietario no puede (EMP-01). */
 function LeaveCompany({ id }: { id: string }) {
@@ -112,6 +112,7 @@ function ManagerPanel({
   const contracts = useFocusedList(useCallback((after?: string) => contractsOf(id, after), [id]));
   const stats = useFocusedResource(useCallback(() => trabajoApi.stats(id), [id]));
   const euros = useEuros();
+  const shiftWhen = useShiftWhen();
   const [editing, setEditing] = useState(false);
   const [closing, setClosing] = useState<JobCard | null>(null);
   const reload = async () => {
@@ -119,6 +120,7 @@ function ManagerPanel({
   };
   const inscribed = (job: JobCard) =>
     [
+      shiftWhen(job),
       t('trabajo.applicants', { count: job.applicants }),
       job.hires ? t('trabajo.hires', { count: job.hires }) : null,
     ]
@@ -194,7 +196,9 @@ function ManagerPanel({
                     label={t('trabajo.close')}
                     variant="ghost"
                     small
-                    accessibilityLabel={t('trabajo.closeJob', { title: job.title })}
+                    accessibilityLabel={t('trabajo.closeJob', {
+                      title: [job.title, shiftWhen(job)].filter(Boolean).join(', '),
+                    })}
                     onPress={() => setClosing(job)}
                   />
                 ) : (

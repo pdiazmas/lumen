@@ -1,6 +1,19 @@
 import type { ContractSide, RatingSummary } from '@lumen/contracts';
-import { and, avg, count, eq, gte, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm';
+import {
+  and,
+  avg,
+  count,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  type SQL,
+} from 'drizzle-orm';
 import type { TrabajoContext } from './context';
+import { signed } from './contract-state';
 import { contracts, ratings } from './schema';
 
 /** Medias de las valoraciones mutuas (TRA-28): a la empresa la valora quien trabajó, y al revés. */
@@ -33,6 +46,28 @@ export class RatingService {
 
   ofWorkers(workerIds: string[]) {
     return this.summaries(contracts.workerId, workerIds, 'empresa');
+  }
+
+  /** Cuántas veces ha trabajado ya cada persona en la empresa: contratos firmados que empezaron. */
+  async workedAt(
+    companyId: string,
+    workerIds: string[],
+    today: string,
+  ): Promise<Map<string, number>> {
+    if (!workerIds.length) return new Map();
+    const rows = await this.ctx.db
+      .select({ id: contracts.workerId, total: count() })
+      .from(contracts)
+      .where(
+        and(
+          eq(contracts.companyId, companyId),
+          inArray(contracts.workerId, workerIds),
+          signed,
+          lt(contracts.startsOn, today),
+        ),
+      )
+      .groupBy(contracts.workerId);
+    return new Map(rows.map((row) => [row.id, row.total]));
   }
 
   private async withContract(applicationIds: string[], live: SQL): Promise<Set<string>> {

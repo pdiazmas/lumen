@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { isCompiled } from '@/pillars/registry';
 import { useEuros } from '@/purchases/useEuros';
+import { useDayLabel } from '@/shell/calendarDay';
 import { haptic } from '@/shell/haptics';
 import { CardHeading } from '@/shell/CardHeading';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
@@ -16,12 +17,24 @@ import { RatingSheet } from '@/shell/RatingSheet';
 import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { trabajoApi } from './api';
 import { ContractDetails, useContractTexts } from './ContractDetails';
-import { STATE_TONE, isFinished, isRateable, stateOf, wayOut } from './contractState';
+import {
+  STATE_TONE,
+  isFinished,
+  isRateable,
+  isUpcoming,
+  shiftOf,
+  stateOf,
+  wayOut,
+} from './contractState';
+import { useShiftHours } from './texts';
 
 function ContractCard({ contract, onChanged }: { contract: WorkContract; onChanged: () => void }) {
   const { t } = useTranslation();
   const euros = useEuros();
   const texts = useContractTexts();
+  const dayLabel = useDayLabel();
+  const shiftHours = useShiftHours();
+  const shift = shiftOf(contract);
   const [sheet, setSheet] = useState<'details' | 'cancel' | 'rate' | 'pay' | null>(null);
   // La clave de la operación nace al abrir la hoja de pago y se repite en los reintentos.
   const key = useRef<string | null>(null);
@@ -42,6 +55,10 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
   const worker = contract.side === 'trabajador';
   const state = stateOf(contract);
   const owed = state === 'owed';
+  // Lo que está por venir, con el día de la semana y la hora; de lo ya cerrado basta la fecha.
+  const when = isFinished(contract)
+    ? texts.starts(contract)
+    : [dayLabel(contract.startsOn), shift && shiftHours(shift)].filter(Boolean).join(' · ');
   const upcoming = !worker && state === 'signed' && !contract.workerGone && contract.totalCents;
   const out = wayOut(contract);
   const total = contract.totalCents ?? 0;
@@ -51,7 +68,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
       <View style={{ gap: space[2] }}>
         <CardHeading
           title={contract.jobTitle}
-          subtitle={`${party} · ${texts.starts(contract)}`}
+          subtitle={`${party} · ${when}`}
           trailing={<Badge label={t(`trabajo.deal.state.${state}`)} tone={STATE_TONE[state]} />}
         />
         <Text>
@@ -59,12 +76,13 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
             ? texts.pay(contract)
             : t('trabajo.deal.shiftTotal', { count: contract.hours ?? 0, amount: euros(total) })}
         </Text>
+        {isUpcoming(contract) && shift?.place ? <Text variant="bodySm">{shift.place}</Text> : null}
         {upcoming ? (
           <Text variant="bodySm" tone="inkMuted">
             {t('trabajo.deal.payFrom', { day: texts.starts(contract) })}
           </Text>
         ) : null}
-        {contract.releaseAskedAt && (owed || state === 'signed') ? (
+        {contract.releaseAskedAt && ['owed', 'awaiting', 'signed'].includes(state) ? (
           <Text variant="bodySm">
             {t(worker ? 'trabajo.deal.releaseAsked' : 'trabajo.deal.releaseWaiting', named)}
           </Text>

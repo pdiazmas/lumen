@@ -305,7 +305,7 @@ describe('Avisos del centro (TRV-04)', () => {
       others: 0,
     });
     await trabajo().contracts.sign(MARTA, id);
-    expect((await notices(MARTA)).map((n) => n.kind)).toEqual(['trabajo.status']);
+    expect((await notices(MARTA)).map((n) => n.kind)).toEqual([]);
     expect(await notices(LAIA)).toEqual([
       { kind: 'trabajo.signed', ref: company.id, detail: 'firmado', others: 0 },
     ]);

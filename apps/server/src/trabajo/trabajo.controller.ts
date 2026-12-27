@@ -1,4 +1,6 @@
 import {
+  ApplicantQuerySchema,
+  type ApplicantQuery,
   ApplicationCreateSchema,
   ApplicationStatusUpdateSchema,
   CompanyCreateSchema,
@@ -89,6 +91,8 @@ import { TRABAJO } from './tokens';
 /** Inscribirse en masa es la señal típica de un bot: límite bajo por hora. */
 const APPLY_THROTTLE = perHour(40);
 const WRITE_THROTTLE = perHour(60);
+/** Repasar de una sentada las candidaturas de varias ofertas es el trabajo normal de una empresa. */
+const REVIEW_THROTTLE = perHour(600);
 /** Buscar ofertas: de sobra para una persona, corto para quien rastrea el catálogo. */
 const SEARCH_THROTTLE = perHour(900);
 /** Publicar y denunciar son lo que más se abusa (TRA-36). */
@@ -269,7 +273,7 @@ export class TrabajoController {
     return this.trabajo.contracts.sign(me.accountId, id);
   }
 
-  /** Rechaza o anula un contrato sin firmar, según el lado de quien lo pide. */
+  /** Rechaza, renuncia, anula o pide anular, según quién lo pide y si ya está firmado. */
   @Post('contracts/:id/cancellation')
   @HttpCode(200)
   @Throttle(WRITE_THROTTLE)
@@ -491,14 +495,14 @@ export class TrabajoCompanyController {
   applicants(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
-    @ZodQuery(RankedPageQuerySchema) { after }: RankedPageQuery,
+    @ZodQuery(ApplicantQuerySchema) query: ApplicantQuery,
   ): Promise<ApplicantList> {
-    return this.trabajo.applications.applicants(me.accountId, id, after);
+    return this.trabajo.applications.applicants(me.accountId, id, query);
   }
 
   @Put('applications/:id/status')
   @HttpCode(204)
-  @Throttle(WRITE_THROTTLE)
+  @Throttle(REVIEW_THROTTLE)
   setStatus(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,

@@ -299,9 +299,13 @@ describe('Candidaturas y alertas (TRA-12, TRA-13)', () => {
       '/v1/trabajo/applications': [{ applications: [application({ hired: true })] }],
     });
     await renderRouter(routes(), { initialUrl: '/trabajo/candidaturas' });
+    // Ya está arriba, entre los contratos: aquí queda plegada.
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ver las contratadas' }));
     expect(await screen.findByText('Contratado')).toBeTruthy();
     expect(screen.queryByText('En proceso')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Retirar/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ocultar las contratadas' }));
+    expect(screen.queryByText('Contratado')).toBeNull();
   });
 
   test('las alertas dicen cuántas ofertas nuevas tienen', async () => {

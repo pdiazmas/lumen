@@ -1,15 +1,24 @@
 import type { WorkContract } from '@lumen/contracts';
 import type { BadgeTone } from '@lumen/ui';
-import { dayFromToday } from '@/shell/calendarDay';
+import { workToday } from './today';
 
 export type ContractState =
-  'owed' | 'pending' | 'signed' | 'paid' | 'cancelled' | 'refused' | 'expired' | 'released';
+  | 'owed'
+  | 'awaiting'
+  | 'pending'
+  | 'signed'
+  | 'paid'
+  | 'cancelled'
+  | 'refused'
+  | 'expired'
+  | 'released';
 
 export const STATE_TONE: Record<ContractState, BadgeTone> = {
   pending: 'warning',
   signed: 'success',
   paid: 'success',
   owed: 'warning',
+  awaiting: 'warning',
   cancelled: 'neutral',
   refused: 'neutral',
   expired: 'neutral',
@@ -26,24 +35,29 @@ export function stateOf(contract: WorkContract): ContractState {
   if (contract.paidAt) return 'paid';
   if (contract.expired) return 'expired';
   if (!contract.workerSignedAt) return 'pending';
-  // Un turno hecho y sin pagar no es lo mismo que uno por venir. A quien trabajó se le dice «Firmado».
-  const due =
-    contract.side === 'empresa' &&
-    contract.totalCents !== null &&
-    // Sin cuenta en LUMEN ya no hay a quién pagar desde aquí.
-    !contract.workerGone &&
-    contract.startsOn <= dayFromToday(0);
-  return due ? 'owed' : 'signed';
+  // Sin cuenta en LUMEN ya no hay a quién pagar desde aquí, y un puesto fijo no se paga por turnos.
+  if (contract.totalCents === null || contract.workerGone) return 'signed';
+  // La empresa puede pagar desde el mismo día; a quien trabaja se le debe cuando el día ha pasado.
+  if (contract.side === 'empresa') return contract.startsOn <= workToday() ? 'owed' : 'signed';
+  return contract.startsOn < workToday() ? 'awaiting' : 'signed';
 }
+
+/** El turno tal como se firmó: las horas del contrato mandan sobre las de la oferta. */
+export const shiftOf = ({ shiftPlan, hours }: WorkContract) =>
+  shiftPlan && { ...shiftPlan, hours: hours ?? shiftPlan.hours };
 
 /** Turnos que la empresa ya puede pagar: van por delante de todo lo demás. */
 export const isOwed = (contract: WorkContract) => stateOf(contract) === 'owed';
+
+/** Firmado y todavía por llegar: es a lo que hay que presentarse. */
+export const isUpcoming = (contract: WorkContract) =>
+  stateOf(contract) === 'signed' && contract.startsOn >= workToday();
 
 /** Se valora lo trabajado: desde el día en que empieza y una sola vez. */
 export const isRateable = (contract: WorkContract) =>
   Boolean(contract.workerSignedAt) &&
   !contract.cancelled &&
-  contract.startsOn <= dayFromToday(0) &&
+  contract.startsOn <= workToday() &&
   contract.myRating === null;
 
 const FINISHED: ContractState[] = ['paid', 'cancelled', 'refused', 'expired', 'released'];
@@ -53,7 +67,7 @@ const RATING_DAYS = 14;
 /** Contratos en los que ya no queda nada por hacer. */
 export function isFinished(contract: WorkContract): boolean {
   if (!FINISHED.includes(stateOf(contract))) return false;
-  return !isRateable(contract) || contract.startsOn < dayFromToday(-RATING_DAYS);
+  return !isRateable(contract) || contract.startsOn < workToday(-RATING_DAYS);
 }
 
 /**
@@ -67,8 +81,8 @@ export function wayOut(
   const state = stateOf(contract);
   const worker = contract.side === 'trabajador';
   if (state === 'pending') return worker ? 'refuse' : 'void';
-  if (state !== 'signed' && state !== 'owed') return null;
-  const ahead = contract.startsOn > dayFromToday(0);
+  if (state !== 'signed' && state !== 'owed' && state !== 'awaiting') return null;
+  const ahead = contract.startsOn > workToday();
   if (worker) return contract.releaseAskedAt ? 'accept' : ahead ? 'renounce' : null;
   if (contract.releaseAskedAt || contract.workerGone) return null;
   return contract.period === 'hora' || ahead ? 'ask' : null;

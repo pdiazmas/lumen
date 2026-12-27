@@ -23,6 +23,7 @@ export * from './comida';
 export * from './tienda';
 export * from './trabajo';
 export * from './trabajo-igualdad';
+export * from './workday';
 export * from './center';
 export * from './moderation';
 export * from './admin';

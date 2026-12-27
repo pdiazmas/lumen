@@ -62,7 +62,9 @@ describe('Listas largas', () => {
     expect(page.applicants[0]!.id).toBe(oldest.id);
     expect(page.applicants).toHaveLength(100);
     // Verlas cambia su estado, no su sitio: la página siguiente ni repite ni se salta a nadie.
-    const rest = await trabajo().applications.applicants(LAIA, job.id, page.next);
+    const rest = await trabajo().applications.applicants(LAIA, job.id, {
+      after: page.next,
+    });
     expect(rest.next).toBeUndefined();
     const ids = [...page.applicants, ...rest.applicants].map((a) => a.id);
     expect(new Set(ids).size).toBe(123);

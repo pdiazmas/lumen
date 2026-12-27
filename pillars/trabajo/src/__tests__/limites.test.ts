@@ -288,7 +288,7 @@ describe('Quién manda en la empresa (EMP-01, EMP-09, SEG-36)', () => {
     const { id: next } = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
     await trabajo().contracts.sign(MARTA, next);
     await join(company.id, MARTA, 'marta');
-    expect(await kinds(MARTA)).toEqual(['trabajo.status']);
+    expect(await kinds(MARTA)).toEqual([]);
     expect(await kinds(LAIA)).toEqual(['trabajo.signed']);
   });
 });

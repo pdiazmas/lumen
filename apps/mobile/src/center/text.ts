@@ -132,6 +132,11 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
       };
     case 'trabajo.hidden':
       return { title: t('center.notice.jobHidden'), subtitle: topic };
+    case 'trabajo.owed':
+      return {
+        title: t('center.notice.shiftOwed', { count: notice.others + 1 }),
+        subtitle: t('center.notice.shiftOwedSub'),
+      };
     case 'trabajo.signed':
       return {
         title: t(`center.notice.${ANSWERS[notice.detail ?? ''] ?? 'signed'}`),
@@ -255,6 +260,7 @@ export function noticeTarget(notice: Notice): Href {
       return notice.ref
         ? { pathname: '/trabajo/candidatos/[id]', params: { id: notice.ref } }
         : '/trabajo/empresas';
+    case 'trabajo.owed':
     case 'trabajo.signed':
       return notice.ref
         ? { pathname: '/trabajo/empresas/[id]', params: { id: notice.ref } }

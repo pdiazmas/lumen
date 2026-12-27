@@ -2,6 +2,7 @@ import {
   CompanyMemberListSchema,
   type CompanyMemberAdd,
   ApplicantListSchema,
+  type ApplicantQuery,
   ApplicationListSchema,
   ApplicationSchema,
   CompanyActivityListSchema,
@@ -168,8 +169,8 @@ export const trabajoApi = {
     authedRequest(`${EMPLOYER}/jobs/${id(jobId)}/reopening`, { method: 'POST' }),
   closeJob: (jobId: string) =>
     authedRequest(`${EMPLOYER}/jobs/${id(jobId)}/closing`, { method: 'POST' }),
-  applicants: (jobId: string, after?: string) =>
-    authedRequest(`${EMPLOYER}/jobs/${id(jobId)}/applicants${toQuery({ after })}`, {
+  applicants: (jobId: string, query: ApplicantQuery = {}) =>
+    authedRequest(`${EMPLOYER}/jobs/${id(jobId)}/applicants${toQuery(query)}`, {
       schema: ApplicantListSchema,
     }),
   setStatus: (applicationId: string, body: ApplicationStatusUpdate) =>

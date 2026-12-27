@@ -136,7 +136,7 @@ function ApplySheet({
         multiline
       />
       {needsProfile ? (
-        <NeedProfile text={t('trabajo.needProfileText')} onGo={onClose} />
+        <NeedProfile text={t('trabajo.needProfileText')} jobId={job.id} onGo={onClose} />
       ) : apply.error ? (
         <Text tone="danger" accessibilityLiveRegion="polite">
           {apply.error}
@@ -295,6 +295,9 @@ export default function JobScreen() {
         </Text>
       </View>
       <HiddenJob job={job} />
+      {job.clash && !manages ? (
+        <SecurityAlert tone="info" title={t('trabajo.clash')} text={t('trabajo.clashText')} />
+      ) : null}
       <ListItem
         icon="trabajo"
         title={company.name}
@@ -357,7 +360,11 @@ export default function JobScreen() {
           title={t('trabajo.applyTo', { title: job.title })}
           onClose={() => setSheet(null)}
         >
-          <NeedProfile text={t('trabajo.needProfileText')} onGo={() => setSheet(null)} />
+          <NeedProfile
+            text={t('trabajo.needProfileText')}
+            jobId={job.id}
+            onGo={() => setSheet(null)}
+          />
         </Sheet>
       ) : null}
       {sheet === 'report' ? (

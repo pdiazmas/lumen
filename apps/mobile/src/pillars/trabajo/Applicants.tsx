@@ -1,6 +1,9 @@
 import {
+  APPLICANT_GROUPS,
   APPLICATION_NEXT,
   type Applicant,
+  type ApplicantGroup,
+  type ApplicantList,
   type ApplicationStatusUpdate,
   type Job,
 } from '@lumen/contracts';
@@ -8,6 +11,7 @@ import {
   Badge,
   Button,
   Card,
+  Chip,
   EmptyState,
   SecurityAlert,
   StatusText,
@@ -25,15 +29,15 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { CardHeading } from '@/shell/CardHeading';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { HorizontalRow } from '@/shell/HorizontalRow';
 import { LoadMore } from '@/shell/LoadMore';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { dayFromToday } from '@/shell/calendarDay';
 import { trabajoApi } from './api';
 import { ApplicantProfile } from './ApplicantProfile';
 import { CloseJob } from './CloseJob';
 import { ContractSheet } from './ContractSheet';
 import { HiddenJob } from './HiddenJob';
-import { STATUS_TONE } from './texts';
+import { STATUS_TONE, isPast, useSalary, useShiftWhen } from './texts';
 
 type Next = ApplicationStatusUpdate['status'];
 
@@ -87,9 +91,18 @@ function ApplicantCard({
             )
           }
         />
-        {applicant.rating ? (
-          <View style={{ flexDirection: 'row' }}>
-            <Badge label={t('trabajo.rate.summary', applicant.rating)} icon="estrella" />
+        {applicant.rating || applicant.workedBefore ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+            {applicant.workedBefore ? (
+              <Badge
+                label={t('trabajo.workedBefore', { count: applicant.workedBefore })}
+                icon="confirmar"
+                tone="success"
+              />
+            ) : null}
+            {applicant.rating ? (
+              <Badge label={t('trabajo.rate.summary', applicant.rating)} icon="estrella" />
+            ) : null}
           </View>
         ) : null}
         {discarded ? null : (
@@ -234,8 +247,12 @@ function ManageJob({
     },
     { LIMIT_REACHED: 'trabajo.jobsLimit' },
   );
-  const past = job.shiftDate !== null && job.shiftDate < dayFromToday(0);
-  if (job.underReview || job.removed || (!job.open && past)) return null;
+  if (job.underReview || job.removed) return null;
+  const publish = (params: { oferta: string } | { copiar: string }) =>
+    router.push({
+      pathname: '/trabajo/empresas/[id]/publicar',
+      params: { id: job.company.id, ...params },
+    });
   return (
     <View style={{ gap: space[3] }}>
       {job.open && hired ? (
@@ -253,12 +270,7 @@ function ManageJob({
               label={t('trabajo.editJob')}
               variant="secondary"
               small
-              onPress={() =>
-                router.push({
-                  pathname: '/trabajo/empresas/[id]/publicar',
-                  params: { id: job.company.id, oferta: job.id },
-                })
-              }
+              onPress={() => publish({ oferta: job.id })}
             />
             <Button
               label={t('trabajo.closeOffer')}
@@ -267,7 +279,7 @@ function ManageJob({
               onPress={() => setClosing(true)}
             />
           </>
-        ) : (
+        ) : isPast(job) ? null : (
           <Button
             label={t('trabajo.reopen')}
             variant="secondary"
@@ -276,6 +288,12 @@ function ManageJob({
             onPress={() => void reopen.run()}
           />
         )}
+        <Button
+          label={t('trabajo.repeatJob')}
+          variant={job.open ? 'ghost' : 'secondary'}
+          small
+          onPress={() => publish({ copiar: job.id })}
+        />
       </View>
       {closing ? (
         <CloseJob
@@ -295,19 +313,29 @@ function ManageJob({
 export default function Applicants() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const [status, setStatus] = useState<ApplicantGroup>();
+  const [totals, setTotals] = useState<ApplicantList['totals']>();
+  // Filtrando no se ven todas: se recuerda si la primera página, entera, tenía a alguien contratado.
+  const [hired, setHired] = useState(false);
   const list = useFocusedList(
     useCallback(
       async (after?: string) => {
-        const page = await trabajoApi.applicants(id, after);
+        const page = await trabajoApi.applicants(id, { after, status });
+        setTotals(page.totals);
+        if (!status && !after) setHired(page.applicants.some((applicant) => applicant.hired));
         return { items: page.applicants, next: page.next };
       },
-      [id],
+      [id, status],
     ),
   );
   const { items, failed, missing, reload } = list;
   // La oferta dice si es un turno suelto: de eso dependen las horas y el día del contrato.
   const job = useFocusedResource(useCallback(() => trabajoApi.job(id), [id]));
   const applicants = items ?? [];
+  const shiftWhen = useShiftWhen();
+  const salary = useSalary();
+  // Solo los estados en los que hay alguien; el elegido no desaparece al quedarse vacío.
+  const groups = APPLICANT_GROUPS.filter((group) => totals?.[group] || group === status);
   const reloadAll = async () => {
     await Promise.all([reload(), job.reload()]);
   };
@@ -320,23 +348,41 @@ export default function Applicants() {
       header={<ScreenHeader title={t('trabajo.applicantsTitle')} leading={<BackButton />} />}
     >
       {job.data ? (
-        <Text variant="titleMd" accessibilityRole="header">
-          {job.data.title}
-        </Text>
+        <View style={{ gap: space[1] }}>
+          <Text variant="titleMd" accessibilityRole="header">
+            {job.data.title}
+          </Text>
+          <Text variant="bodySm" tone="inkMuted">
+            {[shiftWhen(job.data), salary(job.data.salary)].filter(Boolean).join(' · ')}
+          </Text>
+        </View>
       ) : null}
       {job.data ? <HiddenJob job={job.data} /> : null}
       {job.data && items ? (
-        <ManageJob
-          job={job.data}
-          hired={applicants.some((applicant) => applicant.hired)}
-          onChanged={() => void reloadAll()}
-        />
+        <ManageJob job={job.data} hired={hired} onChanged={() => void reloadAll()} />
+      ) : null}
+      {groups.length > 1 || status ? (
+        <HorizontalRow>
+          <Chip
+            label={t('trabajo.everyone')}
+            selected={!status}
+            onPress={() => setStatus(undefined)}
+          />
+          {groups.map((group) => (
+            <Chip
+              key={group}
+              label={t(`trabajo.group.${group}`, { count: totals![group] })}
+              selected={status === group}
+              onPress={() => setStatus(group)}
+            />
+          ))}
+        </HorizontalRow>
       ) : null}
       {items && !applicants.length ? (
         <EmptyState
           icon="perfil"
-          title={t('trabajo.noApplicants')}
-          text={t('trabajo.noApplicantsText')}
+          title={t(status ? 'trabajo.noneInGroup' : 'trabajo.noApplicants')}
+          text={status ? undefined : t('trabajo.noApplicantsText')}
         />
       ) : null}
       {applicants.map((applicant) => (

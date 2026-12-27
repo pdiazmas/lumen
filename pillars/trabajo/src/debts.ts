@@ -1,6 +1,7 @@
-import { and, eq, inArray, isNotNull, isNull, lte, ne } from 'drizzle-orm';
+import { workDay } from '@lumen/contracts';
+import { and, inArray } from 'drizzle-orm';
 import type { TrabajoContext } from './context';
-import { workDay } from './localtime';
+import { payable } from './contract-state';
 import { contracts } from './schema';
 
 /** De estas personas, las que tienen cuenta en Banco. Sin Banco no hay cuenta que echar en falta. */
@@ -18,17 +19,7 @@ export async function hasUnpaid(ctx: TrabajoContext, companyIds: string[]): Prom
   const owed = await ctx.db
     .selectDistinct({ workerId: contracts.workerId })
     .from(contracts)
-    .where(
-      and(
-        inArray(contracts.companyId, companyIds),
-        eq(contracts.period, 'hora'),
-        isNotNull(contracts.workerSignedAt),
-        isNull(contracts.cancelledAt),
-        isNull(contracts.paidAt),
-        lte(contracts.startsOn, workDay(ctx.clock.now())),
-        ne(contracts.workerName, ''),
-      ),
-    );
+    .where(and(inArray(contracts.companyId, companyIds), payable(workDay(ctx.clock.now()))));
   const reachable = await withAccount(
     ctx,
     owed.map((row) => row.workerId),
