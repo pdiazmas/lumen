@@ -220,19 +220,23 @@ export class MatchService {
     });
   }
 
+  /** Los que caben en la lista, por fecha, aunque el tope guarde antes los destacados. */
+  async waiting(viewerId: string): Promise<Admirer[]> {
+    return (await this.admirers(viewerId))
+      .slice(0, LIST_MAX)
+      .sort((a, b) => b.like.createdAt.getTime() - a.like.createdAt.getTime());
+  }
+
   /**
    * Likes recibidos sin contestar (CIT-09). Con Plus o Premium se ve quién y qué le gustó; si no,
-   * solo cuántos y cuándo. Por fecha, aunque el tope guarde antes los destacados.
+   * solo cuántos y cuándo.
    */
   async received(viewerId: string): Promise<ReceivedLikes> {
     await this.profiles.assertExists(viewerId);
-    const [{ seeLikes }, admirers] = await Promise.all([
+    const [{ seeLikes }, recent] = await Promise.all([
       this.plans.perks(viewerId),
-      this.admirers(viewerId),
+      this.waiting(viewerId),
     ]);
-    const recent = admirers
-      .slice(0, LIST_MAX)
-      .sort((a, b) => b.like.createdAt.getTime() - a.like.createdAt.getTime());
     const shown = seeLikes
       ? await this.profiles.presentMany(
           recent.map(({ visible }) => visible),

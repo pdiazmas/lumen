@@ -11,7 +11,8 @@ import {
 } from '@lumen/contracts';
 import { and, eq, inArray, isNull, lt } from 'drizzle-orm';
 import type { CitasContext } from './context';
-import { plans, removals } from './schema';
+import type { RemovalService } from './removals';
+import { plans } from './schema';
 
 /** Lo que se tarda en reclamar un cobro. */
 const LEFT_MS = 365 * 24 * 3600_000;
@@ -26,7 +27,10 @@ const best = (a: DatingPlan, b: DatingPlan) => (RANK[b] > RANK[a] ? b : a);
  * cuenta el mejor de los dos.
  */
 export class PlanService {
-  constructor(private readonly ctx: CitasContext) {}
+  constructor(
+    private readonly ctx: CitasContext,
+    private readonly removals: RemovalService,
+  ) {}
 
   /** Plan vigente, si viene de LUMEN Plus y el que se paga en Citas. */
   async current(
@@ -109,11 +113,9 @@ export class PlanService {
 
   /** Con una medida del equipo no se ve a nadie ni te ven: no se cobra por eso. */
   private async assertUsable(accountId: string): Promise<void> {
-    const [[visible], removed] = await Promise.all([
-      this.ctx.identity.profiles([accountId]),
-      this.ctx.db.$count(removals, eq(removals.accountId, accountId)),
-    ]);
-    if (!visible || removed) throw new LumenError('FORBIDDEN');
+    await this.removals.assertActive(accountId);
+    const [visible] = await this.ctx.identity.profiles([accountId]);
+    if (!visible) throw new LumenError('FORBIDDEN');
   }
 
   async purge(accountId: string): Promise<void> {

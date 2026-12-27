@@ -104,7 +104,7 @@ export const DatingPreferencesSchema = z
 export type DatingPreferences = z.infer<typeof DatingPreferencesSchema>;
 
 /** Versión del texto del consentimiento de datos sensibles de Citas (NUC-23). */
-export const DATING_CONSENT_VERSION = '2026-12-21';
+export const DATING_CONSENT_VERSION = '2026-12-27';
 
 export const DatingProfileInputSchema = z
   .object({

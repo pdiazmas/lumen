@@ -13,6 +13,7 @@ import { CitasModeration } from './moderation';
 import { CitasMediaService } from './media';
 import { PreferencesService } from './preferences';
 import { ProfileService } from './profiles';
+import { RemovalService } from './removals';
 import { TraceService } from './traces';
 
 export * from './context';
@@ -26,11 +27,12 @@ export const CITAS_MIGRATIONS = `${__dirname}/../drizzle`;
 export function createCitas(ctx: CitasContext) {
   const media = new CitasMediaService(ctx);
   const preferences = new PreferencesService(ctx);
-  const plans = new PlanService(ctx);
+  const removals = new RemovalService(ctx);
+  const plans = new PlanService(ctx, removals);
   const hidden = new HiddenService(ctx);
   const evidence = new EvidenceService(ctx, media);
   const traces = new TraceService(ctx);
-  const profiles = new ProfileService(ctx, media, preferences, plans, hidden, traces);
+  const profiles = new ProfileService(ctx, media, preferences, plans, hidden, traces, removals);
   const likes = new LikeService(ctx, profiles, plans);
   const matches = new MatchService(ctx, profiles, likes, plans, hidden, evidence);
   const safety = new SafetyService(ctx, profiles, likes, evidence);
@@ -45,8 +47,9 @@ export function createCitas(ctx: CitasContext) {
     safety,
     plans,
     hidden,
+    removals,
     /** Retirar perfiles y enseñar las pruebas de las denuncias al equipo (TRV-07). */
-    moderation: new CitasModeration(ctx, profiles, evidence, media),
+    moderation: new CitasModeration(ctx, profiles, evidence, media, removals),
     /** Guarda como prueba un mensaje que ha abierto un caso solo (TRV-07). */
     flag: evidence.flag.bind(evidence),
     /** Matches y likes para el centro de avisos y el Inicio del Núcleo (TRV-02, TRV-04). */
@@ -68,7 +71,7 @@ export function createCitas(ctx: CitasContext) {
     async purgeExpired(): Promise<void> {
       await likes.purgeExpired();
       await traces.purgeExpired();
-      await profiles.purgeExpired();
+      await removals.purgeExpired();
       await plans.purgeExpired();
     },
     /** Borra las subidas de hace más de un día que nadie usa y las denunciadas que ya cumplieron. */

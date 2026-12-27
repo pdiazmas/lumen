@@ -343,7 +343,7 @@
     "underage": "Menor de 18 años",
     "underageText": "LUMEN es solo para adultos.",
     "retry": "Repetir",
-    "verified": "Verificado",
+    "verified": "Identidad verificada",
     "verify": "Verificar"
   },
   "modes": {
@@ -547,7 +547,7 @@
       "social": "Me gusta, comentarios, seguidores",
       "banco": "Cada cargo e ingreso. Recomendado.",
       "trabajo": "Candidaturas y contratos",
-      "citas": "Matches y me gusta",
+      "citas": "Matches y likes",
       "comida": "Mesas que quedan libres y reclamaciones"
     },
     "quietHours": "No molestar de 23:00 a 8:00",
@@ -1572,7 +1572,7 @@
       "amistad": "Amistad"
     },
     "createProfile": "Crear mi perfil",
-    "sensitiveConsent": "Consiento que LUMEN use mi género, a quién quiero ver y mis fotos solo para Citas. Se guardan cifrados y nunca salen a otros modos. Puedo retirarlo borrando el perfil.",
+    "sensitiveConsent": "Consiento que LUMEN use mi género, lo que busco, a quién quiero ver, mis fotos y mi voz solo para Citas. Se guardan cifrados y no salen de Citas. Puedo retirarlo borrando el perfil.",
     "verifyFirst": "Verificar mi identidad",
     "profileTitle": "Tu perfil de Citas",
     "step": "Paso {{current}} de {{total}}",
@@ -1599,7 +1599,6 @@
     "job": "Profesión",
     "city": "Ciudad",
     "photosHint": "Mínimo 3 fotos donde se te vea la cara.",
-    "photo": "Foto {{n}}",
     "answers": "Tus respuestas",
     "addAnswer": "Añadir otra pregunta",
     "removeAnswer": "Quitar la respuesta: {{prompt}}",
@@ -1649,8 +1648,8 @@
     "superlike": "Like destacado a {{name}}",
     "likeSheetTitle": "Dile por qué te gusta",
     "likeMessage": "Tu mensaje",
-    "sendLike": "Enviar me gusta",
-    "sendSuperlike": "Enviar como like destacado",
+    "sendLike": "Enviar like",
+    "sendSuperlike": "Enviar like destacado",
     "superlikesLeft_one": "Te queda {{count}} like destacado.",
     "superlikesLeft_other": "Te quedan {{count}} likes destacados.",
     "superlikesNone": "No te quedan likes destacados. Cada uno vuelve a los 7 días de usarlo.",
@@ -1658,7 +1657,7 @@
     "emptyText": "Vuelve más tarde o amplía a quién quieres ver.",
     "changePreferences": "Cambiar preferencias",
     "opener": "Tu pregunta para empezar",
-    "openerHelp": "Cada match la responde para empezar a hablar. Opcional.",
+    "openerHelp": "La verá cada match, y puede responderla para empezar a hablar. Opcional.",
     "openerExample": "¿Playa o montaña? Justifica tu respuesta.",
     "matchesTitle": "Matches",
     "openMatch": "Abrir el match con {{name}}",
@@ -1668,7 +1667,7 @@
     "likesReceived_one": "{{count}} persona espera tu respuesta. Si encaja con tus preferencias, sale antes en Descubrir.",
     "likesReceived_other": "{{count}} personas esperan tu respuesta. Las que encajan con tus preferencias salen antes en Descubrir.",
     "noMatches": "Aún no tienes matches",
-    "noMatchesText": "Cuando os gustéis los dos, podréis hablar aquí.",
+    "noMatchesText": "Cuando te guste alguien y tú también le gustes, podréis hablar aquí.",
     "matchTitle": "Os habéis gustado",
     "matchGone": "Este match ya no existe",
     "likedAnswer": "A {{name}} le gustó tu respuesta «{{prompt}}».",
@@ -1725,7 +1724,7 @@
       },
       "money": {
         "title": "Nunca envíes dinero",
-        "text": "Si alguien te pide dinero o datos bancarios, denúncialo."
+        "text": "Si alguien te pide dinero o datos bancarios, denuncia su perfil."
       },
       "drink": {
         "title": "Vigila tu bebida",
@@ -1745,7 +1744,7 @@
     "dateCheck": "Preguntarme si todo va bien",
     "dateCheckAt": "Te preguntaremos si todo va bien: {{time}}",
     "dateCheckHint": "Te lo preguntaremos con un aviso en el móvil. Si no contestas, no avisaremos a nadie.",
-    "helpCallUnsure": "Aún no te ha escrito en LUMEN: puede que no lo vea. Llámale, o llama al 112.",
+    "helpCallUnsure": "Aún no te ha escrito en LUMEN: puede que no lo vea. Llama por teléfono a esa persona, o al 112.",
     "contactSilent": "{{contact}} aún no te ha escrito en LUMEN",
     "contactSilentText": "Puede que no vea tus mensajes. Antes de la cita, pídele que te escriba por aquí.",
     "dateAsk": "¿Todo bien?",
@@ -1760,7 +1759,7 @@
     "helpMessage": "Necesito ayuda en mi cita con {{name}} en {{place}}.",
     "helpMessageMap": "Estoy aquí: {{map}}",
     "helpSent": "Mensaje enviado a {{contact}}",
-    "helpCall": "Lo verá cuando abra LUMEN. Si es urgente, llámale o llama al 112.",
+    "helpCall": "Lo verá cuando abra LUMEN. Si es urgente, llama por teléfono a esa persona o al 112.",
     "call112": "Llamar al 112",
     "needHelp": "Necesito ayuda",
     "dateEnd": "Terminar y avisar de que estoy bien",
@@ -1793,7 +1792,7 @@
     },
     "likesTitle": "Te han dado like",
     "removeProfile": "Borrar mi perfil de Citas",
-    "removeProfileText": "Se borran tus fotos, respuestas, likes, matches y preferencias de Citas. Con quien deshiciste un match o hubo una denuncia seguiréis sin veros si vuelves. Tu plan y a quién te ocultas se conservan. Tu cuenta de LUMEN sigue igual.",
+    "removeProfileText": "Se borran tus fotos, respuestas, likes, matches y preferencias de Citas. Si vuelves, seguirás sin ver a quien denunciaste o te denunció, ni a tus matches deshechos. Se conservan tu plan y a quién te ocultas. Tu cuenta de LUMEN sigue igual.",
     "someoneLikedYou": "Alguien te ha dado like",
     "superlikeTag": "Like destacado",
     "likeBack": "Me gusta {{name}}",
@@ -1860,7 +1859,7 @@
     "downgradeText": "Es inmediato, aunque te quede tiempo pagado: dejas de ver quién te ha dado like y pierdes los filtros y los likes destacados de más.",
     "playVoice": "Reproducir la respuesta de voz, {{time}}",
     "welcomeVerifiedText": "Tu perfil de Citas no sale en tus otros perfiles. Tu usuario de LUMEN solo lo ve quien hace match contigo.",
-    "welcomeAgainText": "Tu identidad ya no consta como verificada. Verifícala para volver a tu perfil.",
+    "welcomeAgainText": "Tu identidad ya no está verificada. Verifícala para volver a tu perfil.",
     "otherPrompt": "Elegir otra pregunta",
     "someone": "Alguien",
     "awayUnknown": "Distancia desconocida",
@@ -1873,12 +1872,12 @@
     "pendingTitle_one": "{{count}} persona te ha dado like y no sale aquí",
     "pendingTitle_other": "{{count}} personas te han dado like y no salen aquí",
     "endedTitle": "Denunciar a alguien que ya no ves",
-    "endedText": "Si alguien deshizo el match (tú o la otra persona), borró su perfil, no está disponible o hubo un bloqueo, aquí puedes denunciarlo durante 30 días.",
+    "endedText": "Puedes denunciar durante 30 días a quien ya no ves, aunque deshicieras tú el match. También si borró su perfil, no está disponible o hubo un bloqueo.",
     "endedAt": "Dejasteis de tener match {{ago}}",
     "endedEmpty": "Aquí no hay nadie a quien denunciar",
     "goneText": "Puede que haya deshecho el match, borrado su perfil o pausado Citas.",
     "personGone": "Esta persona ya no está disponible",
-    "noLocation": "La distancia no se puede aplicar",
+    "noLocation": "No podemos filtrar por distancia",
     "noLocationText": "LUMEN no tiene tu ubicación, así que verás a gente de cualquier sitio. Solo se usa una zona aproximada.",
     "allowLocation": "Compartir mi ubicación",
     "dateCancel": "Cancelar y avisar",
@@ -1890,7 +1889,7 @@
     "nowShown": "Ya no te ocultas de {{name}}",
     "downgradePremiumText": "Es inmediato, aunque te quede tiempo pagado: dejas de ver quién te ha dado like, tus likes ya no se ven antes y pierdes los filtros y los likes destacados de más.",
     "safetySection": "Seguridad",
-    "itemChanged": "Ha cambiado esa parte de su perfil. Cierra esta hoja y elige otra foto o respuesta.",
+    "itemChanged": "Ha cambiado esa parte de su perfil. Cierra este mensaje y elige otra foto o respuesta.",
     "dateWith": "Con {{name}}, {{when}}",
     "dateCancelSilent": "Cancelar sin avisar",
     "endedReported": "Ya enviaste una denuncia",
@@ -1916,7 +1915,7 @@
       "over": "¿Fue todo bien?"
     },
     "restrictedTitle": "Ahora no puedes usar Citas",
-    "restrictedText": "Tu cuenta tiene una medida del equipo de moderación: no ves a nadie ni te ven. En Seguridad puedes ver el motivo y pedir que se revise.",
+    "restrictedText": "El equipo de moderación ha limitado tu cuenta: no ves a nadie ni te ven. En Seguridad puedes ver el motivo y pedir que se revise.",
     "planStillOn": "Sigues pagando {{plan}} de Citas",
     "planStillOnText": "Puedes dejarlo cuando quieras.",
     "planLeave": "Dejar mi plan de Citas",
@@ -1927,7 +1926,7 @@
     "genderWait": "Aún no puedes cambiar el género: solo una vez cada 30 días. Lo hemos dejado como estaba; ya puedes guardar lo demás.",
     "noContact": "Quita «{{found}}». Aquí no se ponen teléfonos, enlaces, cuentas bancarias ni usuarios de otras redes: lo lee cualquiera.",
     "noContactLike": "Quita «{{found}}». Antes del match no se pueden enviar teléfonos, enlaces, cuentas bancarias ni usuarios de otras redes.",
-    "likesNone": "Hoy ya has dado todos los me gusta de un día. Mañana tendrás más.",
+    "likesNone": "Hoy ya has dado todos tus likes. Mañana tendrás más.",
     "reportBlock": "Bloquear también en todo LUMEN",
     "reportBlockText": "{{name}} sabe qué cuenta tienes. Así tampoco podrá escribirte ni verte en el resto de la app.",
     "reportSentBlocked": "{{name}} no podrá verte ni escribirte en LUMEN. Una persona del equipo revisa la denuncia y verás la decisión en Seguridad.",
@@ -1950,15 +1949,15 @@
     "missingAnswers_one": "{{count}} respuesta",
     "missingAnswers_other": "{{count}} respuestas",
     "awayFar": "A más de 500 km",
-    "emptyWidest": "Ya buscas sin límites de edad ni de distancia. Vuelve más tarde.",
-    "likeSeen": "Un me gusta lo lee al hacer match o si tiene Plus; uno destacado, antes de decidir.",
+    "emptyWidest": "Ya buscas con las edades y la distancia al máximo. Vuelve más tarde.",
+    "likeSeen": "Leerá tu mensaje cuando hagáis match, o antes si tiene Plus. Con un like destacado, lo lee antes de decidir.",
     "goDiscover": "Ir a Descubrir",
     "notYetTalked": "Aún no habéis hablado",
     "farewell": "Despedirme",
     "farewellHint": "Te dejamos un mensaje escrito para que lo envíes tú",
     "farewellMessage": "Me ha gustado hablar contigo, pero creo que no encajamos. Te deseo lo mejor.",
     "onlyFriends": "Ver solo a quien también busca amistad",
-    "awayText": "Si pasas 30 días sin abrir Citas, dejas de salir a gente nueva hasta que vuelvas."
+    "awayText": "Si pasas 30 días sin abrir Citas, la gente nueva deja de verte hasta que vuelvas."
   },
   "center": {
     "topic": {
@@ -2627,8 +2626,8 @@
     "includes": "Incluye",
     "perk": {
       "citas": {
-        "plus": "Ver quién te ha dado like, filtrar por intención y 5 likes destacados por semana",
-        "total": "Lo de Plus, 10 likes destacados por semana y tus likes salen antes"
+        "plus": "Ver quién te ha dado like, filtrar por lo que busca cada persona y 5 likes destacados cada semana",
+        "total": "Lo de Plus, 10 likes destacados cada semana y tus likes se ven antes"
       }
     },
     "more": "Las ventajas de los demás pilares llegarán con cada pilar.",
@@ -2645,7 +2644,7 @@
     "needsVerificationText": "Las ventajas de Plus son de Citas, donde solo entran personas verificadas mayores de edad. Verifícate antes de suscribirte.",
     "adultsOnlyText": "Las ventajas de Plus son de Citas, que es solo para mayores de edad.",
     "manage": "Tu suscripción a LUMEN Plus",
-    "datingPlan": "Si ya pagas un plan de Citas, cancélalo en Citas, Planes: no se cancela solo.",
+    "datingPlan": "Si ya pagas un plan de Citas, déjalo en Ajustes de Citas, Planes de Citas: no se cancela solo.",
     "keep": "Seguir con Plus"
   },
   "invite": {

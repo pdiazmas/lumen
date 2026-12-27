@@ -26,12 +26,16 @@ export function citasCenterSource(
   const activity = async (accountId: string, which: 'recent' | 'announced') => {
     const profile = await profiles.row(accountId);
     if (!profile) return null;
-    const [recent, received] = await Promise.all([
+    const [recent, waiting] = await Promise.all([
       matches[which](accountId),
-      matches.received(accountId),
+      // Apagar Citas es pausarla: no se anuncia nada nuevo de quien no quiere estar.
+      profile.paused ? [] : matches.waiting(accountId),
     ]);
-    // Apagar Citas es pausarla: no se anuncia nada nuevo de quien no quiere estar.
-    return { matches: recent, likes: profile.paused ? [] : received.likes, paused: profile.paused };
+    const likes = {
+      count: waiting.length,
+      latestAt: waiting[0]?.like.createdAt.toISOString(),
+    };
+    return { matches: recent, likes, paused: profile.paused };
   };
 
   return {
@@ -50,17 +54,17 @@ export function citasCenterSource(
         detail: null,
         at: m.matchedAt,
       }));
-      const [latest] = found.likes;
-      if (!latest) return matchNotices;
+      const { count, latestAt } = found.likes;
+      if (!latestAt) return matchNotices;
       const likeNotice: Notice = {
-        id: `citas.like:${latest.likedAt}`,
+        id: `citas.like:${latestAt}`,
         topic: 'citas',
         kind: 'citas.like',
         actors: [],
-        others: found.likes.length,
+        others: count,
         ref: null,
         detail: null,
-        at: latest.likedAt,
+        at: latestAt,
       };
       return [likeNotice, ...matchNotices];
     },
@@ -80,13 +84,14 @@ export function citasCenterSource(
           at: recent[0]!.matchedAt,
         });
       }
-      if (found.likes.length) {
+      const { count, latestAt } = found.likes;
+      if (latestAt) {
         items.push({
           topic: 'citas',
           kind: 'citas.likes',
           actors: [],
-          count: found.likes.length,
-          at: found.likes[0]!.likedAt,
+          count,
+          at: latestAt,
         });
       }
       return items;

@@ -42,8 +42,7 @@ export class PreferencesService {
   }
 
   async get(accountId: string, age: number | null): Promise<DatingPreferences> {
-    const found = await this.many(new Map([[accountId, age]]));
-    return found.get(accountId)!;
+    return (await this.stored(accountId)) ?? defaultPreferences(age);
   }
 
   /** Solo las que ha guardado la persona, sin las de por defecto. */
@@ -55,16 +54,24 @@ export class PreferencesService {
     return row ? this.open(row) : null;
   }
 
-  /** Preferencias de varias personas a la vez, por id, con las de por defecto según su edad. */
+  /**
+   * Preferencias de varias personas a la vez, por id, con las de por defecto según su edad. Falta quien
+   * las tenga dañadas: con las de por defecto se la enseñaría a quien excluyó.
+   */
   async many(ages: Map<string, number | null>): Promise<Map<string, DatingPreferences>> {
     const ids = [...ages.keys()];
     const rows = ids.length
       ? await this.ctx.db.select().from(preferences).where(inArray(preferences.accountId, ids))
       : [];
-    const stored = new Map(rows.map((r) => [r.accountId, this.open(r)]));
-    return new Map(
-      ids.map((id) => [id, stored.get(id) ?? defaultPreferences(ages.get(id) ?? null)]),
-    );
+    const found = new Map([...ages].map(([id, age]) => [id, defaultPreferences(age)]));
+    for (const row of rows)
+      try {
+        found.set(row.accountId, this.open(row));
+      } catch {
+        this.ctx.warn?.('Citas: hay unas preferencias que no se pueden descifrar');
+        found.delete(row.accountId);
+      }
+    return found;
   }
 
   async set(

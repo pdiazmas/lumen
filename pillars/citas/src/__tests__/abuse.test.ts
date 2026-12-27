@@ -53,8 +53,11 @@ describe('irse y volver no sirve para volver a escribir a nadie (CIT-24)', () =>
   const jordiAgain = () =>
     createDatingProfile(env.citas, AGAIN, { gender: 'hombre', birthDate: '1997-07-07' });
 
-  test('quien fue denunciado o bloqueado sigue sin ver a esas personas, y al resto sí', async () => {
-    await report(marta, await env.idOf(jordi));
+  test.each([
+    ['denunciado', async () => report(marta, await env.idOf(jordi))],
+    ['bloqueado', async () => env.identity.block(marta, jordi)],
+  ])('quien fue %s sigue sin ver a esa persona, y al resto sí', async (_, apart) => {
+    await apart();
     await comeBack();
     await jordiAgain();
     expect(await env.discovered(AGAIN)).toEqual([laia]);
@@ -76,6 +79,17 @@ describe('irse y volver no sirve para volver a escribir a nadie (CIT-24)', () =>
     expect((await env.citas.profiles.status(AGAIN)).removed).toBe(false);
   });
 
+  test('irse otra vez no alarga la retirada heredada', async () => {
+    await env.citas.moderation.remove('perfil', jordi);
+    await comeBack();
+    await env.citas.profiles.status(AGAIN);
+    const { inheritedUntil } = await env.citas.profiles.forStaff(AGAIN);
+    env.clock.offsetMs += 200 * DAY_MS;
+    await env.citas.purgeAccount(AGAIN);
+    await env.citas.profiles.status(AGAIN);
+    expect((await env.citas.profiles.forStaff(AGAIN)).inheritedUntil).toBe(inheritedUntil);
+  });
+
   test('al volver a entrar ya se dice, aunque no llegue a rellenar el perfil', async () => {
     await env.citas.moderation.remove('perfil', jordi);
     await comeBack();
@@ -90,13 +104,13 @@ describe('irse y volver no sirve para volver a escribir a nadie (CIT-24)', () =>
 
   test('soporte levanta la retirada heredada, nunca una decidida sobre esta cuenta (INT-05)', async () => {
     await env.citas.moderation.remove('perfil', jordi);
-    await expect(env.citas.profiles.liftInherited(jordi)).rejects.toMatchObject({
+    await expect(env.citas.removals.liftInherited(jordi)).rejects.toMatchObject({
       code: 'CONFLICT',
     });
     await comeBack();
     await env.citas.profiles.status(AGAIN);
     expect((await env.citas.profiles.forStaff(AGAIN)).inheritedUntil).toEqual(expect.any(String));
-    await env.citas.profiles.liftInherited(AGAIN);
+    await env.citas.removals.liftInherited(AGAIN);
     expect((await env.citas.profiles.status(AGAIN)).removed).toBe(false);
   });
 
@@ -165,6 +179,9 @@ test('rehacer el perfil no cambia la edad ni el género; el género se corrige u
     code: 'VALIDATION_FAILED',
   });
   const same = { birthDate: '1997-07-07' };
+  await expect(
+    createDatingProfile(env.citas, jordi, { ...same, gender: 'mujer' }),
+  ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
   await createDatingProfile(env.citas, jordi, { ...same, gender: 'hombre' });
   await createDatingProfile(env.citas, jordi, { ...same, gender: 'no-binario' });
   await expect(

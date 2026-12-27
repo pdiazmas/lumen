@@ -131,5 +131,4 @@ export function noteMatch(peerId: string) {
   changes++;
   if (known?.accountId !== currentAccount()) return;
   known.ids = new Set([...known.ids, peerId]);
-  known.refused.delete(peerId);
 }
