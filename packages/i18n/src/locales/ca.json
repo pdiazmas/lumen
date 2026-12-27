@@ -2069,7 +2069,10 @@
       "releaseAsked": "Et demanen deixar sense efecte un contracte",
       "voidedSub": "Mira-ho a Candidatures",
       "released": "Han acceptat deixar un contracte sense efecte",
-      "jobHidden": "Una de les teves ofertes ja no es veu"
+      "jobHidden": "Una de les teves ofertes ja no es veu",
+      "shiftOwed_one": "Un torn per pagar",
+      "shiftOwed_other": "{{count}} torns per pagar",
+      "shiftOwedSub": "Ja s’ha fet i segueix pendent"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -3812,7 +3815,7 @@
     "openToWorkText": "Les empreses on t’inscriguis veuran que busques feina.",
     "name": "Nom i cognoms",
     "headline": "Titular",
-    "headlineHelp": "Una frase: què fas i quanta experiència tens",
+    "headlineHelp": "Una frase: què fas i quanta experiència tens, o quina feina busques",
     "aboutMe": "Sobre tu",
     "whereLabel": "On",
     "availability": "Disponibilitat",
@@ -3952,7 +3955,8 @@
         "refused": "Rebutjat",
         "owed": "Per pagar",
         "expired": "Caducat",
-        "released": "Sense efecte"
+        "released": "Sense efecte",
+        "awaiting": "Per cobrar"
       },
       "payShift": "Paga el torn · {{amount}}",
       "payTitle": "Paga el torn",
@@ -4018,7 +4022,11 @@
       "ends": "Acaba",
       "endsError": "Ha de ser el dia que comença o després",
       "withdrew": "Candidatura retirada",
-      "showPastMore": "Mostra els contractes anteriors"
+      "showPastMore": "Mostra els contractes anteriors",
+      "paidOn": "Pagat",
+      "next": "Proper torn",
+      "awaitingTotal_one": "{{amount}} · {{count}} torn",
+      "awaitingTotal_other": "{{amount}} · {{count}} torns"
     },
     "rate": {
       "action": "Valora",
@@ -4199,7 +4207,8 @@
       "payerUnavailable": "Per pagar el torn necessites un compte a Banc. Obre’l i torna-ho a provar.",
       "withdrawn": "L’empresa ja va descartar la teva candidatura a aquesta oferta.",
       "questionNotAllowed": "Una pregunta demana una cosa que no es pot preguntar en una selecció: edat, salut, embaràs, família, origen, religió o sou anterior. Treu-la o canvia-la.",
-      "shiftOverlap": "Ja has signat un altre torn a aquella hora. No pots fer tots dos."
+      "shiftOverlap": "Ja has signat un altre torn a aquella hora. No pots fer tots dos.",
+      "signPaused": "Ara mateix no es pot signar aquest contracte. Continua pendent: prova-ho més tard."
     },
     "resultsMore": "Més de {{count}} resultats",
     "latestMore": "Més de {{count}} ofertes recents",
@@ -4221,7 +4230,8 @@
       "closed": "Oferta tancada",
       "reopened": "Oferta reoberta",
       "signed": "Contracte signat",
-      "moved": "{{name}}: {{status}}"
+      "moved": "{{name}}: {{status}}",
+      "profileSaved": "Perfil desat"
     },
     "allActivity": "Mostra-ho tot",
     "withdrawDiscardedText": "L’empresa deixarà de veure el teu nom. No podràs tornar a inscriure’t en aquesta oferta, perquè ja et va descartar.",
@@ -4235,7 +4245,27 @@
     "freshJobsMany": "Més de {{max}} ofertes noves",
     "closedOffersMore": "Ofertes tancades",
     "mayExclude": "Pot deixar fora algú",
-    "mayExcludeText": "El text sembla demanar un sexe, una edat, un origen, un aspecte o una situació familiar. Gairebé mai no és legal. La pots publicar, però algú de LUMEN la revisarà."
+    "mayExcludeText": "El text sembla demanar un sexe, una edat, un origen, un aspecte o una situació familiar. Gairebé mai no és legal. La pots publicar, però algú de LUMEN la revisarà.",
+    "pastJob": "Ja ha passat",
+    "repeatJob": "Repeteix l’oferta",
+    "clash": "Ja tens un torn a aquella hora",
+    "clashText": "T’hi pots inscriure, però no podràs signar tots dos.",
+    "workedBefore_one": "Ja va treballar aquí",
+    "workedBefore_other": "Ja va treballar aquí · {{count}} vegades",
+    "showHired": "Mostra les contractades",
+    "hideHired": "Amaga les contractades",
+    "noneInGroup": "Ningú en aquest estat",
+    "pendingUnpaid_one": "{{count}} torn per pagar",
+    "pendingUnpaid_other": "{{count}} torns per pagar",
+    "pendingNew_one": "{{count}} candidatura nova",
+    "pendingNew_other": "{{count}} candidatures noves",
+    "group": {
+      "vista": "Noves · {{count}}",
+      "en-proceso": "En procés · {{count}}",
+      "finalista": "Finalistes · {{count}}",
+      "descartada": "Descartades · {{count}}"
+    },
+    "everyone": "Totes"
   },
   "tienda": {
     "loading": "Carregant el producte…",

@@ -8686,6 +8686,7 @@
                               "trabajo.signed",
                               "trabajo.voided",
                               "trabajo.hidden",
+                              "trabajo.owed",
                               "comida.table",
                               "comida.denied",
                               "comida.rejected",
@@ -88346,6 +88347,22 @@
                             "enum": [
                               true
                             ]
+                          },
+                          "pending": {
+                            "type": "object",
+                            "properties": {
+                              "unpaid": {
+                                "type": "integer"
+                              },
+                              "applicants": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "unpaid",
+                              "applicants"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -90742,6 +90759,12 @@
                           "discriminatoria"
                         ]
                       }
+                    },
+                    "clash": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     }
                   },
                   "required": [
@@ -91611,7 +91634,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d_[0-9a-f-]{36}$"
+              "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
             },
             "required": false,
             "name": "after",
@@ -91890,7 +91913,7 @@
                     },
                     "next": {
                       "type": "string",
-                      "pattern": "^\\d_[0-9a-f-]{36}$"
+                      "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
                     }
                   },
                   "required": [
@@ -94139,7 +94162,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d_[0-9a-f-]{36}$"
+              "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
             },
             "required": false,
             "name": "after",
@@ -94340,7 +94363,7 @@
                     },
                     "next": {
                       "type": "string",
-                      "pattern": "^\\d_[0-9a-f-]{36}$"
+                      "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
                     }
                   },
                   "required": [
@@ -95483,6 +95506,22 @@
                             "enum": [
                               true
                             ]
+                          },
+                          "pending": {
+                            "type": "object",
+                            "properties": {
+                              "unpaid": {
+                                "type": "integer"
+                              },
+                              "applicants": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "unpaid",
+                              "applicants"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -95725,6 +95764,22 @@
                       "enum": [
                         true
                       ]
+                    },
+                    "pending": {
+                      "type": "object",
+                      "properties": {
+                        "unpaid": {
+                          "type": "integer"
+                        },
+                        "applicants": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "unpaid",
+                        "applicants"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -95866,7 +95921,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d_[0-9a-f-]{36}$"
+              "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
             },
             "required": false,
             "name": "after",
@@ -96678,6 +96733,12 @@
                           "discriminatoria"
                         ]
                       }
+                    },
+                    "clash": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     }
                   },
                   "required": [
@@ -97345,6 +97406,22 @@
                       "enum": [
                         true
                       ]
+                    },
+                    "pending": {
+                      "type": "object",
+                      "properties": {
+                        "unpaid": {
+                          "type": "integer"
+                        },
+                        "applicants": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "unpaid",
+                        "applicants"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -98071,6 +98148,12 @@
                           "discriminatoria"
                         ]
                       }
+                    },
+                    "clash": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     }
                   },
                   "required": [
@@ -98469,10 +98552,24 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d_[0-9a-f-]{36}$"
+              "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
             },
             "required": false,
             "name": "after",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "vista",
+                "en-proceso",
+                "finalista",
+                "descartada"
+              ]
+            },
+            "required": false,
+            "name": "status",
             "in": "query"
           }
         ],
@@ -98738,6 +98835,9 @@
                               true
                             ]
                           },
+                          "workedBefore": {
+                            "type": "integer"
+                          },
                           "own": {
                             "type": "boolean",
                             "enum": [
@@ -98761,7 +98861,24 @@
                     },
                     "next": {
                       "type": "string",
-                      "pattern": "^\\d_[0-9a-f-]{36}$"
+                      "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
+                    },
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "vista": {
+                          "type": "integer"
+                        },
+                        "en-proceso": {
+                          "type": "integer"
+                        },
+                        "finalista": {
+                          "type": "integer"
+                        },
+                        "descartada": {
+                          "type": "integer"
+                        }
+                      }
                     }
                   },
                   "required": [
@@ -99390,7 +99507,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d_[0-9a-f-]{36}$"
+              "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
             },
             "required": false,
             "name": "after",
@@ -99591,7 +99708,7 @@
                     },
                     "next": {
                       "type": "string",
-                      "pattern": "^\\d_[0-9a-f-]{36}$"
+                      "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
                     }
                   },
                   "required": [

@@ -8,7 +8,7 @@ import {
 } from '@lumen/contracts';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { CompanyService } from './companies';
-import type { TrabajoContext } from './context';
+import { atomically, type TrabajoContext } from './context';
 import { companies, jobs, members, reports } from './schema';
 
 /**
@@ -117,13 +117,18 @@ export class TrabajoModeration implements ModerationEnforcer {
       .onConflictDoNothing();
     const total = await this.ctx.db.$count(reports, eq(reports.jobId, id));
     if (total >= JOB_REPORTS_TO_HIDE) {
-      const [hidden] = await this.ctx.db
-        .update(jobs)
-        .set({ hiddenAt: this.ctx.clock.now() })
-        .where(and(eq(jobs.id, id), isNull(jobs.hiddenAt), isNull(jobs.reviewedAt)))
-        .returning({ id: jobs.id });
-      // La empresa ve en su registro que se ha retirado; nunca quién la denunció.
-      if (hidden) await this.companies.log(row.companyId, null, 'oferta-retirada', row.title);
+      await atomically(this.ctx, async (tx) => {
+        const hidden = await tx
+          .update(jobs)
+          .set({ hiddenAt: this.ctx.clock.now() })
+          .where(and(eq(jobs.id, id), isNull(jobs.hiddenAt), isNull(jobs.reviewedAt)))
+          .returning({ id: jobs.id });
+        if (!hidden.length) return;
+        // La empresa ve en su registro que se ha retirado; nunca quién la denunció.
+        await this.companies.records.add(row.companyId, null, 'oferta-retirada', row.title, {
+          db: tx,
+        });
+      });
     }
     return { ...owner, text: `${row.title}\n\n${row.description}` };
   }

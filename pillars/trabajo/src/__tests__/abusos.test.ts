@@ -210,7 +210,12 @@ describe('Registro e invitaciones (EMP-08, SEG-36)', () => {
   it('se lee entero, por páginas', async () => {
     const { job, company } = await finalist();
     for (let i = 0; i < 101; i += 1) {
-      await trabajo().companies.log(company.id, LAIA, 'oferta-editada', `${job.title} ${i}`);
+      await trabajo().companies.records.add(
+        company.id,
+        LAIA,
+        'oferta-editada',
+        `${job.title} ${i}`,
+      );
     }
     const first = await trabajo().companies.activity(LAIA, company.id);
     expect(first.activity).toHaveLength(100);

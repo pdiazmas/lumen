@@ -2069,7 +2069,10 @@
       "releaseAsked": "You’re asked to cancel a contract",
       "voidedSub": "See it in Applications",
       "released": "A contract was voided as you asked",
-      "jobHidden": "One of your jobs is hidden"
+      "jobHidden": "One of your jobs is hidden",
+      "shiftOwed_one": "A shift to pay",
+      "shiftOwed_other": "{{count}} shifts to pay",
+      "shiftOwedSub": "It’s done and still unpaid"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -3812,7 +3815,7 @@
     "openToWorkText": "Companies you apply to will see you are looking for a job.",
     "name": "Full name",
     "headline": "Headline",
-    "headlineHelp": "One sentence: what you do and your experience",
+    "headlineHelp": "One sentence: what you do and your experience, or the job you’re looking for",
     "aboutMe": "About you",
     "whereLabel": "Where",
     "availability": "Availability",
@@ -3952,7 +3955,8 @@
         "refused": "Declined",
         "owed": "To pay",
         "expired": "Expired",
-        "released": "Cancelled"
+        "released": "Cancelled",
+        "awaiting": "To collect"
       },
       "payShift": "Pay shift · {{amount}}",
       "payTitle": "Pay the shift",
@@ -4018,7 +4022,11 @@
       "ends": "Ends",
       "endsError": "It must be the start day or later",
       "withdrew": "Application withdrawn",
-      "showPastMore": "Show past contracts"
+      "showPastMore": "Show past contracts",
+      "paidOn": "Paid",
+      "next": "Next shift",
+      "awaitingTotal_one": "{{amount}} · {{count}} shift",
+      "awaitingTotal_other": "{{amount}} · {{count}} shifts"
     },
     "rate": {
       "action": "Rate",
@@ -4199,7 +4207,8 @@
       "payerUnavailable": "You need a Bank account to pay the shift. Open one and try again.",
       "withdrawn": "The company already turned down your application for this job.",
       "questionNotAllowed": "One question asks for something you can’t ask when hiring: age, health, pregnancy, family, origin, religion or previous pay. Remove or change it.",
-      "shiftOverlap": "You have already signed another shift at that time. You can’t do both."
+      "shiftOverlap": "You have already signed another shift at that time. You can’t do both.",
+      "signPaused": "This contract can’t be signed right now. It’s still pending: try again later."
     },
     "resultsMore": "More than {{count}} results",
     "latestMore": "More than {{count}} recent jobs",
@@ -4221,7 +4230,8 @@
       "closed": "Job closed",
       "reopened": "Job reopened",
       "signed": "Contract signed",
-      "moved": "{{name}}: {{status}}"
+      "moved": "{{name}}: {{status}}",
+      "profileSaved": "Profile saved"
     },
     "allActivity": "See all",
     "withdrawDiscardedText": "The company will no longer see your name. You can’t apply for this job again, because they already turned you down.",
@@ -4235,7 +4245,27 @@
     "freshJobsMany": "More than {{max}} new jobs",
     "closedOffersMore": "Closed jobs",
     "mayExclude": "This may exclude someone",
-    "mayExcludeText": "The text seems to ask for a sex, age, origin, appearance or family situation. That is rarely legal. You can post it, but someone at LUMEN will review it."
+    "mayExcludeText": "The text seems to ask for a sex, age, origin, appearance or family situation. That is rarely legal. You can post it, but someone at LUMEN will review it.",
+    "pastJob": "Already past",
+    "repeatJob": "Post again",
+    "clash": "You already have a shift at that time",
+    "clashText": "You can apply, but you won’t be able to sign both.",
+    "workedBefore_one": "Has worked here before",
+    "workedBefore_other": "Has worked here before · {{count}} times",
+    "showHired": "Show the ones you were hired for",
+    "hideHired": "Hide the ones you were hired for",
+    "noneInGroup": "Nobody at this stage",
+    "pendingUnpaid_one": "{{count}} shift to pay",
+    "pendingUnpaid_other": "{{count}} shifts to pay",
+    "pendingNew_one": "{{count}} new application",
+    "pendingNew_other": "{{count}} new applications",
+    "group": {
+      "vista": "New · {{count}}",
+      "en-proceso": "In progress · {{count}}",
+      "finalista": "Shortlisted · {{count}}",
+      "descartada": "Rejected · {{count}}"
+    },
+    "everyone": "All"
   },
   "tienda": {
     "loading": "Loading the product…",

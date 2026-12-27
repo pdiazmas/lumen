@@ -36,7 +36,7 @@ export const trabajoIdentityPort = (identity: Identity, requirePasskey = false):
 
 /**
  * La Cartera vista desde Trabajo: solo pagar un turno de una persona a otra (reglas de Banco). En
- * la cuenta de quien cobra consta como nómina (BAN-18).
+ * el libro es una nómina (BAN-18); quien cobra lo lee como «Pago de turno».
  */
 export const trabajoWalletPort = (wallet: Wallet): WalletPort => ({
   // La clave es el identificador del contrato (EST-58): consta en el asiento como su origen.

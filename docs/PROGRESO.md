@@ -1272,6 +1272,18 @@ Decisión D-242.
 | Datos personales | NUC-23, NUC-24         | De una persona descartada queda el nombre; retirarse borra el contrato sin firmar; una empresa sin nadie deja de verse. La política, la hoja de inscripción y la copia cuentan lo que pasa de verdad.     |
 | Denuncias        | TRV-07, TRA-36         | Se denuncia una empresa, no solo una oferta. «Discriminación» tiene su propio motivo, y la empresa sabe si su oferta está en revisión o retirada, y por qué.                                              |
 
+Ronda 5: 30 hallazgos de dos auditores (una semana de uso con turnos, en pantalla; carreras,
+pruebas y código). Decisión D-243.
+
+| Tema        | Requisitos             | Qué se ha arreglado                                                                                                                                                |
+| ----------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Turnos      | TRA-26, TRA-27, TRV-02 | El próximo turno y lo que se debe, de un vistazo y en Inicio. «Por cobrar» cuando el día ha pasado, y un aviso a la empresa. Un contrato pagado dice cuándo.       |
+| Ofertas     | TRA-16                 | Repetir una oferta para otro día. Los paneles dicen el día de cada turno, y una pasada ya no parece cerrada a mano.                                                |
+| Candidatos  | TRA-14                 | Filtro por estado con su recuento, quién ya trabajó aquí y sin tope de una hora al decidir sobre muchos.                                                           |
+| Inscribirse | TRA-01, TRA-10         | El primer perfil devuelve a la oferta. Se avisa de un choque de horario antes de inscribirse.                                                                      |
+| Carreras    | EMP-01, TRA-26         | Ninguna empresa queda abierta sin nadie ni sin propietario, y dos acciones a la vez no se bloquean entre sí. Ocho pruebas con un Postgres de verdad lo comprueban. |
+| Código      | TRV-13                 | Un solo reloj de Madrid, el registro dentro de cada transacción y las pruebas del pilar en 17 s en vez de 170.                                                     |
+
 ### Auditoría de Mensajes y llamadas (D-160)
 
 Pau, 24-12: diez rondas en cada ámbito, encontrar y arreglar.

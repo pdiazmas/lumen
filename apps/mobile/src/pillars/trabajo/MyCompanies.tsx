@@ -121,7 +121,14 @@ export default function MyCompanies() {
       <View>
         {companies.map((company, i) => {
           const linked = Boolean(venue.restaurante) && company.restaurantId === venue.restaurante;
-          const place = `${t(`trabajo.role.${company.role}`)} · ${company.city}`;
+          const { pending } = company;
+          const place = [
+            `${t(`trabajo.role.${company.role}`)} · ${company.city}`,
+            pending?.unpaid ? t('trabajo.pendingUnpaid', { count: pending.unpaid }) : null,
+            pending?.applicants ? t('trabajo.pendingNew', { count: pending.applicants }) : null,
+          ]
+            .filter(Boolean)
+            .join(' · ');
           return (
             <ListItem
               key={company.id}

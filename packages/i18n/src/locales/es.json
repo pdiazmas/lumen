@@ -2069,7 +2069,10 @@
       "releaseAsked": "Te piden dejar sin efecto un contrato",
       "voidedSub": "Míralo en Candidaturas",
       "released": "Han aceptado dejar un contrato sin efecto",
-      "jobHidden": "Una de tus ofertas ya no se ve"
+      "jobHidden": "Una de tus ofertas ya no se ve",
+      "shiftOwed_one": "Un turno por pagar",
+      "shiftOwed_other": "{{count}} turnos por pagar",
+      "shiftOwedSub": "Ya se ha hecho y sigue pendiente"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -3812,7 +3815,7 @@
     "openToWorkText": "Las empresas a las que te inscribas verán que buscas empleo.",
     "name": "Nombre y apellidos",
     "headline": "Titular",
-    "headlineHelp": "Una frase: qué haces y cuánta experiencia tienes",
+    "headlineHelp": "Una frase: qué haces y cuánta experiencia tienes, o qué trabajo buscas",
     "aboutMe": "Sobre ti",
     "whereLabel": "Dónde",
     "availability": "Disponibilidad",
@@ -3952,7 +3955,8 @@
         "refused": "Rechazado",
         "owed": "Por pagar",
         "expired": "Caducado",
-        "released": "Sin efecto"
+        "released": "Sin efecto",
+        "awaiting": "Por cobrar"
       },
       "payShift": "Pagar turno · {{amount}}",
       "payTitle": "Pagar el turno",
@@ -4018,7 +4022,11 @@
       "ends": "Termina",
       "endsError": "Tiene que ser el día en que empieza o después",
       "withdrew": "Candidatura retirada",
-      "showPastMore": "Ver contratos anteriores"
+      "showPastMore": "Ver contratos anteriores",
+      "paidOn": "Pagado",
+      "next": "Próximo turno",
+      "awaitingTotal_one": "{{amount}} · {{count}} turno",
+      "awaitingTotal_other": "{{amount}} · {{count}} turnos"
     },
     "rate": {
       "action": "Valorar",
@@ -4199,7 +4207,8 @@
       "payerUnavailable": "Para pagar el turno necesitas una cuenta en Banco. Ábrela y vuelve a intentarlo.",
       "withdrawn": "La empresa ya descartó tu candidatura a esta oferta.",
       "questionNotAllowed": "Una pregunta pide algo que no se puede preguntar en una selección: edad, salud, embarazo, familia, origen, religión o sueldo anterior. Quítala o cámbiala.",
-      "shiftOverlap": "Ya has firmado otro turno a esa hora. No puedes hacer los dos."
+      "shiftOverlap": "Ya has firmado otro turno a esa hora. No puedes hacer los dos.",
+      "signPaused": "Ahora mismo no se puede firmar este contrato. Sigue pendiente: prueba más tarde."
     },
     "resultsMore": "Más de {{count}} resultados",
     "latestMore": "Más de {{count}} ofertas recientes",
@@ -4221,7 +4230,8 @@
       "closed": "Oferta cerrada",
       "reopened": "Oferta reabierta",
       "signed": "Contrato firmado",
-      "moved": "{{name}}: {{status}}"
+      "moved": "{{name}}: {{status}}",
+      "profileSaved": "Perfil guardado"
     },
     "allActivity": "Ver todo",
     "withdrawDiscardedText": "La empresa dejará de ver tu nombre. No podrás volver a inscribirte en esta oferta, porque ya te descartó.",
@@ -4235,7 +4245,27 @@
     "freshJobsMany": "Más de {{max}} ofertas nuevas",
     "closedOffersMore": "Ofertas cerradas",
     "mayExclude": "Puede dejar fuera a alguien",
-    "mayExcludeText": "El texto parece pedir un sexo, una edad, un origen, un aspecto o una situación familiar. Casi nunca es legal. Puedes publicarla, pero alguien de LUMEN la revisará."
+    "mayExcludeText": "El texto parece pedir un sexo, una edad, un origen, un aspecto o una situación familiar. Casi nunca es legal. Puedes publicarla, pero alguien de LUMEN la revisará.",
+    "pastJob": "Ya pasó",
+    "repeatJob": "Repetir oferta",
+    "clash": "Ya tienes un turno a esa hora",
+    "clashText": "Puedes inscribirte, pero no podrás firmar los dos.",
+    "workedBefore_one": "Ya trabajó aquí",
+    "workedBefore_other": "Ya trabajó aquí · {{count}} veces",
+    "showHired": "Ver las contratadas",
+    "hideHired": "Ocultar las contratadas",
+    "noneInGroup": "Nadie en este estado",
+    "pendingUnpaid_one": "{{count}} turno por pagar",
+    "pendingUnpaid_other": "{{count}} turnos por pagar",
+    "pendingNew_one": "{{count}} candidatura nueva",
+    "pendingNew_other": "{{count}} candidaturas nuevas",
+    "group": {
+      "vista": "Nuevas · {{count}}",
+      "en-proceso": "En proceso · {{count}}",
+      "finalista": "Finalistas · {{count}}",
+      "descartada": "Descartadas · {{count}}"
+    },
+    "everyone": "Todas"
   },
   "tienda": {
     "loading": "Cargando el producto…",

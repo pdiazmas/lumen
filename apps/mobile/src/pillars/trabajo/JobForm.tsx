@@ -1,5 +1,6 @@
 import {
   HOURLY_MAX_CENTS,
+  JOB_AGREEMENT_MIN,
   JOB_CATEGORIES,
   JOB_CONTRACTS,
   JOB_DESCRIPTION_MAX,
@@ -12,6 +13,7 @@ import {
   JobCreateSchema,
   SHIFT_HOURS_MAX,
   START_MAX_DAYS,
+  ShiftTimeSchema,
   mayExclude,
   SHIFT_PLACE_MAX,
   salaryFloorCents,
@@ -27,7 +29,6 @@ import { useAction } from '@/api/useAction';
 import { useEuros } from '@/purchases/useEuros';
 import { Choice } from '@/shell/Choice';
 import { EditScreen } from '@/shell/EditScreen';
-import { dayFromToday } from '@/shell/calendarDay';
 import { euroCents, euroText } from '@/shell/euroCents';
 import { isRealDay, isoDay, maskDay, maskTime } from '@/shell/masks';
 import { useUnsaved } from '@/shell/useUnsaved';
@@ -35,18 +36,18 @@ import { trabajoApi } from './api';
 import { PasskeyNeeded } from './PasskeyNeeded';
 import { ShiftHints } from './ShiftHints';
 import { parseSkills, useSkillsError } from './texts';
+import { workToday } from './today';
 
 /** Un separador a medio escribir, «14,», no es un error todavía. */
 const typedCents = (text: string) => euroCents(text.replace(/[.,]$/, ''));
-const AGREEMENT_MIN = 3;
-const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+const isClock = (text: string) => ShiftTimeSchema.safeParse(text).success;
 
 /** Dos campos en fila; si no caben con holgura, uno debajo de otro. */
 const PAIR = { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] } as const;
 const PAIRED = { flexGrow: 1, flexBasis: 150 } as const;
 
 /** Lo escrito en el formulario, tal cual: así se compara con lo que había al abrirlo. */
-const fieldsOf = (company: MyCompany, job?: Job) => ({
+const fieldsOf = (company: MyCompany, job?: Job, copy = false) => ({
   title: job?.title ?? '',
   description: job?.description ?? '',
   category: job?.category ?? company.sector,
@@ -59,7 +60,8 @@ const fieldsOf = (company: MyCompany, job?: Job) => ({
   agreement: job?.salary.agreement ?? '',
   skills: job?.skills.join(', ') ?? '',
   questions: job?.questions.map((question) => question.text).join('\n') ?? '',
-  shiftDay: job?.shiftDate?.split('-').reverse().join('/') ?? '',
+  // Repetir una oferta es para otro día: el de la anterior no vale.
+  shiftDay: (!copy && job?.shiftDate?.split('-').reverse().join('/')) || '',
   startsAt: job?.shiftPlan?.startsAt ?? '',
   hours: job?.shiftPlan ? String(job.shiftPlan.hours) : '',
   place: job?.shiftPlan?.place ?? '',
@@ -71,11 +73,21 @@ type Fields = ReturnType<typeof fieldsOf>;
  * turnos sueltos se pagan por hora y llevan su día, hora y duración; el resto, al año. Con gente
  * inscrita no se enseña lo que ya no se puede cambiar.
  */
-export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
+export function JobForm({
+  company,
+  job: from,
+  copy = false,
+}: {
+  company: MyCompany;
+  /** La que se corrige o, con `copy`, la que se repite. */
+  job?: Job;
+  copy?: boolean;
+}) {
+  const job = copy ? undefined : from;
   const { t } = useTranslation();
   const euros = useEuros();
   const skillsError = useSkillsError();
-  const [initial] = useState(() => fieldsOf(company, job));
+  const [initial] = useState(() => fieldsOf(company, from, copy));
   const [fields, setFields] = useState(initial);
   const edit =
     <K extends keyof Fields>(key: K) =>
@@ -93,12 +105,12 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
   const dayError =
     hourly && shiftDate && !isRealDay(shiftDate)
       ? t('trabajo.badDay')
-      : shiftDate && (shiftDate < dayFromToday(0) || shiftDate > dayFromToday(START_MAX_DAYS))
+      : shiftDate && (shiftDate < workToday() || shiftDate > workToday(START_MAX_DAYS))
         ? t('trabajo.deal.startsError')
         : undefined;
   // Un turno suelto es siempre por horas; la jornada solo se elige en lo demás.
   const schedule = hourly ? 'horas' : fields.schedule;
-  const floor = salaryFloorCents({ schedule, period }, shiftDate || dayFromToday(0));
+  const floor = salaryFloorCents({ schedule, period }, shiftDate || workToday());
   const tooLow = minCents !== null && minCents < floor;
   // Quien se inscribió lo hizo por ese sueldo: solo puede subir.
   const lowered =
@@ -126,7 +138,7 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
   };
   const shiftHours = Number(hours);
   const badHours = hours !== '' && !(shiftHours >= 1 && shiftHours <= SHIFT_HOURS_MAX);
-  const badClock = startsAt.length === 5 && !CLOCK.test(startsAt);
+  const badClock = startsAt.length === 5 && !isClock(startsAt);
   // Preguntas de respuesta libre, una por línea (TRA-15). Las que ya estaban siguen igual.
   const questions = fields.questions
     .split('\n')
@@ -151,7 +163,7 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
     skills: parseSkills(skills),
     questions: questions.map((text) => ({
       text,
-      options: job?.questions.find((question) => question.text === text)?.options ?? null,
+      options: from?.questions.find((question) => question.text === text)?.options ?? null,
     })),
   });
   // Lo obligatorio que aún está vacío o a medias se nombra junto al botón apagado.
@@ -159,10 +171,10 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
     title.trim() ? null : t('trabajo.jobTitle'),
     description.trim() ? null : t('trabajo.jobDescription'),
     hourly && !shiftDate && !dayError ? t('trabajo.shiftDay') : null,
-    hourly && !CLOCK.test(startsAt) && !badClock ? t('trabajo.shift.starts') : null,
+    hourly && !isClock(startsAt) && !badClock ? t('trabajo.shift.starts') : null,
     hourly && !hours ? t('trabajo.deal.hours') : null,
     !fields.min.trim() ? t(hourly ? 'trabajo.salaryMinHour' : 'trabajo.salaryMinYear') : null,
-    agreement.trim().length < AGREEMENT_MIN ? t('trabajo.agreement') : null,
+    agreement.trim().length < JOB_AGREEMENT_MIN ? t('trabajo.agreement') : null,
     province ? null : t('trabajo.whereLabel'),
   ].filter(Boolean);
   const changed = JSON.stringify(fields) !== JSON.stringify(initial);
@@ -266,7 +278,7 @@ export function JobForm({ company, job }: { company: MyCompany; job?: Job }) {
               </View>
             </View>
           )}
-          {hours && !badHours && CLOCK.test(startsAt) ? (
+          {hours && !badHours && isClock(startsAt) ? (
             <ShiftHints startsAt={startsAt} hours={shiftHours} />
           ) : null}
           <TextField

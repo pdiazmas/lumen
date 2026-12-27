@@ -13,6 +13,13 @@ export interface PeriodEntry {
   toYear: number | null;
 }
 
+interface PeriodLabels {
+  what: string;
+  where: string;
+  /** Un centro de estudios admite un nombre más largo que una empresa. */
+  whereMax: number;
+}
+
 const YEAR = /^(19[5-9]\d|20\d\d)$/;
 
 function EntrySheet({
@@ -22,7 +29,7 @@ function EntrySheet({
   onClose,
 }: {
   title: string;
-  labels: { what: string; where: string };
+  labels: PeriodLabels;
   onAdd: (entry: PeriodEntry) => void;
   onClose: () => void;
 }) {
@@ -46,7 +53,12 @@ function EntrySheet({
   return (
     <Sheet visible title={title} onClose={onClose}>
       <TextField label={labels.what} value={what} onChangeText={setWhat} maxLength={80} />
-      <TextField label={labels.where} value={where} onChangeText={setWhere} maxLength={60} />
+      <TextField
+        label={labels.where}
+        value={where}
+        onChangeText={setWhere}
+        maxLength={labels.whereMax}
+      />
       <View style={{ flexDirection: 'row', gap: space[3] }}>
         <View style={{ flex: 1 }}>
           <TextField
@@ -100,7 +112,7 @@ export function PeriodEntries({
 }: {
   title: string;
   addLabel: string;
-  labels: { what: string; where: string };
+  labels: PeriodLabels;
   entries: PeriodEntry[];
   max: number;
   onChange: (entries: PeriodEntry[]) => void;

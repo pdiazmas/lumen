@@ -49,17 +49,43 @@ export interface TrabajoContext {
   clock: Clock;
 }
 
+/** Postgres cortó la transacción porque se cruzó con otra: repetida entera, sale. */
+const CROSSED = '40P01';
+const ATTEMPTS = 3;
+const isCrossed = (error: unknown): boolean =>
+  error instanceof Error &&
+  ((error as { code?: string }).code === CROSSED || isCrossed(error.cause));
+
+/** Todo o nada. `work` puede ejecutarse más de una vez: solo debe tocar la base, y por `tx`. */
+export async function atomically<T>(
+  { db }: TrabajoContext,
+  work: (tx: TrabajoDb) => Promise<T>,
+): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await db.transaction(work);
+    } catch (error) {
+      if (attempt === ATTEMPTS || !isCrossed(error)) throw error;
+    }
+  }
+}
+
+/** Espera su turno para `key` hasta que acabe la transacción. */
+export async function takeTurn(tx: TrabajoDb, key: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`trabajo:${key}`}))`);
+}
+
 /**
  * Hace algo que depende de un recuento (un tope, «no hay otro») sin que dos peticiones a la vez se
  * lo salten: quien llega con la misma clave espera a que acabe la primera.
  */
 export function exclusively<T>(
-  { db }: TrabajoContext,
+  ctx: TrabajoContext,
   key: string,
   work: (tx: TrabajoDb) => Promise<T>,
 ): Promise<T> {
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`trabajo:${key}`}))`);
+  return atomically(ctx, async (tx) => {
+    await takeTurn(tx, key);
     return work(tx);
   });
 }

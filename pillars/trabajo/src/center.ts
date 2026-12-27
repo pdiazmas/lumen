@@ -1,4 +1,4 @@
-import { noticeOf, type CenterSource, type Notice } from '@lumen/contracts';
+import { noticeOf, workDay, type CenterSource, type Notice } from '@lumen/contracts';
 import {
   and,
   count,
@@ -18,7 +18,9 @@ import { alias } from 'drizzle-orm/pg-core';
 import type { ApplicationService } from './applications';
 import { MANAGERS, type CompanyService } from './companies';
 import type { TrabajoContext } from './context';
+import { overdue } from './contract-state';
 import type { ContractService } from './contracts';
+import { withAccount } from './debts';
 import { activity, applications, contracts, jobs, members } from './schema';
 
 const RECENT_MS = 7 * 24 * 3600_000;
@@ -36,7 +38,7 @@ function outcome(row: Record<'signedAt' | 'askedAt' | 'cancelledAt', Date | null
  * Lo que Trabajo aporta al centro del Núcleo (TRV-04). A quien busca: las candidaturas cuyo estado ha
  * cambiado esta semana, los contratos que esperan firma y las invitaciones a un equipo sin contestar.
  * A quien gestiona una empresa: las candidaturas nuevas de cada oferta, los contratos firmados o
- * rechazados y las ofertas retiradas por denuncias.
+ * rechazados, los turnos por pagar y las ofertas retiradas por denuncias.
  * Viaja el estado y a qué lleva; nada del texto de la oferta ni del contrato, ni quién se inscribe.
  */
 export function trabajoCenterSource(
@@ -108,6 +110,24 @@ export function trabajoCenterSource(
       .orderBy(desc(contracts.id))
       .limit(ROWS_MAX);
 
+  /** Un aviso por empresa que debe turnos ya pasados; se va al pagarlos. */
+  async function owed(unpaid: (typeof contracts.$inferSelect)[]): Promise<Notice[]> {
+    // A quien no tiene cuenta en Banco no se le puede pagar: recordarlo no sirve de nada.
+    const reachable = await withAccount(
+      ctx,
+      unpaid.map((row) => row.workerId),
+    );
+    const payable = unpaid.filter((row) => reachable.has(row.workerId));
+    return [...new Set(payable.map((row) => row.companyId))].map((companyId) => {
+      const [last, ...others] = payable.filter((row) => row.companyId === companyId);
+      return noticeOf('trabajo.owed', last!.id, {
+        ref: companyId,
+        others: others.length,
+        at: new Date(`${last!.startsOn}T22:00:00Z`),
+      });
+    });
+  }
+
   async function forManager(accountId: string, since: Date): Promise<Notice[]> {
     const managed = ctx.db
       .select({ id: members.companyId })
@@ -119,7 +139,7 @@ export function trabajoCenterSource(
           inArray(members.role, MANAGERS),
         ),
       );
-    const [waiting, answered, hidden] = await Promise.all([
+    const [waiting, answered, hidden, unpaid] = await Promise.all([
       ctx.db
         // Por oferta y no por candidatura: una muy movida taparía a las demás.
         .select({
@@ -172,12 +192,25 @@ export function trabajoCenterSource(
         )
         .orderBy(desc(jobs.hiddenAt))
         .limit(ROWS_MAX),
+      ctx.db
+        .select()
+        .from(contracts)
+        .where(
+          and(
+            inArray(contracts.companyId, managed),
+            ne(contracts.workerId, accountId),
+            overdue(workDay(ctx.clock.now())),
+          ),
+        )
+        .orderBy(desc(contracts.startsOn), desc(contracts.id))
+        .limit(ROWS_MAX),
     ]);
     return [
       ...waiting.map(({ id, ref, total, at }) =>
         noticeOf('trabajo.applicants', id, { ref, at: at!, others: total - 1 }),
       ),
       ...hidden.map(({ id, at }) => noticeOf('trabajo.hidden', id, { ref: id, at: at! })),
+      ...(await owed(unpaid)),
       ...answered.map(({ id, companyId, signedAt, askedAt, cancelledAt }) =>
         // Renunciar después de firmar es otro aviso, no el de la firma que ya se leyó.
         noticeOf('trabajo.signed', signedAt && cancelledAt ? `${id}:renuncia` : id, {

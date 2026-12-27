@@ -238,9 +238,10 @@ describe('Corregir y reabrir una oferta (D-240)', () => {
     expect(calls.some((c) => c.path === `${CHANGE}/reopening`)).toBe(true);
   });
 
-  test('un turno pasado ni se reabre ni se corrige', async () => {
+  test('un turno pasado ni se reabre ni se corrige: solo se repite', async () => {
     await candidates({ open: false, shiftDate: dayFromToday(-1) });
-    expect(screen.queryByRole('button', { name: /oferta$/ })).toBeNull();
+    expect(await button('Repetir oferta')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^(Editar|Reabrir|Cerrar) oferta$/ })).toBeNull();
   });
 
   test('con alguien contratado se propone cerrarla; la candidatura propia no se decide', async () => {
@@ -276,7 +277,7 @@ describe('La empresa (EMP-01, TRA-22)', () => {
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}` });
     expect(await screen.findByText('Tu empresa no se ve ahora mismo')).toBeTruthy();
-    expect(await screen.findByText('3 personas inscritas · 1 contratada')).toBeTruthy();
+    expect(await screen.findByText(/3 personas inscritas · 1 contratada$/)).toBeTruthy();
     await press(/^Datos de la empresa/);
     await fireEvent.changeText(await screen.findByLabelText('Ciudad'), 'Girona');
     await press('Guardar');

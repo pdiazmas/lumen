@@ -12,11 +12,12 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useEuros } from '@/purchases/useEuros';
-import { dayFromToday, useDayLabel } from '@/shell/calendarDay';
+import { useDayLabel } from '@/shell/calendarDay';
 import { isRealDay, isoDay, maskDay } from '@/shell/masks';
 import { trabajoApi } from './api';
 import { Lacking } from './Lacking';
 import { useShiftHours } from './texts';
+import { workToday } from './today';
 
 /**
  * Enviar el contrato a una persona finalista (TRA-26). El sueldo y el convenio salen de la oferta;
@@ -62,8 +63,7 @@ export function ContractSheet({
     ...(endsOn ? { endsOn } : {}),
   });
   const whole = !job.shiftDate && typed.length === 10;
-  const outOfRange =
-    whole && (startsOn < dayFromToday(0) || startsOn > dayFromToday(START_MAX_DAYS));
+  const outOfRange = whole && (startsOn < workToday() || startsOn > workToday(START_MAX_DAYS));
   const badHours = hours !== '' && !(Number(hours) >= 1 && Number(hours) <= SHIFT_HOURS_MAX);
   const send = useAction(async () => {
     if (!body.success) return;

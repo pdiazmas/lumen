@@ -1,9 +1,9 @@
-import type { CompanyStats } from '@lumen/contracts';
+import { workDay, type CompanyStats } from '@lumen/contracts';
 import { and, count, eq, isNull, sql } from 'drizzle-orm';
 import type { CompanyService } from './companies';
 import type { TrabajoContext } from './context';
-import { openOn, signed } from './jobs';
-import { workDay } from './localtime';
+import { signed } from './contract-state';
+import { openOn } from './jobs';
 import type { RatingService } from './ratings';
 import { applications, contracts, jobs } from './schema';
 

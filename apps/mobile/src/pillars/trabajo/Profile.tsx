@@ -1,9 +1,11 @@
 import {
   AVAILABILITIES,
+  COMPANY_NAME_MAX,
   JOB_PROVINCES,
   LANGUAGE_LEVELS,
   PROFILE_ITEMS_MAX,
   PROFILE_SKILLS_MAX,
+  SCHOOL_NAME_MAX,
   type Language,
   type WorkProfile,
 } from '@lumen/contracts';
@@ -16,9 +18,10 @@ import {
   Switch,
   Text,
   TextField,
+  announce,
   space,
 } from '@lumen/ui';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -89,6 +92,7 @@ function LanguageSheet({ onAdd, onClose }: { onAdd: (l: Language) => void; onClo
 export default function Profile() {
   const { t } = useTranslation();
   const skillsError = useSkillsError();
+  const { oferta } = useLocalSearchParams<{ oferta?: string }>();
   const { data, failed, reload } = useFocusedResource(trabajoApi.profile);
   const [profile, setProfile] = useState<WorkProfile>(EMPTY);
   const [skills, setSkills] = useState('');
@@ -109,6 +113,7 @@ export default function Profile() {
   }, [data, loaded]);
   const set = <K extends keyof WorkProfile>(key: K, value: WorkProfile[K]) =>
     setProfile((current) => ({ ...current, [key]: value }));
+  const exists = Boolean(data?.profile) || savedOnce;
   const save = useAction(async () => {
     await trabajoApi.saveProfile({
       ...profile,
@@ -116,8 +121,11 @@ export default function Profile() {
     });
     setSavedOnce(true);
     setBaseline(snapshot(profile, skills));
+    if (exists || !oferta) return;
+    // Venía de inscribirse: con el perfil hecho, lo siguiente es la oferta.
+    announce(t('trabajo.said.profileSaved'));
+    router.navigate({ pathname: '/trabajo/oferta/[id]', params: { id: oferta } });
   });
-  const exists = Boolean(data?.profile) || savedOnce;
   const changed = snapshot(profile, skills) !== baseline;
   const unsaved = useUnsaved(loaded && changed);
   // Se pide antes de rellenar nada: al guardar, el servidor no lo aceptaría.
@@ -236,7 +244,11 @@ export default function Profile() {
       <PeriodEntries
         title={t('trabajo.experience')}
         addLabel={t('trabajo.addExperience')}
-        labels={{ what: t('trabajo.role.label'), where: t('trabajo.companyField') }}
+        labels={{
+          what: t('trabajo.role.label'),
+          where: t('trabajo.companyField'),
+          whereMax: COMPANY_NAME_MAX,
+        }}
         max={PROFILE_ITEMS_MAX}
         entries={profile.experience.map(({ role, company, ...years }) => ({
           what: role,
@@ -253,7 +265,11 @@ export default function Profile() {
       <PeriodEntries
         title={t('trabajo.education')}
         addLabel={t('trabajo.addEducation')}
-        labels={{ what: t('trabajo.degree'), where: t('trabajo.school') }}
+        labels={{
+          what: t('trabajo.degree'),
+          where: t('trabajo.school'),
+          whereMax: SCHOOL_NAME_MAX,
+        }}
         max={PROFILE_ITEMS_MAX}
         entries={profile.education.map(({ title, school, ...years }) => ({
           what: title,

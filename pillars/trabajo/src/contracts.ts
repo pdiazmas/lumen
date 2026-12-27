@@ -1,11 +1,13 @@
 import {
   LumenError,
   START_MAX_DAYS,
+  type CompanyActivity,
   type ContractOffer,
   type ContractSide,
   type WorkContract,
   type WorkContractList,
   type WorkRating,
+  workDay,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import {
@@ -23,42 +25,37 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
-import { notWorked, unsigned, type CompanyService } from './companies';
-import { exclusively, type TrabajoContext, type TrabajoDb } from './context';
+import type { CompanyService } from './companies';
+import { atomically, exclusively, type TrabajoContext } from './context';
+import { notWorked, overdue, payable, signed, unsigned } from './contract-state';
 import { withAccount } from './debts';
 import { assertLegitimate } from './fraud';
-import { assertFloor, signed, type JobService } from './jobs';
-import { workDay } from './localtime';
+import { assertFloor, type JobRow, type JobService } from './jobs';
 import type { ProfileService } from './profiles';
 import { following, inOrder, pageOf, rankOf, type Ranking } from './ranked';
-import { applications, contracts, ratings } from './schema';
+import { applications, contracts, jobs, ratings } from './schema';
+import { clashes } from './shifts';
 
 type ContractRow = typeof contracts.$inferSelect;
 
 const CONTRACTS_SHOWN = 100;
-/** Lo que espera algo de alguien va antes que lo ya cerrado, para que nunca se quede fuera. */
-const openFirst = (today: string): Ranking => ({
+/**
+ * Primero, lo que hay que firmar (0); luego, lo que viene, por fecha (un puesto por día); y al final,
+ * lo cerrado. Lo que se debe va delante para quien lo paga, y tras sus próximos turnos para quien lo
+ * cobra: de aquí a 100.000 días caben todas las fechas.
+ */
+const openFirst = (today: string, side: ContractSide): Ranking => ({
   id: contracts.id,
   rank: rankOf(sql`case
-  when ${contracts.cancelledAt} is not null then 2
-  when ${contracts.workerSignedAt} is null then case when ${contracts.startsOn} < ${today} then 2 else 0 end
-  when ${contracts.period} = 'hora' and ${contracts.paidAt} is null and ${contracts.workerName} <> '' then 0
-  else 1 end`),
+  when ${contracts.cancelledAt} is not null then 300000
+  when ${contracts.workerSignedAt} is null then case when ${contracts.startsOn} < ${today} then 300000 else 0 end
+  ${side === 'empresa' ? sql`when ${payable(today)} then 1` : sql`when ${overdue(today)} then 100000`}
+  when ${contracts.paidAt} is null and ${contracts.startsOn} >= ${today} then ${contracts.startsOn}::date - date '2000-01-01'
+  else 200000 end`),
 });
 const startError = { path: 'startsOn', message: 'Fuera de plazo.' };
 const shiftTotal = (row: Pick<ContractRow, 'period' | 'hours' | 'payCents'>) =>
   row.period === 'hora' && row.hours ? row.hours * row.payCents : null;
-
-const MINUTE_MS = 60_000;
-const shiftedDay = (day: string, days: number) =>
-  new Date(Date.parse(day) + days * 24 * 60 * MINUTE_MS).toISOString().slice(0, 10);
-
-/** De qué momento a cuál va un turno, en la hora del reloj de la pared; sin horario no se sabe. */
-function shiftSpan(row: Pick<ContractRow, 'startsOn' | 'shiftPlan' | 'hours'>) {
-  if (!row.shiftPlan) return null;
-  const from = Date.parse(`${row.startsOn}T${row.shiftPlan.startsAt}:00Z`);
-  return { from, to: from + (row.hours ?? row.shiftPlan.hours) * 60 * MINUTE_MS };
-}
 
 /** Cómo se apunta que la persona lo deje sin efecto: no es lo mismo renunciar que aceptar un favor. */
 const declined = (row: ContractRow) =>
@@ -177,95 +174,89 @@ export class ContractService {
       .from(applications)
       .where(eq(applications.id, applicationId));
     if (!application) throw new LumenError('NOT_FOUND');
-    const job = await this.jobs.row(application.jobId);
-    await this.companies.assertManager(actorId, job.companyId);
+    const { jobId, candidateId } = application;
+    const { companyId } = await this.jobs.row(jobId);
+    await this.companies.assertManager(actorId, companyId);
     // Nadie se contrata a sí mismo: la otra parte tiene que ser otra persona.
-    if (application.candidateId === actorId) throw new LumenError('FORBIDDEN');
-    if (application.status !== 'finalista') throw new LumenError('CONFLICT');
-    // Retirada por denuncias: no se cierra ningún contrato hasta que LUMEN la revise.
-    if (job.hiddenAt) throw new LumenError('JOB_CLOSED');
-    await this.companies.assertSeen(job.companyId);
-    const shift = job.contract === 'turno';
-    if (shift !== (input.hours !== null)) throw new LumenError('VALIDATION_FAILED');
-    this.assertStart(input.startsOn, job.shiftDay);
-    const endsOn = job.contract === 'temporal' ? (input.endsOn ?? null) : null;
-    if (endsOn && endsOn < input.startsOn) throw new LumenError('VALIDATION_FAILED');
-    // El mínimo es el del día en que se empieza, no el del día en que se publicó.
-    assertFloor(job, input.startsOn);
+    if (candidateId === actorId) throw new LumenError('FORBIDDEN');
+    await this.companies.assertSeen(companyId);
     assertLegitimate(input.terms);
-    const worker = await this.profiles.get(application.candidateId);
+    const worker = await this.profiles.get(candidateId);
     if (!worker) throw new LumenError('CONFLICT');
     const [blocked, active] = await Promise.all([
-      this.ctx.identity.isBlockedBetween(actorId, application.candidateId),
-      this.ctx.identity.activeAmong([application.candidateId]),
+      this.ctx.identity.isBlockedBetween(actorId, candidateId),
+      this.ctx.identity.activeAmong([candidateId]),
     ]);
     // Sin decir por qué: una medida de LUMEN o un bloqueo no se cuentan a la empresa.
-    if (blocked || !active.has(application.candidateId)) throw new LumenError('CONFLICT');
-    const row: ContractRow = {
-      id: uuidv7(),
-      applicationId,
-      jobId: job.id,
-      companyId: job.companyId,
-      companyName: (await this.companies.row(job.companyId)).name,
-      workerId: application.candidateId,
-      workerName: worker.name,
-      jobTitle: job.title,
-      payCents: job.salaryMinCents,
-      period: job.salaryPeriod,
-      agreement: job.agreement,
-      hours: input.hours,
-      shiftPlan: job.shiftPlan,
-      startsOn: input.startsOn,
-      jobContract: job.contract,
-      endsOn,
-      terms: input.terms,
-      companySignedBy: actorId,
-      companySignedAt: this.ctx.clock.now(),
-      workerSignedAt: null,
-      payingAt: null,
-      paidAt: null,
-      paymentId: null,
-      releaseAskedAt: null,
-      cancelledAt: null,
-      cancelledBy: null,
-    };
-    await exclusively(this.ctx, `contract:${job.id}:${row.workerId}`, async (tx) => {
-      // El que caducó sin firmar deja sitio a otro.
-      await tx
-        .update(contracts)
-        .set({ cancelledAt: row.companySignedAt, cancelledBy: 'empresa' })
-        .where(
-          and(
-            eq(contracts.jobId, job.id),
-            eq(contracts.workerId, row.workerId),
-            unsigned,
-            lt(contracts.startsOn, this.today()),
-          ),
-        );
-      // Uno vivo por oferta y persona, aunque se haya retirado y vuelto a inscribir.
-      const [live] = await tx
-        .select({ id: contracts.id })
-        .from(contracts)
-        .where(
-          and(
-            eq(contracts.jobId, job.id),
-            eq(contracts.workerId, row.workerId),
-            isNull(contracts.cancelledAt),
-          ),
-        )
-        .limit(1);
-      if (live) throw new LumenError('CONFLICT');
-      // La candidatura se bloquea y se vuelve a mirar: podría haberse retirado mientras tanto.
+    if (blocked || !active.has(candidateId)) throw new LumenError('CONFLICT');
+    const row = await exclusively(this.ctx, `contract:${jobId}:${candidateId}`, async (tx) => {
+      // Se bloquea siempre en este orden: empresa, oferta, candidatura y contrato.
+      const { name } = await this.companies.assertOpen(tx, companyId);
+      const [job] = await tx.select().from(jobs).where(eq(jobs.id, jobId)).for('share');
+      // La candidatura se vuelve a mirar: podría haberse retirado mientras tanto.
       const [current] = await tx
         .select({ status: applications.status })
         .from(applications)
         .where(eq(applications.id, applicationId))
         .for('update');
       if (current?.status !== 'finalista') throw new LumenError('CONFLICT');
-      await tx.insert(contracts).values(row);
-      await this.companies.log(job.companyId, actorId, 'contrato-enviado', job.title, { db: tx });
+      const agreed = this.agreed(job!, input);
+      const theirs = and(eq(contracts.jobId, jobId), eq(contracts.workerId, candidateId));
+      const now = this.ctx.clock.now();
+      // El que caducó sin firmar deja sitio a otro.
+      await tx
+        .update(contracts)
+        .set({ cancelledAt: now, cancelledBy: 'empresa' })
+        .where(and(theirs, unsigned, lt(contracts.startsOn, this.today())));
+      // Uno vivo por oferta y persona, aunque se haya retirado y vuelto a inscribir.
+      if (await tx.$count(contracts, and(theirs, isNull(contracts.cancelledAt)))) {
+        throw new LumenError('CONFLICT');
+      }
+      const [sent] = await tx
+        .insert(contracts)
+        .values({
+          ...agreed,
+          id: uuidv7(),
+          applicationId,
+          companyName: name,
+          workerId: candidateId,
+          workerName: worker.name,
+          companySignedBy: actorId,
+          companySignedAt: now,
+        })
+        .returning();
+      await this.companies.records.add(companyId, actorId, 'contrato-enviado', job!.title, {
+        db: tx,
+      });
+      return sent!;
     });
     return this.view('empresa', row);
+  }
+
+  /** Las condiciones que pone la oferta y las que añade la empresa al enviar el contrato. */
+  private agreed(job: JobRow, { startsOn, hours, endsOn, terms }: ContractOffer) {
+    // Retirada por denuncias: no se cierra ningún contrato hasta que LUMEN la revise.
+    if (job.hiddenAt) throw new LumenError('JOB_CLOSED');
+    if ((job.contract === 'turno') !== (hours !== null)) throw new LumenError('VALIDATION_FAILED');
+    this.assertStart(startsOn, job.shiftDay);
+    const until = job.contract === 'temporal' ? (endsOn ?? null) : null;
+    if (until && until < startsOn) throw new LumenError('VALIDATION_FAILED');
+    // El mínimo es el del día en que se empieza, no el del día en que se publicó.
+    assertFloor(job, startsOn);
+    return {
+      jobId: job.id,
+      companyId: job.companyId,
+      jobTitle: job.title,
+      payCents: job.salaryMinCents,
+      period: job.salaryPeriod,
+      agreement: job.agreement,
+      shiftPlan: job.shiftPlan,
+      jobContract: job.contract,
+      hours,
+      startsOn,
+      endsOn: until,
+      terms,
+    };
   }
 
   /** Un turno empieza el día de la oferta; lo demás, de hoy a un año. Nunca antes de hoy. */
@@ -287,7 +278,7 @@ export class ContractService {
     after?: string,
     size = CONTRACTS_SHOWN,
   ): Promise<WorkContractList> {
-    const order = openFirst(this.today());
+    const order = openFirst(this.today(), side);
     const read = await this.ctx.db
       .select({ rank: order.rank, row: contracts })
       .from(contracts)
@@ -329,13 +320,19 @@ export class ContractService {
     }
     // Una firma detrás de otra: dos turnos a la misma hora no se firman a la vez.
     const done = await exclusively(this.ctx, `sign:${workerId}`, async (tx) => {
-      await this.assertFree(tx, row);
+      // Nadie puede estar en dos turnos a la vez: las dos empresas contarían con la persona.
+      if (await clashes(tx, workerId, row, id)) throw new LumenError('SHIFT_OVERLAP');
       const [signedNow] = await tx
         .update(contracts)
         .set({ workerSignedAt: this.ctx.clock.now() })
         // Pasado el día ya no se firma: crearía una deuda por un turno que quizá hizo otra persona.
         .where(and(eq(contracts.id, id), unsigned, gte(contracts.startsOn, this.today())))
         .returning();
+      if (signedNow) {
+        await this.companies.records.add(row.companyId, null, 'contrato-firmado', row.jobTitle, {
+          db: tx,
+        });
+      }
       return signedNow;
     });
     if (!done) {
@@ -344,32 +341,7 @@ export class ContractService {
       if (current.cancelledAt || !current.workerSignedAt) throw new LumenError('CONFLICT');
       return this.view('trabajador', current);
     }
-    await this.companies.log(row.companyId, null, 'contrato-firmado', row.jobTitle);
     return this.view('trabajador', done);
-  }
-
-  /** Nadie puede estar en dos turnos a la vez: las dos empresas contarían con la persona. */
-  private async assertFree(tx: TrabajoDb, row: ContractRow): Promise<void> {
-    const wanted = shiftSpan(row);
-    if (!wanted) return;
-    // Un turno de la víspera puede acabar ya de madrugada.
-    const nearby = [-1, 0, 1].map((days) => shiftedDay(row.startsOn, days));
-    const others = await tx
-      .select()
-      .from(contracts)
-      .where(
-        and(
-          eq(contracts.workerId, row.workerId),
-          ne(contracts.id, row.id),
-          signed,
-          inArray(contracts.startsOn, nearby),
-        ),
-      );
-    const clashes = others.some((other) => {
-      const taken = shiftSpan(other);
-      return taken && wanted.from < taken.to && taken.from < wanted.to;
-    });
-    if (clashes) throw new LumenError('SHIFT_OVERLAP');
   }
 
   /**
@@ -381,53 +353,51 @@ export class ContractService {
     const [row, side] = await this.mine(accountId, id);
     if (row.cancelledAt) return this.view(side, row);
     if (row.workerSignedAt && side === 'empresa') return this.askRelease(accountId, row);
-    const today = this.today();
-    const [cancelled] = await this.ctx.db
-      .update(contracts)
-      .set({ cancelledAt: this.ctx.clock.now(), cancelledBy: side })
-      .where(
-        and(
-          eq(contracts.id, id),
-          side === 'empresa'
-            ? unsigned
-            : or(
-                unsigned,
-                and(
-                  signed,
-                  isNull(contracts.paidAt),
-                  isNull(contracts.payingAt),
-                  or(gt(contracts.startsOn, today), isNotNull(contracts.releaseAskedAt)),
-                ),
-              ),
-        ),
-      )
-      .returning();
-    if (!cancelled) throw new LumenError('CONFLICT');
-    await (side === 'empresa'
-      ? this.companies.log(row.companyId, accountId, 'contrato-anulado', row.jobTitle)
-      : this.companies.log(row.companyId, null, declined(cancelled), row.jobTitle));
-    return this.view(side, cancelled);
+    const mayQuit = and(
+      signed,
+      isNull(contracts.paidAt),
+      isNull(contracts.payingAt),
+      or(gt(contracts.startsOn, this.today()), isNotNull(contracts.releaseAskedAt)),
+    );
+    return this.change(
+      side,
+      and(eq(contracts.id, id), side === 'empresa' ? unsigned : or(unsigned, mayQuit)),
+      { cancelledAt: this.ctx.clock.now(), cancelledBy: side },
+      (done) => (side === 'empresa' ? [accountId, 'contrato-anulado'] : [null, declined(done)]),
+    );
+  }
+
+  /** Cambia el contrato, si sigue en el punto que se espera, y lo apunta en el registro a la vez. */
+  private async change(
+    side: ContractSide,
+    where: SQL | undefined,
+    set: Partial<ContractRow>,
+    entry: (row: ContractRow) => [actorId: string | null, action: CompanyActivity['action']],
+  ): Promise<WorkContract> {
+    const row = await atomically(this.ctx, async (tx) => {
+      const [done] = await tx.update(contracts).set(set).where(where).returning();
+      if (!done) throw new LumenError('CONFLICT');
+      await this.companies.records.add(done.companyId, ...entry(done), done.jobTitle, { db: tx });
+      return done;
+    });
+    return this.view(side, row);
   }
 
   /** Un turno, mientras no se haya pagado; un puesto fijo, solo antes de empezar. */
   private async askRelease(actorId: string, row: ContractRow): Promise<WorkContract> {
     if (row.releaseAskedAt) return this.view('empresa', row);
-    const [asked] = await this.ctx.db
-      .update(contracts)
-      .set({ releaseAskedAt: this.ctx.clock.now() })
-      .where(
-        and(
-          eq(contracts.id, row.id),
-          signed,
-          isNull(contracts.paidAt),
-          isNull(contracts.releaseAskedAt),
-          or(eq(contracts.period, 'hora'), gt(contracts.startsOn, this.today())),
-        ),
-      )
-      .returning();
-    if (!asked) throw new LumenError('CONFLICT');
-    await this.companies.log(row.companyId, actorId, 'anulacion-pedida', row.jobTitle);
-    return this.view('empresa', asked);
+    return this.change(
+      'empresa',
+      and(
+        eq(contracts.id, row.id),
+        signed,
+        isNull(contracts.paidAt),
+        isNull(contracts.releaseAskedAt),
+        or(eq(contracts.period, 'hora'), gt(contracts.startsOn, this.today())),
+      ),
+      { releaseAskedAt: this.ctx.clock.now() },
+      () => [actorId, 'anulacion-pedida'],
+    );
   }
 
   /**
@@ -474,14 +444,19 @@ export class ContractService {
           .where(and(eq(contracts.id, id), eq(contracts.payingAt, payingAt)));
         throw error.code === 'NOT_FOUND' ? new LumenError('PAYEE_UNAVAILABLE') : error;
       });
-    const [paid] = await this.ctx.db
-      .update(contracts)
-      .set({ paidAt: this.ctx.clock.now(), paymentId: payment.id })
-      .where(and(eq(contracts.id, id), isNull(contracts.paidAt)))
-      .returning();
-    if (!paid) return this.view('empresa', await this.row(id));
-    await this.companies.log(row.companyId, actorId, 'turno-pagado', row.jobTitle);
-    return this.view('empresa', paid);
+    await atomically(this.ctx, async (tx) => {
+      const paid = await tx
+        .update(contracts)
+        .set({ paidAt: this.ctx.clock.now(), paymentId: payment.id })
+        .where(and(eq(contracts.id, id), isNull(contracts.paidAt)))
+        .returning({ id: contracts.id });
+      // Otra persona del equipo lo pagaba a la vez y ya consta: no se apunta dos veces.
+      if (!paid.length) return;
+      await this.companies.records.add(row.companyId, actorId, 'turno-pagado', row.jobTitle, {
+        db: tx,
+      });
+    });
+    return this.view('empresa', await this.row(id));
   }
 
   /** Valoración a la otra parte (TRA-28): con el contrato firmado y una sola vez por lado. */
@@ -511,14 +486,16 @@ export class ContractService {
    */
   async purge(accountId: string): Promise<void> {
     const mine = eq(contracts.workerId, accountId);
-    await this.ctx.db.transaction(async (tx) => {
+    await atomically(this.ctx, async (tx) => {
       const dropped = await tx
         .update(contracts)
         .set({ cancelledAt: this.ctx.clock.now(), cancelledBy: 'trabajador' })
         .where(and(mine, or(unsigned, notWorked(workDay(this.ctx.clock.now(), 1)))))
         .returning();
       for (const row of dropped) {
-        await this.companies.log(row.companyId, null, declined(row), row.jobTitle, { db: tx });
+        await this.companies.records.add(row.companyId, null, declined(row), row.jobTitle, {
+          db: tx,
+        });
       }
       await tx
         .update(contracts)

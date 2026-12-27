@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useEuros } from '@/purchases/useEuros';
 import { useDayLabel } from '@/shell/calendarDay';
 import { useIntlLocale } from '@/shell/useIntlLocale';
+import { workToday } from './today';
 
 /** «19.500 € – 21.500 € brutos al año», o una sola cifra si la banda no tiene recorrido (TRA-33). */
 export function useSalary() {
@@ -36,10 +37,14 @@ export function useSalary() {
 }
 
 /** Qué le pasa a una oferta que no está abierta: retirada, en revisión o cerrada. */
-export const jobStateKey = (job: Pick<JobCard, 'open' | 'removed' | 'underReview'>) => {
+export const jobStateKey = (
+  job: Pick<JobCard, 'shiftDate' | 'open' | 'removed' | 'underReview'>,
+) => {
   if (job.removed) return 'trabajo.removed';
   if (job.underReview) return 'trabajo.underReview';
-  return job.open ? 'trabajo.openJob' : 'trabajo.closed';
+  if (job.open) return 'trabajo.openJob';
+  // Nadie la cerró: el día del turno llegó.
+  return isPast(job) ? 'trabajo.pastJob' : 'trabajo.closed';
 };
 
 const DAY_HOURS = 24;
@@ -64,6 +69,10 @@ export function useJobSummary() {
     ].join(' · ');
 }
 
+/** El día del turno ya pasó: no se edita ni se reabre, solo se repite. */
+export const isPast = (job: Pick<JobCard, 'shiftDate'>) =>
+  job.shiftDate !== null && job.shiftDate < workToday();
+
 /** «20:00 – 01:00»: cuándo empieza y acaba un turno. */
 export function useShiftHours() {
   const { t } = useTranslation();
@@ -72,6 +81,15 @@ export function useShiftHours() {
     const end = String((Number(hour) + hours) % 24).padStart(2, '0');
     return t('trabajo.shift.hours', { from: startsAt, to: `${end}:${minutes}` });
   };
+}
+
+/** «mié, 24 dic · 20:00 – 01:00», o `null` si la oferta no es de un turno. */
+export function useShiftWhen() {
+  const dayLabel = useDayLabel();
+  const shiftHours = useShiftHours();
+  return ({ shiftDate, shiftPlan }: JobCard) =>
+    shiftDate &&
+    [dayLabel(shiftDate), shiftPlan && shiftHours(shiftPlan)].filter(Boolean).join(' · ');
 }
 
 /** Una búsqueda guardada, en palabras: «sala · Hostelería · Lleida». */

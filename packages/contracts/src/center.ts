@@ -57,6 +57,7 @@ export const NOTICE_KINDS = [
   'trabajo.signed',
   'trabajo.voided',
   'trabajo.hidden',
+  'trabajo.owed',
   'comida.table',
   'comida.denied',
   'comida.rejected',

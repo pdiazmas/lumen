@@ -7,7 +7,7 @@ import { useEuros } from '@/purchases/useEuros';
 import { haptic } from '@/shell/haptics';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
-import { stateOf, wayOut } from './contractState';
+import { shiftOf, stateOf, wayOut } from './contractState';
 import { useShiftHours } from './texts';
 
 export function useContractTexts() {
@@ -47,16 +47,20 @@ export function ContractDetails({
   const euros = useEuros();
   const texts = useContractTexts();
   const shiftHours = useShiftHours();
-  const sign = useAction(async () => {
-    await trabajoApi.sign(contract.id);
-    haptic.success();
-    announce(t('trabajo.said.signed'));
-    onDone();
-  });
+  const sign = useAction(
+    async () => {
+      await trabajoApi.sign(contract.id);
+      haptic.success();
+      announce(t('trabajo.said.signed'));
+      onDone();
+    },
+    // El texto general habla de inscribirse; aquí la oferta está en revisión y el contrato, en espera.
+    { JOB_CLOSED: 'trabajo.errors.signPaused' },
+  );
   const signing = stateOf(contract) === 'pending' && contract.side === 'trabajador';
   const out = wayOut(contract);
   const worker = texts.worker(contract);
-  const { shiftPlan } = contract;
+  const shift = shiftOf(contract);
   return (
     <Sheet visible title={t('trabajo.deal.title')} onClose={onClose}>
       <View>
@@ -75,15 +79,8 @@ export function ContractDetails({
         {contract.endsOn ? (
           <KeyValue label={t('trabajo.deal.ends')} value={texts.day(contract.endsOn)} />
         ) : null}
-        {shiftPlan ? (
-          <KeyValue
-            label={t('trabajo.shift.when')}
-            value={shiftHours({ ...shiftPlan, hours: contract.hours ?? shiftPlan.hours })}
-          />
-        ) : null}
-        {shiftPlan?.place ? (
-          <KeyValue label={t('trabajo.shift.place')} value={shiftPlan.place} />
-        ) : null}
+        {shift ? <KeyValue label={t('trabajo.shift.when')} value={shiftHours(shift)} /> : null}
+        {shift?.place ? <KeyValue label={t('trabajo.shift.place')} value={shift.place} /> : null}
         {contract.totalCents === null ? null : (
           <KeyValue
             label={t('trabajo.deal.shift', { count: contract.hours ?? 0 })}
@@ -97,8 +94,15 @@ export function ContractDetails({
         <KeyValue
           label={t('trabajo.deal.workerSigned', { name: worker })}
           value={texts.signature(contract.workerSignedAt)}
-          last
+          last={!contract.paidAt}
         />
+        {contract.paidAt ? (
+          <KeyValue
+            label={t('trabajo.deal.paidOn')}
+            value={texts.signature(contract.paidAt)}
+            last
+          />
+        ) : null}
       </View>
       {contract.terms ? <Text>{contract.terms}</Text> : null}
       {signing ? (
