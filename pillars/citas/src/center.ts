@@ -29,12 +29,11 @@ export function citasCenterSource(
     const [recent, waiting] = await Promise.all([
       matches[which](accountId),
       // Apagar Citas es pausarla: no se anuncia nada nuevo de quien no quiere estar.
-      profile.paused ? [] : matches.waiting(accountId),
+      // Todos, no los que caben en la lista: el número es el de Matches, y uno nuevo siempre avisa.
+      profile.paused ? [] : matches.admirers(accountId),
     ]);
-    const likes = {
-      count: waiting.length,
-      latestAt: waiting[0]?.like.createdAt.toISOString(),
-    };
+    const dates = waiting.map(({ like }) => like.createdAt.toISOString()).sort();
+    const likes = { count: waiting.length, latestAt: dates.at(-1) };
     return { matches: recent, likes, paused: profile.paused };
   };
 

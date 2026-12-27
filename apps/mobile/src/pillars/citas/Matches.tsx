@@ -195,7 +195,7 @@ export default function MatchesScreen() {
       {data?.suspended ? (
         <ListItem
           title={t('citas.matchesPaused', { count: data.suspended })}
-          subtitle={t('citas.matchesPausedText')}
+          subtitle={t('citas.matchesPausedText', { count: data.suspended })}
           chevron
           last
           onPress={() => router.push('/citas/terminados')}

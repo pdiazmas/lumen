@@ -19,6 +19,7 @@ import {
   endDate,
   datePhase,
   helpLocation,
+  noteHelp,
   useHasWritten,
   type DatePlan,
 } from './datePlan';
@@ -72,18 +73,22 @@ function InProgress({
   runtime,
   plan,
   asked,
+  next,
   reload,
 }: {
   runtime: MessagingRuntime;
   plan: DatePlan;
   /** Ya se ha preguntado si todo va bien. */
   asked: boolean;
+  /** Cuándo se va a preguntar. */
+  next: string | null;
   reload: () => Promise<void>;
 }) {
   const { t } = useTranslation();
   const when = useFormatDate(DATE_FORMAT);
   const hour = useFormatDate({ hour: '2-digit', minute: '2-digit' });
-  const [helped, setHelped] = useState(false);
+  const [justHelped, setJustHelped] = useState(false);
+  const helped = justHelped || !!plan.helpedAt;
   const [where, setWhere] = useState<'Sent' | 'Failed' | null>(null);
   const waiting = useWaiting(plan.contactId);
   const written = useHasWritten(plan.contactId);
@@ -99,11 +104,15 @@ function InProgress({
   });
   const help = useAction(async () => {
     await tell(t('citas.helpMessage', { name: plan.matchWho ?? name, place: plan.place }));
-    setHelped(true);
+    setJustHelped(true);
+    // El mensaje ya ha salido: si no se puede apuntar, no es un fallo de la ayuda.
+    void noteHelp()
+      .then(reload)
+      .catch(() => undefined);
     void locate.run();
   });
   const goOn = useAction(async () => {
-    await askAgain(plan, t('citas.dateCheckNotice'));
+    await askAgain(t('citas.dateCheckNotice'));
     await reload();
   });
   const started = datePhase(plan) !== 'planned';
@@ -120,7 +129,9 @@ function InProgress({
       ? t('citas.whereFailed')
       : where && !waiting
         ? t(`citas.where${where}`)
-        : null;
+        : plan.helpedAt && !waiting
+          ? t('citas.helpAt', { time: hour(plan.helpedAt) })
+          : null;
   return (
     <View style={{ gap: space[4] }}>
       {waiting && !helped ? (
@@ -148,9 +159,7 @@ function InProgress({
         />
       ) : null}
       <StatusText message={goOn.error} />
-      {plan.checkAt && !asked && datePhase(plan) !== 'over' ? (
-        <ListItem title={t('citas.dateCheckAt', { time: when(plan.checkAt) })} last />
-      ) : null}
+      {next ? <ListItem title={t('citas.dateCheckAt', { time: when(next) })} last /> : null}
       {plan.checkDenied ? (
         <SecurityAlert
           title={t('citas.dateCheck')}
@@ -214,21 +223,26 @@ function InProgress({
 /** Cita en curso (m-cit-sos, CIT-23): pedir ayuda al contacto con la ubicación o terminar la cita. */
 export default function DateInProgress() {
   const { t } = useTranslation();
-  const { data, reload } = useFocusedResource(currentDate);
+  const { data, reload } = useFocusedResource(
+    useCallback(() => currentDate(t('citas.dateCheckNotice')), [t]),
+  );
   const runtime = useMessaging((s) => s.runtime);
   const plan = data?.plan;
+  // Con otra pregunta en camino, la cita sigue aunque sea larga.
+  const phase = plan && !data.next ? datePhase(plan) : 'inProgress';
   return (
     <Screen
-      header={
-        <ScreenHeader
-          title={t(`citas.datePhase.${plan ? datePhase(plan) : 'inProgress'}`)}
-          leading={<BackButton />}
-        />
-      }
+      header={<ScreenHeader title={t(`citas.datePhase.${phase}`)} leading={<BackButton />} />}
     >
       {plan ? (
         runtime ? (
-          <InProgress runtime={runtime} plan={plan} asked={data.asked} reload={reload} />
+          <InProgress
+            runtime={runtime}
+            plan={plan}
+            asked={data.asked}
+            next={data.next}
+            reload={reload}
+          />
         ) : (
           <WithoutChat plan={plan} />
         )

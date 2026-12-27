@@ -12,6 +12,7 @@ import { isOffensive } from '@/messaging/offensive';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
+import { useLeavePerson } from '@/shell/navigation';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi, isShut } from './api';
 import { noteMatch } from './chatRules';
@@ -34,6 +35,7 @@ function Found({ match, me }: { match: MatchView; me: DatingProfile }) {
   const { profile } = match;
   const name = nameOf(profile);
   const { accountId } = profile;
+  const leave = useLeavePerson(accountId, '/citas/matches');
   const talking = useMessagingData(
     useCallback(
       async (messaging: MessagingRuntime) =>
@@ -141,7 +143,7 @@ function Found({ match, me }: { match: MatchView; me: DatingProfile }) {
           target={profile}
           talking={!!talking}
           onClose={() => setOptions(false)}
-          onDone={() => router.replace('/citas/matches')}
+          onDone={leave}
         />
       ) : null}
     </Screen>

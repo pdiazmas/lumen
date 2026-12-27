@@ -40503,22 +40503,22 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "default": null
                           },
                           "myComment": {
                             "type": [
                               "string",
                               "null"
-                            ]
+                            ],
+                            "default": null
                           }
                         },
                         "required": [
                           "profile",
                           "matchedAt",
                           "theirItem",
-                          "theirComment",
-                          "myItem",
-                          "myComment"
+                          "theirComment"
                         ],
                         "additionalProperties": false
                       }
@@ -41231,22 +41231,22 @@
                         {
                           "type": "null"
                         }
-                      ]
+                      ],
+                      "default": null
                     },
                     "myComment": {
                       "type": [
                         "string",
                         "null"
-                      ]
+                      ],
+                      "default": null
                     }
                   },
                   "required": [
                     "profile",
                     "matchedAt",
                     "theirItem",
-                    "theirComment",
-                    "myItem",
-                    "myComment"
+                    "theirComment"
                   ],
                   "additionalProperties": false
                 }

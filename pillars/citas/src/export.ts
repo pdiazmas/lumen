@@ -11,6 +11,7 @@ import * as s from './schema';
 const OWN: Record<string, [PgTable, PgColumn]> = {
   plan: [s.plans, s.plans.accountId],
   superlikes: [s.superlikeUses, s.superlikeUses.accountId],
+  likesToday: [s.likeUses, s.likeUses.accountId],
 };
 
 export const CITAS_COPY: CopyCoverage = {

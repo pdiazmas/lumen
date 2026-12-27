@@ -16,9 +16,11 @@ import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
+import { useLeavePerson } from '@/shell/navigation';
 
 function ContactInfo({ runtime, peerId, mode }: ChatScope) {
   const { t } = useTranslation();
+  const leave = useLeavePerson(peerId, '/mensajes');
   const [reporting, setReporting] = useState(false);
   const [reported, setReported] = useState(false);
   const [blocked, setBlocked] = useBlocked(peerId);
@@ -126,7 +128,7 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
           onConfirm={async () => {
             await blockAccount(peerId);
             await runtime.partWays(peerId, mode);
-            router.dismissTo('/mensajes');
+            leave();
           }}
         />
       ) : null}
@@ -138,7 +140,7 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
           onClose={() => setConfirming(null)}
           onConfirm={async () => {
             await runtime.forget(mode, peerId);
-            router.dismissTo('/mensajes');
+            leave();
           }}
         />
       ) : null}
@@ -149,7 +151,7 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
           onClose={() => setReporting(false)}
           onDone={(alsoBlocked) => {
             setReporting(false);
-            if (runtime.rules(mode).onPart) return router.dismissTo('/mensajes');
+            if (runtime.rules(mode).onPart) return leave();
             setReported(true);
             if (alsoBlocked) setBlocked(true);
           }}

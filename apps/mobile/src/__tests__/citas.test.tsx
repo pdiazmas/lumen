@@ -644,6 +644,14 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
       expect(Date.parse(checkAt!) - Date.now()).toBeGreaterThan(1.9 * 3600_000);
     });
 
+    test('pasadas doce horas, seguir dice cuándo se vuelve a preguntar (APP-04)', async () => {
+      await askedAbout(13);
+      expect(await screen.findByText('¿Fue todo bien?')).toBeTruthy();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Todo bien, seguimos' }));
+      expect(await screen.findByText(/^Te preguntaremos si todo va bien/)).toBeTruthy();
+      expect(screen.getByText('Cita en curso')).toBeTruthy();
+    });
+
     test('en una cita larga, la segunda pregunta también se puede contestar (COD-02)', async () => {
       await askedAbout(11);
       await fireEvent.press(await screen.findByRole('button', { name: 'Todo bien, seguimos' }));
@@ -748,11 +756,34 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
       jest
         .mocked(Notifications.requestPermissionsAsync)
         .mockResolvedValueOnce({ granted: false } as never);
+      const allowed = jest.mocked(Notifications.getPermissionsAsync);
+      allowed.mockResolvedValue({ granted: false } as never);
       await dateWith();
       await activate();
       expect(await screen.findByText(/^Sin permiso para enviarte avisos/)).toBeTruthy();
       expect(screen.queryByText('Comprobación de las 23:00')).toBeNull();
       expect((await activeDate())?.checkAt).toBeNull();
+
+      // Lo da en los ajustes y vuelve: se programa como si lo hubiera dado antes (APP-01).
+      allowed.mockResolvedValue({ granted: true } as never);
+      jest.mocked(Notifications.scheduleNotificationAsync).mockClear();
+      await act(() => router.replace('/citas'));
+      await act(() => router.push('/citas/cita-en-curso'));
+      expect(await screen.findByText(/^Te preguntaremos si todo va bien: .*23:00$/)).toBeTruthy();
+      expect(screen.queryByText(/^Sin permiso para enviarte avisos/)).toBeNull();
+      expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+      expect(await activeDate()).toMatchObject({ checkAt: expect.any(String), checkDenied: false });
+    });
+
+    test('al volver sigue diciendo que pidió ayuda, y a qué hora (APP-03)', async () => {
+      await dateWith(jordiAt(hoursAgo(1)));
+      await act(() => router.replace('/citas/cita-en-curso'));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Necesito ayuda' }));
+      expect(await screen.findByText('También le hemos enviado tu ubicación.')).toBeTruthy();
+      await act(() => router.replace('/citas'));
+      await act(() => router.push('/citas/cita-en-curso'));
+      expect(await screen.findByText('Mensaje enviado a Pere Font')).toBeTruthy();
+      expect(screen.getByText(/^Has pedido ayuda a las \d\d:\d\d\.$/)).toBeTruthy();
     });
 
     test('una hora imposible o ya pasada se dice y no deja activar', async () => {
@@ -1509,6 +1540,30 @@ describe('Estados de la cuenta y promesas de la app (auditoría de Citas, ronda 
     });
   });
 
+  test.each([
+    ['Deshacer el match', 'Deshacer el match'],
+    [/^Bloquear/, /^Bloquear/],
+  ])('tras «%s» desde su chat no queda nada suyo detrás (APP-02)', async (option, confirm) => {
+    await chatWithLaia();
+    mockServer({
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/matches': [matchesOf()[0], ...matchesOf([])],
+      '/v1/citas/matches/ids': [...idsOf(LAIA.accountId), ...idsOf()],
+      [LAIA_MATCH_PATH]: [LAIA_MATCH, null],
+      '/v1/blocks': [null],
+    });
+    const chat = `/mensajes/${LAIA.accountId}?modo=dating` as const;
+    await renderRouter(routes(), { initialUrl: '/citas/matches' });
+    await act(() => router.push(chat));
+    await act(() => router.push(`/mensajes/contacto/${LAIA.accountId}?modo=dating`));
+    await act(() => router.push(`/citas/match/${LAIA.accountId}`));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Opciones de Laia' }));
+    await fireEvent.press(await screen.findByText(option));
+    await fireEvent.press(await screen.findByRole('button', { name: confirm }));
+    await waitFor(() => expect(screen).toHavePathname('/citas/matches'));
+    expect(router.canDismiss()).toBe(false);
+  });
+
   test('un mensaje sin leer se señala en la pestaña de Matches y su chat sale en la lista', async () => {
     const { marta, laia } = await chatWithLaia();
     mockServer({
@@ -1815,6 +1870,8 @@ describe('El chat y quien va con malas intenciones (auditoría de Citas, ronda 4
     expect(screen.getByText('Mujer')).toBeTruthy();
     expect(screen.queryByText('Hombre')).toBeNull();
     expect(screen.queryByLabelText('Fecha de nacimiento')).toBeNull();
+    // Solo pide lo que falta (APP-05).
+    expect(screen.getByText('Para seguir, di qué buscas.')).toBeTruthy();
     await fireEvent.press(screen.getByText('Amistad'));
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled();
   });

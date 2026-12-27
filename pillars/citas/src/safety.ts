@@ -33,7 +33,7 @@ export class SafetyService {
     const id = await this.ctx.db.transaction(async (tx) => {
       await lockProfiles(tx, reporterId, targetId);
       // Ya bloqueado: lo que se guarda como prueba es lo que hay, no lo que se estaba cambiando.
-      const reported = await this.profiles.legible(targetId, tx);
+      const reported = await this.profiles.row(targetId, tx);
       const stored = await this.evidence.store(
         tx,
         reporterId,

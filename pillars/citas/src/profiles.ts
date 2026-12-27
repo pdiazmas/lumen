@@ -17,7 +17,7 @@ import {
   type PublicProfile,
   type StaffDating,
 } from '@lumen/contracts';
-import { and, desc, eq, getTableColumns, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { isDeepStrictEqual } from 'node:util';
 import { coarse, fits, isOnlyFriends, isoDay, widest, withoutIntentions } from './compatibility';
 import type { CitasContext, CitasDb } from './context';
@@ -181,7 +181,8 @@ export class ProfileService {
     },
     write: async (accountId, { enabled, location }) => {
       if (location === 'approximate') throw new LumenError('VALIDATION_FAILED');
-      if (!(await this.row(accountId))) return;
+      // También uno dañado: dejar de compartir la ubicación tiene que borrarla.
+      if (!(await this.idsOf([accountId])).size) return;
       if (enabled !== undefined) await this.update(accountId, { paused: !enabled });
       if (location) await this.update(accountId, NOWHERE);
     },
@@ -251,12 +252,13 @@ export class ProfileService {
           .returning();
         return { row: this.open(created!), before: null };
       }
-      const current = this.open(stored);
       // La edad decide quién ve a quién: se fija al crear el perfil y ya no se cambia.
-      if (birthDate !== current.birthDate) throw new LumenError('VALIDATION_FAILED');
+      if (birthDate !== stored.birthDate) throw new LumenError('VALIDATION_FAILED');
+      // Uno dañado se escribe entero otra vez: su dueña lo ve como si no lo tuviera.
+      const current = this.readable([stored])[0] ?? null;
       // Guardar sin cambios no adelanta el perfil en Descubrir.
-      if (sameContent(content, current)) return { row: current, before: null };
-      const regendered = gender !== current.gender;
+      if (current && sameContent(content, current)) return { row: current, before: null };
+      const regendered = !!current && gender !== current.gender;
       if (regendered) this.assertGenderFree(current);
       const [changed] = await tx
         .update(profiles)
@@ -291,26 +293,41 @@ export class ProfileService {
   private async rejoin(accountId: string): Promise<void> {
     const { identity, clock } = this.ctx;
     const contacts = (await identity.contactDigests([accountId])).get(accountId) ?? [];
-    await this.traces.comeBack(contacts, async (tx, { removedUntil, separated, former }) => {
-      const now = clock.now();
-      const [here, returned] = await Promise.all([
-        identity.anyProfiles(separated.map((other) => other.accountId)),
-        identity.accountsByDigests(separated.flatMap((other) => other.contacts)),
-      ]);
-      const alive = new Set(here.map((other) => other.accountId));
-      const pending = separated.filter(
-        (other) =>
-          !alive.has(other.accountId) && !other.contacts.some((digest) => returned.has(digest)),
-      );
-      const others = new Set([...alive, ...returned.values()]);
-      others.delete(accountId);
-      await part(tx, accountId, [...others], now);
-      if (removedUntil && new Date(removedUntil) > now)
-        await this.removals.inherit(tx, accountId, new Date(removedUntil));
-      if (former && !(await this.row(accountId, tx)))
-        await this.traces.leaveProfile(tx, accountId, former);
-      return pending;
-    });
+    await this.traces.comeBack(
+      accountId,
+      contacts,
+      async (tx, { removedUntil, separated, former }) => {
+        const now = clock.now();
+        const [here, returned] = await Promise.all([
+          identity.anyProfiles(separated.map((other) => other.accountId)),
+          identity.accountsByDigests(separated.flatMap((other) => other.contacts)),
+        ]);
+        const alive = new Set(here.map((other) => other.accountId));
+        const pending = separated.filter(
+          (other) =>
+            !alive.has(other.accountId) && !other.contacts.some((digest) => returned.has(digest)),
+        );
+        const others = new Set([...alive, ...returned.values()]);
+        others.delete(accountId);
+        // Si se han gustado antes de saberse, ese match también se acaba.
+        const theirIds = [...others];
+        if (theirIds.length)
+          await endLikes(
+            tx,
+            and(
+              involving(accountId),
+              or(inArray(likes.likerId, theirIds), inArray(likes.targetId, theirIds)),
+            ),
+            now,
+          );
+        await part(tx, accountId, theirIds, now);
+        if (removedUntil && new Date(removedUntil) > now)
+          await this.removals.inherit(tx, accountId, new Date(removedUntil));
+        if (former && !(await this.row(accountId, tx)))
+          await this.traces.leaveProfile(tx, accountId, former);
+        return pending;
+      },
+    );
   }
 
   /** El género decide quién ve a quién: se corrige, pero no se cambia cada día. */
@@ -477,7 +494,7 @@ export class ProfileService {
    */
   async remove(accountId: string): Promise<void> {
     await this.ctx.db.transaction(async (tx) => {
-      const row = await this.legible(accountId, tx);
+      const row = await this.row(accountId, tx);
       if (row) await this.traces.leaveProfile(tx, accountId, formerOf(row));
       await tx.delete(profiles).where(eq(profiles.accountId, accountId));
       await endLikes(tx, involving(accountId), this.ctx.clock.now());
@@ -498,10 +515,7 @@ export class ProfileService {
     const blocked = await this.ctx.identity.blockedIds(accountId);
     const others = [...new Set([...parted.map(({ id }) => id), ...blocked])];
     const contacts = await this.ctx.identity.contactDigests([accountId, ...others]);
-    const [row, removal] = await Promise.all([
-      this.legible(accountId),
-      this.removals.of(accountId),
-    ]);
+    const [row, removal] = await Promise.all([this.row(accountId), this.removals.of(accountId)]);
     const until = removal && (removal.until ?? this.traces.departedUntil());
     await this.traces.leaveAccount(contacts.get(accountId) ?? [], {
       removedUntil: until?.toISOString() ?? null,
@@ -623,13 +637,8 @@ export class ProfileService {
     return account ?? null;
   }
 
+  /** Uno dañado es como si no estuviera: no impide borrarlo, denunciarlo ni volver a crearlo. */
   async row(accountId: string, db: CitasDb = this.ctx.db): Promise<ProfileRow | null> {
-    const [row] = await this.select(db).where(eq(profiles.accountId, accountId));
-    return row ? this.open(row) : null;
-  }
-
-  /** Como `row`, pero uno dañado es como si no estuviera: no impide borrarlo ni denunciarlo. */
-  async legible(accountId: string, db: CitasDb = this.ctx.db): Promise<ProfileRow | null> {
     return this.readable(await this.select(db).where(eq(profiles.accountId, accountId)))[0] ?? null;
   }
 

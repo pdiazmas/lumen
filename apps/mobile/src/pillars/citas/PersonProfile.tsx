@@ -8,7 +8,7 @@ import { ActionError } from '@/api/actionError';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
-import { goBack } from '@/shell/navigation';
+import { goBack, useLeavePerson } from '@/shell/navigation';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useStillHere } from '@/shell/useStillHere';
 import { citasApi, isShut } from './api';
@@ -102,6 +102,7 @@ function Answer({
 
 function Report({ profile }: { profile: DatingProfile }) {
   const { t } = useTranslation();
+  const leave = useLeavePerson(profile.accountId, '/citas');
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -112,11 +113,7 @@ function Report({ profile }: { profile: DatingProfile }) {
         onPress={() => setOpen(true)}
       />
       {open ? (
-        <DatingReportSheet
-          target={profile}
-          onClose={() => setOpen(false)}
-          onDone={() => router.dismissTo('/citas')}
-        />
+        <DatingReportSheet target={profile} onClose={() => setOpen(false)} onDone={leave} />
       ) : null}
     </>
   );

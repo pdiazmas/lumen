@@ -71,20 +71,26 @@ export class TraceService {
   }
 
   async leaveAccount(contacts: string[], departed: Departed): Promise<void> {
-    await this.ctx.db.transaction(async (tx) => {
-      const before = await this.find<Stored>(tx, contacts);
-      const whole = merge([...before.map(({ value }) => value), departed]);
-      if (!isWorthKeeping(whole)) return;
-      const everywhere = [...contacts, ...before.flatMap(({ value }) => value.contacts)];
-      await this.keep(tx, everywhere, whole, this.departedUntil());
-    });
+    await this.ctx.db.transaction((tx) => this.add(tx, contacts, departed, this.departedUntil()));
+  }
+
+  /** Suma algo a lo que ya se recordaba de quien tenía estos contactos. */
+  private async add(tx: CitasDb, contacts: string[], departed: Departed, until: Date) {
+    const before = await this.find<Stored>(tx, contacts);
+    const whole = merge([...before.map(({ value }) => value), departed]);
+    if (!isWorthKeeping(whole)) return;
+    const everywhere = [...contacts, ...before.flatMap(({ value }) => value.contacts)];
+    const last = Math.max(until.getTime(), ...before.map((trace) => trace.until.getTime()));
+    await this.keep(tx, everywhere, whole, new Date(last));
   }
 
   /**
    * Lo que dejó una cuenta borrada que tenía alguno de estos contactos. `apply` lo pone en la cuenta
-   * nueva y devuelve a quién aún no ha encontrado: eso se sigue recordando.
+   * nueva y devuelve a quién aún no ha encontrado: pasa a recordarse con los contactos de esa otra
+   * persona, para que sea ella quien se la encuentre ya separada al volver.
    */
   async comeBack(
+    accountId: string,
     contacts: string[],
     apply: (tx: CitasDb, departed: Departed) => Promise<Separated[]>,
   ): Promise<void> {
@@ -96,11 +102,12 @@ export class TraceService {
       const everywhere = found.flatMap(({ value }) => value.contacts);
       await this.forget(everywhere, tx);
       const until = new Date(Math.max(...found.map((trace) => trace.until.getTime())));
-      if (pending.length)
-        await this.keep(
+      const mine = { accountId, contacts: [...new Set([...contacts, ...everywhere])] };
+      for (const other of pending)
+        await this.add(
           tx,
-          everywhere,
-          { removedUntil: null, separated: pending, former: null },
+          other.contacts,
+          { removedUntil: null, separated: [mine], former: null },
           until,
         );
     });

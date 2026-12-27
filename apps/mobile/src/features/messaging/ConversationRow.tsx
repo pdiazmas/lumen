@@ -78,7 +78,9 @@ export const ConversationRow = memo(function ConversationRow({
         preview,
         when,
       ]
-        .filter(Boolean)
+        .filter((part) => part !== null)
+        // Un mensaje que ya acaba en punto no lleva otro.
+        .map((part) => part.replace(/\.$/, ''))
         .join('. ')}
       trailing={
         <View style={{ alignItems: 'flex-end', gap: space[1] }}>

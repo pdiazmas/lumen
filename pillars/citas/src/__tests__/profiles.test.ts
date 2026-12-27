@@ -260,7 +260,9 @@ describe('cifrado a nivel de campo (SEC-15)', () => {
       .update(citasSchema.profiles)
       .set({ sensitive: martaRow!.sensitive })
       .where(eq(citasSchema.profiles.accountId, laia));
-    await expect(env.citas.profiles.view(laia, laia)).rejects.toThrow('No se ha podido descifrar');
+    await expect(env.citas.profiles.view(laia, laia)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 
   it('guarda las fotos cifradas y las sirve descifradas, también por trozos', async () => {

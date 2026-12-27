@@ -2,6 +2,7 @@ import { LumenError } from '@lumen/contracts';
 import { eq, is, isNotNull } from 'drizzle-orm';
 import { PgTable } from 'drizzle-orm/pg-core';
 import { citasSchema } from '../index';
+import { sealJson } from '../sealing';
 import { buyPlan, createDatingProfile, PEOPLE, setupDaters, uploadDatingPhoto } from '../testing';
 
 const { marta, laia, jordi, aina } = PEOPLE;
@@ -276,6 +277,38 @@ describe('likes', () => {
     const { likes } = await env.citas.matches.received(marta);
     expect(likes.map((l) => l.profile?.displayName)).toEqual(['Jordi', 'Laia']);
   });
+});
+
+test('con más de cien pendientes, el aviso dice los que hay y uno nuevo se nota (REG-05)', async () => {
+  const later = new Date(env.clock.now().getTime() + HOUR_MS);
+  const [row] = await env.db
+    .select()
+    .from(citasSchema.profiles)
+    .where(eq(citasSchema.profiles.accountId, jordi));
+  const crowd = Array.from({ length: 101 }, (_, i) => {
+    const suffix = String(i).padStart(12, '0');
+    const accountId = `01900000-0000-7000-9000-${suffix}`;
+    env.identity.add(accountId, `u${suffix}`, 'X');
+    const sensitive = sealJson(env.keys.field, `citas.profile:${accountId}`, {
+      gender: 'hombre',
+      intention: 'pareja',
+    });
+    return { ...row!, accountId, id: `01900000-0000-7000-a000-${suffix}`, sensitive };
+  });
+  await env.db.insert(citasSchema.profiles).values(crowd);
+  await env.db.insert(citasSchema.likes).values(
+    crowd.map(({ accountId }, i) => ({
+      likerId: accountId,
+      targetId: marta,
+      // El único normal es el más reciente.
+      superlike: i > 0,
+      createdAt: i ? env.clock.now() : later,
+    })),
+  );
+  expect((await env.citas.matches.list(marta)).likesReceived).toBe(101);
+  expect(await env.citas.center.notices!({ accountId: marta, sessionId: 'sesion' })).toMatchObject([
+    { kind: 'citas.like', others: 101, at: later.toISOString() },
+  ]);
 });
 
 test('con miles de likes, un destacado no se queda fuera del tope ni un perfil dañado lo rompe (VOL-02, VOL-08)', async () => {

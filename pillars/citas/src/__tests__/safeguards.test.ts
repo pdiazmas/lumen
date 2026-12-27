@@ -129,7 +129,8 @@ describe('lo cifrado de una persona no se abre como de otra (SEC-15)', () => {
     await env.prefs(marta, {});
     await env.prefs(laia, {});
     await damagePreferences(laia);
-    await expect(env.citas.preferences.stored(laia)).rejects.toThrow();
+    expect(await env.citas.preferences.stored(laia)).toBeNull();
+    expect(env.warnings).toHaveLength(1);
   });
 
   test('sus fotos', async () => {
@@ -175,6 +176,14 @@ async function damagePreferences(accountId: string) {
     .where(eq(s.preferences.accountId, accountId));
 }
 
+async function damageProfile(accountId: string) {
+  const [stored] = await env.db.select().from(s.profiles).where(eq(s.profiles.accountId, marta));
+  await env.db
+    .update(s.profiles)
+    .set({ sensitive: stored!.sensitive })
+    .where(eq(s.profiles.accountId, accountId));
+}
+
 describe('una fila dañada no rompe nada más (VOL-08)', () => {
   test('con unas preferencias ilegibles, los demás siguen descubriendo y esa persona no sale', async () => {
     for (const person of [marta, laia, jordi]) await env.prefs(person, {});
@@ -188,11 +197,7 @@ describe('una fila dañada no rompe nada más (VOL-08)', () => {
 
   test('un perfil ilegible se puede denunciar, revisar y borrar', async () => {
     const id = await env.idOf(laia);
-    const [stored] = await env.db.select().from(s.profiles).where(eq(s.profiles.accountId, jordi));
-    await env.db
-      .update(s.profiles)
-      .set({ sensitive: stored!.sensitive })
-      .where(eq(s.profiles.accountId, laia));
+    await damageProfile(laia);
     const { id: filed } = await env.citas.safety.report(marta, {
       targetId: id,
       reason: 'estafa',
@@ -205,5 +210,32 @@ describe('una fila dañada no rompe nada más (VOL-08)', () => {
     });
     await env.citas.profiles.remove(laia);
     expect((await env.citas.profiles.status(laia)).profile).toBeNull();
+  });
+
+  test('para su dueña es como no tenerlo: lo vuelve a crear, y nada más falla (REG-04)', async () => {
+    const id = await env.idOf(laia);
+    await env.citas.locate(laia, { lat: 41.6, lon: 0.6 });
+    await damageProfile(laia);
+    expect((await env.citas.profiles.status(laia)).profile).toBeNull();
+    expect(await env.citas.exportAccount(laia)).toMatchObject({ profile: null });
+    await expect(env.citas.profiles.view(marta, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await env.citas.profiles.mode.write(laia, { location: 'nobody' });
+    // La fecha de nacimiento no va cifrada, y sigue sin poder cambiarse.
+    await expect(createDatingProfile(env.citas, laia)).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    await createDatingProfile(env.citas, laia, { birthDate: '1998-02-01' });
+    expect((await env.citas.profiles.status(laia)).profile).toMatchObject({ gender: 'mujer' });
+    expect((await env.citas.profiles.status(laia)).located).toBe(false);
+    expect(await env.idOf(laia)).toBe(id);
+  });
+
+  test('con sus preferencias dañadas no ve a nadie hasta que las guarda otra vez (REG-04)', async () => {
+    for (const person of [marta, laia]) await env.prefs(person, {});
+    await damagePreferences(laia);
+    expect((await env.citas.profiles.status(laia)).preferences.maxDistanceKm).toBe(50);
+    expect(await env.discovered(laia)).toEqual([]);
+    await env.prefs(laia, {});
+    expect(await env.discovered(laia)).toContain(marta);
   });
 });

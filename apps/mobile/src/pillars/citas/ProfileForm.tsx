@@ -100,6 +100,13 @@ const birthDateProblem = (birthDate: string) => {
   return isAdult(birthDate) ? undefined : 'citas.birthDateInvalid';
 };
 
+/** Lo primero que falta en el paso 1, en el orden en que se pide. */
+const aboutMissing = ({ intention, gender, birthDate }: Draft) => {
+  if (!intention) return 'citas.intentionMissing';
+  if (!gender) return 'citas.genderMissing';
+  return birthDateProblem(birthDate) ?? 'citas.birthDateMissing';
+};
+
 const isAdult = (birthDate: string) =>
   BirthDateSchema.safeParse(birthDate).success && ageOn(birthDate, new Date()) >= DATING_AGE_MIN;
 
@@ -346,7 +353,7 @@ function Form({ status, initialStep }: { status: DatingStatus; initialStep: numb
     : (step === 1 ? hasContact.about : hasContact.photos)
       ? t('citas.contactMissing')
       : step === 1
-        ? t('citas.aboutMissing')
+        ? t(aboutMissing(draft))
         : step === 2
           ? t('citas.photosStepMissing', { photos: DATING_PHOTOS_MIN })
           : t(
