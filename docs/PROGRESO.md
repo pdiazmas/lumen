@@ -1308,6 +1308,20 @@ un propietario sancionado podía recuperar su empresa. Decisión D-245, migraci�
 | Historial  | TRA-14, TRA-28 | Los días de otro año llevan el año, un contrato temporal acabado lo dice y en la media cuenta una valoración por pareja.       |
 | Privacidad | TRA-12, EMP-01 | De una descartada queda una copia mínima, y una invitación no revela quién tiene perfil.                                       |
 
+Ronda 8: 17 hallazgos y 5 propuestas de dos auditores (primera vez y búsqueda; empresa, analítica y
+rendimiento), uno alto: buscar «camareros» u «hostelería» no encontraba nada. Decisión D-246,
+migración de Trabajo `0014`.
+
+| Tema           | Requisitos             | Qué se ha arreglado                                                                                             |
+| -------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Buscar         | TRA-05, TRA-13         | Plurales, género, sector, jornada, habilidades y sinónimos. Sin resultados, dice qué quitar y cuántas saldrían. |
+| Recomendadas   | TRA-07                 | Por oficio, habilidad o sector. Sin perfil, invita a crearlo en vez de repetir la lista.                        |
+| Turnos         | TRA-24                 | Salen por el día en que se trabajan.                                                                            |
+| Candidaturas   | TRA-10, TRA-12         | Se puede volver a leer lo enviado y guardar la carta. Aviso si la oferta se cierra sin decidir.                 |
+| Oferta cerrada | TRA-10                 | Dice que ya no admite candidaturas y enseña otras parecidas. Una oferta se puede enviar por enlace.             |
+| Empresa        | TRA-14, TRA-20, EMP-03 | El panel dice en qué oferta hay gente nueva y cómo ven a la empresa. «Responde en» ya no premia callar.         |
+| Rendimiento    | TRV-13                 | Nombre de empresa ya normalizado y dos índices parciales, medidos con 50.000 ofertas.                           |
+
 ### Auditoría de Mensajes y llamadas (D-160)
 
 Pau, 24-12: diez rondas en cada ámbito, encontrar y arreglar.

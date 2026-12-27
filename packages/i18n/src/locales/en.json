@@ -2072,7 +2072,9 @@
       "jobHidden": "One of your jobs is hidden",
       "shiftOwed_one": "A shift to pay",
       "shiftOwed_other": "{{count}} shifts to pay",
-      "shiftOwedSub": "It’s done and still unpaid"
+      "shiftOwedSub": "It’s done and still unpaid",
+      "jobEnded": "A job you applied for has closed",
+      "jobEndedSub": "The company never decided on your application"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -4299,7 +4301,28 @@
     "belowMinimumText": "The minimum wage has gone up, so this job isn’t visible. Edit it and raise the pay.",
     "stale": "Expired",
     "staleText": "It was posted more than {{count}} days ago and is no longer visible. If the position is still open, reopen it.",
-    "expiresOn": "Visible until {{day}}"
+    "expiresOn": "Visible until {{day}}",
+    "loosen_one": "Remove {{what}} · {{count}} job",
+    "loosen_other": "Remove {{what}} · {{count}} jobs",
+    "loosenMore": "Remove {{what}} · more than {{count}} jobs",
+    "loosenSalary": "“from {{amount}}”",
+    "similar": "Similar jobs",
+    "sentTo": "What you sent for {{title}}",
+    "seeSent": "See what I sent",
+    "seeSentTo": "See what I sent for {{title}}",
+    "keepLetter": "Save as a letter",
+    "sentOnlyProfile": "You applied with your profile only, with no letter or questions.",
+    "noLongerOpen": "No longer accepting applications",
+    "noLongerOpenText": "The company closed it or its date has passed.",
+    "sendLink": "Send link",
+    "freshApplicants_one": "{{count}} new",
+    "freshApplicants_other": "{{count}} new",
+    "seenAs": "How candidates see you",
+    "seenAsNothing": "No ratings or response time yet",
+    "recommendedNeedsProfile": "Create your professional profile and we’ll show you jobs in your field.",
+    "recommendedNoMatch": "No jobs match your profile right now. The more you say about what you can do, the better the matches.",
+    "improveProfile": "Complete profile",
+    "keywords": "job jobs work employment resume cv applications shifts contracts payslip alerts letters company"
   },
   "tienda": {
     "loading": "Loading the product…",

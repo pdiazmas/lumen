@@ -19,10 +19,12 @@ import {
   later,
   offer,
   profile,
+  respondIn,
+  responseHours,
+  search,
   sentShift,
   signedShift,
   trabajo,
-  search,
 } from './harness';
 
 /** Del 21-12 a las 13:00 a las 00:30 del día siguiente en Madrid: en UTC aún es la víspera. */
@@ -138,11 +140,8 @@ describe('Candidaturas: dos personas a la vez (TRA-12, TRA-15, TRA-20)', () => {
     await trabajo().applications.setStatus(LAIA, applicationId, 'en-proceso');
     later(100 * HOUR);
     await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
-    await trabajo().profiles.save(POL, profile());
-    const { id } = await trabajo().applications.apply(POL, shift.id, EMPTY);
-    later(2 * HOUR);
-    await trabajo().applications.setStatus(LAIA, id, 'en-proceso');
-    expect((await trabajo().companies.mine(LAIA))[0]!.responseHours).toBe(2);
+    await respondIn(shift.id, [2, 2, 2, 2]);
+    expect(await responseHours()).toBe(2);
   });
 
   it('no se guardan respuestas a preguntas que la oferta no hace', async () => {

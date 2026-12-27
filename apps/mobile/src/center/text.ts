@@ -112,6 +112,9 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
         subtitle: t('center.notice.scheduledFailedSub'),
       };
     case 'trabajo.status':
+      if (notice.detail === 'cerrada') {
+        return { title: t('center.notice.jobEnded'), subtitle: t('center.notice.jobEndedSub') };
+      }
       return {
         title: t('center.notice.jobStatus', { status: t(`trabajo.status.${notice.detail}`) }),
         subtitle: topic,

@@ -129,6 +129,23 @@ export const finalist = async () => {
   });
   return { company, job, applicationId: sent.id };
 };
+/** Se inscribe una persona por cada plazo, y la empresa contesta a cada una a esas horas. */
+export const respondIn = async (jobId: string, hours: number[]) => {
+  const sent = [];
+  for (const i of hours.keys()) {
+    const someone = `01900000-0000-7000-8000-0000000007${String(i).padStart(2, '0')}`;
+    await trabajo().profiles.save(someone, profile());
+    sent.push(await trabajo().applications.apply(someone, jobId, { coverLetter: '', answers: [] }));
+  }
+  let passed = 0;
+  for (const [i, { id }] of sent.entries()) {
+    later((hours[i]! - passed) * HOUR);
+    passed = hours[i]!;
+    await trabajo().applications.setStatus(LAIA, id, 'en-proceso');
+  }
+  return sent;
+};
+export const responseHours = async () => (await trabajo().companies.mine(LAIA))[0]!.responseHours;
 export const OFFER = { startsOn: SHIFT_DAY, hours: 5, terms: 'De 20:00 a 01:00.' };
 /** Un turno ya firmado por Marta, listo para trabajarse. */
 export const signedShift = async () => {

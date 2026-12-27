@@ -16,6 +16,7 @@ import {
   JobListSchema,
   JobSchema,
   MyCompanyListSchema,
+  SentApplicationSchema,
   MyCompanySchema,
   WorkContractListSchema,
   WorkContractSchema,
@@ -76,6 +77,8 @@ export const trabajoApi = {
     authedRequest(`${BASE}/companies/${id(companyId)}/reports`, { method: 'POST', body }),
   applications: (after?: string) =>
     authedRequest(`${BASE}/applications${toQuery({ after })}`, { schema: ApplicationListSchema }),
+  sentApplication: (applicationId: string) =>
+    authedRequest(`${BASE}/applications/${id(applicationId)}`, { schema: SentApplicationSchema }),
   withdraw: (applicationId: string) => remove(`${BASE}/applications/${id(applicationId)}`),
   alerts: () => authedRequest(`${BASE}/alerts`, { schema: JobAlertListSchema }),
   saveAlert: (body: JobQuery) =>

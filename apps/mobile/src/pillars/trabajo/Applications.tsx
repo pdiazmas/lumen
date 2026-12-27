@@ -13,6 +13,7 @@ import { useNeedsVerification, VerifyScreen } from '@/shell/VerifyFirst';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
 import { ContractList } from './Contracts';
+import { SentApplication } from './SentApplication';
 import { ShiftSummary } from './ShiftSummary';
 import { myContracts } from './lists';
 import { STATUS_TONE, isPast, useJobSummary, useWorkDayLabel } from './texts';
@@ -33,6 +34,7 @@ export default function Applications() {
   const reload = async () => {
     await Promise.all([list.reload(), contracts.reload()]);
   };
+  const [reading, setReading] = useState<Application | null>(null);
   const [withdrawing, setWithdrawing] = useState<Application | null>(null);
   const withdraw = async (application: Application) => {
     await trabajoApi.withdraw(application.id);
@@ -91,16 +93,26 @@ export default function Applications() {
             router.push({ pathname: '/trabajo/oferta/[id]', params: { id: application.job.id } })
           }
           footer={
-            application.hired ? null : (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[4] }}>
               <Button
-                label={t('trabajo.withdraw')}
+                label={t('trabajo.seeSent')}
                 variant="ghost"
                 small
                 flush
-                accessibilityLabel={t('trabajo.withdrawFrom', { title: named(application) })}
-                onPress={() => setWithdrawing(application)}
+                accessibilityLabel={t('trabajo.seeSentTo', { title: named(application) })}
+                onPress={() => setReading(application)}
               />
-            )
+              {application.hired ? null : (
+                <Button
+                  label={t('trabajo.withdraw')}
+                  variant="ghost"
+                  small
+                  flush
+                  accessibilityLabel={t('trabajo.withdrawFrom', { title: named(application) })}
+                  onPress={() => setWithdrawing(application)}
+                />
+              )}
+            </View>
           }
         >
           <View style={{ gap: space[1] }}>
@@ -153,6 +165,7 @@ export default function Applications() {
         />
       ) : null}
       <LoadMore {...list} />
+      {reading ? <SentApplication application={reading} onClose={() => setReading(null)} /> : null}
       {withdrawing ? (
         <ConfirmSheet
           title={t('trabajo.withdrawFrom', { title: named(withdrawing) })}

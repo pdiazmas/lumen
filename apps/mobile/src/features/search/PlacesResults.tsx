@@ -27,6 +27,8 @@ export default function PlacesResults({ query, onFound }: SearchBlockProps) {
     ...compiledPillars().map((pillar) => ({
       icon: PILLAR_ICONS[pillar],
       title: t(`nav.${pillar}`),
+      // Lo que se busca de Trabajo no lleva su nombre: «empleo», «currículum», «nómina».
+      keywords: pillar === 'trabajo' ? t('trabajo.keywords') : undefined,
       href: `/${pillar}` as Href,
     })),
     ...ACCOUNT_LINKS.filter(({ key }) => key !== 'buscar').map(({ key, icon, href }) => ({

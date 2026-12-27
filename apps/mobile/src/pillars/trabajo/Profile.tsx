@@ -6,6 +6,7 @@ import {
   PROFILE_ITEMS_MAX,
   PROFILE_SKILLS_MAX,
   SCHOOL_NAME_MAX,
+  type JobProvince,
   type Language,
   type WorkProfile,
 } from '@lumen/contracts';
@@ -35,16 +36,20 @@ import { ListSection, SectionTitle } from '@/shell/ListSection';
 import { useUnsaved } from '@/shell/useUnsaved';
 import { useNeedsVerification } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
+import { Lacking } from './Lacking';
 import { parseSkills, useSkillsError } from './texts';
 import { ProfileDocuments } from './ProfileDocuments';
 import { PeriodEntries } from './PeriodEntries';
 import { VerifyWork } from './VerifyWork';
 
-const EMPTY: WorkProfile = {
+/** Un perfil a medio escribir: la provincia la elige cada cual, no se da por supuesta. */
+type Draft = Omit<WorkProfile, 'province'> & { province: JobProvince | null };
+
+const EMPTY: Draft = {
   name: '',
   headline: '',
   about: '',
-  province: 'barcelona',
+  province: null,
   experience: [],
   education: [],
   skills: [],
@@ -54,7 +59,7 @@ const EMPTY: WorkProfile = {
 };
 
 /** El formulario entero como texto: comparar dos dice si hay cambios sin guardar. */
-const snapshot = (profile: WorkProfile, skills: string) => JSON.stringify([profile, skills]);
+const snapshot = (profile: Draft, skills: string) => JSON.stringify([profile, skills]);
 
 function LanguageSheet({ onAdd, onClose }: { onAdd: (l: Language) => void; onClose: () => void }) {
   const { t } = useTranslation();
@@ -94,7 +99,7 @@ export default function Profile() {
   const skillsError = useSkillsError();
   const { oferta } = useLocalSearchParams<{ oferta?: string }>();
   const { data, failed, reload } = useFocusedResource(trabajoApi.profile);
-  const [profile, setProfile] = useState<WorkProfile>(EMPTY);
+  const [profile, setProfile] = useState<Draft>(EMPTY);
   const [skills, setSkills] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [addingLanguage, setAddingLanguage] = useState(false);
@@ -111,12 +116,15 @@ export default function Profile() {
       setBaseline(snapshot(data.profile, data.profile.skills.join(', ')));
     }
   }, [data, loaded]);
-  const set = <K extends keyof WorkProfile>(key: K, value: WorkProfile[K]) =>
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setProfile((current) => ({ ...current, [key]: value }));
   const exists = Boolean(data?.profile) || savedOnce;
   const save = useAction(async () => {
+    const { province } = profile;
+    if (!province) return;
     await trabajoApi.saveProfile({
       ...profile,
+      province,
       skills: parseSkills(skills),
     });
     setSavedOnce(true);
@@ -127,6 +135,12 @@ export default function Profile() {
     router.navigate({ pathname: '/trabajo/oferta/[id]', params: { id: oferta } });
   });
   const changed = snapshot(profile, skills) !== baseline;
+  // Con el botón apagado, qué falta por rellenar.
+  const missing = [
+    profile.name.trim() ? null : t('trabajo.name'),
+    profile.headline.trim() ? null : t('trabajo.headline'),
+    profile.province ? null : t('trabajo.whereLabel'),
+  ].filter((field) => field !== null);
   const unsaved = useUnsaved(loaded && changed);
   // Se pide antes de rellenar nada: al guardar, el servidor no lo aceptaría.
   const unverified = useNeedsVerification(loaded && !data?.profile);
@@ -149,9 +163,7 @@ export default function Profile() {
     <EditScreen
       title={t('trabajo.profile')}
       save={save}
-      canSave={Boolean(
-        profile.name.trim() && profile.headline.trim() && !skillsError(skills, PROFILE_SKILLS_MAX),
-      )}
+      canSave={Boolean(!missing.length && !skillsError(skills, PROFILE_SKILLS_MAX))}
       changed={changed}
     >
       {/* Arriba del todo: al final del formulario quedaba junto al pie «Guardar» y no se llegaba. */}
@@ -318,6 +330,7 @@ export default function Profile() {
           />
         </View>
       </ListSection>
+      <Lacking fields={missing} />
       {exists ? <ProfileDocuments /> : null}
       {addingLanguage ? (
         <LanguageSheet

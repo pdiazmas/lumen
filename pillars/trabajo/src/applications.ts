@@ -7,6 +7,7 @@ import {
   type Applicant,
   type ApplicantList,
   type Application,
+  type SentApplication,
   type ApplicationCreate,
   type ApplicationList,
   type ApplicationStatus,
@@ -35,6 +36,7 @@ import type { CompanyService } from './companies';
 import { atomically, type TrabajoContext, type TrabajoDb } from './context';
 import { signed, unsigned } from './contract-state';
 import type { JobRow, JobService } from './jobs';
+import { notPast } from './open-jobs';
 import type { ProfileService } from './profiles';
 import { following, inOrder, pageOf, rankOf, type Ranking } from './ranked';
 import type { RatingService } from './ratings';
@@ -43,6 +45,8 @@ import { applications, contracts, jobs } from './schema';
 type ApplicationRow = typeof applications.$inferSelect;
 
 const PAGE = 100;
+/** Sin decidir: la persona sigue esperando. */
+const UNDECIDED: ApplicationStatus[] = ['enviada', 'vista', 'en-proceso'];
 
 /**
  * Lo que avanza, delante; detrás, lo de un turno que ya pasó, lo que acabó en contrato y lo
@@ -170,6 +174,29 @@ export class ApplicationService {
    * lo justo para el centro de avisos, que lo pide a menudo (EST-61). De una finalista con contrato
    * enviado o firmado ya avisa el contrato.
    */
+  /** Las que se quedaron sin respuesta porque la empresa cerró la oferta. */
+  closedSince(
+    candidateId: string,
+    since: Date,
+  ): Promise<{ id: string; jobId: string; at: Date | null }[]> {
+    return this.ctx.db
+      .select({ id: applications.id, jobId: jobs.id, at: jobs.closedAt })
+      .from(applications)
+      .innerJoin(jobs, eq(jobs.id, applications.jobId))
+      .where(
+        and(
+          eq(applications.candidateId, candidateId),
+          inArray(applications.status, UNDECIDED),
+          isNull(applications.withdrawnAt),
+          gte(jobs.closedAt, since),
+          // Las que ya habían pasado se cierran solas a ojos de todos: no es noticia.
+          notPast(this.ctx.clock.now()),
+        ),
+      )
+      .orderBy(desc(applications.id))
+      .limit(PAGE);
+  }
+
   movedSince(candidateId: string, since: Date): Promise<MovedApplication[]> {
     return this.ctx.db
       .select({
@@ -246,8 +273,38 @@ export class ApplicationService {
     });
     // La empresa ya la descartó y la persona la retiró: volver a mandarla no llegaría a nadie.
     if (row.withdrawnAt) throw new LumenError('CONFLICT');
+    // También al inscribirse: lo que nadie contesta tiene que ir contando.
+    await this.companies.refreshResponseTime(job.companyId);
     const [view] = await this.views(candidateId, [row]);
     return view!;
+  }
+
+  /** La carta y las respuestas de una candidatura propia, como se enviaron. */
+  async sent(candidateId: string, id: string): Promise<SentApplication> {
+    const [own] = await this.ctx.db
+      .select({
+        coverLetter: applications.coverLetter,
+        answers: applications.answers,
+        questions: jobs.questions,
+      })
+      .from(applications)
+      .innerJoin(jobs, eq(jobs.id, applications.jobId))
+      .where(
+        and(
+          eq(applications.id, id),
+          eq(applications.candidateId, candidateId),
+          isNull(applications.withdrawnAt),
+        ),
+      );
+    if (!own) throw new LumenError('NOT_FOUND');
+    const texts = new Map(own.questions.map((question) => [question.id, question.text]));
+    return {
+      coverLetter: own.coverLetter,
+      answers: own.answers.flatMap(({ questionId, answer }) => {
+        const question = texts.get(questionId);
+        return question ? [{ question, answer }] : [];
+      }),
+    };
   }
 
   /**
@@ -451,7 +508,7 @@ export class ApplicationService {
         },
       );
     });
-    if (!row.respondedAt) await this.companies.refreshResponseTime(job.companyId);
+    if (!row.respondedAt) await this.companies.refreshResponseTime(job.companyId, true);
   }
 
   private async hasContract(tx: TrabajoDb, applicationId: string): Promise<boolean> {

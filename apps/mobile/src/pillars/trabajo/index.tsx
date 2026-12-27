@@ -6,9 +6,9 @@ import {
   type JobQuery,
   type JobSchedule,
 } from '@lumen/contracts';
-import { Button, Chip, EmptyState, IconButton, Text, TextField } from '@lumen/ui';
+import { Button, Chip, EmptyState, IconButton, Text, TextField, space } from '@lumen/ui';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -25,6 +25,7 @@ import { VerifyFirst } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
 import { JobFilters, type MoreFilters } from './JobFilters';
 import { JobRows } from './JobRow';
+import { Loosen, type Criterion } from './Loosen';
 import { restoreRecentSearches, useRecentSearches } from './recentSearches';
 import { useWorkDayLabel } from './texts';
 import { workToday } from './today';
@@ -53,29 +54,33 @@ export default function TrabajoPillar() {
   const shiftDate = hourly ? day : null;
   const [more, setMore] = useState<MoreFilters>({});
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const moreCount = Object.keys(more).length;
+  // Un mínimo anual no encaja con ningún trabajo por horas: mientras se buscan, no cuenta.
+  const { minSalaryCents, ...others } = more;
+  const applied: MoreFilters = hourly || !minSalaryCents ? others : more;
+  const moreCount = Object.keys(applied).length;
   const [saved, setSaved] = useState(false);
   const term = text.trim();
   const typed = term.length >= QUERY_MIN ? term : '';
   const q = useDebounced(typed);
   const filtering = Boolean(q || category || schedule || moreCount);
-  const query = useCallback(
+  const { province, contract, minSalaryCents: from } = applied;
+  const query = useMemo(
     (): JobQuery => ({
       ...(q ? { q } : {}),
       ...(category ? { category } : {}),
       ...(schedule ? { schedule } : {}),
       ...(shiftDate ? { shiftDate } : {}),
-      ...more,
-      // Un mínimo anual no encaja con ningún trabajo por horas: mientras se buscan, no cuenta.
-      ...(hourly ? { minSalaryCents: undefined } : {}),
+      ...(province ? { province } : {}),
+      ...(contract ? { contract } : {}),
+      ...(from ? { minSalaryCents: from } : {}),
     }),
-    [q, category, schedule, shiftDate, more, hourly],
+    [q, category, schedule, shiftDate, province, contract, from],
   );
   const list = usePaged<JobCard>(
     useCallback(
       async (cursor) => {
         const { jobs, next } = await trabajoApi.jobs({
-          ...query(),
+          ...query,
           ...(cursor ? { after: cursor } : {}),
         });
         return { items: jobs, next: next ?? null };
@@ -99,7 +104,7 @@ export default function TrabajoPillar() {
   const recent = useRecentSearches();
   useEffect(() => void restoreRecentSearches(), []);
   const save = useAction(async () => {
-    await trabajoApi.saveAlert(query());
+    await trabajoApi.saveAlert(query);
     setSaved(true);
   });
   const change =
@@ -108,10 +113,23 @@ export default function TrabajoPillar() {
       setSaved(false);
       set(value);
     };
-  const picks = recommended.data?.jobs.slice(0, RECOMMENDED_SHOWN) ?? [];
+  const drop = (key: Criterion) => {
+    setSaved(false);
+    if (key === 'q') setText('');
+    else if (key === 'category') setCategory(null);
+    else if (key === 'schedule') setSchedule(null);
+    else if (key === 'shiftDate') setDay(null);
+    else setMore(({ [key]: _dropped, ...rest }) => rest);
+  };
+  const { needsProfile, noMatch } = recommended.data ?? {};
+  // Sin perfil no se sabe qué recomendar: serían las mismas que salen justo debajo.
+  const picks = needsProfile ? [] : (recommended.data?.jobs.slice(0, RECOMMENDED_SHOWN) ?? []);
   // Sin recomendadas es que ya está inscrito en todo lo abierto (lo propio no se recomienda): se
   // dice, en vez de dejar el bloque vacío.
-  const allApplied = Boolean(recommended.data) && !picks.length && jobs.length > 0;
+  const allApplied =
+    Boolean(recommended.data) && !needsProfile && !noMatch && !picks.length && jobs.length > 0;
+  // Lo recomendado ya sale arriba: repetirlo debajo parecería otra oferta.
+  const listed = filtering ? jobs : jobs.filter((job) => !picks.some((pick) => pick.id === job.id));
   // Con más páginas por cargar, lo que se ve no es el total.
   const total = filtering ? 'results' : 'latest';
   const title = `trabajo.${total}${list.next ? 'More' : ''}` as const;
@@ -242,6 +260,21 @@ export default function TrabajoPillar() {
             <JobRows jobs={picks} />
           </ListSection>
         ) : null}
+        {!filtering && (needsProfile || noMatch) ? (
+          <ListSection title={t('trabajo.recommended')}>
+            <Text tone="inkMuted">
+              {t(needsProfile ? 'trabajo.recommendedNeedsProfile' : 'trabajo.recommendedNoMatch')}
+            </Text>
+            <View style={{ alignItems: 'flex-start', marginTop: space[2] }}>
+              <Button
+                label={t(needsProfile ? 'trabajo.createProfile' : 'trabajo.improveProfile')}
+                variant="secondary"
+                small
+                onPress={() => router.push('/trabajo/perfil')}
+              />
+            </View>
+          </ListSection>
+        ) : null}
         {!filtering && allApplied ? (
           <ListSection title={t('trabajo.recommended')}>
             <Text tone="inkMuted">{t('trabajo.allApplied')}</Text>
@@ -249,9 +282,9 @@ export default function TrabajoPillar() {
         ) : null}
         {failed ? <LoadError onRetry={reload} /> : null}
         {loaded || failed ? null : <Loading />}
-        {jobs.length ? (
+        {listed.length ? (
           <ListSection
-            title={t(title, { count: jobs.length })}
+            title={t(title, { count: listed.length })}
             action={
               filtering ? (
                 <Button
@@ -264,7 +297,7 @@ export default function TrabajoPillar() {
               ) : undefined
             }
           >
-            <JobRows jobs={jobs} />
+            <JobRows jobs={listed} onOpen={q ? () => recent.remember(q) : undefined} />
             <LoadMore {...list} />
           </ListSection>
         ) : null}
@@ -290,6 +323,7 @@ export default function TrabajoPillar() {
             }
           />
         ) : null}
+        {loaded && !jobs.length && filtering ? <Loosen query={query} onDrop={drop} /> : null}
         {filtersOpen ? (
           <JobFilters
             value={more}

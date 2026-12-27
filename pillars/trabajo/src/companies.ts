@@ -13,7 +13,7 @@ import {
   workDay,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, count, eq, gte, inArray, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import type { ActivityLog } from './activity';
 import {
   atomically,
@@ -29,13 +29,18 @@ import { notPast } from './open-jobs';
 import type { ProfileService } from './profiles';
 import { applications, companies, contracts, jobs, members } from './schema';
 
-export type CompanyRow = typeof companies.$inferSelect;
+/** `searchName` la calcula la base de datos y solo la mira la búsqueda. */
+export type CompanyRow = Omit<typeof companies.$inferSelect, 'searchName'>;
 
 /** Empresas por cuenta: basta para probar sin dejar que alguien llene el directorio. */
 const COMPANIES_PER_ACCOUNT = 3;
 const DAY_MS = 24 * 3_600_000;
 /** Respuestas que cuentan para el tiempo de respuesta: las de los últimos meses. */
 const RESPONSES_DAYS = 90;
+/** Cuántas hacen falta para decir cuánto tarda una empresa. */
+const RESPONSES_MIN = 5;
+/** Desde aquí, una candidatura sin contestar cuenta por lo que lleva esperando. */
+const UNANSWERED_DAYS = 7;
 /** Roles que publican ofertas y mueven candidaturas; «empleado» solo consulta (EMP-01). */
 export const MANAGERS: CompanyRole[] = ['propietario', 'gestor'];
 
@@ -613,22 +618,43 @@ export class CompanyService {
 
   /**
    * Lo que suele tardar la empresa en decidir sobre una candidatura (TRA-20): la mediana de los
-   * últimos meses. Abrir la lista no cuenta: quien espera no ha recibido ninguna respuesta.
+   * últimos meses. Abrir la lista no cuenta: quien espera no ha recibido ninguna respuesta. Las que
+   * llevan más de una semana sin contestar cuentan por lo que llevan esperando, y con pocas no se
+   * dice nada: contestar una al momento y callar las demás no es ser rápida.
    */
-  async refreshResponseTime(companyId: string): Promise<void> {
-    const since = new Date(this.ctx.clock.now().getTime() - RESPONSES_DAYS * DAY_MS);
-    const hours = sql`extract(epoch from (${applications.respondedAt} - ${applications.createdAt})) / 3600`;
+  async refreshResponseTime(companyId: string, answered = false): Promise<void> {
+    const now = this.ctx.clock.now();
+    const ago = (days: number) => new Date(now.getTime() - days * DAY_MS);
+    const until = sql`coalesce(${applications.respondedAt}, ${now.toISOString()}::timestamptz)`;
+    const hours = sql`extract(epoch from (${until} - ${applications.createdAt})) / 3600`;
     const [row] = await this.ctx.db
       .select({
+        total: count(),
         median: sql<string | null>`percentile_cont(0.5) within group (order by ${hours})`,
       })
       .from(applications)
       .innerJoin(jobs, eq(jobs.id, applications.jobId))
-      .where(and(eq(jobs.companyId, companyId), gte(applications.respondedAt, since)));
-    const responseHours = row?.median ? Math.max(1, Math.round(Number(row.median))) : null;
+      .where(
+        and(
+          eq(jobs.companyId, companyId),
+          or(
+            gte(applications.respondedAt, ago(RESPONSES_DAYS)),
+            and(
+              isNull(applications.respondedAt),
+              isNull(applications.withdrawnAt),
+              gte(applications.createdAt, ago(RESPONSES_DAYS)),
+              lt(applications.createdAt, ago(UNANSWERED_DAYS)),
+            ),
+          ),
+        ),
+      );
+    const responseHours =
+      row?.median && row.total >= RESPONSES_MIN
+        ? Math.max(1, Math.round(Number(row.median)))
+        : null;
     await this.ctx.db
       .update(companies)
-      .set({ responseHours, answeredAt: this.ctx.clock.now() })
+      .set({ responseHours, ...(answered ? { answeredAt: now } : {}) })
       .where(eq(companies.id, companyId));
   }
 

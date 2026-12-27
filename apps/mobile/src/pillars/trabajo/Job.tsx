@@ -17,7 +17,7 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Share, View } from 'react-native';
 import { ApiError } from '@/api/client';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
@@ -36,6 +36,7 @@ import { LetterChoice } from './LetterChoice';
 import { NeedProfile } from './NeedProfile';
 import { HiddenJob } from './HiddenJob';
 import { ReportSheet } from './ReportSheet';
+import { SimilarJobs } from './SimilarJobs';
 import {
   STATUS_TONE,
   jobStateKey,
@@ -213,7 +214,14 @@ export default function JobScreen() {
           <VerifyFirst text={t('trabajo.verifyFirstText')} back={`/trabajo/oferta/${id}`} />
         ) : null}
         {missing && verified ? (
-          <EmptyState icon="trabajo" title={t('trabajo.gone')} text={t('trabajo.goneText')} />
+          <EmptyState
+            icon="trabajo"
+            title={t('trabajo.gone')}
+            text={t('trabajo.goneText')}
+            action={
+              <Button label={t('trabajo.seeJobs')} onPress={() => router.replace('/trabajo')} />
+            }
+          />
         ) : null}
       </Screen>
     );
@@ -248,13 +256,20 @@ export default function JobScreen() {
             block
             onPress={() => router.push('/trabajo/candidaturas')}
           />
+        ) : !job.open ? (
+          <Button
+            label={t('trabajo.seeJobs')}
+            variant="secondary"
+            block
+            onPress={() => router.navigate('/trabajo')}
+          />
         ) : (
           <Button
             label={t('trabajo.apply')}
             variant="primary"
             block
             loading={start.busy}
-            onPress={job.open ? () => void start.run() : undefined}
+            onPress={() => void start.run()}
           />
         )
       }
@@ -309,6 +324,16 @@ export default function JobScreen() {
         </Text>
       </View>
       <HiddenJob job={job} />
+      {job.open || manages || job.signed ? null : (
+        <>
+          <SecurityAlert
+            tone="info"
+            title={t('trabajo.noLongerOpen')}
+            text={t('trabajo.noLongerOpenText')}
+          />
+          <SimilarJobs job={job} />
+        </>
+      )}
       {job.clash && !manages ? (
         <SecurityAlert tone="info" title={t('trabajo.clash')} text={t('trabajo.clashText')} />
       ) : null}
@@ -347,6 +372,18 @@ export default function JobScreen() {
             ))}
           </View>
         </View>
+      ) : null}
+      {job.open ? (
+        <Button
+          label={t('trabajo.sendLink')}
+          variant="ghost"
+          icon="compartir"
+          onPress={() =>
+            void Share.share({
+              message: `${job.title} · ${company.name}\nhttps://lumen.app/trabajo/oferta/${job.id}`,
+            })
+          }
+        />
       ) : null}
       {manages ? null : (
         <Button

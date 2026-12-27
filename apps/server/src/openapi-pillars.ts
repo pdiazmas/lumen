@@ -1,4 +1,5 @@
 import {
+  SentApplicationSchema,
   CartItemsSchema,
   CartQuerySchema,
   ProductActiveSchema,
@@ -943,6 +944,13 @@ export const TRABAJO_ROUTES = routes([
     'Candidaturas propias con su estado',
     undefined,
     ApplicationListSchema,
+  ],
+  [
+    'get',
+    '/v1/trabajo/applications/{id}',
+    'La carta y las respuestas de una candidatura propia',
+    undefined,
+    SentApplicationSchema,
   ],
   ['delete', '/v1/trabajo/applications/{id}', 'Retirar una candidatura'],
   [

@@ -369,10 +369,13 @@ describe('Ficha de la oferta según quién mira (TRA-10, TRA-36)', () => {
     expect(screen.getByText(/^Varias personas la han denunciado/)).toBeTruthy();
   });
 
-  test('en una oferta cerrada, «Inscribirme» no hace nada', async () => {
-    await show({ ...JOB, open: false }, { [PROFILE]: [{ profile: APPLICANT.profile }] });
-    await press('Inscribirme');
-    expect(sent(PROFILE)).toEqual([]);
+  test('una oferta cerrada lo dice y lleva a otras parecidas', async () => {
+    const other = { ...CARD, id: id('005b9'), title: 'Camarera de terraza' };
+    await show({ ...JOB, open: false }, { '/v1/trabajo/jobs': [{ jobs: [CARD, other] }] });
+    expect(await screen.findByText('Ya no admite candidaturas')).toBeTruthy();
+    expect(await screen.findByText('Camarera de terraza')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Inscribirme' })).toBeNull();
+    expect(await button('Ver ofertas')).toBeTruthy();
   });
 
   test('si el perfil no carga, no dice que falte: deja inscribirse', async () => {
