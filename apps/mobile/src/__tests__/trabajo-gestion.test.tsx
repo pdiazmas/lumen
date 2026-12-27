@@ -122,13 +122,13 @@ describe('Contratos (TRA-26, TRA-27, TRA-28)', () => {
     await renderRouter(routes(), { initialUrl: '/trabajo/candidaturas' });
     await fireEvent.press(
       await screen.findByRole('button', {
-        name: 'Ver el contrato de Refuerzo de sala con Can Segre',
+        name: /^Ver el contrato de Refuerzo de sala, .+ con Can Segre$/,
       }),
     );
     expect(await screen.findByText('De 20:00 a 01:00.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Firmar contrato' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Rechazar contrato' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Valorar a Can Segre' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Valorar a Can Segre/ })).toBeNull();
   });
 
   test('si los contratos no cargan se dice, en vez de parecer que no hay', async () => {
@@ -197,7 +197,7 @@ describe('Candidatos (TRA-12)', () => {
 
   test('a quien ya ha firmado no se le mueve de estado', async () => {
     await open({ ...APPLICANT, status: 'finalista', contracted: true, hired: true });
-    expect(screen.getByText('Contratado')).toBeTruthy();
+    expect(screen.getByText('Con contrato')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Descartar/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Enviar contrato/ })).toBeNull();
   });
@@ -272,7 +272,7 @@ describe('Equipo (EMP-01)', () => {
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/equipo` });
     expect(
-      await screen.findByRole('button', { name: 'Anular la invitación de polvidal' }),
+      await screen.findByRole('button', { name: 'Cancelar la invitación de polvidal' }),
     ).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Usuario de LUMEN'), 'martasoler');
     await fireEvent.press(screen.getByRole('button', { name: 'Invitar al equipo' }));

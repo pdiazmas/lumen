@@ -9,7 +9,17 @@ import {
   serverFailure,
   signedIn,
 } from '@/testing/router';
-import { APPLICANT, CARD, COMPANY, CONTRACT, JOB, fillShift, id } from '@/testing/trabajoForms';
+import {
+  APPLICANT,
+  CARD,
+  COMPANY,
+  CONTRACT,
+  JOB,
+  fillShift,
+  id,
+  button,
+  press,
+} from '@/testing/trabajoForms';
 import { useSession } from '@/state/session';
 
 const MINE = '/v1/trabajo/employer/companies';
@@ -25,8 +35,6 @@ const sent = (path: string) =>
     .mocked(global.fetch)
     .mock.calls.filter(([url]) => new URL(String(url)).pathname === path)
     .map(([, init]) => init?.method ?? 'GET');
-const button = (name: string | RegExp) => screen.findByRole('button', { name });
-const press = async (name: string | RegExp) => fireEvent.press(await button(name));
 /** El botón de confirmar repite el nombre del que abre la hoja: es el último. */
 const confirm = async (name: string) => {
   await waitFor(() => expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0));
@@ -77,7 +85,7 @@ describe('Pagar y firmar (TRA-26, TRA-27)', () => {
       [`${PANEL}/contracts`]: [{ contracts: [{ ...CONTRACT, workerSignedAt: null }] }],
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}` });
-    await press('Ver el contrato de Refuerzo de barra con Marta Soler');
+    await press(/^Ver el contrato de Refuerzo de barra, .+ con Marta Soler$/);
     expect(await button('Anular contrato')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Firmar contrato' })).toBeNull();
   });
@@ -255,16 +263,22 @@ describe('Panel y equipo (EMP-01)', () => {
 
   test('cancelar una invitación lo explica y la borra; invitar a quien ya está, también', async () => {
     mockServer({
-      [TEAM]: [{ members }, serverFailure(409, 'CONFLICT'), { members: members.slice(0, 2) }],
-      [MINE]: [mine('propietario'), mine('propietario')],
+      // Si ya está, la lista se vuelve a leer: puede que la invitación llegara antes de un corte.
+      [TEAM]: [
+        { members },
+        serverFailure(409, 'CONFLICT'),
+        { members },
+        { members: members.slice(0, 2) },
+      ],
+      [MINE]: [mine('propietario'), mine('propietario'), mine('propietario')],
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/equipo` });
     await fireEvent.changeText(await screen.findByLabelText('Usuario de LUMEN'), 'polvidal');
     await press('Invitar al equipo');
     expect(await screen.findByText('No se puede invitar ahora')).toBeTruthy();
-    await press('Anular la invitación de @polvidal');
+    await press('Cancelar la invitación de @polvidal');
     expect(await screen.findByText(/^Ya no podrá aceptarla/)).toBeTruthy();
-    await confirm('Anular');
+    await confirm('Cancelar invitación');
     await waitFor(() => expect(screen.queryByText('@polvidal')).toBeNull());
     expect(sent(`${TEAM}/${members[2]!.accountId}`)).toEqual(['DELETE']);
   });

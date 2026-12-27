@@ -383,6 +383,8 @@ export const ApplicationSchema = z
     status: ApplicationStatusSchema,
     /** Ya hay contrato firmado por las dos partes: la candidatura acabó en contratación. */
     hired: z.boolean(),
+    /** La empresa ha enviado el contrato y falta la firma de la persona. */
+    toSign: z.literal(true).optional(),
     createdAt: IsoDateTimeSchema,
     updatedAt: IsoDateTimeSchema,
   })
@@ -489,7 +491,13 @@ export const ApplicantSchema = z
   .strict();
 export type Applicant = z.infer<typeof ApplicantSchema>;
 /** Cómo ve la empresa las candidaturas: al abrirlas, las enviadas pasan a vistas. */
-export const APPLICANT_GROUPS = ['vista', 'en-proceso', 'finalista', 'descartada'] as const;
+export const APPLICANT_GROUPS = [
+  'vista',
+  'en-proceso',
+  'finalista',
+  'contratada',
+  'descartada',
+] as const;
 const ApplicantGroupSchema = z.enum(APPLICANT_GROUPS);
 export type ApplicantGroup = z.infer<typeof ApplicantGroupSchema>;
 export const ApplicantListSchema = z
@@ -652,6 +660,7 @@ export const TRABAJO_LATER_FIELDS = [
   'pending',
   'workedBefore',
   'totals',
+  'toSign',
 ] as const;
 
 /** Lo que la empresa propone a una persona finalista. En un turno suelto, las horas son obligatorias. */

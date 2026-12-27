@@ -35,12 +35,19 @@ import {
   type JobSearch,
   type WorkProfileInput,
 } from '@lumen/contracts';
+import { ApiError } from '@/api/client';
 import { toQuery } from '@/api/query';
 import { authedRequest } from '@/state/session';
 
 const BASE = '/v1/trabajo';
 const EMPLOYER = `${BASE}/employer`;
 const id = encodeURIComponent;
+
+/** Quitar algo que ya no está es haberlo quitado: la primera respuesta se perdió por el camino. */
+const remove = (path: string) =>
+  authedRequest(path, { method: 'DELETE' }).catch((error: unknown) => {
+    if (!(error instanceof ApiError) || error.code !== 'NOT_FOUND') throw error;
+  });
 
 /** Perfil profesional, ofertas, candidaturas, alertas y el lado de la empresa. */
 export const trabajoApi = {
@@ -69,8 +76,7 @@ export const trabajoApi = {
     authedRequest(`${BASE}/companies/${id(companyId)}/reports`, { method: 'POST', body }),
   applications: (after?: string) =>
     authedRequest(`${BASE}/applications${toQuery({ after })}`, { schema: ApplicationListSchema }),
-  withdraw: (applicationId: string) =>
-    authedRequest(`${BASE}/applications/${id(applicationId)}`, { method: 'DELETE' }),
+  withdraw: (applicationId: string) => remove(`${BASE}/applications/${id(applicationId)}`),
   alerts: () => authedRequest(`${BASE}/alerts`, { schema: JobAlertListSchema }),
   saveAlert: (body: JobQuery) =>
     authedRequest(`${BASE}/alerts`, { method: 'POST', body, schema: JobAlertSchema }),
@@ -79,15 +85,13 @@ export const trabajoApi = {
       method: 'POST',
       schema: JobListSchema,
     }),
-  deleteAlert: (alertId: string) =>
-    authedRequest(`${BASE}/alerts/${id(alertId)}`, { method: 'DELETE' }),
+  deleteAlert: (alertId: string) => remove(`${BASE}/alerts/${id(alertId)}`),
   cv: (lang: Locale) =>
     authedRequest(`${BASE}/profile/cv${toQuery({ lang })}`, { schema: CvDocumentSchema }),
   letters: () => authedRequest(`${BASE}/letters`, { schema: CoverLetterListSchema }),
   addLetter: (body: CoverLetterInput) =>
     authedRequest(`${BASE}/letters`, { method: 'POST', body, schema: CoverLetterSchema }),
-  deleteLetter: (letterId: string) =>
-    authedRequest(`${BASE}/letters/${id(letterId)}`, { method: 'DELETE' }),
+  deleteLetter: (letterId: string) => remove(`${BASE}/letters/${id(letterId)}`),
   company: (companyId: string) =>
     authedRequest(`${BASE}/companies/${id(companyId)}`, { schema: CompanySchema }),
   contracts: (after?: string) =>
@@ -124,15 +128,13 @@ export const trabajoApi = {
   addMember: (companyId: string, body: CompanyMemberAdd) =>
     authedRequest(`${EMPLOYER}/companies/${id(companyId)}/members`, { method: 'POST', body }),
   removeMember: (companyId: string, accountId: string) =>
-    authedRequest(`${EMPLOYER}/companies/${id(companyId)}/members/${id(accountId)}`, {
-      method: 'DELETE',
-    }),
+    remove(`${EMPLOYER}/companies/${id(companyId)}/members/${id(accountId)}`),
   myCompanies: () => authedRequest(`${EMPLOYER}/companies`, { schema: MyCompanyListSchema }),
   invitations: () => authedRequest(`${EMPLOYER}/invitations`, { schema: MyCompanyListSchema }),
-  answerInvitation: (companyId: string, accept: boolean) =>
-    authedRequest(`${EMPLOYER}/invitations/${id(companyId)}`, {
-      method: accept ? 'POST' : 'DELETE',
-    }),
+  answerInvitation: (companyId: string, accept: boolean) => {
+    const path = `${EMPLOYER}/invitations/${id(companyId)}`;
+    return accept ? authedRequest(path, { method: 'POST' }) : remove(path);
+  },
   createCompany: (body: CompanyCreate) =>
     authedRequest(`${EMPLOYER}/companies`, { method: 'POST', body, schema: MyCompanySchema }),
   updateCompany: (companyId: string, body: CompanyCreate) =>

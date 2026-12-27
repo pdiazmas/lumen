@@ -11,6 +11,7 @@ import {
   Sheet,
   Text,
   TextField,
+  announce,
   space,
 } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -36,7 +37,7 @@ import { LetterChoice } from './LetterChoice';
 import { NeedProfile } from './NeedProfile';
 import { HiddenJob } from './HiddenJob';
 import { ReportSheet } from './ReportSheet';
-import { STATUS_TONE, jobStateKey, useResponds, useSalary, useShiftHours } from './texts';
+import { STATUS_TONE, jobStateKey, useResponds, useSalary, useShiftWhen } from './texts';
 
 /** Candidatura rápida (TRA-10): las preguntas de la oferta y una carta opcional (TRA-15). */
 function ApplySheet({
@@ -69,6 +70,7 @@ function ApplySheet({
         if (error instanceof ApiError && error.code === 'JOB_CLOSED') onGone();
         throw error;
       }
+      announce(t('trabajo.said.applied'));
       onDone();
     },
     { CONFLICT: 'trabajo.errors.withdrawn' },
@@ -163,7 +165,7 @@ export default function JobScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const salary = useSalary();
   const euros = useEuros();
-  const shiftHours = useShiftHours();
+  const shiftWhen = useShiftWhen();
   const responds = useResponds();
   const ago = useTimeAgo();
   const dayLabel = useDayLabel();
@@ -221,6 +223,7 @@ export default function JobScreen() {
   return (
     <Screen
       onRefresh={reload}
+      stale={failed}
       header={header}
       footer={
         manages ? (
@@ -262,9 +265,14 @@ export default function JobScreen() {
           style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[1] }}
         >
           <Badge label={t(`trabajo.province.${job.province}`)} icon="ubicacion" />
-          <Badge label={t(`trabajo.schedule.${job.schedule}`)} />
+          {/* Un turno suelto es siempre por horas: decirlo dos veces no añade nada. */}
+          {job.contract === 'turno' ? null : (
+            <Badge label={t(`trabajo.schedule.${job.schedule}`)} />
+          )}
           <Badge label={t(`trabajo.contract.${job.contract}`)} />
-          {job.shiftDate ? <Badge label={dayLabel(job.shiftDate)} icon="calendario" /> : null}
+          {job.shiftDate && !job.shiftPlan ? (
+            <Badge label={dayLabel(job.shiftDate)} icon="calendario" />
+          ) : null}
           {job.signed ? (
             <Badge label={t('trabajo.hired')} tone="success" />
           ) : job.applied ? (
@@ -276,7 +284,7 @@ export default function JobScreen() {
         </View>
         {job.shiftPlan ? (
           <View>
-            <KeyValue label={t('trabajo.shift.when')} value={shiftHours(job.shiftPlan)} />
+            <KeyValue label={t('trabajo.shift.when')} value={shiftWhen(job) ?? ''} />
             <KeyValue
               label={t('trabajo.deal.shift', { count: job.shiftPlan.hours })}
               value={t('trabajo.shift.total', {

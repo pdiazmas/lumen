@@ -29,6 +29,7 @@ export function JobListScreen({
     <Screen
       onRefresh={reload}
       failed={failed && !items}
+      stale={failed && Boolean(items)}
       loading={!items && !failed}
       missing={missing}
       header={<ScreenHeader title={title} leading={<BackButton />} />}

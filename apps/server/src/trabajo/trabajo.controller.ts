@@ -98,8 +98,8 @@ const SEARCH_THROTTLE = perHour(900);
 /** Publicar y denunciar son lo que más se abusa (TRA-36). */
 const PUBLISH_THROTTLE = perHour(20);
 const REPORT_THROTTLE = perHour(20);
-/** Pagar un turno mueve dinero: el mismo límite bajo que pedir en Comida. */
-const PAY_THROTTLE = perHour(30);
+/** Contratar y pagar a la gente de un evento es una tarde de trabajo, no un abuso. */
+const STAFFING_THROTTLE = perHour(200);
 
 /** Lado de quien busca empleo: perfil, ofertas, candidaturas y alertas (TRA-01 a 15, 20, 22, 36). */
 @Controller('v1/trabajo')
@@ -512,7 +512,7 @@ export class TrabajoCompanyController {
   }
 
   @Post('applications/:id/contract')
-  @Throttle(PUBLISH_THROTTLE)
+  @Throttle(STAFFING_THROTTLE)
   offer(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
@@ -535,7 +535,7 @@ export class TrabajoCompanyController {
   @RecentlyConfirmed()
   @NeedsPillar('banco')
   @HttpCode(200)
-  @Throttle(PAY_THROTTLE)
+  @Throttle(STAFFING_THROTTLE)
   pay(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,

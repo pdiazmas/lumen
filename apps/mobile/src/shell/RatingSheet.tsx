@@ -29,7 +29,7 @@ export function RatingSheet({
     if (stars) await onSend(stars, text);
   });
   return (
-    <Sheet visible title={title} onClose={onClose}>
+    <Sheet visible title={title} onClose={onClose} busy={send.busy}>
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={t('common.rating.stars')}

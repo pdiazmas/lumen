@@ -12,12 +12,14 @@ import {
   StatusText,
   Text,
   TextField,
+  announce,
   space,
 } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { ApiError } from '@/api/client';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
@@ -26,8 +28,12 @@ import { ListSection, SectionTitle } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { trabajoApi } from './api';
+import { Lacking } from './Lacking';
+import { PasskeyNeeded } from './PasskeyNeeded';
 
 type Role = CompanyMemberAdd['role'];
+/** Fallos al invitar que se explican con más que una línea. */
+const EXPLAINED = ['NOT_FOUND', 'LIMIT_REACHED', 'CONFLICT'];
 
 /**
  * Equipo de una empresa (EMP-01): quién puede actuar por ella y con qué rol. Quien gestiona lo ve;
@@ -50,22 +56,34 @@ export default function Team() {
   const handle = UsernameSchema.safeParse(username.trim().replace(/^@/, '').toLowerCase());
   const add = useAction(async () => {
     if (!handle.success) return;
-    await trabajoApi.addMember(id, { username: handle.data, role });
+    try {
+      await trabajoApi.addMember(id, { username: handle.data, role });
+    } catch (error) {
+      // Puede que ya esté: la lista lo dirá.
+      if (error instanceof ApiError && error.code === 'CONFLICT') void reload();
+      throw error;
+    }
+    announce(t('trabajo.said.invited', { name: `@${handle.data}` }));
     setUsername('');
     await reload();
   });
   const [leaving, setLeaving] = useState<CompanyMember | null>(null);
   const remove = async (member: CompanyMember) => {
     await trabajoApi.removeMember(id, member.accountId);
+    announce(
+      t(member.pending ? 'trabajo.said.inviteCancelled' : 'trabajo.said.removed', {
+        name: member.name,
+      }),
+    );
     setLeaving(null);
     await reload();
   };
   const [heir, setHeir] = useState<CompanyMember | null>(null);
   const transfer = useConfirmedAction(
     async (member: CompanyMember) => {
-      await trabajoApi.transfer(id, member.accountId);
+      // Si se perdió la respuesta, la lista ya enseña quién es la dueña.
+      await trabajoApi.transfer(id, member.accountId).finally(() => void reload());
       setHeir(null);
-      await reload();
     },
     {
       LIMIT_REACHED: 'trabajo.team.transferLimit',
@@ -88,6 +106,7 @@ export default function Team() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && Boolean(data)}
       loading={!data && !failed}
       missing={missing}
       header={<ScreenHeader title={t('trabajo.team.title')} leading={<BackButton />} />}
@@ -162,6 +181,11 @@ export default function Team() {
               text={t('trabajo.team.alreadyText')}
             />
           ) : null}
+          {add.errorCode === 'PASSKEY_REQUIRED' ? (
+            <PasskeyNeeded />
+          ) : add.errorCode && EXPLAINED.includes(add.errorCode) ? null : (
+            <StatusText message={add.error} />
+          )}
           <TextField
             label={t('trabajo.team.username')}
             help={t('trabajo.team.usernameHelp')}
@@ -184,6 +208,7 @@ export default function Team() {
               />
             ))}
           </View>
+          <Lacking fields={handle.success ? [] : [t('trabajo.team.username')]} />
           <Button
             label={t('trabajo.team.add')}
             variant="primary"

@@ -8,14 +8,23 @@ import { i18n } from '@/shell/i18n';
 import { useSession } from '@/state/session';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { TEST_ACCOUNT, mockServer, routes, serverFailure, signedIn } from '@/testing/router';
-import { APPLICANT, CARD, COMPANY, CONTRACT, JOB, PROFILE, id } from '@/testing/trabajoForms';
+import {
+  APPLICANT,
+  CARD,
+  COMPANY,
+  CONTRACT,
+  JOB,
+  PROFILE,
+  id,
+  press,
+} from '@/testing/trabajoForms';
 
 const EMPLOYER = '/v1/trabajo/employer';
 const MINE = `${EMPLOYER}/companies`;
 const JOB_PATH = `/v1/trabajo/jobs/${JOB.id}`;
 const APPLICANTS = `${EMPLOYER}/jobs/${JOB.id}/applicants`;
 const OWN: MyCompany = { ...COMPANY, description: '', restaurantId: null, role: 'propietario' };
-const TOTALS = { vista: 1, 'en-proceso': 0, finalista: 1, descartada: 0 };
+const TOTALS = { vista: 1, 'en-proceso': 0, finalista: 1, contratada: 0, descartada: 0 };
 
 /** Un turno firmado, visto por quien lo trabaja. */
 const shift = (change: Partial<WorkContract> = {}): WorkContract => ({
@@ -25,8 +34,6 @@ const shift = (change: Partial<WorkContract> = {}): WorkContract => ({
   ...change,
 });
 const open = (initialUrl: string) => renderRouter(routes(), { initialUrl });
-const button = (name: string | RegExp) => screen.findByRole('button', { name });
-const press = async (name: string | RegExp) => fireEvent.press(await button(name));
 
 beforeEach(() => {
   signedIn();
@@ -172,6 +179,7 @@ describe('Candidatas de una oferta', () => {
         { applicants: [known], totals: TOTALS },
         { applicants: [known], totals: TOTALS },
         { applicants: [], totals: { ...TOTALS, vista: 0 } },
+        { applicants: [known], totals: TOTALS },
       ],
       [JOB_PATH]: [JOB],
     });
@@ -181,9 +189,11 @@ describe('Candidatas de una oferta', () => {
     expect(screen.queryByRole('button', { name: /^Descartadas/ })).toBeNull();
     await press('Finalistas · 1');
     await waitFor(() => expect(calls.at(-1)?.query).toBe('?status=finalista'));
-    await press('Nuevas · 1');
+    await press('Por decidir · 1');
     expect(await screen.findByText('Nadie en este estado')).toBeTruthy();
     expect(calls.at(-1)?.query).toBe('?status=vista');
+    await press('Ver todas');
+    expect(await screen.findByText('Ya trabajó aquí · 2 veces')).toBeTruthy();
   });
 });
 

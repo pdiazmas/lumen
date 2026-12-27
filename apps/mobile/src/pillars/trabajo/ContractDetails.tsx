@@ -62,7 +62,7 @@ export function ContractDetails({
   const worker = texts.worker(contract);
   const shift = shiftOf(contract);
   return (
-    <Sheet visible title={t('trabajo.deal.title')} onClose={onClose}>
+    <Sheet visible title={t('trabajo.deal.title')} onClose={onClose} busy={sign.busy}>
       <View>
         <KeyValue label={t('trabajo.job')} value={contract.jobTitle} />
         <KeyValue label={t('trabajo.company')} value={contract.companyName} />

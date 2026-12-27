@@ -1,21 +1,31 @@
 import { COVER_LETTER_MAX, COVER_LETTER_TITLE_MAX } from '@lumen/contracts';
-import { Button, Sheet, Text, TextField } from '@lumen/ui';
+import { Button, Sheet, StatusText, TextField, announce } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 import { trabajoApi } from './api';
 
 /** Hoja para escribir una carta nueva y ponerle un nombre que solo ve su dueña. */
-export function NewLetter({ onSaved, onClose }: { onSaved: () => void; onClose: () => void }) {
+export function NewLetter({
+  visible,
+  onSaved,
+  onClose,
+}: {
+  /** Cerrada, conserva lo escrito. */
+  visible: boolean;
+  onSaved: () => void;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
   const save = useAction(async () => {
     await trabajoApi.addLetter({ title, text });
+    announce(t('trabajo.said.letterSaved'));
     onSaved();
   });
   return (
-    <Sheet visible title={t('trabajo.letters.new')} onClose={onClose}>
+    <Sheet visible={visible} title={t('trabajo.letters.new')} onClose={onClose} busy={save.busy}>
       <TextField
         label={t('trabajo.letters.name')}
         help={t('trabajo.letters.nameHelp')}
@@ -30,7 +40,7 @@ export function NewLetter({ onSaved, onClose }: { onSaved: () => void; onClose: 
         maxLength={COVER_LETTER_MAX}
         multiline
       />
-      {save.error ? <Text tone="danger">{save.error}</Text> : null}
+      <StatusText message={save.error} />
       <Button
         label={t('trabajo.letters.save')}
         variant="primary"

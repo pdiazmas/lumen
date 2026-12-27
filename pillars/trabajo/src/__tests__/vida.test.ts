@@ -334,7 +334,7 @@ describe('Corregir una oferta (TRA-16, D-240)', () => {
       [1, 2, 3].map(() => trabajo().jobs.publish(LAIA, company.id, turn())),
     );
     expect(new Set(sent.map((job) => job.id)).size).toBe(1);
-    later(2 * 60_000);
+    later(DAY);
     expect((await trabajo().jobs.publish(LAIA, company.id, turn())).id).not.toBe(sent[0]!.id);
   });
 

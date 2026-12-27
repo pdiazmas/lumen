@@ -23,7 +23,7 @@ export function ReportSheet({
     setSent(true);
   });
   return (
-    <Sheet visible title={title} onClose={onClose}>
+    <Sheet visible title={title} onClose={onClose} busy={report.busy}>
       {sent ? (
         <EmptyState
           icon="confirmar"

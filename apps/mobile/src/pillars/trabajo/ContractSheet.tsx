@@ -6,7 +6,7 @@ import {
   type Applicant,
   type Job,
 } from '@lumen/contracts';
-import { Button, KeyValue, Sheet, Text, TextField } from '@lumen/ui';
+import { Button, KeyValue, Sheet, Text, TextField, announce } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -68,6 +68,7 @@ export function ContractSheet({
   const send = useAction(async () => {
     if (!body.success) return;
     await trabajoApi.offerContract(applicant.id, body.data);
+    announce(t('trabajo.deal.sent'));
     onDone();
   });
   const count = shift && body.success ? (body.data.hours ?? 0) : 0;

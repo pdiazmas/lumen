@@ -43,6 +43,7 @@ export default function Letters() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && Boolean(data)}
       loading={!data && !failed}
       header={<ScreenHeader title={t('trabajo.letters.title')} leading={<BackButton />} />}
     >
@@ -63,8 +64,11 @@ export default function Letters() {
           ) : null}
         </>
       ) : null}
-      {adding ? (
+      {data ? (
         <NewLetter
+          // Al guardar una, la siguiente empieza en blanco.
+          key={letters.length}
+          visible={adding}
           onClose={() => setAdding(false)}
           onSaved={() => {
             setAdding(false);

@@ -61,6 +61,8 @@ function EmployeePanel({ id, title }: { id: string; title: string }) {
     <Screen
       onRefresh={jobs.reload}
       failed={jobs.failed && !jobs.items}
+      loading={!jobs.items && !jobs.failed}
+      stale={jobs.failed && Boolean(jobs.items)}
       missing={jobs.missing}
       header={<ScreenHeader title={title} leading={<BackButton />} />}
     >
@@ -84,7 +86,11 @@ export default function CompanyPanel() {
   // El nombre va en el título: quien lleva dos empresas tiene que saber en cuál publica o paga.
   const title = company?.name ?? t('trabajo.panel');
   if (!mine.data && !mine.failed) {
-    return <Screen header={<ScreenHeader title={title} leading={<BackButton />} />}>{null}</Screen>;
+    return (
+      <Screen loading header={<ScreenHeader title={title} leading={<BackButton />} />}>
+        {null}
+      </Screen>
+    );
   }
   if (company?.role === 'empleado') return <EmployeePanel id={id} title={title} />;
   return <ManagerPanel id={id} title={title} company={company} onEdited={mine.reload} />;
@@ -120,9 +126,10 @@ function ManagerPanel({
   };
   const inscribed = (job: JobCard) =>
     [
-      shiftWhen(job),
-      t('trabajo.applicants', { count: job.applicants }),
+      // Delante, lo que decide: si se corta, que sea el día.
       job.hires ? t('trabajo.hires', { count: job.hires }) : null,
+      t('trabajo.applicants', { count: job.applicants }),
+      shiftWhen(job),
     ]
       .filter(Boolean)
       .join(' · ');
@@ -136,6 +143,7 @@ function ManagerPanel({
     <Screen
       onRefresh={reload}
       failed={jobs.failed && !jobs.items}
+      stale={(jobs.failed && Boolean(jobs.items)) || (contracts.failed && Boolean(contracts.items))}
       loading={!jobs.items && !jobs.failed}
       missing={jobs.missing}
       header={<ScreenHeader title={title} leading={<BackButton />} />}
@@ -244,8 +252,8 @@ function ManagerPanel({
       {company?.role === 'gestor' ? <LeaveCompany id={id} /> : null}
       {company?.role === 'propietario' ? (
         <CompanySheet
-          // Tras guardar parte de lo guardado.
-          key={JSON.stringify(company)}
+          // Tras guardar parte de lo guardado; que entre una candidatura no borra lo escrito.
+          key={[company.name, company.sector, company.city, company.description].join()}
           visible={editing}
           company={company}
           onClose={() => setEditing(false)}

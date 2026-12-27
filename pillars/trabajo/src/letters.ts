@@ -5,7 +5,7 @@ import {
   type CoverLetterInput,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { exclusively, type TrabajoContext } from './context';
 import { coverLetters } from './schema';
 
@@ -28,15 +28,15 @@ export class CoverLetterService {
   async add(ownerId: string, input: CoverLetterInput): Promise<CoverLetter> {
     const createdAt = this.ctx.clock.now();
     const id = uuidv7(createdAt.getTime());
-    await exclusively(this.ctx, `letters:${ownerId}`, async (tx) => {
-      const [saved] = await tx
-        .select({ total: count() })
-        .from(coverLetters)
-        .where(eq(coverLetters.ownerId, ownerId));
-      if (saved!.total >= COVER_LETTERS_MAX) throw new LumenError('LIMIT_REACHED');
+    return exclusively(this.ctx, `letters:${ownerId}`, async (tx) => {
+      const saved = await tx.select().from(coverLetters).where(eq(coverLetters.ownerId, ownerId));
+      // La misma carta enviada otra vez es un reintento: dos iguales no sirven de nada.
+      const twin = saved.find(({ title, text }) => title === input.title && text === input.text);
+      if (twin) return { id: twin.id, ...input };
+      if (saved.length >= COVER_LETTERS_MAX) throw new LumenError('LIMIT_REACHED');
       await tx.insert(coverLetters).values({ id, ownerId, ...input, createdAt });
+      return { id, ...input };
     });
-    return { id, ...input };
   }
 
   /** Borra una carta propia; la de otra persona, para quien pide, no existe. */

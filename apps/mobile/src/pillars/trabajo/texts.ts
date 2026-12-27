@@ -65,8 +65,11 @@ export function useJobSummary() {
     [
       job.company.name,
       t(`trabajo.province.${job.province}`),
-      t(`trabajo.schedule.${job.schedule}`),
-    ].join(' · ');
+      // Un turno suelto es siempre por horas, y su etiqueta ya dice que lo es.
+      job.contract === 'turno' ? null : t(`trabajo.schedule.${job.schedule}`),
+    ]
+      .filter(Boolean)
+      .join(' · ');
 }
 
 /** El día del turno ya pasó: no se edita ni se reabre, solo se repite. */

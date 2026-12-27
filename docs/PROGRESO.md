@@ -1284,6 +1284,18 @@ pruebas y código). Decisión D-243.
 | Carreras    | EMP-01, TRA-26         | Ninguna empresa queda abierta sin nadie ni sin propietario, y dos acciones a la vez no se bloquean entre sí. Ocho pruebas con un Postgres de verdad lo comprueban. |
 | Código      | TRV-13                 | Un solo reloj de Madrid, el registro dentro de cada transacción y las pruebas del pilar en 17 s en vez de 170.                                                     |
 
+Ronda 6: 30 hallazgos de dos auditores (mala cobertura; textos, diseño y accesibilidad), ninguno
+alto. Decisión D-244.
+
+| Tema          | Requisitos             | Qué se ha arreglado                                                                                                   |
+| ------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Cortes de red | TRA-10, TRA-16, TRA-26 | Repetir tras un corte no duplica ni da un error falso. La segunda oferta parecida del mismo día ya no se pierde.      |
+| Lo que se ve  | TRV-13                 | Un filtro nunca enseña la lista de otro, los datos viejos lo dicen y lo escrito a medias se conserva.                 |
+| Candidaturas  | TRA-12, TRA-14         | Grupo «Con contrato», total en «Todas», ficha más corta y salida cuando un filtro está vacío.                         |
+| Turnos        | TRA-26, TRA-27         | El día aparece en la hoja de pago y en cada botón. Repetir una oferta lleva a la nueva.                               |
+| Accesibilidad | TRV-12                 | Se anuncia lo que se acaba de hacer, los desplegables dicen si están abiertos y ningún botón se llama igual que otro. |
+| Textos        | TRV-12                 | Términos únicos en los tres idiomas.                                                                                  |
+
 ### Auditoría de Mensajes y llamadas (D-160)
 
 Pau, 24-12: diez rondas en cada ámbito, encontrar y arreglar.
