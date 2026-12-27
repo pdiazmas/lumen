@@ -39,6 +39,8 @@ const ROUTES: [StaffPermission, 'get' | 'post' | 'delete', string][] = [
   ['support', 'post', `support/order-claims/${ID}`],
   ['support', 'get', 'support/order-claims/denied'],
   ['support', 'post', `support/order-claims/${ID}/reopen`],
+  ['support', 'get', 'support/shop-disputes'],
+  ['support', 'post', `support/shop-disputes/${ID}`],
   ['audit', 'get', 'platform/audit'],
   ['staff', 'get', 'staff'],
   ['staff', 'post', 'invites'],
