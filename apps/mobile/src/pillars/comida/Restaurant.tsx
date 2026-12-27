@@ -8,6 +8,7 @@ import { useEuros } from '@/purchases/useEuros';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
+import { ReportSheet } from '@/shell/ReportSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { canShareToSocial, openSocialTagged, shareToSocial } from '@/shell/shareToSocial';
 import { hasVenueJobs, openVenueJobs } from '@/shell/venueJobs';
@@ -53,6 +54,7 @@ export default function Restaurant() {
   const cart = useCart();
   const [dish, setDish] = useState<Dish | null>(null);
   const [listing, setListing] = useState(false);
+  const [reporting, setReporting] = useState(false);
   if (!restaurant) {
     return (
       <Screen
@@ -227,6 +229,22 @@ export default function Restaurant() {
           restaurantId={restaurant.id}
           orderable={restaurant.open}
           onClose={() => setDish(null)}
+        />
+      ) : null}
+      <View style={{ alignItems: 'flex-start' }}>
+        <Button
+          label={t('moderation.reportVenue')}
+          icon="escudo-alerta"
+          variant="ghost"
+          small
+          onPress={() => setReporting(true)}
+        />
+      </View>
+      {reporting ? (
+        <ReportSheet
+          title={t('moderation.reportVenue')}
+          onSend={(reason) => comidaApi.reportVenue(id, { reason })}
+          onClose={() => setReporting(false)}
         />
       ) : null}
       {listing ? <ListsSheet restaurantId={id} onClose={() => setListing(false)} /> : null}

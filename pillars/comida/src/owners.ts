@@ -17,7 +17,22 @@ import {
   type Venue,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, desc, eq, gt, gte, inArray, isNull, max, sql, sum } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  max,
+  sql,
+  sum,
+  type SQL,
+} from 'drizzle-orm';
 import { lockAccount, type ComidaContext, type ComidaDb, type ComidaTx } from './context';
 import { clockMinutes, clockText, localNow, startOfDay, type LocalNow } from './localtime';
 import { isUpcoming, upcomingFrom, type ReservationService } from './reservations';
@@ -37,8 +52,10 @@ import {
 } from './schema';
 import { rejectable, statusOf, timeline } from './timeline';
 
-/** Pedidos y reservas que caben en el panel: más que los de un día lleno. */
+/** Reservas que caben en el panel: más que las de un día lleno. */
 const PANEL_ROWS = 200;
+/** Pedidos sin cancelar de un día en los que se buscan los que hay que preparar. */
+const KITCHEN_ROWS = 2000;
 /** De los pedidos que ya no hay que preparar, los últimos. */
 const FINISHED_SHOWN = 10;
 const DAY_MS = 24 * 3_600_000;
@@ -324,11 +341,12 @@ export class OwnerService {
 
   /**
    * Corregir un plato: nombre, precio, sección y alérgenos. Los pedidos ya hechos guardan el
-   * nombre y el precio que tenía al pedirse, así que no cambian.
+   * nombre y el precio que tenía al pedirse, así que no cambian. Devuelve de qué restaurante es.
    */
-  async updateDish(ownerId: string, dishId: string, input: DishInput): Promise<void> {
-    await this.ownDish(ownerId, dishId);
+  async updateDish(ownerId: string, dishId: string, input: DishInput): Promise<string> {
+    const restaurantId = await this.ownDish(ownerId, dishId);
     await this.ctx.db.update(dishes).set(input).where(eq(dishes.id, dishId));
+    return restaurantId;
   }
 
   private async menu(restaurantId: string): Promise<OwnedDish[]> {
@@ -365,26 +383,33 @@ export class OwnerService {
 
   /**
    * Los pedidos de la cocina en el último día: primero todos los que hay que preparar, del que más
-   * lleva esperando al último, y después los últimos terminados o cancelados por el cliente.
+   * lleva esperando al último, y después los últimos terminados o cancelados por el cliente. Los
+   * cancelados se piden aparte: no pueden quitarle el sitio a ninguno que haya que hacer (R4A-01).
    */
   private async kitchen(restaurantId: string, now: Date): Promise<KitchenOrder[]> {
-    const recent = await this.ctx.db
-      .select()
-      .from(orders)
-      .where(
-        and(
-          eq(orders.restaurantId, restaurantId),
-          eq(orders.rejected, false),
-          gte(orders.createdAt, new Date(now.getTime() - DAY_MS)),
-        ),
-      )
-      .orderBy(desc(orders.id))
-      .limit(PANEL_ROWS);
-    const finished = (row: (typeof recent)[number]) =>
-      ['entregado', 'cancelado'].includes(statusOf(row, now));
+    const lastDay = (which: SQL, limit: number) =>
+      this.ctx.db
+        .select()
+        .from(orders)
+        .where(
+          and(
+            eq(orders.restaurantId, restaurantId),
+            which,
+            gte(orders.createdAt, new Date(now.getTime() - DAY_MS)),
+          ),
+        )
+        .orderBy(desc(orders.id))
+        .limit(limit);
+    const [live, cancelled] = await Promise.all([
+      lastDay(isNull(orders.cancelledAt), KITCHEN_ROWS),
+      lastDay(and(isNotNull(orders.cancelledAt), eq(orders.rejected, false))!, FINISHED_SHOWN),
+    ]);
+    const finished = (row: (typeof live)[number]) => statusOf(row, now) === 'entregado';
     const rows = [
-      ...recent.filter((row) => !finished(row)).reverse(),
-      ...recent.filter(finished).slice(0, FINISHED_SHOWN),
+      ...live.filter((row) => !finished(row)).reverse(),
+      ...[...live.filter(finished), ...cancelled]
+        .sort((a, b) => (a.id < b.id ? 1 : -1))
+        .slice(0, FINISHED_SHOWN),
     ];
     const lines = rows.length
       ? await this.ctx.db
@@ -398,21 +423,25 @@ export class OwnerService {
           )
           .orderBy(asc(orderItems.position))
       : [];
-    const reviewed = rows.length
+    const reported = rows.length
       ? await this.ctx.db
-          .select({ id: issues.orderId })
+          .select()
           .from(issues)
           .where(
-            and(
-              eq(issues.status, 'soporte'),
-              inArray(
-                issues.orderId,
-                rows.map((row) => row.id),
-              ),
+            inArray(
+              issues.orderId,
+              rows.map((row) => row.id),
             ),
           )
       : [];
-    const inReview = new Set(reviewed.map(({ id }) => id));
+    const issueOf = new Map(reported.map((issue) => [issue.orderId, issue]));
+    /** Lo devuelto sin que nadie lo revisara: el restaurante lo paga y tiene que saber por qué. */
+    const complaint = (id: string) => {
+      const issue = issueOf.get(id);
+      return issue?.status === 'devuelta' && !issue.answeredAt
+        ? { complaint: { reason: issue.reason, text: issue.text } }
+        : {};
+    };
     const returned = (row: (typeof rows)[number]) => row.subtotalCents - earnedCents(row);
     return rows.map((row) => ({
       id: row.id,
@@ -427,7 +456,8 @@ export class OwnerService {
       createdAt: row.createdAt.toISOString(),
       readyAt: timeline(row).readyAt.toISOString(),
       ...(returned(row) ? { returnedCents: returned(row) } : {}),
-      ...(inReview.has(row.id) ? { underReview: true as const } : {}),
+      ...(issueOf.get(row.id)?.status === 'soporte' ? { underReview: true as const } : {}),
+      ...complaint(row.id),
     }));
   }
 
@@ -489,6 +519,7 @@ export class OwnerService {
                 venueOwnerId: _owner,
                 venueAnswer: _answer,
                 rejectedAt: _rejected,
+                answer: _denied,
                 ...claim
               }) => claim,
             ),
@@ -531,6 +562,8 @@ export class OwnerService {
     const [review] = await this.ctx.db.select().from(reviews).where(eq(reviews.id, reviewId));
     if (!review || review.deletedAt) throw new LumenError('NOT_FOUND');
     await this.owned(ownerId, review.restaurantId);
+    // Moderación le retiró la que puso: no la cambia por otra.
+    if (review.replyRemovedAt) throw new LumenError('FORBIDDEN');
     await this.ctx.db
       .update(reviews)
       .set({ reply: text || null })
@@ -551,6 +584,10 @@ export class OwnerService {
     await this.retire(ids);
     await this.orderService.rejectUnsettled(ids);
     await this.orderService.forgetAnswers(ids);
+    await this.ctx.db
+      .update(reviews)
+      .set({ reply: null })
+      .where(inArray(reviews.restaurantId, ids));
     await this.ctx.db
       .update(dishes)
       .set({ description: '' })

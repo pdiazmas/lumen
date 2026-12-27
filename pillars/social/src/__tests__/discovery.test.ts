@@ -218,5 +218,12 @@ describe('Archivo (SOC-33)', () => {
     expect(tagged.lumenTag).toEqual({ ...tag, label: 'Can Segre' });
     const page = await social().feed.lumenTagged(MARTA, tag);
     expect(page.posts.map((p) => p.id)).toEqual([tagged.id]);
+
+    // El local cambia de nombre: lo ya publicado lo dice también, y lo de otro tipo con ese id no.
+    await social().posts.renameTag({ ...tag, label: 'Casa Segre' });
+    const renamed = await social().feed.lumenTagged(MARTA, tag);
+    expect(renamed.posts[0]?.lumenTag).toEqual({ ...tag, label: 'Casa Segre' });
+    const offer = await social().feed.lumenTagged(MARTA, { ...tag, kind: 'oferta' });
+    expect(offer.posts[0]?.lumenTag?.label).toBe('Can Segre');
   });
 });

@@ -2161,7 +2161,8 @@
       "producto": "Producto",
       "oferta": "Oferta de trabajo",
       "resena": "Reseña",
-      "evento": "Evento"
+      "evento": "Evento",
+      "respuesta": "Respuesta a una reseña"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -2214,7 +2215,10 @@
     "appealAnswer": "Respuesta a tu reclamación",
     "empty": "Sin denuncias",
     "emptyText": "Aquí verás tus denuncias y lo que hicimos con ellas.",
-    "accountGone": "La cuenta que denunciaste ya no existe, así que hemos cerrado el caso. Gracias por avisar."
+    "accountGone": "La cuenta que denunciaste ya no existe, así que hemos cerrado el caso. Gracias por avisar.",
+    "reportReply": "Denunciar respuesta",
+    "reportList": "Denunciar lista",
+    "reportVenue": "Denunciar restaurante"
   },
   "support": {
     "title": "Ayuda y soporte",
@@ -3693,7 +3697,9 @@
       "message": "¿Te apetece ir a {{place}} el {{day}} a las {{time}}?",
       "empty": "Aún no hay sitios que proponer",
       "emptyText": "Cuando pidas o sigas a gente que recomienda restaurantes, saldrán aquí.",
-      "browse": "Ver restaurantes"
+      "browse": "Ver restaurantes",
+      "noChat": "Abre esto desde un chat",
+      "noChatText": "La propuesta se deja escrita en la conversación con esa persona. Elige «Planear cita» en su chat."
     },
     "reservationsLimit": "Ya tienes 5 reservas activas. Cancela alguna para reservar otra.",
     "slotFull": "No queda sitio a esa hora. Elige otra.",
@@ -3800,7 +3806,9 @@
     "modeLabel": "Forma de entrega",
     "percent": "{{percent}} %",
     "quoted": "«{{text}}»",
-    "reserveAgainIn": "Reservar otra vez en {{name}}"
+    "reserveAgainIn": "Reservar otra vez en {{name}}",
+    "venueGone": "Ya no está disponible",
+    "venueGoneText": "{{name}} ya no se puede pedir en LUMEN. Tu carrito se queda como estaba."
   },
   "trabajo": {
     "search": "Buscar empleo",
@@ -4164,7 +4172,10 @@
       "noneText": "Cuando este restaurante busque personal, sus ofertas saldrán aquí.",
       "pick": "Toca la empresa que es «{{name}}». Sus ofertas abiertas saldrán en la ficha del restaurante.",
       "linked": "Enlazada",
-      "failed": "No se ha podido enlazar. Solo quien es propietario de la empresa y del restaurante puede hacerlo."
+      "failed": "No se ha podido enlazar. Solo quien es propietario de la empresa y del restaurante puede hacerlo.",
+      "elsewhere": "Enlazada con otro restaurante",
+      "move": "Cambiar de restaurante",
+      "moveText": "{{company}} está enlazada con otro restaurante. Si la enlazas con «{{name}}», sus ofertas dejarán de salir en el otro."
     },
     "chat": "Escribir",
     "chatWith": "Escribir a {{name}}",

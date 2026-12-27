@@ -1,5 +1,5 @@
 import { collectExport, type CopyCoverage } from '@lumen/contracts';
-import { and, eq, getTableName, ne } from 'drizzle-orm';
+import { and, eq, getTableName, isNotNull, ne } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { ComidaContext } from './context';
 import * as s from './schema';
@@ -27,7 +27,7 @@ export const COMIDA_COPY: CopyCoverage = {
 
 /** Lo que las listas de la app no enseñan: textos de incidencias, carta propia y lo demás. */
 export async function exportComidaRows({ db }: ComidaContext, accountId: string) {
-  const [issues, answers, menu, listed, liked, rows] = await Promise.all([
+  const [issues, answers, replies, menu, listed, liked, rows] = await Promise.all([
     db
       .select({ issue: s.issues })
       .from(s.issues)
@@ -40,6 +40,12 @@ export async function exportComidaRows({ db }: ComidaContext, accountId: string)
       .innerJoin(s.orders, eq(s.orders.id, s.issues.orderId))
       .innerJoin(s.restaurants, eq(s.restaurants.id, s.orders.restaurantId))
       .where(and(eq(s.restaurants.ownerId, accountId), ne(s.issues.venueAnswer, ''))),
+    // Lo que contestó en las reseñas de sus locales, sin el texto de quien las escribió (R4B-03).
+    db
+      .select({ restaurant: s.restaurants.name, reply: s.reviews.reply })
+      .from(s.reviews)
+      .innerJoin(s.restaurants, eq(s.restaurants.id, s.reviews.restaurantId))
+      .where(and(eq(s.restaurants.ownerId, accountId), isNotNull(s.reviews.reply))),
     db
       .select({ dish: s.dishes })
       .from(s.dishes)
@@ -64,6 +70,7 @@ export async function exportComidaRows({ db }: ComidaContext, accountId: string)
     favorites: liked.map(({ name }) => name),
     issues: issues.map(({ issue: { venueAnswer: _, ...issue } }) => issue),
     claimAnswers: answers,
+    reviewReplies: replies,
     ownMenu: menu.map(({ dish }) => dish),
   };
 }

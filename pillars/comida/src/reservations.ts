@@ -5,6 +5,7 @@ import {
   RESERVATION_SLOT_MINUTES,
   RESERVATION_TABLE_MINUTES,
   RESERVATIONS_ACTIVE_MAX,
+  RESERVATIONS_DROPPED_MAX,
   RESERVATIONS_PER_DAY,
   type Availability,
   type Reservation,
@@ -241,13 +242,17 @@ export class ReservationService {
 
   /**
    * Pocas mesas por persona, local y día, y ninguna más si el local ya le ha cancelado una: si no,
-   * una cuenta llenaría el comedor y lo volvería a llenar cada vez que se la quitan.
+   * una cuenta llenaría el comedor y lo volvería a llenar cada vez que se la quitan. Tampoco se puede
+   * soltar y coger la misma una y otra vez: cada vuelta avisa de un sitio a quien espera (R4A-08).
    */
   private async assertWelcome(tx: Tx, ownerId: string, restaurantId: string, day: string) {
     const [row] = await tx
       .select({
         held: count(sql`case when ${reservations.cancelledAt} is null then 1 end`),
         refused: count(sql`case when ${reservations.byVenue} then 1 end`),
+        dropped: count(
+          sql`case when ${reservations.cancelledAt} is not null and not ${reservations.byVenue} then 1 end`,
+        ),
       })
       .from(reservations)
       .where(
@@ -258,6 +263,7 @@ export class ReservationService {
         ),
       );
     if (row!.refused || row!.held >= RESERVATIONS_PER_DAY) throw new LumenError('CONFLICT');
+    if (row!.dropped >= RESERVATIONS_DROPPED_MAX) throw new LumenError('LIMIT_REACHED');
   }
 
   async create(ownerId: string, input: ReservationCreate): Promise<Reservation> {

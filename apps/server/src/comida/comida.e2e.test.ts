@@ -1,15 +1,16 @@
 import { APP_CONTRACT_HEADER } from '@lumen/contracts';
+import { FlagService } from '@lumen/flags';
 import { citasAppHarness } from '../testing/citas-app';
 
 const KEY = (n: number) => `01900000-0000-7000-8000-0000000004${String(n).padStart(2, '0')}`;
 const OPENING = { address: 'Carrer Major 1, Lleida', employment: 'empleado', acceptTerms: true };
 
 describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () => {
-  const { start, http, user, verify } = citasAppHarness();
+  const { start, http, user, verify, service, staffAuth, comidaClock } = citasAppHarness();
 
   /** Marta con cuenta de Banco y 50 € de saldo. */
-  const marta = async () => {
-    await start('', { comida: true });
+  const marta = async (moderation = false) => {
+    await start('', { comida: true, moderation });
     const person = await user('martasoler');
     await verify(person.auth);
     await http().post('/v1/banco/account').set(person.auth).send(OPENING).expect(201);
@@ -318,6 +319,71 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     await http().delete(`${base}/restaurants/${id}`).set(other.auth).expect(404);
     await http().delete(`${base}/restaurants/${id}`).set(owner.auth).expect(204);
     await http().get(`/v1/comida/restaurants/${id}`).set(other.auth).expect(404);
+  });
+
+  test('una reseña y una lista compartida se denuncian, y cada caso va a la cuenta de su autora (R4A-04)', async () => {
+    const me = await marta(true);
+    const other = await user('laiagiro');
+    const body = await pizzas(me.auth);
+    const place = `/v1/comida/restaurants/${body.restaurantId}`;
+    await http().post('/v1/comida/orders').set(me.auth).send(body).expect(201);
+    comidaClock().offsetMs += 3 * 3_600_000;
+    // La revisión automática abre caso sin que nadie denuncie.
+    const text = 'Se donde vives, cocinero.';
+    const saved = await http().put(`${place}/review`).set(me.auth).send({ stars: 1, text });
+    expect(saved.status).toBe(200);
+    const [review] = saved.body.reviews;
+    const reason = { reason: 'harassment' };
+    const report = (path: string, auth = other.auth) =>
+      http().post(`/v1/comida/${path}/report`).set(auth).send(reason);
+    await report(`reviews/${review.id}`).expect(204);
+    // Sin respuesta no hay nada que denunciar, y lo propio no se denuncia.
+    await report(`reviews/${review.id}/reply`).expect(404);
+    await report(`reviews/${review.id}`, me.auth).expect(404);
+
+    const made = await http().post('/v1/comida/lists').set(me.auth).send({ name: 'Cenas' });
+    const listId = made.body.lists[0].id;
+    await report(`lists/${listId}`).expect(404);
+    await http()
+      .put(`/v1/comida/lists/${listId}/sharing`)
+      .set(me.auth)
+      .send({ shared: true })
+      .expect(204);
+    await report(`lists/${listId}`).expect(204);
+    await report(`lists/${KEY(9)}`).expect(404);
+
+    const { cases } = (
+      await http()
+        .get('/v1/admin/moderation/cases')
+        .set(await staffAuth('moderacion'))
+        .expect(200)
+    ).body;
+    expect(cases).toHaveLength(2);
+    expect(cases).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ target: 'resena', accountId: me.accountId }),
+        expect.objectContaining({ target: 'cuenta', accountId: me.accountId }),
+      ]),
+    );
+  });
+
+  test('en pausa, lo pagado se sigue viendo, cancelando y reclamando; no se pide nada (R4B-01)', async () => {
+    const me = await marta();
+    const body = await pizzas(me.auth);
+    const order = await http().post('/v1/comida/orders').set(me.auth).send(body).expect(201);
+    service<FlagService>(FlagService as never).pause(['comida']);
+    const path = `/v1/comida/orders/${order.body.id}`;
+    const again = { ...body, idempotencyKey: KEY(3) };
+    await http().post('/v1/comida/orders').set(me.auth).send(again).expect(404);
+    await http().get('/v1/comida/restaurants').set(me.auth).expect(404);
+    await http().get('/v1/comida/orders').set(me.auth).expect(200);
+    await http().get(path).set(me.auth).expect(200);
+    await http().get('/v1/comida/reservations').set(me.auth).expect(200);
+    await http().get('/v1/comida/owner/restaurants').set(me.auth).expect(200);
+    // Aún no se ha entregado: la ruta contesta, y dice que no toca.
+    const issue = { reason: 'no-llego', items: [], text: '' };
+    await http().post(`${path}/issue`).set(me.auth).send(issue).expect(409);
+    await http().post(`${path}/cancellation`).set(me.auth).expect(200);
   });
 
   test('con el pilar apagado sus rutas no existen', async () => {

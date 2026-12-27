@@ -1,12 +1,14 @@
 import {
   AUTO_REFUND_DAYS,
   AUTO_REFUND_MAX_CENTS,
+  AUTO_REFUNDS_PER_VENUE,
   CLAIM_HISTORY_DAYS,
   eachOrFail,
   CLAIM_REVIEW_HOURS,
   ISSUE_WINDOW_HOURS,
   LumenError,
   MONEY_MAX_CENTS,
+  ORDERS_CANCELLED_MAX,
   ORDERS_SHOWN,
   type MovementPlace,
   type Order,
@@ -135,10 +137,14 @@ export class OrderService {
     const reported = await this.ctx.db.select().from(issues).where(inArray(issues.orderId, ids));
     const issueOf = new Map(reported.map((issue) => [issue.orderId, issue]));
     const venues = await this.ctx.db
-      .select({ id: restaurants.id, cuisine: restaurants.cuisine })
+      .select({
+        id: restaurants.id,
+        cuisine: restaurants.cuisine,
+        address: restaurants.address,
+      })
       .from(restaurants)
       .where(inArray(restaurants.id, [...new Set(rows.map((row) => row.restaurantId))]));
-    const cuisineOf = new Map(venues.map((venue) => [venue.id, venue.cuisine]));
+    const venueOf = new Map(venues.map((venue) => [venue.id, venue]));
     const itemView = (item: ItemRow): OrderItem => ({
       name: item.name,
       quantity: item.quantity,
@@ -148,7 +154,10 @@ export class OrderService {
       ...(item.allergens && item.traces ? { allergens: item.allergens, traces: item.traces } : {}),
     });
     const now = this.ctx.clock.now();
-    const feePayers = await this.groups.feePayers(rows);
+    const [feePayers, hidden] = await Promise.all([
+      this.groups.feePayers(rows),
+      this.groups.withoutAddress(rows),
+    ]);
     return rows.map((row) => {
       const { acceptedAt, readyAt, etaAt } = timeline(row);
       const issue = issueOf.get(row.id);
@@ -157,11 +166,12 @@ export class OrderService {
         id: row.id,
         restaurantId: row.restaurantId,
         restaurantName: row.restaurantName,
-        cuisine: cuisineOf.get(row.restaurantId),
+        cuisine: venueOf.get(row.restaurantId)?.cuisine,
+        ...(row.mode === 'recoger' ? { venueAddress: venueOf.get(row.restaurantId)?.address } : {}),
         mode: row.mode,
         status: statusOf(row, now),
         items: items.filter((item) => item.orderId === row.id).map(itemView),
-        address: row.address,
+        address: hidden.has(row.id) ? '' : row.address,
         instructions: row.instructions,
         contactless: row.contactless,
         subtotalCents: row.subtotalCents,
@@ -290,11 +300,14 @@ export class OrderService {
     // Quien lleva el local no se compra a sí mismo: serían ventas y reembolsos inventados.
     if (restaurant.ownerId === ownerId) throw new LumenError('FORBIDDEN');
     // En un pedido de grupo la forma de entrega y la dirección son las del grupo (COM-14).
-    const group = input.groupId ? await this.groups.joinable(input.groupId, restaurant.id) : null;
+    const group = input.groupId
+      ? await this.groups.joinable(ownerId, input.groupId, restaurant.id)
+      : null;
     const mode = group?.mode ?? input.mode;
     const offered = mode === 'domicilio' ? restaurant.delivery : restaurant.pickup;
     if (!offered) throw new LumenError('VALIDATION_FAILED');
     if (!takesOrders(restaurant, this.ctx.clock.now())) throw new LumenError('CONFLICT');
+    await this.assertServes(ownerId, restaurant.id);
     const menu = await this.restaurants.dishRows(
       restaurant.id,
       input.items.map((item) => item.dishId),
@@ -357,7 +370,7 @@ export class OrderService {
           .returning();
         // Ya lo ha guardado otra petición igual, o se está devolviendo: aquí no hay pedido que hacer.
         if (!live) throw new LumenError('CONFLICT');
-        if (group) await this.groups.hold(tx, group.id, group.paysFee);
+        if (group) await this.groups.hold(tx, group.id, ownerId, group.paysFee);
         // El local puede haber cerrado para siempre mientras se cobraba: nadie vería el pedido.
         const [venue] = await tx
           .select({ active: restaurants.active })
@@ -397,6 +410,21 @@ export class OrderService {
       throw error;
     }
     return this.get(ownerId, id);
+  }
+
+  /** Pedir y cancelar gratis en bucle llenaría la cocina de pedidos que nadie va a recoger (R4A-01). */
+  private async assertServes(ownerId: string, restaurantId: string): Promise<void> {
+    const since = new Date(this.ctx.clock.now().getTime() - DAY_MS);
+    const cancelled = await this.ctx.db.$count(
+      orders,
+      and(
+        eq(orders.ownerId, ownerId),
+        eq(orders.restaurantId, restaurantId),
+        eq(orders.rejected, false),
+        gt(orders.cancelledAt, since),
+      ),
+    );
+    if (cancelled >= ORDERS_CANCELLED_MAX) throw new LumenError('LIMIT_REACHED');
   }
 
   /** Mientras se cobraba, ningún plato se ha retirado ni ha cambiado de alérgenos. */
@@ -574,13 +602,16 @@ export class OrderService {
       const claimed = claimedCents(row, issue, lines);
       const partial = positions.length > 0 && positions.length < lines.length;
       const small = partial && claimed <= AUTO_REFUND_MAX_CENTS;
-      const automatic = small && !(await this.refundedLately(tx, ownerId, now));
+      const automatic =
+        small && !(await this.refundedLately(tx, { ownerId, restaurantId: row.restaurantId }, now));
+      const attended = automatic || (await this.isAttended(tx, row.restaurantId));
       await tx.insert(issues).values({
         ...issue,
         orderId: id,
         text: input.text,
         createdAt: now,
-        status: automatic ? 'devuelta' : 'revision',
+        // Quien lleva el local no puede entrar a contestar: esperarle solo retrasa la respuesta.
+        status: automatic ? 'devuelta' : attended ? 'revision' : 'soporte',
       });
       if (!automatic) return null;
       const [updated] = await tx
@@ -594,26 +625,51 @@ export class OrderService {
     return this.get(ownerId, id);
   }
 
-  /** Ya se le devolvió algo sin revisar hace poco: lo siguiente lo mira antes el restaurante. */
-  private async refundedLately(tx: ComidaTx, ownerId: string, now: Date): Promise<boolean> {
-    const [recent] = await tx
-      .select({ id: issues.orderId })
+  /** El restaurante no es de nadie (los de prueba) o quien lo lleva puede entrar en su cuenta. */
+  private async isAttended(tx: ComidaTx, restaurantId: string): Promise<boolean> {
+    const [venue] = await tx
+      .select({ ownerId: restaurants.ownerId })
+      .from(restaurants)
+      .where(eq(restaurants.id, restaurantId));
+    const ownerId = venue?.ownerId;
+    return !ownerId || (await this.ctx.activeAmong([ownerId])).has(ownerId);
+  }
+
+  /**
+   * Ya se le devolvió algo sin revisar hace poco, o ya se ha hecho varias veces a cuenta de ese
+   * restaurante: lo siguiente lo mira antes él.
+   */
+  private async refundedLately(
+    tx: ComidaTx,
+    { ownerId, restaurantId }: { ownerId: string; restaurantId: string },
+    now: Date,
+  ): Promise<boolean> {
+    // Los del mismo local van en fila: varias a la vez contarían todas las mismas.
+    await lockAccount(tx, restaurantId);
+    const recent = await tx
+      .select({ ownerId: orders.ownerId })
       .from(issues)
       .innerJoin(orders, eq(orders.id, issues.orderId))
       .where(
         and(
-          eq(orders.ownerId, ownerId),
+          or(eq(orders.ownerId, ownerId), eq(orders.restaurantId, restaurantId)),
           eq(issues.status, 'devuelta'),
           isNull(issues.answeredAt),
           gt(issues.createdAt, new Date(now.getTime() - AUTO_REFUND_DAYS * DAY_MS)),
         ),
       )
-      .limit(1);
-    return !!recent;
+      .limit(AUTO_REFUNDS_PER_VENUE);
+    return (
+      recent.length >= AUTO_REFUNDS_PER_VENUE || recent.some((claim) => claim.ownerId === ownerId)
+    );
   }
 
-  /** Las incidencias en un estado: las del restaurante que las revisa o la cola de soporte. */
-  async claims(status: 'revision' | 'soporte', restaurantId?: string) {
+  /**
+   * Las incidencias en un estado: las del restaurante que las revisa, la cola de soporte o las que
+   * soporte denegó hace poco y aún se pueden corregir.
+   */
+  async claims(status: 'revision' | 'soporte' | 'denegada', restaurantId?: string) {
+    const since = new Date(this.ctx.clock.now().getTime() - DENIED_MS);
     const rows = await this.ctx.db
       .select({
         issue: issues,
@@ -627,6 +683,9 @@ export class OrderService {
       .where(
         and(
           eq(issues.status, status),
+          status === 'denegada'
+            ? and(gt(issues.deniedAt, since), isNull(orders.settlementId))
+            : undefined,
           restaurantId ? eq(orders.restaurantId, restaurantId) : undefined,
         ),
       )
@@ -662,6 +721,8 @@ export class OrderService {
         orderedAt: order.createdAt.toISOString(),
         venueAnswer: issue.venueAnswer,
         rejectedAt: issue.rejectedAt?.toISOString() ?? null,
+        /** Por qué no se devolvió; vacío si no se ha denegado. */
+        answer: issue.answer,
       };
     });
   }
@@ -778,6 +839,21 @@ export class OrderService {
     if (refunded) await this.refundNow(refunded);
   }
 
+  /** Soporte vuelve a mirar una que denegó por error, mientras no se le haya pagado al restaurante. */
+  async reopenClaim(orderId: string): Promise<void> {
+    await this.ctx.db.transaction(async (tx) => {
+      const [row] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update');
+      if (!row) throw new LumenError('NOT_FOUND');
+      if (row.settlementId) throw new LumenError('CONFLICT');
+      const reopened = await tx
+        .update(issues)
+        .set({ status: 'soporte', deniedAt: null, answer: '' })
+        .where(and(eq(issues.orderId, orderId), eq(issues.status, 'denegada')))
+        .returning({ id: issues.orderId });
+      if (!reopened.length) throw new LumenError('CONFLICT');
+    });
+  }
+
   /**
    * La devolución de algo que ya ha quedado decidido y escrito. Si la Cartera falla ahora, la repite
    * `settleRefunds`: decir que ha fallado haría cancelar o contestar otra vez lo que ya está hecho.
@@ -790,13 +866,37 @@ export class OrderService {
     for (const row of rows) await this.refundFee(row).catch(() => undefined);
   }
 
-  /** Lo que el restaurante no contesta a tiempo pasa a soporte. Se llama cada hora. */
+  /**
+   * Lo que el restaurante no contesta a tiempo pasa a soporte, y lo de quien ya no puede entrar a
+   * contestar, sin esperar. Se llama cada hora.
+   */
   async escalateClaims(): Promise<number> {
+    const waiting = await this.ctx.db
+      .select({ orderId: issues.orderId, ownerId: restaurants.ownerId })
+      .from(issues)
+      .innerJoin(orders, eq(orders.id, issues.orderId))
+      .innerJoin(restaurants, eq(restaurants.id, orders.restaurantId))
+      .where(eq(issues.status, 'revision'));
+    const active = await this.ctx.activeAmong([
+      ...new Set(waiting.flatMap(({ ownerId }) => ownerId ?? [])),
+    ]);
+    const unattended = waiting.filter(({ ownerId }) => ownerId && !active.has(ownerId));
     const before = new Date(this.ctx.clock.now().getTime() - CLAIM_REVIEW_HOURS * HOUR_MS);
     const moved = await this.ctx.db
       .update(issues)
       .set({ status: 'soporte' })
-      .where(and(eq(issues.status, 'revision'), lt(issues.createdAt, before)))
+      .where(
+        and(
+          eq(issues.status, 'revision'),
+          or(
+            lt(issues.createdAt, before),
+            inArray(
+              issues.orderId,
+              unattended.map(({ orderId }) => orderId),
+            ),
+          ),
+        ),
+      )
       .returning();
     return moved.length;
   }

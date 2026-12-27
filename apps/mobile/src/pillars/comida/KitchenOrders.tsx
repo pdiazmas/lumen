@@ -9,7 +9,7 @@ import { CardHeading } from '@/shell/CardHeading';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { comidaApi } from './api';
-import { shortCode, statusKey, useClock } from './texts';
+import { issueReasonKey, shortCode, statusKey, useClock } from './texts';
 
 /** Las partes de un pedido de grupo, seguidas: se preparan y se entregan juntas (COM-14). */
 const byGroup = (orders: KitchenOrder[]) =>
@@ -140,8 +140,13 @@ export function FinishedOrders({ orders }: { orders: KitchenOrder[] }) {
             ...(order.returnedCents
               ? [t('comida.owner.returned', { amount: euros(order.returnedCents) })]
               : []),
+            ...(order.complaint
+              ? [t(issueReasonKey(order.complaint.reason, order.mode)), order.complaint.text]
+              : []),
             ...(order.underReview ? [t('comida.settle.disputed')] : []),
-          ].join(' · ')}
+          ]
+            .filter(Boolean)
+            .join(' · ')}
           amount={euros(order.subtotalCents)}
           last={i === orders.length - 1}
         />

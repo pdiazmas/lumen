@@ -32,6 +32,8 @@ export interface ComidaContext {
   wallet: WalletPort;
   /** De estas cuentas, las que pueden atender un restaurante: ni congeladas ni con una medida. */
   activeAmong(accountIds: string[]): Promise<Set<string>>;
+  /** Si una de las dos cuentas ha bloqueado a la otra. */
+  isBlockedBetween(a: string, b: string): Promise<boolean>;
   /** Si la persona deja usar sus pedidos para recomendarle restaurantes (NUC-10). */
   mayUseOrders(accountId: string): Promise<boolean>;
   clock: Clock;

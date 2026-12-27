@@ -244,6 +244,14 @@ export class PostService {
     });
   }
 
+  /** El local etiquetado se llama ahora de otra forma. */
+  async renameTag({ label, ...ref }: LumenTag): Promise<void> {
+    await this.ctx.db
+      .update(posts)
+      .set({ lumenTag: { ...ref, label } })
+      .where(sql`${posts.lumenTag} @> ${JSON.stringify(ref)}::jsonb`);
+  }
+
   async purge(accountId: string): Promise<void> {
     await this.ctx.db.delete(posts).where(eq(posts.authorId, accountId));
     await this.media.removeOwnedBy(accountId);

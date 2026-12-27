@@ -113,6 +113,9 @@ export class FoodListService {
     const [row] = await this.ctx.db.select().from(foodLists).where(eq(foodLists.id, id));
     const mine = row?.ownerId === viewerId;
     if (!row || !(mine || row.shared)) throw new LumenError('NOT_FOUND');
+    // Lo de una cuenta con una medida no lo ve nadie más (D-188).
+    if (!mine && !(await this.ctx.activeAmong([row.ownerId])).has(row.ownerId))
+      throw new LumenError('NOT_FOUND');
     const rows = await this.ctx.db
       .select({ restaurant: restaurants })
       .from(foodListItems)

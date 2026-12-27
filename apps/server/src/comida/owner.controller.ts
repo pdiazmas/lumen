@@ -24,9 +24,11 @@ import {
   type VenuePause,
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
-import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
+import type { Social } from '@lumen/social';
+import { Controller, Delete, Get, HttpCode, Inject, Optional, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { LaterFields } from '../http/later-fields';
+import { isVerified } from '../http/ports';
 import {
   CurrentPrincipal,
   IdParam,
@@ -36,7 +38,9 @@ import {
   type Principal,
 } from '../http/pillar';
 import { IDENTITY } from '../identity/tokens';
-import { isVerified } from '../http/ports';
+import { ReportForwarder } from '../moderation/forwarder';
+import { WhilePaused } from '../security/decorators';
+import { SOCIAL } from '../social/tokens';
 import { COMIDA } from './tokens';
 
 /** Abrir un restaurante lo pone a la vista de todos: muy pocas veces por hora. */
@@ -47,7 +51,7 @@ const REPLY_THROTTLE = perHour(60);
 /** Lo que la primera app no conoce del panel. */
 const PANEL_LATER = [
   ...['paused', 'discountPercent', 'started', 'reason', 'refundCents', 'returnedCents'],
-  ...['readyAt', 'underReview', 'orderedMode', 'orderedAt'],
+  ...['readyAt', 'underReview', 'orderedMode', 'orderedAt', 'complaint'],
 ];
 /** Liquidar mueve dinero: pocas veces por hora. */
 const SETTLE_THROTTLE = perHour(10);
@@ -59,9 +63,18 @@ export class ComidaOwnerController {
   constructor(
     @Inject(COMIDA) private readonly comida: Comida,
     @Inject(IDENTITY) private readonly identity: Identity,
+    private readonly reports: ReportForwarder,
+    @Optional() @Inject(SOCIAL) private readonly social?: Social,
   ) {}
 
+  /** Lo que se publica pasa por la revisión automática, que solo abre caso (TRV-07). */
+  private async screen(accountId: string, targetId: string, texts: string[]): Promise<void> {
+    const place = { origin: 'comida', target: 'cuenta', targetId, accountId } as const;
+    await this.reports.screen(place, texts.join('\n'));
+  }
+
   @Get('restaurants')
+  @WhilePaused()
   @LaterFields('paused')
   async list(@CurrentPrincipal() me: Principal): Promise<OwnedRestaurantList> {
     return { restaurants: await this.comida.owners.list(me.accountId) };
@@ -76,10 +89,13 @@ export class ComidaOwnerController {
   ): Promise<OwnedRestaurant> {
     const verified = await isVerified(this.identity)(me.accountId);
     if (!verified) throw new LumenError('FORBIDDEN');
-    return this.comida.owners.create(me.accountId, body);
+    const created = await this.comida.owners.create(me.accountId, body);
+    await this.screen(me.accountId, created.id, [body.name, body.address, body.description]);
+    return created;
   }
 
   @Get('restaurants/:id')
+  @WhilePaused()
   @LaterFields(...PANEL_LATER)
   panel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<RestaurantPanel> {
     return this.comida.owners.panel(me.accountId, id);
@@ -103,23 +119,26 @@ export class ComidaOwnerController {
 
   @Post('restaurants/:id/dishes')
   @Throttle(MENU_THROTTLE)
-  addDish(
+  async addDish(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(DishInputSchema) body: DishInput,
   ): Promise<OwnedDish> {
-    return this.comida.owners.addDish(me.accountId, id, body);
+    const added = await this.comida.owners.addDish(me.accountId, id, body);
+    await this.screen(me.accountId, id, [body.name, body.description, body.section]);
+    return added;
   }
 
   @Put('dishes/:id')
   @HttpCode(204)
   @Throttle(MENU_THROTTLE)
-  updateDish(
+  async updateDish(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(DishInputSchema) body: DishInput,
   ): Promise<void> {
-    return this.comida.owners.updateDish(me.accountId, id, body);
+    const restaurantId = await this.comida.owners.updateDish(me.accountId, id, body);
+    await this.screen(me.accountId, restaurantId, [body.name, body.description, body.section]);
   }
 
   @Put('dishes/:id/availability')
@@ -135,6 +154,7 @@ export class ComidaOwnerController {
 
   /** El restaurante no puede prepararlo: se cancela y se devuelve entero al cliente. */
   @Post('orders/:id/rejection')
+  @WhilePaused()
   @HttpCode(204)
   @Throttle(MENU_THROTTLE)
   rejectOrder(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
@@ -143,6 +163,7 @@ export class ComidaOwnerController {
 
   /** Respuesta a una reclamación en revisión: devolver lo reclamado o dejarlo en manos de soporte (SEG-28). */
   @Post('orders/:id/claim')
+  @WhilePaused()
   @HttpCode(204)
   @Throttle(MENU_THROTTLE)
   answerClaim(
@@ -156,12 +177,15 @@ export class ComidaOwnerController {
   @Put('reviews/:id/reply')
   @HttpCode(204)
   @Throttle(REPLY_THROTTLE)
-  reply(
+  async reply(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(ReviewReplySchema) body: ReviewReply,
   ): Promise<void> {
-    return this.comida.owners.reply(me.accountId, id, body.text);
+    const { accountId } = me;
+    await this.comida.owners.reply(accountId, id, body.text);
+    const reply = { origin: 'comida', target: 'respuesta', targetId: id, accountId } as const;
+    await this.reports.screen(reply, body.text);
   }
 
   /** Descuento en la carta para quien reserve por LUMEN (COM-19); 0 lo quita. */
@@ -185,12 +209,15 @@ export class ComidaOwnerController {
   @Put('restaurants/:id/venue')
   @HttpCode(204)
   @Throttle(MENU_THROTTLE)
-  setVenue(
+  async setVenue(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(OwnedRestaurantInputSchema) body: OwnedRestaurantInput,
   ): Promise<void> {
-    return this.comida.owners.setVenue(me.accountId, id, body);
+    await this.comida.owners.setVenue(me.accountId, id, body);
+    await this.screen(me.accountId, id, [body.name, body.address, body.description]);
+    // Las publicaciones que lo etiquetan guardan su nombre.
+    await this.social?.posts.renameTag({ kind: 'restaurante', id, label: body.name });
   }
 
   /** Dejar de recibir pedidos un rato, o volver a recibirlos, sin tocar el horario. */
@@ -220,6 +247,7 @@ export class ComidaOwnerController {
 
   /** El restaurante no puede atender una reserva: se cancela y se avisa a quien reservó. */
   @Post('reservations/:id/cancellation')
+  @WhilePaused()
   @HttpCode(204)
   @Throttle(MENU_THROTTLE)
   cancelBooking(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {

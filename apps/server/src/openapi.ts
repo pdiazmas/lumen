@@ -1044,6 +1044,17 @@ const ADMIN_ROUTES: Route[] = (
     },
     {
       method: 'get',
+      path: '/v1/admin/support/order-claims/denied',
+      summary: 'Incidencias denegadas hace poco que aún se pueden corregir',
+      response: z.array(StaffOrderClaimSchema),
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/order-claims/{id}/reopen',
+      summary: 'Devolver a la cola una incidencia denegada por error',
+    },
+    {
+      method: 'get',
       path: '/v1/admin/moderation/transparency',
       summary: 'Datos para el informe de transparencia',
       response: TransparencyReportSchema,

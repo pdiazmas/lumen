@@ -205,6 +205,12 @@ export const comidaApi = {
     }),
   reportReview: (reviewId: string, body: ReviewReport) =>
     authedRequest(`${BASE}/reviews/${id(reviewId)}/report`, { method: 'POST', body }),
+  reportReply: (reviewId: string, body: ReviewReport) =>
+    authedRequest(`${BASE}/reviews/${id(reviewId)}/reply/report`, { method: 'POST', body }),
+  reportVenue: (restaurantId: string, body: ReviewReport) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/report`, { method: 'POST', body }),
+  reportList: (listId: string, body: ReviewReport) =>
+    authedRequest(`${BASE}/lists/${id(listId)}/report`, { method: 'POST', body }),
   replyReview: (reviewId: string, text: string) =>
     authedRequest(`${BASE}/owner/reviews/${id(reviewId)}/reply`, { method: 'PUT', body: { text } }),
 };

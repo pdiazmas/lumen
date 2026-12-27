@@ -13,7 +13,7 @@ import { comidaApi } from './api';
 import { joinGroup } from './cartStore';
 
 /** Enlace que abre este pedido de grupo en la app de quien lo recibe. */
-const groupLink = (id: string) => `lumen://comida/grupo/${id}`;
+const groupLink = (id: string) => `https://lumen.app/comida/grupo/${id}`;
 
 /**
  * Pedido de grupo (COM-14): quien lo abre comparte el enlace; cada persona añade su parte y la paga

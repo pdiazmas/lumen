@@ -229,11 +229,24 @@ export class AdminSupportController {
 
   /** Incidencias de pedidos que el restaurante no ha aceptado o no ha contestado (SEG-28). */
   @Get('order-claims')
-  async orderClaims(@CurrentStaff() me: StaffPrincipal): Promise<StaffOrderClaim[]> {
+  orderClaims(@CurrentStaff() me: StaffPrincipal): Promise<StaffOrderClaim[]> {
+    return this.claims(me, 'soporte');
+  }
+
+  /** Las denegadas hace poco que aún se pueden corregir: el restaurante no las ha cobrado. */
+  @Get('order-claims/denied')
+  deniedClaims(@CurrentStaff() me: StaffPrincipal): Promise<StaffOrderClaim[]> {
+    return this.claims(me, 'denegada');
+  }
+
+  private async claims(
+    me: StaffPrincipal,
+    status: 'soporte' | 'denegada',
+  ): Promise<StaffOrderClaim[]> {
     if (!this.comida) return [];
     const own = await this.access.ownership(me);
     // Ni las que pone uno ni las de su propio restaurante (PER-14).
-    const claims = (await this.comida.orders.claims('soporte')).filter(
+    const claims = (await this.comida.orders.claims(status)).filter(
       (claim) => !partiesOf(claim).some(own),
     );
     if (!claims.length) return [];
@@ -253,6 +266,27 @@ export class AdminSupportController {
     }));
   }
 
+  /** Una denegada por error vuelve a la cola, y quien reclamó la ve otra vez en revisión. */
+  @Post('order-claims/:id/reopen')
+  @HttpCode(204)
+  async reopenOrderClaim(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+  ): Promise<void> {
+    const { comida, claim } = await this.claim(me, 'denegada', id);
+    const about = { accountId: claim.customerId, caseRef: null };
+    await this.access.record(me, 'Incidencia de pedido reabierta', about);
+    await comida.orders.reopenClaim(id);
+  }
+
+  /** Una incidencia en ese estado que no es suya. */
+  private async claim(me: StaffPrincipal, status: 'soporte' | 'denegada', id: string) {
+    const claim = (await this.comida?.orders.claims(status))?.find((c) => c.orderId === id);
+    if (!this.comida || !claim) throw new LumenError('NOT_FOUND');
+    await this.access.assertNotOwn(me, partiesOf(claim));
+    return { comida: this.comida, claim };
+  }
+
   /** Soporte decide: devolver lo reclamado o denegar. Queda en el registro. */
   @Post('order-claims/:id')
   @HttpCode(204)
@@ -261,13 +295,10 @@ export class AdminSupportController {
     @IdParam('id') id: string,
     @ZodBody(StaffClaimAnswerSchema) body: StaffClaimAnswer,
   ): Promise<void> {
-    if (!this.comida) throw new LumenError('NOT_FOUND');
-    const claim = (await this.comida.orders.claims('soporte')).find((c) => c.orderId === id);
-    if (!claim) throw new LumenError('NOT_FOUND');
-    await this.access.assertNotOwn(me, partiesOf(claim));
+    const { comida, claim } = await this.claim(me, 'soporte', id);
     const action = body.refund ? 'Incidencia de pedido devuelta' : 'Incidencia de pedido denegada';
     await this.access.record(me, action, { accountId: claim.customerId, caseRef: null });
     const answer = body.refund ? undefined : body.answer;
-    await this.comida.orders.answerClaim('soporte', id, body.refund, { answer });
+    await comida.orders.answerClaim('soporte', id, body.refund, { answer });
   }
 }
