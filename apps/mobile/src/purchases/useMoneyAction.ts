@@ -145,6 +145,13 @@ export function useMoneyAction<B>(
           await forget(print);
           setRepeated(!!fresh && !!at && Date.now() - Date.parse(at) > REPEATED_MS);
         } catch (failure) {
+          // En pausa no se repite nada, pero la de antes pudo llegar: no se dice que no (R8A-02).
+          if (fresh && hasCode(failure, 'PILLAR_DISABLED')) {
+            const done = await wasDone?.(key).catch(() => undefined);
+            if (done === undefined) throw new ActionError('banco.uncertain');
+            await forget(print);
+            if (done) return;
+          }
           // Falta el restaurante o la tienda, no la cuenta: es que algo ha cambiado (R10B-02).
           const isGone = onConflict && hasCode(failure, 'NOT_FOUND') && (await hasAccount());
           const error = isGone ? new ApiError('CONFLICT', failure.message, 409) : failure;

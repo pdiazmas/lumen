@@ -2,33 +2,31 @@ import { noticeOf, noticePerRef, type CenterSource, type Notice } from '@lumen/c
 import { and, desc, eq, gt, gte, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { ComidaContext } from './context';
 import { DAY_MS, localNow } from './localtime';
-import { orders, issues, reservations, restaurants } from './schema';
+import { issues, maybeCooking, orders, reservations, restaurants } from './schema';
 import { rejectable } from './timeline';
-import type { OrderService } from './orders';
+import type { ClaimService } from './claims';
 import type { WaitlistService } from './waitlist';
 
 /** Lo que se recuerda un cambio que ya no tiene nada que hacer. */
 const RECENT_MS = 7 * DAY_MS;
-/** Un pedido más viejo ya no está en cocina, tarde lo que tarde el restaurante. */
-const KITCHEN_MS = DAY_MS;
 const ROWS_MAX = 200;
 
 /**
  * Lo que Comida aporta al centro del Núcleo (TRV-04). A quien pide: las horas que esperaba y ya
- * tienen sitio (COM-31), el pedido o la mesa que ha cancelado el restaurante y, un mes, el «no llegó»
- * que soporte no ha devuelto: el devuelto ya lo dice Banco (JOR-04). A quien lleva un restaurante:
- * los pedidos en cocina, las reservas nuevas, los «no llegó» por contestar y lo que LUMEN decidió. Los nombres del local y
+ * tienen sitio (COM-31), el pedido o la mesa que ha cancelado el restaurante y, un mes, lo reclamado
+ * que soporte no ha devuelto: lo devuelto ya lo dice Banco (JOR-04). A quien lleva un restaurante:
+ * los pedidos en cocina, las reservas nuevas, las incidencias por contestar y lo que LUMEN decidió. Los nombres del local y
  * de quien pide no salen de Comida.
  */
 export function comidaCenterSource(
   ctx: ComidaContext,
   waitlist: WaitlistService,
-  orderService: OrderService,
+  claims: ClaimService,
 ): CenterSource {
   async function forCustomer(accountId: string, week: Date): Promise<Notice[]> {
     const [openings, denied, rejected, closed] = await Promise.all([
       waitlist.openings(accountId),
-      orderService.denied(accountId),
+      claims.denied(accountId),
       ctx.db
         .select({ id: orders.id, at: orders.cancelledAt })
         .from(orders)
@@ -77,15 +75,13 @@ export function comidaCenterSource(
         .where(and(mine, where))
         .orderBy(desc(orders.id))
         .limit(ROWS_MAX);
-    const [recent, claims, decided, booked] = await Promise.all([
-      ordersWhere(
-        and(isNull(orders.cancelledAt), gt(orders.createdAt, new Date(now.getTime() - KITCHEN_MS))),
-      ),
+    const [recent, toAnswer, decided, booked] = await Promise.all([
+      ordersWhere(maybeCooking(now)),
       ordersWhere(eq(issues.status, 'revision')),
-      // Lo que el restaurante no aceptó y ya ha decidido LUMEN (R7A-03).
+      // Lo que pasó a soporte, porque el restaurante no lo aceptó o no contestó, y ya está decidido.
       ordersWhere(
         and(
-          isNotNull(issues.rejectedAt),
+          isNotNull(issues.escalatedAt),
           or(gt(issues.answeredAt, week), gt(issues.deniedAt, week)),
         ),
       ),
@@ -114,7 +110,7 @@ export function comidaCenterSource(
     return [
       ...noticePerRef('comida.order', cooking),
       ...noticePerRef('comida.booking', booked),
-      ...claims.map(({ order, claimedAt }) =>
+      ...toAnswer.map(({ order, claimedAt }) =>
         noticeOf('comida.claim', order.id, { ref: order.restaurantId, at: claimedAt! }),
       ),
       ...decided.map(({ order, decidedAt }) =>

@@ -122,7 +122,9 @@ export default function DatePlan() {
           icon="comida"
           title={t('comida.plan.empty')}
           text={t('comida.plan.emptyText')}
-          action={<Button label={t('comida.plan.browse')} onPress={() => router.push('/comida')} />}
+          action={
+            <Button label={t('comida.seeRestaurants')} onPress={() => router.push('/comida')} />
+          }
         />
       ) : null}
       {options.length ? (

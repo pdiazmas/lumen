@@ -112,6 +112,8 @@ export const comidaApi = {
       body,
       schema: ReviewListSchema,
     }),
+  deleteReview: (restaurantId: string) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/review`, { method: 'DELETE' }),
   /** Con `reservation`, las plazas de esa reserva propia cuentan como libres. */
   availability: (restaurantId: string, date: string, party: number, reservation?: string) =>
     authedRequest(

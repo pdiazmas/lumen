@@ -246,7 +246,7 @@ export class AdminSupportController {
     if (!this.comida) return [];
     const own = await this.access.ownership(me);
     // Ni las que pone uno ni las de su propio restaurante (PER-14).
-    const claims = (await this.comida.orders.claims(status)).filter(
+    const claims = (await this.comida.claims.list(status)).filter(
       (claim) => !partiesOf(claim).some(own),
     );
     if (!claims.length) return [];
@@ -254,8 +254,8 @@ export class AdminSupportController {
     const venues = [...new Set(claims.map(({ restaurantId }) => restaurantId))];
     const [names, ofCustomer, ofVenue] = await Promise.all([
       this.identity.staff.usernames(asking),
-      this.comida.orders.claimHistory('ownerId', asking),
-      this.comida.orders.claimHistory('restaurantId', venues),
+      this.comida.claims.history('ownerId', asking),
+      this.comida.claims.history('restaurantId', venues),
     ]);
     await this.access.record(me, 'Incidencias de pedidos', null, asking);
     return claims.map(({ customerId, restaurantId, venueOwnerId: _owner, ...claim }) => ({
@@ -276,12 +276,12 @@ export class AdminSupportController {
     const { comida, claim } = await this.claim(me, 'denegada', id);
     const about = { accountId: claim.customerId, caseRef: null };
     await this.access.record(me, 'Incidencia de pedido reabierta', about);
-    await comida.orders.reopenClaim(id);
+    await comida.claims.reopen(id);
   }
 
   /** Una incidencia en ese estado que no es suya. */
   private async claim(me: StaffPrincipal, status: 'soporte' | 'denegada', id: string) {
-    const [claim] = (await this.comida?.orders.claims(status, { orderId: id })) ?? [];
+    const [claim] = (await this.comida?.claims.list(status, { orderId: id })) ?? [];
     if (!this.comida || !claim) throw new LumenError('NOT_FOUND');
     await this.access.assertNotOwn(me, partiesOf(claim));
     return { comida: this.comida, claim };
@@ -299,6 +299,6 @@ export class AdminSupportController {
     const action = body.refund ? 'Incidencia de pedido devuelta' : 'Incidencia de pedido denegada';
     await this.access.record(me, action, { accountId: claim.customerId, caseRef: null });
     const answer = body.refund ? undefined : body.answer;
-    await comida.orders.answerClaim('soporte', id, body.refund, { answer });
+    await comida.claims.answer('soporte', id, body.refund, { answer });
   }
 }

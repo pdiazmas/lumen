@@ -9,7 +9,7 @@ import {
   syncAddresses,
   useCart,
 } from '@/pillars/comida/cartStore';
-import { dayFromToday } from '@/pillars/comida/texts';
+import { cancellationText, claimUntil, dayFromToday } from '@/pillars/comida/texts';
 import { CARD } from '@/testing/comidaFixtures';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
@@ -425,4 +425,45 @@ test('dos mesas iguales no se confunden al cancelarlas (R7A-05)', async () => {
   await open(`/comida/panel/${CARD.id}`);
   await press(/^Cancelar la reserva: .*21:00, 2 personas, mesa 2 de 2$/);
   expect(await screen.findByText(/mesa 2 de 2 · Nota 97\. Avisamos/)).toBeTruthy();
+});
+
+test('una reseña propia se borra después de confirmarlo (R8B-03)', async () => {
+  const mine: Review = {
+    id: id(30),
+    stars: 2,
+    text: 'Llegó frío',
+    mine: true,
+    reply: null,
+    updatedAt: '2026-12-20T20:00:00.000Z',
+  };
+  const calls = mockServer({
+    [`/v1/comida/restaurants/${CARD.id}/reviews`]: [
+      { rating: { average: 2, count: 1 }, canReview: true, reviews: [mine] },
+      { rating: null, canReview: true, reviews: [] },
+    ],
+    [`/v1/comida/restaurants/${CARD.id}/review`]: [undefined],
+  });
+  await renderRouter(routes(), { initialUrl: `/comida/resenas/${CARD.id}` });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Borrar mi reseña' }));
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Borrar mi reseña' }).at(-1)!);
+  expect(await screen.findByRole('button', { name: 'Escribir reseña' })).toBeTruthy();
+  expect(screen.queryByText('Llegó frío')).toBeNull();
+  expect(calls).toHaveLength(3);
+});
+
+test('el plazo para reclamar cuenta desde que se entrega o se acaba la recogida (R8B-06)', () => {
+  const readyAt = '2026-12-21T12:00:00.000Z';
+  const etaAt = '2026-12-21T12:15:00.000Z';
+  expect(claimUntil({ mode: 'domicilio', readyAt, etaAt })).toBe('2026-12-22T12:15:00.000Z');
+  const pickup = Date.parse(claimUntil({ mode: 'recoger', readyAt, etaAt: readyAt }));
+  expect(pickup).toBeGreaterThan(Date.parse('2026-12-22T12:00:00.000Z'));
+});
+
+test('cancelar solo habla del envío si se paga (R8B-06)', () => {
+  const key = (deliveryFeeCents: number, groupId?: string) =>
+    cancellationText({ deliveryFeeCents, groupId }, ((name: string) => name) as never);
+  expect(key(0)).toBe('comida.cancellationPickup');
+  expect(key(0, id(1))).toBe('comida.cancellationPickup');
+  expect(key(250)).toBe('comida.cancellationDelivery');
+  expect(key(250, id(1))).toBe('comida.cancellationGroupFee');
 });

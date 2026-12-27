@@ -5,14 +5,16 @@ import { exportComidaRows } from './export';
 import { GroupOrderService } from './groups';
 import { HomeService } from './home';
 import { ComidaModeration } from './moderation';
+import { ClaimService } from './claims';
 import { OrderService } from './orders';
+import { PanelService } from './panel';
+import { RefundService } from './refunds';
 import { OwnerService } from './owners';
 import { SettlementService } from './settlements';
 import { ReservationService } from './reservations';
 import { RestaurantService } from './restaurants';
 import { ReviewService } from './reviews';
 import { demoVenueId, seedDemo } from './seed';
-
 import { FoodListService } from './lists';
 import { WaitlistService } from './waitlist';
 import { comidaCenterSource } from './center';
@@ -33,9 +35,12 @@ export function createComida(ctx: ComidaContext) {
   const waiting = new WaitlistService(ctx, reservations, restaurants);
   const lists = new FoodListService(ctx, restaurants);
   const groups = new GroupOrderService(ctx, restaurants);
-  const orders = new OrderService(ctx, restaurants, groups);
+  const refunds = new RefundService(ctx);
+  const orders = new OrderService(ctx, restaurants, groups, refunds);
+  const claims = new ClaimService(ctx, orders, groups, refunds);
   const addresses = new AddressService(ctx);
-  const owners = new OwnerService(ctx, reviews, orders, reservations);
+  const owners = new OwnerService(ctx, reviews, orders, claims, reservations);
+  const panel = new PanelService(ctx, owners, claims);
   const settlements = new SettlementService(ctx, owners, groups);
   return {
     ctx,
@@ -43,24 +48,26 @@ export function createComida(ctx: ComidaContext) {
     home,
     groups,
     orders,
+    claims,
     addresses,
     reviews,
     moderation: new ComidaModeration(ctx),
     reservations,
     waitlist: waiting,
     /** Avisos para el centro del Núcleo, a quien pide y a quien lleva un restaurante. */
-    center: comidaCenterSource(ctx, waiting, orders),
+    center: comidaCenterSource(ctx, waiting, claims),
     lists,
     owners,
+    panel,
     settlements,
     /** Restaurantes inventados para desarrollo y pruebas; no se llama en producción. */
     seedDemo: () => seedDemo(ctx),
     demoVenueId: (name: string) => demoVenueId(ctx, name),
     /** Reintenta las devoluciones pendientes. Se llama cada hora desde el servidor. */
-    settleRefunds: () => orders.settleRefunds(),
+    settleRefunds: () => refunds.settle(),
     settleIntents: () => orders.settleIntents(),
     settlePayouts: () => settlements.settlePayouts(),
-    /** Lo que impide la baja: un «no llegó» sin resolver o una devolución por hacer. */
+    /** Lo que impide la baja: una incidencia sin resolver, una devolución por hacer o ventas por cobrar. */
     async assertSettled(accountId: string): Promise<void> {
       await orders.assertSettled(accountId);
       await settlements.cashOut(accountId);
@@ -74,7 +81,7 @@ export function createComida(ctx: ComidaContext) {
       await groups.purgeAddresses();
     },
     /** Las incidencias que el restaurante no contesta a tiempo pasan a soporte (SEG-28). */
-    escalateClaims: () => orders.escalateClaims(),
+    escalateClaims: () => claims.escalate(),
 
     /** Cerrar un local propio, solo cuando ya no queda nada por cobrar de él (COM-28). */
     async closeVenue(ownerId: string, restaurantId: string): Promise<void> {

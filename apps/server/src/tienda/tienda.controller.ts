@@ -49,6 +49,7 @@ import {
   perHour,
   type Principal,
 } from '../http/pillar';
+import { WhilePaused } from '../security/decorators';
 import { ReportForwarder, reportFrom } from '../moderation/forwarder';
 import { SOCIAL } from '../social/tokens';
 import { TIENDA } from './tokens';
@@ -191,6 +192,7 @@ export class TiendaController {
 
   /** Lo que se hizo con la clave de una compra que se quedó sin respuesta (R9B-01). */
   @Get('purchases/:key')
+  @WhilePaused()
   async placed(
     @CurrentPrincipal() me: Principal,
     @IdParam('key') key: string,

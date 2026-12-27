@@ -146,7 +146,7 @@ export function OrderLines({
         order.complaint && t(issueReasonKey(order.complaint.reason, order.mode)),
         order.complaint?.text,
         order.verdict && t(`comida.owner.verdict.${order.verdict}`),
-        order.underReview && t('comida.settle.disputed'),
+        order.underReview && t('comida.owner.underReview'),
       ]
         .filter(Boolean)
         .join(' · ')}

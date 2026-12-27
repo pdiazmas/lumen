@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedList } from '@/api/useFocusedList';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { LoadMore } from '@/shell/LoadMore';
 import { RatingSheet } from '@/shell/RatingSheet';
 import { ReportSheet } from '@/shell/ReportSheet';
@@ -17,11 +18,14 @@ import { useRatingLabel } from './texts';
 
 function ReviewCard({
   review,
+  onRemove,
   onReply,
   onReport,
   onReportReply,
 }: {
   review: Review;
+  /** Borrarla, si es de quien mira. */
+  onRemove: () => void;
   /** Contestarla, si quien mira lleva el restaurante. */
   onReply?: () => void;
   onReport: () => void;
@@ -76,6 +80,11 @@ function ReviewCard({
             <Text variant="bodySm">{review.reply}</Text>
           </View>
         ) : null}
+        {review.mine ? (
+          <View style={{ alignSelf: 'flex-start' }}>
+            <Button label={t('comida.deleteReview')} variant="ghost" small onPress={onRemove} />
+          </View>
+        ) : null}
         {onReply ? (
           <View style={{ alignSelf: 'flex-start' }}>
             <Button
@@ -126,6 +135,7 @@ export default function Reviews() {
   const { first: data, failed, missing, reload } = list;
   const reviews = list.items ?? [];
   const [writing, setWriting] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [replying, setReplying] = useState<Review | null>(null);
   const [reporting, setReporting] = useState<{ id: string; reply?: boolean } | null>(null);
   const mine = reviews.find((review) => review.mine);
@@ -171,6 +181,7 @@ export default function Reviews() {
         <ReviewCard
           key={review.id}
           review={review}
+          onRemove={() => setRemoving(true)}
           onReport={() => setReporting({ id: review.id })}
           onReportReply={() => setReporting({ id: review.id, reply: true })}
           onReply={responder ? () => setReplying(review) : undefined}
@@ -197,6 +208,19 @@ export default function Reviews() {
             await reload();
           }}
           onClose={() => setWriting(false)}
+        />
+      ) : null}
+      {removing ? (
+        <ConfirmSheet
+          title={t('comida.deleteReview')}
+          text={t('comida.deleteReviewText')}
+          danger
+          onConfirm={async () => {
+            await comidaApi.deleteReview(id);
+            setRemoving(false);
+            await reload();
+          }}
+          onClose={() => setRemoving(false)}
         />
       ) : null}
       {reporting ? (

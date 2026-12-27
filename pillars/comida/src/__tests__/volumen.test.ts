@@ -10,7 +10,7 @@ const MINUTE = 60_000;
 
 let env: Awaited<ReturnType<typeof setupVenue>>;
 const comida = () => env.comida;
-const panel = () => comida().owners.panel(LAIA, env.venueId);
+const panel = () => comida().panel.of(LAIA, env.venueId);
 
 beforeEach(async () => {
   env = await setupVenue(LAIA, { deliveryFeeCents: 0, priceCents: 1000 });
@@ -63,21 +63,21 @@ test('Las mesas no se cortan a mitad de un día, y las demás se piden por día 
     new Set(['2026-12-22', '2026-12-23']),
   );
   expect(reservations).toHaveLength(180);
-  const last = await comida().owners.dayBookings(LAIA, env.venueId, '2026-12-24');
+  const last = await comida().panel.dayBookings(LAIA, env.venueId, '2026-12-24');
   expect(last.reservations).toHaveLength(90);
-  await expect(comida().owners.dayBookings(POL, env.venueId, '2026-12-24')).rejects.toMatchObject({
+  await expect(comida().panel.dayBookings(POL, env.venueId, '2026-12-24')).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
 
 test('El dueño recorre todos sus pedidos por páginas, y nadie más (R6A-03)', async () => {
   const made = await orders(32);
-  const first = await comida().owners.orders(LAIA, env.venueId);
+  const first = await comida().panel.orders(LAIA, env.venueId);
   expect(ids(first.orders)).toEqual(made.slice(2).reverse());
-  const second = await comida().owners.orders(LAIA, env.venueId, first.next);
+  const second = await comida().panel.orders(LAIA, env.venueId, first.next);
   expect(ids(second.orders)).toEqual(made.slice(0, 2).reverse());
   expect(second).not.toHaveProperty('next');
-  await expect(comida().owners.orders(POL, env.venueId)).rejects.toMatchObject({
+  await expect(comida().panel.orders(POL, env.venueId)).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -109,19 +109,19 @@ test('Soporte llega a la incidencia que acaba de denegar aunque haya muchas (R6A
   const [old, recent] = [await order(), await order()];
   env.clock.offsetMs += 90 * MINUTE;
   for (const id of [old, recent]) {
-    await comida().orders.report(MARTA, id, { reason: 'no-llego', items: [], text: '' });
+    await comida().claims.report(MARTA, id, { reason: 'no-llego', items: [], text: '' });
     await comida().owners.answerClaim(LAIA, id, { refund: false, answer: 'Se entregó' });
   }
   // La que se reclamó después se deniega antes.
   for (const id of [recent, old]) {
     env.clock.offsetMs += MINUTE;
-    await comida().orders.answerClaim('soporte', id, false, { answer: 'Consta entregado' });
+    await comida().claims.answer('soporte', id, false, { answer: 'Consta entregado' });
   }
-  const denied = await comida().orders.claims('denegada');
+  const denied = await comida().claims.list('denegada');
   expect(denied.map(({ orderId }) => orderId)).toEqual([old, recent]);
-  const [one] = await comida().orders.claims('denegada', { orderId: recent });
+  const [one] = await comida().claims.list('denegada', { orderId: recent });
   expect(one!.orderId).toBe(recent);
-  expect(await comida().orders.claims('soporte', { orderId: recent })).toEqual([]);
+  expect(await comida().claims.list('soporte', { orderId: recent })).toEqual([]);
 });
 
 test('Con varios locales se ve en cuál hay trabajo (R6A-08)', async () => {
@@ -129,7 +129,7 @@ test('Con varios locales se ve en cuál hay trabajo (R6A-08)', async () => {
   await comida().owners.create(LAIA, { ...env.house, name: 'Can Pol' });
   const claimed = await order();
   env.clock.offsetMs += 90 * MINUTE;
-  await comida().orders.report(MARTA, claimed, { reason: 'no-llego', items: [], text: '' });
+  await comida().claims.report(MARTA, claimed, { reason: 'no-llego', items: [], text: '' });
   await orders(2);
   const [busy, quiet] = await comida().owners.list(LAIA);
   expect(busy).toMatchObject({ toPrepare: 2, toAnswer: 1 });
@@ -159,14 +159,14 @@ test('El restaurante sabe qué decidió LUMEN, y se le avisa una semana (R7A-03)
   const [refunded, denied, own] = [await order(), await order(), await order()];
   env.clock.offsetMs += 90 * MINUTE;
   for (const id of [refunded, denied, own])
-    await comida().orders.report(MARTA, id, { reason: 'no-llego', items: [], text: 'Esperé' });
+    await comida().claims.report(MARTA, id, { reason: 'no-llego', items: [], text: 'Esperé' });
   await comida().owners.answerClaim(LAIA, own, { refund: true });
   for (const id of [refunded, denied])
     await comida().owners.answerClaim(LAIA, id, { refund: false, answer: 'Se entregó' });
-  await comida().orders.answerClaim('soporte', refunded, true);
-  await comida().orders.answerClaim('soporte', denied, false, { answer: 'Consta entregado' });
+  await comida().claims.answer('soporte', refunded, true);
+  await comida().claims.answer('soporte', denied, false, { answer: 'Consta entregado' });
   const seen = new Map(
-    (await comida().owners.orders(LAIA, env.venueId)).orders.map((o) => [o.id, o]),
+    (await comida().panel.orders(LAIA, env.venueId)).orders.map((o) => [o.id, o]),
   );
   const complaint = { reason: 'no-llego', text: 'Esperé' };
   expect(seen.get(refunded)).toMatchObject({ complaint, verdict: 'devuelta', returnedCents: 1000 });

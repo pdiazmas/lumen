@@ -1,6 +1,6 @@
 import { LumenError, WAITLIST_MAX, type WaitlistEntry, type WaitlistJoin } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { not, and, asc, eq, gt, gte, lt, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, lt, not, notInArray, sql } from 'drizzle-orm';
 import { lockAccount, type ComidaContext } from './context';
 import { clockMinutes, clockText, localNow } from './localtime';
 import type { ReservationService } from './reservations';
@@ -29,7 +29,7 @@ export class WaitlistService {
 
   /** Las esperas de hoy en adelante, de la más cercana a la más lejana. */
   async list(ownerId: string): Promise<WaitlistEntry[]> {
-    return (await this.current(ownerId)).map(({ entry }) => entry);
+    return (await this.current(ownerId)).shown.map(({ entry }) => entry);
   }
 
   /**
@@ -38,7 +38,7 @@ export class WaitlistService {
    */
   async openings(ownerId: string): Promise<{ entry: WaitlistEntry; since: Date }[]> {
     const now = this.ctx.clock.now();
-    const entries = await this.current(ownerId);
+    const { shown: entries } = await this.current(ownerId);
     const checked = await Promise.all(
       entries.map(async ({ entry, freeSince }) => {
         if (entry.free === (freeSince !== null)) return { entry, freeSince };
@@ -60,16 +60,22 @@ export class WaitlistService {
     );
   }
 
+  /** Las que se enseñan y las que ya no se pueden pedir, aunque sigan guardadas. */
   private async current(ownerId: string) {
     const { day } = localNow(this.ctx.clock.now());
     const rows = await this.ctx.db
-      .select({ entry: waitlist, restaurantName: restaurants.name })
+      .select({
+        entry: waitlist,
+        restaurantName: restaurants.name,
+        listed: sql<boolean>`${LISTED}`,
+      })
       .from(waitlist)
       .innerJoin(restaurants, eq(restaurants.id, waitlist.restaurantId))
-      .where(and(eq(waitlist.ownerId, ownerId), gte(waitlist.day, day), LISTED))
+      .where(and(eq(waitlist.ownerId, ownerId), gte(waitlist.day, day)))
       .orderBy(asc(waitlist.day), asc(waitlist.minutes));
     const entries = await Promise.all(
-      rows.map(async ({ entry, restaurantName }) => {
+      rows.map(async ({ entry, restaurantName, listed }) => {
+        if (!listed) return [];
         const when = {
           date: entry.day,
           time: clockText(entry.minutes),
@@ -97,7 +103,9 @@ export class WaitlistService {
             ];
       }),
     );
-    return entries.flat();
+    const shown = entries.flat();
+    const ids = new Set(shown.map(({ entry }) => entry.id));
+    return { shown, hidden: rows.flatMap(({ entry }) => (ids.has(entry.id) ? [] : entry.id)) };
   }
 
   /**
@@ -111,7 +119,8 @@ export class WaitlistService {
     const { seats } = await this.venues.row(input.restaurantId);
     if (input.partySize > seats) throw new LumenError('VALIDATION_FAILED');
     const createdAt = this.ctx.clock.now();
-    const { day, minutes } = localNow(createdAt);
+    const { day } = localNow(createdAt);
+    const { hidden } = await this.current(ownerId);
     await this.ctx.db.transaction(async (tx) => {
       // Con la cuenta bloqueada, varias a la vez no se saltan el tope (R3B-09).
       await lockAccount(tx, ownerId);
@@ -119,7 +128,9 @@ export class WaitlistService {
         waitlist,
         and(
           eq(waitlist.ownerId, ownerId),
-          or(gt(waitlist.day, day), and(eq(waitlist.day, day), gt(waitlist.minutes, minutes))),
+          gte(waitlist.day, day),
+          // Una que ya no se enseña no se puede dejar: no ocupa sitio (R8B-04).
+          notInArray(waitlist.id, hidden),
           // Apuntarse otra vez a la misma hora solo cambia cuántos son.
           not(
             and(

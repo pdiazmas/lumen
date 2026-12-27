@@ -68,7 +68,7 @@ export class AdminPlatformController {
       this.moderation.cases.stats(),
       this.support?.cases.stats(),
       // Las incidencias de pedidos las resuelve la misma cola.
-      this.comida?.orders.claims('soporte') ?? [],
+      this.comida?.claims.list('soporte') ?? [],
     ]);
     const waiting = [
       support?.oldestMinutes,
