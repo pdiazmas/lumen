@@ -42,16 +42,22 @@ describe('Listas largas', () => {
     const oldest = first.applicants.at(-1)!;
     await trabajo().applications.setStatus(LAIA, oldest.id, 'finalista');
     // Cien personas más, todas después.
-    await env.client.query(`
+    await env.client.query(
+      `
       insert into trabajo.profiles
       select ('01900000-0000-7000-9000-' || lpad(n::text, 12, '0'))::uuid, data, updated_at
-      from trabajo.profiles, generate_series(1, 120) n where account_id = '${person(1)}'`);
-    await env.client.query(`
+      from trabajo.profiles, generate_series(1, 120) n where account_id = $1::uuid`,
+      [person(1)],
+    );
+    await env.client.query(
+      `
       insert into trabajo.applications
         (id, job_id, candidate_id, status, cover_letter, answers, created_at, updated_at)
-      select ('ff900000-0000-7000-9000-' || lpad(n::text, 12, '0'))::uuid, '${job.id}',
+      select ('ff900000-0000-7000-9000-' || lpad(n::text, 12, '0'))::uuid, $1::uuid,
         ('01900000-0000-7000-9000-' || lpad(n::text, 12, '0'))::uuid, 'enviada', '', '[]', now(), now()
-      from generate_series(1, 120) n`);
+      from generate_series(1, 120) n`,
+      [job.id],
+    );
     const page = await trabajo().applications.applicants(LAIA, job.id);
     expect(page.applicants[0]!.id).toBe(oldest.id);
     expect(page.applicants).toHaveLength(100);
@@ -79,14 +85,17 @@ describe('Listas largas', () => {
         salary: { minCents: 1100, maxCents: 1100, period: 'hora', agreement: 'Hostelería' },
       }),
     );
-    await env.client.query(`
+    await env.client.query(
+      `
       insert into trabajo.jobs (id, company_id, title, description, category, province, schedule,
         contract, shift_day, salary_min_cents, salary_max_cents, salary_period, agreement, skills,
         questions, published_at)
       select ('ff900000-0000-7000-9000-' || lpad(n::text, 12, '0'))::uuid, company_id, title,
         description, category, province, schedule, contract, shift_day, salary_min_cents,
         salary_max_cents, salary_period, agreement, skills, questions, published_at
-      from trabajo.jobs, generate_series(1, 70) n where id = '${shift.id}'`);
+      from trabajo.jobs, generate_series(1, 70) n where id = $1::uuid`,
+      [shift.id],
+    );
     later(3 * DAY);
     const page = await trabajo().jobs.ofCompany(LAIA, company.id);
     expect(page.jobs[0]).toMatchObject({ id: job.id, open: true });
@@ -112,14 +121,17 @@ describe('Listas largas', () => {
     const { job } = await applied();
     const alert = await trabajo().alerts.add(MARTA, { q: 'cocina' });
     later(DAY);
-    await env.client.query(`
+    await env.client.query(
+      `
       insert into trabajo.jobs (id, company_id, title, description, category, province, schedule,
         contract, salary_min_cents, salary_max_cents, salary_period, agreement, skills, questions,
         published_at)
       select ('ff900000-0000-7000-9000-' || lpad(n::text, 12, '0'))::uuid, company_id, title,
         description, category, province, schedule, contract, salary_min_cents, salary_max_cents,
-        salary_period, agreement, skills, questions, '${env.clock.now().toISOString()}'
-      from trabajo.jobs, generate_series(1, 130) n where id = '${job.id}'`);
+        salary_period, agreement, skills, questions, $1::timestamptz
+      from trabajo.jobs, generate_series(1, 130) n where id = $2::uuid`,
+      [env.clock.now().toISOString(), job.id],
+    );
     expect((await trabajo().alerts.list(MARTA))[0]!.fresh).toBe(FRESH_MAX);
     later(DAY);
     const page = await trabajo().alerts.open(MARTA, alert.id);
@@ -171,7 +183,8 @@ describe('Lo que se deja de ver', () => {
     expect(await noticesOf(MARTA)).toEqual(['trabajo.status:descartada']);
     const { rows } = await env.client.query(
       `select cover_letter, city, c.description from trabajo.applications, trabajo.companies c
-       where c.id = '${company.id}'`,
+       where c.id = $1::uuid`,
+      [company.id],
     );
     expect(rows).toEqual([{ cover_letter: '', city: '', description: '' }]);
   });
