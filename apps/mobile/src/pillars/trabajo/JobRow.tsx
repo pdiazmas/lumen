@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { useDayLabel } from '@/shell/calendarDay';
 import { Photo } from '@/shell/Photo';
 import { jobPhoto } from '@/shell/photos';
-import { STATUS_TONE, useJobSummary, useSalary, useShiftHours } from './texts';
+import { STATUS_TONE, jobStateKey, useJobSummary, useSalary, useShiftHours } from './texts';
 
 /** Una oferta en una lista: el salario va siempre a la vista (TRA-33). */
 export function JobRow({ job }: { job: JobCard }) {
@@ -41,10 +41,8 @@ export function JobRow({ job }: { job: JobCard }) {
             ) : (
               <Badge label={t('trabajo.applicants', { count: job.applicants })} />
             )}
-            {job.underReview ? (
-              <Badge label={t('trabajo.underReview')} tone="warning" />
-            ) : job.open ? null : (
-              <Badge label={t('trabajo.closed')} />
+            {job.open ? null : (
+              <Badge label={t(jobStateKey(job))} tone={job.underReview ? 'warning' : 'neutral'} />
             )}
           </View>
         </View>

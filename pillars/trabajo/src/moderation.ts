@@ -6,7 +6,7 @@ import {
   type ModerationEnforcer,
   type ModerationTarget,
 } from '@lumen/contracts';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { CompanyService } from './companies';
 import type { TrabajoContext } from './context';
 import { companies, jobs, members, reports } from './schema';
@@ -24,8 +24,15 @@ export class TrabajoModeration implements ModerationEnforcer {
   ) {}
 
   async remove(target: ModerationTarget, id: string): Promise<void> {
+    const now = this.ctx.clock.now();
     if (target === 'oferta')
-      await this.ctx.db.update(jobs).set({ hiddenAt: this.ctx.clock.now() }).where(eq(jobs.id, id));
+      await this.ctx.db
+        .update(jobs)
+        .set({
+          hiddenAt: sql`coalesce(${jobs.hiddenAt}, ${now.toISOString()}::timestamptz)`,
+          removedAt: now,
+        })
+        .where(eq(jobs.id, id));
   }
 
   /** Tras revisarla una persona, las denuncias ya no la retiran solas: abren otro caso. */
@@ -33,7 +40,7 @@ export class TrabajoModeration implements ModerationEnforcer {
     if (target === 'oferta')
       await this.ctx.db
         .update(jobs)
-        .set({ hiddenAt: null, reviewedAt: this.ctx.clock.now() })
+        .set({ hiddenAt: null, removedAt: null, reviewedAt: this.ctx.clock.now() })
         .where(eq(jobs.id, id));
   }
 
@@ -68,10 +75,30 @@ export class TrabajoModeration implements ModerationEnforcer {
     return row ?? null;
   }
 
-  async evidence(_target: ModerationTarget, id: string): Promise<CaseEvidence> {
-    const row = await this.job(id);
-    const text = row ? `${row.title}\n\n${row.description}` : null;
+  async evidence(target: ModerationTarget, id: string): Promise<CaseEvidence> {
+    const text = target === 'cuenta' ? await this.aboutCompany(id) : await this.aboutJob(id);
     return { text, mediaIds: [], messages: [], told: [] };
+  }
+
+  private async aboutJob(id: string): Promise<string | null> {
+    const row = await this.job(id);
+    return row ? `${row.title}\n\n${row.description}` : null;
+  }
+
+  private async aboutCompany(id: string): Promise<string | null> {
+    const [row] = await this.ctx.db.select().from(companies).where(eq(companies.id, id));
+    return row ? `${row.name}\n\n${row.city}\n\n${row.description}` : null;
+  }
+
+  /** Denunciar una empresa abre un caso sobre quien responde de ella; aquí no se retira nada. */
+  async reportCompany(
+    reporterId: string,
+    id: string,
+  ): Promise<{ accountId: string | null; text: string | null }> {
+    const [text, owner] = await Promise.all([this.aboutCompany(id), this.ownerOf('cuenta', id)]);
+    if (!owner) throw new LumenError('NOT_FOUND');
+    if (await this.companies.isMember(reporterId, id)) throw new LumenError('FORBIDDEN');
+    return { ...owner, text };
   }
 
   /** Guarda la denuncia, una por persona, y dice de quién es la oferta y qué texto tiene. */

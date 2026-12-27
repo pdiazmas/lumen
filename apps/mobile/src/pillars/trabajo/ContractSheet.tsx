@@ -42,14 +42,24 @@ export function ContractSheet({
   const dayLabel = useDayLabel();
   const shiftHours = useShiftHours();
   const [typed, setTyped] = useState('');
+  const [typedEnd, setTypedEnd] = useState('');
   const [hours, setHours] = useState(job.shiftPlan ? String(job.shiftPlan.hours) : '');
   const [terms, setTerms] = useState('');
   const shift = job.contract === 'turno';
   const startsOn = job.shiftDate ?? isoDay(typed);
+  const temporary = job.contract === 'temporal';
+  const endsOn = temporary ? isoDay(typedEnd) : '';
+  const endError =
+    endsOn && !isRealDay(endsOn)
+      ? t('trabajo.badDay')
+      : endsOn && startsOn && endsOn < startsOn
+        ? t('trabajo.deal.endsError')
+        : undefined;
   const body = ContractOfferSchema.safeParse({
     startsOn,
     hours: shift ? Number(hours) : null,
     terms,
+    ...(endsOn ? { endsOn } : {}),
   });
   const whole = !job.shiftDate && typed.length === 10;
   const outOfRange =
@@ -105,6 +115,17 @@ export function ContractSheet({
           }
         />
       )}
+      {temporary ? (
+        <TextField
+          label={t('trabajo.deal.ends')}
+          help={t('trabajo.deal.startsHelp')}
+          value={typedEnd}
+          onChangeText={(text) => setTypedEnd(maskDay(text))}
+          keyboardType="number-pad"
+          maxLength={10}
+          error={endError}
+        />
+      ) : null}
       {shift ? (
         <TextField
           label={t('trabajo.deal.hours')}
@@ -137,6 +158,7 @@ export function ContractSheet({
       <Lacking
         fields={[
           startsOn || whole ? '' : t('trabajo.deal.starts'),
+          temporary && !endsOn ? t('trabajo.deal.ends') : '',
           shift && !hours ? t('trabajo.deal.hours') : '',
         ].filter(Boolean)}
       />
@@ -145,7 +167,11 @@ export function ContractSheet({
         variant="primary"
         block
         loading={send.busy}
-        onPress={body.success && !outOfRange ? () => void send.run() : undefined}
+        onPress={
+          body.success && !outOfRange && !endError && (!temporary || endsOn)
+            ? () => void send.run()
+            : undefined
+        }
       />
     </Sheet>
   );

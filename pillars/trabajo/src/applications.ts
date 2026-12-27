@@ -2,27 +2,37 @@ import {
   APPLICATION_NEXT,
   LumenError,
   type Applicant,
+  type ApplicantList,
   type Application,
   type ApplicationCreate,
+  type ApplicationList,
   type ApplicationStatus,
   type ApplicationStatusUpdate,
   type JobQuestion,
+  type WorkProfile,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import { unsigned, type CompanyService } from './companies';
 import type { TrabajoContext, TrabajoDb } from './context';
 import type { JobService } from './jobs';
 import { workDay } from './localtime';
 import type { ProfileService } from './profiles';
+import { following, inOrder, pageOf, rankOf } from './ranked';
 import type { RatingService } from './ratings';
 import { applications, contracts, jobs } from './schema';
 
 type ApplicationRow = typeof applications.$inferSelect;
 
-const APPLICATIONS_SHOWN = 100;
-/** Candidatos de una oferta en pantalla: los descartados van al final y son los que se cortan. */
-const APPLICANTS_SHOWN = 300;
+const PAGE = 100;
+
+/** Lo que avanza, delante; lo descartado, al final. Abrir una nueva no la cambia de sitio. */
+const ORDER = {
+  rank: rankOf(
+    sql`case ${applications.status} when 'finalista' then 0 when 'en-proceso' then 1 when 'descartada' then 3 else 2 end`,
+  ),
+  id: applications.id,
+};
 
 /** Comprueba que cada pregunta de la oferta tiene respuesta y que las de opciones eligen una. */
 function assertAnswered(questions: JobQuestion[], answers: ApplicationCreate['answers']): void {
@@ -35,6 +45,17 @@ function assertAnswered(questions: JobQuestion[], answers: ApplicationCreate['an
     });
   if (!complete) throw new LumenError('VALIDATION_FAILED');
 }
+
+/** Lo justo para saber quién era una candidatura descartada. */
+const justName = ({ name, headline, province, availability }: WorkProfile): WorkProfile => ({
+  ...{ name, headline, province, availability },
+  about: '',
+  experience: [],
+  education: [],
+  skills: [],
+  languages: [],
+  openToWork: false,
+});
 
 /** Estados en los que la empresa puede escribir a la persona (TRA-14). */
 const CHAT_STATUSES: ApplicationStatus[] = ['en-proceso', 'finalista'];
@@ -72,14 +93,20 @@ export class ApplicationService {
     }));
   }
 
-  async list(candidateId: string, limit = APPLICATIONS_SHOWN): Promise<Application[]> {
+  async list(candidateId: string, after?: string, size = PAGE): Promise<ApplicationList> {
+    const { rows, next } = await this.page(eq(applications.candidateId, candidateId), after, size);
+    return { applications: await this.views(candidateId, rows), ...(next ? { next } : {}) };
+  }
+
+  /** Una página de candidaturas sin las retiradas. */
+  private async page(where: SQL, after?: string, size = PAGE) {
     const rows = await this.ctx.db
-      .select()
+      .select({ rank: ORDER.rank, row: applications })
       .from(applications)
-      .where(and(eq(applications.candidateId, candidateId), isNull(applications.withdrawnAt)))
-      .orderBy(desc(applications.id))
-      .limit(limit);
-    return this.views(candidateId, rows);
+      .where(and(where, isNull(applications.withdrawnAt), following(ORDER, after)))
+      .orderBy(...inOrder(ORDER))
+      .limit(size + 1);
+    return pageOf(rows, size);
   }
 
   /**
@@ -104,7 +131,7 @@ export class ApplicationService {
         ),
       )
       .orderBy(desc(applications.id))
-      .limit(APPLICATIONS_SHOWN);
+      .limit(PAGE);
   }
 
   /**
@@ -194,6 +221,8 @@ export class ApplicationService {
       .set({
         cancelledAt: this.ctx.clock.now(),
         cancelledBy: actorId ? 'empresa' : 'trabajador',
+        // Se ha retirado sin firmar nada: ni su nombre ni lo que le escribieron tienen por qué quedar.
+        ...(actorId ? {} : { workerName: '', terms: '' }),
       })
       .where(and(eq(contracts.applicationId, applicationId), unsigned))
       .returning({ companyId: contracts.companyId, jobTitle: contracts.jobTitle });
@@ -209,19 +238,10 @@ export class ApplicationService {
   }
 
   /** Candidatos de una oferta, para quien gestiona la empresa. Abrirla marca las nuevas como vistas. */
-  async applicants(actorId: string, jobId: string): Promise<Applicant[]> {
+  async applicants(actorId: string, jobId: string, after?: string): Promise<ApplicantList> {
     const job = await this.jobs.row(jobId);
     await this.companies.assertManager(actorId, job.companyId);
-    const rows = await this.ctx.db
-      .select()
-      .from(applications)
-      .where(and(eq(applications.jobId, jobId), isNull(applications.withdrawnAt)))
-      // Las que nadie ha visto, delante: si no caben todas, salen al volver a abrir la lista.
-      .orderBy(
-        sql`case ${applications.status} when 'enviada' then 0 when 'descartada' then 2 else 1 end`,
-        desc(applications.id),
-      )
-      .limit(APPLICANTS_SHOWN);
+    const { rows, next } = await this.page(eq(applications.jobId, jobId), after);
     // Solo las que se enseñan y siguen nuevas: otra persona del equipo puede haberlas movido ya.
     const fresh = rows.filter((row) => row.status === 'enviada').map((row) => row.id);
     if (fresh.length)
@@ -241,30 +261,37 @@ export class ApplicationService {
     ]);
     const unreachable = await this.unreachable(actorId, rows);
     const questionText = new Map(job.questions.map((question) => [question.id, question.text]));
-    return rows.flatMap((row) => {
+    const applicants = rows.flatMap((row): Applicant[] => {
       const profile = profiles.get(row.candidateId);
       // Sin perfil (cuenta dada de baja a medias) no hay nada que enseñar.
       if (!profile) return [];
-      return {
-        id: row.id,
-        status: row.status === 'enviada' ? 'vista' : row.status,
-        createdAt: row.createdAt.toISOString(),
-        profile,
-        coverLetter: row.coverLetter,
-        answers: row.answers.map((entry) => ({
-          question: questionText.get(entry.questionId) ?? '',
-          answer: entry.answer,
-        })),
-        rating: stars.get(row.candidateId) ?? null,
-        chatWith:
-          CHAT_STATUSES.includes(row.status) && !unreachable.has(row.candidateId)
-            ? row.candidateId
-            : null,
-        contracted: contracted.has(row.id),
-        ...(hired.has(row.id) ? { hired: true as const } : {}),
-        ...(row.candidateId === actorId ? { own: true as const } : {}),
-      };
+      const discarded = row.status === 'descartada';
+      return [
+        {
+          id: row.id,
+          status: row.status === 'enviada' ? 'vista' : row.status,
+          createdAt: row.createdAt.toISOString(),
+          // A quien ya se dijo que no se le deja de mirar: ni lo que mandó ni lo que cambie después.
+          profile: discarded ? justName(profile) : profile,
+          coverLetter: discarded ? '' : row.coverLetter,
+          answers: discarded
+            ? []
+            : row.answers.map((entry) => ({
+                question: questionText.get(entry.questionId) ?? '',
+                answer: entry.answer,
+              })),
+          rating: discarded ? null : (stars.get(row.candidateId) ?? null),
+          chatWith:
+            CHAT_STATUSES.includes(row.status) && !unreachable.has(row.candidateId)
+              ? row.candidateId
+              : null,
+          contracted: contracted.has(row.id),
+          ...(hired.has(row.id) ? { hired: true as const } : {}),
+          ...(row.candidateId === actorId ? { own: true as const } : {}),
+        },
+      ];
     });
+    return { applicants, ...(next ? { next } : {}) };
   }
 
   /** Candidatos elegidos a los que no se puede escribir: hay bloqueo (SEG-43) o una medida de LUMEN. */
@@ -274,9 +301,9 @@ export class ApplicationService {
       .map((row) => row.candidateId);
     const [active, blocked] = await Promise.all([
       this.ctx.identity.activeAmong(chosen),
-      Promise.all(chosen.map((id) => this.ctx.identity.isBlockedBetween(actorId, id))),
+      this.ctx.identity.blockedAmong(actorId, chosen),
     ]);
-    return new Set(chosen.filter((id, i) => blocked[i] || !active.has(id)));
+    return new Set(chosen.filter((id) => blocked.has(id) || !active.has(id)));
   }
 
   /** La empresa mueve la candidatura de estado (TRA-12) y queda en su registro (EMP-08). */

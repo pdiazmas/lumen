@@ -1,4 +1,4 @@
-import type { Applicant, Job, WorkContract } from '@lumen/contracts';
+import type { Applicant, Job } from '@lumen/contracts';
 import { dayFromToday } from '@/shell/calendarDay';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import {
@@ -9,78 +9,9 @@ import {
   serverFailure,
   signedIn,
 } from '@/testing/router';
-import { fillShift } from '@/testing/trabajoForms';
+import { APPLICANT, CARD, COMPANY, CONTRACT, JOB, fillShift, id } from '@/testing/trabajoForms';
 import { useSession } from '@/state/session';
 
-const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
-const COMPANY = {
-  id: id('005a1'),
-  name: 'Can Segre',
-  sector: 'hosteleria' as const,
-  city: 'Lleida',
-  verified: true,
-  responseHours: null,
-};
-const JOB: Job = {
-  id: id('005b1'),
-  title: 'Refuerzo de barra',
-  company: COMPANY,
-  category: 'hosteleria',
-  province: 'lleida',
-  schedule: 'completa',
-  contract: 'indefinido',
-  shiftDate: null,
-  salary: { minCents: 1_950_000, maxCents: 2_150_000, period: 'anual', agreement: 'Hostelería' },
-  publishedAt: '2026-12-20T10:00:00.000Z',
-  applicants: 1,
-  applied: null,
-  open: true,
-  description: 'Barra y terraza.',
-  skills: [],
-  questions: [],
-};
-const { description: _d, skills: _s, questions: _q, ...CARD } = JOB;
-const CONTRACT: WorkContract = {
-  id: id('005f7'),
-  side: 'empresa',
-  jobTitle: 'Refuerzo de barra',
-  companyId: COMPANY.id,
-  companyName: 'Can Segre',
-  workerName: 'Marta Soler',
-  payCents: 1100,
-  period: 'hora',
-  agreement: 'Hostelería',
-  hours: 5,
-  totalCents: 5500,
-  startsOn: dayFromToday(0),
-  terms: '',
-  companySignedAt: '2026-12-21T10:00:00.000Z',
-  workerSignedAt: '2026-12-22T10:00:00.000Z',
-  paidAt: null,
-  myRating: null,
-};
-const APPLICANT: Applicant = {
-  id: id('005d1'),
-  status: 'finalista',
-  createdAt: '2026-12-21T10:00:00.000Z',
-  profile: {
-    name: 'Marta Soler',
-    headline: 'Cinco años de sala',
-    about: '',
-    province: 'lleida',
-    experience: [],
-    education: [],
-    skills: [],
-    languages: [],
-    availability: 'inmediata',
-    openToWork: true,
-  },
-  coverLetter: '',
-  answers: [],
-  rating: null,
-  chatWith: id('00201'),
-  contracted: false,
-};
 const MINE = '/v1/trabajo/employer/companies';
 const PANEL = `${MINE}/${COMPANY.id}`;
 const JOB_PATH = `/v1/trabajo/jobs/${JOB.id}`;

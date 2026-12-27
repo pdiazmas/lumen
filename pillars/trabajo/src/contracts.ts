@@ -4,31 +4,61 @@ import {
   type ContractOffer,
   type ContractSide,
   type WorkContract,
+  type WorkContractList,
   type WorkRating,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { notWorked, unsigned, type CompanyService } from './companies';
-import { exclusively, type TrabajoContext } from './context';
+import { exclusively, type TrabajoContext, type TrabajoDb } from './context';
 import { withAccount } from './debts';
 import { assertLegitimate } from './fraud';
 import { assertFloor, signed, type JobService } from './jobs';
 import { workDay } from './localtime';
 import type { ProfileService } from './profiles';
+import { following, inOrder, pageOf, rankOf, type Ranking } from './ranked';
 import { applications, contracts, ratings } from './schema';
 
 type ContractRow = typeof contracts.$inferSelect;
 
 const CONTRACTS_SHOWN = 100;
 /** Lo que espera algo de alguien va antes que lo ya cerrado, para que nunca se quede fuera. */
-const openFirst = (today: string) => sql`case
+const openFirst = (today: string): Ranking => ({
+  id: contracts.id,
+  rank: rankOf(sql`case
   when ${contracts.cancelledAt} is not null then 2
   when ${contracts.workerSignedAt} is null then case when ${contracts.startsOn} < ${today} then 2 else 0 end
   when ${contracts.period} = 'hora' and ${contracts.paidAt} is null and ${contracts.workerName} <> '' then 0
-  else 1 end`;
+  else 1 end`),
+});
 const startError = { path: 'startsOn', message: 'Fuera de plazo.' };
 const shiftTotal = (row: Pick<ContractRow, 'period' | 'hours' | 'payCents'>) =>
   row.period === 'hora' && row.hours ? row.hours * row.payCents : null;
+
+const MINUTE_MS = 60_000;
+const shiftedDay = (day: string, days: number) =>
+  new Date(Date.parse(day) + days * 24 * 60 * MINUTE_MS).toISOString().slice(0, 10);
+
+/** De qué momento a cuál va un turno, en la hora del reloj de la pared; sin horario no se sabe. */
+function shiftSpan(row: Pick<ContractRow, 'startsOn' | 'shiftPlan' | 'hours'>) {
+  if (!row.shiftPlan) return null;
+  const from = Date.parse(`${row.startsOn}T${row.shiftPlan.startsAt}:00Z`);
+  return { from, to: from + (row.hours ?? row.shiftPlan.hours) * 60 * MINUTE_MS };
+}
 
 /** Cómo se apunta que la persona lo deje sin efecto: no es lo mismo renunciar que aceptar un favor. */
 const declined = (row: ContractRow) =>
@@ -90,6 +120,8 @@ export class ContractService {
       hours: row.hours,
       totalCents: shiftTotal(row),
       startsOn: row.startsOn,
+      ...(row.jobContract ? { jobContract: row.jobContract } : {}),
+      ...(row.endsOn ? { endsOn: row.endsOn } : {}),
       terms: row.terms,
       companySignedAt: row.companySignedAt.toISOString(),
       workerSignedAt: row.workerSignedAt?.toISOString() ?? null,
@@ -106,7 +138,8 @@ export class ContractService {
       ...(owed.includes(row) && !reachable.has(row.workerId)
         ? { needsAccount: true as const }
         : {}),
-      ...(row.workerName ? {} : { workerGone: true as const }),
+      // Retirarse sin firmar también borra el nombre, y no es irse de LUMEN.
+      ...(row.workerName || !row.workerSignedAt ? {} : { workerGone: true as const }),
     }));
   }
 
@@ -155,6 +188,8 @@ export class ContractService {
     const shift = job.contract === 'turno';
     if (shift !== (input.hours !== null)) throw new LumenError('VALIDATION_FAILED');
     this.assertStart(input.startsOn, job.shiftDay);
+    const endsOn = job.contract === 'temporal' ? (input.endsOn ?? null) : null;
+    if (endsOn && endsOn < input.startsOn) throw new LumenError('VALIDATION_FAILED');
     // El mínimo es el del día en que se empieza, no el del día en que se publicó.
     assertFloor(job, input.startsOn);
     assertLegitimate(input.terms);
@@ -181,6 +216,8 @@ export class ContractService {
       hours: input.hours,
       shiftPlan: job.shiftPlan,
       startsOn: input.startsOn,
+      jobContract: job.contract,
+      endsOn,
       terms: input.terms,
       companySignedBy: actorId,
       companySignedAt: this.ctx.clock.now(),
@@ -240,14 +277,25 @@ export class ContractService {
     }
   }
 
-  async listMine(workerId: string, max = CONTRACTS_SHOWN): Promise<WorkContract[]> {
-    const rows = await this.ctx.db
-      .select()
+  listMine(workerId: string, after?: string, size = CONTRACTS_SHOWN): Promise<WorkContractList> {
+    return this.page('trabajador', eq(contracts.workerId, workerId), after, size);
+  }
+
+  private async page(
+    side: ContractSide,
+    where: SQL | undefined,
+    after?: string,
+    size = CONTRACTS_SHOWN,
+  ): Promise<WorkContractList> {
+    const order = openFirst(this.today());
+    const read = await this.ctx.db
+      .select({ rank: order.rank, row: contracts })
       .from(contracts)
-      .where(eq(contracts.workerId, workerId))
-      .orderBy(openFirst(this.today()), desc(contracts.id))
-      .limit(max);
-    return this.views('trabajador', rows);
+      .where(and(where, following(order, after)))
+      .orderBy(...inOrder(order))
+      .limit(size + 1);
+    const { rows, next } = pageOf(read, size);
+    return { contracts: await this.views(side, rows), ...(next ? { next } : {}) };
   }
 
   /** Contratos enviados que esperan la firma de la persona, para el centro de avisos. */
@@ -260,17 +308,12 @@ export class ContractService {
       .limit(CONTRACTS_SHOWN);
   }
 
-  async ofCompany(actorId: string, companyId: string): Promise<WorkContract[]> {
+  async ofCompany(actorId: string, companyId: string, after?: string): Promise<WorkContractList> {
     await this.companies.assertManager(actorId, companyId);
-    const rows = await this.ctx.db
-      .select()
-      .from(contracts)
-      // Quien es del equipo y además tiene contrato con la empresa no gestiona el suyo: lo ve y lo
-      // valora como persona contratada, en sus candidaturas.
-      .where(and(eq(contracts.companyId, companyId), ne(contracts.workerId, actorId)))
-      .orderBy(openFirst(this.today()), desc(contracts.id))
-      .limit(CONTRACTS_SHOWN);
-    return this.views('empresa', rows);
+    // Quien es del equipo y además tiene contrato con la empresa no gestiona el suyo: lo ve y lo
+    // valora como persona contratada, en sus candidaturas.
+    const others = and(eq(contracts.companyId, companyId), ne(contracts.workerId, actorId));
+    return this.page('empresa', others, after);
   }
 
   /** Firma de la persona contratada. Firmar dos veces deja la primera fecha. */
@@ -284,12 +327,17 @@ export class ContractService {
     if (job.hiddenAt || (await this.jobs.isUnattended(workerId, row.companyId))) {
       throw new LumenError('JOB_CLOSED');
     }
-    const [done] = await this.ctx.db
-      .update(contracts)
-      .set({ workerSignedAt: this.ctx.clock.now() })
-      // Pasado el día ya no se firma: crearía una deuda por un turno que quizá hizo otra persona.
-      .where(and(eq(contracts.id, id), unsigned, gte(contracts.startsOn, this.today())))
-      .returning();
+    // Una firma detrás de otra: dos turnos a la misma hora no se firman a la vez.
+    const done = await exclusively(this.ctx, `sign:${workerId}`, async (tx) => {
+      await this.assertFree(tx, row);
+      const [signedNow] = await tx
+        .update(contracts)
+        .set({ workerSignedAt: this.ctx.clock.now() })
+        // Pasado el día ya no se firma: crearía una deuda por un turno que quizá hizo otra persona.
+        .where(and(eq(contracts.id, id), unsigned, gte(contracts.startsOn, this.today())))
+        .returning();
+      return signedNow;
+    });
     if (!done) {
       // Alguien llegó antes: si fue otra firma mía, vale; si se anuló, ya no se puede.
       const current = await this.row(id);
@@ -298,6 +346,30 @@ export class ContractService {
     }
     await this.companies.log(row.companyId, null, 'contrato-firmado', row.jobTitle);
     return this.view('trabajador', done);
+  }
+
+  /** Nadie puede estar en dos turnos a la vez: las dos empresas contarían con la persona. */
+  private async assertFree(tx: TrabajoDb, row: ContractRow): Promise<void> {
+    const wanted = shiftSpan(row);
+    if (!wanted) return;
+    // Un turno de la víspera puede acabar ya de madrugada.
+    const nearby = [-1, 0, 1].map((days) => shiftedDay(row.startsOn, days));
+    const others = await tx
+      .select()
+      .from(contracts)
+      .where(
+        and(
+          eq(contracts.workerId, row.workerId),
+          ne(contracts.id, row.id),
+          signed,
+          inArray(contracts.startsOn, nearby),
+        ),
+      );
+    const clashes = others.some((other) => {
+      const taken = shiftSpan(other);
+      return taken && wanted.from < taken.to && taken.from < wanted.to;
+    });
+    if (clashes) throw new LumenError('SHIFT_OVERLAP');
   }
 
   /**
@@ -425,7 +497,7 @@ export class ContractService {
     }
     const inserted = await this.ctx.db
       .insert(ratings)
-      .values({ contractId: id, side, ...input, at: this.ctx.clock.now() })
+      .values({ contractId: id, side, stars: input.stars, at: this.ctx.clock.now() })
       .onConflictDoNothing()
       .returning({ side: ratings.side });
     if (!inserted.length) throw new LumenError('CONFLICT');
@@ -434,8 +506,8 @@ export class ContractService {
 
   /**
    * Baja de la cuenta: lo que no llegó a firmar o a empezar se anula, y la empresa lo ve; sus
-   * contratos quedan sin nombre. Los comentarios que recibió o escribió se borran y quedan solo las
-   * estrellas, y de lo que nunca firmó tampoco quedan las condiciones que le escribieron.
+   * contratos quedan sin nombre, sus valoraciones, solo en estrellas, y de lo que nunca firmó tampoco
+   * quedan las condiciones que le escribieron.
    */
   async purge(accountId: string): Promise<void> {
     const mine = eq(contracts.workerId, accountId);
@@ -456,13 +528,7 @@ export class ContractService {
         .update(ratings)
         .set({ comment: '' })
         .where(
-          inArray(
-            ratings.contractId,
-            tx
-              .select({ id: contracts.id })
-              .from(contracts)
-              .where(eq(contracts.workerId, accountId)),
-          ),
+          inArray(ratings.contractId, tx.select({ id: contracts.id }).from(contracts).where(mine)),
         );
       await tx.update(contracts).set({ workerName: '' }).where(eq(contracts.workerId, accountId));
       await tx

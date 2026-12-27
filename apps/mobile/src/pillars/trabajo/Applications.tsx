@@ -4,16 +4,23 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useFocusedResource } from '@/api/useFocusedResource';
+import { useFocusedList } from '@/api/useFocusedList';
 import { useDayLabel } from '@/shell/calendarDay';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { SectionTitle } from '@/shell/ListSection';
+import { LoadMore } from '@/shell/LoadMore';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useNeedsVerification, VerifyScreen } from '@/shell/VerifyFirst';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
 import { ContractList } from './Contracts';
+import { myContracts } from './lists';
 import { STATUS_TONE, useJobSummary } from './texts';
+
+const mine = async (after?: string) => {
+  const { applications, next } = await trabajoApi.applications(after);
+  return { items: applications, next };
+};
 
 /** Mis candidaturas con su estado (m-tra-candidaturas; TRA-12). */
 export default function Applications() {
@@ -21,10 +28,10 @@ export default function Applications() {
   const date = useFormatDate();
   const summary = useJobSummary();
   const dayLabel = useDayLabel();
-  const { data, failed, missing, reload: reloadList } = useFocusedResource(trabajoApi.applications);
-  const contracts = useFocusedResource(trabajoApi.contracts);
+  const list = useFocusedList(mine);
+  const contracts = useFocusedList(myContracts);
   const reload = async () => {
-    await Promise.all([reloadList(), contracts.reload()]);
+    await Promise.all([list.reload(), contracts.reload()]);
   };
   const [withdrawing, setWithdrawing] = useState<Application | null>(null);
   const withdraw = async (application: Application) => {
@@ -32,8 +39,8 @@ export default function Applications() {
     setWithdrawing(null);
     await reload();
   };
-  const applications = data?.applications ?? [];
-  const unverified = useNeedsVerification(missing || contracts.missing);
+  const applications = list.items ?? [];
+  const unverified = useNeedsVerification(list.missing || contracts.missing);
   if (unverified) {
     return (
       <VerifyScreen
@@ -46,18 +53,19 @@ export default function Applications() {
   return (
     <Screen
       onRefresh={reload}
-      failed={failed && !data}
-      loading={(!data && !failed) || (!contracts.data && !contracts.failed)}
+      failed={list.failed && !list.items}
+      loading={(!list.items && !list.failed) || (!contracts.items && !contracts.failed)}
       header={<ScreenHeader title={t('trabajo.applications')} />}
     >
       <ContractList
-        contracts={contracts.data?.contracts ?? null}
+        contracts={contracts.items}
+        list={contracts}
         // Si no carga nada, la pantalla ya lo dice una vez.
-        failed={contracts.failed && Boolean(data)}
+        failed={contracts.failed && Boolean(list.items)}
         // Firmar o rechazar cambia también la candidatura de abajo.
         onChanged={() => void reload()}
       />
-      {data && contracts.data && !applications.length && !contracts.data.contracts.length ? (
+      {list.items && contracts.items && !applications.length && !contracts.items.length ? (
         <EmptyState
           icon="documento"
           title={t('trabajo.noApplications')}
@@ -119,11 +127,16 @@ export default function Applications() {
           </View>
         </Card>
       ))}
+      <LoadMore {...list} />
       {withdrawing ? (
         <ConfirmSheet
           title={t('trabajo.withdrawFrom', { title: withdrawing.job.title })}
           confirmLabel={t('trabajo.withdraw')}
-          text={t('trabajo.withdrawText')}
+          text={t(
+            withdrawing.status === 'descartada'
+              ? 'trabajo.withdrawDiscardedText'
+              : 'trabajo.withdrawText',
+          )}
           onConfirm={() => withdraw(withdrawing)}
           onClose={() => setWithdrawing(null)}
         />

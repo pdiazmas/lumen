@@ -1,4 +1,4 @@
-import { RATING_COMMENT_MAX, type WorkContract } from '@lumen/contracts';
+import type { WorkContract } from '@lumen/contracts';
 import { Badge, Button, Card, PaymentSheet, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
@@ -11,6 +11,7 @@ import { haptic } from '@/shell/haptics';
 import { CardHeading } from '@/shell/CardHeading';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
+import { LoadMore, type Paged } from '@/shell/LoadMore';
 import { RatingSheet } from '@/shell/RatingSheet';
 import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { trabajoApi } from './api';
@@ -160,9 +161,8 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
         // Valoración a la otra parte tras el trabajo (TRA-28).
         <RatingSheet
           title={t('trabajo.rate.title', named)}
-          commentMax={RATING_COMMENT_MAX}
-          onSend={async (stars, comment) => {
-            await trabajoApi.rate(contract.id, { stars, comment });
+          onSend={async (stars) => {
+            await trabajoApi.rate(contract.id, { stars });
             done();
           }}
           onClose={() => setSheet(null)}
@@ -192,6 +192,9 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
           loading={pay.busy}
           error={pay.error}
         >
+          <Text variant="bodySm" tone="inkMuted">
+            {t('trabajo.deal.payGross')}
+          </Text>
           {pay.sheet}
         </PaymentSheet>
       ) : null}
@@ -206,6 +209,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
 export function ContractList({
   title,
   contracts,
+  list,
   failed,
   onChanged,
 }: {
@@ -213,6 +217,8 @@ export function ContractList({
   title?: string;
   /** `null` mientras no hayan cargado. */
   contracts: WorkContract[] | null;
+  /** Para pedir los siguientes, si no se han leído todos. */
+  list?: Paged;
   failed: boolean;
   onChanged: () => void;
 }) {
@@ -242,12 +248,20 @@ export function ContractList({
         )}
         {past ? (
           <Button
-            label={t(showPast ? 'trabajo.deal.hidePast' : 'trabajo.deal.showPast', { count: past })}
+            label={
+              showPast
+                ? t('trabajo.deal.hidePast')
+                : // Sin haberlos leído todos no se sabe cuántos son.
+                  list?.next
+                  ? t('trabajo.deal.showPastMore')
+                  : t('trabajo.deal.showPast', { count: past })
+            }
             variant="ghost"
             small
             onPress={() => setShowPast(!showPast)}
           />
         ) : null}
+        {list && (showPast || !past) ? <LoadMore {...list} /> : null}
       </View>
     </ListSection>
   );

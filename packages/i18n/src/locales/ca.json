@@ -2068,7 +2068,8 @@
       "voided": "Han anul·lat el teu contracte",
       "releaseAsked": "Et demanen deixar sense efecte un contracte",
       "voidedSub": "Mira-ho a Candidatures",
-      "released": "Han acceptat deixar un contracte sense efecte"
+      "released": "Han acceptat deixar un contracte sense efecte",
+      "jobHidden": "Una de les teves ofertes ja no es veu"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -2130,7 +2131,8 @@
       "menor": "És menor d’edat",
       "ilegal": "Contingut il·legal",
       "spam": "Contingut brossa",
-      "otro": "Un altre motiu"
+      "otro": "Un altre motiu",
+      "discriminacion": "Discriminació"
     },
     "reportReview": "Denuncia la ressenya",
     "alsoBlock": "Bloqueja també aquesta persona a tot LUMEN",
@@ -2256,7 +2258,7 @@
         },
         "blocked": {
           "q": "Com bloquejar algú a tot LUMEN",
-          "a": "Obre el seu perfil, toca «Més» (els tres punts) i després Bloqueja. No podrà veure el teu perfil, escriure’t ni pagar-te. El que vens, el teu restaurant i les teves ofertes de feina continuen sent públics."
+          "a": "Obre el seu perfil, toca «Més» (els tres punts) i després Bloqueja. No podrà veure el teu perfil, escriure’t ni pagar-te. El que vens, el teu restaurant i les teves ofertes de feina continuen sent públics. Si et vas inscriure en una oferta seva, retira la candidatura perquè deixi de veure el teu perfil professional."
         },
         "delete": {
           "q": "Com descarregar o esborrar les meves dades",
@@ -2499,7 +2501,7 @@
           {
             "pillar": "trabajo",
             "heading": "A Feina",
-            "text": "El teu perfil professional, les teves candidatures i els teus contractes. Cada empresa només veu les candidatures que li envies."
+            "text": "El teu perfil professional, les teves candidatures, cartes, alertes, contractes i valoracions, i els equips d’empresa als quals pertanys. Quan t’inscrius, qui gestiona aquella empresa veu el teu perfil, les teves respostes i la nota mitjana que t’han posat altres; si et selecciona, també el teu usuari. Si et descarta, només conserva el teu nom i el teu titular. L’empresa respon de l’ús que faci d’aquestes dades en la seva selecció. Les ofertes recomanades s’ordenen segons les teves habilitats, la teva província i els sectors en què t’has inscrit."
           },
           {
             "pillar": "tienda",
@@ -2755,7 +2757,7 @@
       "reembolso": "Reemborsament",
       "transferencia": "Transferència",
       "liquidacion": "Liquidació",
-      "nomina": "Nòmina",
+      "nomina": "Pagament de torn",
       "cashback": "Cashback",
       "recibo": "Rebut"
     },
@@ -2990,8 +2992,8 @@
     "blockMerchantText": "Rebutjarem els pròxims cobraments que et faci {{merchant}} amb les teves targetes. El que ja s’ha cobrat no canvia i el pots desbloquejar quan vulguis.",
     "merchantBlocked": "{{merchant}} està bloquejat. Els seus pròxims cobraments es rebutgen.",
     "payoutFrom": "Cobrament: {{name}}",
-    "payrollFrom": "Nòmina: {{name}}",
-    "payrollTo": "Nòmina a {{name}}",
+    "payrollFrom": "Pagament de torn de {{name}}",
+    "payrollTo": "Pagament de torn a {{name}}",
     "scheduled": {
       "title": "Pagaments programats",
       "add": "Programa un pagament",
@@ -3766,7 +3768,7 @@
     "skillsHelp": "Separades per comes: sala, caixa, anglès",
     "apply": "Inscriu-m’hi",
     "applyTo": "Inscriu-me a {{title}}",
-    "applyText": "{{company}} veurà el teu perfil professional i el que contestis aquí. Si et selecciona, també veurà el teu usuari i et podrà escriure.",
+    "applyText": "{{company}} veurà el teu perfil professional, el que contestis aquí i la nota mitjana que t’han posat altres empreses. Si et selecciona, també veurà el teu usuari i et podrà escriure. Pots retirar-la quan vulguis. No hi incloguis dades de salut.",
     "coverLetter": "Carta de presentació",
     "needProfile": "Falta el teu perfil professional",
     "needProfileText": "Les candidatures s’envien amb el teu perfil. Crea’l i torna a inscriure’t.",
@@ -3775,7 +3777,7 @@
     "report": "Denuncia l’oferta",
     "sendReport": "Envia la denúncia",
     "reported": "Denúncia enviada",
-    "reportedText": "Gràcies. Una persona de l’equip revisarà l’oferta i t’explicarem què hem fet a «Les teves denúncies».",
+    "reportedText": "Gràcies. Una persona de l’equip ho revisarà i t’explicarem què hem fet a «Les teves denúncies».",
     "reason": {
       "pide-dinero": "Demana diners per començar",
       "pide-datos": "Demana dades bancàries o documents",
@@ -3938,7 +3940,7 @@
       "shift_other": "Torn de {{count}} hores",
       "shiftTotal_one": "{{count}} hora · {{amount}} bruts",
       "shiftTotal_other": "{{count}} hores · {{amount}} bruts",
-      "signText": "En signar acceptes aquestes condicions. Queda desat amb la data i l’hora.",
+      "signText": "En signar acceptes aquestes condicions. Queda desat amb la data i l’hora. Aquest acord no substitueix el contracte de treball ni l’alta a la Seguretat Social: els tramita l’empresa.",
       "sign": "Signa el contracte",
       "review": "Revisa i signa",
       "reviewFor": "Revisa i signa el contracte de {{title}}",
@@ -3963,7 +3965,7 @@
       "confirmPay": "Paga",
       "send": "Envia el contracte",
       "sendTo": "Envia el contracte a {{name}}",
-      "sendText": "El sou i el conveni són els de l’oferta. Enviar-lo compta com la signatura de l’empresa.",
+      "sendText": "Se signa el sou més baix de l’oferta. Enviar-lo compta com la signatura de l’empresa. Després has de formalitzar el contracte i l’alta a la Seguretat Social.",
       "terms": "Condicions afegides",
       "sent": "Contracte enviat",
       "view": "Mostra el contracte",
@@ -4011,7 +4013,12 @@
           "text": "Ja està signat: ho decideix {{name}}. Fins que no ho accepti, el contracte continua en peu i el torn es deu."
         }
       },
-      "notNow": "Ara no"
+      "notNow": "Ara no",
+      "payGross": "S’envia l’import brut. Les retencions, la cotització i el rebut de salaris els fas tu a part.",
+      "ends": "Acaba",
+      "endsError": "Ha de ser el dia que comença o després",
+      "withdrew": "Candidatura retirada",
+      "showPastMore": "Mostra els contractes anteriors"
     },
     "rate": {
       "action": "Valora",
@@ -4019,7 +4026,9 @@
       "mine_one": "La teva valoració: {{stars}} estrella",
       "mine_other": "La teva valoració: {{stars}} estrelles",
       "summary_one": "{{average}} de 5 · {{count}} valoració",
-      "summary_other": "{{average}} de 5 · {{count}} valoracions"
+      "summary_other": "{{average}} de 5 · {{count}} valoracions",
+      "mineTitle": "Així et valoren les empreses",
+      "mineText": "Ho veuen les empreses on t’inscrius."
     },
     "stats": {
       "open": "Ofertes obertes",
@@ -4071,7 +4080,7 @@
     },
     "allApplied": "Ja t’has inscrit a totes les ofertes obertes. Les noves sortiran aquí.",
     "questions": "Preguntes per a qui s’inscriu",
-    "questionsHelp": "Opcional. Una per línia, fins a {{max}}. Es responen en inscriure’s.",
+    "questionsHelp": "Opcional. Una per línia, fins a {{max}}. No preguntis per edat, salut, embaràs, família, origen, religió ni sou anterior.",
     "team": {
       "title": "Equip",
       "entryText": "Qui pot publicar i veure candidatures",
@@ -4176,7 +4185,10 @@
       "startsHelp": "Hora i minuts: 20:00",
       "place": "On és el torn",
       "placeHelp": "Opcional. L’adreça o el punt de trobada.",
-      "total": "{{amount}} bruts"
+      "total": "{{amount}} bruts",
+      "longDay": "Són més de {{max}} hores: només es pot si el conveni ho permet.",
+      "break": "Amb més de {{max}} hores seguides toca un descans de 15 minuts com a mínim.",
+      "night": "Hi ha hores de nit, de 22:00 a 6:00: mira si el conveni les paga més."
     },
     "errors": {
       "salaryBelowMinimum": "El sou de l’oferta no arriba al salari mínim d’aquell dia. Puja’l a l’oferta i torna a enviar el contracte.",
@@ -4185,7 +4197,9 @@
       "companyName": "No es pot fer servir: el nom s’assembla al de LUMEN o al d’una empresa verificada, o el text demana diners o dades.",
       "owedShifts": "Paga abans els torns pendents: qui rebi l’empresa no es pot quedar amb aquest deute.",
       "payerUnavailable": "Per pagar el torn necessites un compte a Banc. Obre’l i torna-ho a provar.",
-      "withdrawn": "L’empresa ja va descartar la teva candidatura a aquesta oferta."
+      "withdrawn": "L’empresa ja va descartar la teva candidatura a aquesta oferta.",
+      "questionNotAllowed": "Una pregunta demana una cosa que no es pot preguntar en una selecció: edat, salut, embaràs, família, origen, religió o sou anterior. Treu-la o canvia-la.",
+      "shiftOverlap": "Ja has signat un altre torn a aquella hora. No pots fer tots dos."
     },
     "resultsMore": "Més de {{count}} resultats",
     "latestMore": "Més de {{count}} ofertes recents",
@@ -4209,7 +4223,19 @@
       "signed": "Contracte signat",
       "moved": "{{name}}: {{status}}"
     },
-    "allActivity": "Mostra-ho tot"
+    "allActivity": "Mostra-ho tot",
+    "withdrawDiscardedText": "L’empresa deixarà de veure el teu nom. No podràs tornar a inscriure’t en aquesta oferta, perquè ja et va descartar.",
+    "applyPrivacy": "Què fem amb les teves dades",
+    "reportCompany": "Denuncia l’empresa",
+    "removed": "Retirada per LUMEN",
+    "removedText": "LUMEN ha retirat aquesta oferta i no es pot tornar a obrir. El propietari de l’empresa té el motiu i pot reclamar.",
+    "reportedFor": "Motiu: {{reasons}}.",
+    "respondsDays_one": "Respon en {{count}} dia",
+    "respondsDays_other": "Respon en {{count}} dies",
+    "freshJobsMany": "Més de {{max}} ofertes noves",
+    "closedOffersMore": "Ofertes tancades",
+    "mayExclude": "Pot deixar fora algú",
+    "mayExcludeText": "El text sembla demanar un sexe, una edat, un origen, un aspecte o una situació familiar. Gairebé mai no és legal. La pots publicar, però algú de LUMEN la revisarà."
   },
   "tienda": {
     "loading": "Carregant el producte…",

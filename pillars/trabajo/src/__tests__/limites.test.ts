@@ -49,13 +49,13 @@ describe('Pago del turno: lo que otra regla tapaba (TRA-27)', () => {
     const { id } = await signedShift();
     later(18 * DAY + PAST_MIDNIGHT - HOUR);
     await expect(trabajo().contracts.pay(LAIA, id)).rejects.toMatchObject({ code: 'CONFLICT' });
-    await expect(
-      trabajo().contracts.rate(MARTA, id, { stars: 5, comment: '' }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(trabajo().contracts.rate(MARTA, id, { stars: 5 })).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
     later(HOUR);
     expect(env.clock.now().toISOString().slice(0, 10)).toBe('2027-01-08');
     expect((await trabajo().contracts.pay(LAIA, id)).paidAt).toBeTruthy();
-    expect((await trabajo().contracts.rate(MARTA, id, { stars: 5, comment: '' })).myRating).toBe(5);
+    expect((await trabajo().contracts.rate(MARTA, id, { stars: 5 })).myRating).toBe(5);
   });
 
   it('dos toques a la vez dejan un solo apunte en el registro', async () => {
@@ -88,7 +88,7 @@ describe('Enviar el contrato: carreras, bloqueos y fechas (TRA-26)', () => {
     await expect(trabajo().contracts.offer(LAIA, applicationId, OFFER)).rejects.toMatchObject({
       code: 'CONFLICT',
     });
-    expect(await trabajo().contracts.listMine(MARTA)).toEqual([]);
+    expect((await trabajo().contracts.listMine(MARTA)).contracts).toEqual([]);
   });
 
   it('con bloqueo entre las dos personas no se envía contrato (SEG-43)', async () => {
@@ -129,7 +129,7 @@ describe('Candidaturas: dos personas a la vez (TRA-12, TRA-15, TRA-20)', () => {
     await expect(
       trabajo().applications.setStatus(LAIA, applicationId, 'finalista'),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
-    expect((await trabajo().applications.list(MARTA))[0]!.status).toBe('descartada');
+    expect((await trabajo().applications.list(MARTA)).applications[0]!.status).toBe('descartada');
   });
 
   it('solo la primera decisión cuenta para el tiempo de respuesta', async () => {
@@ -164,7 +164,7 @@ describe('Candidaturas: dos personas a la vez (TRA-12, TRA-15, TRA-20)', () => {
       trabajo().applications.setStatus(LAIA, applicationId, 'en-proceso'),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
     await trabajo().applications.applicants(LAIA, shift.id);
-    expect((await trabajo().applications.list(MARTA))[0]!.status).toBe('finalista');
+    expect((await trabajo().applications.list(MARTA)).applications[0]!.status).toBe('finalista');
   });
 });
 
@@ -336,7 +336,7 @@ describe('Baja de la cuenta: qué la frena y qué no (NUC-14)', () => {
   it('lo que Marta tenía por firmar deja de estar pendiente para la empresa', async () => {
     const { company } = await sentShift();
     await trabajo().purgeAccount(MARTA);
-    const [left] = await trabajo().contracts.ofCompany(LAIA, company.id);
+    const [left] = (await trabajo().contracts.ofCompany(LAIA, company.id)).contracts;
     expect(left!.cancelled?.by).toBe('trabajador');
   });
 

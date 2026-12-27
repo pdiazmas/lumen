@@ -70,12 +70,14 @@ describe('Filtro de fraude y de preguntas (TRA-36)', () => {
     const bad = 'Hay una cuota de inscripción';
     for (const change of [
       { questions: [{ text: '¿Aceptas?', options: ['Sí', bad] }] },
-      { questions: [{ text: '¿Tienes hijos?', options: null }] },
       { salary: { ...offer().salary, agreement: bad } },
       { skills: [bad.toLowerCase()] },
     ]) {
       await expect(publish(change)).rejects.toMatchObject({ code: 'CONTENT_REJECTED' });
     }
+    await expect(
+      publish({ questions: [{ text: '¿Tienes hijos?', options: null }] }),
+    ).rejects.toMatchObject({ code: 'QUESTION_NOT_ALLOWED' });
   });
 
   it('una empresa no se llama como LUMEN ni como otra ya verificada', async () => {
@@ -167,7 +169,7 @@ describe('Estados de una candidatura (TRA-12, TRA-20)', () => {
     await expect(move('vista')).rejects.toMatchObject({ code: 'CONFLICT' });
     const both = await Promise.allSettled([move('finalista'), move('descartada')]);
     expect(both.some((r) => r.status === 'fulfilled')).toBe(true);
-    const [mine] = await trabajo().applications.list(MARTA);
+    const [mine] = (await trabajo().applications.list(MARTA)).applications;
     expect(['finalista', 'descartada']).toContain(mine!.status);
   });
 
@@ -220,7 +222,7 @@ describe('Equipo e invitaciones (EMP-01, SEG-36, SEG-43)', () => {
     const { applicationId, company, job: published } = await finalist();
     await trabajo().applications.setStatus(LAIA, applicationId, 'en-proceso');
     const chat = async () =>
-      (await trabajo().applications.applicants(LAIA, published.id))[0]!.chatWith;
+      (await trabajo().applications.applicants(LAIA, published.id)).applicants[0]!.chatWith;
     expect(await chat()).toBe(MARTA);
     identity.blocked.add(`${MARTA}|${LAIA}`);
     expect(await chat()).toBeNull();
@@ -248,7 +250,7 @@ describe('Equipo e invitaciones (EMP-01, SEG-36, SEG-43)', () => {
     const { company, job: published } = await finalist();
     await join(company.id, POL, 'pol', 'empleado');
     expect((await trabajo().companies.mine(POL))[0]!.role).toBe('empleado');
-    expect(await trabajo().jobs.ofCompany(POL, company.id)).toHaveLength(1);
+    expect((await trabajo().jobs.ofCompany(POL, company.id)).jobs).toHaveLength(1);
     const forbidden: (() => Promise<unknown>)[] = [
       () => trabajo().jobs.publish(POL, company.id, offer()),
       () => trabajo().jobs.close(POL, published.id),
@@ -298,7 +300,7 @@ describe('Oferta retirada por denuncias (TRA-36)', () => {
       underReview: true,
     });
     expect(await trabajo().jobs.get(MARTA, published.id)).not.toHaveProperty('underReview');
-    expect((await trabajo().jobs.ofCompany(LAIA, company.id))[0]).toMatchObject({
+    expect((await trabajo().jobs.ofCompany(LAIA, company.id)).jobs[0]).toMatchObject({
       underReview: true,
     });
     const [last] = (await trabajo().companies.activity(LAIA, company.id)).activity;
@@ -328,7 +330,14 @@ describe('Copia de datos entera (NUC-13)', () => {
       reports: [{ reason: 'falsa' }],
     });
     expect((await trabajo().exportAccount(LAIA))?.teams).toEqual([
-      { company: 'Taverna Laia', role: 'propietario', pending: false },
+      {
+        company: 'Taverna Laia',
+        role: 'propietario',
+        pending: false,
+        sector: 'hosteleria',
+        city: 'Lleida',
+        description: 'Tapas y vermut.',
+      },
     ]);
   });
 });

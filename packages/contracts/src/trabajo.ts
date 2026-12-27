@@ -142,6 +142,11 @@ export const CompanyCardSchema = z
   .strict();
 export type CompanyCard = z.infer<typeof CompanyCardSchema>;
 
+/** Desde dónde sigue una lista que pone delante lo pendiente: su grupo y el último elemento leído. */
+export const RankedCursorSchema = z.string().regex(/^\d_[0-9a-f-]{36}$/);
+export const RankedPageQuerySchema = z.object({ after: RankedCursorSchema.optional() }).strict();
+export type RankedPageQuery = z.infer<typeof RankedPageQuerySchema>;
+
 /** Pregunta de selección: con opciones es de elegir una; sin ellas, de respuesta libre (TRA-15). */
 export const JobQuestionInputSchema = z
   .object({
@@ -214,14 +219,26 @@ export const JobCardSchema = z
     hires: z.number().int().optional(),
     /** Retirada por denuncias mientras LUMEN la revisa; solo lo ve el equipo de la empresa. */
     underReview: z.literal(true).optional(),
+    /** Retirada por una persona de LUMEN: ya no hay nada pendiente de revisar. */
+    removed: z.literal(true).optional(),
   })
   .strict();
 export type JobCard = z.infer<typeof JobCardSchema>;
+
+/** Por qué se puede denunciar una oferta (TRA-36). */
+export const JOB_REPORT_REASONS = [
+  'pide-dinero',
+  'pide-datos',
+  'falsa',
+  'discriminatoria',
+] as const;
 
 export const JobSchema = JobCardSchema.extend({
   description: z.string(),
   skills: z.array(z.string()),
   questions: z.array(JobQuestionSchema),
+  /** Por qué la han denunciado, sin decir quién; solo mientras está en revisión y para su equipo. */
+  reportedFor: z.array(z.enum(JOB_REPORT_REASONS)).optional(),
 }).strict();
 export type Job = z.infer<typeof JobSchema>;
 
@@ -331,7 +348,13 @@ export type Education = z.infer<typeof EducationSchema>;
 export type Language = z.infer<typeof LanguageSchema>;
 
 /** `profile` es `null` hasta que la persona lo crea. */
-export const WorkProfileStateSchema = z.object({ profile: WorkProfileSchema.nullable() }).strict();
+export const WorkProfileStateSchema = z
+  .object({
+    profile: WorkProfileSchema.nullable(),
+    /** Cómo la valoran las empresas donde ha trabajado: lo ven aquellas en las que se inscribe. */
+    workRating: RatingSummarySchema.optional(),
+  })
+  .strict();
 export type WorkProfileState = z.infer<typeof WorkProfileStateSchema>;
 
 /* ---------- Candidaturas (TRA-10, TRA-12, TRA-15) ---------- */
@@ -361,18 +384,20 @@ export const ApplicationSchema = z
   .strict();
 export type Application = z.infer<typeof ApplicationSchema>;
 export const ApplicationListSchema = z
-  .object({ applications: z.array(ApplicationSchema) })
+  .object({ applications: z.array(ApplicationSchema), next: RankedCursorSchema.optional() })
   .strict();
 export type ApplicationList = z.infer<typeof ApplicationListSchema>;
 
 /* ---------- Alertas (TRA-13) ---------- */
 
 export const JOB_ALERTS_MAX = 10;
+/** A partir de aquí ya no se cuentan una a una: «más de 99». */
+export const FRESH_MAX = 100;
 export const JobAlertSchema = z
   .object({
     id: IdSchema,
     query: JobQuerySchema,
-    /** Ofertas publicadas desde la última vez que se abrió la alerta. */
+    /** Ofertas publicadas desde la última vez que se abrió la alerta, contadas hasta `FRESH_MAX`. */
     fresh: z.number().int(),
   })
   .strict();
@@ -382,14 +407,9 @@ export type JobAlertList = z.infer<typeof JobAlertListSchema>;
 
 /* ---------- Ofertas fraudulentas (TRA-36) ---------- */
 
-export const JOB_REPORT_REASONS = [
-  'pide-dinero',
-  'pide-datos',
-  'falsa',
-  'discriminatoria',
-] as const;
 export const JobReportSchema = z.object({ reason: z.enum(JOB_REPORT_REASONS) }).strict();
 export type JobReport = z.infer<typeof JobReportSchema>;
+export type JobReportReason = JobReport['reason'];
 /** Denuncias distintas que retiran una oferta hasta que alguien de LUMEN la revise. */
 export const JOB_REPORTS_TO_HIDE = 3;
 
@@ -459,7 +479,9 @@ export const ApplicantSchema = z
   })
   .strict();
 export type Applicant = z.infer<typeof ApplicantSchema>;
-export const ApplicantListSchema = z.object({ applicants: z.array(ApplicantSchema) }).strict();
+export const ApplicantListSchema = z
+  .object({ applicants: z.array(ApplicantSchema), next: RankedCursorSchema.optional() })
+  .strict();
 export type ApplicantList = z.infer<typeof ApplicantListSchema>;
 
 /** La empresa no puede devolver una candidatura a «enviada». */
@@ -578,7 +600,6 @@ export type CompanyStats = z.infer<typeof CompanyStatsSchema>;
 /* ---------- Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28) ---------- */
 
 export const CONTRACT_TERMS_MAX = 1000;
-export const RATING_COMMENT_MAX = 300;
 
 const DaySchema = z.iso.date();
 
@@ -600,6 +621,11 @@ export const TRABAJO_LATER_FIELDS = [
   'needsAccount',
   'workerGone',
   'changed',
+  'removed',
+  'reportedFor',
+  'workRating',
+  'jobContract',
+  'endsOn',
 ] as const;
 
 /** Lo que la empresa propone a una persona finalista. En un turno suelto, las horas son obligatorias. */
@@ -607,6 +633,8 @@ export const ContractOfferSchema = z
   .object({
     startsOn: DaySchema,
     hours: z.number().int().min(1).max(SHIFT_HOURS_MAX).nullable(),
+    /** Hasta cuándo, en un puesto temporal; la primera app no lo manda. */
+    endsOn: DaySchema.optional(),
     terms: z
       .string()
       .transform((text) => text.replace(INVISIBLE, '').trim())
@@ -636,6 +664,9 @@ export const WorkContractSchema = z
     /** Lo que se paga por el turno entero; `null` si no es un turno suelto. */
     totalCents: z.number().int().nullable(),
     startsOn: DaySchema,
+    /** Si es fijo, temporal o un turno, y hasta cuándo; los primeros contratos no lo llevan. */
+    jobContract: JobContractSchema.optional(),
+    endsOn: DaySchema.optional(),
     terms: z.string(),
     companySignedAt: IsoDateTimeSchema,
     workerSignedAt: IsoDateTimeSchema.nullable(),
@@ -657,7 +688,9 @@ export const WorkContractSchema = z
   })
   .strict();
 export type WorkContract = z.infer<typeof WorkContractSchema>;
-export const WorkContractListSchema = z.object({ contracts: z.array(WorkContractSchema) }).strict();
+export const WorkContractListSchema = z
+  .object({ contracts: z.array(WorkContractSchema), next: RankedCursorSchema.optional() })
+  .strict();
 export type WorkContractList = z.infer<typeof WorkContractListSchema>;
 
 export const ShiftPaymentSchema = z.object({ idempotencyKey: IdempotencyKeySchema }).strict();
@@ -666,7 +699,8 @@ export type ShiftPayment = z.infer<typeof ShiftPaymentSchema>;
 export const WorkRatingSchema = z
   .object({
     stars: z.number().int().min(1).max(5),
-    comment: z.string().trim().max(RATING_COMMENT_MAX),
+    /** Lo manda la primera app; no se guarda: nadie lo leía. */
+    comment: z.string().optional(),
   })
   .strict();
 export type WorkRating = z.infer<typeof WorkRatingSchema>;

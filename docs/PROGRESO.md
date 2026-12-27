@@ -1260,6 +1260,18 @@ personas y empresas con prisas y a la vez). Decisión D-241.
 
 Sin arreglar en esta ronda: el «atrás» del navegador en la versión web, que no se publica.
 
+Ronda 4 (dbf347fe): 28 hallazgos de dos auditores (rendimiento con muchos datos; privacidad y ley).
+Decisión D-242.
+
+| Tema             | Requisitos             | Qué se ha arreglado                                                                                                                                                                                       |
+| ---------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Listas           | TRA-12, TRA-13, TRA-16 | Todas las listas largas van por páginas y con lo pendiente delante: un finalista o una oferta abierta ya no se pierden detrás de cien más. Hay un aviso por oferta aunque otra tenga muchas candidaturas. |
+| Búsqueda         | TRA-05                 | Busca en un texto ya preparado, sin recorrer la tabla ni distinguir tildes.                                                                                                                               |
+| Igualdad         | TRA-15, TRA-36         | Preguntas que no se pueden hacer, rechazadas con su motivo; aviso al escribir una oferta que excluye y revisión por una persona. Los filtros dejan de rechazar ofertas legítimas.                         |
+| Contratos        | TRA-26, TRA-27         | Dicen si son temporales y hasta cuándo, y qué no sustituyen. No se firman dos turnos a la vez. El formulario avisa de jornadas largas, descansos y horas de noche.                                        |
+| Datos personales | NUC-23, NUC-24         | De una persona descartada queda el nombre; retirarse borra el contrato sin firmar; una empresa sin nadie deja de verse. La política, la hoja de inscripción y la copia cuentan lo que pasa de verdad.     |
+| Denuncias        | TRV-07, TRA-36         | Se denuncia una empresa, no solo una oferta. «Discriminación» tiene su propio motivo, y la empresa sabe si su oferta está en revisión o retirada, y por qué.                                              |
+
 ### Auditoría de Mensajes y llamadas (D-160)
 
 Pau, 24-12: diez rondas en cada ámbito, encontrar y arreglar.

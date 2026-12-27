@@ -1,10 +1,4 @@
-import {
-  ANSWER_MAX,
-  COVER_LETTER_MAX,
-  JOB_REPORT_REASONS,
-  type Job,
-  type JobReport,
-} from '@lumen/contracts';
+import { ANSWER_MAX, COVER_LETTER_MAX, type Job } from '@lumen/contracts';
 import {
   Badge,
   Button,
@@ -30,7 +24,6 @@ import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { SectionTitle } from '@/shell/ListSection';
-import { ReportReasons } from '@/shell/ReportReasons';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useDayLabel } from '@/shell/calendarDay';
 import { canShareToSocial, shareToSocial } from '@/shell/shareToSocial';
@@ -41,9 +34,9 @@ import { trabajoApi } from './api';
 import { Lacking } from './Lacking';
 import { LetterChoice } from './LetterChoice';
 import { NeedProfile } from './NeedProfile';
-import { STATUS_TONE, useSalary, useShiftHours } from './texts';
-
-type Reason = JobReport['reason'];
+import { HiddenJob } from './HiddenJob';
+import { ReportSheet } from './ReportSheet';
+import { STATUS_TONE, jobStateKey, useResponds, useSalary, useShiftHours } from './texts';
 
 /** Candidatura rápida (TRA-10): las preguntas de la oferta y una carta opcional (TRA-15). */
 function ApplySheet({
@@ -91,6 +84,15 @@ function ApplySheet({
       busy={apply.busy}
     >
       <Text tone="inkMuted">{t('trabajo.applyText', { company: job.company.name })}</Text>
+      <Button
+        label={t('trabajo.applyPrivacy')}
+        variant="ghost"
+        small
+        onPress={() => {
+          onClose();
+          router.push({ pathname: '/legal/[doc]', params: { doc: 'privacidad' } });
+        }}
+      />
       {job.shiftDate ? (
         <Text>{t('trabajo.deal.shiftDay', { day: dayLabel(job.shiftDate) })}</Text>
       ) : null}
@@ -152,45 +154,6 @@ function ApplySheet({
   );
 }
 
-/** Denunciar una oferta falsa o que pide dinero o datos bancarios (TRA-36). */
-function ReportSheet({ jobId, onClose }: { jobId: string; onClose: () => void }) {
-  const { t } = useTranslation();
-  const [reason, setReason] = useState<Reason | null>(null);
-  const [sent, setSent] = useState(false);
-  const report = useAction(async () => {
-    await trabajoApi.report(jobId, { reason: reason! });
-    setSent(true);
-  });
-  return (
-    <Sheet visible title={t('trabajo.report')} onClose={onClose}>
-      {sent ? (
-        <EmptyState
-          icon="confirmar"
-          title={t('trabajo.reported')}
-          text={t('trabajo.reportedText')}
-        />
-      ) : (
-        <>
-          <ReportReasons<Reason>
-            value={reason}
-            onChange={setReason}
-            reasons={JOB_REPORT_REASONS}
-            label={(item) => t(`trabajo.reason.${item}`)}
-          />
-          {report.error ? <Text tone="danger">{report.error}</Text> : null}
-          <Button
-            label={t('trabajo.sendReport')}
-            variant="solid"
-            block
-            loading={report.busy}
-            onPress={reason ? () => void report.run() : undefined}
-          />
-        </>
-      )}
-    </Sheet>
-  );
-}
-
 /**
  * Ficha de una oferta (m-tra-oferta; TRA-10, 11, 20, 33, 36): salario y convenio arriba, quién
  * contrata con su insignia y tiempo de respuesta, e inscribirse con el perfil.
@@ -201,6 +164,7 @@ export default function JobScreen() {
   const salary = useSalary();
   const euros = useEuros();
   const shiftHours = useShiftHours();
+  const responds = useResponds();
   const ago = useTimeAgo();
   const dayLabel = useDayLabel();
   const {
@@ -306,10 +270,8 @@ export default function JobScreen() {
           ) : job.applied ? (
             <Badge label={t(`trabajo.status.${job.applied}`)} tone={STATUS_TONE[job.applied]} />
           ) : null}
-          {job.underReview ? (
-            <Badge label={t('trabajo.underReview')} tone="warning" />
-          ) : job.open ? null : (
-            <Badge label={t('trabajo.closed')} />
+          {job.open ? null : (
+            <Badge label={t(jobStateKey(job))} tone={job.underReview ? 'warning' : 'neutral'} />
           )}
         </View>
         {job.shiftPlan ? (
@@ -332,16 +294,14 @@ export default function JobScreen() {
           {t('trabajo.applicants', { count: job.applicants })}
         </Text>
       </View>
-      {job.underReview ? (
-        <SecurityAlert title={t('trabajo.underReview')} text={t('trabajo.underReviewText')} />
-      ) : null}
+      <HiddenJob job={job} />
       <ListItem
         icon="trabajo"
         title={company.name}
         subtitle={
           company.responseHours === null
             ? company.city
-            : `${company.city} · ${t('trabajo.responds', { count: company.responseHours })}`
+            : `${company.city} · ${responds(company.responseHours)}`
         }
         trailing={
           company.verified ? (
@@ -400,7 +360,13 @@ export default function JobScreen() {
           <NeedProfile text={t('trabajo.needProfileText')} onGo={() => setSheet(null)} />
         </Sheet>
       ) : null}
-      {sheet === 'report' ? <ReportSheet jobId={job.id} onClose={() => setSheet(null)} /> : null}
+      {sheet === 'report' ? (
+        <ReportSheet
+          title={t('trabajo.report')}
+          onSend={(report) => trabajoApi.report(job.id, report)}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
     </Screen>
   );
 }

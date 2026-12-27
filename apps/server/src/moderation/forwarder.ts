@@ -32,6 +32,11 @@ export class ReportForwarder {
   async screen(target: ReportedTarget, text: string): Promise<boolean> {
     return !!text.trim() && !!(await this.moderation?.intake.screen(target, text));
   }
+
+  /** Un pilar ha visto por su cuenta algo que tiene que mirar una persona. */
+  async flag(target: ReportedTarget, reason: ModerationReason): Promise<void> {
+    await this.moderation?.intake.flag(target, reason);
+  }
 }
 
 interface ReviewTarget {

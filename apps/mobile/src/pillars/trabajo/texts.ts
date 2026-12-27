@@ -35,6 +35,24 @@ export function useSalary() {
   };
 }
 
+/** Qué le pasa a una oferta que no está abierta: retirada, en revisión o cerrada. */
+export const jobStateKey = (job: Pick<JobCard, 'open' | 'removed' | 'underReview'>) => {
+  if (job.removed) return 'trabajo.removed';
+  if (job.underReview) return 'trabajo.underReview';
+  return job.open ? 'trabajo.openJob' : 'trabajo.closed';
+};
+
+const DAY_HOURS = 24;
+
+/** «Responde en 5 horas»; a partir de dos días, en días. */
+export function useResponds() {
+  const { t } = useTranslation();
+  return (hours: number) =>
+    hours < 2 * DAY_HOURS
+      ? t('trabajo.responds', { count: hours })
+      : t('trabajo.respondsDays', { count: Math.round(hours / DAY_HOURS) });
+}
+
 /** «Can Segre · Lleida · Jornada completa». */
 export function useJobSummary() {
   const { t } = useTranslation();

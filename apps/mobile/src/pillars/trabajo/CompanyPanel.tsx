@@ -3,12 +3,14 @@ import { Badge, Button, EmptyState, ListItem, SecurityAlert, Text } from '@lumen
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFocusedList } from '@/api/useFocusedList';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useSession } from '@/state/session';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
+import { LoadMore } from '@/shell/LoadMore';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { StatGrid } from '@/shell/StatGrid';
 import { ActivityLog } from './ActivityLog';
@@ -18,11 +20,8 @@ import { CompanySheet } from './CompanySheet';
 import { isOwed } from './contractState';
 import { ContractList } from './Contracts';
 import { JobRows } from './JobRow';
-
-const stateKey = (job: JobCard) => {
-  if (job.underReview) return 'trabajo.underReview';
-  return job.open ? 'trabajo.openJob' : 'trabajo.closed';
-};
+import { contractsOf, jobsOfCompany } from './lists';
+import { jobStateKey } from './texts';
 
 /** Salir del equipo por decisión propia; el propietario no puede (EMP-01). */
 function LeaveCompany({ id }: { id: string }) {
@@ -57,19 +56,20 @@ function LeaveCompany({ id }: { id: string }) {
 /** Lo que ve quien está en el equipo sin gestionar: las ofertas de su empresa y cómo salir. */
 function EmployeePanel({ id, title }: { id: string; title: string }) {
   const { t } = useTranslation();
-  const jobs = useFocusedResource(useCallback(() => trabajoApi.companyJobs(id), [id]));
+  const jobs = useFocusedList(useCallback((after?: string) => jobsOfCompany(id, after), [id]));
   return (
     <Screen
       onRefresh={jobs.reload}
-      failed={jobs.failed && !jobs.data}
+      failed={jobs.failed && !jobs.items}
       missing={jobs.missing}
       header={<ScreenHeader title={title} leading={<BackButton />} />}
     >
       <Text tone="inkMuted">{t('trabajo.employeePanel')}</Text>
-      {jobs.data && !jobs.data.jobs.length ? (
+      {jobs.items && !jobs.items.length ? (
         <EmptyState icon="documento" title={t('trabajo.noOpenJobs')} />
       ) : null}
-      <JobRows jobs={jobs.data?.jobs ?? []} />
+      <JobRows jobs={jobs.items ?? []} />
+      <LoadMore {...jobs} />
       <LeaveCompany id={id} />
     </Screen>
   );
@@ -107,9 +107,9 @@ function ManagerPanel({
   onEdited: () => Promise<unknown>;
 }) {
   const { t } = useTranslation();
-  const jobs = useFocusedResource(useCallback(() => trabajoApi.companyJobs(id), [id]));
+  const jobs = useFocusedList(useCallback((after?: string) => jobsOfCompany(id, after), [id]));
   const activity = useFocusedResource(useCallback(() => trabajoApi.activity(id), [id]));
-  const contracts = useFocusedResource(useCallback(() => trabajoApi.companyContracts(id), [id]));
+  const contracts = useFocusedList(useCallback((after?: string) => contractsOf(id, after), [id]));
   const stats = useFocusedResource(useCallback(() => trabajoApi.stats(id), [id]));
   const euros = useEuros();
   const [editing, setEditing] = useState(false);
@@ -124,7 +124,7 @@ function ManagerPanel({
     ]
       .filter(Boolean)
       .join(' · ');
-  const list = jobs.data?.jobs ?? [];
+  const list = jobs.items ?? [];
   // Abiertas y cerradas por separado: mezcladas no cuadraban con el contador de arriba.
   const groups = [
     { key: 'openOffers' as const, jobs: list.filter((job) => job.open) },
@@ -133,8 +133,8 @@ function ManagerPanel({
   return (
     <Screen
       onRefresh={reload}
-      failed={jobs.failed && !jobs.data}
-      loading={!jobs.data && !jobs.failed}
+      failed={jobs.failed && !jobs.items}
+      loading={!jobs.items && !jobs.failed}
       missing={jobs.missing}
       header={<ScreenHeader title={title} leading={<BackButton />} />}
       footer={
@@ -165,21 +165,28 @@ function ManagerPanel({
       {/* Lo que se debe, antes que nada: debajo de las ofertas no se veía. */}
       <ContractList
         title={t('trabajo.deal.owedList')}
-        contracts={contracts.data?.contracts.filter(isOwed) ?? []}
+        contracts={contracts.items?.filter(isOwed) ?? []}
         failed={false}
         onChanged={() => void reload()}
       />
-      {jobs.data && !list.length ? (
+      {jobs.items && !list.length ? (
         <EmptyState icon="documento" title={t('trabajo.noJobs')} text={t('trabajo.noJobsText')} />
       ) : null}
       {groups.map(({ key, jobs: group }) => (
-        <ListSection key={key} title={t(`trabajo.${key}`, { count: group.length })}>
+        <ListSection
+          key={key} // Con ofertas sin leer, el número de cerradas no sería el de verdad.
+          title={
+            jobs.next && key === 'closedOffers'
+              ? t('trabajo.closedOffersMore')
+              : t(`trabajo.${key}`, { count: group.length })
+          }
+        >
           {group.map((job, i) => (
             <ListItem
               key={job.id}
               title={job.title}
               subtitle={inscribed(job)}
-              accessibilityLabel={`${job.title}. ${t(stateKey(job))}. ${inscribed(job)}`}
+              accessibilityLabel={`${job.title}. ${t(jobStateKey(job))}. ${inscribed(job)}`}
               trailingControl={job.open}
               trailing={
                 job.open ? (
@@ -191,7 +198,10 @@ function ManagerPanel({
                     onPress={() => setClosing(job)}
                   />
                 ) : (
-                  <Badge label={t(stateKey(job))} tone={job.underReview ? 'warning' : 'neutral'} />
+                  <Badge
+                    label={t(jobStateKey(job))}
+                    tone={job.underReview ? 'warning' : 'neutral'}
+                  />
                 )
               }
               last={i === group.length - 1}
@@ -202,8 +212,10 @@ function ManagerPanel({
           ))}
         </ListSection>
       ))}
+      <LoadMore {...jobs} />
       <ContractList
-        contracts={contracts.data?.contracts.filter((c) => !isOwed(c)) ?? null}
+        contracts={contracts.items?.filter((c) => !isOwed(c)) ?? null}
+        list={contracts}
         failed={contracts.failed}
         onChanged={() => void reload()}
       />

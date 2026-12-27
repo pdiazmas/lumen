@@ -1,4 +1,4 @@
-import type { JobAlert } from '@lumen/contracts';
+import { FRESH_MAX, type JobAlert } from '@lumen/contracts';
 import { Badge, Button, EmptyState, IconButton, ListItem } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -26,6 +26,8 @@ export default function Alerts() {
     await reload();
   };
   const alerts = data?.alerts ?? [];
+  // El servidor deja de contar al llegar al tope.
+  const many = (alert: JobAlert) => alert.fresh >= FRESH_MAX;
   if (unverified) return <VerifyWork title={t('trabajo.alerts')} back="/trabajo/alertas" />;
   return (
     <Screen
@@ -51,9 +53,18 @@ export default function Alerts() {
               <ListItem
                 icon="buscar"
                 title={summary(alert.query)}
-                subtitle={t('trabajo.freshJobs', { count: alert.fresh })}
+                subtitle={
+                  many(alert)
+                    ? t('trabajo.freshJobsMany', { max: FRESH_MAX - 1 })
+                    : t('trabajo.freshJobs', { count: alert.fresh })
+                }
                 trailing={
-                  alert.fresh ? <Badge label={String(alert.fresh)} tone="success" /> : undefined
+                  alert.fresh ? (
+                    <Badge
+                      label={many(alert) ? `+${FRESH_MAX - 1}` : String(alert.fresh)}
+                      tone="success"
+                    />
+                  ) : undefined
                 }
                 last
                 onPress={() =>

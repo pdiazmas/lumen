@@ -28,6 +28,10 @@ export const trabajoIdentityPort = (identity: Identity, requirePasskey = false):
   accountByUsername: async (username) =>
     (await identity.directory.byUsername(username))?.accountId ?? null,
   isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
+  blockedAmong: async (accountId, others) => {
+    const blocked = new Set(await identity.blocks.blockedIds(accountId));
+    return new Set(others.filter((id) => blocked.has(id)));
+  },
 });
 
 /**

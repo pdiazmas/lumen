@@ -15,12 +15,14 @@ export function useContractTexts() {
   const euros = useEuros();
   const date = useFormatDate();
   const moment = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
-  const worker = (c: WorkContract) => c.workerName || t('trabajo.deal.workerGone');
+  const worker = (c: WorkContract) =>
+    c.workerName || t(`trabajo.deal.${c.workerGone ? 'workerGone' : 'withdrew'}`);
   return {
     worker,
     /** Con quién es el contrato, visto desde mi lado. */
     party: (c: WorkContract) => (c.side === 'trabajador' ? c.companyName : worker(c)),
     pay: (c: WorkContract) => t(`trabajo.salary.${c.period}`, { amount: euros(c.payCents) }),
+    day: (day: string) => date(`${day}T12:00:00Z`),
     starts: (c: WorkContract) => date(`${c.startsOn}T12:00:00Z`),
     signature: (at: string | null) => (at ? moment(at) : t('trabajo.deal.unsigned')),
   };
@@ -63,7 +65,16 @@ export function ContractDetails({
         <KeyValue label={t('trabajo.deal.worker')} value={worker} />
         <KeyValue label={t('trabajo.deal.pay')} value={texts.pay(contract)} />
         <KeyValue label={t('trabajo.agreement')} value={contract.agreement} />
+        {contract.jobContract ? (
+          <KeyValue
+            label={t('trabajo.contractLabel')}
+            value={t(`trabajo.contract.${contract.jobContract}`)}
+          />
+        ) : null}
         <KeyValue label={t('trabajo.deal.starts')} value={texts.starts(contract)} />
+        {contract.endsOn ? (
+          <KeyValue label={t('trabajo.deal.ends')} value={texts.day(contract.endsOn)} />
+        ) : null}
         {shiftPlan ? (
           <KeyValue
             label={t('trabajo.shift.when')}

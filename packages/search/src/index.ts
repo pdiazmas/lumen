@@ -1,11 +1,16 @@
 import { and, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 
-/** «giro» encuentra a «Giró»: casi nadie pone tildes al buscar (R4B-06). El iPhone curva los apóstrofos. */
-const ACCENTED = 'áàâäãåéèêëíìîïóòôöõúùûüñç’';
-const PLAIN = "aaaaaaeeeeiiiiooooouuuunc'";
+/**
+ * Un texto o una columna en minúsculas y sin tildes: «giro» encuentra a «Giró», que casi nadie las pone
+ * al buscar (R4B-06), y el iPhone curva los apóstrofos. Las dos tablas de letras van escritas en la
+ * consulta, no como parámetros: así también vale para definir una columna calculada.
+ */
+export const plain = (text: SQLWrapper | string) =>
+  sql`translate(lower(${text}), 'áàâäãåéèêëíìîïóòôöõúùûüñç’', 'aaaaaaeeeeiiiiooooouuuunc''')`;
 
-/** Un texto o una columna en minúsculas y sin tildes. */
-const plain = (text: SQLWrapper | string) => sql`translate(lower(${text}), ${ACCENTED}, ${PLAIN})`;
+/** Si una columna que ya se guarda con `plain` contiene la palabra: sin recalcularla en cada fila. */
+export const plainContains = (column: SQLWrapper, word: string) =>
+  sql`${column} like ${plain(`%${escapeLike(word)}%`)}`;
 
 /** El texto tal cual dentro de un `like`: «100%» busca un tanto por ciento, no cualquier cosa. */
 export const escapeLike = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
@@ -20,9 +25,5 @@ export const everyWord = (text: string, found: (word: string) => SQL | undefined
  */
 export const containsWords = (columns: SQLWrapper | SQLWrapper[], text: string) =>
   everyWord(text, (word) =>
-    or(
-      ...[columns]
-        .flat()
-        .map((column) => sql`${plain(column)} like ${plain(`%${escapeLike(word)}%`)}`),
-    ),
+    or(...[columns].flat().map((column) => plainContains(plain(column), word))),
   );

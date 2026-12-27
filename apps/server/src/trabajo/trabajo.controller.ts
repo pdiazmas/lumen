@@ -16,10 +16,11 @@ import {
   FROM_JOB_REASON,
   JobReportSchema,
   LumenError,
+  mayExclude,
+  RankedPageQuerySchema,
   ShiftPaymentSchema,
   WorkProfileInputSchema,
   WorkRatingSchema,
-  type Applicant,
   type ApplicantList,
   type Application,
   type ApplicationCreate,
@@ -45,6 +46,7 @@ import {
   type JobSearch,
   type MyCompany,
   type MyCompanyList,
+  type RankedPageQuery,
   type ShiftPayment,
   type WorkContract,
   type WorkContractList,
@@ -108,7 +110,12 @@ export class TrabajoController {
   @AllowUnverified()
   @Get('profile')
   async profile(@CurrentPrincipal() me: Principal): Promise<WorkProfileState> {
-    return { profile: await this.trabajo.profiles.get(me.accountId) };
+    const [profile, stars] = await Promise.all([
+      this.trabajo.profiles.get(me.accountId),
+      this.trabajo.ratings.ofWorkers([me.accountId]),
+    ]);
+    const workRating = stars.get(me.accountId);
+    return { profile, ...(workRating ? { workRating } : {}) };
   }
 
   @AllowUnverified()
@@ -171,9 +178,33 @@ export class TrabajoController {
     });
   }
 
+  /** Una empresa entera: el caso va sobre quien responde de ella (TRV-07). */
+  @Post('companies/:id/reports')
+  @HttpCode(204)
+  @Throttle(REPORT_THROTTLE)
+  async reportCompany(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(JobReportSchema) body: JobReport,
+  ): Promise<void> {
+    const reported = await this.trabajo.moderation.reportCompany(me.accountId, id);
+    await this.reports.report({
+      ...reported,
+      origin: 'trabajo',
+      target: 'cuenta',
+      targetId: id,
+      reporterId: me.accountId,
+      reason: FROM_JOB_REASON[body.reason],
+      sourceId: null,
+    });
+  }
+
   @Get('applications')
-  async applications(@CurrentPrincipal() me: Principal): Promise<ApplicationList> {
-    return { applications: await this.trabajo.applications.list(me.accountId) };
+  applications(
+    @CurrentPrincipal() me: Principal,
+    @ZodQuery(RankedPageQuerySchema) { after }: RankedPageQuery,
+  ): Promise<ApplicationList> {
+    return this.trabajo.applications.list(me.accountId, after);
   }
 
   @Delete('applications/:id')
@@ -199,8 +230,8 @@ export class TrabajoController {
   /** Abre la alerta: sus ofertas, y el contador de nuevas vuelve a cero. */
   @Post('alerts/:id/opening')
   @HttpCode(200)
-  async openAlert(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<JobList> {
-    return { jobs: await this.trabajo.alerts.open(me.accountId, id) };
+  openAlert(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<JobList> {
+    return this.trabajo.alerts.open(me.accountId, id);
   }
 
   @Delete('alerts/:id')
@@ -224,8 +255,11 @@ export class TrabajoController {
   }
 
   @Get('contracts')
-  async contracts(@CurrentPrincipal() me: Principal): Promise<WorkContractList> {
-    return { contracts: await this.trabajo.contracts.listMine(me.accountId) };
+  contracts(
+    @CurrentPrincipal() me: Principal,
+    @ZodQuery(RankedPageQuerySchema) { after }: RankedPageQuery,
+  ): Promise<WorkContractList> {
+    return this.trabajo.contracts.listMine(me.accountId, after);
   }
 
   @Post('contracts/:id/signature')
@@ -266,6 +300,7 @@ export class TrabajoController {
 export class TrabajoCompanyController {
   constructor(
     @Inject(TRABAJO) private readonly trabajo: Trabajo,
+    private readonly reports: ReportForwarder,
     @Optional() @Inject(COMIDA) private readonly comida?: Comida,
   ) {}
 
@@ -377,18 +412,34 @@ export class TrabajoCompanyController {
   }
 
   @Get('companies/:id/jobs')
-  async jobs(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<JobList> {
-    return { jobs: await this.trabajo.jobs.ofCompany(me.accountId, id) };
+  jobs(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodQuery(RankedPageQuerySchema) { after }: RankedPageQuery,
+  ): Promise<JobList> {
+    return this.trabajo.jobs.ofCompany(me.accountId, id, after);
   }
 
   @Post('companies/:id/jobs')
   @Throttle(PUBLISH_THROTTLE)
-  publish(
+  async publish(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(JobCreateSchema) body: JobCreate,
   ): Promise<Job> {
-    return this.trabajo.jobs.publish(me.accountId, id, body);
+    return this.checked(await this.trabajo.jobs.publish(me.accountId, id, body));
+  }
+
+  /** Lo que parece excluir a alguien se publica, pero lo mira una persona de LUMEN (TRV-07). */
+  private async checked(job: Job): Promise<Job> {
+    if (mayExclude(`${job.title}\n${job.description}`)) {
+      const owner = await this.trabajo.moderation.ownerOf('oferta', job.id);
+      await this.reports.flag(
+        { origin: 'trabajo', target: 'oferta', targetId: job.id, accountId: owner!.accountId },
+        'discriminacion',
+      );
+    }
+    return job;
   }
 
   @Get('companies/:id/stats')
@@ -414,12 +465,12 @@ export class TrabajoCompanyController {
 
   @Put('jobs/:id')
   @Throttle(WRITE_THROTTLE)
-  updateJob(
+  async updateJob(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(JobCreateSchema) body: JobCreate,
   ): Promise<Job> {
-    return this.trabajo.jobs.update(me.accountId, id, body);
+    return this.checked(await this.trabajo.jobs.update(me.accountId, id, body));
   }
 
   @Post('jobs/:id/reopening')
@@ -437,12 +488,12 @@ export class TrabajoCompanyController {
 
   @LaterFields('hired')
   @Get('jobs/:id/applicants')
-  async applicants(
+  applicants(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
+    @ZodQuery(RankedPageQuerySchema) { after }: RankedPageQuery,
   ): Promise<ApplicantList> {
-    const applicants: Applicant[] = await this.trabajo.applications.applicants(me.accountId, id);
-    return { applicants };
+    return this.trabajo.applications.applicants(me.accountId, id, after);
   }
 
   @Put('applications/:id/status')
@@ -467,11 +518,12 @@ export class TrabajoCompanyController {
   }
 
   @Get('companies/:id/contracts')
-  async contracts(
+  contracts(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
+    @ZodQuery(RankedPageQuerySchema) { after }: RankedPageQuery,
   ): Promise<WorkContractList> {
-    return { contracts: await this.trabajo.contracts.ofCompany(me.accountId, id) };
+    return this.trabajo.contracts.ofCompany(me.accountId, id, after);
   }
 
   /** No tiene tope diario: antes de pagar se confirma la identidad (R7A-05). */

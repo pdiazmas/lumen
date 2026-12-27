@@ -2068,7 +2068,8 @@
       "voided": "Your contract was voided",
       "releaseAsked": "You’re asked to cancel a contract",
       "voidedSub": "See it in Applications",
-      "released": "A contract was voided as you asked"
+      "released": "A contract was voided as you asked",
+      "jobHidden": "One of your jobs is hidden"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -2130,7 +2131,8 @@
       "menor": "Under 18",
       "ilegal": "Illegal content",
       "spam": "Spam",
-      "otro": "Something else"
+      "otro": "Something else",
+      "discriminacion": "Discrimination"
     },
     "reportReview": "Report review",
     "alsoBlock": "Also block this person across LUMEN",
@@ -2256,7 +2258,7 @@
         },
         "blocked": {
           "q": "How to block someone across LUMEN",
-          "a": "Open their profile, tap More (the three dots) and then Block. They won’t be able to see your profile, message you or pay you. What you sell, your restaurant and your job offers stay public."
+          "a": "Open their profile, tap More (the three dots) and then Block. They won’t be able to see your profile, message you or pay you. What you sell, your restaurant and your job offers stay public. If you applied for one of their jobs, withdraw the application so they stop seeing your professional profile."
         },
         "delete": {
           "q": "How to download or delete my data",
@@ -2499,7 +2501,7 @@
           {
             "pillar": "trabajo",
             "heading": "In Work",
-            "text": "Your professional profile, your applications and your contracts. Each company only sees the applications you send it."
+            "text": "Your professional profile, your applications, letters, alerts, contracts and ratings, and the company teams you belong to. When you apply, whoever manages that company sees your profile, your answers and the average rating others gave you; if they select you, your username too. If they turn you down, they only keep your name and headline. The company is responsible for how it uses that data when hiring. Recommended jobs are ordered by your skills, your province and the sectors you have applied to."
           },
           {
             "pillar": "tienda",
@@ -2755,7 +2757,7 @@
       "reembolso": "Refund",
       "transferencia": "Transfer",
       "liquidacion": "Settlement",
-      "nomina": "Payroll",
+      "nomina": "Shift payment",
       "cashback": "Cashback",
       "recibo": "Direct debit"
     },
@@ -2990,8 +2992,8 @@
     "blockMerchantText": "We will decline future charges from {{merchant}} on your cards. What was already charged does not change and you can unblock it any time.",
     "merchantBlocked": "{{merchant}} is blocked. Its future charges are declined.",
     "payoutFrom": "Payout from {{name}}",
-    "payrollFrom": "Payroll from {{name}}",
-    "payrollTo": "Payroll to {{name}}",
+    "payrollFrom": "Shift payment from {{name}}",
+    "payrollTo": "Shift payment to {{name}}",
     "scheduled": {
       "title": "Scheduled payments",
       "add": "Schedule a payment",
@@ -3766,7 +3768,7 @@
     "skillsHelp": "Separated by commas: service, till, English",
     "apply": "Apply",
     "applyTo": "Apply to {{title}}",
-    "applyText": "{{company}} will see your professional profile and what you answer here. If they select you, they will also see your username and can message you.",
+    "applyText": "{{company}} will see your professional profile, what you answer here and the average rating other companies gave you. If they select you, they will also see your username and can message you. You can withdraw at any time. Don’t include health details.",
     "coverLetter": "Cover letter",
     "needProfile": "Your professional profile is missing",
     "needProfileText": "Applications are sent with your profile. Create it and apply again.",
@@ -3775,7 +3777,7 @@
     "report": "Report job",
     "sendReport": "Send report",
     "reported": "Report sent",
-    "reportedText": "Thanks. Someone on our team will review the job and tell you what we did in “Your reports”.",
+    "reportedText": "Thanks. Someone on our team will review it and tell you what we did in “Your reports”.",
     "reason": {
       "pide-dinero": "It asks for money to start",
       "pide-datos": "It asks for bank details or documents",
@@ -3938,7 +3940,7 @@
       "shift_other": "{{count}}-hour shift",
       "shiftTotal_one": "{{count}} hour · {{amount}} gross",
       "shiftTotal_other": "{{count}} hours · {{amount}} gross",
-      "signText": "By signing you accept these terms. It is saved with the date and time.",
+      "signText": "By signing you accept these terms. It is saved with the date and time. This agreement does not replace your employment contract or Social Security registration: the company handles those.",
       "sign": "Sign contract",
       "review": "Review and sign",
       "reviewFor": "Review and sign the contract for {{title}}",
@@ -3963,7 +3965,7 @@
       "confirmPay": "Pay",
       "send": "Send contract",
       "sendTo": "Send contract to {{name}}",
-      "sendText": "Pay and collective agreement come from the job. Sending it counts as the company’s signature.",
+      "sendText": "The lowest pay in the job is what gets signed. Sending it counts as the company’s signature. You must then formalise the contract and the Social Security registration.",
       "terms": "Additional terms",
       "sent": "Contract sent",
       "view": "View contract",
@@ -4011,7 +4013,12 @@
           "text": "It is already signed: {{name}} decides. Until they accept, the contract stands and the shift is owed."
         }
       },
-      "notNow": "Not now"
+      "notNow": "Not now",
+      "payGross": "The gross amount is sent. You handle tax, contributions and the payslip separately.",
+      "ends": "Ends",
+      "endsError": "It must be the start day or later",
+      "withdrew": "Application withdrawn",
+      "showPastMore": "Show past contracts"
     },
     "rate": {
       "action": "Rate",
@@ -4019,7 +4026,9 @@
       "mine_one": "Your rating: {{stars}} star",
       "mine_other": "Your rating: {{stars}} stars",
       "summary_one": "{{average}} out of 5 · {{count}} rating",
-      "summary_other": "{{average}} out of 5 · {{count}} ratings"
+      "summary_other": "{{average}} out of 5 · {{count}} ratings",
+      "mineTitle": "How companies rate you",
+      "mineText": "Companies you apply to can see it."
     },
     "stats": {
       "open": "Open jobs",
@@ -4071,7 +4080,7 @@
     },
     "allApplied": "You have applied to every open job. New ones will show up here.",
     "questions": "Questions for applicants",
-    "questionsHelp": "Optional. One per line, up to {{max}}. Answered when applying.",
+    "questionsHelp": "Optional. One per line, up to {{max}}. Don’t ask about age, health, pregnancy, family, origin, religion or previous pay.",
     "team": {
       "title": "Team",
       "entryText": "Who can post jobs and see applications",
@@ -4176,7 +4185,10 @@
       "startsHelp": "Hours and minutes: 20:00",
       "place": "Where the shift is",
       "placeHelp": "Optional. The address or meeting point.",
-      "total": "{{amount}} gross"
+      "total": "{{amount}} gross",
+      "longDay": "That is more than {{max}} hours: only allowed if the collective agreement permits it.",
+      "break": "More than {{max}} hours in a row requires a break of at least 15 minutes.",
+      "night": "Some hours are at night, 22:00 to 6:00: check whether the agreement pays more for them."
     },
     "errors": {
       "salaryBelowMinimum": "The job’s pay is below the minimum wage for that day. Raise it in the job and send the contract again.",
@@ -4185,7 +4197,9 @@
       "companyName": "This can’t be used: the name looks like LUMEN’s or a verified company’s, or the text asks for money or personal data.",
       "owedShifts": "Pay the outstanding shifts first: whoever takes over the company can’t be left with that debt.",
       "payerUnavailable": "You need a Bank account to pay the shift. Open one and try again.",
-      "withdrawn": "The company already turned down your application for this job."
+      "withdrawn": "The company already turned down your application for this job.",
+      "questionNotAllowed": "One question asks for something you can’t ask when hiring: age, health, pregnancy, family, origin, religion or previous pay. Remove or change it.",
+      "shiftOverlap": "You have already signed another shift at that time. You can’t do both."
     },
     "resultsMore": "More than {{count}} results",
     "latestMore": "More than {{count}} recent jobs",
@@ -4209,7 +4223,19 @@
       "signed": "Contract signed",
       "moved": "{{name}}: {{status}}"
     },
-    "allActivity": "See all"
+    "allActivity": "See all",
+    "withdrawDiscardedText": "The company will no longer see your name. You can’t apply for this job again, because they already turned you down.",
+    "applyPrivacy": "How we use your data",
+    "reportCompany": "Report company",
+    "removed": "Removed by LUMEN",
+    "removedText": "LUMEN has removed this job and it can’t be reopened. The company owner has the reason and can appeal.",
+    "reportedFor": "Reason: {{reasons}}.",
+    "respondsDays_one": "Replies in {{count}} day",
+    "respondsDays_other": "Replies in {{count}} days",
+    "freshJobsMany": "More than {{max}} new jobs",
+    "closedOffersMore": "Closed jobs",
+    "mayExclude": "This may exclude someone",
+    "mayExcludeText": "The text seems to ask for a sex, age, origin, appearance or family situation. That is rarely legal. You can post it, but someone at LUMEN will review it."
   },
   "tienda": {
     "loading": "Loading the product…",

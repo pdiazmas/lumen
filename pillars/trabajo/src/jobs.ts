@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
+  FRESH_MAX,
   JOB_CHANGES,
   LumenError,
   START_MAX_DAYS,
@@ -16,7 +17,7 @@ import {
   type WorkProfile,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { containsWords, everyWord } from '@lumen/search';
+import { containsWords, everyWord, plainContains } from '@lumen/search';
 import {
   and,
   count,
@@ -36,6 +37,7 @@ import { exclusively, type TrabajoContext, type TrabajoDb } from './context';
 import { asksForbidden, assertLegitimate } from './fraud';
 import { workDay } from './localtime';
 import type { ProfileService } from './profiles';
+import { following, inOrder, pageOf, rankOf } from './ranked';
 import type { RatingService } from './ratings';
 import { applications, companies, contracts, jobs, reports } from './schema';
 
@@ -79,9 +81,10 @@ export function matching(query: JobQuery, today: string): SQL | undefined {
     query.q
       ? everyWord(query.q, (word) =>
           or(
-            containsWords([jobs.title, jobs.description, jobs.province], word),
-            // El nombre de la empresa se lee en cada tarjeta: también se busca por él.
-            sql`exists (select 1 from ${companies} where ${companies.id} = ${jobs.companyId} and ${containsWords(companies.name, word)})`,
+            plainContains(jobs.searchText, word),
+            // El nombre de la empresa se lee en cada tarjeta: también se busca por él. Se resuelve una
+            // vez, no por oferta.
+            sql`${jobs.companyId} = any(array(select ${companies.id} from ${companies} where ${containsWords(companies.name, word)}))`,
           ),
         )
       : undefined,
@@ -122,7 +125,7 @@ export class JobService {
     return rows.map((row) => ({
       id: row.id,
       title: row.title,
-      company: companyCard(owners.get(row.companyId)!),
+      company: companyCard(owners.get(row.companyId)!, this.ctx.clock.now()),
       category: row.category,
       province: row.province,
       schedule: row.schedule,
@@ -193,18 +196,19 @@ export class JobService {
     return { jobs: await this.cards(viewerId, rows), ...(next ? { next } : {}) };
   }
 
-  /** Cuántas ofertas de la búsqueda se publicaron después de `since`. */
+  /** Cuántas ofertas de la búsqueda se publicaron después de `since`, hasta `FRESH_MAX`. */
   async freshCount(viewerId: string, query: JobQuery, since: Date): Promise<number> {
     const fresh = await this.ctx.db
-      .select({ companyId: jobs.companyId, total: count() })
+      .select({ companyId: jobs.companyId })
       .from(jobs)
       .where(and(matching(query, this.today()), gt(jobs.publishedAt, since)))
-      .groupBy(jobs.companyId);
+      .orderBy(desc(jobs.publishedAt))
+      .limit(FRESH_MAX);
     const closed = await this.companies.unattended(
-      fresh.map((row) => row.companyId),
+      [...new Set(fresh.map((row) => row.companyId))],
       viewerId,
     );
-    return fresh.reduce((sum, row) => sum + (closed.has(row.companyId) ? 0 : row.total), 0);
+    return fresh.filter((row) => !closed.has(row.companyId)).length;
   }
 
   /**
@@ -261,10 +265,25 @@ export class JobService {
     if (gone && !card!.applied) throw new LumenError('NOT_FOUND');
     return {
       ...card!,
-      ...(team ? { underReview: true as const } : {}),
+      ...(team ? await this.withdrawn(row, true) : {}),
       description: row.description,
       skills: row.skills,
       questions: row.questions,
+    };
+  }
+
+  /** Retirada por LUMEN, o en revisión por lo que han denunciado: nunca quién. */
+  private async withdrawn(row: JobRow, detailed = false) {
+    if (row.removedAt) return { removed: true as const };
+    const reasons = detailed
+      ? await this.ctx.db
+          .selectDistinct({ reason: reports.reason })
+          .from(reports)
+          .where(eq(reports.jobId, row.id))
+      : [];
+    return {
+      underReview: true as const,
+      ...(reasons.length ? { reportedFor: reasons.map(({ reason }) => reason) } : {}),
     };
   }
 
@@ -288,7 +307,7 @@ export class JobService {
     const row = await this.companies.row(companyId);
     if (await this.isUnattended(viewerId, companyId)) throw new LumenError('NOT_FOUND');
     return {
-      ...companyCard(row),
+      ...companyCard(row, this.ctx.clock.now()),
       description: row.description,
       rating: (await this.ratings.ofCompanies([companyId])).get(companyId) ?? null,
       jobs: (await this.search(viewerId, { company: companyId })).jobs,
@@ -309,7 +328,7 @@ export class JobService {
       input.shiftPlan?.place ?? '',
       ...texts,
     );
-    if (texts.some(asksForbidden)) throw new LumenError('CONTENT_REJECTED');
+    if (texts.some(asksForbidden)) throw new LumenError('QUESTION_NOT_ALLOWED');
     const now = this.ctx.clock.now();
     const today = workDay(now);
     const day = input.contract === 'turno' ? input.shiftDate! : today;
@@ -345,14 +364,11 @@ export class JobService {
     await this.companies.assertSeen(companyId);
     this.assertPublishable(input);
     const now = this.ctx.clock.now();
-    const row: JobRow = {
+    const row = {
       id: uuidv7(),
       companyId,
       ...this.written(input),
       publishedAt: now,
-      closedAt: null,
-      hiddenAt: null,
-      reviewedAt: null,
     };
     const id = await exclusively(this.ctx, `jobs:${companyId}`, async (tx) => {
       // La misma oferta enviada dos veces seguidas es un reintento, no otra plaza.
@@ -427,16 +443,22 @@ export class JobService {
     return this.get(actorId, id);
   }
 
-  /** Ofertas de la empresa, abiertas y cerradas, para su equipo. */
-  async ofCompany(actorId: string, companyId: string): Promise<JobCard[]> {
+  /** Ofertas de la empresa para su equipo: delante, las que hoy admiten a gente. */
+  async ofCompany(actorId: string, companyId: string, after?: string): Promise<JobList> {
     await this.companies.role(actorId, companyId);
-    // Las cerradas, al final: si no caben todas, las que se cortan son las antiguas.
-    const rows = await this.ctx.db
-      .select()
-      .from(jobs)
-      .where(eq(jobs.companyId, companyId))
-      .orderBy(sql`${jobs.closedAt} is not null`, desc(jobs.publishedAt), desc(jobs.id))
-      .limit(JOBS_SHOWN);
+    const order = {
+      rank: rankOf(sql`case when ${openOn(this.today())} then 0 else 1 end`),
+      id: jobs.id,
+    };
+    const { rows, next } = pageOf(
+      await this.ctx.db
+        .select({ rank: order.rank, row: jobs })
+        .from(jobs)
+        .where(and(eq(jobs.companyId, companyId), following(order, after)))
+        .orderBy(...inOrder(order))
+        .limit(JOBS_SHOWN + 1),
+      JOBS_SHOWN,
+    );
     const cards = await this.cards(actorId, rows);
     const hired = rows.length
       ? await this.ctx.db
@@ -454,11 +476,14 @@ export class JobService {
           .groupBy(contracts.jobId)
       : [];
     const hires = new Map(hired.map((row) => [row.jobId, row.total]));
-    return cards.map((card, i) => ({
-      ...card,
-      ...(hires.has(card.id) ? { hires: hires.get(card.id)! } : {}),
-      ...(rows[i]!.hiddenAt ? { underReview: true as const } : {}),
-    }));
+    const shown = await Promise.all(
+      cards.map(async (card, i) => ({
+        ...card,
+        ...(hires.has(card.id) ? { hires: hires.get(card.id)! } : {}),
+        ...(rows[i]!.hiddenAt ? await this.withdrawn(rows[i]!) : {}),
+      })),
+    );
+    return { jobs: shown, ...(next ? { next } : {}) };
   }
 
   async close(actorId: string, id: string): Promise<void> {

@@ -2068,7 +2068,8 @@
       "voided": "Han anulado tu contrato",
       "releaseAsked": "Te piden dejar sin efecto un contrato",
       "voidedSub": "Míralo en Candidaturas",
-      "released": "Han aceptado dejar un contrato sin efecto"
+      "released": "Han aceptado dejar un contrato sin efecto",
+      "jobHidden": "Una de tus ofertas ya no se ve"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -2130,7 +2131,8 @@
       "menor": "Es menor de edad",
       "ilegal": "Contenido ilegal",
       "spam": "Spam",
-      "otro": "Otro motivo"
+      "otro": "Otro motivo",
+      "discriminacion": "Discriminación"
     },
     "reportReview": "Denunciar reseña",
     "alsoBlock": "Bloquear también a esta persona en todo LUMEN",
@@ -2256,7 +2258,7 @@
         },
         "blocked": {
           "q": "Cómo bloquear a alguien en todo LUMEN",
-          "a": "Abre su perfil, toca «Más» (los tres puntos) y luego Bloquear. No podrá ver tu perfil, escribirte ni pagarte. Lo que vendes, tu restaurante y tus ofertas de trabajo siguen siendo públicos."
+          "a": "Abre su perfil, toca «Más» (los tres puntos) y luego Bloquear. No podrá ver tu perfil, escribirte ni pagarte. Lo que vendes, tu restaurante y tus ofertas de trabajo siguen siendo públicos. Si te inscribiste en una oferta suya, retira la candidatura para que deje de ver tu perfil profesional."
         },
         "delete": {
           "q": "Cómo descargar o borrar mis datos",
@@ -2499,7 +2501,7 @@
           {
             "pillar": "trabajo",
             "heading": "En Trabajo",
-            "text": "Tu perfil profesional, tus candidaturas y tus contratos. Cada empresa ve solo las candidaturas que le envías."
+            "text": "Tu perfil profesional, tus candidaturas, cartas, alertas, contratos y valoraciones, y los equipos de empresa a los que perteneces. Cuando te inscribes, quien gestiona esa empresa ve tu perfil, tus respuestas y la nota media que te han puesto otras; si te selecciona, también tu usuario. Si te descarta, solo conserva tu nombre y tu titular. La empresa responde del uso que haga de esos datos en su selección. Las ofertas recomendadas se ordenan según tus habilidades, tu provincia y los sectores en los que te has inscrito."
           },
           {
             "pillar": "tienda",
@@ -2755,7 +2757,7 @@
       "reembolso": "Reembolso",
       "transferencia": "Transferencia",
       "liquidacion": "Liquidación",
-      "nomina": "Nómina",
+      "nomina": "Pago de turno",
       "cashback": "Cashback",
       "recibo": "Recibo"
     },
@@ -2990,8 +2992,8 @@
     "blockMerchantText": "Rechazaremos los próximos cobros de {{merchant}} con tus tarjetas. Lo ya cobrado no cambia y puedes desbloquearlo cuando quieras.",
     "merchantBlocked": "{{merchant}} está bloqueado. Sus próximos cobros se rechazan.",
     "payoutFrom": "Cobro de {{name}}",
-    "payrollFrom": "Nómina de {{name}}",
-    "payrollTo": "Nómina a {{name}}",
+    "payrollFrom": "Pago de turno de {{name}}",
+    "payrollTo": "Pago de turno a {{name}}",
     "scheduled": {
       "title": "Pagos programados",
       "add": "Programar un pago",
@@ -3766,7 +3768,7 @@
     "skillsHelp": "Separadas por comas: sala, caja, inglés",
     "apply": "Inscribirme",
     "applyTo": "Inscribirme en {{title}}",
-    "applyText": "{{company}} verá tu perfil profesional y lo que contestes aquí. Si te selecciona, también verá tu usuario y podrá escribirte.",
+    "applyText": "{{company}} verá tu perfil profesional, lo que contestes aquí y la nota media que te han puesto otras empresas. Si te selecciona, también verá tu usuario y podrá escribirte. Puedes retirarla cuando quieras. No incluyas datos de salud.",
     "coverLetter": "Carta de presentación",
     "needProfile": "Falta tu perfil profesional",
     "needProfileText": "Las candidaturas se envían con tu perfil. Créalo y vuelve a inscribirte.",
@@ -3775,7 +3777,7 @@
     "report": "Denunciar oferta",
     "sendReport": "Enviar denuncia",
     "reported": "Denuncia enviada",
-    "reportedText": "Gracias. Una persona del equipo revisará la oferta y te contaremos qué hicimos en «Tus denuncias».",
+    "reportedText": "Gracias. Una persona del equipo lo revisará y te contaremos qué hicimos en «Tus denuncias».",
     "reason": {
       "pide-dinero": "Pide dinero para empezar",
       "pide-datos": "Pide datos bancarios o documentos",
@@ -3938,7 +3940,7 @@
       "shift_other": "Turno de {{count}} horas",
       "shiftTotal_one": "{{count}} hora · {{amount}} brutos",
       "shiftTotal_other": "{{count}} horas · {{amount}} brutos",
-      "signText": "Al firmar aceptas estas condiciones. Queda guardado con la fecha y la hora.",
+      "signText": "Al firmar aceptas estas condiciones. Queda guardado con la fecha y la hora. Este acuerdo no sustituye al contrato de trabajo ni al alta en la Seguridad Social: los tramita la empresa.",
       "sign": "Firmar contrato",
       "review": "Revisar y firmar",
       "reviewFor": "Revisar y firmar el contrato de {{title}}",
@@ -3963,7 +3965,7 @@
       "confirmPay": "Pagar",
       "send": "Enviar contrato",
       "sendTo": "Enviar contrato a {{name}}",
-      "sendText": "El sueldo y el convenio son los de la oferta. Enviarlo cuenta como la firma de la empresa.",
+      "sendText": "Se firma el sueldo más bajo de la oferta. Enviarlo cuenta como la firma de la empresa. Después tienes que formalizar el contrato y el alta en la Seguridad Social.",
       "terms": "Condiciones añadidas",
       "sent": "Contrato enviado",
       "view": "Ver contrato",
@@ -4011,7 +4013,12 @@
           "text": "Ya está firmado: decide {{name}}. Hasta que acepte, el contrato sigue en pie y el turno se debe."
         }
       },
-      "notNow": "Ahora no"
+      "notNow": "Ahora no",
+      "payGross": "Se envía el importe bruto. Las retenciones, la cotización y el recibo de salarios los haces tú aparte.",
+      "ends": "Termina",
+      "endsError": "Tiene que ser el día en que empieza o después",
+      "withdrew": "Candidatura retirada",
+      "showPastMore": "Ver contratos anteriores"
     },
     "rate": {
       "action": "Valorar",
@@ -4019,7 +4026,9 @@
       "mine_one": "Tu valoración: {{stars}} estrella",
       "mine_other": "Tu valoración: {{stars}} estrellas",
       "summary_one": "{{average}} de 5 · {{count}} valoración",
-      "summary_other": "{{average}} de 5 · {{count}} valoraciones"
+      "summary_other": "{{average}} de 5 · {{count}} valoraciones",
+      "mineTitle": "Así te valoran las empresas",
+      "mineText": "Lo ven las empresas en las que te inscribes."
     },
     "stats": {
       "open": "Ofertas abiertas",
@@ -4071,7 +4080,7 @@
     },
     "allApplied": "Ya te has inscrito en todas las ofertas abiertas. Las nuevas saldrán aquí.",
     "questions": "Preguntas para quien se inscribe",
-    "questionsHelp": "Opcional. Una por línea, hasta {{max}}. Se responden al inscribirse.",
+    "questionsHelp": "Opcional. Una por línea, hasta {{max}}. No preguntes por edad, salud, embarazo, familia, origen, religión ni sueldo anterior.",
     "team": {
       "title": "Equipo",
       "entryText": "Quién puede publicar y ver candidaturas",
@@ -4176,7 +4185,10 @@
       "startsHelp": "Hora y minutos: 20:00",
       "place": "Dónde es el turno",
       "placeHelp": "Opcional. La dirección o el punto de encuentro.",
-      "total": "{{amount}} brutos"
+      "total": "{{amount}} brutos",
+      "longDay": "Son más de {{max}} horas: solo se puede si el convenio lo permite.",
+      "break": "Con más de {{max}} horas seguidas toca un descanso de 15 minutos como mínimo.",
+      "night": "Hay horas de noche, de 22:00 a 6:00: mira si el convenio las paga más."
     },
     "errors": {
       "salaryBelowMinimum": "El sueldo de la oferta no llega al salario mínimo de ese día. Súbelo en la oferta y envía el contrato otra vez.",
@@ -4185,7 +4197,9 @@
       "companyName": "No se puede usar: el nombre se parece al de LUMEN o al de una empresa verificada, o el texto pide dinero o datos.",
       "owedShifts": "Paga antes los turnos pendientes: quien reciba la empresa no puede quedarse con esa deuda.",
       "payerUnavailable": "Para pagar el turno necesitas una cuenta en Banco. Ábrela y vuelve a intentarlo.",
-      "withdrawn": "La empresa ya descartó tu candidatura a esta oferta."
+      "withdrawn": "La empresa ya descartó tu candidatura a esta oferta.",
+      "questionNotAllowed": "Una pregunta pide algo que no se puede preguntar en una selección: edad, salud, embarazo, familia, origen, religión o sueldo anterior. Quítala o cámbiala.",
+      "shiftOverlap": "Ya has firmado otro turno a esa hora. No puedes hacer los dos."
     },
     "resultsMore": "Más de {{count}} resultados",
     "latestMore": "Más de {{count}} ofertas recientes",
@@ -4209,7 +4223,19 @@
       "signed": "Contrato firmado",
       "moved": "{{name}}: {{status}}"
     },
-    "allActivity": "Ver todo"
+    "allActivity": "Ver todo",
+    "withdrawDiscardedText": "La empresa dejará de ver tu nombre. No podrás volver a inscribirte en esta oferta, porque ya te descartó.",
+    "applyPrivacy": "Qué hacemos con tus datos",
+    "reportCompany": "Denunciar empresa",
+    "removed": "Retirada por LUMEN",
+    "removedText": "LUMEN ha retirado esta oferta y no se puede volver a abrir. El propietario de la empresa tiene el motivo y puede reclamar.",
+    "reportedFor": "Motivo: {{reasons}}.",
+    "respondsDays_one": "Responde en {{count}} día",
+    "respondsDays_other": "Responde en {{count}} días",
+    "freshJobsMany": "Más de {{max}} ofertas nuevas",
+    "closedOffersMore": "Ofertas cerradas",
+    "mayExclude": "Puede dejar fuera a alguien",
+    "mayExcludeText": "El texto parece pedir un sexo, una edad, un origen, un aspecto o una situación familiar. Casi nunca es legal. Puedes publicarla, pero alguien de LUMEN la revisará."
   },
   "tienda": {
     "loading": "Cargando el producto…",
