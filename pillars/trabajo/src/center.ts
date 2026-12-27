@@ -12,7 +12,6 @@ import {
   ne,
   notExists,
   or,
-  sql,
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { ApplicationService } from './applications';
@@ -21,6 +20,7 @@ import type { TrabajoContext } from './context';
 import { overdue } from './contract-state';
 import type { ContractService } from './contracts';
 import { withAccount } from './debts';
+import { notPast } from './open-jobs';
 import { activity, applications, contracts, jobs, members } from './schema';
 
 const RECENT_MS = 7 * 24 * 3600_000;
@@ -145,8 +145,6 @@ export function trabajoCenterSource(
         .select({
           ref: applications.jobId,
           total: count(),
-          // Los identificadores van por orden de creación: el mayor es la última.
-          id: sql<string>`max(${applications.id}::text)`,
           at: max(applications.createdAt),
         })
         .from(applications)
@@ -188,7 +186,12 @@ export function trabajoCenterSource(
         .select({ id: jobs.id, at: jobs.hiddenAt })
         .from(jobs)
         .where(
-          and(inArray(jobs.companyId, managed), isNotNull(jobs.hiddenAt), isNull(jobs.removedAt)),
+          and(
+            inArray(jobs.companyId, managed),
+            isNotNull(jobs.hiddenAt),
+            isNull(jobs.removedAt),
+            notPast(ctx.clock.now()),
+          ),
         )
         .orderBy(desc(jobs.hiddenAt))
         .limit(ROWS_MAX),
@@ -206,8 +209,13 @@ export function trabajoCenterSource(
         .limit(ROWS_MAX),
     ]);
     return [
-      ...waiting.map(({ id, ref, total, at }) =>
-        noticeOf('trabajo.applicants', id, { ref, at: at!, others: total - 1 }),
+      ...waiting.map(({ ref, total, at }) =>
+        // Uno por oferta y día: inscribirse y retirarse sin parar no es un aviso cada vez.
+        noticeOf('trabajo.applicants', `${ref}:${workDay(at!)}`, {
+          ref,
+          at: at!,
+          others: total - 1,
+        }),
       ),
       ...hidden.map(({ id, at }) => noticeOf('trabajo.hidden', id, { ref: id, at: at! })),
       ...(await owed(unpaid)),
@@ -244,7 +252,12 @@ export function trabajoCenterSource(
           noticeOf('trabajo.invite', companyId, { ref: companyId, at }),
         ),
         ...dropped
-          .filter((item) => !discarded.has(item.applicationId))
+          // De varios anulados por la misma candidatura, el último.
+          .filter(
+            (item, i) =>
+              !discarded.has(item.applicationId) &&
+              dropped.findIndex((other) => other.applicationId === item.applicationId) === i,
+          )
           .map(({ id, askedAt, cancelledAt }) =>
             noticeOf('trabajo.voided', cancelledAt ? id : `${id}:peticion`, {
               ref: id,

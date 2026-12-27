@@ -369,10 +369,15 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     identity.usernames.set('martasoler', MARTA);
     const add = () =>
       trabajo().companies.addMember(LAIA, company.id, { username: 'martasoler', role: 'gestor' });
-    // Sin perfil profesional no hay a quién sumar; tampoco con un usuario que no existe.
-    await expect(add()).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    await trabajo().profiles.save(MARTA, profile({ name: 'Marta Soler' }));
+    await expect(
+      trabajo().companies.addMember(LAIA, company.id, { username: 'nadie', role: 'gestor' }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    // Sin perfil en Trabajo se la invita igual, sin decirlo: se le pide al aceptar (TRB-7A-7).
     await add();
+    await expect(
+      trabajo().companies.answerInvitation(MARTA, company.id, true),
+    ).rejects.toMatchObject({ code: 'PROFILE_REQUIRED' });
+    await trabajo().profiles.save(MARTA, profile({ name: 'Marta Soler' }));
     // Otra vez igual es un reintento; con otro rol, no.
     await add();
     await expect(

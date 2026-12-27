@@ -1296,6 +1296,18 @@ alto. Decisión D-244.
 | Accesibilidad | TRV-12                 | Se anuncia lo que se acaba de hacer, los desplegables dicen si están abiertos y ningún botón se llama igual que otro. |
 | Textos        | TRV-12                 | Términos únicos en los tres idiomas.                                                                                  |
 
+Ronda 7: 28 hallazgos de dos auditores (seguridad y abusos; fechas e historial largo), uno alto:
+un propietario sancionado podía recuperar su empresa. Decisión D-245, migración de Trabajo `0013`.
+
+| Tema       | Requisitos     | Qué se ha arreglado                                                                                                            |
+| ---------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Medidas    | EMP-01, TRA-36 | Una empresa con su dueño sancionado no se traspasa ni se hereda, y nadie con una medida publica, contrata ni invita.           |
+| Fraude     | TRA-36         | Una oferta retirada no vuelve con otro disfraz, las denuncias del mismo equipo cuentan como una y se revisan todos los campos. |
+| Ofertas    | TRA-05, TRA-16 | Caducan a los 90 días y se ocultan si quedan por debajo del salario mínimo nuevo; el panel dice por qué y cómo volver.         |
+| Turnos     | TRA-24, TRA-27 | Acaban a su hora real, también de noche y con el cambio de hora. No se debe nada mientras se trabaja.                          |
+| Historial  | TRA-14, TRA-28 | Los días de otro año llevan el año, un contrato temporal acabado lo dice y en la media cuenta una valoración por pareja.       |
+| Privacidad | TRA-12, EMP-01 | De una descartada queda una copia mínima, y una invitación no revela quién tiene perfil.                                       |
+
 ### Auditoría de Mensajes y llamadas (D-160)
 
 Pau, 24-12: diez rondas en cada ámbito, encontrar y arreglar.

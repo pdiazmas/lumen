@@ -2,10 +2,9 @@ import { useTranslation } from 'react-i18next';
 import { useFreshResource } from '@/center/fresh';
 import { SummaryCard, SummaryLines } from '@/center/SummaryCard';
 import { trabajoApi } from './api';
-import { useDayLabel } from '@/shell/calendarDay';
 import { pillarPhotos } from '@/shell/photos';
 import { isUpcoming, shiftOf, stateOf } from './contractState';
-import { useSalary, useShiftHours } from './texts';
+import { isPast, useSalary, useShiftHours, useWorkDayLabel } from './texts';
 import { workToday } from './today';
 
 /**
@@ -16,13 +15,16 @@ import { workToday } from './today';
 export default function TrabajoHomeSummary() {
   const { t } = useTranslation();
   const salary = useSalary();
-  const dayLabel = useDayLabel();
+  const dayLabel = useWorkDayLabel();
   const shiftHours = useShiftHours();
   const applications = useFreshResource(trabajoApi.applications);
   const contracts = useFreshResource(trabajoApi.contracts);
   const recommended = useFreshResource(trabajoApi.recommended);
   if (!applications.data) return null;
-  const mine = applications.data.applications.filter((application) => !application.hired);
+  const mine = applications.data.applications.filter(
+    // Lo de un turno que ya pasó no está en marcha.
+    (application) => !application.hired && !isPast(application.job),
+  );
   const moving =
     mine.find(({ status }) => status === 'finalista') ??
     mine.find(({ status }) => status === 'en-proceso');
@@ -38,7 +40,7 @@ export default function TrabajoHomeSummary() {
     ? [
         deal.companyName,
         stateOf(deal) === 'pending' ? t('trabajo.deal.state.pending') : dayLabel(deal.startsOn),
-        stateOf(deal) !== 'pending' && shift ? shiftHours(shift) : null,
+        stateOf(deal) !== 'pending' && shift ? shiftHours(deal.startsOn, shift) : null,
       ]
         .filter(Boolean)
         .join(' · ')

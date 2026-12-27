@@ -25,6 +25,7 @@ import {
 import { hasUnpaid } from './debts';
 import { assertCompanyName, assertLegitimate, companyKey } from './fraud';
 import { overdue } from './contract-state';
+import { notPast } from './open-jobs';
 import type { ProfileService } from './profiles';
 import { applications, companies, contracts, jobs, members } from './schema';
 
@@ -112,7 +113,14 @@ export class CompanyService {
       .select({ id: jobs.companyId, total: count() })
       .from(applications)
       .innerJoin(jobs, eq(jobs.id, applications.jobId))
-      .where(and(inArray(jobs.companyId, companyIds), eq(applications.status, 'enviada')))
+      .where(
+        and(
+          inArray(jobs.companyId, companyIds),
+          eq(applications.status, 'enviada'),
+          // En un turno pasado ya no hay nada que decidir.
+          notPast(this.ctx.clock.now()),
+        ),
+      )
       .groupBy(jobs.companyId);
     return new Map(rows.map((row) => [row.id, row.total]));
   }
@@ -158,6 +166,7 @@ export class CompanyService {
 
   /** Quien crea la empresa es su propietario. Hace falta el perfil profesional: da el nombre. */
   async create(accountId: string, input: CompanyCreate): Promise<MyCompany> {
+    await this.assertFree(accountId);
     const owner = await this.profiles.get(accountId);
     if (!owner) throw new LumenError('PROFILE_REQUIRED');
     await this.assertPasskey(accountId);
@@ -238,6 +247,8 @@ export class CompanyService {
    */
   async transfer(ownerId: string, companyId: string, accountId: string): Promise<void> {
     await this.assertOwner(ownerId, companyId);
+    // Con una medida, traspasarla sería la forma de que la empresa volviera a verse.
+    await this.assertFree(ownerId);
     if (ownerId === accountId) throw new LumenError('CONFLICT');
     if (!MANAGERS.includes(await this.role(accountId, companyId))) throw new LumenError('CONFLICT');
     // Sin decir por qué: a una cuenta congelada o con una medida no se le puede pasar nada.
@@ -330,12 +341,14 @@ export class CompanyService {
     if (!away.length && !gone.length) return new Set();
     const restricted = await this.ctx.identity.restrictedAmong(away.map((o) => o.accountId));
     const banned = new Set(away.filter((o) => restricted.has(o.accountId)).map((o) => o.id));
-    const seen = new Set([
+    const mine = new Set(team.filter((m) => m.accountId === viewerId).map((m) => m.id));
+    const attended = new Set([
       ...owners.filter((owner) => active.has(owner.accountId)).map((owner) => owner.id),
       ...managers.filter((m) => active.has(m.accountId) && !banned.has(m.id)).map((m) => m.id),
-      ...team.filter((member) => member.accountId === viewerId).map((member) => member.id),
     ]);
-    return new Set([...away.map((owner) => owner.id), ...gone].filter((id) => !seen.has(id)));
+    const unseen = away.map((owner) => owner.id).filter((id) => !attended.has(id));
+    // Cerrada lo está aunque quede alguien en el equipo.
+    return new Set([...unseen, ...gone].filter((id) => !mine.has(id)));
   }
 
   /** Publicar o contratar en nombre de una empresa que nadie ve engaña a las dos partes. */
@@ -413,8 +426,8 @@ export class CompanyService {
   }
 
   /**
-   * Invita a alguien al equipo (EMP-01). Solo el propietario, y solo a quien ya tiene perfil
-   * profesional: es su identidad verificada en Trabajo y de donde sale el nombre que se enseña.
+   * Invita a alguien al equipo (EMP-01). Solo el propietario. Para aceptar hace falta el perfil
+   * profesional: de ahí sale el nombre que se enseña.
    * La persona no entra hasta que acepta: nadie figura en una empresa sin quererlo (SEG-36).
    */
   async addMember(ownerId: string, companyId: string, input: CompanyMemberAdd): Promise<void> {
@@ -423,7 +436,8 @@ export class CompanyService {
     // Con bloqueo entre las dos personas, para quien invita esa cuenta no existe (SEG-43).
     const reachable =
       accountId &&
-      (await this.profiles.get(accountId)) &&
+      // Sin decir si tiene perfil en Trabajo: podría estar buscando empleo a escondidas de quien invita.
+      (await this.ctx.identity.isVerified(accountId)) &&
       !(await this.ctx.identity.isBlockedBetween(ownerId, accountId));
     if (!reachable) throw new LumenError('NOT_FOUND');
     const { username, role } = input;
@@ -483,8 +497,9 @@ export class CompanyService {
         });
         return;
       }
-      const name = (await this.profiles.get(accountId, tx))?.name ?? '';
-      await this.records.add(companyId, accountId, 'miembro-anadido', name, {
+      const profile = await this.profiles.get(accountId, tx);
+      if (!profile) throw new LumenError('PROFILE_REQUIRED');
+      await this.records.add(companyId, accountId, 'miembro-anadido', profile.name, {
         db: tx,
         about: accountId,
       });
@@ -560,6 +575,22 @@ export class CompanyService {
       throw new LumenError('FORBIDDEN');
     }
     await this.assertPasskey(accountId);
+  }
+
+  /**
+   * Quien tiene una medida de moderación no empieza nada nuevo en Trabajo, tampoco desde la empresa
+   * de otra persona (D-188). Lo que ya debe, sí: pagar, dejar sin efecto o irse.
+   */
+  async assertFree(accountId: string): Promise<void> {
+    if ((await this.ctx.identity.restrictedAmong([accountId])).size) {
+      throw new LumenError('FORBIDDEN');
+    }
+  }
+
+  /** Publicar, mirar candidaturas y contratar en nombre de la empresa. */
+  async assertRecruiter(accountId: string, companyId: string): Promise<void> {
+    await this.assertManager(accountId, companyId);
+    await this.assertFree(accountId);
   }
 
   /**

@@ -34,9 +34,9 @@ import {
 import type { CompanyService } from './companies';
 import { atomically, type TrabajoContext, type TrabajoDb } from './context';
 import { signed, unsigned } from './contract-state';
-import type { JobService } from './jobs';
+import type { JobRow, JobService } from './jobs';
 import type { ProfileService } from './profiles';
-import { following, inOrder, pageOf, rankOf } from './ranked';
+import { following, inOrder, pageOf, rankOf, type Ranking } from './ranked';
 import type { RatingService } from './ratings';
 import { applications, contracts, jobs } from './schema';
 
@@ -44,19 +44,28 @@ type ApplicationRow = typeof applications.$inferSelect;
 
 const PAGE = 100;
 
-/** Lo que avanza, delante; lo descartado, al final. Abrir una nueva no la cambia de sitio. */
-const ORDER = {
-  rank: rankOf(
-    sql`case ${applications.status} when 'finalista' then 0 when 'en-proceso' then 1 when 'descartada' then 3 else 2 end`,
-  ),
+/**
+ * Lo que avanza, delante; detrás, lo de un turno que ya pasó, lo que acabó en contrato y lo
+ * descartado. Abrir una nueva no la cambia de sitio.
+ */
+const order = (today: string): Ranking => ({
+  rank: rankOf(sql`case
+  when ${applications.status} = 'descartada' then 5
+  when ${applications.status} = 'finalista' and exists (select 1 from ${contracts} where ${contracts.applicationId} = ${applications.id} and ${signed}) then 4
+  when (select ${jobs.shiftDay} from ${jobs} where ${jobs.id} = ${applications.jobId}) < ${today} then 3
+  when ${applications.status} = 'finalista' then 0
+  when ${applications.status} = 'en-proceso' then 1
+  else 2 end`),
   id: applications.id,
-};
+});
 
 /** Comprueba que cada pregunta de la oferta tiene respuesta y que las de opciones eligen una. */
 function assertAnswered(questions: JobQuestion[], answers: ApplicationCreate['answers']): void {
   const given = new Map(answers.map((entry) => [entry.questionId, entry.answer]));
   const complete =
     given.size === questions.length &&
+    // Contestar dos veces a la misma colaría una respuesta que no es de las opciones.
+    answers.length === questions.length &&
     questions.every((question) => {
       const answer = given.get(question.id);
       return answer !== undefined && (!question.options || question.options.includes(answer));
@@ -64,9 +73,15 @@ function assertAnswered(questions: JobQuestion[], answers: ApplicationCreate['an
   if (!complete) throw new LumenError('VALIDATION_FAILED');
 }
 
-/** Lo justo para saber quién era una candidatura descartada. */
-const justName = ({ name, headline, province, availability }: WorkProfile): WorkProfile => ({
-  ...{ name, headline, province, availability },
+/**
+ * Lo justo para saber quién era una candidatura descartada, como estaba ese día. La primera app exige
+ * provincia y disponibilidad: van las de la oferta y la que nada dice.
+ */
+const justName = (seen: { name: string; headline: string }, job: JobRow): WorkProfile => ({
+  name: seen.name,
+  headline: seen.headline,
+  province: job.province,
+  availability: 'no-disponible',
   about: '',
   experience: [],
   education: [],
@@ -140,11 +155,12 @@ export class ApplicationService {
   }
 
   private async page(where: SQL, after?: string, size = PAGE) {
+    const ranking = order(workDay(this.ctx.clock.now()));
     const rows = await this.ctx.db
-      .select({ rank: ORDER.rank, row: applications })
+      .select({ rank: ranking.rank, row: applications })
       .from(applications)
-      .where(and(where, isNull(applications.withdrawnAt), following(ORDER, after)))
-      .orderBy(...inOrder(ORDER))
+      .where(and(where, isNull(applications.withdrawnAt), following(ranking, after)))
+      .orderBy(...inOrder(ranking))
       .limit(size + 1);
     return pageOf(rows, size);
   }
@@ -190,6 +206,7 @@ export class ApplicationService {
    * Inscribirse dos veces en la misma oferta devuelve la candidatura que ya había.
    */
   async apply(candidateId: string, jobId: string, input: ApplicationCreate): Promise<Application> {
+    await this.companies.assertFree(candidateId);
     const job = await this.jobs.row(jobId);
     if (await this.jobs.isUnattended(candidateId, job.companyId)) {
       throw new LumenError('JOB_CLOSED');
@@ -256,7 +273,12 @@ export class ApplicationService {
       await (own.status === 'descartada'
         ? tx
             .update(applications)
-            .set({ coverLetter: '', answers: [], withdrawnAt: this.ctx.clock.now() })
+            .set({
+              coverLetter: '',
+              answers: [],
+              discardedAs: null,
+              withdrawnAt: this.ctx.clock.now(),
+            })
             .where(eq(applications.id, id))
         : tx.delete(applications).where(eq(applications.id, id)));
     });
@@ -300,7 +322,7 @@ export class ApplicationService {
     { after, status }: ApplicantQuery = {},
   ): Promise<ApplicantList> {
     const job = await this.jobs.row(jobId);
-    await this.companies.assertManager(actorId, job.companyId);
+    await this.companies.assertRecruiter(actorId, job.companyId);
     const ofJob = eq(applications.jobId, jobId);
     const { rows, next } = await this.page(and(ofJob, status && this.inGroup(status))!, after);
     // Solo las que se enseñan y siguen nuevas: otra persona del equipo puede haberlas movido ya.
@@ -336,7 +358,7 @@ export class ApplicationService {
           status: row.status === 'enviada' ? 'vista' : row.status,
           createdAt: row.createdAt.toISOString(),
           // A quien ya se dijo que no se le deja de mirar: ni lo que mandó ni lo que cambie después.
-          profile: discarded ? justName(profile) : profile,
+          profile: discarded ? justName(row.discardedAs ?? profile, job) : profile,
           coverLetter: discarded ? '' : row.coverLetter,
           answers: discarded
             ? []
@@ -398,16 +420,18 @@ export class ApplicationService {
     const [row] = await this.ctx.db.select().from(applications).where(eq(applications.id, id));
     if (!row || row.withdrawnAt) throw new LumenError('NOT_FOUND');
     const job = await this.jobs.row(row.jobId);
-    await this.companies.assertManager(actorId, job.companyId);
+    await this.companies.assertRecruiter(actorId, job.companyId);
     // Quien entró en el equipo después de inscribirse no decide sobre su propia candidatura.
     if (row.candidateId === actorId) throw new LumenError('FORBIDDEN');
     if (row.status === status) return;
     if (!APPLICATION_NEXT[row.status].includes(status)) throw new LumenError('CONFLICT');
     const now = this.ctx.clock.now();
+    const profile = status === 'descartada' ? await this.profiles.get(row.candidateId) : null;
+    const discardedAs = profile && { name: profile.name, headline: profile.headline };
     await atomically(this.ctx, async (tx) => {
       const moved = await tx
         .update(applications)
-        .set({ status, updatedAt: now, respondedAt: row.respondedAt ?? now })
+        .set({ status, updatedAt: now, respondedAt: row.respondedAt ?? now, discardedAs })
         // Solo desde el estado que se ha leído: si otra persona la ha movido antes, no se pisa.
         .where(and(eq(applications.id, id), eq(applications.status, row.status)))
         .returning({ id: applications.id });

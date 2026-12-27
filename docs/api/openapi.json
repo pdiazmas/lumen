@@ -87666,6 +87666,22 @@
                             "enum": [
                               true
                             ]
+                          },
+                          "stale": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "belowMinimum": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "expiresOn": {
+                            "type": "string",
+                            "format": "date"
                           }
                         },
                         "required": [
@@ -88905,8 +88921,7 @@
                           "maxLength": 100
                         },
                         "about": {
-                          "type": "string",
-                          "maxLength": 600
+                          "type": "string"
                         },
                         "province": {
                           "type": "string",
@@ -89216,8 +89231,7 @@
                     "maxLength": 100
                   },
                   "about": {
-                    "type": "string",
-                    "maxLength": 600
+                    "type": "string"
                   },
                   "province": {
                     "type": "string",
@@ -89395,8 +89409,7 @@
                       "maxLength": 100
                     },
                     "about": {
-                      "type": "string",
-                      "maxLength": 600
+                      "type": "string"
                     },
                     "province": {
                       "type": "string",
@@ -89989,6 +90002,22 @@
                             "enum": [
                               true
                             ]
+                          },
+                          "stale": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "belowMinimum": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "expiresOn": {
+                            "type": "string",
+                            "format": "date"
                           }
                         },
                         "required": [
@@ -90343,6 +90372,22 @@
                             "enum": [
                               true
                             ]
+                          },
+                          "stale": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "belowMinimum": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "expiresOn": {
+                            "type": "string",
+                            "format": "date"
                           }
                         },
                         "required": [
@@ -90703,6 +90748,22 @@
                         true
                       ]
                     },
+                    "stale": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "belowMinimum": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "expiresOn": {
+                      "type": "string",
+                      "format": "date"
+                    },
                     "description": {
                       "type": "string"
                     },
@@ -90918,8 +90979,7 @@
                 "type": "object",
                 "properties": {
                   "coverLetter": {
-                    "type": "string",
-                    "maxLength": 1200
+                    "type": "string"
                   },
                   "answers": {
                     "type": "array",
@@ -91167,6 +91227,22 @@
                           "enum": [
                             true
                           ]
+                        },
+                        "stale": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
+                        "belowMinimum": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
+                        "expiresOn": {
+                          "type": "string",
+                          "format": "date"
                         }
                       },
                       "required": [
@@ -91640,7 +91716,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
+              "pattern": "^\\d{1,6}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
             },
             "required": false,
             "name": "after",
@@ -91865,6 +91941,22 @@
                                 "enum": [
                                   true
                                 ]
+                              },
+                              "stale": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              },
+                              "belowMinimum": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              },
+                              "expiresOn": {
+                                "type": "string",
+                                "format": "date"
                               }
                             },
                             "required": [
@@ -91925,7 +92017,7 @@
                     },
                     "next": {
                       "type": "string",
-                      "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
+                      "pattern": "^\\d{1,6}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
                     }
                   },
                   "required": [
@@ -92884,6 +92976,22 @@
                             "enum": [
                               true
                             ]
+                          },
+                          "stale": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "belowMinimum": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "expiresOn": {
+                            "type": "string",
+                            "format": "date"
                           }
                         },
                         "required": [
@@ -94022,6 +94130,22 @@
                             "enum": [
                               true
                             ]
+                          },
+                          "stale": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "belowMinimum": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "expiresOn": {
+                            "type": "string",
+                            "format": "date"
                           }
                         },
                         "required": [
@@ -94174,7 +94298,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
+              "pattern": "^\\d{1,6}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
             },
             "required": false,
             "name": "after",
@@ -94375,7 +94499,7 @@
                     },
                     "next": {
                       "type": "string",
-                      "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
+                      "pattern": "^\\d{1,6}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
                     }
                   },
                   "required": [
@@ -95698,8 +95822,7 @@
                     "maxLength": 60
                   },
                   "description": {
-                    "type": "string",
-                    "maxLength": 600
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -95933,7 +96056,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
+              "pattern": "^\\d{1,6}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
             },
             "required": false,
             "name": "after",
@@ -96151,6 +96274,22 @@
                             "enum": [
                               true
                             ]
+                          },
+                          "stale": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "belowMinimum": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "expiresOn": {
+                            "type": "string",
+                            "format": "date"
                           }
                         },
                         "required": [
@@ -96379,8 +96518,7 @@
                         "maximum": 12
                       },
                       "place": {
-                        "type": "string",
-                        "maxLength": 120
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -96688,6 +96826,22 @@
                       "enum": [
                         true
                       ]
+                    },
+                    "stale": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "belowMinimum": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "expiresOn": {
+                      "type": "string",
+                      "format": "date"
                     },
                     "description": {
                       "type": "string"
@@ -97340,8 +97494,7 @@
                     "maxLength": 60
                   },
                   "description": {
-                    "type": "string",
-                    "maxLength": 600
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -97794,8 +97947,7 @@
                         "maximum": 12
                       },
                       "place": {
-                        "type": "string",
-                        "maxLength": 120
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -98103,6 +98255,22 @@
                       "enum": [
                         true
                       ]
+                    },
+                    "stale": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "belowMinimum": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "expiresOn": {
+                      "type": "string",
+                      "format": "date"
                     },
                     "description": {
                       "type": "string"
@@ -98564,7 +98732,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
+              "pattern": "^\\d{1,6}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
             },
             "required": false,
             "name": "after",
@@ -98631,8 +98799,7 @@
                                 "maxLength": 100
                               },
                               "about": {
-                                "type": "string",
-                                "maxLength": 600
+                                "type": "string"
                               },
                               "province": {
                                 "type": "string",
@@ -98874,7 +99041,7 @@
                     },
                     "next": {
                       "type": "string",
-                      "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
+                      "pattern": "^\\d{1,6}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
                     },
                     "totals": {
                       "type": "object",
@@ -99523,7 +99690,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
+              "pattern": "^\\d{1,6}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
             },
             "required": false,
             "name": "after",
@@ -99724,7 +99891,7 @@
                     },
                     "next": {
                       "type": "string",
-                      "pattern": "^\\d{1,6}_[0-9a-f-]{36}$"
+                      "pattern": "^\\d{1,6}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
                     }
                   },
                   "required": [

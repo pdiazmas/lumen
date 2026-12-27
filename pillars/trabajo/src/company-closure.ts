@@ -38,10 +38,12 @@ export class CompanyClosure {
    * ni invitaciones, ni contratos por firmar o por empezar a los que nadie va a atender. Lo que
    * escribió quien se va deja de verse, y las candidaturas acaban sin lo que cada persona mandó.
    */
-  private async inherit(tx: TrabajoDb, companyId: string): Promise<void> {
+  private async inherit(tx: TrabajoDb, companyId: string, ownerId: string): Promise<void> {
     // El restaurante enlazado era de quien se va, no de la empresa.
     await tx.update(companies).set({ restaurantId: null }).where(eq(companies.id, companyId));
-    const heir = await this.heirOf(tx, companyId);
+    // Con una medida de moderación no se hereda: la empresa volvería a verse.
+    const restricted = (await this.ctx.identity.restrictedAmong([ownerId])).has(ownerId);
+    const heir = restricted ? undefined : await this.heirOf(tx, companyId);
     if (heir) {
       await tx
         .update(members)
@@ -123,7 +125,7 @@ export class CompanyClosure {
         .where(eq(members.accountId, accountId))
         .returning({ companyId: members.companyId, role: members.role });
       for (const { companyId, role } of gone) {
-        if (role === 'propietario') await this.inherit(tx, companyId);
+        if (role === 'propietario') await this.inherit(tx, companyId, accountId);
       }
       await tx
         .update(activity)

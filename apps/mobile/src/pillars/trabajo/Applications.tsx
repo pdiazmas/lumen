@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedList } from '@/api/useFocusedList';
-import { useDayLabel } from '@/shell/calendarDay';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { SectionTitle } from '@/shell/ListSection';
 import { LoadMore } from '@/shell/LoadMore';
@@ -16,7 +15,7 @@ import { trabajoApi } from './api';
 import { ContractList } from './Contracts';
 import { ShiftSummary } from './ShiftSummary';
 import { myContracts } from './lists';
-import { STATUS_TONE, useJobSummary } from './texts';
+import { STATUS_TONE, isPast, useJobSummary, useWorkDayLabel } from './texts';
 
 const mine = async (after?: string) => {
   const { applications, next } = await trabajoApi.applications(after);
@@ -28,7 +27,7 @@ export default function Applications() {
   const { t } = useTranslation();
   const date = useFormatDate();
   const summary = useJobSummary();
-  const dayLabel = useDayLabel();
+  const dayLabel = useWorkDayLabel();
   const list = useFocusedList(mine);
   const contracts = useFocusedList(myContracts);
   const reload = async () => {
@@ -132,7 +131,9 @@ export default function Applications() {
                 <Badge label={dayLabel(application.job.shiftDate)} icon="calendario" />
               ) : null}
               {application.job.open || application.hired ? null : (
-                <Badge label={t('trabajo.jobClosed')} />
+                <Badge
+                  label={t(isPast(application.job) ? 'trabajo.pastJob' : 'trabajo.jobClosed')}
+                />
               )}
               <Text variant="bodySm" tone="inkMuted">
                 {date(application.updatedAt)}

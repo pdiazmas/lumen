@@ -1,4 +1,4 @@
-import type { WorkContract } from '@lumen/contracts';
+import { shiftLastDay, type WorkContract } from '@lumen/contracts';
 import type { BadgeTone } from '@lumen/ui';
 import { workToday } from './today';
 
@@ -11,7 +11,8 @@ export type ContractState =
   | 'cancelled'
   | 'refused'
   | 'expired'
-  | 'released';
+  | 'released'
+  | 'ended';
 
 export const STATE_TONE: Record<ContractState, BadgeTone> = {
   pending: 'warning',
@@ -23,7 +24,11 @@ export const STATE_TONE: Record<ContractState, BadgeTone> = {
   refused: 'neutral',
   expired: 'neutral',
   released: 'neutral',
+  ended: 'neutral',
 };
+
+/** El último día en que se trabaja: el turno de noche acaba al siguiente. */
+const lastDay = (contract: WorkContract) => shiftLastDay(contract.startsOn, shiftOf(contract));
 
 /** En qué punto está el contrato: manda lo último que le ha pasado. */
 export function stateOf(contract: WorkContract): ContractState {
@@ -35,11 +40,12 @@ export function stateOf(contract: WorkContract): ContractState {
   if (contract.paidAt) return 'paid';
   if (contract.expired) return 'expired';
   if (!contract.workerSignedAt) return 'pending';
+  if (contract.endsOn && contract.endsOn < workToday()) return 'ended';
   // Sin cuenta en LUMEN ya no hay a quién pagar desde aquí, y un puesto fijo no se paga por turnos.
   if (contract.totalCents === null || contract.workerGone) return 'signed';
   // La empresa puede pagar desde el mismo día; a quien trabaja se le debe cuando el día ha pasado.
   if (contract.side === 'empresa') return contract.startsOn <= workToday() ? 'owed' : 'signed';
-  return contract.startsOn < workToday() ? 'awaiting' : 'signed';
+  return lastDay(contract) < workToday() ? 'awaiting' : 'signed';
 }
 
 /** El turno tal como se firmó: las horas del contrato mandan sobre las de la oferta. */
@@ -51,7 +57,7 @@ export const isOwed = (contract: WorkContract) => stateOf(contract) === 'owed';
 
 /** Firmado y todavía por llegar: es a lo que hay que presentarse. */
 export const isUpcoming = (contract: WorkContract) =>
-  stateOf(contract) === 'signed' && contract.startsOn >= workToday();
+  stateOf(contract) === 'signed' && lastDay(contract) >= workToday();
 
 /** Se valora lo trabajado: desde el día en que empieza y una sola vez. */
 export const isRateable = (contract: WorkContract) =>
@@ -60,7 +66,7 @@ export const isRateable = (contract: WorkContract) =>
   contract.startsOn <= workToday() &&
   contract.myRating === null;
 
-const FINISHED: ContractState[] = ['paid', 'cancelled', 'refused', 'expired', 'released'];
+const FINISHED: ContractState[] = ['paid', 'cancelled', 'refused', 'expired', 'released', 'ended'];
 /** Un turno pagado sigue a la vista estos días si falta valorarlo: plegado, no se valoraba nunca. */
 const RATING_DAYS = 14;
 

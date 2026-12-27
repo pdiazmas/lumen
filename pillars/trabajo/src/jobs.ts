@@ -4,6 +4,8 @@ import {
   JOB_CHANGES,
   LumenError,
   START_MAX_DAYS,
+  isShiftOver,
+  offerTexts,
   salaryFloorCents,
   type Company,
   type Job,
@@ -42,7 +44,8 @@ import {
   type TrabajoDb,
 } from './context';
 import { signed } from './contract-state';
-import { asksForbidden, assertLegitimate } from './fraud';
+import { asksForbidden, assertLegitimate, plain } from './fraud';
+import { isOpenAt, isStale, openAt, visibility } from './open-jobs';
 import type { ProfileService } from './profiles';
 import { following, inOrder, pageOf, rankOf } from './ranked';
 import type { RatingService } from './ratings';
@@ -60,18 +63,10 @@ const OPEN_JOBS_PER_COMPANY = 20;
 /** Pesos del encaje con el perfil (TRA-07): manda lo que sabes hacer. */
 const SCORE = { skill: 3, category: 2, province: 2, remote: 1 } as const;
 
-/** Ofertas en las que hoy alguien se puede inscribir: un turno que ya pasó no cuenta. */
-export const openOn = (today: string): SQL =>
-  and(
-    isNull(jobs.closedAt),
-    isNull(jobs.hiddenAt),
-    or(isNull(jobs.shiftDay), gte(jobs.shiftDay, today)),
-  )!;
-
 /** Condiciones de una búsqueda, compartidas por el listado y las alertas (TRA-05, TRA-13). */
-export function matching(query: JobQuery, today: string): SQL | undefined {
+export function matching(query: JobQuery, now: Date): SQL | undefined {
   return and(
-    openOn(today),
+    openAt(now),
     query.category ? eq(jobs.category, query.category) : undefined,
     query.province ? eq(jobs.province, query.province) : undefined,
     query.schedule ? eq(jobs.schedule, query.schedule) : undefined,
@@ -150,8 +145,10 @@ export class JobService {
   private today = () => workDay(this.ctx.clock.now());
 
   /** Si hoy admite candidaturas. */
-  isOpen = (row: JobRow): boolean =>
-    !row.closedAt && !row.hiddenAt && (!row.shiftDay || row.shiftDay >= this.today());
+  isOpen = (row: JobRow): boolean => isOpenAt(row, this.ctx.clock.now());
+
+  private isPast = ({ shiftDay, shiftPlan }: JobRow): boolean =>
+    Boolean(shiftDay && isShiftOver(shiftDay, shiftPlan, this.ctx.clock.now()));
 
   /** Las más recientes primero; con `after`, las que siguen a esa oferta. */
   private found(where: SQL | undefined, after?: JobRow): Promise<JobRow[]> {
@@ -195,7 +192,11 @@ export class JobService {
   }
 
   async search(viewerId: string, { after, ...query }: JobSearch): Promise<JobList> {
-    const { rows, next } = await this.offered(viewerId, matching(query, this.today()), after);
+    const { rows, next } = await this.offered(
+      viewerId,
+      matching(query, this.ctx.clock.now()),
+      after,
+    );
     return { jobs: await this.cards(viewerId, rows), ...(next ? { next } : {}) };
   }
 
@@ -204,7 +205,7 @@ export class JobService {
     const fresh = await this.ctx.db
       .select({ companyId: jobs.companyId })
       .from(jobs)
-      .where(and(matching(query, this.today()), gt(jobs.publishedAt, since)))
+      .where(and(matching(query, this.ctx.clock.now()), gt(jobs.publishedAt, since)))
       .orderBy(desc(jobs.publishedAt))
       .limit(FRESH_MAX);
     const closed = await this.companies.unattended(
@@ -221,7 +222,7 @@ export class JobService {
   async recommended(viewerId: string): Promise<JobCard[]> {
     const [profile, { rows }, past, own] = await Promise.all([
       this.profiles.get(viewerId),
-      this.offered(viewerId, openOn(this.today())),
+      this.offered(viewerId, openAt(this.ctx.clock.now())),
       this.ctx.db
         .select({ category: jobs.category })
         .from(applications)
@@ -262,13 +263,14 @@ export class JobService {
   async get(viewerId: string, id: string): Promise<Job> {
     const row = await this.row(id);
     const [card] = await this.cards(viewerId, [row]);
-    const team = row.hiddenAt ? await this.companies.isMember(viewerId, row.companyId) : false;
+    const team = card!.open ? false : await this.companies.isMember(viewerId, row.companyId);
     // Retirada o sin nadie que la atienda: la siguen viendo quien se inscribió y su equipo.
     const gone = row.hiddenAt ? !team : await this.isUnattended(viewerId, row.companyId);
     if (gone && !card!.applied) throw new LumenError('NOT_FOUND');
     return {
       ...card!,
-      ...(team ? await this.withdrawn(row, true) : {}),
+      ...(team && row.hiddenAt ? await this.withdrawn(row, true) : {}),
+      ...(team ? visibility(row, this.ctx.clock.now()) : {}),
       ...(card!.open && !card!.signed && (await this.clashes(viewerId, row))
         ? { clash: true as const }
         : {}),
@@ -290,7 +292,7 @@ export class JobService {
       ? await this.ctx.db
           .selectDistinct({ reason: reports.reason })
           .from(reports)
-          .where(eq(reports.jobId, row.id))
+          .where(and(eq(reports.jobId, row.id), eq(reports.settled, false)))
       : [];
     return {
       underReview: true as const,
@@ -308,7 +310,7 @@ export class JobService {
     if (!ids.length) return [];
     const { rows } = await this.offered(
       viewerId,
-      and(openOn(this.today()), inArray(jobs.companyId, ids)),
+      and(openAt(this.ctx.clock.now()), inArray(jobs.companyId, ids)),
     );
     return this.cards(viewerId, rows);
   }
@@ -331,20 +333,14 @@ export class JobService {
    */
   private assertPublishable(input: JobCreate): void {
     const texts = input.questions.flatMap((q) => [q.text, ...(q.options ?? [])]);
-    assertLegitimate(
-      input.title,
-      input.description,
-      input.salary.agreement,
-      input.skills.join(' '),
-      input.shiftPlan?.place ?? '',
-      ...texts,
-    );
+    assertLegitimate(...offerTexts(input), input.salary.agreement);
     if (texts.some(asksForbidden)) throw new LumenError('QUESTION_NOT_ALLOWED');
     const now = this.ctx.clock.now();
     const today = workDay(now);
     const day = input.contract === 'turno' ? input.shiftDate! : today;
     const floor = salaryFloorCents({ ...input, period: input.salary.period }, day);
-    if (day < today || day > workDay(now, START_MAX_DAYS) || input.salary.minCents < floor) {
+    const over = input.contract === 'turno' && isShiftOver(day, input.shiftPlan, now);
+    if (over || day > workDay(now, START_MAX_DAYS) || input.salary.minCents < floor) {
       throw new LumenError('VALIDATION_FAILED');
     }
   }
@@ -371,7 +367,7 @@ export class JobService {
 
   /** Publica una oferta de la empresa. El salario y el convenio vienen validados (TRA-33). */
   async publish(actorId: string, companyId: string, input: JobCreate): Promise<Job> {
-    await this.companies.assertManager(actorId, companyId);
+    await this.companies.assertRecruiter(actorId, companyId);
     await this.companies.assertSeen(companyId);
     this.assertPublishable(input);
     const now = this.ctx.clock.now();
@@ -382,29 +378,28 @@ export class JobService {
       publishedAt: now,
     };
     const id = await exclusively(this.ctx, `jobs:${companyId}`, async (tx) => {
-      const alike = await tx
+      const known = await tx
         .select()
         .from(jobs)
         .where(
           and(
             eq(jobs.companyId, companyId),
-            eq(jobs.title, row.title),
-            eq(jobs.description, row.description),
             or(
-              // Retirada por denuncias: publicarla otra vez igual sería saltarse la revisión.
               isNotNull(jobs.hiddenAt),
-              and(
-                isNull(jobs.closedAt),
-                row.shiftDay ? eq(jobs.shiftDay, row.shiftDay) : isNull(jobs.shiftDay),
-                gte(jobs.publishedAt, retriedSince(now)),
-              ),
+              and(isNull(jobs.closedAt), gte(jobs.publishedAt, retriedSince(now))),
             ),
           ),
         );
-      if (alike.some((job) => job.hiddenAt)) throw new LumenError('CONTENT_REJECTED');
+      // Retirada por denuncias: publicarla otra vez, aunque cambie un punto o las mayúsculas, sería
+      // saltarse la revisión.
+      if (known.some((job) => job.hiddenAt && saysTheSame(job, row))) {
+        throw new LumenError('CONTENT_REJECTED');
+      }
       // La misma oferta enviada dos veces seguidas es un reintento, no otra plaza. Con otra hora u otro
       // sueldo es otra oferta.
-      const twin = alike.find((job) => !changesOf(job, this.written(input, job.questions)).length);
+      const twin = known.find(
+        (job) => !job.hiddenAt && !changesOf(job, this.written(input, job.questions)).length,
+      );
       if (twin) return twin.id;
       await this.companies.assertOpen(tx, companyId);
       await this.assertRoom(tx, companyId);
@@ -418,25 +413,29 @@ export class JobService {
   }
 
   private async assertRoom(tx: TrabajoDb, companyId: string): Promise<void> {
-    const open = await tx.$count(jobs, and(eq(jobs.companyId, companyId), openOn(this.today())));
+    const open = await tx.$count(
+      jobs,
+      and(eq(jobs.companyId, companyId), openAt(this.ctx.clock.now())),
+    );
     if (open >= OPEN_JOBS_PER_COMPANY) throw new LumenError('LIMIT_REACHED');
   }
 
   /**
    * Corrige una oferta (TRA-16). Quien ya se inscribió lo hizo por unas condiciones: con gente
    * inscrita solo cambian los textos, el lugar del turno y las habilidades, y el sueldo, a mejor.
-   * Retirada por denuncias no se toca, y al cambiarla las denuncias vuelven a contar, desde cero si
-   * LUMEN ya la había dado por buena.
+   * Retirada por denuncias no se toca. Si LUMEN la había dado por buena, al cambiar los textos vuelven
+   * a contar las denuncias nuevas.
    */
   async update(actorId: string, id: string, input: JobCreate): Promise<Job> {
     const { companyId } = await this.row(id);
-    await this.companies.assertManager(actorId, companyId);
+    await this.companies.assertRecruiter(actorId, companyId);
     await this.companies.assertSeen(companyId);
     this.assertPublishable(input);
     await atomically(this.ctx, async (tx) => {
       // Bloqueada: quien se inscriba a la vez se inscribe en la de antes o en la nueva, no a medias.
       const [row] = await tx.select().from(jobs).where(eq(jobs.id, id)).for('update');
-      if (!this.isOpen(row!)) throw new LumenError('JOB_CLOSED');
+      // Cerrada también se corrige: subir el sueldo puede hacer falta para contratar a quien ya se eligió.
+      if (row!.hiddenAt || this.isPast(row!)) throw new LumenError('JOB_CLOSED');
       const next = this.written(input, row!.questions);
       const changed = changesOf(row!, next);
       if (!changed.length) return;
@@ -444,10 +443,11 @@ export class JobService {
       if ((await tx.$count(applications, applied)) && !keepsDeal(row!, next)) {
         throw new LumenError('JOB_HAS_APPLICANTS');
       }
-      if (row!.reviewedAt) await tx.delete(reports).where(eq(reports.jobId, id));
+      // LUMEN dio por buenos los textos: cambiar solo el sueldo no los vuelve a poner en duda.
+      const reviewedAt = changed.every((part) => part === 'sueldo') ? row!.reviewedAt : null;
       await tx
         .update(jobs)
-        .set({ ...next, reviewedAt: null })
+        .set({ ...next, reviewedAt })
         .where(eq(jobs.id, id));
       await this.companies.records.add(companyId, actorId, 'oferta-editada', next.title, {
         db: tx,
@@ -461,7 +461,7 @@ export class JobService {
   async ofCompany(actorId: string, companyId: string, after?: string): Promise<JobList> {
     await this.companies.role(actorId, companyId);
     const order = {
-      rank: rankOf(sql`case when ${openOn(this.today())} then 0 else 1 end`),
+      rank: rankOf(sql`case when ${openAt(this.ctx.clock.now())} then 0 else 1 end`),
       id: jobs.id,
     };
     const { rows, next } = pageOf(
@@ -495,6 +495,7 @@ export class JobService {
         ...card,
         ...(hires.has(card.id) ? { hires: hires.get(card.id)! } : {}),
         ...(rows[i]!.hiddenAt ? await this.withdrawn(rows[i]!) : {}),
+        ...visibility(rows[i]!, this.ctx.clock.now()),
       })),
     );
     return { jobs: shown, ...(next ? { next } : {}) };
@@ -517,21 +518,22 @@ export class JobService {
     });
   }
 
-  /** Vuelve a abrir una oferta cerrada: con sus candidaturas y su fecha, si aún se puede ofrecer. */
+  /** Vuelve a abrir una oferta cerrada, o que nadie renovó: con sus candidaturas y su fecha, si aún se puede ofrecer. */
   async reopen(actorId: string, id: string): Promise<void> {
     const row = await this.row(id);
-    await this.companies.assertManager(actorId, row.companyId);
+    await this.companies.assertRecruiter(actorId, row.companyId);
     await this.companies.assertSeen(row.companyId);
     const today = this.today();
-    if (row.hiddenAt || (row.shiftDay && row.shiftDay < today)) throw new LumenError('JOB_CLOSED');
+    if (row.hiddenAt || this.isPast(row)) throw new LumenError('JOB_CLOSED');
+    const now = this.ctx.clock.now();
     assertFloor(row, row.shiftDay ?? today);
     await exclusively(this.ctx, `jobs:${row.companyId}`, async (tx) => {
       await this.companies.assertOpen(tx, row.companyId);
       await this.assertRoom(tx, row.companyId);
       const [opened] = await tx
         .update(jobs)
-        .set({ closedAt: null })
-        .where(and(eq(jobs.id, id), isNotNull(jobs.closedAt)))
+        .set({ closedAt: null, renewedAt: now })
+        .where(and(eq(jobs.id, id), isStale(row, now) ? undefined : isNotNull(jobs.closedAt)))
         .returning();
       if (opened) {
         await this.companies.records.add(row.companyId, actorId, 'oferta-reabierta', row.title, {
@@ -578,6 +580,11 @@ export function assertFloor(job: JobRow, day: string): void {
   const floor = salaryFloorCents({ schedule: job.schedule, period: job.salaryPeriod }, day);
   if (job.salaryMinCents < floor) throw new LumenError('SALARY_BELOW_MINIMUM');
 }
+
+/** El mismo texto, sin contar mayúsculas, signos ni espacios. */
+const words = (text: string) => plain(text).replace(/[^\p{L}\p{N}]/gu, '');
+const saysTheSame = (a: Written, b: Written) =>
+  words(a.title) === words(b.title) && words(a.description) === words(b.description);
 
 const sameQuestion = (a: JobCreate['questions'][number], b: JobCreate['questions'][number]) =>
   a.text === b.text && JSON.stringify(a.options) === JSON.stringify(b.options);

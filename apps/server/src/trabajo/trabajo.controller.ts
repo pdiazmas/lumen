@@ -19,6 +19,7 @@ import {
   JobReportSchema,
   LumenError,
   mayExclude,
+  offerTexts,
   RankedPageQuerySchema,
   ShiftPaymentSchema,
   WorkProfileInputSchema,
@@ -434,13 +435,17 @@ export class TrabajoCompanyController {
     return this.checked(await this.trabajo.jobs.publish(me.accountId, id, body));
   }
 
-  /** Lo que parece excluir a alguien se publica, pero lo mira una persona de LUMEN (TRV-07). */
+  /**
+   * Lo que parece excluir a alguien, o viene de una empresa con otra oferta retirada, se publica, pero
+   * lo mira una persona de LUMEN (TRV-07).
+   */
   private async checked(job: Job): Promise<Job> {
-    if (mayExclude(`${job.title}\n${job.description}`)) {
+    const excludes = offerTexts(job).some(mayExclude);
+    if (excludes || (await this.trabajo.moderation.hasHidden(job.company.id))) {
       const owner = await this.trabajo.moderation.ownerOf('oferta', job.id);
       await this.reports.flag(
         { origin: 'trabajo', target: 'oferta', targetId: job.id, accountId: owner!.accountId },
-        'discriminacion',
+        excludes ? 'discriminacion' : 'fraude',
       );
     }
     return job;

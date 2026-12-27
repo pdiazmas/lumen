@@ -1,6 +1,7 @@
 import {
   APPLICANT_GROUPS,
   APPLICATION_NEXT,
+  JOB_OPEN_DAYS,
   type Applicant,
   type ApplicantGroup,
   type ApplicantList,
@@ -273,7 +274,7 @@ function ManageJob({
       announce(t('trabajo.said.reopened'));
       onChanged();
     },
-    { LIMIT_REACHED: 'trabajo.jobsLimit' },
+    { LIMIT_REACHED: 'trabajo.jobsLimit', SALARY_BELOW_MINIMUM: 'trabajo.belowMinimumText' },
   );
   if (job.underReview || job.removed) return null;
   const publish = (params: { oferta: string } | { copiar: string }) =>
@@ -290,24 +291,18 @@ function ManageJob({
           text={t('trabajo.alreadyHiredText')}
         />
       ) : null}
+      {job.belowMinimum ? (
+        <SecurityAlert title={t('trabajo.belowMinimum')} text={t('trabajo.belowMinimumText')} />
+      ) : null}
+      {job.stale ? (
+        <SecurityAlert
+          title={t('trabajo.stale')}
+          text={t('trabajo.staleText', { count: JOB_OPEN_DAYS })}
+        />
+      ) : null}
       <StatusText message={reopen.error} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-        {job.open ? (
-          <>
-            <Button
-              label={t('trabajo.editJob')}
-              variant="secondary"
-              small
-              onPress={() => publish({ oferta: job.id })}
-            />
-            <Button
-              label={t('trabajo.closeOffer')}
-              variant="ghost"
-              small
-              onPress={() => setClosing(true)}
-            />
-          </>
-        ) : isPast(job) ? null : (
+        {job.open || job.belowMinimum || isPast(job) ? null : (
           <Button
             label={t('trabajo.reopen')}
             variant="secondary"
@@ -316,6 +311,22 @@ function ManageJob({
             onPress={() => void reopen.run()}
           />
         )}
+        {isPast(job) ? null : (
+          <Button
+            label={t('trabajo.editJob')}
+            variant={job.open || job.belowMinimum ? 'secondary' : 'ghost'}
+            small
+            onPress={() => publish({ oferta: job.id })}
+          />
+        )}
+        {job.open || job.belowMinimum || job.stale ? (
+          <Button
+            label={t('trabajo.closeOffer')}
+            variant="ghost"
+            small
+            onPress={() => setClosing(true)}
+          />
+        ) : null}
         <Button
           label={t('trabajo.repeatJob')}
           variant={job.open ? 'ghost' : 'secondary'}

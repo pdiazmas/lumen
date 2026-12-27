@@ -14,7 +14,9 @@ import {
   SHIFT_HOURS_MAX,
   START_MAX_DAYS,
   ShiftTimeSchema,
+  isShiftOver,
   mayExclude,
+  offerTexts,
   SHIFT_PLACE_MAX,
   salaryFloorCents,
   type Job,
@@ -108,6 +110,11 @@ export function JobForm({
       : shiftDate && (shiftDate < workToday() || shiftDate > workToday(START_MAX_DAYS))
         ? t('trabajo.deal.startsError')
         : undefined;
+  // De un turno que ya acabó no se puede inscribir nadie.
+  const over =
+    shiftDate === workToday() &&
+    isClock(startsAt) &&
+    isShiftOver(shiftDate, { startsAt, hours: Number(hours) }, new Date());
   // Un turno suelto es siempre por horas; la jornada solo se elige en lo demás.
   const schedule = hourly ? 'horas' : fields.schedule;
   const floor = salaryFloorCents({ schedule, period }, shiftDate || workToday());
@@ -166,6 +173,13 @@ export function JobForm({
       options: from?.questions.find((question) => question.text === text)?.options ?? null,
     })),
   });
+  const said = offerTexts({
+    title,
+    description,
+    skills: parseSkills(skills),
+    shiftPlan: hourly ? { startsAt, hours: shiftHours, place: fields.place } : undefined,
+    questions: questions.map((text) => ({ text, options: null })),
+  });
   // Lo obligatorio que aún está vacío o a medias se nombra junto al botón apagado.
   const lacking = [
     title.trim() ? null : t('trabajo.jobTitle'),
@@ -193,7 +207,7 @@ export function JobForm({
     <EditScreen
       title={t(job ? 'trabajo.editJob' : copy ? 'trabajo.repeatJob' : 'trabajo.publish')}
       save={save}
-      canSave={body.success && !tooLow && !lowered && !dayError}
+      canSave={body.success && !tooLow && !lowered && !dayError && !over}
       changed={changed}
       saveLabel={action}
       hint={lacking.length ? t('trabajo.lacking', { fields: lacking.join(', ') }) : undefined}
@@ -228,7 +242,7 @@ export function JobForm({
         maxLength={JOB_DESCRIPTION_MAX}
         multiline
       />
-      {mayExclude(`${title}. ${description}`) ? (
+      {said.some(mayExclude) ? (
         <SecurityAlert title={t('trabajo.mayExclude')} text={t('trabajo.mayExcludeText')} />
       ) : null}
       {locked ? null : (
@@ -263,7 +277,13 @@ export function JobForm({
                   onChangeText={(text) => edit('startsAt')(maskTime(text))}
                   keyboardType="number-pad"
                   maxLength={5}
-                  error={badClock ? t('trabajo.shift.startsHelp') : undefined}
+                  error={
+                    badClock
+                      ? t('trabajo.shift.startsHelp')
+                      : over
+                        ? t('trabajo.shift.over')
+                        : undefined
+                  }
                 />
               </View>
               <View style={PAIRED}>

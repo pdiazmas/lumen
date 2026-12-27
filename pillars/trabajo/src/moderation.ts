@@ -6,7 +6,7 @@ import {
   type ModerationEnforcer,
   type ModerationTarget,
 } from '@lumen/contracts';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { CompanyService } from './companies';
 import { atomically, type TrabajoContext } from './context';
 import { companies, jobs, members, reports } from './schema';
@@ -35,13 +35,52 @@ export class TrabajoModeration implements ModerationEnforcer {
         .where(eq(jobs.id, id));
   }
 
-  /** Tras revisarla una persona, las denuncias ya no la retiran solas: abren otro caso. */
+  /**
+   * Tras revisarla una persona, las denuncias ya no la retiran solas: abren otro caso. Y quienes ya la
+   * denunciaron no vuelven a contar aunque la empresa la corrija después.
+   */
   async restore(target: ModerationTarget, id: string): Promise<void> {
-    if (target === 'oferta')
-      await this.ctx.db
+    if (target !== 'oferta') return;
+    await atomically(this.ctx, async (tx) => {
+      await tx
         .update(jobs)
         .set({ hiddenAt: null, removedAt: null, reviewedAt: this.ctx.clock.now() })
         .where(eq(jobs.id, id));
+      await tx.update(reports).set({ settled: true }).where(eq(reports.jobId, id));
+    });
+  }
+
+  /**
+   * Cuántas denuncias cuentan para retirarla sola: las de personas sin una medida y que no van juntas.
+   * Tres del equipo de otra empresa son una voz, no tres.
+   */
+  private async independentReports(jobId: string): Promise<number> {
+    const rows = await this.ctx.db
+      .select({ id: reports.reporterId })
+      .from(reports)
+      .where(and(eq(reports.jobId, jobId), eq(reports.settled, false)));
+    const ids = rows.map((row) => row.id);
+    const [restricted, teams] = await Promise.all([
+      this.ctx.identity.restrictedAmong(ids),
+      this.ctx.db
+        .select({ accountId: members.accountId, companyId: members.companyId })
+        .from(members)
+        .where(and(inArray(members.accountId, ids), eq(members.pending, false))),
+    ]);
+    const heard = new Set<string>();
+    return ids.filter((id) => {
+      if (restricted.has(id)) return false;
+      const theirs = teams.filter((row) => row.accountId === id).map((row) => row.companyId);
+      const repeated = theirs.some((companyId) => heard.has(companyId));
+      theirs.forEach((companyId) => heard.add(companyId));
+      return !repeated;
+    }).length;
+  }
+
+  /** Si la empresa tiene alguna oferta retirada: lo que publique mientras tanto también se mira. */
+  async hasHidden(companyId: string): Promise<boolean> {
+    const hidden = and(eq(jobs.companyId, companyId), isNotNull(jobs.hiddenAt));
+    return (await this.ctx.db.$count(jobs, hidden)) > 0;
   }
 
   private async job(id: string) {
@@ -115,8 +154,7 @@ export class TrabajoModeration implements ModerationEnforcer {
       .insert(reports)
       .values({ jobId: id, reporterId, reason, at: this.ctx.clock.now() })
       .onConflictDoNothing();
-    const total = await this.ctx.db.$count(reports, eq(reports.jobId, id));
-    if (total >= JOB_REPORTS_TO_HIDE) {
+    if ((await this.independentReports(id)) >= JOB_REPORTS_TO_HIDE) {
       await atomically(this.ctx, async (tx) => {
         const hidden = await tx
           .update(jobs)
