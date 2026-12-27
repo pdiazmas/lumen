@@ -16,6 +16,7 @@ import {
   Sheet,
   Switch,
   Text,
+  TextField,
   radius,
   space,
   useTheme,
@@ -32,6 +33,8 @@ import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection, SectionTitle } from '@/shell/ListSection';
+import { plainText } from '@/shell/plainText';
+import { ProductPhoto } from '@/shell/ProductSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { shareToSocial } from '@/shell/shareToSocial';
 import { adsApi } from './api';
@@ -43,6 +46,10 @@ const FILL = { width: '100%', height: '100%' } as const;
 
 const Cover = ({ post }: { post: Post }) =>
   post.media[0] ? <MediaImage id={post.media[0].id} poster style={FILL} /> : null;
+
+/** Los que se enseñan sin buscar: con más, encontrar uno bajando no es práctico. */
+const PRODUCTS_SHOWN = 12;
+const PRODUCT_PHOTO = { width: 40, height: 50, borderRadius: radius.sm } as const;
 
 /** Elegir el reel y lo que se compra en el anuncio nuevo. */
 function NewAdSheet({
@@ -64,13 +71,34 @@ function NewAdSheet({
   const { colors } = useTheme();
   const [postId, setPostId] = useState(venue.reels[0]?.id ?? '');
   const [productId, setProductId] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const products = venue.products.filter(({ name }) =>
+    plainText(name).includes(plainText(search.trim())),
+  );
+  const shown = products.slice(0, PRODUCTS_SHOWN);
   const repeated = venue.ads.some((ad) => ad.post.id === postId && ad.product?.id === productId);
   const create = useAction(async () => {
     await adsApi.create(venueId, { postId, productId: productId! });
     await onCreated();
   });
   return (
-    <Sheet visible title={t('social.ads.new')} onClose={onClose}>
+    <Sheet
+      visible
+      title={t('social.ads.new')}
+      onClose={onClose}
+      busy={create.busy}
+      footer={
+        <>
+          <StatusText message={create.error} />
+          <Button
+            label={t('social.ads.publish')}
+            block
+            loading={create.busy}
+            onPress={productId && !repeated ? () => void create.run() : undefined}
+          />
+        </>
+      }
+    >
       <View style={{ gap: space[2] }}>
         <SectionTitle>{t('social.ads.pickReel')}</SectionTitle>
         <HorizontalRow>
@@ -105,14 +133,28 @@ function NewAdSheet({
           })}
         </HorizontalRow>
       </View>
+      {venue.products.length > PRODUCTS_SHOWN ? (
+        <TextField
+          label={t('social.ads.searchProduct')}
+          search
+          value={search}
+          onChangeText={setSearch}
+          autoCorrect={false}
+          maxLength={40}
+        />
+      ) : null}
       <ListSection radiogroup title={t('social.ads.pickProduct')}>
-        {venue.products.map((product, i) => (
+        {products.length ? null : <Text tone="inkMuted">{t('social.ads.noMatch')}</Text>}
+        {shown.map((product, i) => (
           <ListItem
             key={product.id}
+            leading={
+              product.photoId ? <ProductPhoto product={product} style={PRODUCT_PHOTO} /> : undefined
+            }
             title={product.name}
             subtitle={euros(product.priceCents)}
             selected={product.id === productId}
-            last={i === venue.products.length - 1}
+            last={i === shown.length - 1}
             onPress={() => setProductId(product.id)}
           />
         ))}
@@ -132,13 +174,6 @@ function NewAdSheet({
           .filter(Boolean)
           .join(' ')}
       </Text>
-      <StatusText message={create.error} />
-      <Button
-        label={t('social.ads.publish')}
-        block
-        loading={create.busy}
-        onPress={productId && !repeated ? () => void create.run() : undefined}
-      />
     </Sheet>
   );
 }

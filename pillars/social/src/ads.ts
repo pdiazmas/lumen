@@ -26,6 +26,7 @@ import {
   or,
   sql,
   sum,
+  type SQL,
 } from 'drizzle-orm';
 import { alias, type PgColumn } from 'drizzle-orm/pg-core';
 import { isCommercialTag } from './commercial-tags';
@@ -353,23 +354,39 @@ export class AdService {
   }
 
   async purge(accountId: string): Promise<void> {
-    await this.ctx.db.delete(adViews).where(eq(adViews.viewerId, accountId));
+    await this.fold(eq(adViews.viewerId, accountId));
     await this.ctx.db.delete(ads).where(eq(ads.ownerId, accountId));
   }
 
   async purgeExpired(): Promise<void> {
     const before = new Date(this.ctx.clock.now().getTime() - RETENTION_DAYS * DAY_MS);
     // Pedir no ver más un anuncio es una decisión de la persona, no un registro: no caduca.
-    const old = and(lt(adViews.lastAt, before), eq(adViews.hidden, false));
+    // De esos solo queda que lo ocultó, sin cuándo lo vio.
+    const told = or(
+      eq(adViews.hidden, false),
+      isNotNull(adViews.seenAt),
+      isNotNull(adViews.openedAt),
+    );
+    await this.fold(and(lt(adViews.lastAt, before), told)!, true);
+    await this.ctx.db.delete(ads).where(lt(ads.removedAt, before));
+  }
+
+  /** Borra lo que hizo cada persona. Quien se anuncia conserva sus totales, sin saber de quién eran. */
+  private async fold(which: SQL, keepHidden = false): Promise<void> {
     await this.ctx.db.transaction(async (tx) => {
-      const gone = await tx.delete(adViews).where(old).returning();
-      // Quien se anuncia conserva sus totales, sin saber de quién eran.
+      const gone = await tx.delete(adViews).where(which).returning();
+      const kept = gone.filter((row) => keepHidden && row.hidden);
+      if (kept.length) {
+        const blank = { views: 0, opens: 0, seenAt: null, openedAt: null };
+        await tx.insert(adViews).values(kept.map((row) => ({ ...row, ...blank })));
+      }
       const totals = new Map<string, { views: number; opens: number }>();
       for (const { adId, views, opens } of gone) {
         const sums = totals.get(adId) ?? { views: 0, opens: 0 };
         totals.set(adId, { views: sums.views + views, opens: sums.opens + opens });
       }
       for (const [adId, { views, opens }] of totals) {
+        if (!views && !opens) continue;
         await tx
           .update(ads)
           .set({
@@ -379,7 +396,6 @@ export class AdService {
           .where(eq(ads.id, adId));
       }
     });
-    await this.ctx.db.delete(ads).where(lt(ads.removedAt, before));
   }
 
   private own(ownerId: string, adId: string) {

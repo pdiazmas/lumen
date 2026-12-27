@@ -41,7 +41,6 @@ describe('Listas por páginas', () => {
     const calls = mockServer({
       [APPLICANTS]: [
         { applicants: [APPLICANT], next: NEXT },
-        { applicants: [APPLICANT], next: NEXT },
         // Entre medias se ha movido: la misma persona llega otra vez en la página siguiente.
         { applicants: [APPLICANT, second] },
       ],

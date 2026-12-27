@@ -4,10 +4,12 @@ import {
   ShopInputSchema,
   isReservedShopName,
   type SellerPanel,
+  type Shop,
 } from '@lumen/contracts';
-import { TextField } from '@lumen/ui';
+import { StatusText, Switch, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
@@ -20,11 +22,34 @@ import { VerifyFirst } from '@/shell/VerifyFirst';
 import { useSession } from '@/state/session';
 import { useEuros } from '@/purchases/useEuros';
 import { sellerApi } from './api';
+import { RETURN_ADDRESS_MIN } from './TextSheet';
 
 const DISPATCH_DAYS = [1, 2, 3, 4, 5] as const;
 
 const SHOP_NAME_MIN = 2;
-const RETURN_ADDRESS_MIN = 10;
+
+/** Vacaciones (TIE-07): se aplica al tocarlo, sin guardar lo demás. */
+function Holiday({ shop }: { shop: Shop }) {
+  const { t } = useTranslation();
+  const [paused, setPaused] = useState(shop.paused);
+  const toggle = useAction(async (next: boolean) => {
+    await sellerApi.pause(next);
+    setPaused(next);
+  });
+  return (
+    <View>
+      <Switch
+        label={t('tienda.sell.onHoliday')}
+        description={t('tienda.sell.onHolidayText')}
+        value={paused}
+        disabled={toggle.busy}
+        onChange={(next) => void toggle.run(next)}
+        last
+      />
+      <StatusText message={toggle.error} />
+    </View>
+  );
+}
 
 function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerPanel }) {
   const { t } = useTranslation();
@@ -66,6 +91,7 @@ function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerP
       changed={changed}
       hint={lacking ? t(`tienda.sell.missing.${lacking}`) : undefined}
     >
+      {shop ? <Holiday shop={shop} /> : null}
       <TextField
         label={t('tienda.sell.shopName')}
         value={name}

@@ -8759,7 +8759,12 @@
                               "tienda.refunded",
                               "tienda.paid",
                               "tienda.delivered",
-                              "tienda.verdict"
+                              "tienda.verdict",
+                              "tienda.review",
+                              "tienda.returnReady",
+                              "tienda.returnEnding",
+                              "tienda.returnLapsed",
+                              "tienda.recalled"
                             ]
                           },
                           "actors": {
@@ -60359,8 +60364,32 @@
                         "type": "string",
                         "format": "uuid"
                       },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "preparando",
+                          "enviado",
+                          "entregado",
+                          "cancelado",
+                          "incidencia",
+                          "devolucion",
+                          "devuelto"
+                        ]
+                      },
                       "shopName": {
                         "type": "string"
+                      },
+                      "buyer": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "seller": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "items": {
                         "type": "array",
@@ -60385,10 +60414,14 @@
                         "type": "integer"
                       },
                       "kind": {
-                        "type": "string",
+                        "type": [
+                          "string",
+                          "null"
+                        ],
                         "enum": [
                           "incidencia",
-                          "devolucion"
+                          "devolucion",
+                          null
                         ]
                       },
                       "buyerText": {
@@ -60435,14 +60468,69 @@
                         ],
                         "additionalProperties": false
                       },
-                      "disputedAt": {
+                      "createdAt": {
                         "type": "string",
                         "format": "date-time"
+                      },
+                      "shippedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "deliveredAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "claimedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "returnAskedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "returnSentAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "disputedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "decidedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "decisionText": {
+                        "type": "string"
                       }
                     },
                     "required": [
                       "orderId",
+                      "status",
                       "shopName",
+                      "buyer",
+                      "seller",
                       "items",
                       "totalCents",
                       "kind",
@@ -60452,13 +60540,794 @@
                       "returnTracking",
                       "customerHistory",
                       "shopHistory",
-                      "disputedAt"
+                      "createdAt",
+                      "shippedAt",
+                      "deliveredAt",
+                      "claimedAt",
+                      "returnAskedAt",
+                      "returnSentAt",
+                      "disputedAt",
+                      "decidedAt",
+                      "decisionText"
                     ],
                     "additionalProperties": false
                   }
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/support/shop-disputes/decided": {
+      "get": {
+        "summary": "Los decididos a favor de la tienda que aún se pueden corregir",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "orderId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "preparando",
+                          "enviado",
+                          "entregado",
+                          "cancelado",
+                          "incidencia",
+                          "devolucion",
+                          "devuelto"
+                        ]
+                      },
+                      "shopName": {
+                        "type": "string"
+                      },
+                      "buyer": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "seller": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "quantity": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "quantity"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "totalCents": {
+                        "type": "integer"
+                      },
+                      "kind": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "incidencia",
+                          "devolucion",
+                          null
+                        ]
+                      },
+                      "buyerText": {
+                        "type": "string"
+                      },
+                      "shopText": {
+                        "type": "string"
+                      },
+                      "tracking": {
+                        "type": "string"
+                      },
+                      "returnTracking": {
+                        "type": "string"
+                      },
+                      "customerHistory": {
+                        "type": "object",
+                        "properties": {
+                          "orders": {
+                            "type": "integer"
+                          },
+                          "claims": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "orders",
+                          "claims"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "shopHistory": {
+                        "type": "object",
+                        "properties": {
+                          "orders": {
+                            "type": "integer"
+                          },
+                          "claims": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "orders",
+                          "claims"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "shippedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "deliveredAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "claimedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "returnAskedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "returnSentAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "disputedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "decidedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "decisionText": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "orderId",
+                      "status",
+                      "shopName",
+                      "buyer",
+                      "seller",
+                      "items",
+                      "totalCents",
+                      "kind",
+                      "buyerText",
+                      "shopText",
+                      "tracking",
+                      "returnTracking",
+                      "customerHistory",
+                      "shopHistory",
+                      "createdAt",
+                      "shippedAt",
+                      "deliveredAt",
+                      "claimedAt",
+                      "returnAskedAt",
+                      "returnSentAt",
+                      "disputedAt",
+                      "decidedAt",
+                      "decisionText"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/support/shop-orders": {
+      "get": {
+        "summary": "Los pedidos de la Tienda con un número",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}$"
+            },
+            "required": true,
+            "name": "n",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "orderId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "preparando",
+                          "enviado",
+                          "entregado",
+                          "cancelado",
+                          "incidencia",
+                          "devolucion",
+                          "devuelto"
+                        ]
+                      },
+                      "shopName": {
+                        "type": "string"
+                      },
+                      "buyer": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "seller": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "quantity": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "quantity"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "totalCents": {
+                        "type": "integer"
+                      },
+                      "kind": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "incidencia",
+                          "devolucion",
+                          null
+                        ]
+                      },
+                      "buyerText": {
+                        "type": "string"
+                      },
+                      "shopText": {
+                        "type": "string"
+                      },
+                      "tracking": {
+                        "type": "string"
+                      },
+                      "returnTracking": {
+                        "type": "string"
+                      },
+                      "customerHistory": {
+                        "type": "object",
+                        "properties": {
+                          "orders": {
+                            "type": "integer"
+                          },
+                          "claims": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "orders",
+                          "claims"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "shopHistory": {
+                        "type": "object",
+                        "properties": {
+                          "orders": {
+                            "type": "integer"
+                          },
+                          "claims": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "orders",
+                          "claims"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "shippedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "deliveredAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "claimedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "returnAskedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "returnSentAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "disputedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "decidedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "decisionText": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "orderId",
+                      "status",
+                      "shopName",
+                      "buyer",
+                      "seller",
+                      "items",
+                      "totalCents",
+                      "kind",
+                      "buyerText",
+                      "shopText",
+                      "tracking",
+                      "returnTracking",
+                      "customerHistory",
+                      "shopHistory",
+                      "createdAt",
+                      "shippedAt",
+                      "deliveredAt",
+                      "claimedAt",
+                      "returnAskedAt",
+                      "returnSentAt",
+                      "disputedAt",
+                      "decidedAt",
+                      "decisionText"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/support/shop-disputes/{id}/reopen": {
+      "post": {
+        "summary": "Volver a mirar uno decidido por error, si no se ha ingresado",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
           },
           "default": {
             "description": "Error",
@@ -60593,11 +61462,13 @@
                   },
                   "answer": {
                     "type": "string",
-                    "maxLength": 300
+                    "minLength": 10,
+                    "maxLength": 500
                   }
                 },
                 "required": [
-                  "refund"
+                  "refund",
+                  "answer"
                 ],
                 "additionalProperties": false
               }
@@ -85833,6 +86704,14 @@
           },
           {
             "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "taste",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": [
                 "integer",
                 "null"
@@ -85945,6 +86824,23 @@
                         "integer",
                         "null"
                       ]
+                    },
+                    "taste": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "moda",
+                          "belleza",
+                          "hogar",
+                          "electronica",
+                          "deporte",
+                          "infantil",
+                          "mascotas",
+                          "artesania"
+                        ]
+                      },
+                      "default": []
                     }
                   },
                   "required": [
@@ -86206,6 +87102,10 @@
                         },
                         "mine": {
                           "type": "boolean"
+                        },
+                        "paused": {
+                          "type": "boolean",
+                          "default": false
                         },
                         "problemPercent": {
                           "type": [
@@ -86617,6 +87517,30 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 500,
+              "default": 0
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "required": false,
+            "name": "stars",
+            "in": "query"
           }
         ],
         "responses": {
@@ -86668,6 +87592,20 @@
                     },
                     "canReview": {
                       "type": "boolean"
+                    },
+                    "counts": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      },
+                      "default": []
+                    },
+                    "nextPage": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "default": null
                     }
                   },
                   "required": [
@@ -86875,6 +87813,20 @@
                     },
                     "canReview": {
                       "type": "boolean"
+                    },
+                    "counts": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      },
+                      "default": []
+                    },
+                    "nextPage": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "default": null
                     }
                   },
                   "required": [
@@ -87055,6 +88007,20 @@
                     },
                     "canReview": {
                       "type": "boolean"
+                    },
+                    "counts": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      },
+                      "default": []
+                    },
+                    "nextPage": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "default": null
                     }
                   },
                   "required": [
@@ -87686,6 +88652,10 @@
                     "mine": {
                       "type": "boolean"
                     },
+                    "paused": {
+                      "type": "boolean",
+                      "default": false
+                    },
                     "problemPercent": {
                       "type": [
                         "integer",
@@ -87900,6 +88870,10 @@
                               },
                               "mine": {
                                 "type": "boolean"
+                              },
+                              "paused": {
+                                "type": "boolean",
+                                "default": false
                               },
                               "problemPercent": {
                                 "type": [
@@ -88177,6 +89151,10 @@
                                 },
                                 "unitPriceCents": {
                                   "type": "integer"
+                                },
+                                "reviewed": {
+                                  "type": "boolean",
+                                  "default": false
                                 }
                               },
                               "required": [
@@ -88237,6 +89215,7 @@
                               "comprador",
                               "tienda",
                               "plazo",
+                              "lumen",
                               null
                             ],
                             "default": null
@@ -88286,6 +89265,10 @@
                             "type": "boolean",
                             "default": false
                           },
+                          "decisionText": {
+                            "type": "string",
+                            "default": ""
+                          },
                           "deadline": {
                             "type": [
                               "string",
@@ -88324,9 +89307,9 @@
                             "format": "date-time",
                             "default": null
                           },
-                          "decisionText": {
-                            "type": "string",
-                            "default": ""
+                          "returnLapsed": {
+                            "type": "boolean",
+                            "default": false
                           },
                           "returnAddress": {
                             "type": "string",
@@ -88696,6 +89679,10 @@
                                 },
                                 "unitPriceCents": {
                                   "type": "integer"
+                                },
+                                "reviewed": {
+                                  "type": "boolean",
+                                  "default": false
                                 }
                               },
                               "required": [
@@ -88756,6 +89743,7 @@
                               "comprador",
                               "tienda",
                               "plazo",
+                              "lumen",
                               null
                             ],
                             "default": null
@@ -88805,6 +89793,10 @@
                             "type": "boolean",
                             "default": false
                           },
+                          "decisionText": {
+                            "type": "string",
+                            "default": ""
+                          },
                           "deadline": {
                             "type": [
                               "string",
@@ -88843,9 +89835,9 @@
                             "format": "date-time",
                             "default": null
                           },
-                          "decisionText": {
-                            "type": "string",
-                            "default": ""
+                          "returnLapsed": {
+                            "type": "boolean",
+                            "default": false
                           },
                           "returnAddress": {
                             "type": "string",
@@ -89065,6 +90057,10 @@
                           },
                           "unitPriceCents": {
                             "type": "integer"
+                          },
+                          "reviewed": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -89125,6 +90121,7 @@
                         "comprador",
                         "tienda",
                         "plazo",
+                        "lumen",
                         null
                       ],
                       "default": null
@@ -89174,6 +90171,10 @@
                       "type": "boolean",
                       "default": false
                     },
+                    "decisionText": {
+                      "type": "string",
+                      "default": ""
+                    },
                     "deadline": {
                       "type": [
                         "string",
@@ -89212,9 +90213,9 @@
                       "format": "date-time",
                       "default": null
                     },
-                    "decisionText": {
-                      "type": "string",
-                      "default": ""
+                    "returnLapsed": {
+                      "type": "boolean",
+                      "default": false
                     },
                     "returnAddress": {
                       "type": "string",
@@ -89420,6 +90421,10 @@
                           },
                           "unitPriceCents": {
                             "type": "integer"
+                          },
+                          "reviewed": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -89480,6 +90485,7 @@
                         "comprador",
                         "tienda",
                         "plazo",
+                        "lumen",
                         null
                       ],
                       "default": null
@@ -89529,6 +90535,10 @@
                       "type": "boolean",
                       "default": false
                     },
+                    "decisionText": {
+                      "type": "string",
+                      "default": ""
+                    },
                     "deadline": {
                       "type": [
                         "string",
@@ -89567,9 +90577,9 @@
                       "format": "date-time",
                       "default": null
                     },
-                    "decisionText": {
-                      "type": "string",
-                      "default": ""
+                    "returnLapsed": {
+                      "type": "boolean",
+                      "default": false
                     },
                     "returnAddress": {
                       "type": "string",
@@ -89775,6 +90785,10 @@
                           },
                           "unitPriceCents": {
                             "type": "integer"
+                          },
+                          "reviewed": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -89835,6 +90849,7 @@
                         "comprador",
                         "tienda",
                         "plazo",
+                        "lumen",
                         null
                       ],
                       "default": null
@@ -89884,6 +90899,10 @@
                       "type": "boolean",
                       "default": false
                     },
+                    "decisionText": {
+                      "type": "string",
+                      "default": ""
+                    },
                     "deadline": {
                       "type": [
                         "string",
@@ -89922,9 +90941,9 @@
                       "format": "date-time",
                       "default": null
                     },
-                    "decisionText": {
-                      "type": "string",
-                      "default": ""
+                    "returnLapsed": {
+                      "type": "boolean",
+                      "default": false
                     },
                     "returnAddress": {
                       "type": "string",
@@ -90149,6 +91168,10 @@
                           },
                           "unitPriceCents": {
                             "type": "integer"
+                          },
+                          "reviewed": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -90209,6 +91232,7 @@
                         "comprador",
                         "tienda",
                         "plazo",
+                        "lumen",
                         null
                       ],
                       "default": null
@@ -90258,6 +91282,10 @@
                       "type": "boolean",
                       "default": false
                     },
+                    "decisionText": {
+                      "type": "string",
+                      "default": ""
+                    },
                     "deadline": {
                       "type": [
                         "string",
@@ -90296,9 +91324,9 @@
                       "format": "date-time",
                       "default": null
                     },
-                    "decisionText": {
-                      "type": "string",
-                      "default": ""
+                    "returnLapsed": {
+                      "type": "boolean",
+                      "default": false
                     },
                     "returnAddress": {
                       "type": "string",
@@ -90502,6 +91530,10 @@
                           },
                           "unitPriceCents": {
                             "type": "integer"
+                          },
+                          "reviewed": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -90562,6 +91594,7 @@
                         "comprador",
                         "tienda",
                         "plazo",
+                        "lumen",
                         null
                       ],
                       "default": null
@@ -90611,6 +91644,10 @@
                       "type": "boolean",
                       "default": false
                     },
+                    "decisionText": {
+                      "type": "string",
+                      "default": ""
+                    },
                     "deadline": {
                       "type": [
                         "string",
@@ -90649,9 +91686,9 @@
                       "format": "date-time",
                       "default": null
                     },
-                    "decisionText": {
-                      "type": "string",
-                      "default": ""
+                    "returnLapsed": {
+                      "type": "boolean",
+                      "default": false
                     },
                     "returnAddress": {
                       "type": "string",
@@ -90876,6 +91913,10 @@
                           },
                           "unitPriceCents": {
                             "type": "integer"
+                          },
+                          "reviewed": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -90936,6 +91977,7 @@
                         "comprador",
                         "tienda",
                         "plazo",
+                        "lumen",
                         null
                       ],
                       "default": null
@@ -90985,6 +92027,10 @@
                       "type": "boolean",
                       "default": false
                     },
+                    "decisionText": {
+                      "type": "string",
+                      "default": ""
+                    },
                     "deadline": {
                       "type": [
                         "string",
@@ -91023,9 +92069,9 @@
                       "format": "date-time",
                       "default": null
                     },
-                    "decisionText": {
-                      "type": "string",
-                      "default": ""
+                    "returnLapsed": {
+                      "type": "boolean",
+                      "default": false
                     },
                     "returnAddress": {
                       "type": "string",
@@ -91250,6 +92296,10 @@
                           },
                           "unitPriceCents": {
                             "type": "integer"
+                          },
+                          "reviewed": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -91310,6 +92360,7 @@
                         "comprador",
                         "tienda",
                         "plazo",
+                        "lumen",
                         null
                       ],
                       "default": null
@@ -91359,6 +92410,10 @@
                       "type": "boolean",
                       "default": false
                     },
+                    "decisionText": {
+                      "type": "string",
+                      "default": ""
+                    },
                     "deadline": {
                       "type": [
                         "string",
@@ -91397,9 +92452,9 @@
                       "format": "date-time",
                       "default": null
                     },
-                    "decisionText": {
-                      "type": "string",
-                      "default": ""
+                    "returnLapsed": {
+                      "type": "boolean",
+                      "default": false
                     },
                     "returnAddress": {
                       "type": "string",
@@ -91576,6 +92631,10 @@
                         "mine": {
                           "type": "boolean"
                         },
+                        "paused": {
+                          "type": "boolean",
+                          "default": false
+                        },
                         "problemPercent": {
                           "type": [
                             "integer",
@@ -91597,6 +92656,10 @@
                     "returnAddress": {
                       "type": "string",
                       "default": ""
+                    },
+                    "shopRemoved": {
+                      "type": "boolean",
+                      "default": false
                     },
                     "needs": {
                       "type": [
@@ -91668,6 +92731,10 @@
                                 },
                                 "unitPriceCents": {
                                   "type": "integer"
+                                },
+                                "reviewed": {
+                                  "type": "boolean",
+                                  "default": false
                                 }
                               },
                               "required": [
@@ -91728,6 +92795,7 @@
                               "comprador",
                               "tienda",
                               "plazo",
+                              "lumen",
                               null
                             ],
                             "default": null
@@ -91776,6 +92844,10 @@
                           "decided": {
                             "type": "boolean",
                             "default": false
+                          },
+                          "decisionText": {
+                            "type": "string",
+                            "default": ""
                           },
                           "deadline": {
                             "type": [
@@ -92057,6 +93129,17 @@
             "required": false,
             "name": "page",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "waiting",
+            "in": "query"
           }
         ],
         "responses": {
@@ -92116,6 +93199,10 @@
                                 },
                                 "unitPriceCents": {
                                   "type": "integer"
+                                },
+                                "reviewed": {
+                                  "type": "boolean",
+                                  "default": false
                                 }
                               },
                               "required": [
@@ -92176,6 +93263,7 @@
                               "comprador",
                               "tienda",
                               "plazo",
+                              "lumen",
                               null
                             ],
                             "default": null
@@ -92224,6 +93312,10 @@
                           "decided": {
                             "type": "boolean",
                             "default": false
+                          },
+                          "decisionText": {
+                            "type": "string",
+                            "default": ""
                           },
                           "deadline": {
                             "type": [
@@ -92475,6 +93567,10 @@
                     "mine": {
                       "type": "boolean"
                     },
+                    "paused": {
+                      "type": "boolean",
+                      "default": false
+                    },
                     "problemPercent": {
                       "type": [
                         "integer",
@@ -92495,6 +93591,276 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tienda/seller/return-address": {
+      "put": {
+        "summary": "Decir a dónde se mandan las devoluciones, también con la cuenta cerrada",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "returnAddress": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "returnAddress"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tienda/seller/pause": {
+      "put": {
+        "summary": "Cerrar la tienda por vacaciones o volver a abrirla",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "paused": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "paused"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Hecho"
           },
           "default": {
             "description": "Error",
@@ -92867,12 +94233,234 @@
         }
       }
     },
-    "/v1/tienda/seller/products": {
-      "post": {
-        "summary": "Poner un producto a la venta",
+    "/v1/tienda/seller/products/{id}": {
+      "get": {
+        "summary": "Un producto propio, para editarlo",
         "security": [
           {
             "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "moda",
+                        "belleza",
+                        "hogar",
+                        "electronica",
+                        "deporte",
+                        "infantil",
+                        "mascotas",
+                        "artesania"
+                      ]
+                    },
+                    "priceCents": {
+                      "type": "integer"
+                    },
+                    "photoIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "variants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "stock": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "stock"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "sold": {
+                      "type": "integer"
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "removed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "description",
+                    "category",
+                    "priceCents",
+                    "photoIds",
+                    "variants",
+                    "sold",
+                    "active",
+                    "removed"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Crear o cambiar un producto",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
           }
         ],
         "requestBody": {
@@ -93075,22 +94663,12 @@
         }
       }
     },
-    "/v1/tienda/seller/products/{id}": {
-      "put": {
-        "summary": "Crear o cambiar un producto",
+    "/v1/tienda/seller/products": {
+      "post": {
+        "summary": "Poner un producto a la venta",
         "security": [
           {
             "bearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "required": true,
-            "name": "id",
-            "in": "path"
           }
         ],
         "requestBody": {

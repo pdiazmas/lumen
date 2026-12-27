@@ -489,7 +489,8 @@
     "consentsEditIntro": "Lo imprescindible está siempre activo. Lo demás lo decides tú, y se guarda al momento.",
     "recoveryOpen": "Alguien está recuperando esta cuenta. No se puede borrar hasta que termine: mira en Seguridad.",
     "deleteSubscriptions": "Si pagas LUMEN Plus o un plan de Citas, deja de renovarse. Si quieres que te devolvamos la parte sin usar, pídelo antes en Ayuda y soporte.",
-    "shiftsUnpaid": "Tu empresa tiene turnos firmados sin pagar. Págalos antes de borrar la cuenta."
+    "shiftsUnpaid": "Tu empresa tiene turnos firmados sin pagar. Págalos antes de borrar la cuenta.",
+    "openPurchases": "Si tienes compras en camino o en plazo de devolución, espera a que acaben: sin cuenta no podrás decir que no han llegado ni devolverlas."
   },
   "onboarding": {
     "title": "Tus pilares, una sola cuenta",
@@ -1510,7 +1511,7 @@
       "privateText": "Solo tus seguidores verán estos anuncios. Hazla pública para llegar a más gente.",
       "noShopReels": "Primero publica un reel en el que se vea lo que vendes.",
       "buyName": "Comprar {{name}}",
-      "commission": "Solo pagas si vende: el {{total}} % de cada venta, que es el {{base}} % de siempre y un {{extra}} % por el anuncio. Cuenta como venta suya lo que se compre en los {{count}} días siguientes a abrirlo.",
+      "commission": "Solo pagas si vende: el {{total}} % del precio de lo vendido, que es el {{base}} % de siempre y un {{extra}} % por el anuncio. Cuenta como venta suya lo que se compre en los {{count}} días siguientes a abrirlo.",
       "commissionPaid": "comisión {{amount}}",
       "sales_one": "{{count}} venta por {{amount}}",
       "sales_other": "{{count}} ventas por {{amount}}",
@@ -1519,7 +1520,9 @@
         "pausado": "En pausa",
         "sin-producto": "No sale: el producto no está a la venta",
         "sin-reel": "No sale: el reel está archivado o retirado"
-      }
+      },
+      "searchProduct": "Buscar un producto",
+      "noMatch": "Ningún producto se llama así."
     },
     "story": {
       "openOwn": "Tu historia, ver",
@@ -2114,7 +2117,19 @@
       "shopDelivered": "Damos por entregado tu pedido",
       "shopDeliveredSub": "Si no lo tienes, dilo ahora",
       "shopVerdict": "LUMEN ha revisado tu pedido",
-      "saleVerdict": "LUMEN ha revisado una de tus ventas"
+      "saleVerdict": "LUMEN ha revisado una de tus ventas",
+      "shopReview": "LUMEN está revisando tu pedido",
+      "shopReviewSub": "La tienda no contestó a tiempo",
+      "saleReview": "LUMEN está revisando una de tus ventas",
+      "saleReviewSub": "Aún puedes explicar tu versión",
+      "returnReady": "Ya puedes enviar tu devolución",
+      "returnReadySub": "La tienda ha dado su dirección",
+      "returnEnding": "Se acaba el plazo de tu devolución",
+      "returnEndingSub": "Envíalo y dilo en el pedido",
+      "returnLapsed": "Tu devolución se ha cerrado",
+      "returnLapsedSub": "No dijiste a tiempo que lo habías enviado",
+      "recalled": "Hemos retirado algo que compraste",
+      "recalledSub": "Deja de usarlo si no te parece seguro y mira el pedido"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -2229,7 +2244,7 @@
     },
     "measure": {
       "retirar": "Hemos retirado el contenido.",
-      "restringir": "Hemos restringido tu cuenta: las demás personas no la ven, no puedes escribir ni llamar, y lo que vendes u ofreces deja de estar disponible. Lo que tengas por cobrar en la Tienda espera hasta que se levante.",
+      "restringir": "Hemos restringido tu cuenta: las demás personas no la ven, no puedes escribir ni llamar, y lo que vendes u ofreces deja de estar disponible. Lo que ya enviaste en la Tienda lo cobras en su fecha.",
       "cerrar": "Hemos cerrado tu cuenta.",
       "avisar": "Es un aviso: tu cuenta sigue igual.",
       "sin-infraccion": "Lo hemos revisado y no incumple nuestras normas."
@@ -2529,6 +2544,16 @@
             "text": "Respondes de lo que publicas, de los alérgenos y de la comida que sirves. LUMEN se queda el {{foodCommission}} % de los platos y el precio del envío, y cada pedido se puede cobrar {{claimHours}} horas después de entregarse. Una incidencia por parte de un pedido de hasta {{autoRefund}} € se puede devolver al momento sin preguntarte; las demás tienes {{reviewHours}} horas para contestarlas y, si no, decide LUMEN. Los restaurantes salen por orden: primero los abiertos y, entre ellos, los que llevan más tiempo; quien busca puede ordenarlos por nota, precio o rapidez, y nadie paga por salir antes. Si retiramos el local o restringimos tu cuenta, deja de salir, te decimos el motivo y puedes reclamar."
           },
           {
+            "pillar": "tienda",
+            "heading": "Tienda: si compras",
+            "text": "Cada tienda es quien te vende y responde de lo que envía; LUMEN cobra, guarda el dinero hasta que acaba el plazo de devolución y ayuda si hay un problema. La tienda tiene {{shipDays}} días para enviarlo; si no, se cancela y te devolvemos todo. Puedes cancelar sin coste mientras no haya salido. Si no llega, puedes decirlo desde el día {{missingDays}} de envío: la tienda tiene {{answerDays}} días para contestar y, si no estáis de acuerdo, decide el equipo de LUMEN. Tienes {{returnDays}} días desde que lo recibes para devolverlo sin dar motivos, y {{returnDays}} más para enviarlo. El envío de vuelta lo pagas tú, salvo que haya llegado mal o no sea lo que compraste. Todo esto se suma a los derechos que te da la ley."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "Tienda: si vendes",
+            "text": "Respondes de lo que publicas, de que sea tuyo, legal y como lo describes, y de aceptar las devoluciones que manda la ley. LUMEN se queda el {{shopCommission}} % del precio de los productos y un {{adCommission}} % más si la compra llega desde un anuncio; el envío es todo tuyo. Cobras cuando acaba el plazo de devolución. Si no contestas a tiempo una reclamación o una devolución, podemos devolver el dinero a quien compró. «Para ti» ordena los productos por lo que cada persona ha comprado y guardado, por ventas y por novedad, y nadie paga por salir antes; los anuncios van marcados. Si retiramos un producto o tu tienda, dejan de salir y cancelamos lo que no hayas enviado; si restringimos tu cuenta, dejas de vender. En los dos casos te decimos el motivo y puedes reclamar."
+          },
+          {
             "heading": "Cambios",
             "text": "Si cambiamos estos términos te avisaremos antes y te pediremos que los aceptes de nuevo."
           }
@@ -2569,7 +2594,7 @@
           {
             "pillar": "tienda",
             "heading": "En la Tienda",
-            "text": "Tus compras, tus ventas y la dirección de envío, que ve quien te vende."
+            "text": "Tus compras, ventas, opiniones, productos guardados y tu dirección de envío. Quien te vende ve tu nombre y tu dirección mientras tiene que enviártelo, y lo que cuentes al reclamar o devolver. Si vendes, quien te devuelve algo ve tu dirección de devoluciones. Las opiniones salen sin tu nombre. Si hay un desacuerdo, el equipo de LUMEN lee lo que dice cada parte y ve vuestros usuarios. «Para ti» usa lo que has comprado y guardado. Si abres el producto de un anuncio, lo apuntamos y, si lo compras en los {{adDays}} días siguientes, sirve para cobrar la comisión a la tienda, que solo ve el total de ventas."
           },
           {
             "heading": "Para qué",
@@ -2581,7 +2606,7 @@
           },
           {
             "heading": "Cuánto los guardamos",
-            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas, los contratos y las decisiones de moderación quedan sin tus datos de contacto, aunque los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir. Lo que escribes a soporte sin entrar en tu cuenta se borra 90 días después de resolverlo, o a los seis meses si queda sin respuesta; puedes pedirnos que lo borremos antes. De una cuenta cerrada por incumplir las normas guardamos un año una huella de su contacto, que no permite leerlo, para que no se abra otra con él. En Citas, si hubo una denuncia, un bloqueo, un match deshecho o la retirada de tu perfil, guardamos un año, cifrado, con quién y las huellas de los contactos, para que siga valiendo si alguien vuelve con otra cuenta. En Comida, la dirección y las notas de cada pedido o reserva se borran a los 30 días, y lo que escribes en una incidencia, 90 días después de decidirla; si la incidencia sigue abierta, se espera a que se decida. Al borrar la cuenta se borran también tus reservas."
+            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas, los contratos y las decisiones de moderación quedan sin tus datos de contacto, aunque los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir. Lo que escribes a soporte sin entrar en tu cuenta se borra 90 días después de resolverlo, o a los seis meses si queda sin respuesta; puedes pedirnos que lo borremos antes. De una cuenta cerrada por incumplir las normas guardamos un año una huella de su contacto, que no permite leerlo, para que no se abra otra con él. En Citas, si hubo una denuncia, un bloqueo, un match deshecho o la retirada de tu perfil, guardamos un año, cifrado, con quién y las huellas de los contactos, para que siga valiendo si alguien vuelve con otra cuenta. En Comida, la dirección y las notas de cada pedido o reserva se borran a los 30 días, y lo que escribes en una incidencia, 90 días después de decidirla; si la incidencia sigue abierta, se espera a que se decida. Al borrar la cuenta se borran también tus reservas. En la Tienda, la dirección y lo que se cuenta en una reclamación o una devolución se borran 90 días después de cerrarse el pedido."
           },
           {
             "heading": "Tus derechos",
@@ -2672,7 +2697,7 @@
           {
             "pillar": "tienda",
             "heading": "Vender en la Tienda",
-            "text": "Quien vende paga el {{shopCommission}} % de cada venta y, si la compra llega desde un anuncio, un {{adCommission}} % más. Quien compra no paga comisión."
+            "text": "Quien vende paga el {{shopCommission}} % del precio de los productos, sin contar el envío, y, si la compra llega desde un anuncio, un {{adCommission}} % más. Quien compra no paga comisión."
           }
         ]
       }
@@ -4686,7 +4711,7 @@
     "sell": {
       "title": "Vender",
       "start": "Abre tu tienda",
-      "startText": "Sube tus productos y véndelos aquí y en tus reels. Abrirla es gratis: LUMEN se queda el {{percent}} % de cada venta.",
+      "startText": "Sube tus productos y véndelos aquí y en tus reels. Abrirla es gratis: LUMEN se queda el {{percent}} % del precio de lo que vendas.",
       "open": "Abrir mi tienda",
       "edit": "Datos de la tienda",
       "shopName": "Nombre de la tienda",
@@ -4766,7 +4791,8 @@
         "cancelledBy": {
           "comprador": "Quien compró lo canceló antes de que saliera.",
           "tienda": "Dijiste que no podías enviarlo.",
-          "plazo": "No se envió a tiempo y se canceló solo."
+          "plazo": "No se envió a tiempo y se canceló solo.",
+          "lumen": "LUMEN ha retirado el producto. No lo envíes."
         },
         "returnedBy": {
           "tienda": "Hemos devuelto el dinero a quien compró.",
@@ -4774,7 +4800,8 @@
           "lumen": "LUMEN ha decidido devolver el dinero a quien compró."
         },
         "noAddress": "Quien compró quiere devolverlo y no sabe a dónde. Añade tu dirección antes del {{date}} o devolvemos el dinero.",
-        "decided": "LUMEN lo ha revisado y da el pedido por entregado. Cobras cuando acaba el plazo de devolución."
+        "decided": "LUMEN lo ha revisado y da el pedido por entregado. Cobras cuando acaba el plazo de devolución.",
+        "review": "No contestaste a tiempo y lo está revisando el equipo de LUMEN. Aún puedes explicar tu versión."
       },
       "allSales": "Todas las ventas",
       "newestFirst": "De la última a la primera",
@@ -4812,7 +4839,23 @@
         "optionName": "Falta el nombre de alguna opción.",
         "shopName": "Falta el nombre de la tienda.",
         "returnAddress": "Falta la dirección completa para devoluciones."
-      }
+      },
+      "explain": "Explicar mi versión",
+      "onHoliday": "De vacaciones",
+      "onHolidayText": "Tus productos y anuncios dejan de salir. Los pedidos en marcha siguen: atiéndelos a tiempo.",
+      "pausedShop": "Tu tienda está de vacaciones",
+      "pausedShopText": "Nadie puede comprar hasta que la vuelvas a abrir en los datos de la tienda.",
+      "shopRemoved": "LUMEN ha retirado tu tienda",
+      "shopRemovedText": "Nadie la ve ni puede comprar. Los pedidos ya enviados siguen su curso. En la decisión tienes el motivo y cómo reclamar.",
+      "seeDecision": "Ver la decisión",
+      "allPending": "Ver las {{count}} por atender",
+      "dueFirst": "Lo que vence antes, primero",
+      "nothingPending": "Nada por atender",
+      "nothingPendingText": "Aquí salen los pedidos que esperan algo de ti.",
+      "moreProducts": "Ver más productos",
+      "published": "Publicado. Ya está a la venta.",
+      "seeIt": "Verlo",
+      "advertise": "Anunciarlo en un reel"
     },
     "orderBy": "Orden",
     "filters": "Ordenar y filtrar",
@@ -4869,7 +4912,7 @@
       "enviado": "Salió el {{day}}. Avísanos cuando lo tengas; si no dices nada, el {{date}} lo damos por entregado.",
       "entregado": "Esperamos que te guste.",
       "upheld": "El equipo de LUMEN lo ha revisado y ha dado la razón a {{shop}}. Si no estás de acuerdo, escríbenos desde «Pedir ayuda».",
-      "incidencia": "{{shop}} tiene que contestarte como muy tarde el {{date}}. Si no lo hace, te devolvemos {{amount}}.",
+      "incidencia": "{{shop}} tiene que contestarte como muy tarde el {{date}}. Si no lo hace, te devolvemos {{amount}} o lo revisa el equipo de LUMEN.",
       "disputed": "{{shop}} no está de acuerdo. Lo revisa el equipo de LUMEN y te avisaremos.",
       "devolucion": "Envíaselo a {{shop}} como muy tarde el {{date}} y toca «Ya lo he enviado». Te devolvemos {{amount}} cuando lo reciba.",
       "noAddress": "{{shop}} tiene hasta el {{date}} para decirte a dónde enviarlo. Si no lo hace, te devolvemos {{amount}}.",
@@ -4879,16 +4922,18 @@
       "cancelledBy": {
         "comprador": "Lo cancelaste tú.",
         "tienda": "{{shop}} no podía enviarlo.",
-        "plazo": "{{shop}} no lo envió a tiempo."
+        "plazo": "{{shop}} no lo envió a tiempo.",
+        "lumen": "Hemos retirado este producto de la Tienda."
       },
       "assumed": "Han pasado 10 días desde que salió y lo damos por entregado. Si no lo tienes, toca «No me ha llegado».",
       "decided": "El equipo de LUMEN lo ha revisado y da el pedido por entregado. Si no estás de acuerdo, escríbenos desde «Pedir ayuda».",
-      "review": "Lo revisa el equipo de LUMEN y te avisaremos.",
+      "review": "{{shop}} no ha contestado. Lo revisa el equipo de LUMEN y te avisaremos.",
       "returnedBy": {
         "tienda": "{{shop}} ha aceptado devolverte el dinero.",
         "plazo": "{{shop}} no contestó a tiempo.",
         "lumen": "El equipo de LUMEN te ha dado la razón."
-      }
+      },
+      "returnLapsed": "La devolución se cerró porque no nos dijiste a tiempo que lo habías enviado. Si ya lo enviaste, escríbenos desde «Pedir ayuda»."
     },
     "shopSays": "{{shop}} dice: «{{text}}»",
     "returnTo": "Envíalo a",
@@ -4905,7 +4950,7 @@
     "helpSubject": "Pedido {{number}}",
     "cancelNo": "No cancelarlo",
     "claim": "No me ha llegado",
-    "claimText": "Avisamos a {{shop}}. Si no lo resuelve en 7 días, te devolvemos {{amount}}.",
+    "claimText": "Avisamos a {{shop}}, que tiene 7 días para contestar. Si no lo resuelve, te devolvemos {{amount}} o lo revisa el equipo de LUMEN.",
     "claimSend": "Avisar a la tienda",
     "whatHappened": "Qué ha pasado",
     "sent": "Ya lo he enviado",
@@ -4935,7 +4980,13 @@
       "suplantacion": "Es una imitación",
       "sexual": "Contenido sexual",
       "otro": "Otro motivo"
-    }
+    },
+    "noFiltered": "Nada cumple esos filtros. Quítalos para ver más productos.",
+    "rated": "Mi opinión",
+    "ratedName": "Cambiar mi opinión sobre {{name}}",
+    "allReviews": "Todas",
+    "starsCount": "{{stars}} ★ ({{count}})",
+    "shopPaused": "De vacaciones: ahora no vende. Los pedidos ya hechos siguen su curso."
   },
   "contacts": {
     "title": "Correo y teléfono",

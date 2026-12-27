@@ -9,6 +9,7 @@ import {
 import { uuidv7 } from '@lumen/crypto';
 import { eq, inArray } from 'drizzle-orm';
 import type { TiendaContext } from './context';
+import type { ShopOrderService } from './orders';
 import type { PhotoService } from './photos';
 import { products, reports, reviews, shops } from './schema';
 
@@ -28,6 +29,7 @@ export class TiendaModeration implements ModerationEnforcer {
   constructor(
     private readonly ctx: TiendaContext,
     private readonly photos: PhotoService,
+    private readonly orders: ShopOrderService,
   ) {}
 
   private async mark(target: ModerationTarget, id: string, removedAt: Date | null): Promise<void> {
@@ -39,8 +41,11 @@ export class TiendaModeration implements ModerationEnforcer {
     if (target === 'tienda') await this.ctx.db.update(shops).set(change).where(eq(shops.id, id));
   }
 
-  remove(target: ModerationTarget, id: string): Promise<void> {
-    return this.mark(target, id, this.ctx.clock.now());
+  /** Lo retirado tampoco se envía a quien ya lo había comprado. */
+  async remove(target: ModerationTarget, id: string): Promise<void> {
+    await this.mark(target, id, this.ctx.clock.now());
+    if (target === 'producto') await this.orders.cancelUnsent({ productId: id });
+    if (target === 'tienda') await this.orders.cancelUnsent({ shopId: id });
   }
 
   restore(target: ModerationTarget, id: string): Promise<void> {

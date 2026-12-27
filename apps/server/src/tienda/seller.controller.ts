@@ -1,20 +1,25 @@
 import {
   OrderDisputeSchema,
-  OrderPageQuerySchema,
   ProductActiveSchema,
   ProductInputSchema,
+  ReturnAddressSchema,
+  SalesQuerySchema,
   ShipmentSchema,
   ShopInputSchema,
+  ShopPauseSchema,
   type OrderDispute,
-  type OrderPageQuery,
+  type OwnProduct,
   type ProductActive,
   type ProductInput,
   type ProductPhoto,
+  type ReturnAddress,
+  type SalesQuery,
   type SellerOrderPage,
   type SellerPanel,
   type Shipment,
   type Shop,
   type ShopInput,
+  type ShopPause,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import type { Tienda } from '@lumen/tienda';
@@ -52,7 +57,7 @@ export class TiendaSellerController {
     private readonly reports: ReportForwarder,
   ) {}
 
-  @LaterFields(...LATER_ORDER_FIELDS, 'needs', 'payAt', 'problemPercent')
+  @LaterFields(...LATER_ORDER_FIELDS, 'needs', 'payAt', 'problemPercent', 'paused', 'shopRemoved')
   @Get()
   @WhilePaused()
   @AllowClosed()
@@ -60,7 +65,7 @@ export class TiendaSellerController {
     return this.tienda.seller.panel(me.accountId);
   }
 
-  @LaterFields('problemPercent')
+  @LaterFields('problemPercent', 'paused')
   @Put('shop')
   @WhilePaused()
   @Throttle(SHOP_THROTTLE)
@@ -76,15 +81,40 @@ export class TiendaSellerController {
     return shop;
   }
 
+  /** También con la cuenta cerrada: si no, le devuelven el dinero a quien compró sin recuperar nada. */
+  @Put('return-address')
+  @WhilePaused()
+  @AllowClosed()
+  @HttpCode(204)
+  @Throttle(SHOP_THROTTLE)
+  saveReturnAddress(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(ReturnAddressSchema) { returnAddress }: ReturnAddress,
+  ): Promise<void> {
+    return this.tienda.seller.saveReturnAddress(me.accountId, returnAddress);
+  }
+
+  /** Vacaciones: la tienda deja de vender y sus pedidos siguen su curso. */
+  @Put('pause')
+  @WhilePaused()
+  @HttpCode(204)
+  @Throttle(SHOP_THROTTLE)
+  pause(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(ShopPauseSchema) { paused }: ShopPause,
+  ): Promise<void> {
+    return this.tienda.seller.pause(me.accountId, paused);
+  }
+
   /** Todas las ventas, por páginas: el panel solo lleva lo pendiente y las últimas. */
   @Get('orders')
   @WhilePaused()
   @AllowClosed()
   sales(
     @CurrentPrincipal() me: Principal,
-    @ZodQuery(OrderPageQuerySchema) { page }: OrderPageQuery,
+    @ZodQuery(SalesQuerySchema) query: SalesQuery,
   ): Promise<SellerOrderPage> {
-    return this.tienda.seller.sales(me.accountId, page);
+    return this.tienda.seller.sales(me.accountId, query);
   }
 
   /** Foto en bruto: el servidor la limpia y la vuelve a codificar (SEC-31). */
@@ -93,6 +123,11 @@ export class TiendaSellerController {
   @Throttle(PHOTO_THROTTLE)
   uploadPhoto(@CurrentPrincipal() me: Principal, @Req() req: Request): Promise<ProductPhoto> {
     return this.tienda.photos.upload(me.accountId, req);
+  }
+
+  @Get('products/:id')
+  product(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<OwnProduct> {
+    return this.tienda.seller.product(me.accountId, id);
   }
 
   @Post('products')

@@ -277,12 +277,16 @@ export function Checkout({
     address,
     expectedTotalCents: cart?.totalCents ?? 0,
   };
+  // «Comprar» directo no gasta lo que ya hubiera en el carrito.
+  const paid = (bought: Parameters<typeof dropBought>[0]) => {
+    if (!min) dropBought(bought);
+    setConfirming(false);
+  };
   const pay = useMoneyAction(
     'tienda',
     async (body: typeof purchase, idempotencyKey) => {
       const { orders } = await tiendaApi.buy({ ...body, idempotencyKey });
-      dropBought(body.lines);
-      setConfirming(false);
+      paid(body.lines);
       haptic.success();
       seeOrders(orders.map((order) => order.id));
     },
@@ -294,8 +298,7 @@ export function Checkout({
         const { orderIds } = await tiendaApi.placed(idempotencyKey);
         if (!orderIds.length) return false;
         const orders = await Promise.all(orderIds.map(tiendaApi.order));
-        dropBought(orders.flatMap((order) => order.items));
-        setConfirming(false);
+        paid(orders.flatMap((order) => order.items));
         setPlaced(orderIds);
         return true;
       },
@@ -376,6 +379,8 @@ export function Checkout({
             title={t('tienda.confirm')}
             amount={euros(cart.totalCents)}
             details={[
+              // Lo que más caro sale equivocar, a la vista sin bajar.
+              { label: t('tienda.address'), value: `${shipping.recipient.trim()}, ${address}` },
               {
                 label: t('tienda.subtotal'),
                 value: reviewed
@@ -395,7 +400,6 @@ export function Checkout({
                   .filter(Boolean)
                   .join(' · '),
               },
-              { label: t('tienda.address'), value: `${shipping.recipient.trim()}, ${address}` },
               { label: t('tienda.returns'), value: t('tienda.returnsShort') },
             ]}
             {...payButton}

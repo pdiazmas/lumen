@@ -22,6 +22,9 @@ export const TOPIC_ICONS: Record<Notice['topic'], IconName> = {
 type SocialKind =
   'comment' | 'mention' | 'follow' | 'collab' | 'event' | 'eventCancelled' | 'request' | 'accepted';
 
+/** Lo que le pasa a quien compró sin que la tienda haga nada. */
+type ShopNews = 'returnReady' | 'returnEnding' | 'returnLapsed' | 'recalled';
+
 /** Lo que contesta la persona a un contrato, si no es firmarlo. */
 const ANSWERS: Record<string, 'refused' | 'renounced' | 'released'> = {
   rechazado: 'refused',
@@ -196,6 +199,17 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
         title: t(isSale(notice) ? 'center.notice.saleVerdict' : 'center.notice.shopVerdict'),
         subtitle: t('center.notice.verdictSub'),
       };
+    case 'tienda.review':
+      return isSale(notice)
+        ? { title: t('center.notice.saleReview'), subtitle: t('center.notice.saleReviewSub') }
+        : { title: t('center.notice.shopReview'), subtitle: t('center.notice.shopReviewSub') };
+    case 'tienda.returnReady':
+    case 'tienda.returnEnding':
+    case 'tienda.returnLapsed':
+    case 'tienda.recalled': {
+      const news = notice.kind.slice('tienda.'.length) as ShopNews;
+      return { title: t(`center.notice.${news}`), subtitle: t(`center.notice.${news}Sub`) };
+    }
     case 'tienda.claim':
       return { title: t('center.notice.shopClaim'), subtitle: t('center.notice.shopClaimSub') };
     case 'tienda.disputed':
@@ -338,6 +352,11 @@ export function noticeTarget(notice: Notice): Href {
     case 'tienda.refunded':
     case 'tienda.delivered':
     case 'tienda.verdict':
+    case 'tienda.review':
+    case 'tienda.returnReady':
+    case 'tienda.returnEnding':
+    case 'tienda.returnLapsed':
+    case 'tienda.recalled':
       if (isSale(notice)) return '/tienda/ventas';
       return notice.ref
         ? { pathname: '/tienda/pedido/[id]', params: { id: notice.ref } }

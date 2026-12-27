@@ -2,14 +2,18 @@ import type { Citas } from '@lumen/citas';
 import type { Comida } from '@lumen/comida';
 import {
   CaseNumberSchema,
+  ShopOrderNumberSchema,
   StaffClaimAnswerSchema,
+  StaffShopAnswerSchema,
   LumenError,
   StaffSupportReplySchema,
   StaffSupportSeenSchema,
   type CaseNumber,
   type StaffClaimAnswer,
   type StaffOrderClaim,
-  type StaffShopDispute,
+  type ShopOrderNumber,
+  type StaffShopAnswer,
+  type StaffShopOrder,
   type StaffSupportCase,
   type StaffSupportQueue,
   type StaffSupportReply,
@@ -308,17 +312,45 @@ export class AdminSupportController {
 
   /** Pedidos de la Tienda en los que comprador y tienda no se ponen de acuerdo (TIE-06). */
   @Get('shop-disputes')
-  async shopDisputes(@CurrentStaff() me: StaffPrincipal): Promise<StaffShopDispute[]> {
+  shopDisputes(@CurrentStaff() me: StaffPrincipal): Promise<StaffShopOrder[]> {
+    return this.shopOrders(me, 'Desacuerdos de la Tienda', (orders) => orders.disputes());
+  }
+
+  /** Los decididos a favor de la tienda que aún no se le han ingresado, por si hay que corregirlos. */
+  @Get('shop-disputes/decided')
+  decidedShopDisputes(@CurrentStaff() me: StaffPrincipal): Promise<StaffShopOrder[]> {
+    return this.shopOrders(me, 'Desacuerdos decididos', (orders) => orders.decided());
+  }
+
+  /** El pedido del que habla quien escribe a soporte, por el número que ve en su app. */
+  @Get('shop-orders')
+  shopOrder(
+    @CurrentStaff() me: StaffPrincipal,
+    @ZodQuery(ShopOrderNumberSchema) { n }: ShopOrderNumber,
+  ): Promise<StaffShopOrder[]> {
+    return this.shopOrders(me, 'Pedido de la Tienda consultado', (orders) => orders.numbered(n));
+  }
+
+  private async shopOrders(
+    me: StaffPrincipal,
+    action: string,
+    load: (orders: Tienda['orders']) => ReturnType<Tienda['orders']['disputes']>,
+  ): Promise<StaffShopOrder[]> {
     if (!this.tienda) return [];
     const own = await this.access.ownership(me);
     // Ni los de lo que ha comprado uno ni los de su propia tienda (PER-14).
-    const disputes = (await this.tienda.orders.disputes()).filter(
+    const rows = (await load(this.tienda.orders)).filter(
       ({ buyerId, sellerId }) => !own(buyerId) && !own(sellerId),
     );
-    if (!disputes.length) return [];
-    const asking = [...new Set(disputes.map(({ buyerId }) => buyerId))];
-    await this.access.record(me, 'Desacuerdos de la Tienda', null, asking);
-    return disputes.map(({ buyerId: _buyer, sellerId: _seller, ...dispute }) => dispute);
+    if (!rows.length) return [];
+    const parties = [...new Set(rows.flatMap(({ buyerId, sellerId }) => [buyerId, sellerId]))];
+    const names = await this.identity.staff.usernames(parties);
+    await this.access.record(me, action, null, parties);
+    return rows.map(({ buyerId, sellerId, ...order }) => ({
+      ...order,
+      buyer: names.get(buyerId) ?? null,
+      seller: names.get(sellerId) ?? null,
+    }));
   }
 
   /** Soporte decide: devolver todo el dinero o dar la razón a la tienda. Queda en el registro. */
@@ -327,15 +359,41 @@ export class AdminSupportController {
   async decideShopDispute(
     @CurrentStaff() me: StaffPrincipal,
     @IdParam('id') id: string,
-    @ZodBody(StaffClaimAnswerSchema) body: StaffClaimAnswer,
+    @ZodBody(StaffShopAnswerSchema) body: StaffShopAnswer,
   ): Promise<void> {
-    const [dispute] = (await this.tienda?.orders.disputes(id)) ?? [];
-    if (!this.tienda || !dispute) throw new LumenError('NOT_FOUND');
-    await this.access.assertNotOwn(me, [dispute.buyerId, dispute.sellerId]);
-    const action = body.refund
-      ? 'Desacuerdo de la Tienda devuelto'
-      : 'Desacuerdo a favor de la tienda';
-    await this.access.record(me, action, { accountId: dispute.buyerId, caseRef: null });
-    await this.tienda.orders.decide(id, body);
+    const orders = await this.shopStep(
+      me,
+      body.refund ? 'Desacuerdo de la Tienda devuelto' : 'Desacuerdo a favor de la tienda',
+      (all) => all.disputes(id),
+    );
+    await orders.decide(id, body);
+  }
+
+  /** Uno decidido por error vuelve a la cola mientras la tienda no lo haya cobrado. */
+  @Post('shop-disputes/:id/reopen')
+  @HttpCode(204)
+  async reopenShopDispute(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+  ): Promise<void> {
+    const orders = await this.shopStep(me, 'Desacuerdo de la Tienda reabierto', (all) =>
+      all.decided(id),
+    );
+    await orders.reopen(id);
+  }
+
+  /** Comprueba que el pedido está donde se cree y no es de quien decide, y lo apunta a las dos partes. */
+  private async shopStep(
+    me: StaffPrincipal,
+    action: string,
+    find: (orders: Tienda['orders']) => ReturnType<Tienda['orders']['disputes']>,
+  ): Promise<Tienda['orders']> {
+    const [order] = this.tienda ? await find(this.tienda.orders) : [];
+    if (!this.tienda || !order) throw new LumenError('NOT_FOUND');
+    const parties = [order.buyerId, order.sellerId];
+    await this.access.assertNotOwn(me, parties);
+    const about = { accountId: order.buyerId, caseRef: null };
+    await this.access.record(me, action, about, [order.sellerId]);
+    return this.tienda.orders;
   }
 }

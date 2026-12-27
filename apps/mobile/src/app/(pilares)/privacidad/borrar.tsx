@@ -84,6 +84,7 @@ export default function BorrarCuenta() {
         />
       ) : null}
       {kept.includes('trabajo') && verified ? <TrabajoBeforeLeaving /> : null}
+      {kept.includes('tienda') ? <Text tone="inkMuted">{t('privacy.openPurchases')}</Text> : null}
       {kept.includes('banco') ? (
         <ListItem
           icon="banco"

@@ -154,6 +154,9 @@ import {
   WorkRatingSchema,
   PlacedPurchaseSchema,
   AllowanceSchema,
+  OwnProductSchema,
+  ReturnAddressSchema,
+  ShopPauseSchema,
 } from '@lumen/contracts';
 import type { z } from 'zod';
 
@@ -911,6 +914,18 @@ export const TIENDA_ROUTES = routes([
   ],
   [
     'put',
+    '/v1/tienda/seller/return-address',
+    'Decir a dónde se mandan las devoluciones, también con la cuenta cerrada',
+    ReturnAddressSchema,
+  ],
+  [
+    'put',
+    '/v1/tienda/seller/pause',
+    'Cerrar la tienda por vacaciones o volver a abrirla',
+    ShopPauseSchema,
+  ],
+  [
+    'put',
     '/v1/tienda/seller/media/photo',
     'Subir una foto de producto (JPEG, PNG, WebP o HEIC en bruto)',
     undefined,
@@ -923,6 +938,13 @@ export const TIENDA_ROUTES = routes([
     undefined,
     undefined,
     'bytes',
+  ],
+  [
+    'get',
+    '/v1/tienda/seller/products/{id}',
+    'Un producto propio, para editarlo',
+    undefined,
+    OwnProductSchema,
   ],
   ['post', '/v1/tienda/seller/products', 'Poner un producto a la venta', ProductInputSchema],
   ['put', '/v1/tienda/seller/products/{id}', 'Crear o cambiar un producto', ProductInputSchema],

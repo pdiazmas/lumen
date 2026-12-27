@@ -1,10 +1,10 @@
-import type { SellerOrder } from '@lumen/contracts';
+import { shopOrderNumber, type SellerOrder } from '@lumen/contracts';
 import { useTranslation } from 'react-i18next';
 import { useEuros } from '@/purchases/useEuros';
 import { ListSection } from '@/shell/ListSection';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { ProductRow } from './ProductRow';
-import { isClosed, itemTitle, orderNumber } from './texts';
+import { isClosed, itemTitle } from './texts';
 
 /** Ventas en una lista: qué, en qué está, de cuándo y lo que se gana con ella. */
 export function SaleRows({
@@ -33,7 +33,7 @@ export function SaleRows({
             order.waiting && order.deadline
               ? t('tienda.sell.before', { date: date(order.deadline) })
               : date(order.createdAt),
-            orderNumber(order.id),
+            shopOrderNumber(order.id),
           ].join(' · ')}
           // De lo cancelado o devuelto no se cobra nada.
           amount={isClosed(order) ? undefined : euros(order.netCents)}

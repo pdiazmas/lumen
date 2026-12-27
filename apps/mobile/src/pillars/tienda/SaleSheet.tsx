@@ -3,10 +3,10 @@ import {
   RETURN_TEXT_MAX,
   SHOP_COMMISSION_PERCENT,
   TRACKING_MAX,
+  shopOrderNumber,
   type SellerOrder,
 } from '@lumen/contracts';
-import { Button, KeyValue, Sheet, StatusText, Text, TextField, space } from '@lumen/ui';
-import { router } from 'expo-router';
+import { Button, KeyValue, Sheet, StatusText, Text, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -16,15 +16,8 @@ import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { sellerApi } from './api';
 import { CopyRow } from './CopyRow';
-import { TextSheet } from './TextSheet';
-import {
-  inReview,
-  isClosed,
-  itemTitle,
-  lacksReturnAddress,
-  orderNumber,
-  useSaleText,
-} from './texts';
+import { ReturnAddressSheet, TextSheet } from './TextSheet';
+import { inReview, isClosed, itemTitle, lacksReturnAddress, useSaleText } from './texts';
 
 const DISPUTE_MIN = 5;
 
@@ -46,7 +39,7 @@ function Details({ order }: { order: SellerOrder }) {
       {order.returnTracking ? (
         <CopyRow label={t('tienda.returnTracking')} value={order.returnTracking} />
       ) : null}
-      <KeyValue label={t('tienda.orderNumber')} value={orderNumber(order.id)} />
+      <KeyValue label={t('tienda.orderNumber')} value={shopOrderNumber(order.id)} />
       <KeyValue label={t('tienda.sell.soldOn')} value={day(order.createdAt)} />
       <KeyValue label={t('tienda.sell.paidByBuyer')} value={euros(totalCents)} last={!earns} />
       {earns ? (
@@ -78,24 +71,30 @@ function Details({ order }: { order: SellerOrder }) {
 
 type OnStep = (step: () => Promise<unknown>) => Promise<void>;
 
-/** Enviarlo o, si ya va de camino, corregir el seguimiento. */
-function Shipping({ order, onStep }: { order: SellerOrder; onStep: OnStep }) {
+/** Enviarlo o, si ya va de camino, corregir el seguimiento: el campo y su botón, que va al pie. */
+function useShipping(order: SellerOrder, onStep: OnStep) {
   const { t } = useTranslation();
   const [tracking, setTracking] = useState(order.tracking);
   const typed = tracking.trim();
   const ship = useAction(() => onStep(() => sellerApi.ship(order.id, typed)));
-  const waiting = order.status === 'preparando';
-  return (
-    <View style={{ gap: space[3] }}>
-      <TextField
-        label={t('tienda.tracking')}
-        help={t('tienda.sell.trackingHelp')}
-        value={tracking}
-        onChangeText={setTracking}
-        maxLength={TRACKING_MAX}
-        autoCorrect={false}
-        autoCapitalize="characters"
-      />
+  const { status } = order;
+  const waiting = status === 'preparando';
+  if (!waiting && status !== 'enviado' && (status !== 'incidencia' || inReview(order))) {
+    return { field: null, button: null };
+  }
+  const field = (
+    <TextField
+      label={t('tienda.tracking')}
+      help={t('tienda.sell.trackingHelp')}
+      value={tracking}
+      onChangeText={setTracking}
+      maxLength={TRACKING_MAX}
+      autoCorrect={false}
+      autoCapitalize="characters"
+    />
+  );
+  const button = (
+    <>
       <StatusText message={ship.error} />
       <Button
         label={t(waiting ? 'tienda.sell.ship' : 'tienda.sell.saveTracking')}
@@ -104,17 +103,19 @@ function Shipping({ order, onStep }: { order: SellerOrder; onStep: OnStep }) {
         loading={ship.busy}
         onPress={waiting || typed !== order.tracking ? () => void ship.run() : undefined}
       />
-    </View>
+    </>
   );
+  return { field, button };
 }
 
-type Step = 'reject' | 'refund' | 'dispute';
+type Step = 'reject' | 'refund' | 'dispute' | 'explain';
 
 /** Lo que puede hacer además de enviarlo. Lo delicado se confirma en otra hoja. */
 function stepsOf(order: SellerOrder): Step[] {
   const { status, returnSentAt } = order;
   if (status === 'preparando') return ['reject'];
-  if (inReview(order)) return ['refund'];
+  // Sin contestar a tiempo también lo mira el equipo: aún puede contar su versión.
+  if (inReview(order)) return order.disputeText ? ['refund'] : ['explain', 'refund'];
   if (status === 'incidencia') return ['dispute', 'refund'];
   if (status === 'devolucion') return returnSentAt ? ['refund', 'dispute'] : ['refund'];
   return [];
@@ -134,14 +135,26 @@ export function SaleSheet({
   const { t } = useTranslation();
   const euros = useEuros();
   const describe = useSaleText();
-  const [step, setStep] = useState<Step | null>(null);
+  const [step, setStep] = useState<Step | 'address' | null>(null);
   const [why, setWhy] = useState('');
-  const { id, status, claimText, returnText, disputeText } = order;
+  const [address, setAddress] = useState('');
+  const shipping = useShipping(order, onStep);
+  const { id, status, claimText, returnText, disputeText, decisionText } = order;
   const back = () => setStep(null);
-  if (step === 'dispute') {
+  if (step === 'address') {
+    return (
+      <ReturnAddressSheet
+        value={address}
+        onChange={setAddress}
+        onSend={(text) => onStep(() => sellerApi.saveReturnAddress(text))}
+        onClose={back}
+      />
+    );
+  }
+  if (step === 'dispute' || step === 'explain') {
     return (
       <TextSheet
-        title={t('tienda.sell.dispute')}
+        title={t(`tienda.sell.${step}`)}
         text={t('tienda.sell.disputeText')}
         label={t('tienda.whatHappened')}
         value={why}
@@ -167,24 +180,35 @@ export function SaleSheet({
   }
   const said =
     status === 'devolucion' || status === 'devuelto' ? returnText || claimText : claimText;
-  const shipping =
-    status === 'preparando' ||
-    status === 'enviado' ||
-    (status === 'incidencia' && !inReview(order));
+  const steps = stepsOf(order);
   return (
-    <Sheet visible title={t(`tienda.sell.status.${status}`)} onClose={onClose}>
+    <Sheet
+      visible
+      title={t(`tienda.sell.status.${status}`)}
+      onClose={onClose}
+      footer={
+        shipping.button || steps.length ? (
+          <>
+            {shipping.button}
+            {steps.map((item) => (
+              <Button
+                key={item}
+                label={t(`tienda.sell.${item}`)}
+                variant={item === 'reject' ? 'ghost' : 'secondary'}
+                block
+                onPress={() => setStep(item)}
+              />
+            ))}
+          </>
+        ) : undefined
+      }
+    >
       <Text tone="inkMuted">{describe(order)}</Text>
       {said ? <Text>{t('tienda.sell.buyerSays', { text: said })}</Text> : null}
       {disputeText ? <Text>{t('tienda.sell.youSaid', { text: disputeText })}</Text> : null}
+      {decisionText ? <Text>{t('tienda.lumenSays', { text: decisionText })}</Text> : null}
       {lacksReturnAddress(order) ? (
-        <Button
-          label={t('tienda.sell.addAddressGo')}
-          block
-          onPress={() => {
-            onClose();
-            router.push('/tienda/mi-tienda');
-          }}
-        />
+        <Button label={t('tienda.sell.addAddressGo')} block onPress={() => setStep('address')} />
       ) : null}
       <View>
         {order.items.map((item) => (
@@ -192,18 +216,7 @@ export function SaleSheet({
         ))}
       </View>
       <Details order={order} />
-      {shipping ? <Shipping order={order} onStep={onStep} /> : null}
-      <View style={{ gap: space[2] }}>
-        {stepsOf(order).map((item) => (
-          <Button
-            key={item}
-            label={t(`tienda.sell.${item}`)}
-            variant={item === 'reject' ? 'ghost' : 'secondary'}
-            block
-            onPress={() => setStep(item)}
-          />
-        ))}
-      </View>
+      {shipping.field}
     </Sheet>
   );
 }

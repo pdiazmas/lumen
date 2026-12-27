@@ -1,5 +1,7 @@
 import {
   CartItemsSchema,
+  NO_TASTE,
+  OwnProductSchema,
   PlacedPurchaseSchema,
   ProductListSchema,
   ProductPhotoSchema,
@@ -16,6 +18,7 @@ import {
   type ProductQuery,
   type ProductReport,
   type ProductReviewInput,
+  type ProductReviewQuery,
   type PurchaseCreate,
   type ShopInput,
 } from '@lumen/contracts';
@@ -44,13 +47,18 @@ export type ReportedInShop = 'products' | 'reviews' | 'shops';
 
 /** Productos, opiniones, compras y pedidos de quien compra. */
 export const tiendaApi = {
-  products: (query: Partial<ProductQuery>) =>
-    authedRequest(`${BASE}/products${toQuery(query)}`, { schema: ProductListSchema }),
+  products: ({ taste, ...query }: Partial<ProductQuery>) =>
+    authedRequest(
+      `${BASE}/products${toQuery({ ...query, taste: taste && (taste.join() || NO_TASTE) })}`,
+      { schema: ProductListSchema },
+    ),
   product: (id: string) => authedRequest(at('products', id), { schema: ProductSchema }),
   setSaved: (id: string, saved: boolean) =>
     authedRequest(at('products', id, '/favorite'), { method: saved ? 'PUT' : 'DELETE' }),
-  reviews: (id: string) =>
-    authedRequest(at('products', id, '/reviews'), { schema: ProductReviewsSchema }),
+  reviews: (id: string, query: Partial<ProductReviewQuery> = {}) =>
+    authedRequest(at('products', id, `/reviews${toQuery(query)}`), {
+      schema: ProductReviewsSchema,
+    }),
   review: (id: string, body: ProductReviewInput) =>
     authedRequest(at('products', id, '/review'), {
       method: 'PUT',
@@ -90,10 +98,19 @@ export const sellerApi = {
   panel: () => authedRequest(`${BASE}/seller`, { schema: SellerPanelSchema }),
   saveShop: (body: ShopInput) =>
     authedRequest(`${BASE}/seller/shop`, { method: 'PUT', body, schema: ShopSchema }),
+  /** Solo la dirección de las devoluciones, también cuando ya no se puede vender. */
+  saveReturnAddress: (returnAddress: string) =>
+    authedRequest(`${BASE}/seller/return-address`, { method: 'PUT', body: { returnAddress } }),
+  pause: (paused: boolean) =>
+    authedRequest(`${BASE}/seller/pause`, { method: 'PUT', body: { paused } }),
   uploadPhoto: (raw: Blob) =>
     authedRequest(`${BASE}/seller/media/photo`, { method: 'PUT', raw, schema: ProductPhotoSchema }),
-  sales: (page: number) =>
-    authedRequest(`${BASE}/seller/orders${toQuery({ page })}`, { schema: SellerOrderPageSchema }),
+  /** Todas las ventas o solo las que esperan algo de la tienda. */
+  sales: (page: number, waiting?: '1') =>
+    authedRequest(`${BASE}/seller/orders${toQuery({ page, waiting })}`, {
+      schema: SellerOrderPageSchema,
+    }),
+  product: (id: string) => authedRequest(at('seller/products', id), { schema: OwnProductSchema }),
   /** Crea o cambia: el identificador lo pone el móvil, y repetir un envío cortado no duplica nada. */
   saveProduct: (id: string, body: ProductInput) =>
     authedRequest(at('seller/products', id), { method: 'PUT', body }),

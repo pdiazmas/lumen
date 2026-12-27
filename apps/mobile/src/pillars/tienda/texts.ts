@@ -47,9 +47,6 @@ export const optionTitle = (name: string, option: string) =>
 export const itemTitle = ({ quantity, name, variantName }: ShopOrderItem) =>
   `${quantity} × ${optionTitle(name, variantName)}`;
 
-/** El número corto con el que se habla de un pedido: el final de su identificador. */
-export const orderNumber = (id: string) => id.slice(-8).toUpperCase();
-
 export const openProduct = (id: string) =>
   router.push({ pathname: '/tienda/producto/[id]', params: { id } });
 
@@ -90,7 +87,7 @@ export function useSaleText() {
     if (status === 'cancelado') return say(`cancelledBy.${cancelledBy ?? 'plazo'}`);
     if (status === 'devuelto') return say(`returnedBy.${returnedBy ?? 'tienda'}`);
     if (upheld) return say('upheld');
-    if (inReview(order)) return say('disputed');
+    if (inReview(order)) return say(order.disputeText ? 'disputed' : 'review');
     if (lacksReturnAddress(order)) return say('noAddress');
     if (status === 'entregado' && decided) return say('decided');
     return say(status === 'devolucion' && returnSentAt ? 'returning' : status);
@@ -118,6 +115,7 @@ export function useOrderText() {
         return say('enviado');
       case 'entregado':
         if (order.upheld) return say('upheld');
+        if (order.returnLapsed) return say('returnLapsed');
         // Se puede reclamar porque nadie lo ha confirmado: se dio por entregado al pasar el plazo.
         return say(order.canClaim ? 'assumed' : order.decided ? 'decided' : 'entregado');
       case 'incidencia':

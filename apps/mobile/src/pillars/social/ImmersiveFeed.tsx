@@ -97,6 +97,10 @@ export function ImmersiveFeed({
   // Hasta que se mide el hueco se usa la ventana: la primera publicación no espera a la medida.
   const window = useWindowDimensions();
   const [frame, setFrame] = useState({ width: window.width, height: window.height });
+  // Tapada por otra pantalla mide cero: con eso la lista volvería al principio.
+  const measure = useCallback((next: typeof frame) => {
+    if (next.height > 0) setFrame(next);
+  }, []);
   const [active, setActive] = useState(0);
   const tracker = useViewTracker();
   const { show } = tracker;
@@ -130,7 +134,7 @@ export function ImmersiveFeed({
     [setItems],
   );
   return (
-    <Backdrop onLayout={setFrame}>
+    <Backdrop onLayout={measure}>
       {/* Sin publicaciones, el aviso va debajo de la cabecera, no encima. */}
       {items.length ? null : (
         <View

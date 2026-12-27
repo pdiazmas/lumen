@@ -7,31 +7,35 @@ import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { RatingSheet } from '@/shell/RatingSheet';
 import { tiendaApi } from './api';
 
-export const myReview = ({ reviews }: ProductReviews) => reviews.find((review) => review.mine);
+type Review = ProductReviews['reviews'][number];
+
+export const myReview = (reviews: Review[]) => reviews.find((review) => review.mine);
 
 /** Dejar, cambiar o borrar la opinión propia de un producto (TIE-05). */
 export function ReviewSheet({
   productId,
-  reviews,
+  mine,
   onChanged,
   onClose,
 }: {
   productId: string;
-  reviews: ProductReviews;
-  /** Las opiniones tal como quedan, y qué se ha hecho. */
-  onChanged: (reviews: ProductReviews, what: 'saved' | 'removed') => void;
+  /** La que ya tiene, si la hay. */
+  mine?: Review;
+  onChanged: (what: 'saved' | 'removed') => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const [removing, setRemoving] = useState(false);
-  const mine = myReview(reviews);
   if (removing) {
     return (
       <ConfirmSheet
         title={t('tienda.removeReview')}
         text={t('tienda.removeReviewText')}
         onClose={onClose}
-        onConfirm={async () => onChanged(await tiendaApi.removeReview(productId), 'removed')}
+        onConfirm={async () => {
+          await tiendaApi.removeReview(productId);
+          onChanged('removed');
+        }}
       />
     );
   }
@@ -51,9 +55,10 @@ export function ReviewSheet({
         ) : undefined
       }
       onClose={onClose}
-      onSend={async (stars, text) =>
-        onChanged(await tiendaApi.review(productId, { stars, text }), 'saved')
-      }
+      onSend={async (stars, text) => {
+        await tiendaApi.review(productId, { stars, text });
+        onChanged('saved');
+      }}
     />
   );
 }
@@ -62,12 +67,14 @@ export function ReviewSheet({
 export function ReviewFromOrder({
   productId,
   ...sheet
-}: Omit<Parameters<typeof ReviewSheet>[0], 'reviews'>) {
+}: Omit<Parameters<typeof ReviewSheet>[0], 'mine'>) {
   const { t } = useTranslation();
   const { data, failed, reload } = useResource(
     useCallback(() => tiendaApi.reviews(productId), [productId]),
   );
-  if (data) return <ReviewSheet productId={productId} reviews={data} {...sheet} />;
+  if (data) {
+    return <ReviewSheet productId={productId} mine={myReview(data.reviews)} {...sheet} />;
+  }
   return (
     <Sheet visible title={t('tienda.writeReview')} onClose={sheet.onClose}>
       <Text tone="inkMuted">{t(failed ? 'errors.offline' : 'common.loading')}</Text>

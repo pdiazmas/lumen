@@ -10,9 +10,9 @@ import {
   type ProductCard,
   type ProductList,
   type ProductQuery,
-  type ProductSort,
   type RatingSummary,
   type Shop,
+  type ShopCategory,
 } from '@lumen/contracts';
 import {
   and,
@@ -30,6 +30,7 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
+import { plain } from '@lumen/search';
 import type { TiendaContext, TiendaTx } from './context';
 import { orderItems, orders, products, reviews, saved, shops, variants } from './schema';
 import { matching } from './search';
@@ -41,7 +42,12 @@ type Listed = { product: ProductRow; shop: ShopRow };
 
 const OPEN_SHOP = and(isNotNull(shops.ownerId), isNull(shops.removedAt));
 /** A la venta: encendido, sin retirar y con la tienda abierta. */
-const ON_SALE = and(products.active, isNull(products.removedAt), OPEN_SHOP);
+const ON_SALE = and(
+  products.active,
+  isNull(products.removedAt),
+  OPEN_SHOP,
+  eq(shops.paused, false),
+);
 
 const LATEST = desc(products.createdAt);
 /** Lo agotado se ve, pero después de lo que se puede comprar. */
@@ -64,6 +70,7 @@ export const shopView = (
   shippingCents: row.shippingCents,
   dispatchDays: row.dispatchDays,
   mine: row.ownerId === viewerId,
+  paused: row.paused,
   problemPercent,
 });
 
@@ -115,15 +122,27 @@ export class CatalogService {
   }
 
   /**
-   * «Recomendado» sube las categorías de lo que la persona ha comprado o guardado en la Tienda, y
-   * dentro de ellas lo más vendido. No usa nada de los demás pilares.
+   * «Recomendado» sube las categorías que le gustan a la persona, y dentro de ellas lo más vendido. Al
+   * buscar va antes lo que se llama así que lo que solo lo menciona.
    */
-  private async order(viewerId: string, sort: ProductSort): Promise<SQL[]> {
+  private order({ sort, q = '' }: ProductQuery, taste: ShopCategory[]): SQL[] {
     if (sort === 'nuevo') return [LATEST];
     // Con el envío: si no, se sale el primero poniendo el precio en los gastos.
     if (sort === 'barato')
       return [asc(sql`${products.priceCents} + ${shops.shippingCents}`), LATEST];
     if (sort === 'caro') return [desc(products.priceCents), LATEST];
+    const named = matching(q, plain(products.name));
+    return [
+      AVAILABLE_FIRST,
+      ...(named ? [desc(named)] : []),
+      ...(taste.length ? [desc(inArray(products.category, taste))] : []),
+      desc(products.sold),
+      LATEST,
+    ];
+  }
+
+  /** Las categorías de lo que ha comprado o guardado en la Tienda. No usa nada de los demás pilares. */
+  private async tasteOf(viewerId: string): Promise<ShopCategory[]> {
     const [liked, bought] = await Promise.all([
       this.ctx.db
         .selectDistinct({ category: products.category })
@@ -137,15 +156,14 @@ export class CatalogService {
         .innerJoin(products, eq(products.id, orderItems.productId))
         .where(eq(orders.buyerId, viewerId)),
     ]);
-    const taste = [...new Set([...liked, ...bought].map((row) => row.category))];
-    const popular = [desc(products.sold), LATEST];
-    return taste.length
-      ? [AVAILABLE_FIRST, desc(inArray(products.category, taste)), ...popular]
-      : [AVAILABLE_FIRST, ...popular];
+    return [...new Set([...liked, ...bought].map((row) => row.category))].sort();
   }
 
   async list(viewerId: string, query: ProductQuery): Promise<ProductList> {
     const { page } = query;
+    // Los gustos de la primera página valen para las demás: guardar algo a mitad no baraja la lista.
+    const taste =
+      query.sort === 'recomendado' ? (query.taste ?? (await this.tasteOf(viewerId))) : [];
     const mine = this.ctx.db
       .select({ id: saved.productId })
       .from(saved)
@@ -163,7 +181,7 @@ export class CatalogService {
           matching(query.q ?? '', products.plain, shops.plain),
         ),
       )
-      .orderBy(...(await this.order(viewerId, query.sort)), desc(products.id))
+      .orderBy(...this.order(query, taste), desc(products.id))
       // Una de más: dice si hay otra página sin contar.
       .limit(PRODUCTS_PAGE + 1)
       .offset(page * PRODUCTS_PAGE);
@@ -171,8 +189,9 @@ export class CatalogService {
     const seen = await this.sellable(viewerId, rows.slice(0, PRODUCTS_PAGE));
     const mixed = query.sort === 'recomendado' && !query.shopId ? spread(seen) : seen;
     // Una página entera de quien no puede atender: la app la leería como «no hay nada» (RES-05).
-    if (!seen.length && more) return this.list(viewerId, { ...query, page: page + 1 });
-    return { products: await this.cards(viewerId, mixed), nextPage: more ? page + 1 : null };
+    if (!seen.length && more) return this.list(viewerId, { ...query, taste, page: page + 1 });
+    const cards = await this.cards(viewerId, mixed);
+    return { products: cards, nextPage: more ? page + 1 : null, taste };
   }
 
   private async cards(viewerId: string, rows: Listed[]): Promise<ProductCard[]> {

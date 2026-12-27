@@ -177,6 +177,11 @@ describe('Anuncios en Reels (EMP-06)', () => {
     later(91 * 24 * HOUR);
     await social().ads.purgeExpired();
     expect(await count()).toEqual([2, 1]);
+    // Tampoco cuando alguien borra su cuenta.
+    await social().ads.setActive(LAIA, adId, true);
+    await social().ads.record(MARTA, adId, 'visto');
+    await social().ads.purge(MARTA);
+    expect(await count()).toEqual([3, 1]);
   });
 
   test('ocultar vale para el reel entero y para siempre, aunque se vuelva a anunciar', async () => {
@@ -190,6 +195,10 @@ describe('Anuncios en Reels (EMP-06)', () => {
     later(91 * 24 * HOUR);
     await social().ads.purgeExpired();
     expect((await adsFor(MARTA)).ads).toEqual([]);
+    // Queda que lo ocultó, no cuándo lo vio (R3A-13).
+    expect(await social().exportAccount(MARTA)).toMatchObject({
+      adViews: [{ hidden: true, seenAt: null, openedAt: null }],
+    });
     // El mismo reel no sale dos veces, aunque anuncie dos productos.
     expect((await adsFor(JORDI)).ads).toHaveLength(1);
   });

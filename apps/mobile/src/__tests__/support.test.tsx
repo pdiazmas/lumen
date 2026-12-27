@@ -267,7 +267,9 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
         /paga a LUMEN el 10 % de los platos vendidos\. El precio del envío .* es para LUMEN/,
       ),
     ).toBeTruthy();
-    expect(screen.getByText(/el 10 % de cada venta .* un 5 % más/)).toBeTruthy();
+    expect(
+      screen.getByText(/el 10 % del precio de los productos, sin contar el envío.* un 5 % más/),
+    ).toBeTruthy();
     expect(screen.getByText(/el dinero de Banco es inventado/)).toBeTruthy();
   });
 

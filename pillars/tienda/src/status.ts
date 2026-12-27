@@ -7,6 +7,7 @@ import {
   RETURN_LIMIT_DAYS,
   RETURN_SEND_DAYS,
   SHIP_LIMIT_DAYS,
+  UPHELD_HOLD_DAYS,
   type ShopOrderStatus,
 } from '@lumen/contracts';
 import type { orders } from './schema';
@@ -41,16 +42,20 @@ function returnStep(row: OrderRow, askedAt: Date): Date {
   return plusDays(askedAt, row.returnAddress ? RETURN_SEND_DAYS : RETURN_ADDRESS_DAYS);
 }
 
-/** Tenía a dónde mandarlo y no lo mandó a tiempo: vuelve a contar como entregado. */
-const returnLapsed = (row: OrderRow, askedAt: Date, now: Date) =>
-  !row.returnSentAt && !!row.returnAddress && now >= returnStep(row, askedAt);
+/** Cuándo se cerró una devolución que tenía a dónde mandarse y no se mandó: vuelve a estar entregado. */
+export function returnLapsedAt(row: OrderRow, now: Date): Date | null {
+  const { returnAskedAt, returnSentAt, returnedAt, returnAddress } = row;
+  if (!returnAskedAt || returnSentAt || returnedAt || !returnAddress) return null;
+  const until = returnStep(row, returnAskedAt);
+  return now >= until ? until : null;
+}
 
 export function statusOf(row: OrderRow, now: Date): ShopOrderStatus {
   if (row.cancelledAt) return 'cancelado';
   if (row.returnedAt) return 'devuelto';
   if (row.upheldAt) return 'entregado';
   if (row.claimedAt) return 'incidencia';
-  if (row.returnAskedAt && !returnLapsed(row, row.returnAskedAt, now)) return 'devolucion';
+  if (row.returnAskedAt && !returnLapsedAt(row, now)) return 'devolucion';
   if (deliveryOf(row, now)) return 'entregado';
   return row.shippedAt ? 'enviado' : 'preparando';
 }
@@ -100,17 +105,20 @@ export function overdue(row: OrderRow, now: Date): 'cancelar' | 'devolver' | nul
   return status === 'incidencia' || status === 'devolucion' ? 'devolver' : null;
 }
 
-/** Entregado y sin poder devolverse ya: se ingresa a quien vende. */
-export const payable = (row: OrderRow, now: Date) =>
-  statusOf(row, now) === 'entregado' && !returnUntil(row, now);
-
 /** Cuándo se ingresará, si nadie reclama; nulo mientras no se sepa. */
 export function payAt(row: OrderRow, now: Date): Date | null {
   if (row.payoutId) return row.settledAt;
   const status = statusOf(row, now);
   if (status === 'enviado') return plusDays(row.shippedAt!, AUTO_DELIVERY_DAYS + RETURN_DAYS);
-  return status === 'entregado' ? (returnUntil(row, now) ?? now) : null;
+  if (status !== 'entregado') return null;
+  // Lo que decide el equipo se puede corregir unos días: después ya no se devuelve.
+  if (row.upheldAt) return plusDays(row.upheldAt, UPHELD_HOLD_DAYS);
+  return returnUntil(row, now) ?? now;
 }
+
+/** Entregado y sin poder devolverse ya: se ingresa a quien vende. */
+export const payable = (row: OrderRow, now: Date) =>
+  statusOf(row, now) === 'entregado' && payAt(row, now)! <= now;
 
 /** Espera algo de la tienda: enviarlo, contestar, decir a dónde se devuelve o confirmar que ha llegado. */
 export function waitsForShop(row: OrderRow, now: Date): boolean {

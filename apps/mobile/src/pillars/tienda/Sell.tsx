@@ -4,9 +4,11 @@ import {
   type OwnProduct,
   type SellerNeed,
   type SellerPanel,
+  type Shop,
 } from '@lumen/contracts';
-import { Button, EmptyState, ListItem, SecurityAlert, Text, space } from '@lumen/ui';
-import { router } from 'expo-router';
+import { Button, EmptyState, ListItem, SecurityAlert, StatusText, Text, space } from '@lumen/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
@@ -20,6 +22,8 @@ import { sellerApi } from './api';
 import { ProductRow } from './ProductRow';
 import { SaleRows } from './SaleRows';
 import { RowSkeleton } from './skeletons';
+import { ReturnAddressSheet } from './TextSheet';
+import { openProduct } from './texts';
 import { useSaleSheet } from './useSaleSheet';
 
 /** Algo por arreglar, con el botón que lleva a hacerlo. */
@@ -27,17 +31,17 @@ function Todo({
   title,
   text,
   go,
-  href,
+  onGo,
 }: {
   title: string;
   text: string;
   go: string;
-  href: '/verificacion' | '/banco' | '/tienda/mi-tienda';
+  onGo: () => void;
 }) {
   return (
     <View style={{ gap: space[3] }}>
       <SecurityAlert tone="info" title={title} text={text} />
-      <Button label={go} variant="secondary" block onPress={() => router.push(href)} />
+      <Button label={go} variant="secondary" block onPress={onGo} />
     </View>
   );
 }
@@ -50,7 +54,7 @@ function Missing({ need }: { need: SellerNeed }) {
       title={t(`tienda.sell.needs.${need}`)}
       text={t(`tienda.sell.needs.${need}Text`)}
       go={t(`tienda.sell.needs.${need}Go`)}
-      href={need === 'identidad' ? '/verificacion' : '/banco'}
+      onGo={() => router.push(need === 'identidad' ? '/verificacion' : '/banco')}
     />
   );
 }
@@ -71,12 +75,72 @@ function NoShop({ need }: { need: SellerNeed | null }) {
   );
 }
 
+/** De la dirección de devoluciones: se pide aquí mismo, también si ya no se puede vender. */
+function MissingAddress({ onChanged }: { onChanged: () => Promise<void> }) {
+  const { t } = useTranslation();
+  const [writing, setWriting] = useState(false);
+  const [address, setAddress] = useState('');
+  return (
+    <>
+      <Todo
+        title={t('tienda.sell.addAddress')}
+        text={t('tienda.sell.addAddressText')}
+        go={t('tienda.sell.addAddressGo')}
+        onGo={() => setWriting(true)}
+      />
+      {writing ? (
+        <ReturnAddressSheet
+          value={address}
+          onChange={setAddress}
+          onSend={async (typed) => {
+            await sellerApi.saveReturnAddress(typed);
+            setWriting(false);
+            await onChanged();
+          }}
+          onClose={() => setWriting(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** Recién publicado (TIE-08): se dice y se ofrece lo siguiente. */
+function Published({ id, shop }: { id: string; shop: Shop }) {
+  const { t } = useTranslation();
+  return (
+    <View style={{ gap: space[2] }}>
+      <StatusText tone="ink" message={t('tienda.sell.published')} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+        <Button
+          label={t('tienda.sell.seeIt')}
+          variant="secondary"
+          small
+          onPress={() => openProduct(id)}
+        />
+        {canShareToSocial() ? (
+          <Button
+            label={t('tienda.sell.advertise')}
+            variant="secondary"
+            small
+            onPress={() => openVenueAds(shop.id, shop.name, 'tienda')}
+          />
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/** Los que se pintan de una vez: una tienda puede tener 200, cada uno con su foto. */
+const PRODUCTS_SHOWN = 20;
+
 function Products({ products }: { products: OwnProduct[] }) {
   const { t } = useTranslation();
   const euros = useEuros();
+  const [shown, setShown] = useState(PRODUCTS_SHOWN);
+  const visible = products.slice(0, shown);
   return (
     <ListSection title={t('tienda.products')}>
-      {products.map((product, i) => {
+      {visible.map((product, i) => {
         const stock = product.variants.reduce((sum, option) => sum + option.stock, 0);
         return (
           <ProductRow
@@ -96,7 +160,7 @@ function Products({ products }: { products: OwnProduct[] }) {
                     t('tienda.sold', { count: product.sold, amount: product.sold }),
                   ].join(' · ')
             }
-            last={i === products.length - 1}
+            last={i === visible.length - 1}
             onPress={
               product.removed
                 ? undefined
@@ -106,6 +170,13 @@ function Products({ products }: { products: OwnProduct[] }) {
         );
       })}
       {products.length ? null : <Text tone="inkMuted">{t('tienda.sell.noProducts')}</Text>}
+      {products.length > shown ? (
+        <Button
+          label={t('tienda.sell.moreProducts')}
+          variant="ghost"
+          onPress={() => setShown(shown + PRODUCTS_SHOWN)}
+        />
+      ) : null}
     </ListSection>
   );
 }
@@ -116,11 +187,12 @@ function Panel({
   onChanged,
 }: {
   panel: SellerPanel;
-  shop: NonNullable<SellerPanel['shop']>;
+  shop: Shop;
   onChanged: () => Promise<void>;
 }) {
   const { t } = useTranslation();
   const euros = useEuros();
+  const { publicado } = useLocalSearchParams<{ publicado?: string }>();
   const { open, note, sheet } = useSaleSheet(onChanged);
   // Primero lo que vence antes: si no se atiende, se cancela o se devuelve solo.
   const pending = panel.orders
@@ -129,15 +201,23 @@ function Panel({
   return (
     <>
       {note}
-      {panel.needs ? <Missing need={panel.needs} /> : null}
-      {panel.returnAddress ? null : (
+      {publicado ? <Published id={publicado} shop={shop} /> : null}
+      {panel.shopRemoved ? (
         <Todo
-          title={t('tienda.sell.addAddress')}
-          text={t('tienda.sell.addAddressText')}
-          go={t('tienda.sell.addAddressGo')}
-          href="/tienda/mi-tienda"
+          title={t('tienda.sell.shopRemoved')}
+          text={t('tienda.sell.shopRemovedText')}
+          go={t('tienda.sell.seeDecision')}
+          onGo={() => router.push('/seguridad/denuncias')}
         />
-      )}
+      ) : shop.paused ? (
+        <SecurityAlert
+          tone="info"
+          title={t('tienda.sell.pausedShop')}
+          text={t('tienda.sell.pausedShopText')}
+        />
+      ) : null}
+      {panel.needs ? <Missing need={panel.needs} /> : null}
+      {panel.returnAddress ? null : <MissingAddress onChanged={onChanged} />}
       <StatGrid
         stats={[
           { label: t('tienda.sell.pending'), value: String(panel.pending) },
@@ -145,7 +225,6 @@ function Panel({
           { label: t('tienda.sell.collected'), value: euros(panel.collectedCents) },
         ]}
       />
-      <SaleRows title={t('tienda.sell.pending')} orders={pending} onOpen={open} />
       <View>
         <ListItem
           icon="tienda"
@@ -171,6 +250,15 @@ function Panel({
           onPress={() => router.push({ pathname: '/tienda/tiendas/[id]', params: { id: shop.id } })}
         />
       </View>
+      <SaleRows title={t('tienda.sell.pending')} orders={pending} onOpen={open} />
+      {panel.pending > pending.length ? (
+        <Button
+          label={t('tienda.sell.allPending', { count: panel.pending })}
+          variant="secondary"
+          block
+          onPress={() => router.push({ pathname: '/tienda/ventas', params: { pendientes: '1' } })}
+        />
+      ) : null}
       <Products products={panel.products} />
       <SaleRows
         title={t('tienda.sell.others')}

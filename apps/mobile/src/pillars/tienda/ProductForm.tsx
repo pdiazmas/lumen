@@ -13,8 +13,8 @@ import {
 } from '@lumen/contracts';
 import { Button, IconButton, StatusText, Switch, Text, TextField, space } from '@lumen/ui';
 import { randomUUID } from 'expo-crypto';
-import { useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -187,7 +187,12 @@ function Form({ product }: { product?: OwnProduct }) {
     async () => {
       if (attempt.current.sent !== now) attempt.current = { sent: now, saveKey: randomUUID() };
       await sellerApi.saveProduct(id, { ...input.data!, saveKey: attempt.current.saveKey });
-      leave();
+      // Uno nuevo se confirma en Vender, también si se llegó por un enlace y no hay a dónde volver.
+      leave(
+        product
+          ? undefined
+          : () => router.dismissTo({ pathname: '/tienda/vender', params: { publicado: id } }),
+      );
     },
     product ? CHANGE_ERRORS : ADD_ERRORS,
   );
@@ -280,18 +285,23 @@ function Form({ product }: { product?: OwnProduct }) {
 
 /** Poner un producto a la venta o cambiarlo (TIE-08). */
 export default function ProductForm() {
-  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, failed, reload } = useResource(sellerApi.panel);
-  const product = data?.products.find((item) => item.id === id);
   if (id === 'nuevo') return <Form />;
-  if (product) return <Form product={product} />;
+  return <EditProduct key={id} id={id} />;
+}
+
+function EditProduct({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const { data, failed, missing, reload } = useResource(
+    useCallback(() => sellerApi.product(id), [id]),
+  );
+  if (data) return <Form product={data} />;
   return (
     <Screen
       onRefresh={reload}
       failed={failed}
       loading={!failed}
-      missing={!!data}
+      missing={missing}
       header={<ScreenHeader title={t('tienda.sell.editProduct')} leading={<BackButton />} />}
     >
       {null}

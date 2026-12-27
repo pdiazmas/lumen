@@ -2,6 +2,7 @@ import {
   APP_CONTRACT,
   APP_CONTRACT_HEADER,
   CLAIM_AFTER_DAYS,
+  shopOrderNumber,
   ShopOrderPageSchema,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
@@ -198,7 +199,8 @@ describe('rutas de la Tienda (TIE)', () => {
       await post(marta, `/v1/social/ads/${ad.id}/events`, { event }).expect(204);
     // El móvil ya no dice de qué anuncio viene: lo sabe el servidor.
     await post(marta, '/v1/tienda/purchases', purchase(variant.id)).expect(201);
-    expect(await commissions()).toEqual([100, 0]);
+    // En el panel va primero lo que vence antes.
+    expect(await commissions()).toEqual([0, 100]);
     expect((await get(laia, ads)).ads).toMatchObject([
       { state: 'activo', sales: 1, salesCents: 2_000, commissionCents: 100 },
     ]);
@@ -234,14 +236,35 @@ describe('rutas de la Tienda (TIE)', () => {
     const disputes = '/v1/admin/support/shop-disputes';
     const open = await http().get(disputes).set(staff).expect(200);
     expect(open.body).toMatchObject([{ orderId: id, shopText: 'Consta entregado' }]);
-    const decide = () => http().post(`${disputes}/${id}`).set(staff).send({ refund: true });
-    await decide().expect(204);
-    await decide().expect(404);
+    const decide = (body: object) => http().post(`${disputes}/${id}`).set(staff).send(body);
+    // Las dos partes tienen que poder leer por qué, también cuando se devuelve.
+    await decide({ refund: true }).expect(400);
+    const decision = { refund: true, answer: 'El seguimiento acaba en otra ciudad.' };
+    await decide(decision).expect(204);
+    await decide(decision).expect(404);
     expect(await balance(marta)).toBe(before);
+    const [sale] = (await get(laia, '/v1/tienda/seller')).orders;
+    expect(sale).toMatchObject({ status: 'devuelto', decisionText: decision.answer });
+    const found = await http()
+      .get(`/v1/admin/support/shop-orders?n=${shopOrderNumber(id)}`)
+      .set(staff)
+      .expect(200);
+    expect(found.body).toMatchObject([{ orderId: id, buyer: 'martasoler', status: 'devuelto' }]);
+    // Con el dinero ya devuelto no hay nada que volver a abrir.
+    await http().post(`${disputes}/${id}/reopen`).set(staff).expect(404);
 
     await post(marta, '/v1/blocks', { accountId: laia.accountId }).expect(204);
     await http().get(`/v1/tienda/products/${product.id}`).set(marta.auth).expect(404);
     await http().get(`/v1/tienda/shops/${shop.id}`).set(marta.auth).expect(404);
+    // De vacaciones no vende a nadie, y la dirección de vuelta se cambia aparte.
+    const nil = await user('nilroca');
+    await put(laia, '/v1/tienda/seller/pause', { paused: true }).expect(204);
+    await http().get(`/v1/tienda/products/${product.id}`).set(nil.auth).expect(404);
+    await put(laia, '/v1/tienda/seller/pause', { paused: false }).expect(204);
+    await http().get(`/v1/tienda/products/${product.id}`).set(nil.auth).expect(200);
+    const returnAddress = 'Carrer Major 8, 25007 Lleida';
+    await put(laia, '/v1/tienda/seller/return-address', { returnAddress }).expect(204);
+    expect(await get(laia, '/v1/tienda/seller')).toMatchObject({ returnAddress });
     await post(marta, '/v1/tienda/purchases', purchase(variant.id)).expect(409);
   });
 
