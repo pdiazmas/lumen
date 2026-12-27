@@ -248,6 +248,15 @@ describe('Anuncios en Reels (EMP-06)', () => {
     expect((await mine(LAIA)).stopped).toEqual([]);
   });
 
+  test('al borrar el reel, el anuncio pasa a los de antes con sus cifras (R5A-04)', async () => {
+    const post = await advertise(LAIA, 10);
+    const [ad] = (await adsFor(MARTA)).ads;
+    await social().ads.record(MARTA, ad!.id, 'visto');
+    await social().ads.record(MARTA, ad!.id, 'abierto');
+    await social().posts.remove(LAIA, post.id);
+    expect(await mine(LAIA)).toMatchObject({ ads: [], stopped: [{ id: ad!.id, opens: 1 }] });
+  });
+
   test('todo se va con la cuenta', async () => {
     await advertise(LAIA, 10);
     const [ad] = (await adsFor(MARTA)).ads;

@@ -39,9 +39,13 @@ export function useShippingText() {
     cents ? t('tienda.shippingCost', { amount: euros(cents) }) : t('tienda.freeShipping');
 }
 
+const RIGHT_TO_LEFT = /[\u0590-\u08ff]/;
+/** Un nombre en árabe o hebreo va aislado: si no, descoloca la cantidad y el paréntesis de al lado. */
+const isolated = (name: string) => (RIGHT_TO_LEFT.test(name) ? `\u2068${name}\u2069` : name);
+
 /** «Camiseta (M)»; sin opciones, solo el nombre. */
 export const optionTitle = (name: string, option: string) =>
-  option ? `${name} (${option})` : name;
+  option ? `${isolated(name)} (${isolated(option)})` : isolated(name);
 
 /** «2 × Camiseta (M)». */
 export const itemTitle = ({ quantity, name, variantName }: ShopOrderItem) =>

@@ -2,7 +2,7 @@ import type { Job } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, signedIn } from '@/testing/router';
 import { fillShift, PROFILE } from '@/testing/trabajoForms';
-import { dayFromToday } from '@/shell/calendarDay';
+import { workToday } from '@/pillars/trabajo/today';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
 const COMPANY = {
@@ -22,7 +22,7 @@ const JOB: Job = {
   province: 'lleida',
   schedule: 'horas',
   contract: 'turno',
-  shiftDate: dayFromToday(5),
+  shiftDate: workToday(5),
   shiftPlan: { startsAt: '20:30', hours: 5, place: 'Carrer Major 1' },
   salary: { minCents: 1500, maxCents: 1500, period: 'hora', agreement: 'Hostelería' },
   publishedAt: '2026-12-20T10:00:00.000Z',
@@ -47,7 +47,7 @@ describe('Un botón apagado dice por qué (TRA-16)', () => {
   test('cada dato que no vale lo dice en su campo, y nada se recorta al publicar', async () => {
     const calls = mockServer({ [MINE]: [{ companies: [OWN] }], [`${PANEL}/jobs`]: [JOB] });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/publicar` });
-    const day = dayFromToday(5);
+    const day = workToday(5);
     await fillShift(day, '15');
     const wrong = async (label: string, bad: string, message: string | RegExp, good: string) => {
       await write(label, bad);

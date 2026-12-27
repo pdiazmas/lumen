@@ -408,7 +408,7 @@ export const SHOP_COMMISSION_PERCENT = 10;
 export const AD_COMMISSION_PERCENT = 5;
 
 /** Un nombre de tienda solo lleva letras latinas: las de otros alfabetos imitan nombres ajenos. */
-const LATIN_NAME = /^[\p{Script=Latin}\p{M}\P{L}]*$/u;
+export const isLatinName = (name: string) => /^[\p{Script=Latin}\p{M}\P{L}]*$/u.test(name);
 /** Las latinas y los números que se confunden con las de «LUMEN». */
 const LOOKALIKES: Record<string, string> = {
   '1': 'l',
@@ -428,7 +428,7 @@ export function isReservedShopName(name: string): boolean {
     .join('')
     .replace(/\p{M}/gu, '')
     .split(/[^a-z]+/);
-  return !LATIN_NAME.test(name) || words.includes('lumen') || words.join('').startsWith('lumen');
+  return !isLatinName(name) || words.includes('lumen') || words.join('').startsWith('lumen');
 }
 
 export const ShopInputSchema = z

@@ -65,7 +65,8 @@ import {
 type PurchaseRow = typeof purchases.$inferSelect;
 type Line = PurchaseLine & { item: CartItem };
 /** Qué cambia en un pedido; nulo si ya estaba así, para que repetir una acción no falle. */
-type Next = (row: OrderRow, now: Date) => Partial<OrderRow> | null;
+type Patch = Partial<OrderRow> | null;
+type Next = (row: OrderRow, now: Date, tx: TiendaTx) => Patch | Promise<Patch>;
 /** Un pedido para el equipo: de quién es cada parte lo cambia el servidor por su nombre. */
 type StaffRow = Omit<StaffShopOrder, 'buyer' | 'seller'> & { buyerId: string; sellerId: string };
 /** De qué son unos pedidos: de un producto o de una tienda entera. */
@@ -575,7 +576,7 @@ export class ShopOrderService {
     const changed = await this.ctx.db.transaction(async (tx) => {
       const [row] = await tx.select().from(orders).where(eq(orders.id, id)).for('update');
       if (!row) throw new LumenError('NOT_FOUND');
-      const patch = next(row, this.ctx.clock.now());
+      const patch = await next(row, this.ctx.clock.now(), tx);
       if (!patch) return row;
       // Lo ya ingresado a quien vende no se puede además devolver.
       if (row.payoutId && (patch.cancelledAt || patch.returnedAt)) throw new LumenError('CONFLICT');
@@ -653,9 +654,9 @@ export class ShopOrderService {
   }
 
   private async byBuyer(buyerId: string, id: string, next: Next): Promise<ShopOrder> {
-    await this.change(id, (row, now) => {
+    await this.change(id, (row, now, tx) => {
       if (row.buyerId !== buyerId) throw new LumenError('NOT_FOUND');
-      return next(row, now);
+      return next(row, now, tx);
     });
     return this.get(buyerId, id);
   }
@@ -694,17 +695,28 @@ export class ShopOrderService {
   }
 
   /** Desistimiento: 14 días desde la entrega, sin tener que dar motivos (CUM-09). */
-  async askReturn(buyerId: string, id: string, returnText: string): Promise<ShopOrder> {
-    const [shop] = await this.ctx.db
-      .select({ returnAddress: shops.returnAddress })
-      .from(shops)
-      .innerJoin(orders, eq(orders.shopId, shops.id))
-      .where(eq(orders.id, id));
-    return this.byBuyer(buyerId, id, (row, now) => {
+  askReturn(buyerId: string, id: string, returnText: string): Promise<ShopOrder> {
+    return this.byBuyer(buyerId, id, async (row, now, tx) => {
       if (statusOf(row, now) === 'devolucion') return null;
       if (!returnUntil(row, now)) throw new LumenError('CONFLICT');
-      // Dado por entregado: al devolverlo confirma que lo tiene.
-      return { ...shop, returnAskedAt: now, returnText, deliveredAt: deliveryOf(row, now) };
+      // Con la tienda bloqueada: la dirección que se ponga a la vez llega también a esta devolución.
+      const [shop] = await tx
+        .select({ returnAddress: shops.returnAddress })
+        .from(shops)
+        .where(eq(shops.id, row.shopId))
+        .for('share');
+      const returnAddress = shop?.returnAddress ?? '';
+      return {
+        returnAddress,
+        returnable: !!returnAddress,
+        returnAskedAt: now,
+        returnText,
+        // Lo que se discutió antes era si había llegado: esto se explica de nuevo.
+        disputeText: '',
+        reviewedAt: null,
+        // Dado por entregado: al devolverlo confirma que lo tiene.
+        deliveredAt: deliveryOf(row, now),
+      };
     });
   }
 
@@ -730,6 +742,7 @@ export class ShopOrderService {
       .set({
         returnAddress,
         returnAddressAt: now,
+        returnable: true,
         returnAskedAt: sql`case when ${orders.returnAddress} = '' then ${now.toISOString()}::timestamptz else ${orders.returnAskedAt} end`,
       })
       .where(and(waiting, inArray(orders.id, open)));
@@ -750,7 +763,13 @@ export class ShopOrderService {
       const status = statusOf(row, now);
       if (status === 'entregado') return null;
       if (status !== 'devolucion' || row.returnSentAt) throw new LumenError('CONFLICT');
-      return { returnAskedAt: null, returnText: '', returnAddress: '', returnAddressAt: null };
+      return {
+        returnAskedAt: null,
+        returnText: '',
+        returnAddress: '',
+        returnAddressAt: null,
+        returnable: false,
+      };
     });
   }
 

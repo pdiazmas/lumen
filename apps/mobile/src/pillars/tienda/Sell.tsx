@@ -19,6 +19,7 @@ import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { canShareToSocial, openVenueAds } from '@/shell/shareToSocial';
 import { StatGrid } from '@/shell/StatGrid';
+import { useIntlLocale } from '@/shell/useIntlLocale';
 import { sellerApi } from './api';
 import { ProductRow } from './ProductRow';
 import { SaleRows } from './SaleRows';
@@ -151,6 +152,7 @@ const PRODUCTS_SHOWN = 20;
 function Products({ products }: { products: OwnProduct[] }) {
   const { t } = useTranslation();
   const euros = useEuros();
+  const whole = new Intl.NumberFormat(useIntlLocale());
   const [shown, setShown] = useState(PRODUCTS_SHOWN);
   const visible = products.slice(0, shown);
   return (
@@ -170,9 +172,9 @@ function Products({ products }: { products: OwnProduct[] }) {
                     !product.active
                       ? t('tienda.sell.paused')
                       : stock
-                        ? t('tienda.sell.stock', { count: stock })
+                        ? t('tienda.sell.stock', { amount: whole.format(stock) })
                         : t('tienda.soldOut'),
-                    t('tienda.sold', { count: product.sold, amount: product.sold }),
+                    t('tienda.sold', { count: product.sold, amount: whole.format(product.sold) }),
                   ].join(' · ')
             }
             last={i === visible.length - 1}
@@ -313,6 +315,7 @@ export default function Sell() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && !!data}
       loading={!data && !failed}
       resetKey={sale.stepKey}
       header={<ScreenHeader title={t('tienda.sell.title')} leading={<BackButton />} />}

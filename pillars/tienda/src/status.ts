@@ -31,7 +31,11 @@ export const netOf = (row: OrderRow) =>
     ? 0
     : totalOf(row) - row.commissionCents - row.adCommissionCents;
 
-export const shipBy = (row: OrderRow) => plusDays(row.createdAt, SHIP_LIMIT_DAYS);
+/** Hasta cuándo puede salir: con festivos de por medio, lo prometido puede caer más tarde. */
+export function shipBy({ createdAt, promisedBy }: OrderRow): Date {
+  const limit = plusDays(createdAt, SHIP_LIMIT_DAYS);
+  return promisedBy && promisedBy > limit ? promisedBy : limit;
+}
 
 /** El último día en que debería salir, si la tienda dijo que sale en esos días laborables. */
 export function promisedDay(createdAt: Date, dispatchDays: number): Date {
@@ -49,13 +53,10 @@ export function deliveryOf(row: OrderRow, now: Date): Date | null {
   return now >= assumed ? assumed : null;
 }
 
-/** Ya tuvo a dónde mandar la devolución, aunque la dirección se haya borrado al cerrarse. */
-const hadAddress = (row: OrderRow) => !!row.returnAddress || !!row.payoutId;
-
 /** Hasta cuándo dura el paso en el que está una devolución: el de quien compró o el de la tienda. */
 function returnStep(row: OrderRow, askedAt: Date): Date {
   if (row.returnSentAt) return plusDays(row.returnSentAt, RETURN_LIMIT_DAYS);
-  if (!hadAddress(row)) return plusDays(askedAt, RETURN_ADDRESS_DAYS);
+  if (!row.returnable) return plusDays(askedAt, RETURN_ADDRESS_DAYS);
   const until = plusDays(askedAt, RETURN_SEND_DAYS);
   if (!row.returnAddressAt) return until;
   // Si la tienda cambia la dirección al final, queda tiempo para mandarlo a la nueva.
@@ -66,7 +67,7 @@ function returnStep(row: OrderRow, askedAt: Date): Date {
 /** Cuándo se cerró una devolución que tenía a dónde mandarse y no se mandó: vuelve a estar entregado. */
 export function returnLapsedAt(row: OrderRow, now: Date): Date | null {
   const { returnAskedAt, returnSentAt, returnedAt } = row;
-  if (!returnAskedAt || returnSentAt || returnedAt || !hadAddress(row)) return null;
+  if (!returnAskedAt || returnSentAt || returnedAt || !row.returnable) return null;
   const until = returnStep(row, returnAskedAt);
   return now >= until ? until : null;
 }

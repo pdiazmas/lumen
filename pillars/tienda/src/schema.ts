@@ -194,6 +194,8 @@ export const orders = tienda.table(
     returnAddress: text('return_address').notNull().default(''),
     /** Cuándo puso o cambió esa dirección con la devolución ya pedida. */
     returnAddressAt: at('return_address_at'),
+    /** Ha habido a dónde mandarla: se recuerda aunque una baja o el tiempo borren la dirección. */
+    returnable: boolean('returnable').notNull().default(false),
     returnSentAt: at('return_sent_at'),
     returnTracking: text('return_tracking').notNull().default(''),
     /** La tienda no está de acuerdo: decide el equipo de LUMEN. */

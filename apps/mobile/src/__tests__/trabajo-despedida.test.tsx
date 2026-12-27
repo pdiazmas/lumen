@@ -1,5 +1,5 @@
 /** Lo que se debe y lo que se cobra antes de borrar la cuenta (ronda 9, D-247). */
-import { dayFromToday } from '@/shell/calendarDay';
+import { workToday } from '@/pillars/trabajo/today';
 import { i18n } from '@/shell/i18n';
 import { useSession } from '@/state/session';
 import { renderRouter, screen } from '@/testing/render';
@@ -44,7 +44,7 @@ test('lo que se debe a quien no tiene cuenta se explica sin impedir el borrado',
 test('un turno de una empresa que cerró no sale por cobrar', async () => {
   mockServer({
     '/v1/trabajo/contracts': [
-      { contracts: [{ ...due, startsOn: dayFromToday(-3), companyGone: true }] },
+      { contracts: [{ ...due, startsOn: workToday(-3), companyGone: true }] },
     ],
     '/v1/trabajo/applications': [{ applications: [] }],
   });

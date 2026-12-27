@@ -349,7 +349,7 @@
     "step": "Step {{current}} of {{total}}",
     "stateTitle": "Verification",
     "approved": "Identity verified",
-    "approvedText": "You can now use {{pillars}}. Your badge appears next to your name.",
+    "approvedText": "Now available to you: {{pillars}}. Your badge appears next to your name.",
     "pending": "Under review",
     "pendingText": "Someone on our team is looking at it. It can take a few hours.",
     "rejected": "We couldn’t verify you",
@@ -1521,8 +1521,8 @@
         "pausado": "Paused",
         "sin-producto": "Not running: the product is not on sale",
         "sin-reel": "Not running: the reel is archived or removed",
-        "agotado": "Not showing: sold out. It comes back when you restock",
-        "vacaciones": "Not showing: your shop is on holiday. It comes back when you reopen"
+        "agotado": "Not running: sold out. It comes back when you restock",
+        "vacaciones": "Not running: your shop is on holiday. It comes back when you reopen"
       },
       "searchProduct": "Search for a product",
       "noMatch": "No product has that name.",
@@ -1596,7 +1596,8 @@
     "bestFriendsEmpty": "You choose best friends from the people you follow.",
     "acceptedYou": "{{name}} accepted your request",
     "showVerifiedText": "Only shows if you’ve verified your identity",
-    "pickPhoto": "Choose a photo"
+    "pickPhoto": "Choose a photo",
+    "fromGallery": "Choose from gallery"
   },
   "citas": {
     "welcomeTitle": "Start dating",
@@ -2140,8 +2141,9 @@
       "recalledSub": "Stop using it if it doesn’t seem safe and check the order",
       "shopPaid_one": "You’ve been paid for a sale",
       "shopPaid_other": "You’ve been paid for {{count}} sales",
-      "shopDispatch": "You said you’d ship a sale today",
-      "shopDispatchSub": "Ship it or say you can’t"
+      "shopDispatchSub": "Ship it or say you can’t",
+      "shopDispatch_one": "You said this sale would ship on {{date}}",
+      "shopDispatch_other": "You said {{count}} sales would ship on {{date}}"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -4760,7 +4762,7 @@
       "noProducts": "No products yet. Add your first one.",
       "removed": "Removed by LUMEN",
       "paused": "Not on sale",
-      "stock": "{{count}} in stock",
+      "stock": "{{amount}} in stock",
       "onSale": "On sale",
       "onSaleText": "Turn it off to hide it from the Shop and from ads.",
       "add": "Add product",
@@ -4874,7 +4876,9 @@
       "untrackedText": "If they say it never arrived, you won’t be able to prove you sent it. You can add it later while it’s on its way.",
       "untrackedGo": "Ship without tracking",
       "addTracking": "Add the number",
-      "steps": "It takes three steps: verify your identity, open your Bank account and create the shop."
+      "steps": "It takes three steps: verify your identity, open your Bank account and create the shop.",
+      "saleLost": "We couldn’t open the sale.",
+      "latinName": "Write it in Latin letters."
     },
     "orderBy": "Sort by",
     "filters": "Sort and filter",
@@ -4909,7 +4913,7 @@
     "cartReduced": "Fewer units are left than you wanted: we adjusted the quantity.",
     "wasPrice": "was {{amount}}",
     "remove": "Remove",
-    "unavailable": "No longer available",
+    "unavailable": "Not available right now",
     "goneCount_one": "{{count}} product is no longer on sale",
     "goneCount_other": "{{count}} products are no longer on sale",
     "street": "Street, number and flat",
@@ -5010,7 +5014,8 @@
     "promised": "The shop said it would ship by",
     "recalled": "We’ve removed this from the Shop: {{names}}",
     "recalledText": "It was sold by {{shop}}. Stop using it if it doesn’t seem safe. You can return it while the return period lasts; after that, write to us from “Get help”.",
-    "balanceShort": "You’re {{amount}} short. You can top up when you confirm."
+    "balanceShort": "You’re {{amount}} short. You can top up when you confirm.",
+    "removeName": "Remove {{name}}"
   },
   "contacts": {
     "title": "Email and phone",

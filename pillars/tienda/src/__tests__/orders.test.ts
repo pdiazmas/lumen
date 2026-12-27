@@ -305,6 +305,15 @@ describe('Pedidos', () => {
     });
   });
 
+  test('la baja de quien no mandó la devolución no deja a la tienda sin su dinero (R5A-01)', async () => {
+    await returning();
+    env.later(15 * DAY);
+    await env.tienda.purgeAccount(CARLA);
+    env.later(8 * DAY);
+    await env.tienda.settle();
+    expect(balances()).toEqual([START - 2_400, START + 2_200]);
+  });
+
   test('una devolución mandada sin decirlo se pasa a revisión antes de ingresar', async () => {
     const id = await returning();
     env.later(16 * DAY);
@@ -385,7 +394,13 @@ describe('Pedidos', () => {
     expect((await told(ANA)).map(({ kind }) => kind)).toEqual(['tienda.order']);
     const { promisedBy } = await env.tienda.seller.sale(ANA, order.id);
     env.later(new Date(promisedBy!).getTime() - Date.now() - env.clock.offsetMs - 1_000);
-    expect((await told(ANA)).map(({ kind }) => kind)).toEqual(['tienda.dispatch']);
+    expect(await told(ANA)).toMatchObject([{ kind: 'tienda.dispatch', ref: order.id, others: 0 }]);
+    await bought();
+    // La recién vendida sale otro día; las de un mismo día van juntas.
+    expect((await told(ANA)).map(({ kind }) => kind).sort()).toEqual([
+      'tienda.dispatch',
+      'tienda.order',
+    ]);
     await expect(env.tienda.seller.sale(BLAI, order.id)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
@@ -599,6 +614,13 @@ describe('Pedidos', () => {
     expect(await env.tienda.orders.disputes()).toMatchObject([
       { kind: 'incidencia', buyerText: 'No está', shopText: 'Consta entregado', decidedAt: null },
     ]);
+    // Lo que se dijo de aquello no contesta a la devolución que venga después (R5A-03).
+    await env.tienda.orders.decide(id, { refund: false, answer: 'Consta su firma' });
+    await env.tienda.orders.askReturn(CARLA, id, 'No me sirve');
+    await env.tienda.orders.sendReturn(CARLA, id, 'VUELTA1');
+    expect(await sale()).toMatchObject({ status: 'devolucion', disputeText: '' });
+    await env.tienda.seller.dispute(ANA, id, 'Ha llegado roto');
+    expect(await sale()).toMatchObject({ disputeText: 'Ha llegado roto' });
   });
 
   test('quien reclama siempre deja de cobrar por el silencio de la tienda: lo mira el equipo', async () => {

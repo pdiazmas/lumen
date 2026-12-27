@@ -267,7 +267,11 @@ export function KeyValue({
       <Text variant={strong ? 'titleMd' : 'body'} tone={strong ? 'ink' : 'inkMuted'}>
         {label}
       </Text>
-      <Text variant={strong ? 'titleMd' : 'body'} align="right" style={{ flexShrink: 1 }}>
+      <Text
+        variant={strong ? 'titleMd' : 'body'}
+        align="right"
+        style={{ flexShrink: 1, minWidth: 0 }}
+      >
         {value}
       </Text>
     </View>

@@ -90,6 +90,7 @@ export default function Product() {
     <Screen
       onRefresh={reload}
       failed={failed && !product}
+      stale={failed && !!product}
       resetKey={id}
       header={
         <ScreenHeader

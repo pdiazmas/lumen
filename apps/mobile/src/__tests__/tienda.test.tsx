@@ -517,6 +517,21 @@ describe('vender (TIE-07 a TIE-10)', () => {
     expect(await screen.findByText(/^Ya la has cobrado/)).toBeTruthy();
   });
 
+  test('si esa venta no se puede abrir se dice, y se reintenta', async () => {
+    mockServer({
+      '/v1/tienda/seller/orders': [{ orders: [], nextPage: null }],
+      [`/v1/tienda/seller/orders/${SELLER_ORDER.id}`]: [
+        serverFailure(500, 'INTERNAL'),
+        SELLER_ORDER,
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: `/tienda/ventas?venta=${SELLER_ORDER.id}` });
+    expect(await screen.findByText('No se ha podido abrir la venta.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByLabelText('Número de seguimiento')).toBeTruthy();
+    expect(screen.queryByText('No se ha podido abrir la venta.')).toBeNull();
+  });
+
   test('si alguien devuelve algo y falta la dirección, se pide', async () => {
     const waiting = { ...SELLER_ORDER, status: 'devolucion' as const };
     const calls = mockServer({
@@ -646,6 +661,22 @@ describe('vender (TIE-07 a TIE-10)', () => {
           { id: BLUE!.id, name: 'Azul', stock: 3, seenStock: 3 },
           { name: 'Verde', stock: 4 },
         ],
+      }),
+    );
+  });
+
+  test('al quedar una sola opción conserva su nombre', async () => {
+    const red = { id: 'de0f0001-0000-7000-8000-000000000001', name: 'Rojo', stock: 2 };
+    const calls = mockServer({
+      [`/v1/tienda/seller/products/${own.id}`]: [{ ...own, variants: [BLUE!, red] }, {}],
+    });
+    await renderRouter(routes(), { initialUrl: `/tienda/editar/${own.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Quitar la opción 2' }));
+    expect(screen.getByDisplayValue('Azul')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() =>
+      expect(calls.findLast((c) => c.path.endsWith(`/products/${own.id}`))?.body).toMatchObject({
+        variants: [{ id: BLUE!.id, name: 'Azul' }],
       }),
     );
   });

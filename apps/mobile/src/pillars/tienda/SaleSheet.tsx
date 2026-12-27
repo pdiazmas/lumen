@@ -72,7 +72,11 @@ function Details({ order }: { order: SellerOrder }) {
 type OnStep = (step: () => Promise<unknown>) => Promise<void>;
 
 /** Enviarlo o, si ya va de camino, corregir el seguimiento: el campo y su botón, que va al pie. */
-function useShipping(order: SellerOrder, onStep: OnStep, onUntracked: () => void) {
+function useShipping(
+  order: SellerOrder,
+  onStep: OnStep,
+  { focused, onUntracked }: { focused: boolean; onUntracked: () => void },
+) {
   const { t } = useTranslation();
   const [tracking, setTracking] = useState(order.tracking);
   const typed = tracking.trim();
@@ -88,6 +92,7 @@ function useShipping(order: SellerOrder, onStep: OnStep, onUntracked: () => void
       help={t('tienda.sell.trackingHelp')}
       value={tracking}
       onChangeText={setTracking}
+      autoFocus={focused}
       maxLength={TRACKING_MAX}
       autoCorrect={false}
       autoCapitalize="characters"
@@ -145,7 +150,12 @@ export function SaleSheet({
   const [step, setStep] = useState<Step | 'address' | 'untracked' | null>(null);
   const [why, setWhy] = useState('');
   const [address, setAddress] = useState('');
-  const shipping = useShipping(order, onStep, () => setStep('untracked'));
+  // Dijo que quería añadir el número: al volver, el teclado ya está en su campo.
+  const [adding, setAdding] = useState(false);
+  const shipping = useShipping(order, onStep, {
+    focused: adding,
+    onUntracked: () => setStep('untracked'),
+  });
   const { id, status, claimText, returnText, disputeText, decisionText } = order;
   const back = () => setStep(null);
   if (step === 'address') {
@@ -165,7 +175,10 @@ export function SaleSheet({
         text={t('tienda.sell.untrackedText')}
         confirmLabel={t('tienda.sell.untrackedGo')}
         cancelLabel={t('tienda.sell.addTracking')}
-        onClose={back}
+        onClose={() => {
+          setAdding(true);
+          back();
+        }}
         onConfirm={() => onStep(() => sellerApi.ship(id, ''))}
       />
     );

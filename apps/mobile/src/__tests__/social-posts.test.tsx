@@ -3,7 +3,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { shareToSocial } from '@/shell/shareToSocial';
 import { usePreferences } from '@/state/preferences';
-import { mockServer, routes, signedIn } from '@/testing/router';
+import { mockServer, serverFailure, routes, signedIn } from '@/testing/router';
 import { JORDI, LAIA, page, photo, post, POST_ID } from '@/testing/socialFixtures';
 
 jest.mock('@/pillars/social/photos', () => ({
@@ -480,5 +480,21 @@ describe('Reels y editor de vídeo (SOC-05, SOC-06, SOC-31)', () => {
       subtitles: [],
       overlay: 'Coca de recapte',
     });
+  });
+
+  test('si se corta al publicar, repetirlo no vuelve a subir ni a cambiar el vídeo', async () => {
+    const { setDraftVideo } = require('@/pillars/social/draft');
+    const { uploadVideo } = require('@/pillars/social/photos');
+    uploadVideo.mockClear();
+    setDraftVideo({ uri: 'file:///corte.mov', durationMs: 10_000 });
+    const calls = mockServer({ '/v1/social/posts': [serverFailure(500, 'INTERNAL'), reel] });
+    const sent = (end: string) => calls.filter((c) => c.path.endsWith(end)).length;
+    await renderRouter(routes(), { initialUrl: '/social/publicar' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Compartir' }));
+    await waitFor(() => expect(sent('/v1/social/posts')).toBe(1));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Compartir' }));
+    await waitFor(() => expect(sent('/v1/social/posts')).toBe(2));
+    expect(sent('/details')).toBe(1);
+    expect(uploadVideo).toHaveBeenCalledTimes(1);
   });
 });

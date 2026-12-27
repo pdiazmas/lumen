@@ -4,6 +4,7 @@ import {
   SHOP_COMMISSION_PERCENT,
   type Post,
   type VenueAd,
+  type StoppedAd,
   type VenueAds as Venue,
 } from '@lumen/contracts';
 import {
@@ -205,7 +206,7 @@ function NewAdSheet({
 function useAdFigures(shop: boolean) {
   const { t } = useTranslation();
   const euros = useEuros();
-  return (ad: VenueAd) =>
+  return (ad: StoppedAd) =>
     [
       t('social.ads.views', { count: ad.views }),
       t('social.ads.opens', { count: ad.opens }),
@@ -217,8 +218,8 @@ function useAdFigures(shop: boolean) {
       .join(' · ');
 }
 
-/** Los que se han quitado hace poco: quien los abrió aún puede comprar, y se ve lo que venden. */
-function StoppedAds({ ads, shop }: { ads: VenueAd[]; shop: boolean }) {
+/** Los que se han quitado hace poco, o cuyo reel se borró: quien los abrió aún puede comprar, y se ve lo que venden. */
+function StoppedAds({ ads, shop }: { ads: StoppedAd[]; shop: boolean }) {
   const { t } = useTranslation();
   const figures = useAdFigures(shop);
   if (!ads.length) return null;
@@ -314,6 +315,11 @@ export default function VenueAds() {
   }, [producto, reel]);
   // De vuelta aquí, el siguiente reel ya no es para este anuncio.
   useFocusEffect(useCallback(() => setDraftAd(null), []));
+  // Lo que venía elegido ya ha servido: el siguiente anuncio empieza de cero.
+  const closeNew = () => {
+    setCreating(false);
+    router.setParams({ producto: undefined, reel: undefined });
+  };
   const [removing, setRemoving] = useState<string | null>(null);
   const toggle = useAction(async (adId: string, active: boolean) => {
     await adsApi.setActive(adId, active);
@@ -333,6 +339,7 @@ export default function VenueAds() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && !!data}
       loading={!data && !failed}
       missing={missing}
       header={<ScreenHeader title={t('social.ads.title')} leading={<BackButton />} />}
@@ -383,9 +390,9 @@ export default function VenueAds() {
           venueId={id}
           shop={shop}
           first={{ reel, producto }}
-          onClose={() => setCreating(false)}
+          onClose={closeNew}
           onCreated={async () => {
-            setCreating(false);
+            closeNew();
             await reload();
           }}
         />

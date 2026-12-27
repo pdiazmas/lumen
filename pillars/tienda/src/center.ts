@@ -1,4 +1,5 @@
 import {
+  dayEnd,
   dayStart,
   noticeOf,
   noticePerRef,
@@ -8,7 +9,7 @@ import {
   type CenterSource,
   type Notice,
 } from '@lumen/contracts';
-import { and, desc, eq, gt, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { TiendaContext } from './context';
 import { orderItems, orders, products, shops } from './schema';
 import {
@@ -59,6 +60,10 @@ function forBuyer(row: OrderRow, now: Date): Told | null {
   return row.deliveredAt ? null : ['tienda.delivered', deliveryOf(row, now)!];
 }
 
+/** Hoy es el último día en que dijo que saldría, o ya ha pasado. */
+const dispatchDue = ({ promisedBy }: OrderRow, now: Date) =>
+  !!promisedBy && now >= dayStart(workDay(promisedBy));
+
 /** A quien vende: lo que espera algo suyo y lo que se cerró sin que lo hiciera él. */
 function forSeller(row: OrderRow, now: Date): Told | null {
   if (row.cancelledAt)
@@ -73,10 +78,8 @@ function forSeller(row: OrderRow, now: Date): Told | null {
   if (row.claimedAt) return ['tienda.claim', row.claimedAt];
   const returning = row.returnSentAt ?? row.returnAskedAt;
   if (returning) return ['tienda.return', returning];
-  const promised = row.promisedBy && dayStart(workDay(row.promisedBy));
-  return promised && now >= promised
-    ? ['tienda.dispatch', promised]
-    : ['tienda.order', row.createdAt];
+  // Llegado el día prometido se dice aparte, con todas las de ese día.
+  return dispatchDue(row, now) ? null : ['tienda.order', row.createdAt];
 }
 
 /** Lo último que pasó con el pedido: con muchas ventas, lo antiguo que se mueve no se queda fuera. */
@@ -107,9 +110,21 @@ export function tiendaCenterSource(ctx: TiendaContext): CenterSource {
       const buys = eq(orders.buyerId, accountId);
       const sells = eq(orders.sellerId, accountId);
       // Aparte lo que sigue abierto: cien cobros en un día no esconden una reclamación (R4A-07).
-      const [open, closed, removed] = await Promise.all([
+      const [open, closed, unsent, removed] = await Promise.all([
         latest(and(isNull(orders.settledAt), or(buys, and(sells, TELLS_SELLER)))),
         latest(and(gt(orders.settledAt, recent), or(buys, sells))),
+        ctx.db
+          .select()
+          .from(orders)
+          .where(
+            and(
+              sells,
+              isNull(orders.shippedAt),
+              isNull(orders.cancelledAt),
+              lte(orders.promisedBy, dayEnd(workDay(now))),
+            ),
+          )
+          .orderBy(desc(orders.promisedBy)),
         recalled(ctx, accountId, recent),
       ]);
       const isPaid = (row: OrderRow) => !!row.payoutId && row.sellerId === accountId;
@@ -124,7 +139,22 @@ export function tiendaCenterSource(ctx: TiendaContext): CenterSource {
         .filter(isPaid)
         .map((row) => ({ id: row.id, ref: workDay(row.settledAt!), at: row.settledAt! }))
         .sort((a, b) => b.at.getTime() - a.at.getTime());
-      return [...told, ...noticePerRef('tienda.paid', paid), ...removed];
+      const late = unsent
+        .filter((row) => statusOf(row, now) === 'preparando')
+        .map(({ id, promisedBy }) => {
+          const ref = workDay(promisedBy!);
+          return { id, ref, at: dayStart(ref) };
+        });
+      return [
+        ...told,
+        ...noticePerRef('tienda.paid', paid),
+        // Con una sola, el aviso la abre.
+        ...noticePerRef('tienda.dispatch', late).map((one) => ({
+          ...one,
+          ref: one.others ? null : late.find((sale) => sale.ref === one.ref)!.id,
+        })),
+        ...removed,
+      ];
     },
   };
 }

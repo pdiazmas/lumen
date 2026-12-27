@@ -8,7 +8,7 @@ import type {
 } from '@lumen/contracts';
 import * as Sharing from 'expo-sharing';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
-import { dayFromToday } from '@/shell/calendarDay';
+import { workToday } from '@/pillars/trabajo/today';
 import { withSearch } from '@/pillars/trabajo/recentSearches';
 import { confirmationReplies, mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 import { useSession } from '@/state/session';
@@ -42,7 +42,7 @@ const CARD: JobCard = {
   applied: null,
   open: true,
 };
-const TODAY = dayFromToday(0);
+const TODAY = workToday(0);
 const SHIFT: JobCard = {
   ...CARD,
   id: id('005b2'),
@@ -136,7 +136,7 @@ describe('Portada de Trabajo (TRA-05, TRA-07, TRA-13, TRA-33)', () => {
   });
 
   test('los turnos por horas se buscan por día y la tarjeta dice cuándo son (TRA-24)', async () => {
-    const tomorrow = dayFromToday(1);
+    const tomorrow = workToday(1);
     const calls = mockServer({
       '/v1/trabajo/jobs': [
         { jobs: [CARD, SHIFT] },

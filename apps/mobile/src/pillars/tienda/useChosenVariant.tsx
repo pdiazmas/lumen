@@ -11,7 +11,8 @@ const FEW = 5;
 
 /**
  * Elegir talla, color o modelo: el selector, la elegida y si se puede añadir. Lo agotado se ve y no
- * se elige. Un producto sin opciones no pregunta nada.
+ * se elige. Un producto sin opciones no pregunta nada;
+ * si solo le queda una, se ve cuál es.
  */
 export function useChosenVariant(product: Product | null) {
   const { t } = useTranslation();
@@ -23,7 +24,7 @@ export function useChosenVariant(product: Product | null) {
   );
   const picker = (
     <>
-      {options.length > 1 ? (
+      {options.length > 1 || options[0]?.name ? (
         <View style={{ gap: space[2] }} accessibilityLabel={t('tienda.options')}>
           <SectionTitle>{t('tienda.options')}</SectionTitle>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>

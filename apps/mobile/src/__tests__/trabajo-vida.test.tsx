@@ -1,6 +1,6 @@
 import type { Applicant, Job, JobCard, WorkContract } from '@lumen/contracts';
 import { isFinished, stateOf, wayOut } from '@/pillars/trabajo/contractState';
-import { dayFromToday } from '@/shell/calendarDay';
+import { workToday } from '@/pillars/trabajo/today';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { confirmationReplies, mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 import { fillShift, PROFILE, button, press } from '@/testing/trabajoForms';
@@ -22,7 +22,7 @@ const SHIFT: JobCard = {
   province: 'lleida',
   schedule: 'horas',
   contract: 'turno',
-  shiftDate: dayFromToday(5),
+  shiftDate: workToday(5),
   shiftPlan: { startsAt: '20:30', hours: 5, place: 'Carrer Major 1' },
   salary: { minCents: 1100, maxCents: 1100, period: 'hora', agreement: 'Hostelería' },
   publishedAt: '2026-12-20T10:00:00.000Z',
@@ -48,7 +48,7 @@ const CONTRACT: WorkContract = {
   agreement: 'Hostelería',
   hours: 5,
   totalCents: 5500,
-  startsOn: dayFromToday(5),
+  startsOn: workToday(5),
   terms: '',
   companySignedAt: '2026-12-21T10:00:00.000Z',
   workerSignedAt: '2026-12-22T10:00:00.000Z',
@@ -63,7 +63,7 @@ const OWN = { ...COMPANY, description: '', restaurantId: null, role: 'propietari
 beforeEach(() => signedIn());
 
 describe('Cómo acaba un contrato (D-239)', () => {
-  const past = dayFromToday(-1);
+  const past = workToday(-1);
   const asked = { releaseAskedAt: '2026-12-23T10:00:00.000Z' };
   const cancelled = { cancelled: { at: '2026-12-23T10:00:00.000Z', by: 'trabajador' as const } };
 
@@ -71,7 +71,7 @@ describe('Cómo acaba un contrato (D-239)', () => {
     ['sin firmar, la persona lo rechaza', { workerSignedAt: null }, 'refuse'],
     ['sin firmar, la empresa lo anula', { workerSignedAt: null, side: 'empresa' }, 'void'],
     ['firmado y por venir, la persona renuncia', {}, 'renounce'],
-    ['el día del turno ya no se renuncia', { startsOn: dayFromToday(0) }, null],
+    ['el día del turno ya no se renuncia', { startsOn: workToday(0) }, null],
     ['a petición de la empresa se acepta también después', { startsOn: past, ...asked }, 'accept'],
     ['firmado, la empresa solo puede pedirlo', { side: 'empresa', startsOn: past }, 'ask'],
     ['y lo pide una vez', { side: 'empresa', ...asked }, null],
@@ -94,7 +94,7 @@ describe('Cómo acaba un contrato (D-239)', () => {
     const paid = { ...CONTRACT, startsOn: past, paidAt: '2026-12-23T10:00:00.000Z' };
     expect(isFinished(paid)).toBe(false);
     expect(isFinished({ ...paid, myRating: 5 })).toBe(true);
-    expect(isFinished({ ...paid, startsOn: dayFromToday(-15) })).toBe(true);
+    expect(isFinished({ ...paid, startsOn: workToday(-15) })).toBe(true);
   });
 
   test('la persona acepta la petición de la empresa y se le dice que no cobrará', async () => {
@@ -130,7 +130,7 @@ describe('Turnos con su horario (TRA-24)', () => {
   test('publicar manda el horario, y una hora imposible no pasa', async () => {
     const calls = mockServer({ [MINE]: [{ companies: [OWN] }], [`${PANEL}/jobs`]: [JOB] });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/publicar` });
-    await fillShift(dayFromToday(3), '11');
+    await fillShift(workToday(3), '11');
     expect(screen.getByText(/^5 horas · 55,00\s€ brutos$/)).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Hora de inicio'), '2570');
     await press('Publicar oferta');
@@ -246,7 +246,7 @@ describe('Corregir y reabrir una oferta (D-240)', () => {
   });
 
   test('un turno pasado ni se reabre ni se corrige: solo se repite', async () => {
-    await candidates({ open: false, shiftDate: dayFromToday(-1) });
+    await candidates({ open: false, shiftDate: workToday(-1) });
     expect(await button('Repetir oferta')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^(Editar|Reabrir|Cerrar) oferta$/ })).toBeNull();
   });

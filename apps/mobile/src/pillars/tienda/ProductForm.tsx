@@ -35,6 +35,8 @@ interface Draft {
   key: number;
   id?: string;
   name: string;
+  /** Se le ha puesto nombre: se sigue viendo aunque quede sola. */
+  named: boolean;
   stock: string;
   /** Las que había al abrir el formulario. */
   seenStock?: number;
@@ -55,11 +57,12 @@ const draft = (option?: OwnProduct['variants'][number]): Draft => ({
   key: ++lastKey,
   id: option?.id,
   name: option?.name ?? '',
+  named: !!option?.name,
   stock: option ? String(option.stock) : '',
   seenStock: option?.stock,
 });
 
-/** Tallas, colores o modelos con sus unidades. Con una sola opción solo se piden las unidades. */
+/** Tallas, colores o modelos con sus unidades. De una sola sin nombre solo se piden las unidades. */
 function Options({
   options,
   repeated,
@@ -82,12 +85,12 @@ function Options({
             key={option.key}
             style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[2] }}
           >
-            {many ? (
+            {many || option.named ? (
               <View style={{ flex: 2 }}>
                 <TextField
                   label={t('tienda.sell.optionName', { n: i + 1 })}
                   value={option.name}
-                  onChangeText={(name) => set(option.key, { name })}
+                  onChangeText={(name) => set(option.key, { name, named: true })}
                   maxLength={30}
                 />
               </View>
@@ -171,7 +174,7 @@ function Form({ product }: { product?: OwnProduct }) {
     photoIds,
     variants: options.map((option) => ({
       id: option.id,
-      name: options.length > 1 ? option.name : '',
+      name: option.name,
       stock: UNITS.test(option.stock.trim()) ? Number(option.stock) : NaN,
       seenStock: option.seenStock,
     })),

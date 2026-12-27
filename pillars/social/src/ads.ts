@@ -9,6 +9,7 @@ import {
   type AdProduct,
   type OffSale,
   type ReelAds,
+  type StoppedAd,
   type VenueAd,
   type VenueAds,
   type VenueAdState,
@@ -264,7 +265,7 @@ export class AdService {
       this.ctx.db
         .select({ ad: ads, post: posts })
         .from(ads)
-        .innerJoin(posts, eq(posts.id, ads.postId))
+        .leftJoin(posts, eq(posts.id, ads.postId))
         .where(mine)
         .orderBy(desc(ads.createdAt)),
       this.ctx.db
@@ -281,35 +282,31 @@ export class AdService {
         .limit(REELS_SHOWN),
       this.ctx.db.select().from(profiles).where(eq(profiles.accountId, ownerId)),
     ]);
-    const views = await this.hydrate(ownerId, [...rows.map((row) => row.post), ...reels]);
+    const views = await this.hydrate(ownerId, [...rows.flatMap((row) => row.post ?? []), ...reels]);
     const sold = await salesOf?.(rows.map((row) => row.ad.id));
     const byAd = new Map(totals.map((row) => [row.adId, row]));
     const onSale = new Map(products.map((product) => [product.id, product]));
     const off = new Map(offSale.map((one) => [one.product.id, one]));
-    const shown = rows.flatMap(({ ad, post: row }): (VenueAd & { stopped: boolean })[] => {
-      const post = views.get(row.id);
-      if (!post) return [];
+    const figures = (ad: AdRow): StoppedAd => {
       const total = byAd.get(ad.id);
-      const why = onSale.has(ad.productId) ? null : (off.get(ad.productId)?.why ?? 'sin-producto');
-      return [
-        {
-          stopped: !!ad.removedAt,
-          id: ad.id,
-          post,
-          product: onSale.get(ad.productId) ?? off.get(ad.productId)?.product ?? null,
-          active: ad.active,
-          state: stateOf(ad, row, why),
-          views: ad.pastViews + Number(total?.views ?? 0),
-          opens: ad.pastOpens + Number(total?.opens ?? 0),
-          ...(sold?.get(ad.id) ?? NO_SALES),
-        },
-      ];
-    });
-    const which = (wanted: boolean) =>
-      shown.flatMap(({ stopped, ...ad }) => (stopped === wanted ? [ad] : []));
+      return {
+        id: ad.id,
+        product: onSale.get(ad.productId) ?? off.get(ad.productId)?.product ?? null,
+        views: ad.pastViews + Number(total?.views ?? 0),
+        opens: ad.pastOpens + Number(total?.opens ?? 0),
+        ...(sold?.get(ad.id) ?? NO_SALES),
+      };
+    };
     return {
-      ads: which(false),
-      stopped: which(true),
+      ads: rows.flatMap(({ ad, post: row }): VenueAd[] => {
+        const post = row && views.get(row.id);
+        if (!post || ad.removedAt) return [];
+        const why = onSale.has(ad.productId)
+          ? null
+          : (off.get(ad.productId)?.why ?? 'sin-producto');
+        return [{ ...figures(ad), post, active: ad.active, state: stateOf(ad, row, why) }];
+      }),
+      stopped: rows.flatMap(({ ad }) => (ad.removedAt ? [figures(ad)] : [])),
       reels: reels.flatMap((reel) => views.get(reel.id) ?? []),
       products,
       privateAccount: profile?.private ?? false,
@@ -414,13 +411,12 @@ export class AdService {
     return and(eq(ads.id, adId), eq(ads.ownerId, ownerId), isNull(ads.removedAt));
   }
 
-  /** Los que un negocio tiene puestos, sin los de reels borrados; con `since`, los quitados desde entonces. */
+  /** Los que un negocio tiene puestos; con `since`, también los quitados desde entonces. */
   private live(ownerId: string, venueId: string, since?: Date) {
     return and(
       eq(ads.ownerId, ownerId),
       eq(ads.venueId, venueId),
       or(isNull(ads.removedAt), since && gt(ads.removedAt, since)),
-      isNotNull(ads.postId),
     );
   }
 

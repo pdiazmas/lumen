@@ -2,6 +2,7 @@ import {
   SHIPPING_ADDRESS_MAX,
   SHOP_SHIPPING_MAX_CENTS,
   ShopInputSchema,
+  isLatinName,
   isReservedShopName,
   type SellerPanel,
   type Shop,
@@ -96,7 +97,13 @@ function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerP
         label={t('tienda.sell.shopName')}
         value={name}
         onChangeText={setName}
-        error={isReservedShopName(name) ? t('tienda.sell.reservedName') : undefined}
+        error={
+          !isLatinName(name)
+            ? t('tienda.sell.latinName')
+            : isReservedShopName(name)
+              ? t('tienda.sell.reservedName')
+              : undefined
+        }
         maxLength={40}
       />
       <TextField

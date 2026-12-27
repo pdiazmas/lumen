@@ -1,7 +1,7 @@
 /** Listas largas, lo que se avisa al publicar y lo que se deja de ver (ronda 4, D-242). */
 import type { Notice, WorkContract } from '@lumen/contracts';
 import { noticeTarget, noticeText } from '@/center/text';
-import { dayFromToday } from '@/shell/calendarDay';
+import { workToday } from '@/pillars/trabajo/today';
 import { i18n } from '@/shell/i18n';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
@@ -110,7 +110,7 @@ describe('Publicar sin discriminar y con la jornada clara', () => {
   test('avisa de lo que puede excluir y de las horas, y deja publicar', async () => {
     mockServer({ [`${EMPLOYER}/companies`]: [mine] });
     await open(PUBLISH);
-    await fillShift(dayFromToday(5), '14');
+    await fillShift(workToday(5), '14');
     expect(screen.queryByText('Puede dejar fuera a alguien')).toBeNull();
     // De 20:00 a 01:00: cinco horas, algunas de noche.
     expect(screen.getByText(/Hay horas de noche/)).toBeTruthy();
@@ -131,7 +131,7 @@ describe('Publicar sin discriminar y con la jornada clara', () => {
       [`${PANEL}/jobs`]: [serverFailure(422, 'QUESTION_NOT_ALLOWED')],
     });
     await open(PUBLISH);
-    await fillShift(dayFromToday(5), '14');
+    await fillShift(workToday(5), '14');
     await fireEvent.changeText(
       screen.getByLabelText('Preguntas para quien se inscribe'),
       '¿Tienes hijos?',
@@ -151,7 +151,7 @@ describe('Contratos', () => {
             {
               ...CONTRACT,
               side: 'trabajador',
-              startsOn: dayFromToday(3),
+              startsOn: workToday(3),
               workerSignedAt: null,
               ...contract,
             },
@@ -184,16 +184,16 @@ describe('Contratos', () => {
     const write = (label: string, day: string) =>
       fireEvent.changeText(screen.getByLabelText(label), typed(day));
     const send = () => screen.getByRole('button', { name: 'Enviar contrato' });
-    await write('Empieza', dayFromToday(5));
+    await write('Empieza', workToday(5));
     expect(send()).toBeDisabled();
-    await write('Termina', dayFromToday(4));
+    await write('Termina', workToday(4));
     expect(await screen.findByText('Tiene que ser el día en que empieza o después')).toBeTruthy();
-    await write('Termina', dayFromToday(90));
+    await write('Termina', workToday(90));
     await fireEvent.press(send());
     await waitFor(() =>
       expect(calls.find((call) => call.path.endsWith('/contract'))?.body).toMatchObject({
-        startsOn: dayFromToday(5),
-        endsOn: dayFromToday(90),
+        startsOn: workToday(5),
+        endsOn: workToday(90),
       }),
     );
   });

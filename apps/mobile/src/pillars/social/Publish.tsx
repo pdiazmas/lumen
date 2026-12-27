@@ -29,8 +29,11 @@ async function uploadReel(video: LocalVideo, edit: VideoEdit): Promise<string> {
   const id = await uploadOnce({ uri: video.uri, ...trim }, () => uploadVideo(video, trim));
   const subtitles = shiftCues(edit.subtitles, edit.start * 1000, edit.end * 1000);
   const overlay = edit.overlay.trim() || null;
-  await postsApi.videoDetails(id, { subtitles, overlay });
-  return id;
+  // Una sola vez: si el corte llegó al publicar, el vídeo ya está en su publicación y no se cambia.
+  return uploadOnce({ id, subtitles, overlay }, async () => {
+    await postsApi.videoDetails(id, { subtitles, overlay });
+    return { id };
+  });
 }
 
 /** Solo se guarda la música con título y artista. */

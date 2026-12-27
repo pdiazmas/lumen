@@ -100,12 +100,16 @@ export const VenueAdSchema = z
   .strict();
 export type VenueAd = z.infer<typeof VenueAdSchema>;
 
+/** Un anuncio que ya no sale, porque se quitó o se borró su reel, y lo que aún vende. */
+export const StoppedAdSchema = VenueAdSchema.omit({ post: true, active: true, state: true });
+export type StoppedAd = z.infer<typeof StoppedAdSchema>;
+
 /** Pantalla «Anuncios en reels» de un restaurante: los suyos y con qué puede hacer otro. */
 export const VenueAdsSchema = z
   .object({
     ads: z.array(VenueAdSchema),
     /** Los que se quitaron hace poco: quien los abrió aún puede comprar y cuenta como venta suya. */
-    stopped: z.array(VenueAdSchema).default([]),
+    stopped: z.array(StoppedAdSchema).default([]),
     /** Reels propios que etiquetan el restaurante. */
     reels: z.array(PostSchema),
     products: z.array(AdProductSchema),

@@ -1,6 +1,6 @@
 import type { Applicant, Job, WorkContract } from '@lumen/contracts';
 import { fireEvent, screen } from '@testing-library/react-native';
-import { dayFromToday } from '@/shell/calendarDay';
+import { workToday } from '@/pillars/trabajo/today';
 
 /** Un perfil profesional que ya vale para inscribirse. */
 export const PROFILE = {
@@ -71,7 +71,7 @@ export const CONTRACT: WorkContract = {
   agreement: 'Hostelería',
   hours: 5,
   totalCents: 5500,
-  startsOn: dayFromToday(0),
+  startsOn: workToday(0),
   terms: '',
   companySignedAt: '2026-12-21T10:00:00.000Z',
   workerSignedAt: '2026-12-22T10:00:00.000Z',

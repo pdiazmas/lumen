@@ -236,7 +236,7 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
       };
     case 'tienda.dispatch':
       return {
-        title: t('center.notice.shopDispatch'),
+        title: t('center.notice.shopDispatch', { count: notice.others + 1, date: date(notice.at) }),
         subtitle: t('center.notice.shopDispatchSub'),
       };
     case 'tienda.order':
@@ -376,8 +376,11 @@ export function noticeTarget(notice: Notice): Href {
     case 'tienda.order':
     case 'tienda.return':
     case 'tienda.claim':
-    case 'tienda.dispatch':
       return section('/tienda/vender');
+    case 'tienda.dispatch':
+      return notice.ref
+        ? { pathname: '/tienda/ventas', params: { venta: notice.ref } }
+        : section('/tienda/vender');
     case 'tienda.paid':
       return '/tienda/ventas';
     case 'social.follow':

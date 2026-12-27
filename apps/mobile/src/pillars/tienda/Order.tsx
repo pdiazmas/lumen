@@ -169,6 +169,7 @@ export default function Order() {
   return (
     <Screen
       onRefresh={reload}
+      stale={failed}
       // Tras un paso se vuelve arriba, donde pone en qué ha quedado.
       resetKey={`${status} ${order.returnSentAt} ${order.deadline}`}
       header={<ScreenHeader title={shopName} leading={<BackButton />} />}

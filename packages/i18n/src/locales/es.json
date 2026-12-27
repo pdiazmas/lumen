@@ -1596,7 +1596,8 @@
     "bestFriendsEmpty": "Los mejores amigos se eligen entre las personas que sigues.",
     "acceptedYou": "{{name}} ha aceptado tu solicitud",
     "showVerifiedText": "Solo se ve si has verificado tu identidad",
-    "pickPhoto": "Elegir foto"
+    "pickPhoto": "Elegir foto",
+    "fromGallery": "Elegir de la galería"
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",
@@ -2140,8 +2141,9 @@
       "recalledSub": "Deja de usarlo si no te parece seguro y mira el pedido",
       "shopPaid_one": "Has cobrado una venta",
       "shopPaid_other": "Has cobrado {{count}} ventas",
-      "shopDispatch": "Hoy tenías que enviar una venta",
-      "shopDispatchSub": "Mándala o di que no puedes"
+      "shopDispatchSub": "Mándala o di que no puedes",
+      "shopDispatch_one": "Dijiste que esta venta saldría el {{date}}",
+      "shopDispatch_other": "Dijiste que {{count}} ventas saldrían el {{date}}"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -4760,7 +4762,7 @@
       "noProducts": "Aún no tienes productos. Añade el primero.",
       "removed": "Retirado por LUMEN",
       "paused": "Fuera de venta",
-      "stock": "{{count}} en stock",
+      "stock": "{{amount}} en stock",
       "onSale": "A la venta",
       "onSaleText": "Si lo apagas, deja de verse en la Tienda y en los anuncios.",
       "add": "Añadir producto",
@@ -4874,7 +4876,9 @@
       "untrackedText": "Si dicen que no ha llegado, no podrás demostrar que lo mandaste. Lo puedes añadir después, mientras va de camino.",
       "untrackedGo": "Enviar sin seguimiento",
       "addTracking": "Añadir el número",
-      "steps": "Son tres pasos: verificar tu identidad, abrir tu cuenta de Banco y crear la tienda."
+      "steps": "Son tres pasos: verificar tu identidad, abrir tu cuenta de Banco y crear la tienda.",
+      "saleLost": "No se ha podido abrir la venta.",
+      "latinName": "Escríbelo con letras latinas."
     },
     "orderBy": "Orden",
     "filters": "Ordenar y filtrar",
@@ -4909,7 +4913,7 @@
     "cartReduced": "Quedan menos unidades de las que querías: hemos ajustado la cantidad.",
     "wasPrice": "antes {{amount}}",
     "remove": "Quitar",
-    "unavailable": "Ya no se pueden comprar",
+    "unavailable": "Ahora no se pueden comprar",
     "goneCount_one": "{{count}} producto ya no está a la venta",
     "goneCount_other": "{{count}} productos ya no están a la venta",
     "street": "Calle, número y piso",
@@ -5010,7 +5014,8 @@
     "promised": "La tienda dijo que saldría",
     "recalled": "Hemos retirado de la Tienda: {{names}}",
     "recalledText": "Lo vendía {{shop}}. Deja de usarlo si no te parece seguro. Mientras dure el plazo puedes devolverlo; después, escríbenos desde «Pedir ayuda».",
-    "balanceShort": "Te faltan {{amount}} de saldo. Podrás recargar al confirmar."
+    "balanceShort": "Te faltan {{amount}} de saldo. Podrás recargar al confirmar.",
+    "removeName": "Quitar {{name}}"
   },
   "contacts": {
     "title": "Correo y teléfono",
