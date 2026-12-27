@@ -22,6 +22,12 @@ export const TOPIC_ICONS: Record<Notice['topic'], IconName> = {
 type SocialKind =
   'comment' | 'mention' | 'follow' | 'collab' | 'event' | 'eventCancelled' | 'request' | 'accepted';
 
+/** Lo que contesta la persona a un contrato, si no es firmarlo. */
+const ANSWERS: Record<string, 'refused' | 'renounced'> = {
+  rechazado: 'refused',
+  renuncia: 'renounced',
+};
+
 /** Cómo se escriben los importes y las fechas en el idioma de la persona. */
 interface Formats {
   euros: (cents: number) => string;
@@ -125,8 +131,13 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
       };
     case 'trabajo.signed':
       return {
-        title: t(`center.notice.${notice.detail === 'rechazado' ? 'refused' : 'signed'}`),
+        title: t(`center.notice.${ANSWERS[notice.detail ?? ''] ?? 'signed'}`),
         subtitle: topic,
+      };
+    case 'trabajo.voided':
+      return {
+        title: t(`center.notice.${notice.detail === 'peticion' ? 'releaseAsked' : 'voided'}`),
+        subtitle: t('center.notice.voidedSub'),
       };
     case 'comida.rejected':
       return { title: t('center.notice.rejected'), subtitle: t('center.notice.rejectedSub') };
@@ -232,6 +243,7 @@ export function noticeTarget(notice: Notice): Href {
         ? { pathname: '/trabajo/oferta/[id]', params: { id: notice.ref } }
         : section('/trabajo/candidaturas');
     case 'trabajo.contract':
+    case 'trabajo.voided':
       return section('/trabajo/candidaturas');
     case 'trabajo.invite':
       return '/trabajo/empresas';

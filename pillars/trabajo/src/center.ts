@@ -1,13 +1,15 @@
 import { noticeOf, noticePerRef, type CenterSource, type Notice } from '@lumen/contracts';
-import { and, desc, eq, gt, inArray, ne, or } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, notExists, or } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import type { ApplicationService } from './applications';
-import { MANAGERS } from './companies';
+import { MANAGERS, type CompanyService } from './companies';
 import type { TrabajoContext } from './context';
 import type { ContractService } from './contracts';
 import { activity, applications, contracts, jobs, members } from './schema';
 
 const RECENT_MS = 7 * 24 * 3600_000;
 const ROWS_MAX = 200;
+const newer = alias(contracts, 'newer');
 
 /**
  * Lo que Trabajo aporta al centro del Núcleo (TRV-04). A quien busca: las candidaturas cuyo estado ha
@@ -20,10 +22,11 @@ export function trabajoCenterSource(
   ctx: TrabajoContext,
   applicationService: ApplicationService,
   contractService: ContractService,
+  companyService: CompanyService,
 ): CenterSource {
   /** Invitaciones sin contestar, con la fecha en que se hicieron: el aviso se va al responder. */
-  const invitations = (accountId: string) =>
-    ctx.db
+  const invitations = async (accountId: string) => {
+    const pending = await ctx.db
       .selectDistinctOn([members.companyId], { companyId: members.companyId, at: activity.at })
       .from(members)
       .innerJoin(
@@ -36,6 +39,53 @@ export function trabajoCenterSource(
       )
       .where(and(eq(members.accountId, accountId), members.pending))
       .orderBy(members.companyId, desc(activity.at));
+    const blocked = await companyService.blockedWith(
+      accountId,
+      pending.map((row) => row.companyId),
+    );
+    return pending.filter((row) => !blocked.has(row.companyId));
+  };
+
+  /** Lo que la empresa ha hecho con mis contratos: anular uno, o pedirme anular el que ya firmé. */
+  const voided = (accountId: string, since: Date) =>
+    ctx.db
+      .select({
+        id: contracts.id,
+        applicationId: contracts.applicationId,
+        askedAt: contracts.releaseAskedAt,
+        cancelledAt: contracts.cancelledAt,
+      })
+      .from(contracts)
+      .where(
+        and(
+          eq(contracts.workerId, accountId),
+          or(
+            and(
+              eq(contracts.cancelledBy, 'empresa'),
+              gt(contracts.cancelledAt, since),
+              // Si ya le ha enviado otro, lo que importa es el nuevo.
+              notExists(
+                ctx.db
+                  .select({ id: newer.id })
+                  .from(newer)
+                  .where(
+                    and(
+                      eq(newer.applicationId, contracts.applicationId),
+                      isNull(newer.cancelledAt),
+                    ),
+                  ),
+              ),
+            ),
+            and(
+              isNotNull(contracts.releaseAskedAt),
+              isNull(contracts.cancelledAt),
+              isNull(contracts.paidAt),
+            ),
+          ),
+        ),
+      )
+      .orderBy(desc(contracts.id))
+      .limit(ROWS_MAX);
 
   async function forManager(accountId: string, since: Date): Promise<Notice[]> {
     const managed = ctx.db
@@ -86,10 +136,11 @@ export function trabajoCenterSource(
     return [
       ...noticePerRef('trabajo.applicants', waiting),
       ...answered.map(({ id, companyId, signedAt, cancelledAt }) =>
-        noticeOf('trabajo.signed', id, {
+        // Renunciar después de firmar es otro aviso, no el de la firma que ya se leyó.
+        noticeOf('trabajo.signed', signedAt && cancelledAt ? `${id}:renuncia` : id, {
           ref: companyId,
-          detail: signedAt ? 'firmado' : 'rechazado',
-          at: signedAt ?? cancelledAt!,
+          detail: !cancelledAt ? 'firmado' : signedAt ? 'renuncia' : 'rechazado',
+          at: cancelledAt ?? signedAt!,
         }),
       ),
     ];
@@ -99,18 +150,32 @@ export function trabajoCenterSource(
     topic: 'trabajo',
     async notices({ accountId }): Promise<Notice[]> {
       const since = new Date(ctx.clock.now().getTime() - RECENT_MS);
-      const [moved, unsigned, invited, managed] = await Promise.all([
+      const [moved, unsigned, invited, dropped, managed] = await Promise.all([
         applicationService.movedSince(accountId, since),
         contractService.unsignedFor(accountId),
         invitations(accountId),
+        voided(accountId, since),
         forManager(accountId, since),
       ]);
+      // Descartar anula el contrato que hubiera: con decir lo primero basta.
+      const discarded = new Set(
+        moved.filter((item) => item.status === 'descartada').map((item) => item.id),
+      );
       return [
         // El aviso se va al firmar.
         ...unsigned.map(({ id, at }) => noticeOf('trabajo.contract', id, { ref: id, at })),
         ...invited.map(({ companyId, at }) =>
           noticeOf('trabajo.invite', companyId, { ref: companyId, at }),
         ),
+        ...dropped
+          .filter((item) => !discarded.has(item.applicationId))
+          .map(({ id, askedAt, cancelledAt }) =>
+            noticeOf('trabajo.voided', cancelledAt ? id : `${id}:peticion`, {
+              ref: id,
+              detail: cancelledAt ? 'anulado' : 'peticion',
+              at: cancelledAt ?? askedAt!,
+            }),
+          ),
         ...moved.map((item) =>
           // El estado va en la clave: cada cambio es un aviso nuevo.
           noticeOf('trabajo.status', `${item.id}:${item.status}`, {

@@ -223,9 +223,7 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
     // La persona rechaza el primero y la empresa le envía otro.
     const refused = await http().post(offerUrl).set(laia.auth).send(terms).expect(201);
     const cancelUrl = `/v1/trabajo/contracts/${refused.body.id}/cancellation`;
-    expect((await http().post(cancelUrl).set(marta.auth).expect(200)).body.cancelled.by).toBe(
-      'trabajador',
-    );
+    await http().post(cancelUrl).set(marta.auth).expect(200);
     const contract = await http().post(offerUrl).set(laia.auth).send(terms).expect(201);
     expect(contract.body.totalCents).toBe(5500);
 

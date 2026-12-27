@@ -4,7 +4,7 @@ import {
   type ApplicationStatusUpdate,
   type Job,
 } from '@lumen/contracts';
-import { Badge, Button, Card, EmptyState, Text, space } from '@lumen/ui';
+import { Badge, Button, Card, EmptyState, SecurityAlert, StatusText, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,12 +12,13 @@ import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { CardHeading } from '@/shell/CardHeading';
-import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { dayFromToday } from '@/shell/calendarDay';
 import { trabajoApi } from './api';
 import { ApplicantProfile } from './ApplicantProfile';
+import { CloseJob } from './CloseJob';
 import { ContractSheet } from './ContractSheet';
 import { STATUS_TONE } from './texts';
 
@@ -43,7 +44,14 @@ function ApplicantCard({
   const [expanded, setExpanded] = useState(false);
   const latest = profile.experience[0];
   const [contracting, setContracting] = useState(false);
-  const canContract = applicant.status === 'finalista' && !applicant.contracted;
+  const canContract = applicant.status === 'finalista' && !applicant.contracted && !applicant.own;
+  // Con un contrato vivo solo cabe descartar; firmado, o si es la propia, no se decide nada.
+  const moves =
+    applicant.hired || applicant.own
+      ? []
+      : APPLICATION_NEXT[applicant.status].filter(
+          (status) => status === 'descartada' || !applicant.contracted,
+        );
   return (
     <Card>
       <View style={{ gap: space[2] }}>
@@ -101,6 +109,7 @@ function ApplicantCard({
           </View>
         ))}
         {applicant.coverLetter ? <Text>{applicant.coverLetter}</Text> : null}
+        {applicant.own ? <Text tone="inkMuted">{t('trabajo.ownApplication')}</Text> : null}
         {move.error ? (
           <Text tone="danger" accessibilityLiveRegion="polite">
             {move.error}
@@ -134,7 +143,7 @@ function ApplicantCard({
           {applicant.contracted && !applicant.hired ? (
             <Badge label={t('trabajo.deal.sent')} tone="success" />
           ) : null}
-          {(applicant.hired ? [] : APPLICATION_NEXT[applicant.status]).map((status) => (
+          {moves.map((status) => (
             <Button
               key={status}
               label={t(`trabajo.moveTo.${status}`)}
@@ -181,6 +190,83 @@ function ApplicantCard({
   );
 }
 
+/** Lo que se puede hacer con la oferta: corregirla, cerrarla o volver a abrirla (D-240). */
+function ManageJob({
+  job,
+  hired,
+  onChanged,
+}: {
+  job: Job;
+  /** Ya ha firmado alguien. */
+  hired: boolean;
+  onChanged: () => void;
+}) {
+  const { t } = useTranslation();
+  const [closing, setClosing] = useState(false);
+  const reopen = useAction(
+    async () => {
+      await trabajoApi.reopenJob(job.id);
+      onChanged();
+    },
+    { LIMIT_REACHED: 'trabajo.jobsLimit' },
+  );
+  const past = job.shiftDate !== null && job.shiftDate < dayFromToday(0);
+  if (job.underReview || (!job.open && past)) return null;
+  return (
+    <View style={{ gap: space[3] }}>
+      {job.open && hired ? (
+        <SecurityAlert
+          tone="info"
+          title={t('trabajo.alreadyHired')}
+          text={t('trabajo.alreadyHiredText')}
+        />
+      ) : null}
+      <StatusText message={reopen.error} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+        {job.open ? (
+          <>
+            <Button
+              label={t('trabajo.editJob')}
+              variant="secondary"
+              small
+              onPress={() =>
+                router.push({
+                  pathname: '/trabajo/empresas/[id]/publicar',
+                  params: { id: job.company.id, oferta: job.id },
+                })
+              }
+            />
+            <Button
+              label={t('trabajo.closeOffer')}
+              variant="ghost"
+              small
+              onPress={() => setClosing(true)}
+            />
+          </>
+        ) : (
+          <Button
+            label={t('trabajo.reopen')}
+            variant="secondary"
+            small
+            loading={reopen.busy}
+            onPress={() => void reopen.run()}
+          />
+        )}
+      </View>
+      {closing ? (
+        <CloseJob
+          job={job}
+          onDone={() => {
+            setClosing(false);
+            onChanged();
+          }}
+          onClose={() => setClosing(false)}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 /** Candidatos de una oferta (m-emp-candidatos; TRA-12, TRA-15): perfil, respuestas y estado. */
 export default function Applicants() {
   const { t } = useTranslation();
@@ -189,11 +275,14 @@ export default function Applicants() {
     useCallback(() => trabajoApi.applicants(id), [id]),
   );
   // La oferta dice si es un turno suelto: de eso dependen las horas y el día del contrato.
-  const job = useResource(useCallback(() => trabajoApi.job(id), [id]));
+  const job = useFocusedResource(useCallback(() => trabajoApi.job(id), [id]));
   const applicants = data?.applicants ?? [];
+  const reloadAll = async () => {
+    await Promise.all([reload(), job.reload()]);
+  };
   return (
     <Screen
-      onRefresh={reload}
+      onRefresh={reloadAll}
       failed={failed && !data}
       loading={!data && !failed}
       missing={missing}
@@ -203,6 +292,13 @@ export default function Applicants() {
         <Text variant="titleMd" accessibilityRole="header">
           {job.data.title}
         </Text>
+      ) : null}
+      {job.data && data ? (
+        <ManageJob
+          job={job.data}
+          hired={applicants.some((applicant) => applicant.hired)}
+          onChanged={() => void reloadAll()}
+        />
       ) : null}
       {data && !applicants.length ? (
         <EmptyState

@@ -20,10 +20,13 @@ const withAny = <T extends string>(options: readonly T[]) => [ANY, ...options] a
 
 export function JobFilters({
   value,
+  hourly,
   onApply,
   onClose,
 }: {
   value: MoreFilters;
+  /** Ya se buscan trabajos por horas. */
+  hourly: boolean;
   onApply: (filters: MoreFilters) => void;
   onClose: () => void;
 }) {
@@ -32,8 +35,10 @@ export function JobFilters({
   const [contract, setContract] = useState<JobContract | typeof ANY>(value.contract ?? ANY);
   const [salary, setSalary] = useState(value.minSalaryCents ? euroText(value.minSalaryCents) : '');
   // Los turnos se pagan por horas: un mínimo anual no les encaja a ninguno.
-  const yearly = contract !== 'turno';
+  const yearly = contract !== 'turno' && !hourly;
   const minSalaryCents = yearly ? euroCents(salary) : null;
+  // Una cifra que no se entiende no puede quitar el filtro sin decirlo.
+  const wrong = yearly && salary.trim() !== '' && minSalaryCents === null;
   return (
     <Sheet visible title={t('trabajo.filters')} onClose={onClose}>
       <Choice
@@ -57,17 +62,21 @@ export function JobFilters({
           onChangeText={setSalary}
           keyboardType="decimal-pad"
           maxLength={10}
+          error={wrong ? t('trabajo.salaryWrong') : undefined}
         />
       ) : null}
       <Button
         label={t('trabajo.applyFilters')}
         block
-        onPress={() =>
-          onApply({
-            ...(province === ANY ? {} : { province }),
-            ...(contract === ANY ? {} : { contract }),
-            ...(minSalaryCents ? { minSalaryCents } : {}),
-          })
+        onPress={
+          wrong
+            ? undefined
+            : () =>
+                onApply({
+                  ...(province === ANY ? {} : { province }),
+                  ...(contract === ANY ? {} : { contract }),
+                  ...(minSalaryCents ? { minSalaryCents } : {}),
+                })
         }
       />
       <Button label={t('trabajo.clearFilters')} variant="ghost" block onPress={() => onApply({})} />

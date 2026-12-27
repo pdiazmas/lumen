@@ -91,16 +91,11 @@ describe('Vida del contrato (TRA-26)', () => {
     expect((await trabajo().contracts.listMine(MARTA)).map((c) => c.id)).toEqual([second.id, id]);
   });
 
-  it('la empresa lo anula antes de la firma, y firmado ya no lo toca nadie', async () => {
+  it('la empresa lo anula antes de la firma; firmado, la candidatura no se descarta', async () => {
     const { id, applicationId } = await sentShift();
     expect((await trabajo().contracts.cancel(LAIA, id)).cancelled?.by).toBe('empresa');
     const { id: next } = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
     await trabajo().contracts.sign(MARTA, next);
-    for (const who of [MARTA, LAIA]) {
-      await expect(trabajo().contracts.cancel(who, next)).rejects.toMatchObject({
-        code: 'CONFLICT',
-      });
-    }
     await expect(
       trabajo().applications.setStatus(LAIA, applicationId, 'descartada'),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
@@ -225,13 +220,19 @@ describe('Vida del contrato (TRA-26)', () => {
 describe('Baja de la cuenta con contratos (NUC-14)', () => {
   it('quien lleva sola una empresa paga antes los turnos firmados', async () => {
     const { id, company } = await signedShift();
+    // Uno que aún no ha llegado no la frena: se anula al irse.
+    await expect(trabajo().assertSettled(LAIA)).resolves.toBeUndefined();
+    later(UNTIL_SHIFT);
     await expect(trabajo().assertSettled(LAIA)).rejects.toMatchObject({ code: 'SHIFTS_UNPAID' });
+    // Ni uno que no puede pagar porque quien lo hizo no tiene cuenta.
+    bank.without.add(MARTA);
+    await expect(trabajo().assertSettled(LAIA)).resolves.toBeUndefined();
+    bank.without.clear();
     await expect(trabajo().assertSettled(MARTA)).resolves.toBeUndefined();
     // Con otra persona que la gestiona, puede pagarlos ella.
     await join(company.id, POL, 'pol');
     await expect(trabajo().assertSettled(LAIA)).resolves.toBeUndefined();
     await trabajo().companies.removeMember(LAIA, company.id, POL);
-    later(UNTIL_SHIFT);
     await trabajo().contracts.pay(LAIA, id);
     await expect(trabajo().assertSettled(LAIA)).resolves.toBeUndefined();
   });

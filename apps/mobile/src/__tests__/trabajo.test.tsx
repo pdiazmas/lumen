@@ -372,6 +372,9 @@ describe('Perfil profesional (TRA-01, TRA-03, NUC-06)', () => {
     expect(await screen.findByText('Institut Torre Vicens · 2018 – 2020')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText('Perfil guardado')).toBeTruthy();
+    // Con otro cambio sin guardar, dejar puesto «Perfil guardado» engañaría.
+    await fireEvent.changeText(screen.getByLabelText('Titular'), 'Jefa de sala');
+    expect(screen.queryByText('Perfil guardado')).toBeNull();
     const saved = calls.find((c) => c.path === '/v1/trabajo/profile' && c.body)?.body;
     expect(saved).toMatchObject({
       name: 'Marta Soler',
@@ -388,16 +391,11 @@ describe('Perfil profesional (TRA-01, TRA-03, NUC-06)', () => {
     expect(screen.getByText('Mis empresas')).toBeTruthy();
   });
 
-  test('sin identidad verificada explica cómo verificarse', async () => {
-    mockServer({
-      '/v1/trabajo/profile': [{ profile: null }, serverFailure(403, 'FORBIDDEN')],
-    });
+  test('sin identidad verificada se pide antes de rellenar nada', async () => {
+    mockServer({ '/v1/trabajo/profile': [{ profile: null }] });
     await renderRouter(routes(), { initialUrl: '/trabajo/perfil' });
-    await fireEvent.changeText(await screen.findByLabelText('Nombre y apellidos'), 'Pol');
-    await fireEvent.changeText(screen.getByLabelText('Titular'), 'Mozo de almacén');
-    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText('Verifica tu identidad')).toBeTruthy();
-    expect(screen.queryByText('Mis empresas')).toBeNull();
+    expect(screen.queryByLabelText('Nombre y apellidos')).toBeNull();
   });
 });
 
@@ -411,8 +409,8 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
 
   test('publicar exige salario y convenio, y los envía en céntimos', async () => {
     const calls = mockServer({
-      [`${PANEL}/jobs`]: [{ jobs: [] }, JOB],
-      [`${PANEL}/activity`]: [{ activity: [] }],
+      '/v1/trabajo/employer/companies': [mine('gestor')],
+      [`${PANEL}/jobs`]: [JOB],
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/publicar` });
     await fireEvent.changeText(await screen.findByLabelText('Puesto'), 'Ayudante de cocina');
@@ -430,10 +428,14 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
       screen.getByLabelText('Preguntas para quien se inscribe'),
       '¿Tienes carné de manipulador?\n\n¿Puedes empezar en enero?',
     );
+    // La provincia no viene puesta: sin elegirla se publicaba en Barcelona.
+    expect(screen.getByText('Te falta: Dónde')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Girona' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar oferta' }));
     await waitFor(() => expect(calls.some((c) => c.body)).toBe(true));
     expect(calls.find((c) => c.body)?.body).toMatchObject({
       title: 'Ayudante de cocina',
+      province: 'girona',
       questions: [
         { text: '¿Tienes carné de manipulador?', options: null },
         { text: '¿Puedes empezar en enero?', options: null },
@@ -612,10 +614,9 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     // El servidor pide confirmar la identidad antes de pagar (R7A-05): después se paga solo.
     await fireEvent.changeText(await screen.findByLabelText('Código de verificación'), '123456');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
-    await fireEvent.press(
-      await screen.findByRole('button', { name: 'Ver contratos anteriores (1)' }),
-    );
+    // Pagado y sin valorar sigue a la vista: plegado, no se valoraba nunca.
     expect(await screen.findByText('Pagado')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Valorar a Marta Soler' })).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/payment'))?.body).toEqual({
       idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
     });
@@ -731,6 +732,7 @@ describe('Acceso seguro de empresa (EMP-09)', () => {
   test('sin passkey, crear una empresa explica que hace falta y lleva a crearla', async () => {
     mockServer({
       '/v1/trabajo/employer/companies': [{ companies: [] }, serverFailure(403, 'PASSKEY_REQUIRED')],
+      '/v1/trabajo/profile': [{ profile: PROFILE }],
     });
     await renderRouter(routes(), { initialUrl: '/trabajo/empresas' });
     await fireEvent.press(

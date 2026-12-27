@@ -22,6 +22,7 @@ import { isVerified } from '../http/ports';
 export const trabajoIdentityPort = (identity: Identity, requirePasskey = false): IdentityPort => ({
   isVerified: isVerified(identity),
   activeAmong: (ids) => identity.directory.activeAmong(ids),
+  restrictedAmong: (ids) => identity.directory.restrictedAmong(ids),
   hasPasskey: async (accountId) =>
     !requirePasskey || (await identity.passkeys.list(accountId)).length > 0,
   accountByUsername: async (username) =>
@@ -37,6 +38,10 @@ export const trabajoWalletPort = (wallet: Wallet): WalletPort => ({
   // La clave es el identificador del contrato (EST-58): consta en el asiento como su origen.
   pay: (payerId, payment) =>
     wallet.payments.payroll(payerId, payment, `contrato:${payment.idempotencyKey}`),
+  canReceive: async (ids) => {
+    const accounts = await wallet.accounts.byOwners(ids);
+    return new Set(accounts.flatMap(({ ownerId }) => ownerId ?? []));
+  },
 });
 
 /** Restaurantes de prueba que son también empresas de prueba: comparten nombre (TRA-29). */

@@ -1,5 +1,18 @@
 import { LumenError, type PublicProfile } from '@lumen/contracts';
-import { and, desc, eq, inArray, isNotNull, like, not, notExists, or, sql } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  like,
+  ne,
+  not,
+  notExists,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { containsWords, escapeLike } from '@lumen/search';
 import type { IdentityContext } from './context';
 import { contactDigest } from './otp';
@@ -119,14 +132,23 @@ export class DirectoryService {
     return rows.map((row) => row.id);
   }
 
-  /** De estas cuentas, las activas y sin medida de moderación. */
-  async activeAmong(ids: string[]): Promise<Set<string>> {
+  private async among(ids: string[], condition: SQL | undefined): Promise<Set<string>> {
     if (!ids.length) return new Set();
     const rows = await this.ctx.db
       .select({ id: accounts.id })
       .from(accounts)
-      .where(and(inArray(accounts.id, ids), visible));
+      .where(and(inArray(accounts.id, ids), condition));
     return new Set(rows.map((row) => row.id));
+  }
+
+  /** De estas cuentas, las activas y sin medida de moderación. */
+  activeAmong(ids: string[]): Promise<Set<string>> {
+    return this.among(ids, visible);
+  }
+
+  /** De estas cuentas, las que tienen una medida de moderación. */
+  restrictedAmong(ids: string[]): Promise<Set<string>> {
+    return this.among(ids, ne(accounts.moderation, 'none'));
   }
 
   /** Si la cuenta existe y no está cerrada: una restringida se puede denunciar y cobra lo suyo. */

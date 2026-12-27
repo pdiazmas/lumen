@@ -4,6 +4,7 @@ import {
   type JobCard,
   type JobQuery,
   type Salary,
+  type ShiftPlan,
 } from '@lumen/contracts';
 import type { BadgeTone } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
@@ -43,6 +44,16 @@ export function useJobSummary() {
       t(`trabajo.province.${job.province}`),
       t(`trabajo.schedule.${job.schedule}`),
     ].join(' · ');
+}
+
+/** «20:00 – 01:00»: cuándo empieza y acaba un turno. */
+export function useShiftHours() {
+  const { t } = useTranslation();
+  return ({ startsAt, hours }: Pick<ShiftPlan, 'startsAt' | 'hours'>) => {
+    const [hour, minutes] = startsAt.split(':');
+    const end = String((Number(hour) + hours) % 24).padStart(2, '0');
+    return t('trabajo.shift.hours', { from: startsAt, to: `${end}:${minutes}` });
+  };
 }
 
 /** Una búsqueda guardada, en palabras: «sala · Hostelería · Lleida». */

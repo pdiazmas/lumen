@@ -30,13 +30,13 @@ const start = async (env: string, employerPasskeyRequired: boolean) => {
 describe('arranque de Trabajo', () => {
   test('en producción no hay ofertas inventadas y la passkey es obligatoria (EMP-09)', async () => {
     const trabajo = await start('production', true);
-    expect(await trabajo.jobs.search(ANYONE, {})).toEqual([]);
+    expect((await trabajo.jobs.search(ANYONE, {})).jobs).toEqual([]);
     expect(await trabajo.ctx.identity.hasPasskey(ANYONE)).toBe(false);
   });
 
   test('en desarrollo arranca con las de prueba y sin exigir passkey', async () => {
     const trabajo = await start('development', false);
-    expect((await trabajo.jobs.search(ANYONE, {})).length).toBeGreaterThan(0);
+    expect((await trabajo.jobs.search(ANYONE, {})).jobs.length).toBeGreaterThan(0);
     expect(await trabajo.ctx.identity.hasPasskey(ANYONE)).toBe(true);
   });
 });

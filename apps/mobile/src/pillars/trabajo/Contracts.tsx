@@ -1,149 +1,21 @@
 import { RATING_COMMENT_MAX, type WorkContract } from '@lumen/contracts';
-import { Badge, Button, Card, KeyValue, PaymentSheet, Sheet, Text, space } from '@lumen/ui';
-import type { BadgeTone } from '@lumen/ui';
+import { Badge, Button, Card, PaymentSheet, Text, space } from '@lumen/ui';
+import { router } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
+import { isCompiled } from '@/pillars/registry';
 import { useEuros } from '@/purchases/useEuros';
-import { dayFromToday } from '@/shell/calendarDay';
 import { haptic } from '@/shell/haptics';
 import { CardHeading } from '@/shell/CardHeading';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { RatingSheet } from '@/shell/RatingSheet';
-import { useFormatDate } from '@/shell/useFormatDate';
 import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { trabajoApi } from './api';
-
-type State = 'owed' | 'pending' | 'signed' | 'paid' | 'cancelled' | 'refused';
-
-const STATE_TONE: Record<State, BadgeTone> = {
-  pending: 'warning',
-  signed: 'success',
-  paid: 'success',
-  owed: 'warning',
-  cancelled: 'neutral',
-  refused: 'neutral',
-};
-
-/** En qué punto está el contrato: manda lo último que le ha pasado. */
-function stateOf(contract: WorkContract): State {
-  if (contract.cancelled) {
-    return contract.cancelled.by === 'trabajador' ? 'refused' : 'cancelled';
-  }
-  if (contract.paidAt) return 'paid';
-  if (!contract.workerSignedAt) return 'pending';
-  // Un turno hecho y sin pagar no es lo mismo que uno por venir. A quien trabajó se le dice «Firmado».
-  const due =
-    contract.side === 'empresa' &&
-    contract.totalCents !== null &&
-    contract.startsOn <= dayFromToday(0);
-  return due ? 'owed' : 'signed';
-}
-
-/** Turnos que la empresa ya puede pagar: van por delante de todo lo demás. */
-export const isOwed = (contract: WorkContract) => stateOf(contract) === 'owed';
-
-/** Contratos en los que ya no queda nada por hacer. */
-const FINISHED: State[] = ['paid', 'cancelled', 'refused'];
-
-function useContractTexts() {
-  const { t } = useTranslation();
-  const euros = useEuros();
-  const date = useFormatDate();
-  const moment = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
-  return {
-    /** Con quién es el contrato, visto desde mi lado. */
-    party: (c: WorkContract) => (c.side === 'trabajador' ? c.companyName : c.workerName),
-    pay: (c: WorkContract) => t(`trabajo.salary.${c.period}`, { amount: euros(c.payCents) }),
-    starts: (c: WorkContract) => date(`${c.startsOn}T12:00:00Z`),
-    signature: (at: string | null) => (at ? moment(at) : t('trabajo.deal.unsigned')),
-  };
-}
-
-/**
- * El contrato completo (TRA-26). Se lee antes de firmar, que es un toque explícito, y se puede
- * volver a leer siempre. Sin firmar, la persona lo puede rechazar y la empresa, anular.
- */
-function ContractDetails({
-  contract,
-  onDone,
-  onCancel,
-  onClose,
-}: {
-  contract: WorkContract;
-  onDone: () => void;
-  onCancel: () => void;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const euros = useEuros();
-  const texts = useContractTexts();
-  const sign = useAction(async () => {
-    await trabajoApi.sign(contract.id);
-    haptic.success();
-    onDone();
-  });
-  const pending = stateOf(contract) === 'pending';
-  const worker = contract.side === 'trabajador';
-  return (
-    <Sheet visible title={t('trabajo.deal.title')} onClose={onClose}>
-      <View>
-        <KeyValue label={t('trabajo.job')} value={contract.jobTitle} />
-        <KeyValue label={t('trabajo.company')} value={contract.companyName} />
-        <KeyValue label={t('trabajo.deal.worker')} value={contract.workerName} />
-        <KeyValue label={t('trabajo.deal.pay')} value={texts.pay(contract)} />
-        <KeyValue label={t('trabajo.agreement')} value={contract.agreement} />
-        <KeyValue label={t('trabajo.deal.starts')} value={texts.starts(contract)} />
-        {contract.totalCents === null ? null : (
-          <KeyValue
-            label={t('trabajo.deal.shift', { count: contract.hours ?? 0 })}
-            value={euros(contract.totalCents)}
-          />
-        )}
-        <KeyValue
-          label={t('trabajo.deal.companySigned')}
-          value={texts.signature(contract.companySignedAt)}
-        />
-        <KeyValue
-          label={t('trabajo.deal.workerSigned', { name: contract.workerName })}
-          value={texts.signature(contract.workerSignedAt)}
-          last
-        />
-      </View>
-      {contract.terms ? <Text>{contract.terms}</Text> : null}
-      {pending && worker ? (
-        <>
-          <Text variant="bodySm" tone="inkMuted">
-            {t('trabajo.deal.signText')}
-          </Text>
-          {sign.error ? (
-            <Text tone="danger" accessibilityLiveRegion="polite">
-              {sign.error}
-            </Text>
-          ) : null}
-          <Button
-            label={t('trabajo.deal.sign')}
-            variant="primary"
-            block
-            loading={sign.busy}
-            onPress={() => void sign.run()}
-          />
-        </>
-      ) : null}
-      {pending ? (
-        <Button
-          label={t(worker ? 'trabajo.deal.refuse' : 'trabajo.deal.void')}
-          variant="ghost"
-          block
-          onPress={sign.busy ? undefined : onCancel}
-        />
-      ) : null}
-    </Sheet>
-  );
-}
+import { ContractDetails, useContractTexts } from './ContractDetails';
+import { STATE_TONE, isFinished, isRateable, stateOf, wayOut } from './contractState';
 
 function ContractCard({ contract, onChanged }: { contract: WorkContract; onChanged: () => void }) {
   const { t } = useTranslation();
@@ -168,11 +40,9 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
   const party = texts.party(contract);
   const worker = contract.side === 'trabajador';
   const state = stateOf(contract);
-  // Se paga y se valora lo trabajado: desde el día en que empieza.
-  const started = contract.startsOn <= dayFromToday(0);
   const owed = state === 'owed';
-  const upcoming = !worker && state === 'signed' && contract.totalCents !== null;
-  const rateable = Boolean(contract.workerSignedAt) && started && contract.myRating === null;
+  const upcoming = !worker && state === 'signed' && !contract.workerGone && contract.totalCents;
+  const out = wayOut(contract);
   const total = contract.totalCents ?? 0;
   const named = { name: party, title: contract.jobTitle };
   return (
@@ -193,7 +63,32 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
             {t('trabajo.deal.payFrom', { day: texts.starts(contract) })}
           </Text>
         ) : null}
+        {contract.releaseAskedAt ? (
+          <Text variant="bodySm">
+            {t(worker ? 'trabajo.deal.releaseAsked' : 'trabajo.deal.releaseWaiting', named)}
+          </Text>
+        ) : null}
+        {contract.needsAccount && isCompiled('banco') ? (
+          <Text variant="bodySm">{t('trabajo.deal.needsAccount')}</Text>
+        ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+          {contract.needsAccount && isCompiled('banco') ? (
+            <Button
+              label={t('trabajo.deal.openAccount')}
+              variant="solid"
+              small
+              onPress={() => router.push('/banco')}
+            />
+          ) : null}
+          {out === 'accept' ? (
+            <Button
+              label={t('trabajo.deal.answer')}
+              variant="solid"
+              small
+              accessibilityLabel={t('trabajo.deal.answerFor', named)}
+              onPress={() => setSheet('cancel')}
+            />
+          ) : null}
           {worker && state === 'pending' ? (
             <Button
               label={t('trabajo.deal.review')}
@@ -215,7 +110,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
               }}
             />
           ) : null}
-          {rateable ? (
+          {isRateable(contract) ? (
             <Button
               label={t('trabajo.rate.action')}
               variant="secondary"
@@ -249,11 +144,11 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
           onClose={() => setSheet(null)}
         />
       ) : null}
-      {sheet === 'cancel' ? (
+      {sheet === 'cancel' && out ? (
         <ConfirmSheet
-          title={t(worker ? 'trabajo.deal.refuse' : 'trabajo.deal.void')}
+          title={t(`trabajo.deal.out.${out}.action`)}
           cancelLabel={t('trabajo.deal.keep')}
-          text={t(worker ? 'trabajo.deal.refuseText' : 'trabajo.deal.voidText', named)}
+          text={t(`trabajo.deal.out.${out}.text`, named)}
           onConfirm={async () => {
             await trabajoApi.cancelContract(contract.id);
             done();
@@ -279,7 +174,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
           title={t('trabajo.deal.payTitle')}
           amount={euros(total)}
           details={[
-            { label: t('trabajo.deal.payTo'), value: contract.workerName },
+            { label: t('trabajo.deal.payTo'), value: party },
             { label: t('trabajo.job'), value: contract.jobTitle },
             {
               label: t('trabajo.deal.hours'),
@@ -335,7 +230,7 @@ export function ContractList({
     ) : null;
   }
   if (!contracts.length) return null;
-  const live = contracts.filter((contract) => !FINISHED.includes(stateOf(contract)));
+  const live = contracts.filter((contract) => !isFinished(contract));
   const past = contracts.length - live.length;
   return (
     <ListSection title={title ?? t('trabajo.deal.list')}>

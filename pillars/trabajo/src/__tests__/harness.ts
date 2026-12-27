@@ -1,5 +1,5 @@
 /** Lo común a las pruebas de Trabajo: personas, una Cartera de mentira y empresas de prueba. */
-import type { JobCreate, LumenError, WorkProfileInput } from '@lumen/contracts';
+import type { JobCreate, JobSearch, LumenError, WorkProfileInput } from '@lumen/contracts';
 import type { WalletPort } from '../context';
 import { createTestTrabajo, fakeIdentity } from '../testing';
 
@@ -24,6 +24,8 @@ export const bank = {
   answerLost: false,
   /** Dice que no con este motivo. */
   refusal: null as LumenError | null,
+  /** Personas sin cuenta en Banco. */
+  without: new Set<string>(),
 };
 const wallet: WalletPort = {
   pay: async (payerId, payment) => {
@@ -36,8 +38,14 @@ const wallet: WalletPort = {
     if (bank.answerLost) throw new Error('Conexión cortada');
     return { id: payment.idempotencyKey };
   },
+  canReceive: async (ids) => new Set(ids.filter((id) => !bank.without.has(id))),
 };
 export const trabajo = () => env.trabajo;
+/** El centro de avisos de una persona: qué tipo de aviso y con qué detalle. */
+export const noticesOf = async (accountId: string) =>
+  (await trabajo().center.notices!({ accountId, sessionId: 's' })).map(
+    ({ kind, detail }) => `${kind}:${detail}`,
+  );
 export const later = (ms: number) => {
   env.clock.offsetMs += ms;
 };
@@ -64,7 +72,7 @@ export const offer = (change: Partial<JobCreate> = {}): JobCreate => ({
   schedule: 'completa',
   contract: 'temporal',
   salary: {
-    minCents: 1_800_000,
+    minCents: 1_850_000,
     maxCents: 1_950_000,
     period: 'anual',
     agreement: 'Convenio de hostelería de Cataluña',
@@ -74,8 +82,11 @@ export const offer = (change: Partial<JobCreate> = {}): JobCreate => ({
   ...change,
 });
 
+/** Las ofertas de la primera página de una búsqueda. */
+export const search = async (viewer: string, query: JobSearch = {}) =>
+  (await trabajo().jobs.search(viewer, query)).jobs;
 export const job = async (title: string, viewer = MARTA) => {
-  const cards = await trabajo().jobs.search(viewer, {});
+  const cards = await search(viewer);
   return trabajo().jobs.get(viewer, cards.find((card) => card.title === title)!.id);
 };
 export const answersFor = async (title: string, answers: string[]) => {
@@ -139,7 +150,13 @@ export const join = async (
 
 beforeEach(async () => {
   identity = fakeIdentity();
-  Object.assign(bank, { paid: [], down: false, answerLost: false, refusal: null });
+  Object.assign(bank, {
+    paid: [],
+    down: false,
+    answerLost: false,
+    refusal: null,
+    without: new Set(),
+  });
   env = await createTestTrabajo(identity, wallet);
 });
 afterEach(() => env.close());

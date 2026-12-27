@@ -1,11 +1,10 @@
-import type { JobCard } from '@lumen/contracts';
-import { Badge, Button, EmptyState, ListItem, Text } from '@lumen/ui';
+import type { JobCard, MyCompany } from '@lumen/contracts';
+import { Badge, Button, EmptyState, ListItem, SecurityAlert, Text } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
-import { useResource } from '@/api/useResource';
 import { useSession } from '@/state/session';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
@@ -15,7 +14,10 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { StatGrid } from '@/shell/StatGrid';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
-import { ContractList, isOwed } from './Contracts';
+import { CloseJob } from './CloseJob';
+import { CompanySheet } from './CompanySheet';
+import { isOwed } from './contractState';
+import { ContractList } from './Contracts';
 import { JobRows } from './JobRow';
 
 const ACTIVITY_SHOWN = 8;
@@ -79,7 +81,7 @@ function EmployeePanel({ id, title }: { id: string; title: string }) {
 /** Panel de una empresa: el completo para quien la gestiona, el justo para el resto del equipo. */
 export default function CompanyPanel() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const mine = useResource(trabajoApi.myCompanies);
+  const mine = useFocusedResource(trabajoApi.myCompanies);
   const { t } = useTranslation();
   const company = mine.data?.companies.find((own) => own.id === id);
   // El nombre va en el título: quien lleva dos empresas tiene que saber en cuál publica o paga.
@@ -88,14 +90,25 @@ export default function CompanyPanel() {
     return <Screen header={<ScreenHeader title={title} leading={<BackButton />} />}>{null}</Screen>;
   }
   if (company?.role === 'empleado') return <EmployeePanel id={id} title={title} />;
-  return <ManagerPanel id={id} title={title} canLeave={company?.role === 'gestor'} />;
+  return <ManagerPanel id={id} title={title} company={company} onEdited={mine.reload} />;
 }
 
 /**
  * Gestión de una empresa (m-emp-panel; TRA-16, EMP-08): sus ofertas con los inscritos, publicar una
  * nueva, cerrar las abiertas y el registro de quién hizo qué.
  */
-function ManagerPanel({ id, title, canLeave }: { id: string; title: string; canLeave: boolean }) {
+function ManagerPanel({
+  id,
+  title,
+  company,
+  onEdited,
+}: {
+  id: string;
+  title: string;
+  /** Falta si no han cargado mis empresas: el panel sale igual. */
+  company?: MyCompany;
+  onEdited: () => Promise<unknown>;
+}) {
   const { t } = useTranslation();
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const jobs = useFocusedResource(useCallback(() => trabajoApi.companyJobs(id), [id]));
@@ -103,15 +116,18 @@ function ManagerPanel({ id, title, canLeave }: { id: string; title: string; canL
   const contracts = useFocusedResource(useCallback(() => trabajoApi.companyContracts(id), [id]));
   const stats = useFocusedResource(useCallback(() => trabajoApi.stats(id), [id]));
   const euros = useEuros();
+  const [editing, setEditing] = useState(false);
   const [closing, setClosing] = useState<JobCard | null>(null);
   const reload = async () => {
     await Promise.all([jobs.reload(), activity.reload(), contracts.reload(), stats.reload()]);
   };
-  const close = async (job: JobCard) => {
-    await trabajoApi.closeJob(job.id);
-    setClosing(null);
-    await reload();
-  };
+  const inscribed = (job: JobCard) =>
+    [
+      t('trabajo.applicants', { count: job.applicants }),
+      job.hires ? t('trabajo.hires', { count: job.hires }) : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
   const list = jobs.data?.jobs ?? [];
   // Abiertas y cerradas por separado: mezcladas no cuadraban con el contador de arriba.
   const groups = [
@@ -138,6 +154,9 @@ function ManagerPanel({ id, title, canLeave }: { id: string; title: string; canL
         />
       }
     >
+      {company?.unseen ? (
+        <SecurityAlert title={t('trabajo.unseen')} text={t('trabajo.unseenText')} />
+      ) : null}
       {stats.data ? (
         <StatGrid
           stats={[
@@ -164,8 +183,8 @@ function ManagerPanel({ id, title, canLeave }: { id: string; title: string; canL
             <ListItem
               key={job.id}
               title={job.title}
-              subtitle={t('trabajo.applicants', { count: job.applicants })}
-              accessibilityLabel={`${job.title}. ${t(stateKey(job))}. ${t('trabajo.applicants', { count: job.applicants })}`}
+              subtitle={inscribed(job)}
+              accessibilityLabel={`${job.title}. ${t(stateKey(job))}. ${inscribed(job)}`}
               trailingControl={job.open}
               trailing={
                 job.open ? (
@@ -193,6 +212,15 @@ function ManagerPanel({ id, title, canLeave }: { id: string; title: string; canL
         failed={contracts.failed}
         onChanged={() => void reload()}
       />
+      {company?.role === 'propietario' ? (
+        <ListItem
+          icon="editar"
+          title={t('trabajo.editCompany')}
+          subtitle={t('trabajo.editCompanyText')}
+          chevron
+          onPress={() => setEditing(true)}
+        />
+      ) : null}
       <ListItem
         icon="social"
         title={t('trabajo.team.title')}
@@ -215,13 +243,25 @@ function ManagerPanel({ id, title, canLeave }: { id: string; title: string; canL
           </View>
         </ListSection>
       ) : null}
-      {canLeave ? <LeaveCompany id={id} /> : null}
+      {company?.role === 'gestor' ? <LeaveCompany id={id} /> : null}
+      {editing ? (
+        <CompanySheet
+          company={company}
+          onClose={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false);
+            void onEdited();
+            void reload();
+          }}
+        />
+      ) : null}
       {closing ? (
-        <ConfirmSheet
-          title={t('trabajo.closeJob', { title: closing.title })}
-          confirmLabel={t('trabajo.closeOffer')}
-          text={t('trabajo.closeJobText')}
-          onConfirm={() => close(closing)}
+        <CloseJob
+          job={closing}
+          onDone={() => {
+            setClosing(null);
+            void reload();
+          }}
           onClose={() => setClosing(null)}
         />
       ) : null}

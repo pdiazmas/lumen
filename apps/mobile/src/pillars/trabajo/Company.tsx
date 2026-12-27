@@ -7,8 +7,10 @@ import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useNeedsVerification } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
 import { JobRows } from './JobRow';
+import { VerifyWork } from './VerifyWork';
 
 /** Página de empresa (m-tra-empresa; TRA-20, TRA-22): quién es, su insignia y sus ofertas. */
 export default function Company() {
@@ -17,13 +19,19 @@ export default function Company() {
   const {
     data: company,
     failed,
+    missing,
     reload,
   } = useResource(useCallback(() => trabajoApi.company(id), [id]));
+  const unverified = useNeedsVerification(missing);
+  if (unverified) {
+    return <VerifyWork title={t('trabajo.company')} back={`/trabajo/empresa/${id}`} />;
+  }
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !company}
       loading={!company && !failed}
+      missing={missing}
       header={<ScreenHeader title={t('trabajo.company')} leading={<BackButton />} />}
     >
       {company ? (

@@ -1,5 +1,5 @@
 import type { ContractSide, RatingSummary } from '@lumen/contracts';
-import { and, avg, count, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, avg, count, eq, gte, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm';
 import type { TrabajoContext } from './context';
 import { contracts, ratings } from './schema';
 
@@ -35,28 +35,25 @@ export class RatingService {
     return this.summaries(contracts.workerId, workerIds, 'empresa');
   }
 
-  private async withContract(applicationIds: string[], signedOnly: boolean): Promise<Set<string>> {
+  private async withContract(applicationIds: string[], live: SQL): Promise<Set<string>> {
     if (!applicationIds.length) return new Set();
     const rows = await this.ctx.db
       .select({ applicationId: contracts.applicationId })
       .from(contracts)
       .where(
-        and(
-          inArray(contracts.applicationId, applicationIds),
-          isNull(contracts.cancelledAt),
-          signedOnly ? isNotNull(contracts.workerSignedAt) : undefined,
-        ),
+        and(inArray(contracts.applicationId, applicationIds), isNull(contracts.cancelledAt), live),
       );
     return new Set(rows.map((row) => row.applicationId));
   }
 
-  /** Candidaturas que ya tienen contrato, para no ofrecer enviarlo dos veces. */
-  contracted(applicationIds: string[]): Promise<Set<string>> {
-    return this.withContract(applicationIds, false);
+  /** Candidaturas con contrato en pie, para no ofrecer enviarlo dos veces; el caducado no cuenta. */
+  contracted(applicationIds: string[], today: string): Promise<Set<string>> {
+    const inTime = or(isNotNull(contracts.workerSignedAt), gte(contracts.startsOn, today))!;
+    return this.withContract(applicationIds, inTime);
   }
 
   /** Candidaturas cuyo contrato ya firmó la persona: están contratadas. */
   hired(applicationIds: string[]): Promise<Set<string>> {
-    return this.withContract(applicationIds, true);
+    return this.withContract(applicationIds, isNotNull(contracts.workerSignedAt));
   }
 }

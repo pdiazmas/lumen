@@ -16,6 +16,7 @@ import {
   offer,
   profile,
   trabajo,
+  search,
 } from './harness';
 
 const HOURLY = { minCents: 1100, maxCents: 1300, period: 'hora' as const, agreement: 'Hostelería' };
@@ -128,7 +129,7 @@ describe('Turnos y salario al publicar (TRA-16, TRA-24, TRA-33)', () => {
     await expect(publish('2026-12-20')).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
     const { id } = await publish(SHIFT_DAY);
     const titles = async () =>
-      (await trabajo().jobs.search(MARTA, { contract: 'turno', category: 'hosteleria' })).map(
+      (await search(MARTA, { contract: 'turno', category: 'hosteleria' })).map(
         (card) => card.title,
       );
     // El mismo día aún se ve; al día siguiente en Madrid, ya no.
@@ -146,9 +147,10 @@ describe('Turnos y salario al publicar (TRA-16, TRA-24, TRA-33)', () => {
 
   it('veinte ofertas abiertas a la vez como mucho, también si llegan juntas', async () => {
     const company = await laiaCompany();
-    const publish = () => trabajo().jobs.publish(LAIA, company.id, offer());
-    for (let i = 0; i < 19; i += 1) await publish();
-    const last = await Promise.allSettled([publish(), publish()]);
+    const publish = (i: number) =>
+      trabajo().jobs.publish(LAIA, company.id, offer({ title: `Puesto ${i}` }));
+    for (let i = 0; i < 19; i += 1) await publish(i);
+    const last = await Promise.allSettled([publish(19), publish(20)]);
     expect(last.filter((r) => r.status === 'rejected')).toMatchObject([
       { reason: { code: 'LIMIT_REACHED' } },
     ]);
@@ -210,8 +212,8 @@ describe('Equipo e invitaciones (EMP-01, SEG-36, SEG-43)', () => {
     expect((await trabajo().companies.team(LAIA, company.id))[1]!.name).toBe('@marta');
     await trabajo().companies.answerInvitation(MARTA, company.id, false);
     const log = await trabajo().companies.activity(LAIA, company.id);
-    expect(log[0]).toMatchObject({ action: 'invitacion-rechazada', subject: '@marta' });
-    expect(JSON.stringify(log)).not.toContain('Secreta');
+    expect(log[0]).toMatchObject({ action: 'invitacion-rechazada', subject: '' });
+    expect(JSON.stringify(log)).not.toMatch(/Secreta|@marta/);
   });
 
   it('con bloqueo no se invita ni se escribe, y el candidato sigue en la lista', async () => {

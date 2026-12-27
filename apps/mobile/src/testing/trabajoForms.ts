@@ -7,6 +7,9 @@ export async function fillShift(day: string, pay: string) {
   await fireEvent.press(screen.getByRole('button', { name: 'Turno suelto' }));
   const typed = day.split('-').reverse().join('');
   await fireEvent.changeText(await screen.findByLabelText('Día del turno'), typed);
+  await fireEvent.changeText(screen.getByLabelText('Hora de inicio'), '2000');
+  await fireEvent.changeText(screen.getByLabelText('Horas'), '5');
+  await fireEvent.press(screen.getByRole('button', { name: 'Lleida' }));
   await fireEvent.changeText(screen.getByLabelText('Bruto por hora (€)'), pay);
   await fireEvent.changeText(screen.getByLabelText('Convenio aplicable'), 'Hostelería');
 }

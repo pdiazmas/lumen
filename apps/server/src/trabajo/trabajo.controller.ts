@@ -2,11 +2,16 @@ import {
   ApplicationCreateSchema,
   ApplicationStatusUpdateSchema,
   CompanyCreateSchema,
+  APP_CONTRACT_HEADER,
   CompanyMemberAddSchema,
+  CompanyOwnerSchema,
+  FIRST_COMPANY_ACTIONS,
+  TRABAJO_LATER_FIELDS,
   CompanyVenueSchema,
   ContractOfferSchema,
   JobCreateSchema,
   JobQuerySchema,
+  JobSearchSchema,
   FROM_JOB_REASON,
   JobReportSchema,
   LumenError,
@@ -25,6 +30,7 @@ import {
   type CompanyStats,
   type CompanyMemberAdd,
   type CompanyMemberList,
+  type CompanyOwner,
   type CompanyVenue,
   type ContractOffer,
   type Job,
@@ -34,6 +40,7 @@ import {
   type JobList,
   type JobQuery,
   type JobReport,
+  type JobSearch,
   type MyCompany,
   type MyCompanyList,
   type ShiftPayment,
@@ -46,7 +53,17 @@ import {
 } from '@lumen/contracts';
 import type { Comida } from '@lumen/comida';
 import type { Trabajo } from '@lumen/trabajo';
-import { Controller, Delete, Get, HttpCode, Inject, Optional, Post, Put } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  HttpCode,
+  Inject,
+  Optional,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
   CurrentPrincipal,
@@ -59,6 +76,7 @@ import {
   perHour,
   type Principal,
 } from '../http/pillar';
+import { LaterFields } from '../http/later-fields';
 import { RecentlyConfirmed } from '../security/decorators';
 import { COMIDA } from '../comida/tokens';
 import { ReportForwarder } from '../moderation/forwarder';
@@ -77,6 +95,7 @@ const PAY_THROTTLE = perHour(30);
 
 /** Lado de quien busca empleo: perfil, ofertas, candidaturas y alertas (TRA-01 a 15, 20, 22, 36). */
 @Controller('v1/trabajo')
+@LaterFields(...TRABAJO_LATER_FIELDS)
 @PillarRoute('trabajo')
 export class TrabajoController {
   constructor(
@@ -102,11 +121,11 @@ export class TrabajoController {
 
   @Get('jobs')
   @Throttle(SEARCH_THROTTLE)
-  async jobs(
+  jobs(
     @CurrentPrincipal() me: Principal,
-    @ZodQuery(JobQuerySchema) query: JobQuery,
+    @ZodQuery(JobSearchSchema) query: JobSearch,
   ): Promise<JobList> {
-    return { jobs: await this.trabajo.jobs.search(me.accountId, query) };
+    return this.trabajo.jobs.search(me.accountId, query);
   }
 
   @Get('jobs/recommended')
@@ -240,6 +259,7 @@ export class TrabajoController {
  * registro de actividad (TRA-16, TRA-33, EMP-01, EMP-08). Cada ruta comprueba el rol en el pilar.
  */
 @Controller('v1/trabajo/employer')
+@LaterFields(...TRABAJO_LATER_FIELDS)
 @PillarRoute('trabajo')
 export class TrabajoCompanyController {
   constructor(
@@ -330,6 +350,30 @@ export class TrabajoCompanyController {
     return this.trabajo.companies.create(me.accountId, body);
   }
 
+  /** Los datos públicos de la empresa: los cambia su propietario (TRA-22). */
+  @Put('companies/:id')
+  @Throttle(PUBLISH_THROTTLE)
+  update(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(CompanyCreateSchema) body: CompanyCreate,
+  ): Promise<MyCompany> {
+    return this.trabajo.companies.update(me.accountId, id, body);
+  }
+
+  /** Dar la empresa a otra persona no tiene vuelta atrás: antes se confirma la identidad. */
+  @Put('companies/:id/owner')
+  @RecentlyConfirmed()
+  @HttpCode(204)
+  @Throttle(PUBLISH_THROTTLE)
+  transfer(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(CompanyOwnerSchema) { accountId }: CompanyOwner,
+  ): Promise<void> {
+    return this.trabajo.companies.transfer(me.accountId, id, accountId);
+  }
+
   @Get('companies/:id/jobs')
   async jobs(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<JobList> {
     return { jobs: await this.trabajo.jobs.ofCompany(me.accountId, id) };
@@ -354,8 +398,32 @@ export class TrabajoCompanyController {
   async activity(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
+    @Headers(APP_CONTRACT_HEADER) contract?: string,
   ): Promise<CompanyActivityList> {
-    return { activity: await this.trabajo.companies.activity(me.accountId, id) };
+    const activity = await this.trabajo.companies.activity(me.accountId, id);
+    // La primera app rechaza el registro entero si trae un apunte que no conoce.
+    return {
+      activity: contract
+        ? activity
+        : activity.filter((entry) => FIRST_COMPANY_ACTIONS.includes(entry.action)),
+    };
+  }
+
+  @Put('jobs/:id')
+  @Throttle(WRITE_THROTTLE)
+  updateJob(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(JobCreateSchema) body: JobCreate,
+  ): Promise<Job> {
+    return this.trabajo.jobs.update(me.accountId, id, body);
+  }
+
+  @Post('jobs/:id/reopening')
+  @HttpCode(204)
+  @Throttle(PUBLISH_THROTTLE)
+  reopen(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.trabajo.jobs.reopen(me.accountId, id);
   }
 
   @Post('jobs/:id/closing')
@@ -364,6 +432,7 @@ export class TrabajoCompanyController {
     return this.trabajo.jobs.close(me.accountId, id);
   }
 
+  @LaterFields('hired')
   @Get('jobs/:id/applicants')
   async applicants(
     @CurrentPrincipal() me: Principal,

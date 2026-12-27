@@ -39,6 +39,9 @@ export const ERROR_CODES = [
   'CONTENT_REJECTED',
   'PAYEE_UNAVAILABLE',
   'SHIFTS_UNPAID',
+  'SALARY_BELOW_MINIMUM',
+  'JOB_HAS_APPLICANTS',
+  'COMPANY_UNSEEN',
   'APP_OUTDATED',
   'INTERNAL',
 ] as const;
@@ -96,6 +99,9 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   CONTENT_REJECTED: 422,
   PAYEE_UNAVAILABLE: 409,
   SHIFTS_UNPAID: 409,
+  SALARY_BELOW_MINIMUM: 409,
+  JOB_HAS_APPLICANTS: 409,
+  COMPANY_UNSEEN: 409,
   APP_OUTDATED: 426,
   INTERNAL: 500,
 };
@@ -139,6 +145,9 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   CONTENT_REJECTED: 'El texto pide algo que no se puede pedir en LUMEN.',
   PAYEE_UNAVAILABLE: 'La otra persona no puede recibir el pago en su cuenta LUMEN.',
   SHIFTS_UNPAID: 'Tu empresa tiene turnos firmados sin pagar.',
+  SALARY_BELOW_MINIMUM: 'El sueldo de la oferta no llega al mínimo de ese día.',
+  JOB_HAS_APPLICANTS: 'Ya hay personas inscritas: eso no se puede cambiar.',
+  COMPANY_UNSEEN: 'La empresa no está visible ahora mismo.',
   APP_OUTDATED: 'Actualiza LUMEN para seguir.',
   INTERNAL: 'Algo ha ido mal. Inténtalo de nuevo.',
 };

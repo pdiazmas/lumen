@@ -6,9 +6,11 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useNeedsVerification } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
 import { LetterRows } from './LetterRows';
 import { NewLetter } from './NewLetter';
+import { VerifyWork } from './VerifyWork';
 
 /**
  * Cartas de presentación guardadas (TRA-02): unas pocas, con nombre, para elegir una al inscribirse.
@@ -16,7 +18,8 @@ import { NewLetter } from './NewLetter';
  */
 export default function Letters() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useFocusedResource(trabajoApi.letters);
+  const { data, failed, missing, reload } = useFocusedResource(trabajoApi.letters);
+  const unverified = useNeedsVerification(missing);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<CoverLetter | null>(null);
   const letters = data?.letters ?? [];
@@ -26,6 +29,9 @@ export default function Letters() {
     setRemoving(null);
     await reload();
   };
+  if (unverified) {
+    return <VerifyWork title={t('trabajo.letters.title')} back="/trabajo/cartas" />;
+  }
   const add = (
     <Button
       label={t('trabajo.letters.new')}

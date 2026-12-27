@@ -330,7 +330,7 @@ describe('Panel y equipo (EMP-01)', () => {
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/equipo` });
     await fireEvent.changeText(await screen.findByLabelText('Usuario de LUMEN'), 'polvidal');
     await press('Invitar al equipo');
-    expect(await screen.findByText('Ya está en el equipo o invitada')).toBeTruthy();
+    expect(await screen.findByText('No se puede invitar ahora')).toBeTruthy();
     await press('Anular la invitación de @polvidal');
     expect(await screen.findByText(/^Ya no podrá aceptarla/)).toBeTruthy();
     await confirm('Anular');

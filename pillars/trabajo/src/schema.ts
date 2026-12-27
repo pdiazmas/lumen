@@ -9,6 +9,7 @@ import type {
   JobQuestion,
   JobSchedule,
   SalaryPeriod,
+  ShiftPlan,
   WorkProfile,
 } from '@lumen/contracts';
 import { sql } from 'drizzle-orm';
@@ -87,6 +88,8 @@ export const jobs = trabajo.table(
     contract: text('contract').$type<JobContract>().notNull(),
     /** Día del turno suelto, `AAAA-MM-DD` (TRA-24). */
     shiftDay: text('shift_day'),
+    /** Hora de inicio, duración y lugar del turno; los antiguos no los llevan. */
+    shiftPlan: jsonb('shift_plan').$type<ShiftPlan>(),
     salaryMinCents: integer('salary_min_cents').notNull(),
     salaryMaxCents: integer('salary_max_cents').notNull(),
     salaryPeriod: text('salary_period').$type<SalaryPeriod>().notNull(),
@@ -125,6 +128,11 @@ export const applications = trabajo.table(
     updatedAt: at('updated_at').notNull(),
     /** Cuándo la empresa decidió algo por primera vez; abrirla no cuenta como respuesta (TRA-20). */
     respondedAt: at('responded_at'),
+    /**
+     * Retirada después de descartada: se borra lo que mandó, pero queda que se descartó, para que
+     * volver a inscribirse no la devuelva como nueva.
+     */
+    withdrawnAt: at('withdrawn_at'),
   },
   (t) => [
     uniqueIndex('applications_once_idx').on(t.jobId, t.candidateId),
@@ -199,6 +207,7 @@ export const contracts = trabajo.table(
     period: text('period').$type<SalaryPeriod>().notNull(),
     agreement: text('agreement').notNull(),
     hours: integer('hours'),
+    shiftPlan: jsonb('shift_plan').$type<ShiftPlan>(),
     startsOn: text('starts_on').notNull(),
     terms: text('terms').notNull(),
     companySignedBy: uuid('company_signed_by'),
@@ -207,7 +216,9 @@ export const contracts = trabajo.table(
     paidAt: at('paid_at'),
     /** Movimiento de la Cartera con el que se pagó el turno (TRA-27). */
     paymentId: uuid('payment_id'),
-    /** Rechazado por la persona o anulado por la empresa sin llegar a firmarse. */
+    /** Cuándo pidió la empresa dejarlo sin efecto ya firmado: lo decide la persona. */
+    releaseAskedAt: at('release_asked_at'),
+    /** Rechazado o anulado sin firmar o, ya firmado, por la persona. */
     cancelledAt: at('cancelled_at'),
     cancelledBy: text('cancelled_by').$type<ContractSide>(),
   },
