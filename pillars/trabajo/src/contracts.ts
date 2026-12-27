@@ -41,7 +41,7 @@ import {
   signed,
   unsigned,
 } from './contract-state';
-import { owedBy, withAccount } from './debts';
+import { owedBy, splitByAccount, withAccount } from './debts';
 import { assertLegitimate } from './fraud';
 import { assertFloor, type JobRow, type JobService } from './jobs';
 import type { ProfileService } from './profiles';
@@ -103,11 +103,12 @@ export class ContractService {
         !row.paidAt &&
         !row.cancelledAt,
     );
-    const [reachable, mine] = await Promise.all([
+    const [reachable, employers, mine] = await Promise.all([
       withAccount(
         this.ctx,
         owed.map((row) => row.workerId),
       ),
+      this.companies.rows([...new Set(owed.map((row) => row.companyId))]),
       this.ctx.db
         .select()
         .from(ratings)
@@ -152,8 +153,12 @@ export class ContractService {
       isShiftOver(row.startsOn, shiftFor(row.shiftPlan, row.hours), now)
         ? { expired: true as const }
         : {}),
-      ...(owed.includes(row) && !reachable.has(row.workerId)
-        ? { needsAccount: true as const }
+      ...(owed.includes(row)
+        ? employers.get(row.companyId)?.closedAt
+          ? { companyGone: true as const }
+          : reachable.has(row.workerId)
+            ? {}
+            : { needsAccount: true as const }
         : {}),
       // Retirarse sin firmar también borra el nombre, y no es irse de LUMEN.
       ...(row.workerName || !row.workerSignedAt ? {} : { workerGone: true as const }),
@@ -314,18 +319,22 @@ export class ContractService {
    */
   async settlement(accountId: string): Promise<WorkSettlement> {
     const [owed, due] = await Promise.all([
-      owedBy(this.ctx, await this.companies.ownedIds(accountId)),
+      this.companies.ownedIds(accountId).then((ids) => owedBy(this.ctx, ids)),
       this.ctx.db
         .select()
         .from(contracts)
         .where(and(eq(contracts.workerId, accountId), payable(this.today())))
         .orderBy(contracts.startsOn, contracts.id),
     ]);
-    const [toPay, toCollect] = await Promise.all([
-      this.views('empresa', owed),
+    const { payable: now, waiting } = await splitByAccount(this.ctx, owed);
+    const [toPay, toWait, all] = await Promise.all([
+      this.views('empresa', now),
+      this.views('empresa', waiting),
       this.views('trabajador', due),
     ]);
-    return { toPay, toCollect };
+    // Lo de una empresa que ya cerró no se va a cobrar por aquí, se vaya o se quede.
+    const toCollect = all.filter((contract) => !contract.companyGone);
+    return { toPay, toWait, toCollect };
   }
 
   private async page(
@@ -368,6 +377,10 @@ export class ContractService {
     const row = await this.row(id);
     if (row.workerId !== workerId) throw new LumenError('NOT_FOUND');
     if (row.workerSignedAt) return this.view('trabajador', row);
+    // Con una medida no se empieza nada (D-245), tampoco lo que ya le habían ofrecido.
+    if ((await this.ctx.identity.restrictedAmong([workerId])).size) {
+      throw new LumenError('JOB_CLOSED');
+    }
     // Retirada por denuncias, o con una medida sobre quien responde de la empresa, no se cierra
     // ningún trato: el contrato espera a que LUMEN la revise.
     const job = await this.jobs.row(row.jobId);
@@ -412,6 +425,7 @@ export class ContractService {
   async cancel(accountId: string, id: string): Promise<WorkContract> {
     const [row, side] = await this.mine(accountId, id);
     if (row.cancelledAt) return this.view(side, row);
+    if (side === 'empresa') await this.companies.assertDebtor(accountId, row.companyId);
     if (row.workerSignedAt && side === 'empresa') return this.askRelease(accountId, row);
     const mayQuit = and(
       signed,
@@ -469,7 +483,7 @@ export class ContractService {
    */
   async pay(actorId: string, id: string): Promise<WorkContract> {
     const row = await this.row(id);
-    await this.companies.assertPayer(actorId, row.companyId);
+    await this.companies.assertDebtor(actorId, row.companyId);
     if (row.paidAt) return this.view('empresa', row);
     const amountCents = shiftTotal(row);
     const agreed = row.workerSignedAt && !row.cancelledAt;

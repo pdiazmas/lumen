@@ -287,6 +287,29 @@ describe('Equipo e invitaciones (EMP-01, SEG-36, SEG-43)', () => {
     }
   });
 
+  it('la propietaria cambia el rol de alguien, también invitado, y nadie más', async () => {
+    const company = await laiaCompany();
+    await join(company.id, MARTA, 'marta');
+    await join(company.id, POL, 'pol', 'empleado');
+    const change = (who: string, whom: string, role: 'gestor' | 'empleado') =>
+      trabajo().companies.setRole(who, company.id, whom, { role });
+    await expect(change(MARTA, POL, 'gestor')).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(change(LAIA, LAIA, 'empleado')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await change(LAIA, POL, 'gestor');
+    await change(LAIA, POL, 'gestor');
+    await change(LAIA, MARTA, 'empleado');
+    expect((await trabajo().companies.mine(POL))[0]!.role).toBe('gestor');
+    await expect(trabajo().companies.team(MARTA, company.id)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    const log = (await trabajo().companies.activity(LAIA, company.id)).activity;
+    expect(log.slice(0, 2)).toMatchObject([
+      { action: 'rol-empleado', subject: 'marta' },
+      { action: 'rol-gestor', subject: 'pol' },
+    ]);
+    await trabajo().companies.transfer(LAIA, company.id, POL);
+  });
+
   it('tres empresas propias como mucho; que te inviten a otras no cuenta', async () => {
     const company = await laiaCompany();
     await join(company.id, POL, 'pol');

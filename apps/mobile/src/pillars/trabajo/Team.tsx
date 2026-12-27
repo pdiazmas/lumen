@@ -78,12 +78,21 @@ export default function Team() {
     setLeaving(null);
     await reload();
   };
+  const [changing, setChanging] = useState<CompanyMember | null>(null);
+  const newRole = (member: CompanyMember) => (member.role === 'gestor' ? 'empleado' : 'gestor');
+  const changeRole = async (member: CompanyMember) => {
+    await trabajoApi.setRole(id, member.accountId, { role: newRole(member) });
+    announce(t(`trabajo.said.role.${newRole(member)}`, { name: member.name }));
+    setChanging(null);
+    await reload();
+  };
   const [heir, setHeir] = useState<CompanyMember | null>(null);
   const transfer = useConfirmedAction(
     async (member: CompanyMember) => {
       // Si se perdió la respuesta, la lista ya enseña quién es la dueña.
       await trabajoApi.transfer(id, member.accountId).finally(() => void reload());
       setHeir(null);
+      announce(t('trabajo.said.transferred', { name: member.name }));
     },
     {
       LIMIT_REACHED: 'trabajo.team.transferLimit',
@@ -126,13 +135,26 @@ export default function Team() {
               }
               trailing={
                 owner && member.role !== 'propietario' ? (
-                  <Button
-                    label={t(member.pending ? 'trabajo.team.cancelInvite' : 'trabajo.team.remove')}
-                    accessibilityLabel={leaveTitle(member)}
-                    variant="ghost"
-                    small
-                    onPress={() => setLeaving(member)}
-                  />
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Button
+                      label={t(`trabajo.team.make.${newRole(member)}`)}
+                      accessibilityLabel={t(`trabajo.team.makeName.${newRole(member)}`, {
+                        name: member.name,
+                      })}
+                      variant="ghost"
+                      small
+                      onPress={() => setChanging(member)}
+                    />
+                    <Button
+                      label={t(
+                        member.pending ? 'trabajo.team.cancelInvite' : 'trabajo.team.remove',
+                      )}
+                      accessibilityLabel={leaveTitle(member)}
+                      variant="ghost"
+                      small
+                      onPress={() => setLeaving(member)}
+                    />
+                  </View>
                 ) : undefined
               }
               last={i === members.length - 1}
@@ -141,6 +163,11 @@ export default function Team() {
         </View>
       </ListSection>
       <StatusText message={transfer.error} />
+      {owner && !managers.length && members.some((member) => member.role === 'empleado') ? (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('trabajo.team.transferNeedsManager')}
+        </Text>
+      ) : null}
       {owner && managers.length ? (
         // La empresa es de alguien: quien la deja elige antes quién responde de ella.
         <ListSection title={t('trabajo.team.transferTitle')}>
@@ -230,6 +257,15 @@ export default function Team() {
             void transfer.run(heir);
           }}
           onClose={() => setHeir(null)}
+        />
+      ) : null}
+      {changing ? (
+        <ConfirmSheet
+          title={t(`trabajo.team.makeName.${newRole(changing)}`, { name: changing.name })}
+          confirmLabel={t(`trabajo.team.make.${newRole(changing)}`)}
+          text={t(`trabajo.team.makeText.${newRole(changing)}`)}
+          onConfirm={() => changeRole(changing)}
+          onClose={() => setChanging(null)}
         />
       ) : null}
       {leaving ? (

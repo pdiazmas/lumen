@@ -2076,7 +2076,11 @@
       "jobEnded": "A job you applied to no longer takes applications",
       "jobEndedSub": "The company never decided on yours",
       "jobOwner": "You are now responsible for a company",
-      "jobOwnerSub": "Check its team, its jobs and any unpaid shifts"
+      "jobOwnerSub": "Check its team, its jobs and any unpaid shifts",
+      "jobCollect": "Open your account to get paid for a shift",
+      "jobCollectSub": "Without a Bank account, the company can’t pay you",
+      "jobUnpaid": "A company closed without paying you for a shift",
+      "jobUnpaidSub": "It can no longer pay you through LUMEN. Keep the contract"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -3915,7 +3919,12 @@
       "anulacion-pedida": "Request to cancel the contract: {{subject}}",
       "anulacion-aceptada": "Agreed to void the contract: {{subject}}",
       "contrato-renunciado": "Withdrew from the contract: {{subject}}",
-      "invitacion-cancelada": "Invitation cancelled"
+      "invitacion-cancelada": "Invitation cancelled",
+      "candidatura-en-proceso": "Application in progress: {{subject}}",
+      "candidatura-finalista": "Application shortlisted: {{subject}}",
+      "candidatura-descartada": "Application turned down: {{subject}}",
+      "rol-gestor": "Now a manager: {{subject}}",
+      "rol-empleado": "Now an employee: {{subject}}"
     },
     "rejected": "It cannot be posted",
     "rejectedText": "The job seems to ask for money, bank details or contact outside LUMEN. Change the text and post it again. A job removed after reports can’t be posted again either.",
@@ -3966,7 +3975,8 @@
         "expired": "Expired",
         "released": "Cancelled",
         "awaiting": "To collect",
-        "ended": "Ended"
+        "ended": "Ended",
+        "lost": "Not paid through LUMEN"
       },
       "payShift": "Pay shift · {{amount}}",
       "payTitle": "Pay the shift",
@@ -4037,7 +4047,8 @@
       "next": "Next shift",
       "awaitingTotal_one": "{{amount}} · {{count}} shift",
       "awaitingTotal_other": "{{amount}} · {{count}} shifts",
-      "sentTooOften": "You’ve already sent them several contracts today. Try again tomorrow."
+      "sentTooOften": "You’ve already sent them several contracts today. Try again tomorrow.",
+      "lostText": "The company has closed on LUMEN and can no longer pay you here. Keep the contract: you’ll need it to claim the money."
     },
     "rate": {
       "action": "Rate",
@@ -4136,7 +4147,20 @@
       "transfer": "Hand over the company",
       "transferText": "{{name}} will decide who is on the team. To get it back, they will have to return it to you. If it is linked to a restaurant, it will be unlinked.",
       "transferLimit": "That person already has the maximum number of companies.",
-      "confirmForTransfer": "This is to hand the company to someone else. We won’t ask you again for 10 minutes."
+      "confirmForTransfer": "This is to hand the company to someone else. We won’t ask you again for 10 minutes.",
+      "make": {
+        "gestor": "Make manager",
+        "empleado": "Make employee"
+      },
+      "makeName": {
+        "gestor": "Make {{name}} a manager",
+        "empleado": "Make {{name}} an employee"
+      },
+      "makeText": {
+        "gestor": "They’ll be able to post jobs, see applications, hire and pay for shifts.",
+        "empleado": "They’ll lose access to the dashboard, jobs and applications. They stay on the team."
+      },
+      "transferNeedsManager": "To hand the company to someone else, make them a manager first."
     },
     "recentSearches": "Recent searches",
     "clearSearches": "Clear",
@@ -4256,7 +4280,12 @@
       "removed": "{{name}} is no longer on the team",
       "joined": "You’re on the team",
       "declined": "Invitation declined",
-      "letterSaved": "Letter saved"
+      "letterSaved": "Letter saved",
+      "transferred": "{{name}} is now responsible for the company. You’re still a manager",
+      "role": {
+        "gestor": "{{name}} can now manage the company",
+        "empleado": "{{name}} no longer manages the company"
+      }
     },
     "allActivity": "See all",
     "withdrawDiscardedText": "The company will no longer see your name. You can’t apply for this job again, because they already turned you down.",
@@ -4337,7 +4366,11 @@
       "oweText": "This work has already been done at your company. Pay for it before deleting your account.",
       "due_one": "You are owed {{count}} shift: {{amount}}",
       "due_other": "You are owed {{count}} shifts: {{amount}}",
-      "dueText": "If you delete your account now, the company can no longer pay you through LUMEN."
+      "dueText": "If you delete your account now, the company can no longer pay you through LUMEN.",
+      "toWait": "Waiting for them to open an account",
+      "wait_one": "You owe {{count}} shift that can’t be paid yet: {{amount}}",
+      "wait_other": "You owe {{count}} shifts that can’t be paid yet: {{amount}}",
+      "waitText": "The person who worked has no Bank account. Write to them so they open one, or pay them another way: deleting your account doesn’t cancel the debt."
     }
   },
   "tienda": {

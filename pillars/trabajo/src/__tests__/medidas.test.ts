@@ -71,6 +71,16 @@ describe('Una medida de LUMEN (D-188)', () => {
     }
     later(UNTIL_SHIFT);
     await expect(trabajo().contracts.pay(POL, id)).rejects.toMatchObject(refused('FORBIDDEN'));
+    await expect(trabajo().contracts.cancel(POL, id)).rejects.toMatchObject(refused('FORBIDDEN'));
+  });
+
+  it('la oferta le dice a quien se inscribió que tiene un contrato por firmar', async () => {
+    const { id, job } = await sentShift();
+    expect(await trabajo().jobs.get(MARTA, job.id)).toMatchObject({ toSign: true });
+    await trabajo().contracts.sign(MARTA, id);
+    const signed = await trabajo().jobs.get(MARTA, job.id);
+    expect(signed).toMatchObject({ signed: true });
+    expect(signed).not.toHaveProperty('toSign');
   });
 
   it('quien responde paga lo firmado antes de la medida, y nadie firma después, ni su equipo', async () => {
@@ -79,6 +89,9 @@ describe('Una medida de LUMEN (D-188)', () => {
     identity.restricted.add(LAIA);
     await expect(trabajo().contracts.sign(MARTA, id)).rejects.toMatchObject(refused('JOB_CLOSED'));
     identity.restricted.delete(LAIA);
+    identity.restricted.add(MARTA);
+    await expect(trabajo().contracts.sign(MARTA, id)).rejects.toMatchObject(refused('JOB_CLOSED'));
+    identity.restricted.delete(MARTA);
     await trabajo().contracts.sign(MARTA, id);
     identity.restricted.add(LAIA);
     later(UNTIL_SHIFT);

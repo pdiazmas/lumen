@@ -29,8 +29,17 @@ describe('Buscar como se habla (TRA-05)', () => {
     ]);
   });
 
+  it('una palabra que también es de JavaScript no rompe la búsqueda', async () => {
+    for (const q of ['constructor', 'constructores', '__proto__', 'toString']) {
+      expect(await titles(q)).toEqual([]);
+    }
+  });
+
   it.each([
     ['camareros', 'Camarero o camarera de sala'],
+    ['«camarera»?', 'Camarero o camarera de sala'],
+    ['camarero - lleida', 'Camarero o camarera de sala'],
+    ['camarero.', 'Camarero o camarera de sala'],
     ['cambrer', 'Camarero o camarera de sala'],
     ['hostelería', 'Camarero o camarera de sala'],
     ['trabajo en hosteleria', 'Camarero o camarera de sala'],

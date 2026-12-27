@@ -97,6 +97,8 @@ export function matching(query: JobQuery, now: Date): SQL | undefined {
     query.minSalaryCents
       ? and(eq(jobs.salaryPeriod, 'anual'), gte(jobs.salaryMaxCents, query.minSalaryCents))
       : undefined,
+    // De signos sueltos no hay nada que buscar: «%» no son todas.
+    query.q && !/[\p{L}\p{N}]/u.test(query.q) ? sql`false` : undefined,
     ...(query.q ? searchWords(query.q).map(says) : []),
   );
 }
@@ -126,7 +128,11 @@ export class JobService {
         .from(applications)
         .where(and(inArray(applications.jobId, ids), eq(applications.candidateId, viewerId))),
     ]);
-    const hired = await this.ratings.hired(mine.map((row) => row.id));
+    const sent = mine.map((row) => row.id);
+    const [hired, contracted] = await Promise.all([
+      this.ratings.hired(sent),
+      this.ratings.contracted(sent, this.today()),
+    ]);
     const applicants = new Map(totals.map((row) => [row.jobId, row.total]));
     const applied = new Map(mine.map((row) => [row.jobId, row]));
     const isSigned = (jobId: string) => hired.has(applied.get(jobId)?.id ?? '');
@@ -149,7 +155,11 @@ export class JobService {
       publishedAt: row.publishedAt.toISOString(),
       applicants: applicants.get(row.id) ?? 0,
       applied: applied.get(row.id)?.status ?? null,
-      ...(isSigned(row.id) ? { signed: true as const } : {}),
+      ...(isSigned(row.id)
+        ? { signed: true as const }
+        : contracted.has(applied.get(row.id)?.id ?? '')
+          ? { toSign: true as const }
+          : {}),
       open: this.isOpen(row),
     }));
   }

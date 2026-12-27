@@ -15,7 +15,7 @@ export default function BeforeLeaving() {
     count: contracts.length,
     amount: euros(contracts.reduce((total, { totalCents }) => total + (totalCents ?? 0), 0)),
   });
-  if (!data?.toPay.length && !data?.toCollect.length) return null;
+  if (!data || !Object.values(data).some((contracts) => contracts.length)) return null;
   return (
     <>
       {data.toPay.length ? (
@@ -23,6 +23,13 @@ export default function BeforeLeaving() {
           tone="danger"
           title={t('trabajo.leaving.owe', sum(data.toPay))}
           text={t('trabajo.leaving.oweText')}
+        />
+      ) : null}
+      {data.toWait.length ? (
+        <SecurityAlert
+          tone="warning"
+          title={t('trabajo.leaving.wait', sum(data.toWait))}
+          text={t('trabajo.leaving.waitText')}
         />
       ) : null}
       {data.toCollect.length ? (

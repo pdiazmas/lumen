@@ -53,6 +53,8 @@ export const NOTICE_KINDS = [
   'trabajo.status',
   'trabajo.closed',
   'trabajo.owner',
+  'trabajo.collect',
+  'trabajo.unpaid',
   'trabajo.contract',
   'trabajo.invite',
   'trabajo.applicants',

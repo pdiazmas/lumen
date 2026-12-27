@@ -140,8 +140,13 @@ describe('equipo, baja y pagos de Trabajo por la API (EMP-01, SEG-36, NUC-14, TR
       .set(laia.auth)
       .send({ idempotencyKey: key(2) })
       .expect(200);
-    await invite(base, laia, 'polvidal', 'gestor').expect(204);
+    await invite(base, laia, 'polvidal', 'empleado').expect(204);
     await http().post(invitation(base)).set(pol.auth).expect(204);
+    // Solo quien ya es gestor puede heredarla.
+    const role = `${base}/members/${pol.accountId}`;
+    await http().put(role).set(pol.auth).send({ role: 'gestor' }).expect(403);
+    await http().put(role).set(laia.auth).send({ role: 'propietario' }).expect(400);
+    await http().put(role).set(laia.auth).send({ role: 'gestor' }).expect(204);
     await leave().expect(204);
     expect(await roles(pol)).toEqual(['propietario']);
   });

@@ -2076,7 +2076,11 @@
       "jobEnded": "Una oferta a la qual et vas inscriure ja no admet candidatures",
       "jobEndedSub": "L’empresa no va arribar a decidir sobre la teva",
       "jobOwner": "Ara respons d’una empresa",
-      "jobOwnerSub": "Mira’n l’equip, les ofertes i els torns per pagar"
+      "jobOwnerSub": "Mira’n l’equip, les ofertes i els torns per pagar",
+      "jobCollect": "Obre el teu compte per cobrar un torn",
+      "jobCollectSub": "Sense un compte a Banc, l’empresa no te’l pot pagar",
+      "jobUnpaid": "Una empresa ha tancat sense pagar-te un torn",
+      "jobUnpaidSub": "Ja no te’l pot pagar per LUMEN. Guarda el contracte"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -3915,7 +3919,12 @@
       "anulacion-pedida": "Petició de deixar sense efecte el contracte: {{subject}}",
       "anulacion-aceptada": "Va acceptar deixar sense efecte el contracte: {{subject}}",
       "contrato-renunciado": "Va renunciar al contracte: {{subject}}",
-      "invitacion-cancelada": "Invitació cancel·lada"
+      "invitacion-cancelada": "Invitació cancel·lada",
+      "candidatura-en-proceso": "Candidatura en procés: {{subject}}",
+      "candidatura-finalista": "Candidatura finalista: {{subject}}",
+      "candidatura-descartada": "Candidatura descartada: {{subject}}",
+      "rol-gestor": "Ara és gestor: {{subject}}",
+      "rol-empleado": "Ara és empleat: {{subject}}"
     },
     "rejected": "No es pot publicar",
     "rejectedText": "L’oferta sembla demanar diners, dades bancàries o contactar fora de LUMEN. Canvia el text i torna a publicar-la. Una oferta retirada per denúncies tampoc es pot tornar a publicar.",
@@ -3966,7 +3975,8 @@
         "expired": "Caducat",
         "released": "Sense efecte",
         "awaiting": "Per cobrar",
-        "ended": "Acabat"
+        "ended": "Acabat",
+        "lost": "Sense pagar per LUMEN"
       },
       "payShift": "Paga el torn · {{amount}}",
       "payTitle": "Paga el torn",
@@ -4037,7 +4047,8 @@
       "next": "Proper torn",
       "awaitingTotal_one": "{{amount}} · {{count}} torn",
       "awaitingTotal_other": "{{amount}} · {{count}} torns",
-      "sentTooOften": "Avui ja li has enviat uns quants contractes. Prova-ho demà."
+      "sentTooOften": "Avui ja li has enviat uns quants contractes. Prova-ho demà.",
+      "lostText": "L’empresa ha tancat a LUMEN i ja no et pot pagar per aquí. Guarda el contracte: et servirà per reclamar-l’hi."
     },
     "rate": {
       "action": "Valora",
@@ -4136,7 +4147,20 @@
       "transfer": "Passa l’empresa",
       "transferText": "{{name}} decidirà qui és a l’equip. Per recuperar-la te l’haurà de tornar. Si està enllaçada amb un restaurant, deixarà d’estar-ho.",
       "transferLimit": "Aquesta persona ja té el màxim d’empreses.",
-      "confirmForTransfer": "És per passar l’empresa a una altra persona. No t’ho tornarem a demanar en 10 minuts."
+      "confirmForTransfer": "És per passar l’empresa a una altra persona. No t’ho tornarem a demanar en 10 minuts.",
+      "make": {
+        "gestor": "Fer gestor",
+        "empleado": "Fer empleat"
+      },
+      "makeName": {
+        "gestor": "Fer gestor {{name}}",
+        "empleado": "Fer empleat {{name}}"
+      },
+      "makeText": {
+        "gestor": "Podrà publicar ofertes, veure candidatures, contractar i pagar torns.",
+        "empleado": "Deixarà de veure el tauler, les ofertes i les candidatures. Continuarà a l’equip."
+      },
+      "transferNeedsManager": "Per passar l’empresa a una altra persona, abans fes-la gestora."
     },
     "recentSearches": "Cerques recents",
     "clearSearches": "Esborra",
@@ -4256,7 +4280,12 @@
       "removed": "{{name}} ja no és a l’equip",
       "joined": "Ja ets a l’equip",
       "declined": "Invitació rebutjada",
-      "letterSaved": "Carta desada"
+      "letterSaved": "Carta desada",
+      "transferred": "L’empresa és ara de {{name}}. Tu continues com a gestor",
+      "role": {
+        "gestor": "{{name}} ja pot gestionar l’empresa",
+        "empleado": "{{name}} ja no gestiona l’empresa"
+      }
     },
     "allActivity": "Mostra-ho tot",
     "withdrawDiscardedText": "L’empresa deixarà de veure el teu nom. No podràs tornar a inscriure’t en aquesta oferta, perquè ja et va descartar.",
@@ -4337,7 +4366,11 @@
       "oweText": "Són feines ja fetes a la teva empresa. Paga-les abans d’esborrar el compte.",
       "due_one": "Et deuen {{count}} torn: {{amount}}",
       "due_other": "Et deuen {{count}} torns: {{amount}}",
-      "dueText": "Si esborres el compte ara, l’empresa ja no t’ho podrà pagar per LUMEN."
+      "dueText": "Si esborres el compte ara, l’empresa ja no t’ho podrà pagar per LUMEN.",
+      "toWait": "Esperen que obrin el compte",
+      "wait_one": "Deus {{count}} torn que encara no es pot cobrar: {{amount}}",
+      "wait_other": "Deus {{count}} torns que encara no es poden cobrar: {{amount}}",
+      "waitText": "Qui el va fer no té compte a Banc. Escriu-li perquè l’obri o paga-l’hi per una altra via: esborrar el teu compte no treu el deute."
     }
   },
   "tienda": {

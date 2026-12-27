@@ -440,7 +440,11 @@ export class ApplicationService {
           // A quien ya se dijo que no se le deja de mirar: ni lo que mandó ni lo que cambie después.
           profile: hidden
             ? justName(
-                discarded ? (row.discardedAs ?? profile) : { name: profile.name, headline: UNSAID },
+                {
+                  ...(discarded && row.discardedAs ? row.discardedAs : profile),
+                  // El titular puede llevar lo que motivó la medida.
+                  ...(restricted.has(row.candidateId) ? { headline: UNSAID } : {}),
+                },
                 job,
               )
             : profile,
@@ -537,7 +541,7 @@ export class ApplicationService {
       await this.companies.records.add(
         job.companyId,
         actorId,
-        'candidatura-actualizada',
+        status === 'vista' ? 'candidatura-actualizada' : `candidatura-${status}`,
         job.title,
         {
           db: tx,

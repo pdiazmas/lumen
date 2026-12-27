@@ -5,6 +5,7 @@ import { workToday } from './today';
 export type ContractState =
   | 'owed'
   | 'awaiting'
+  | 'lost'
   | 'pending'
   | 'signed'
   | 'paid'
@@ -20,6 +21,7 @@ export const STATE_TONE: Record<ContractState, BadgeTone> = {
   paid: 'success',
   owed: 'warning',
   awaiting: 'warning',
+  lost: 'neutral',
   cancelled: 'neutral',
   refused: 'neutral',
   expired: 'neutral',
@@ -45,6 +47,7 @@ export function stateOf(contract: WorkContract): ContractState {
   if (contract.totalCents === null || contract.workerGone) return 'signed';
   // La empresa puede pagar desde el mismo día; a quien trabaja se le debe cuando el día ha pasado.
   if (contract.side === 'empresa') return contract.startsOn <= workToday() ? 'owed' : 'signed';
+  if (contract.companyGone) return 'lost';
   return lastDay(contract) < workToday() ? 'awaiting' : 'signed';
 }
 
@@ -66,7 +69,15 @@ export const isRateable = (contract: WorkContract) =>
   contract.startsOn <= workToday() &&
   contract.myRating === null;
 
-const FINISHED: ContractState[] = ['paid', 'cancelled', 'refused', 'expired', 'released', 'ended'];
+const FINISHED: ContractState[] = [
+  'paid',
+  'cancelled',
+  'refused',
+  'expired',
+  'released',
+  'ended',
+  'lost',
+];
 /** Un turno pagado sigue a la vista estos días si falta valorarlo: plegado, no se valoraba nunca. */
 const RATING_DAYS = 14;
 

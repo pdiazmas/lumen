@@ -284,7 +284,7 @@ export default function TrabajoPillar() {
         {loaded || failed ? null : <Loading />}
         {listed.length ? (
           <ListSection
-            title={t(title, { count: listed.length })}
+            title={t(title, { count: list.next ? jobs.length : listed.length })}
             action={
               filtering ? (
                 <Button

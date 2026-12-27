@@ -68,10 +68,14 @@ export function stem(word: string): string {
   return singular.length >= 6 && /[aeiou]$/.test(singular) ? singular.slice(0, -1) : singular;
 }
 
+/** Sin los signos que la rodean: «¿camarera?» es «camarera», y «c++» y «.net» se quedan como están. */
+const bare = (word: string) => word.replace(/^[^\p{L}\p{N}.]+|[^\p{L}\p{N}+#]+$/gu, '');
+
 /** Las palabras de un texto que dicen algo, recortadas. De «trabajo» a secas no queda ninguna. */
 export const stemsOf = (text: string): string[] =>
   plain(text)
     .split(/[\s,;/()]+/)
+    .map(bare)
     .filter((word) => word && !FILLERS.has(word))
     .map(stem);
 
@@ -93,7 +97,7 @@ export interface SearchWord {
 
 export const searchWords = (text: string): SearchWord[] =>
   stemsOf(text).map((word) => {
-    const forms = [word, ...(SAME[word] ?? [])];
+    const forms = [word, ...(Object.hasOwn(SAME, word) ? SAME[word]! : [])];
     const named = <T extends string>(options: readonly T[]) =>
       options.filter((option) =>
         forms.some(

@@ -228,6 +228,8 @@ export const JobCardSchema = z
     open: z.boolean(),
     /** Ya he firmado el contrato de esta oferta. */
     signed: z.literal(true).optional(),
+    /** Me han enviado el contrato de esta oferta y falta que lo firme. */
+    toSign: z.literal(true).optional(),
     /** Personas ya contratadas; solo lo ve el equipo de la empresa. */
     hires: z.number().int().optional(),
     /** Candidaturas que nadie de la empresa ha abierto; solo lo ve quien la gestiona. */
@@ -589,6 +591,8 @@ export const CompanyMemberAddSchema = z
 export const CompanyOwnerSchema = z.object({ accountId: IdSchema }).strict();
 export type CompanyOwner = z.infer<typeof CompanyOwnerSchema>;
 export type CompanyMemberAdd = z.infer<typeof CompanyMemberAddSchema>;
+export const CompanyMemberRoleSchema = CompanyMemberAddSchema.pick({ role: true });
+export type CompanyMemberRole = z.infer<typeof CompanyMemberRoleSchema>;
 
 /** Registro de quién hizo qué en la empresa (EMP-08). No guarda datos de candidatos. */
 export const COMPANY_ACTIONS = [
@@ -617,6 +621,11 @@ export const COMPANY_ACTIONS = [
   'anulacion-aceptada',
   'contrato-renunciado',
   'invitacion-cancelada',
+  'candidatura-en-proceso',
+  'candidatura-finalista',
+  'candidatura-descartada',
+  'rol-gestor',
+  'rol-empleado',
 ] as const;
 /** Los apuntes que entiende la primera app repartida: con uno que no conoce, no abre el registro. */
 export const FIRST_COMPANY_ACTIONS: readonly string[] = COMPANY_ACTIONS.slice(
@@ -681,6 +690,7 @@ const DaySchema = z.iso.date();
  */
 export const TRABAJO_LATER_FIELDS = [
   'away',
+  'companyGone',
   'unopened',
   'needsProfile',
   'noMatch',
@@ -764,6 +774,8 @@ export const WorkContractSchema = z
     expired: z.literal(true).optional(),
     /** Turno por cobrar de quien aún no tiene cuenta en Banco: sin ella no le pueden pagar. */
     needsAccount: z.literal(true).optional(),
+    /** La empresa cerró en LUMEN sin pagarlo: por aquí ya no se va a cobrar. */
+    companyGone: z.literal(true).optional(),
     /** La persona contratada ya no tiene cuenta en LUMEN. */
     workerGone: z.literal(true).optional(),
   })
@@ -775,6 +787,8 @@ export const WorkSettlementSchema = z
   .object({
     /** Los que deben las empresas de las que responde. */
     toPay: z.array(WorkContractSchema),
+    /** Los que deben, pero esperan a que la otra persona abra su cuenta en Banco. */
+    toWait: z.array(WorkContractSchema),
     /** Los que le deben a ella: sin cuenta ya no se le pueden pagar por LUMEN. */
     toCollect: z.array(WorkContractSchema),
   })
