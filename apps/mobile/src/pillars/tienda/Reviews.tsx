@@ -37,11 +37,7 @@ function ReviewRow({ review, onReport }: { review: Review; onReport: () => void 
     >
       <View
         accessible
-        accessibilityLabel={[
-          t('common.rating.value', { count: review.stars }),
-          facts,
-          review.text,
-        ]
+        accessibilityLabel={[t('common.rating.value', { count: review.stars }), facts, review.text]
           .filter(Boolean)
           .join('. ')}
         style={{ gap: space[1] }}

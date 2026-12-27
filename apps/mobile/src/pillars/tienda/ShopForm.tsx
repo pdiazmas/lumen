@@ -125,7 +125,9 @@ export default function ShopForm() {
       loading={!data && !failed}
       header={<ScreenHeader title={t('tienda.sell.open')} leading={<BackButton />} />}
     >
-      {refused ? <VerifyFirst text={t('tienda.sell.needs.identidadText')} back="/tienda/vender" /> : null}
+      {refused ? (
+        <VerifyFirst text={t('tienda.sell.needs.identidadText')} back="/tienda/vender" />
+      ) : null}
     </Screen>
   );
 }
