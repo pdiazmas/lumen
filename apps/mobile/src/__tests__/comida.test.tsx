@@ -1792,6 +1792,8 @@ describe('Planificador de cita (CIT-25)', () => {
     const [today, tomorrow] = [0, 1].map(
       (offset) => new RegExp(`^${weekday.format(Date.now() + offset * 86_400_000)}`),
     );
+    // De noche se abre sin «hoy»: elegir un día vuelve a mirar la hora.
+    await fireEvent.press(day(tomorrow!));
     await fireEvent.press(day(today!));
     expect(screen.queryByRole('button', { name: '18:00' })).toBeNull();
     expect(screen.getByRole('button', { name: '20:30' })).toBeTruthy();
