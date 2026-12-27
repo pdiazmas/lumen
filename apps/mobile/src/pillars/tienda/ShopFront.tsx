@@ -10,6 +10,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { tiendaApi } from './api';
 import { ProductGrid } from './ProductGrid';
 import { ReportSheet } from './ReportSheet';
+import { ShopProblems } from './ShopProblems';
 import { GridSkeleton } from './skeletons';
 import { useShippingText } from './texts';
 
@@ -38,6 +39,7 @@ export default function ShopFront() {
             <Text variant="bodySm" tone="inkMuted">
               {`${shipping(data.shippingCents)} · ${t('tienda.dispatch', { count: data.dispatchDays })}`}
             </Text>
+            <ShopProblems percent={data.problemPercent} />
             {data.mine ? null : (
               <View style={{ marginLeft: -space[2] }}>
                 <Button
@@ -53,7 +55,7 @@ export default function ShopFront() {
             <ProductGrid query={query} />
           </ListSection>
         </>
-      ) : (
+      ) : failed ? null : (
         <GridSkeleton />
       )}
       {reporting ? <ReportSheet kind="shops" id={id} onClose={() => setReporting(false)} /> : null}

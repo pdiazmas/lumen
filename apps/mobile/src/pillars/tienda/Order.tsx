@@ -1,7 +1,7 @@
 import type { ShopOrder } from '@lumen/contracts';
-import { Button, KeyValue, Text, space } from '@lumen/ui';
+import { Button, KeyValue, StatusText, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
@@ -10,12 +10,15 @@ import { BackButton } from '@/shell/BackButton';
 import { ProgressBar } from '@/shell/ProgressBar';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { useSayChange } from '@/shell/useSayChange';
 import { tiendaApi } from './api';
 import { CopyRow } from './CopyRow';
 import { OrderActions, ReceivedButton } from './OrderActions';
 import { ProductRow } from './ProductRow';
+import { ReviewFromOrder } from './ReviewSheet';
 import { RowSkeleton } from './skeletons';
-import { itemTitle, openProduct, orderNumber, useOrderText } from './texts';
+import { inReview, itemTitle, openProduct, orderNumber, useOrderText } from './texts';
+import { useOrderStep } from './useOrderStep';
 
 /** Cuánto del camino lleva: solo mientras el pedido va hacia quien compró. */
 const PROGRESS: Partial<Record<ShopOrder['status'], number>> = {
@@ -28,6 +31,8 @@ const PROGRESS: Partial<Record<ShopOrder['status'], number>> = {
 function Items({ order: { items, status } }: { order: ShopOrder }) {
   const { t } = useTranslation();
   const euros = useEuros();
+  const [rating, setRating] = useState<string | null>(null);
+  const [done, setDone] = useState<'saved' | 'removed' | null>(null);
   return (
     <View>
       {items.map((item, i) => (
@@ -46,17 +51,23 @@ function Items({ order: { items, status } }: { order: ShopOrder }) {
                 accessibilityLabel={t('tienda.rateName', { name: item.name })}
                 variant="secondary"
                 small
-                onPress={() =>
-                  router.push({
-                    pathname: '/tienda/producto/[id]',
-                    params: { id: item.productId, opinar: '1' },
-                  })
-                }
+                onPress={() => setRating(item.productId)}
               />
             ) : undefined
           }
         />
       ))}
+      <StatusText tone="ink" message={done ? t(`tienda.reviewDone.${done}`) : null} />
+      {rating ? (
+        <ReviewFromOrder
+          productId={rating}
+          onClose={() => setRating(null)}
+          onChanged={(_reviews, what) => {
+            setDone(what);
+            setRating(null);
+          }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -97,7 +108,7 @@ function Details({ order }: { order: ShopOrder }) {
 export default function Order() {
   const { t } = useTranslation();
   const describe = useOrderText();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, hecha } = useLocalSearchParams<{ id: string; hecha?: string }>();
   const {
     data: order,
     failed,
@@ -105,6 +116,9 @@ export default function Order() {
     reload,
     replace,
   } = useFocusedResource(useCallback(() => tiendaApi.order(id), [id]));
+  const { take, moved } = useOrderStep(reload);
+  // Al cambiar, el foco se queda donde estaba: se dice en qué ha quedado.
+  useSayChange(order && `${t(`tienda.status.${order.status}`)}. ${describe(order)}`);
   if (!order) {
     return (
       <Screen
@@ -114,33 +128,50 @@ export default function Order() {
         missing={missing}
         header={<ScreenHeader title={t('tienda.order')} leading={<BackButton />} />}
       >
-        <RowSkeleton rows={3} />
+        {failed ? null : <RowSkeleton rows={3} />}
       </Screen>
     );
   }
   const { status, shopName } = order;
   const progress = PROGRESS[status];
   // También con una reclamación en marcha: si al final llega, se dice y se cierra.
-  const arriving = status === 'enviado' || (status === 'incidencia' && !order.disputeText);
+  const arriving = status === 'enviado' || (status === 'incidencia' && !inReview(order));
+  const actions = {
+    order,
+    onStep: (step: () => Promise<ShopOrder>) => take(async () => replace(await step())),
+  };
   return (
     <Screen
       onRefresh={reload}
       header={<ScreenHeader title={shopName} leading={<BackButton />} />}
-      footer={arriving ? <ReceivedButton order={order} onChanged={replace} /> : undefined}
+      footer={arriving ? <ReceivedButton {...actions} /> : undefined}
     >
       <View style={{ gap: space[2] }}>
-        <Text variant="displayXl" accessibilityRole="header">
+        <StatusText
+          tone="ink"
+          message={moved ? t('tienda.moved') : hecha ? t('tienda.purchaseDone') : null}
+        />
+        {/* Con letra grande se encoge antes de partir una palabra. */}
+        <Text
+          variant="displayXl"
+          accessibilityRole="header"
+          adjustsFontSizeToFit
+          numberOfLines={t(`tienda.status.${status}`).split(' ').length}
+        >
           {t(`tienda.status.${status}`)}
         </Text>
         <Text tone="inkMuted">{describe(order)}</Text>
         {order.disputeText ? (
           <Text>{t('tienda.shopSays', { shop: shopName, text: order.disputeText })}</Text>
         ) : null}
+        {order.decisionText ? (
+          <Text>{t('tienda.lumenSays', { text: order.decisionText })}</Text>
+        ) : null}
         {progress ? <ProgressBar value={progress} tone="ink" /> : null}
       </View>
       <Items order={order} />
       <Details order={order} />
-      <OrderActions order={order} onChanged={replace} />
+      <OrderActions {...actions} />
       <Button
         label={t('tienda.help')}
         variant="ghost"

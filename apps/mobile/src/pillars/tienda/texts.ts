@@ -53,6 +53,13 @@ export const orderNumber = (id: string) => id.slice(-8).toUpperCase();
 export const openProduct = (id: string) =>
   router.push({ pathname: '/tienda/producto/[id]', params: { id } });
 
+/** A pagar solo esto. Lleva el precio que se ha visto: si cambia, se dice. */
+export const buyNow = (variantId: string, seenCents: number) =>
+  router.push({
+    pathname: '/tienda/comprar',
+    params: { opcion: variantId, visto: String(seenCents) },
+  });
+
 /** Un pedido del que aún se espera algo: que llegue o que se cierre lo que se ha pedido. */
 export const isOngoing = ({ status }: { status: ShopOrderStatus }) =>
   status === 'preparando' ||
@@ -64,22 +71,28 @@ export const isOngoing = ({ status }: { status: ShopOrderStatus }) =>
 export const isClosed = ({ status }: { status: ShopOrderStatus }) =>
   status === 'cancelado' || status === 'devuelto';
 
-/** Una venta que espera algo de la tienda: enviarla, contestar o confirmar que ha vuelto. */
-export const needsSeller = ({ status, disputeText }: SellerOrder) =>
-  status === 'preparando' || ((status === 'incidencia' || status === 'devolucion') && !disputeText);
+/** Lo decide el equipo de LUMEN: es lo único abierto que no tiene plazo. */
+export const inReview = ({ status, deadline }: Pick<ShopOrder, 'status' | 'deadline'>) =>
+  (status === 'incidencia' || status === 'devolucion') && !deadline;
+
+/** Quien compró quiere devolverlo y la tienda no ha dicho a dónde. */
+export const lacksReturnAddress = ({ status, waiting, returnSentAt }: SellerOrder) =>
+  status === 'devolucion' && waiting && !returnSentAt;
 
 /** Qué toca hacer con una venta, con su fecha. */
 export function useSaleText() {
   const { t } = useTranslation();
   const day = useFormatDate({ dateStyle: 'long' });
   return (order: SellerOrder): string => {
-    const { status, deadline, returnSentAt, disputeText, upheld, cancelledBy } = order;
+    const { status, deadline, returnSentAt, returnedBy, upheld, decided, cancelledBy } = order;
     const say = (key: string) =>
       t(`tienda.sell.text.${key}`, { date: deadline ? day(deadline) : '' });
     if (status === 'cancelado') return say(`cancelledBy.${cancelledBy ?? 'plazo'}`);
-    if (status === 'devuelto') return say('devuelto');
+    if (status === 'devuelto') return say(`returnedBy.${returnedBy ?? 'tienda'}`);
     if (upheld) return say('upheld');
-    if (disputeText) return say('disputed');
+    if (inReview(order)) return say('disputed');
+    if (lacksReturnAddress(order)) return say('noAddress');
+    if (status === 'entregado' && decided) return say('decided');
     return say(status === 'devolucion' && returnSentAt ? 'returning' : status);
   };
 }
@@ -97,14 +110,16 @@ export function useOrderText() {
       day: day(order.returnSentAt ?? order.shippedAt ?? order.createdAt),
     };
     const say = (key: string) => t(`tienda.orderText.${key}`, values);
-    if (order.disputeText && order.status !== 'devuelto' && !order.upheld) return say('disputed');
+    if (inReview(order)) return say(order.disputeText ? 'disputed' : 'review');
     switch (order.status) {
       case 'preparando':
         return say('preparando');
       case 'enviado':
         return say('enviado');
       case 'entregado':
-        return say(order.upheld ? 'upheld' : 'entregado');
+        if (order.upheld) return say('upheld');
+        // Se puede reclamar porque nadie lo ha confirmado: se dio por entregado al pasar el plazo.
+        return say(order.canClaim ? 'assumed' : order.decided ? 'decided' : 'entregado');
       case 'incidencia':
         return say('incidencia');
       case 'devolucion':
@@ -112,7 +127,11 @@ export function useOrderText() {
           order.returnSentAt ? 'returning' : order.returnAddress ? 'devolucion' : 'noAddress',
         );
       default: {
-        const why = order.cancelledBy ? say(`cancelledBy.${order.cancelledBy}`) : '';
+        const why = order.cancelledBy
+          ? say(`cancelledBy.${order.cancelledBy}`)
+          : order.returnedBy
+            ? say(`returnedBy.${order.returnedBy}`)
+            : '';
         const money = say(order.refundedCents ? 'refunded' : 'refunding');
         return [why, money].filter(Boolean).join(' ');
       }

@@ -36,7 +36,7 @@ const MANAGE_THROTTLE = perHour(60);
  * gustos), Comida y la Tienda (el producto) y la identidad (el permiso de publicidad personalizada, NUC-24).
  */
 @SocialRoutes()
-@LaterFields('alt')
+@LaterFields('alt', 'photoId', 'shippingCents')
 export class SocialAdsController {
   constructor(
     @Inject(SOCIAL) private readonly social: Social,

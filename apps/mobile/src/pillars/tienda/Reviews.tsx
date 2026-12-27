@@ -1,15 +1,15 @@
-import { PRODUCT_REVIEW_MAX, STARS_MAX, type ProductReviews } from '@lumen/contracts';
-import { Button, Text, space, useTheme } from '@lumen/ui';
+import { STARS_MAX, type ProductReviews } from '@lumen/contracts';
+import { Button, StatusText, Text, space, useTheme } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
-import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
-import { RatingSheet } from '@/shell/RatingSheet';
+import { LoadError } from '@/shell/LoadError';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { tiendaApi } from './api';
 import { ReportSheet } from './ReportSheet';
+import { ReviewSheet, myReview } from './ReviewSheet';
 
 type Review = ProductReviews['reviews'][number];
 
@@ -58,71 +58,47 @@ function ReviewRow({ review, onReport }: { review: Review; onReport: () => void 
 }
 
 /** Opiniones de quien lo ha recibido, sin su nombre, y dejar, cambiar o borrar la propia (TIE-05). */
-export function Reviews({
-  productId,
-  writeNow,
-  onReviewed,
-}: {
-  productId: string;
-  /** Se viene del pedido a opinar: la hoja se abre sola. */
-  writeNow: boolean;
-  onReviewed: () => void;
-}) {
+export function Reviews({ productId, onReviewed }: { productId: string; onReviewed: () => void }) {
   const { t } = useTranslation();
-  const { data, replace } = useFocusedResource(
+  const { data, failed, reload, replace } = useFocusedResource(
     useCallback(() => tiendaApi.reviews(productId), [productId]),
   );
-  const [sheet, setSheet] = useState<'write' | 'remove' | null>(writeNow ? 'write' : null);
+  const [writing, setWriting] = useState(false);
+  const [done, setDone] = useState<'saved' | 'removed' | null>(null);
   const [reported, setReported] = useState<string | null>(null);
-  if (!data) return null;
-  const mine = data.reviews.find((review) => review.mine);
-  const close = () => setSheet(null);
-  const changed = async (next: Promise<ProductReviews>) => {
-    replace(await next);
-    close();
-    onReviewed();
-  };
-  const title = t(mine ? 'tienda.editReview' : 'tienda.writeReview');
+  if (!data) return failed ? <LoadError onRetry={reload} /> : null;
   return (
     <ListSection
       title={t('tienda.reviews')}
       action={
         data.canReview ? (
-          <Button label={title} variant="ghost" small onPress={() => setSheet('write')} />
+          <Button
+            label={t(myReview(data) ? 'tienda.editReview' : 'tienda.writeReview')}
+            variant="ghost"
+            small
+            onPress={() => setWriting(true)}
+          />
         ) : undefined
       }
     >
+      <StatusText tone="ink" message={done ? t(`tienda.reviewDone.${done}`) : null} />
       <Text variant="bodySm" tone="inkMuted">
         {t(data.reviews.length ? 'tienda.reviewsVerified' : 'tienda.noReviews')}
       </Text>
       {data.reviews.map((review) => (
         <ReviewRow key={review.id} review={review} onReport={() => setReported(review.id)} />
       ))}
-      {sheet === 'write' && data.canReview ? (
-        <RatingSheet
-          title={title}
-          commentMax={PRODUCT_REVIEW_MAX}
-          initial={mine}
-          extra={
-            mine ? (
-              <Button
-                label={t('tienda.removeReview')}
-                variant="ghost"
-                block
-                onPress={() => setSheet('remove')}
-              />
-            ) : undefined
-          }
-          onClose={close}
-          onSend={(stars, text) => changed(tiendaApi.review(productId, { stars, text }))}
-        />
-      ) : null}
-      {sheet === 'remove' ? (
-        <ConfirmSheet
-          title={t('tienda.removeReview')}
-          text={t('tienda.removeReviewText')}
-          onClose={close}
-          onConfirm={() => changed(tiendaApi.removeReview(productId))}
+      {writing ? (
+        <ReviewSheet
+          productId={productId}
+          reviews={data}
+          onClose={() => setWriting(false)}
+          onChanged={(next, what) => {
+            replace(next);
+            setDone(what);
+            setWriting(false);
+            onReviewed();
+          }}
         />
       ) : null}
       {reported ? (

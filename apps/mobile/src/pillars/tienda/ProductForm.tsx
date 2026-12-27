@@ -14,7 +14,7 @@ import {
 import { Button, IconButton, StatusText, Switch, Text, TextField, space } from '@lumen/ui';
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -42,6 +42,13 @@ interface Draft {
 
 /** Lo que se queda LUMEN de un precio, redondeado como en el servidor. */
 const commissionOf = (cents: number) => Math.round((cents * SHOP_COMMISSION_PERCENT) / 100);
+
+const PRODUCT_NAME_MIN = 2;
+/** Vacío no es cero: quien vende tiene que decir cuántas tiene. */
+const UNITS = /^\d+$/;
+/** Lo que ya se ha vendido no se puede convertir en otra cosa. */
+const CHANGE_ERRORS = { CONFLICT: 'tienda.sell.sameProduct' };
+const ADD_ERRORS = { CONFLICT: 'tienda.sell.tooMany' };
 
 let lastKey = 0;
 const draft = (option?: OwnProduct['variants'][number]): Draft => ({
@@ -165,8 +172,7 @@ function Form({ product }: { product?: OwnProduct }) {
     variants: options.map((option) => ({
       id: option.id,
       name: options.length > 1 ? option.name : '',
-      // Vacío no es cero: quien vende tiene que decir cuántas tiene.
-      stock: option.stock.trim() ? Number(option.stock) : NaN,
+      stock: UNITS.test(option.stock.trim()) ? Number(option.stock) : NaN,
       seenStock: option.seenStock,
     })),
   });
@@ -174,10 +180,17 @@ function Form({ product }: { product?: OwnProduct }) {
   const now = JSON.stringify([photoIds, name, description, category, price, options]);
   const [before] = useState(now);
   const { sheet, leave } = useLeaveGuard(now !== before);
-  const save = useAction(async () => {
-    await sellerApi.saveProduct(id, input.data!);
-    leave();
-  });
+  const [uploading, setUploading] = useState(false);
+  // Repetir lo mismo tras un corte lleva la misma clave: no suma existencias otra vez.
+  const attempt = useRef({ sent: '', saveKey: '' });
+  const save = useAction(
+    async () => {
+      if (attempt.current.sent !== now) attempt.current = { sent: now, saveKey: randomUUID() };
+      await sellerApi.saveProduct(id, { ...input.data!, saveKey: attempt.current.saveKey });
+      leave();
+    },
+    product ? CHANGE_ERRORS : ADD_ERRORS,
+  );
   const names = options.map((option) => option.name.trim().toLowerCase()).filter(Boolean);
   const repeated = options.length > 1 && new Set(names).size < names.length;
   const priceCents = euroCents(price);
@@ -185,6 +198,21 @@ function Form({ product }: { product?: OwnProduct }) {
     priceCents !== null &&
     priceCents >= PRODUCT_PRICE_MIN_CENTS &&
     priceCents <= PRODUCT_PRICE_MAX_CENTS;
+  const lacking = uploading
+    ? 'uploading'
+    : !photoIds.length
+      ? 'photo'
+      : name.trim().length < PRODUCT_NAME_MIN
+        ? 'name'
+        : !priced
+          ? 'price'
+          : !category
+            ? 'category'
+            : options.some((option) => !UNITS.test(option.stock.trim()))
+              ? 'units'
+              : options.length > 1 && names.length < options.length
+                ? 'optionName'
+                : null;
   const priceError = t('tienda.sell.priceError', {
     min: euros(PRODUCT_PRICE_MIN_CENTS),
     max: euros(PRODUCT_PRICE_MAX_CENTS),
@@ -193,7 +221,8 @@ function Form({ product }: { product?: OwnProduct }) {
     <EditScreen
       title={t(product ? 'tienda.sell.editProduct' : 'tienda.sell.add')}
       save={save}
-      canSave={input.success}
+      canSave={input.success && !uploading}
+      hint={lacking ? t(`tienda.sell.missing.${lacking}`) : undefined}
       changed={!product || now !== before}
       saveLabel={product ? undefined : t('tienda.sell.publish')}
     >
@@ -204,6 +233,7 @@ function Form({ product }: { product?: OwnProduct }) {
         url={productPhotoUrl}
         upload={sellerApi.uploadPhoto}
         onChange={setPhotoIds}
+        onBusy={setUploading}
       />
       <TextField
         label={t('tienda.sell.name')}
@@ -243,12 +273,6 @@ function Form({ product }: { product?: OwnProduct }) {
         maxLength={PRODUCT_TEXT_MAX}
         multiline
       />
-      {/* Lo que falta se dice: un botón apagado sin motivo no se entiende. */}
-      {photoIds.length && category ? null : (
-        <Text variant="bodySm" tone="inkMuted">
-          {t(photoIds.length ? 'tienda.sell.missingCategory' : 'tienda.sell.missingPhoto')}
-        </Text>
-      )}
       {sheet}
     </EditScreen>
   );

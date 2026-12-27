@@ -54,17 +54,23 @@ const focusOnce = (field: HTMLTextAreaElement | null) => field?.focus();
 const claimName = ({ username, restaurantName }: StaffOrderClaim) =>
   `${username ? `@${username}` : 'sin nombre'}, ${restaurantName}`;
 
-/** Denegar se explica: quien reclamó lo lee en su pedido (JOR-04). */
+/** No devolver se explica: quien reclamó lo lee en su pedido (JOR-04). */
 function Denial({
-  claim,
+  title,
+  about,
+  draft,
   onDeny,
   onCancel,
 }: {
-  claim: StaffOrderClaim;
+  title: string;
+  /** De qué es, con su importe. */
+  about: string;
+  /** Con qué nombre se guarda lo escrito a medias. */
+  draft: string;
   onDeny: (body: StaffClaimAnswer) => Promise<boolean>;
   onCancel: () => void;
 }) {
-  const { text, write, sent } = useDraft(`pedido.${claim.orderId}`);
+  const { text, write, sent } = useDraft(draft);
   const [issue, setIssue] = useState<string | null>(null);
   const deny = async () => {
     const body: StaffClaimAnswer = { refund: false, answer: text.trim() };
@@ -74,9 +80,9 @@ function Denial({
     if (await onDeny(body)) sent(text);
   };
   return (
-    <section className="card" aria-label="Denegar la devolución">
+    <section className="card" aria-label={title}>
       <h2>
-        Denegar la devolución de {formatEuros(claim.refundCents)} de {claim.restaurantName}
+        {title}: {about}
       </h2>
       <Field label="Por qué no se devuelve" hint="Lo lee quien reclamó." error={issue}>
         {(control) => (
@@ -91,7 +97,7 @@ function Denial({
       </Field>
       <div className="row">
         <Button small variant="solid" onClick={deny}>
-          Denegar
+          {title}
         </Button>
         <Button small variant="secondary" onClick={onCancel}>
           Cancelar
@@ -182,7 +188,9 @@ function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
               {denied ? (
                 <Denial
                   key={denied.orderId}
-                  claim={denied}
+                  title="Denegar la devolución"
+                  about={`${formatEuros(denied.refundCents)} de ${denied.restaurantName}`}
+                  draft={`pedido.${denied.orderId}`}
                   onDeny={(body) => decide(denied.orderId, body)}
                   onCancel={() => setDenying(null)}
                 />
@@ -205,64 +213,91 @@ const DISPUTE: Record<StaffShopDispute['kind'], string> = {
 /** Pedidos de la Tienda en los que las partes no están de acuerdo: decide el equipo (TIE-06). */
 function ShopDisputes({ disputes }: { disputes: Resource<StaffShopDispute[]> }) {
   const { result, run } = useAction(disputes.reload);
-  const decide = (orderId: string, refund: boolean) =>
-    run(
-      () => api('POST', `support/shop-disputes/${orderId}`, { refund }),
-      refund ? 'Dinero devuelto.' : 'Decidido a favor de la tienda.',
+  const [denying, setDenying] = useState<string | null>(null);
+  const decide = async (orderId: string, body: StaffClaimAnswer) => {
+    const saved = await run(
+      () => api('POST', `support/shop-disputes/${orderId}`, body),
+      body.refund ? 'Dinero devuelto.' : 'Decidido a favor de la tienda.',
     );
+    if (saved) setDenying(null);
+    return saved;
+  };
   return (
     <>
       <Loaded resource={disputes}>
-        {(list) => (
-          <Table
-            label="Desacuerdos de la Tienda"
-            empty="No hay desacuerdos por revisar."
-            head={['Tienda', 'Pedido', 'Quien compró dice', 'La tienda dice', 'Decisión']}
-          >
-            {list.map((dispute) => (
-              <tr key={dispute.orderId}>
-                <td className="free">{dispute.shopName}</td>
-                <td className="free">
-                  {dispute.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}
-                  <p className="mut">
-                    {formatEuros(dispute.totalCents)}, {formatDateTime(dispute.disputedAt)}
-                  </p>
-                </td>
-                <td className="free">
-                  <Badge>{DISPUTE[dispute.kind]}</Badge>
-                  {dispute.buyerText ? <Quote>{dispute.buyerText}</Quote> : null}
-                  {dispute.returnTracking ? (
-                    <p className="mut">Seguimiento de vuelta: {dispute.returnTracking}</p>
-                  ) : null}
-                </td>
-                <td className="free">
-                  <Quote>{dispute.shopText}</Quote>
-                  <p className="mut">Seguimiento de ida: {dispute.tracking || 'no hay'}</p>
-                </td>
-                <td>
-                  <div className="row">
-                    <ConfirmButton
-                      small
-                      variant="solid"
-                      label="Devolver"
-                      about={dispute.shopName}
-                      confirm={`Devolver ${formatEuros(dispute.totalCents)}`}
-                      onConfirm={() => decide(dispute.orderId, true)}
-                    />
-                    <ConfirmButton
-                      small
-                      variant="secondary"
-                      label="Dar la razón a la tienda"
-                      about={dispute.shopName}
-                      confirm="No devolver nada"
-                      onConfirm={() => decide(dispute.orderId, false)}
-                    />
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </Table>
-        )}
+        {(list) => {
+          const denied = list.find((dispute) => dispute.orderId === denying);
+          return (
+            <>
+              <Table
+                label="Desacuerdos de la Tienda"
+                empty="No hay desacuerdos por revisar."
+                head={['Tienda', 'Pedido', 'Quien compró dice', 'La tienda dice', 'Decisión']}
+              >
+                {list.map((dispute) => (
+                  <tr key={dispute.orderId}>
+                    <td className="free">
+                      {dispute.shopName}
+                      <p className="mut">{history(dispute.shopHistory)}</p>
+                    </td>
+                    <td className="free">
+                      {dispute.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}
+                      <p className="mut">
+                        {formatEuros(dispute.totalCents)}, {formatDateTime(dispute.disputedAt)}
+                      </p>
+                    </td>
+                    <td className="free">
+                      <Badge>{DISPUTE[dispute.kind]}</Badge>
+                      {dispute.buyerText ? <Quote>{dispute.buyerText}</Quote> : null}
+                      {dispute.returnTracking ? (
+                        <p className="mut">Seguimiento de vuelta: {dispute.returnTracking}</p>
+                      ) : null}
+                      <p className="mut">{history(dispute.customerHistory)}</p>
+                    </td>
+                    <td className="free">
+                      {dispute.shopText ? (
+                        <Quote>{dispute.shopText}</Quote>
+                      ) : (
+                        'No contestó a tiempo'
+                      )}
+                      <p className="mut">Seguimiento de ida: {dispute.tracking || 'no hay'}</p>
+                    </td>
+                    <td>
+                      <div className="row">
+                        <ConfirmButton
+                          small
+                          variant="solid"
+                          label="Devolver"
+                          about={dispute.shopName}
+                          confirm={`Devolver ${formatEuros(dispute.totalCents)}`}
+                          onConfirm={() => decide(dispute.orderId, { refund: true })}
+                        />
+                        <Button
+                          small
+                          variant="secondary"
+                          aria-label={`Dar la razón a la tienda: ${dispute.shopName}`}
+                          onClick={() => setDenying(dispute.orderId)}
+                        >
+                          Dar la razón a la tienda
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </Table>
+              {denied ? (
+                <Denial
+                  key={denied.orderId}
+                  title="Dar la razón a la tienda"
+                  about={`${formatEuros(denied.totalCents)} de ${denied.shopName}`}
+                  draft={`tienda.${denied.orderId}`}
+                  onDeny={(body) => decide(denied.orderId, body)}
+                  onCancel={() => setDenying(null)}
+                />
+              ) : null}
+            </>
+          );
+        }}
       </Loaded>
       <Result value={result} />
     </>

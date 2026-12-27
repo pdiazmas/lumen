@@ -332,8 +332,15 @@ export const ClaimAnswerSchema = z
   .object({ refund: z.boolean(), answer: optionalNote(ISSUE_TEXT_MAX).optional() })
   .strict();
 export type ClaimAnswer = z.infer<typeof ClaimAnswerSchema>;
-export const claimHistory = z.object({ orders: z.number().int(), claims: z.number().int() }).strict();
+export const claimHistory = z
+  .object({ orders: z.number().int(), claims: z.number().int() })
+  .strict();
 export const CLAIM_HISTORY_DAYS = 90;
+/** Busca el historial de cada quien; quien no sale no ha pedido nada últimamente. */
+export function historyById<Id>(rows: ({ id: Id } & z.infer<typeof claimHistory>)[]) {
+  const found = new Map(rows.map(({ id, ...history }) => [id, history]));
+  return (id: Id) => found.get(id) ?? { orders: 0, claims: 0 };
+}
 /** La cola de soporte: además, de quién y de qué restaurante es, y qué contestó este. */
 export const StaffOrderClaimSchema = OrderClaimSchema.extend({
   restaurantName: z.string(),

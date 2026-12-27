@@ -8757,7 +8757,9 @@
                               "tienda.disputed",
                               "tienda.cancelled",
                               "tienda.refunded",
-                              "tienda.paid"
+                              "tienda.paid",
+                              "tienda.delivered",
+                              "tienda.verdict"
                             ]
                           },
                           "actors": {
@@ -17129,6 +17131,13 @@
                               },
                               "venueName": {
                                 "type": "string"
+                              },
+                              "photoId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "shippingCents": {
+                                "type": "integer"
                               }
                             },
                             "required": [
@@ -17771,6 +17780,13 @@
                               },
                               "venueName": {
                                 "type": "string"
+                              },
+                              "photoId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "shippingCents": {
+                                "type": "integer"
                               }
                             },
                             "required": [
@@ -18143,6 +18159,13 @@
                           },
                           "venueName": {
                             "type": "string"
+                          },
+                          "photoId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "shippingCents": {
+                            "type": "integer"
                           }
                         },
                         "required": [
@@ -60380,6 +60403,38 @@
                       "returnTracking": {
                         "type": "string"
                       },
+                      "customerHistory": {
+                        "type": "object",
+                        "properties": {
+                          "orders": {
+                            "type": "integer"
+                          },
+                          "claims": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "orders",
+                          "claims"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "shopHistory": {
+                        "type": "object",
+                        "properties": {
+                          "orders": {
+                            "type": "integer"
+                          },
+                          "claims": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "orders",
+                          "claims"
+                        ],
+                        "additionalProperties": false
+                      },
                       "disputedAt": {
                         "type": "string",
                         "format": "date-time"
@@ -60395,6 +60450,8 @@
                       "shopText",
                       "tracking",
                       "returnTracking",
+                      "customerHistory",
+                      "shopHistory",
                       "disputedAt"
                     ],
                     "additionalProperties": false
@@ -86149,6 +86206,13 @@
                         },
                         "mine": {
                           "type": "boolean"
+                        },
+                        "problemPercent": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "default": null
                         }
                       },
                       "required": [
@@ -87621,6 +87685,13 @@
                     },
                     "mine": {
                       "type": "boolean"
+                    },
+                    "problemPercent": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "default": null
                     }
                   },
                   "required": [
@@ -87829,6 +87900,13 @@
                               },
                               "mine": {
                                 "type": "boolean"
+                              },
+                              "problemPercent": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "default": null
                               }
                             },
                             "required": [
@@ -88163,6 +88241,19 @@
                             ],
                             "default": null
                           },
+                          "returnedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "tienda",
+                              "plazo",
+                              "lumen",
+                              null
+                            ],
+                            "default": null
+                          },
                           "claimText": {
                             "type": "string",
                             "default": ""
@@ -88188,6 +88279,10 @@
                             "default": ""
                           },
                           "upheld": {
+                            "type": "boolean",
+                            "default": false
+                          },
+                          "decided": {
                             "type": "boolean",
                             "default": false
                           },
@@ -88220,6 +88315,18 @@
                           "canClaim": {
                             "type": "boolean",
                             "default": false
+                          },
+                          "claimFrom": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "default": null
+                          },
+                          "decisionText": {
+                            "type": "string",
+                            "default": ""
                           },
                           "returnAddress": {
                             "type": "string",
@@ -88653,6 +88760,19 @@
                             ],
                             "default": null
                           },
+                          "returnedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "tienda",
+                              "plazo",
+                              "lumen",
+                              null
+                            ],
+                            "default": null
+                          },
                           "claimText": {
                             "type": "string",
                             "default": ""
@@ -88678,6 +88798,10 @@
                             "default": ""
                           },
                           "upheld": {
+                            "type": "boolean",
+                            "default": false
+                          },
+                          "decided": {
                             "type": "boolean",
                             "default": false
                           },
@@ -88710,6 +88834,18 @@
                           "canClaim": {
                             "type": "boolean",
                             "default": false
+                          },
+                          "claimFrom": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "default": null
+                          },
+                          "decisionText": {
+                            "type": "string",
+                            "default": ""
                           },
                           "returnAddress": {
                             "type": "string",
@@ -88993,6 +89129,19 @@
                       ],
                       "default": null
                     },
+                    "returnedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "tienda",
+                        "plazo",
+                        "lumen",
+                        null
+                      ],
+                      "default": null
+                    },
                     "claimText": {
                       "type": "string",
                       "default": ""
@@ -89018,6 +89167,10 @@
                       "default": ""
                     },
                     "upheld": {
+                      "type": "boolean",
+                      "default": false
+                    },
+                    "decided": {
                       "type": "boolean",
                       "default": false
                     },
@@ -89050,6 +89203,18 @@
                     "canClaim": {
                       "type": "boolean",
                       "default": false
+                    },
+                    "claimFrom": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
+                    },
+                    "decisionText": {
+                      "type": "string",
+                      "default": ""
                     },
                     "returnAddress": {
                       "type": "string",
@@ -89319,6 +89484,19 @@
                       ],
                       "default": null
                     },
+                    "returnedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "tienda",
+                        "plazo",
+                        "lumen",
+                        null
+                      ],
+                      "default": null
+                    },
                     "claimText": {
                       "type": "string",
                       "default": ""
@@ -89344,6 +89522,10 @@
                       "default": ""
                     },
                     "upheld": {
+                      "type": "boolean",
+                      "default": false
+                    },
+                    "decided": {
                       "type": "boolean",
                       "default": false
                     },
@@ -89376,6 +89558,18 @@
                     "canClaim": {
                       "type": "boolean",
                       "default": false
+                    },
+                    "claimFrom": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
+                    },
+                    "decisionText": {
+                      "type": "string",
+                      "default": ""
                     },
                     "returnAddress": {
                       "type": "string",
@@ -89645,6 +89839,19 @@
                       ],
                       "default": null
                     },
+                    "returnedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "tienda",
+                        "plazo",
+                        "lumen",
+                        null
+                      ],
+                      "default": null
+                    },
                     "claimText": {
                       "type": "string",
                       "default": ""
@@ -89670,6 +89877,10 @@
                       "default": ""
                     },
                     "upheld": {
+                      "type": "boolean",
+                      "default": false
+                    },
+                    "decided": {
                       "type": "boolean",
                       "default": false
                     },
@@ -89702,6 +89913,18 @@
                     "canClaim": {
                       "type": "boolean",
                       "default": false
+                    },
+                    "claimFrom": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
+                    },
+                    "decisionText": {
+                      "type": "string",
+                      "default": ""
                     },
                     "returnAddress": {
                       "type": "string",
@@ -89990,6 +90213,19 @@
                       ],
                       "default": null
                     },
+                    "returnedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "tienda",
+                        "plazo",
+                        "lumen",
+                        null
+                      ],
+                      "default": null
+                    },
                     "claimText": {
                       "type": "string",
                       "default": ""
@@ -90015,6 +90251,10 @@
                       "default": ""
                     },
                     "upheld": {
+                      "type": "boolean",
+                      "default": false
+                    },
+                    "decided": {
                       "type": "boolean",
                       "default": false
                     },
@@ -90047,6 +90287,18 @@
                     "canClaim": {
                       "type": "boolean",
                       "default": false
+                    },
+                    "claimFrom": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
+                    },
+                    "decisionText": {
+                      "type": "string",
+                      "default": ""
                     },
                     "returnAddress": {
                       "type": "string",
@@ -90314,6 +90566,19 @@
                       ],
                       "default": null
                     },
+                    "returnedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "tienda",
+                        "plazo",
+                        "lumen",
+                        null
+                      ],
+                      "default": null
+                    },
                     "claimText": {
                       "type": "string",
                       "default": ""
@@ -90339,6 +90604,10 @@
                       "default": ""
                     },
                     "upheld": {
+                      "type": "boolean",
+                      "default": false
+                    },
+                    "decided": {
                       "type": "boolean",
                       "default": false
                     },
@@ -90371,6 +90640,18 @@
                     "canClaim": {
                       "type": "boolean",
                       "default": false
+                    },
+                    "claimFrom": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
+                    },
+                    "decisionText": {
+                      "type": "string",
+                      "default": ""
                     },
                     "returnAddress": {
                       "type": "string",
@@ -90659,6 +90940,19 @@
                       ],
                       "default": null
                     },
+                    "returnedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "tienda",
+                        "plazo",
+                        "lumen",
+                        null
+                      ],
+                      "default": null
+                    },
                     "claimText": {
                       "type": "string",
                       "default": ""
@@ -90684,6 +90978,10 @@
                       "default": ""
                     },
                     "upheld": {
+                      "type": "boolean",
+                      "default": false
+                    },
+                    "decided": {
                       "type": "boolean",
                       "default": false
                     },
@@ -90716,6 +91014,18 @@
                     "canClaim": {
                       "type": "boolean",
                       "default": false
+                    },
+                    "claimFrom": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
+                    },
+                    "decisionText": {
+                      "type": "string",
+                      "default": ""
                     },
                     "returnAddress": {
                       "type": "string",
@@ -91004,6 +91314,19 @@
                       ],
                       "default": null
                     },
+                    "returnedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "tienda",
+                        "plazo",
+                        "lumen",
+                        null
+                      ],
+                      "default": null
+                    },
                     "claimText": {
                       "type": "string",
                       "default": ""
@@ -91029,6 +91352,10 @@
                       "default": ""
                     },
                     "upheld": {
+                      "type": "boolean",
+                      "default": false
+                    },
+                    "decided": {
                       "type": "boolean",
                       "default": false
                     },
@@ -91061,6 +91388,18 @@
                     "canClaim": {
                       "type": "boolean",
                       "default": false
+                    },
+                    "claimFrom": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
+                    },
+                    "decisionText": {
+                      "type": "string",
+                      "default": ""
                     },
                     "returnAddress": {
                       "type": "string",
@@ -91236,6 +91575,13 @@
                         },
                         "mine": {
                           "type": "boolean"
+                        },
+                        "problemPercent": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "default": null
                         }
                       },
                       "required": [
@@ -91386,6 +91732,19 @@
                             ],
                             "default": null
                           },
+                          "returnedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "tienda",
+                              "plazo",
+                              "lumen",
+                              null
+                            ],
+                            "default": null
+                          },
                           "claimText": {
                             "type": "string",
                             "default": ""
@@ -91411,6 +91770,10 @@
                             "default": ""
                           },
                           "upheld": {
+                            "type": "boolean",
+                            "default": false
+                          },
+                          "decided": {
                             "type": "boolean",
                             "default": false
                           },
@@ -91442,6 +91805,10 @@
                           },
                           "paid": {
                             "type": "boolean"
+                          },
+                          "waiting": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -91813,6 +92180,19 @@
                             ],
                             "default": null
                           },
+                          "returnedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "tienda",
+                              "plazo",
+                              "lumen",
+                              null
+                            ],
+                            "default": null
+                          },
                           "claimText": {
                             "type": "string",
                             "default": ""
@@ -91838,6 +92218,10 @@
                             "default": ""
                           },
                           "upheld": {
+                            "type": "boolean",
+                            "default": false
+                          },
+                          "decided": {
                             "type": "boolean",
                             "default": false
                           },
@@ -91869,6 +92253,10 @@
                           },
                           "paid": {
                             "type": "boolean"
+                          },
+                          "waiting": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [
@@ -92086,6 +92474,13 @@
                     },
                     "mine": {
                       "type": "boolean"
+                    },
+                    "problemPercent": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "default": null
                     }
                   },
                   "required": [
@@ -92553,6 +92948,10 @@
                     },
                     "minItems": 1,
                     "maxItems": 20
+                  },
+                  "saveKey": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 },
                 "required": [
@@ -92767,6 +93166,10 @@
                     },
                     "minItems": 1,
                     "maxItems": 20
+                  },
+                  "saveKey": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 },
                 "required": [

@@ -235,10 +235,8 @@ export class TiendaController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(PurchaseCreateSchema) body: PurchaseCreate,
   ): Promise<ShopOrders> {
-    const orders = await this.tienda.orders.purchase(
-      me.accountId,
-      body,
-      (productIds) => this.adsOf(me.accountId, productIds),
+    const orders = await this.tienda.orders.purchase(me.accountId, body, (productIds) =>
+      this.adsOf(me.accountId, productIds),
     );
     return { orders };
   }

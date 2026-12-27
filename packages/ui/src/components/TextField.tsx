@@ -75,6 +75,7 @@ export function TextField({
           placeholderTextColor={colors.inkSubtle}
           maxFontSizeMultiplier={FONT_SCALE_MAX}
           allowFontScaling={allowFontScaling}
+          clearButtonMode={search ? 'while-editing' : undefined}
           {...rest}
           onFocus={(event) => {
             focusProps.onFocus();

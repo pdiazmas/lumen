@@ -16,4 +16,5 @@ export const LATER_ORDER_FIELDS = [
   'decided',
   'claimFrom',
   'decisionText',
+  'waiting',
 ];

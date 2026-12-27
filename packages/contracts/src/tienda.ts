@@ -465,6 +465,8 @@ export const SellerOrderSchema = z
     /** Cuándo se ingresa, si no hay devolución; nulo si aún no se sabe o ya no se cobra. */
     payAt: IsoDateTimeSchema.nullable().default(null),
     paid: z.boolean(),
+    /** Espera algo de la tienda: enviarlo, contestar, decir a dónde se devuelve o confirmar que llegó. */
+    waiting: z.boolean().default(false),
   })
   .strict();
 export type SellerOrder = z.infer<typeof SellerOrderSchema>;

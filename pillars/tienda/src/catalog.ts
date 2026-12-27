@@ -67,6 +67,22 @@ export const shopView = (
   problemPercent,
 });
 
+/** Como mucho dos seguidos de la misma tienda, con lo agotado detrás: una sola no llena la portada. */
+function spread(rows: Listed[]): Listed[] {
+  const rest = [...rows];
+  const mixed: Listed[] = [];
+  while (rest.length) {
+    const [before, last] = mixed.slice(-2).map(({ shop }) => shop.id);
+    const { soldOut } = rest[0]!.product;
+    const other =
+      last && last === before
+        ? rest.findIndex(({ shop, product }) => shop.id !== last && product.soldOut === soldOut)
+        : 0;
+    mixed.push(...rest.splice(Math.max(other, 0), 1));
+  }
+  return mixed;
+}
+
 /** Lo que se ve en la Tienda: portada, búsqueda, fichas, guardados y el carrito con lo de ahora. */
 export class CatalogService {
   constructor(private readonly ctx: TiendaContext) {}
@@ -153,9 +169,10 @@ export class CatalogService {
       .offset(page * PRODUCTS_PAGE);
     const more = rows.length > PRODUCTS_PAGE && page < PRODUCT_PAGES_MAX;
     const seen = await this.sellable(viewerId, rows.slice(0, PRODUCTS_PAGE));
+    const mixed = query.sort === 'recomendado' && !query.shopId ? spread(seen) : seen;
     // Una página entera de quien no puede atender: la app la leería como «no hay nada» (RES-05).
     if (!seen.length && more) return this.list(viewerId, { ...query, page: page + 1 });
-    return { products: await this.cards(viewerId, seen), nextPage: more ? page + 1 : null };
+    return { products: await this.cards(viewerId, mixed), nextPage: more ? page + 1 : null };
   }
 
   private async cards(viewerId: string, rows: Listed[]): Promise<ProductCard[]> {
@@ -324,6 +341,8 @@ export class CatalogService {
       priceCents: product.priceCents,
       venueId: shop.id,
       venueName: shop.name,
+      photoId: product.photoIds[0]!,
+      shippingCents: shop.shippingCents,
     }));
   }
 }

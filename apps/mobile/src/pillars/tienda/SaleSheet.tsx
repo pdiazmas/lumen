@@ -6,6 +6,7 @@ import {
   type SellerOrder,
 } from '@lumen/contracts';
 import { Button, KeyValue, Sheet, StatusText, Text, TextField, space } from '@lumen/ui';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -16,7 +17,14 @@ import { useFormatDate } from '@/shell/useFormatDate';
 import { sellerApi } from './api';
 import { CopyRow } from './CopyRow';
 import { TextSheet } from './TextSheet';
-import { isClosed, itemTitle, orderNumber, useSaleText } from './texts';
+import {
+  inReview,
+  isClosed,
+  itemTitle,
+  lacksReturnAddress,
+  orderNumber,
+  useSaleText,
+} from './texts';
 
 const DISPUTE_MIN = 5;
 
@@ -68,15 +76,14 @@ function Details({ order }: { order: SellerOrder }) {
   );
 }
 
+type OnStep = (step: () => Promise<unknown>) => Promise<void>;
+
 /** Enviarlo o, si ya va de camino, corregir el seguimiento. */
-function Shipping({ order, onChanged }: { order: SellerOrder; onChanged: () => Promise<void> }) {
+function Shipping({ order, onStep }: { order: SellerOrder; onStep: OnStep }) {
   const { t } = useTranslation();
   const [tracking, setTracking] = useState(order.tracking);
   const typed = tracking.trim();
-  const ship = useAction(async () => {
-    await sellerApi.ship(order.id, typed);
-    await onChanged();
-  });
+  const ship = useAction(() => onStep(() => sellerApi.ship(order.id, typed)));
   const waiting = order.status === 'preparando';
   return (
     <View style={{ gap: space[3] }}>
@@ -104,9 +111,10 @@ function Shipping({ order, onChanged }: { order: SellerOrder; onChanged: () => P
 type Step = 'reject' | 'refund' | 'dispute';
 
 /** Lo que puede hacer además de enviarlo. Lo delicado se confirma en otra hoja. */
-function stepsOf({ status, disputeText, returnSentAt }: SellerOrder): Step[] {
+function stepsOf(order: SellerOrder): Step[] {
+  const { status, returnSentAt } = order;
   if (status === 'preparando') return ['reject'];
-  if (disputeText) return ['refund'];
+  if (inReview(order)) return ['refund'];
   if (status === 'incidencia') return ['dispute', 'refund'];
   if (status === 'devolucion') return returnSentAt ? ['refund', 'dispute'] : ['refund'];
   return [];
@@ -115,11 +123,12 @@ function stepsOf({ status, disputeText, returnSentAt }: SellerOrder): Step[] {
 /** Una venta (TIE-09): a dónde va, cuánto se cobra por ella y lo que toca hacer. */
 export function SaleSheet({
   order,
-  onChanged,
+  onStep,
   onClose,
 }: {
   order: SellerOrder;
-  onChanged: () => Promise<void>;
+  /** Hace el paso, pone la venta al día y cierra la hoja. */
+  onStep: OnStep;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -140,10 +149,7 @@ export function SaleSheet({
         min={DISPUTE_MIN}
         max={RETURN_TEXT_MAX}
         sendLabel={t('tienda.sell.disputeSend')}
-        onSend={async (text) => {
-          await sellerApi.dispute(id, { text });
-          await onChanged();
-        }}
+        onSend={(text) => onStep(() => sellerApi.dispute(id, { text }))}
         onClose={back}
       />
     );
@@ -155,29 +161,38 @@ export function SaleSheet({
         text={t(`tienda.sell.${step}Text`, { amount: euros(order.totalCents) })}
         cancelLabel={t('tienda.sell.goBack')}
         onClose={back}
-        onConfirm={async () => {
-          await sellerApi[step](id);
-          await onChanged();
-        }}
+        onConfirm={() => onStep(() => sellerApi[step](id))}
       />
     );
   }
   const said =
     status === 'devolucion' || status === 'devuelto' ? returnText || claimText : claimText;
   const shipping =
-    status === 'preparando' || status === 'enviado' || (status === 'incidencia' && !disputeText);
+    status === 'preparando' ||
+    status === 'enviado' ||
+    (status === 'incidencia' && !inReview(order));
   return (
     <Sheet visible title={t(`tienda.sell.status.${status}`)} onClose={onClose}>
       <Text tone="inkMuted">{describe(order)}</Text>
       {said ? <Text>{t('tienda.sell.buyerSays', { text: said })}</Text> : null}
       {disputeText ? <Text>{t('tienda.sell.youSaid', { text: disputeText })}</Text> : null}
+      {lacksReturnAddress(order) ? (
+        <Button
+          label={t('tienda.sell.addAddressGo')}
+          block
+          onPress={() => {
+            onClose();
+            router.push('/tienda/mi-tienda');
+          }}
+        />
+      ) : null}
       <View>
         {order.items.map((item) => (
           <Text key={`${item.productId}-${item.variantName}`}>{itemTitle(item)}</Text>
         ))}
       </View>
       <Details order={order} />
-      {shipping ? <Shipping order={order} onChanged={onChanged} /> : null}
+      {shipping ? <Shipping order={order} onStep={onStep} /> : null}
       <View style={{ gap: space[2] }}>
         {stepsOf(order).map((item) => (
           <Button

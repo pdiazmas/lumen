@@ -6,12 +6,21 @@ import {
 } from '@lumen/contracts';
 import { Button, KeyValue, PaymentSheet, Text, TextField, space } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { View, type TextInput } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { AlreadyPlaced } from '@/purchases/AlreadyPlaced';
 import { PAYMENT_ERRORS } from '@/purchases/errors';
+import { useBalance } from '@/purchases/useBalance';
 import { useEuros } from '@/purchases/useEuros';
 import { useMoneyAction } from '@/purchases/useMoneyAction';
 import { usePayButton } from '@/purchases/usePayButton';
@@ -29,6 +38,7 @@ import {
   type CartGroup,
   type CartLine,
   type PricedCart,
+  type Shipping,
 } from './cartStore';
 import { ProductRow } from './ProductRow';
 import { CITY_MAX, STREET_MAX, addressText, parseAddress, shippingErrors } from './shipping';
@@ -63,8 +73,8 @@ function useLastShipping() {
 const seeOrders = ([first, second]: string[]) =>
   router.replace(
     first && !second
-      ? { pathname: '/tienda/pedido/[id]', params: { id: first } }
-      : '/tienda/pedidos',
+      ? { pathname: '/tienda/pedido/[id]', params: { id: first, hecha: '1' } }
+      : { pathname: '/tienda/pedidos', params: { hecha: '1' } },
   );
 
 /** Lo de una tienda, con su envío: sale como un pedido aparte. */
@@ -87,12 +97,14 @@ function ShopLines({
           key={line.variantId}
           photoId={line.photoId}
           title={line.productName}
+          // Lo que cuesta, primero y sin cortar aunque la pantalla sea estrecha.
+          fullText
           subtitle={[
-            line.variantName,
             line.quantity > 1
               ? `${euros(line.priceCents)} × ${line.quantity}`
               : euros(line.priceCents),
             line.wasCents && t('tienda.wasPrice', { amount: euros(line.wasCents) }),
+            line.variantName,
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -123,18 +135,20 @@ function Unavailable({
   gone,
   onQuantity,
 }: Pick<PricedCart, 'soldOut' | 'gone'> & {
-  onQuantity: (variantId: string, quantity: number) => void;
+  /** Sin él no hay carrito del que quitarlo. */
+  onQuantity?: (variantId: string, quantity: number) => void;
 }) {
   const { t } = useTranslation();
   if (!soldOut.length && !gone.length) return null;
-  const remove = (ids: string[]) => (
-    <Button
-      label={t('tienda.remove')}
-      variant="ghost"
-      small
-      onPress={() => ids.forEach((id) => onQuantity(id, 0))}
-    />
-  );
+  const remove = (ids: string[]) =>
+    onQuantity ? (
+      <Button
+        label={t('tienda.remove')}
+        variant="ghost"
+        small
+        onPress={() => ids.forEach((id) => onQuantity(id, 0))}
+      />
+    ) : null;
   return (
     <ListSection title={t('tienda.unavailable')}>
       {soldOut.map((item: CartItem) => (
@@ -160,12 +174,24 @@ function Unavailable({
   );
 }
 
-function ShippingForm({ showErrors }: { showErrors: boolean }) {
+type Fields = Partial<Record<keyof Shipping, ComponentRef<typeof TextInput> | null>>;
+
+function ShippingForm({
+  showErrors,
+  fields,
+}: {
+  showErrors: boolean;
+  /** Los campos, para llevar al primero que esté mal. */
+  fields: RefObject<Fields>;
+}) {
   const { t } = useTranslation();
   const shipping = useShopCart((cart) => cart.shipping);
   const errors = showErrors ? shippingErrors(shipping) : {};
-  const error = (field: keyof typeof shipping) =>
+  const error = (field: keyof Shipping) =>
     errors[field] ? t(`tienda.missing.${field}`) : undefined;
+  const keep = (field: keyof Shipping) => (input: ComponentRef<typeof TextInput> | null) => {
+    fields.current[field] = input;
+  };
   return (
     <ListSection title={t('tienda.shipTo')}>
       <View style={{ gap: space[3] }}>
@@ -174,6 +200,7 @@ function ShippingForm({ showErrors }: { showErrors: boolean }) {
           value={shipping.recipient}
           onChangeText={(recipient) => setShipping({ recipient })}
           error={error('recipient')}
+          ref={keep('recipient')}
           maxLength={80}
           autoComplete="name"
         />
@@ -183,6 +210,7 @@ function ShippingForm({ showErrors }: { showErrors: boolean }) {
           value={shipping.street}
           onChangeText={(street) => setShipping({ street })}
           error={error('street')}
+          ref={keep('street')}
           maxLength={STREET_MAX}
           autoComplete="street-address"
         />
@@ -191,6 +219,7 @@ function ShippingForm({ showErrors }: { showErrors: boolean }) {
           value={shipping.postcode}
           onChangeText={(postcode) => setShipping({ postcode })}
           error={error('postcode')}
+          ref={keep('postcode')}
           keyboardType="number-pad"
           maxLength={5}
           autoComplete="postal-code"
@@ -200,6 +229,7 @@ function ShippingForm({ showErrors }: { showErrors: boolean }) {
           value={shipping.city}
           onChangeText={(city) => setShipping({ city })}
           error={error('city')}
+          ref={keep('city')}
           maxLength={CITY_MAX}
           autoComplete="postal-address-locality"
         />
@@ -232,12 +262,14 @@ export function Checkout({
   const shipping = useShopCart((state) => state.shipping);
   const { data, failed, reload } = useFreshCart(lines);
   useLastShipping();
+  const balanceCents = useBalance();
+  const fields = useRef<Fields>({});
   const [confirming, setConfirming] = useState(false);
   const [tried, setTried] = useState(false);
   const [placed, setPlaced] = useState<string[] | null>(null);
   const cart = data && priceShopCart(lines, data.items);
   const address = addressText(shipping);
-  const ready = !Object.keys(shippingErrors(shipping)).length;
+  const [wrong] = Object.keys(shippingErrors(shipping)) as (keyof Shipping)[];
   const tooMuch = !!cart && cart.totalCents > MONEY_MAX_CENTS;
   const purchase = {
     lines: cart?.lines ?? [],
@@ -273,8 +305,14 @@ export function Checkout({
     pay.reset();
     setConfirming(true);
   };
+  const review = () => {
+    if (!wrong) return confirm();
+    setTried(true);
+    fields.current[wrong]?.focus();
+  };
   const payButton = usePayButton(pay, {
     label: t('tienda.confirmPay'),
+    missingCents: balanceCents === undefined ? undefined : (cart?.totalCents ?? 0) - balanceCents,
     onPay: () => void pay.run(purchase),
     onClose: () => setConfirming(false),
   });
@@ -294,7 +332,7 @@ export function Checkout({
       footer={
         cart && !nothing ? (
           <View style={{ gap: space[2] }}>
-            {tooMuch || (tried && !ready) ? (
+            {tooMuch || (tried && wrong) ? (
               <Text variant="bodySm" tone="danger" align="center">
                 {tooMuch
                   ? t('tienda.tooMuch', { amount: euros(MONEY_MAX_CENTS) })
@@ -304,21 +342,27 @@ export function Checkout({
             <Button
               label={t('tienda.pay', { amount: euros(cart.totalCents) })}
               block
-              onPress={tooMuch ? undefined : () => (ready ? confirm() : setTried(true))}
+              onPress={tooMuch ? undefined : review}
             />
           </View>
         ) : undefined
       }
     >
-      {cart ? <Unavailable {...cart} onQuantity={onQuantity} /> : null}
-      {nothing && !cart?.soldOut.length && !cart?.gone.length ? empty : null}
+      {cart ? (
+        <Unavailable
+          soldOut={cart.soldOut}
+          gone={min ? [] : cart.gone}
+          onQuantity={min ? undefined : onQuantity}
+        />
+      ) : null}
+      {nothing && !cart?.soldOut.length && (min || !cart?.gone.length) ? empty : null}
       {cart && !nothing ? (
         <>
           {cart.reduced ? <Text tone="danger">{t('tienda.cartReduced')}</Text> : null}
           {cart.groups.map((group) => (
             <ShopLines key={group.shop.id} group={group} min={min} onQuantity={onQuantity} />
           ))}
-          <ShippingForm showErrors={tried} />
+          <ShippingForm showErrors={tried} fields={fields} />
           <View>
             <KeyValue label={t('tienda.subtotal')} value={euros(cart.subtotalCents)} />
             <KeyValue label={t('tienda.shipping')} value={euros(cart.shippingCents)} />
@@ -345,7 +389,12 @@ export function Checkout({
                 label: t('tienda.shops', { count: cart.groups.length }),
                 value: cart.groups.map((group) => group.shop.name).join(', '),
               },
-              { label: t('tienda.payment'), value: t('tienda.wallet') },
+              {
+                label: t('tienda.payment'),
+                value: [t('tienda.wallet'), balanceCents !== undefined && euros(balanceCents)]
+                  .filter(Boolean)
+                  .join(' · '),
+              },
               { label: t('tienda.address'), value: `${shipping.recipient.trim()}, ${address}` },
               { label: t('tienda.returns'), value: t('tienda.returnsShort') },
             ]}

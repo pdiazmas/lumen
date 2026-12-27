@@ -77,6 +77,12 @@ describe('hueco de los anuncios (EMP-06)', () => {
     expect(later.filter((entry) => entry.post.id === first!.id)).toHaveLength(1);
   });
 
+  test('si el reel de un anuncio ya se ha visto, el hueco es para el siguiente', () => {
+    const own = { ...AD, post: posts[0]! };
+    const shown = withAds(posts, { ads: [own, second], every: 3 }, new Set());
+    expect(shown.map(({ key }) => key).indexOf(`ad:${second.id}`)).toBe(3);
+  });
+
   test('ocultar uno cierra su hueco sin adelantar el siguiente', () => {
     expect(keys([AD.id]).indexOf(`ad:${second.id}`)).toBe(6);
   });
@@ -123,23 +129,28 @@ describe('anuncio dentro de Reels (EMP-06)', () => {
   test('lo de la Tienda se paga sin pasar por el carrito', async () => {
     const { id: productId, name, priceCents, shop, variants } = SHOP_PRODUCT;
     const product = { kind: 'producto' as const, id: productId, name, priceCents };
-    const ad = { ...AD, product: { ...product, venueId: shop.id, venueName: shop.name } };
+    const sold = { ...product, venueId: shop.id, venueName: shop.name };
+    const ad = { ...AD, product: { ...sold, photoId: SHOP_PRODUCT.photoId, shippingCents: 0 } };
     await open({
       '/v1/social/reels/ads': [{ ads: [ad], every: 1 }],
       [`/v1/tienda/products/${productId}`]: [SHOP_PRODUCT],
     });
+    expect(await screen.findByText('Envío gratis')).toBeTruthy();
     await fireEvent.press(await screen.findByRole('button', { name: 'Comprar Taza de gres' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Azul' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Comprar' }));
     expect(screen).toHavePathname('/tienda/comprar');
-    expect(screen).toHaveSearchParams({ opcion: variants[0]!.id });
+    expect(screen).toHaveSearchParams({
+      opcion: variants[0]!.id,
+      visto: String(priceCents),
+    });
     expect(useShopCart.getState().lines).toEqual([]);
   });
 
   test('explica por qué sale y deja de verse si se pide', async () => {
     const calls = await open();
     await fireEvent.press(
-      await screen.findByRole('button', { name: '¿Por qué veo este anuncio?' }),
+      await screen.findByRole('button', { name: 'Publicidad. ¿Por qué veo este anuncio?' }),
     );
     expect(await screen.findByText(/porque aceptaste la publicidad personalizada/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'No volver a verlo' }));

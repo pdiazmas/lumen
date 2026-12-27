@@ -1,10 +1,21 @@
-import { APP_CONTRACT, APP_CONTRACT_HEADER, ShopOrderPageSchema } from '@lumen/contracts';
+import {
+  APP_CONTRACT,
+  APP_CONTRACT_HEADER,
+  CLAIM_AFTER_DAYS,
+  ShopOrderPageSchema,
+} from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { syntheticVideo } from '@lumen/social/testing';
 import sharp from 'sharp';
 import { citasAppHarness } from '../testing/citas-app';
 
-const SHOP = { name: 'Barro y Sal', description: 'Cerámica', shippingCents: 400, dispatchDays: 2 };
+const SHOP = {
+  name: 'Barro y Sal',
+  description: 'Cerámica',
+  returnAddress: 'Carrer Major 1, 25001 Lleida',
+  shippingCents: 400,
+  dispatchDays: 2,
+};
 const OPENING = { address: 'Carrer Major 1, Lleida', employment: 'empleado', acceptTerms: true };
 
 /** Lo que lee de un pedido la primera app que se repartió. */
@@ -27,7 +38,7 @@ const FIRST_APP_ORDER = [
 ];
 
 describe('rutas de la Tienda (TIE)', () => {
-  const { start, http, user, verify, staffAuth } = citasAppHarness();
+  const { start, http, user, verify, staffAuth, tiendaClock } = citasAppHarness();
   type Person = Awaited<ReturnType<typeof user>>;
 
   /** La app de hoy manda su contrato; la primera que se repartió, no. */
@@ -183,20 +194,21 @@ describe('rutas de la Tienda (TIE)', () => {
       );
     await post(marta, '/v1/tienda/purchases', purchase(variant.id, { adId: ad.id })).expect(201);
     expect(await commissions()).toEqual([0]);
-    await post(marta, `/v1/social/ads/${ad.id}/events`, { event: 'abierto' }).expect(204);
+    for (const event of ['visto', 'abierto'])
+      await post(marta, `/v1/social/ads/${ad.id}/events`, { event }).expect(204);
     // El móvil ya no dice de qué anuncio viene: lo sabe el servidor.
     await post(marta, '/v1/tienda/purchases', purchase(variant.id)).expect(201);
     expect(await commissions()).toEqual([100, 0]);
     expect((await get(laia, ads)).ads).toMatchObject([
       { state: 'activo', sales: 1, salesCents: 2_000, commissionCents: 100 },
     ]);
-    // Si el producto pasa a ser otro, su anuncio se para.
+    // Con ventas no puede pasar a ser otro: ni el anuncio ni las opiniones serían de lo mismo.
     const edited = {
       ...{ name: 'Taza', description: '', category: 'moda', priceCents: 2_000 },
       ...{ photoIds: product.photoIds, variants: [{ id: variant.id, name: '', stock: 3 }] },
     };
-    await put(laia, `/v1/tienda/seller/products/${product.id}`, edited).expect(204);
-    expect((await get(laia, ads)).ads).toMatchObject([{ state: 'pausado' }]);
+    await put(laia, `/v1/tienda/seller/products/${product.id}`, edited).expect(409);
+    expect((await get(laia, ads)).ads).toMatchObject([{ state: 'activo' }]);
   });
 
   test('lo que se bloquea no se compra, y un desacuerdo lo decide soporte', async () => {
@@ -207,6 +219,9 @@ describe('rutas de la Tienda (TIE)', () => {
     const paid = await post(marta, '/v1/tienda/purchases', purchase(variant.id)).expect(201);
     const [{ id }] = paid.body.orders;
     await post(laia, `/v1/tienda/seller/orders/${id}/shipment`, { tracking: 'ES1' }).expect(204);
+    // Recién enviado aún está de camino: no se puede decir que no ha llegado.
+    await post(marta, `/v1/tienda/orders/${id}/claim`, { text: 'No ha llegado' }).expect(409);
+    tiendaClock().offsetMs += CLAIM_AFTER_DAYS * 86_400_000;
     await post(marta, `/v1/tienda/orders/${id}/claim`, { text: 'No ha llegado' }).expect(200);
     expect((await get(laia, '/v1/notices?tolerant=1')).notices).toMatchObject([
       { kind: 'tienda.claim' },

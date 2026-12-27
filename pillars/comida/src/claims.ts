@@ -3,6 +3,7 @@ import {
   AUTO_REFUND_MAX_CENTS,
   AUTO_REFUNDS_PER_VENUE,
   CLAIM_HISTORY_DAYS,
+  historyById,
   CLAIM_REVIEW_HOURS,
   CLAIMS_SHOWN,
   LumenError,
@@ -206,8 +207,7 @@ export class ClaimService {
       .leftJoin(issues, eq(issues.orderId, orders.id))
       .where(and(inArray(orders[by], ids), gt(orders.createdAt, since)))
       .groupBy(orders[by]);
-    const found = new Map(rows.map(({ id, ...history }) => [id, history]));
-    return (id: string) => found.get(id) ?? { orders: 0, claims: 0 };
+    return historyById(rows);
   }
 
   /** Lo que soporte no le devolvió a esta persona en el último mes. */

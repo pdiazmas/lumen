@@ -124,12 +124,8 @@
           "tableFrom": "order_items",
           "tableTo": "orders",
           "schemaTo": "tienda",
-          "columnsFrom": [
-            "order_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["order_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -137,10 +133,7 @@
       "compositePrimaryKeys": {
         "order_items_order_id_variant_id_pk": {
           "name": "order_items_order_id_variant_id_pk",
-          "columns": [
-            "order_id",
-            "variant_id"
-          ]
+          "columns": ["order_id", "variant_id"]
         }
       },
       "uniqueConstraints": {},
@@ -514,12 +507,8 @@
           "tableFrom": "orders",
           "tableTo": "purchases",
           "schemaTo": "tienda",
-          "columnsFrom": [
-            "purchase_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["purchase_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -528,12 +517,8 @@
           "tableFrom": "orders",
           "tableTo": "shops",
           "schemaTo": "tienda",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -855,12 +840,8 @@
           "tableFrom": "products",
           "tableTo": "shops",
           "schemaTo": "tienda",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1137,12 +1118,8 @@
           "tableFrom": "reports",
           "tableTo": "products",
           "schemaTo": "tienda",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1151,12 +1128,8 @@
           "tableFrom": "reports",
           "tableTo": "shops",
           "schemaTo": "tienda",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1293,12 +1266,8 @@
           "tableFrom": "reviews",
           "tableTo": "products",
           "schemaTo": "tienda",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1338,12 +1307,8 @@
           "tableFrom": "saved",
           "tableTo": "products",
           "schemaTo": "tienda",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1351,10 +1316,7 @@
       "compositePrimaryKeys": {
         "saved_account_id_product_id_pk": {
           "name": "saved_account_id_product_id_pk",
-          "columns": [
-            "account_id",
-            "product_id"
-          ]
+          "columns": ["account_id", "product_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1439,9 +1401,7 @@
         "shops_owner_id_unique": {
           "name": "shops_owner_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "owner_id"
-          ]
+          "columns": ["owner_id"]
         }
       },
       "policies": {},
@@ -1506,12 +1466,8 @@
           "tableFrom": "variants",
           "tableTo": "products",
           "schemaTo": "tienda",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }

@@ -24,6 +24,7 @@ export function useLeaveGuard(dirty: boolean) {
       <ConfirmSheet
         title={t('common.leave.title')}
         text={t('common.leave.text')}
+        confirmLabel={t('common.unsaved.leave')}
         cancelLabel={t('common.leave.stay')}
         onConfirm={async () => setDone(true)}
         onClose={() => setAsked(null)}

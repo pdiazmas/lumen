@@ -26,6 +26,9 @@ export const AdProductSchema = z
     priceCents: z.number().int(),
     venueId: IdSchema,
     venueName: z.string(),
+    /** Solo de la Tienda: su foto y lo que cuesta enviarlo. */
+    photoId: IdSchema.optional(),
+    shippingCents: z.number().int().optional(),
   })
   .strict();
 export type AdProduct = z.infer<typeof AdProductSchema>;

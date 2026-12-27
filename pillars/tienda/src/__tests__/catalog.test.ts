@@ -42,6 +42,14 @@ describe('Catálogo de la Tienda', () => {
     expect(new Set([...first.products, ...second.products].map((p) => p.id)).size).toBe(21);
   });
 
+  test('en lo recomendado no salen más de dos seguidos de la misma tienda', async () => {
+    await env.openShop(ANA, 'Barro y Sal');
+    await env.openShop(BLAI, 'Moda Nord');
+    await env.sell(BLAI, { name: 'Camiseta' });
+    for (const name of ['Taza', 'Plato', 'Bol']) await env.sell(ANA, { name });
+    expect(await names()).toEqual(['Bol', 'Plato', 'Camiseta', 'Taza']);
+  });
+
   test('lo guardado sube su categoría en lo recomendado', async () => {
     await env.openShop(ANA, 'Barro y Sal');
     const toy = await env.sell(ANA, { name: 'Peluche', category: 'infantil' });

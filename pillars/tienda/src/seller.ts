@@ -183,6 +183,7 @@ export class SellerService {
         shipBy: shipBy(row).toISOString(),
         payAt: payAt(row, now)?.toISOString() ?? null,
         paid: !!row.payoutId,
+        waiting: waitsForShop(row, now),
       };
     });
   }

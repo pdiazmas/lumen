@@ -98,12 +98,8 @@
           "tableFrom": "ad_views",
           "tableTo": "ads",
           "schemaTo": "social",
-          "columnsFrom": [
-            "ad_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ad_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -111,10 +107,7 @@
       "compositePrimaryKeys": {
         "ad_views_viewer_id_ad_id_pk": {
           "name": "ad_views_viewer_id_ad_id_pk",
-          "columns": [
-            "viewer_id",
-            "ad_id"
-          ]
+          "columns": ["viewer_id", "ad_id"]
         }
       },
       "uniqueConstraints": {},
@@ -276,12 +269,8 @@
           "tableFrom": "ads",
           "tableTo": "posts",
           "schemaTo": "social",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -336,10 +325,7 @@
       "compositePrimaryKeys": {
         "best_friends_owner_id_friend_id_pk": {
           "name": "best_friends_owner_id_friend_id_pk",
-          "columns": [
-            "owner_id",
-            "friend_id"
-          ]
+          "columns": ["owner_id", "friend_id"]
         }
       },
       "uniqueConstraints": {},
@@ -446,12 +432,8 @@
           "tableFrom": "comment_likes",
           "tableTo": "comments",
           "schemaTo": "social",
-          "columnsFrom": [
-            "comment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["comment_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -459,10 +441,7 @@
       "compositePrimaryKeys": {
         "comment_likes_comment_id_account_id_pk": {
           "name": "comment_likes_comment_id_account_id_pk",
-          "columns": [
-            "comment_id",
-            "account_id"
-          ]
+          "columns": ["comment_id", "account_id"]
         }
       },
       "uniqueConstraints": {},
@@ -562,12 +541,8 @@
           "tableFrom": "comments",
           "tableTo": "posts",
           "schemaTo": "social",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -642,12 +617,8 @@
           "tableFrom": "event_contributions",
           "tableTo": "events",
           "schemaTo": "social",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["event_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -716,12 +687,8 @@
           "tableFrom": "event_guests",
           "tableTo": "events",
           "schemaTo": "social",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["event_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -729,10 +696,7 @@
       "compositePrimaryKeys": {
         "event_guests_event_id_account_id_pk": {
           "name": "event_guests_event_id_account_id_pk",
-          "columns": [
-            "event_id",
-            "account_id"
-          ]
+          "columns": ["event_id", "account_id"]
         }
       },
       "uniqueConstraints": {},
@@ -930,10 +894,7 @@
       "compositePrimaryKeys": {
         "follows_follower_id_followee_id_pk": {
           "name": "follows_follower_id_followee_id_pk",
-          "columns": [
-            "follower_id",
-            "followee_id"
-          ]
+          "columns": ["follower_id", "followee_id"]
         }
       },
       "uniqueConstraints": {},
@@ -969,10 +930,7 @@
       "compositePrimaryKeys": {
         "hashtag_follows_account_id_tag_pk": {
           "name": "hashtag_follows_account_id_tag_pk",
-          "columns": [
-            "account_id",
-            "tag"
-          ]
+          "columns": ["account_id", "tag"]
         }
       },
       "uniqueConstraints": {},
@@ -1026,12 +984,8 @@
           "tableFrom": "highlight_stories",
           "tableTo": "highlights",
           "schemaTo": "social",
-          "columnsFrom": [
-            "highlight_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["highlight_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1040,12 +994,8 @@
           "tableFrom": "highlight_stories",
           "tableTo": "stories",
           "schemaTo": "social",
-          "columnsFrom": [
-            "story_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["story_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1053,10 +1003,7 @@
       "compositePrimaryKeys": {
         "highlight_stories_highlight_id_story_id_pk": {
           "name": "highlight_stories_highlight_id_story_id_pk",
-          "columns": [
-            "highlight_id",
-            "story_id"
-          ]
+          "columns": ["highlight_id", "story_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1169,12 +1116,8 @@
           "tableFrom": "likes",
           "tableTo": "posts",
           "schemaTo": "social",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1182,10 +1125,7 @@
       "compositePrimaryKeys": {
         "likes_post_id_account_id_pk": {
           "name": "likes_post_id_account_id_pk",
-          "columns": [
-            "post_id",
-            "account_id"
-          ]
+          "columns": ["post_id", "account_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1364,12 +1304,8 @@
           "tableFrom": "media",
           "tableTo": "posts",
           "schemaTo": "social",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1378,12 +1314,8 @@
           "tableFrom": "media",
           "tableTo": "stories",
           "schemaTo": "social",
-          "columnsFrom": [
-            "story_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["story_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1518,12 +1450,8 @@
           "tableFrom": "mentions",
           "tableTo": "posts",
           "schemaTo": "social",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1532,12 +1460,8 @@
           "tableFrom": "mentions",
           "tableTo": "stories",
           "schemaTo": "social",
-          "columnsFrom": [
-            "story_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["story_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1546,12 +1470,8 @@
           "tableFrom": "mentions",
           "tableTo": "comments",
           "schemaTo": "social",
-          "columnsFrom": [
-            "comment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["comment_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1590,10 +1510,7 @@
       "compositePrimaryKeys": {
         "mutes_owner_id_account_id_pk": {
           "name": "mutes_owner_id_account_id_pk",
-          "columns": [
-            "owner_id",
-            "account_id"
-          ]
+          "columns": ["owner_id", "account_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1647,12 +1564,8 @@
           "tableFrom": "not_interested",
           "tableTo": "posts",
           "schemaTo": "social",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1660,10 +1573,7 @@
       "compositePrimaryKeys": {
         "not_interested_account_id_post_id_pk": {
           "name": "not_interested_account_id_post_id_pk",
-          "columns": [
-            "account_id",
-            "post_id"
-          ]
+          "columns": ["account_id", "post_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1723,12 +1633,8 @@
           "tableFrom": "poll_votes",
           "tableTo": "stories",
           "schemaTo": "social",
-          "columnsFrom": [
-            "story_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["story_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1736,10 +1642,7 @@
       "compositePrimaryKeys": {
         "poll_votes_story_id_voter_id_pk": {
           "name": "poll_votes_story_id_voter_id_pk",
-          "columns": [
-            "story_id",
-            "voter_id"
-          ]
+          "columns": ["story_id", "voter_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1805,12 +1708,8 @@
           "tableFrom": "post_collaborators",
           "tableTo": "posts",
           "schemaTo": "social",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1818,10 +1717,7 @@
       "compositePrimaryKeys": {
         "post_collaborators_post_id_account_id_pk": {
           "name": "post_collaborators_post_id_account_id_pk",
-          "columns": [
-            "post_id",
-            "account_id"
-          ]
+          "columns": ["post_id", "account_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1869,12 +1765,8 @@
           "tableFrom": "post_tags",
           "tableTo": "posts",
           "schemaTo": "social",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1882,10 +1774,7 @@
       "compositePrimaryKeys": {
         "post_tags_post_id_tag_pk": {
           "name": "post_tags_post_id_tag_pk",
-          "columns": [
-            "post_id",
-            "tag"
-          ]
+          "columns": ["post_id", "tag"]
         }
       },
       "uniqueConstraints": {},
@@ -1978,12 +1867,8 @@
           "tableFrom": "post_views",
           "tableTo": "posts",
           "schemaTo": "social",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1991,10 +1876,7 @@
       "compositePrimaryKeys": {
         "post_views_viewer_id_post_id_pk": {
           "name": "post_views_viewer_id_post_id_pk",
-          "columns": [
-            "viewer_id",
-            "post_id"
-          ]
+          "columns": ["viewer_id", "post_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2476,12 +2358,8 @@
           "tableFrom": "reposts",
           "tableTo": "posts",
           "schemaTo": "social",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2489,10 +2367,7 @@
       "compositePrimaryKeys": {
         "reposts_account_id_post_id_pk": {
           "name": "reposts_account_id_post_id_pk",
-          "columns": [
-            "account_id",
-            "post_id"
-          ]
+          "columns": ["account_id", "post_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2528,10 +2403,7 @@
       "compositePrimaryKeys": {
         "restricted_owner_id_account_id_pk": {
           "name": "restricted_owner_id_account_id_pk",
-          "columns": [
-            "owner_id",
-            "account_id"
-          ]
+          "columns": ["owner_id", "account_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2701,12 +2573,8 @@
           "tableFrom": "saves",
           "tableTo": "posts",
           "schemaTo": "social",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2715,12 +2583,8 @@
           "tableFrom": "saves",
           "tableTo": "collections",
           "schemaTo": "social",
-          "columnsFrom": [
-            "collection_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["collection_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2728,10 +2592,7 @@
       "compositePrimaryKeys": {
         "saves_account_id_post_id_pk": {
           "name": "saves_account_id_post_id_pk",
-          "columns": [
-            "account_id",
-            "post_id"
-          ]
+          "columns": ["account_id", "post_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2889,12 +2750,8 @@
           "tableFrom": "story_answers",
           "tableTo": "stories",
           "schemaTo": "social",
-          "columnsFrom": [
-            "story_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["story_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2951,12 +2808,8 @@
           "tableFrom": "story_views",
           "tableTo": "stories",
           "schemaTo": "social",
-          "columnsFrom": [
-            "story_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["story_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2964,10 +2817,7 @@
       "compositePrimaryKeys": {
         "story_views_story_id_viewer_id_pk": {
           "name": "story_views_story_id_viewer_id_pk",
-          "columns": [
-            "story_id",
-            "viewer_id"
-          ]
+          "columns": ["story_id", "viewer_id"]
         }
       },
       "uniqueConstraints": {},

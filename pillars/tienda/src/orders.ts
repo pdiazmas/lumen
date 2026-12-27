@@ -7,6 +7,7 @@ import {
   SHIP_LIMIT_DAYS,
   SHOP_COMMISSION_PERCENT,
   CLAIM_HISTORY_DAYS,
+  historyById,
   SILENT_REFUND_DAYS,
   SILENT_REFUNDS_MAX,
   type CartItem,
@@ -765,8 +766,7 @@ export class ShopOrderService {
       .from(orders)
       .where(and(inArray(orders[by], ids), gt(orders.createdAt, since)))
       .groupBy(orders[by]);
-    const found = new Map(rows.map(({ id, ...history }) => [id, history]));
-    return (id: string) => found.get(id) ?? { orders: 0, claims: 0 };
+    return historyById(rows);
   }
 
   /**

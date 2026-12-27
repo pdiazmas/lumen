@@ -3,12 +3,10 @@ import {
   SHOP_COMMISSION_PERCENT,
   type OwnProduct,
   type SellerNeed,
-  type SellerOrder,
   type SellerPanel,
 } from '@lumen/contracts';
 import { Button, EmptyState, ListItem, SecurityAlert, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
@@ -21,27 +19,39 @@ import { StatGrid } from '@/shell/StatGrid';
 import { sellerApi } from './api';
 import { ProductRow } from './ProductRow';
 import { SaleRows } from './SaleRows';
-import { SaleSheet } from './SaleSheet';
 import { RowSkeleton } from './skeletons';
-import { needsSeller } from './texts';
+import { useSaleSheet } from './useSaleSheet';
 
-/** Lo que falta para poder vender, con el botón que lleva a arreglarlo. */
+/** Algo por arreglar, con el botón que lleva a hacerlo. */
+function Todo({
+  title,
+  text,
+  go,
+  href,
+}: {
+  title: string;
+  text: string;
+  go: string;
+  href: '/verificacion' | '/banco' | '/tienda/mi-tienda';
+}) {
+  return (
+    <View style={{ gap: space[3] }}>
+      <SecurityAlert tone="info" title={title} text={text} />
+      <Button label={go} variant="secondary" block onPress={() => router.push(href)} />
+    </View>
+  );
+}
+
+/** Lo que falta para poder vender. */
 function Missing({ need }: { need: SellerNeed }) {
   const { t } = useTranslation();
   return (
-    <View style={{ gap: space[3] }}>
-      <SecurityAlert
-        tone="info"
-        title={t(`tienda.sell.needs.${need}`)}
-        text={t(`tienda.sell.needs.${need}Text`)}
-      />
-      <Button
-        label={t(`tienda.sell.needs.${need}Go`)}
-        variant="secondary"
-        block
-        onPress={() => router.push(need === 'identidad' ? '/verificacion' : '/banco')}
-      />
-    </View>
+    <Todo
+      title={t(`tienda.sell.needs.${need}`)}
+      text={t(`tienda.sell.needs.${need}Text`)}
+      go={t(`tienda.sell.needs.${need}Go`)}
+      href={need === 'identidad' ? '/verificacion' : '/banco'}
+    />
   );
 }
 
@@ -111,10 +121,23 @@ function Panel({
 }) {
   const { t } = useTranslation();
   const euros = useEuros();
-  const [open, setOpen] = useState<SellerOrder | null>(null);
+  const { open, note, sheet } = useSaleSheet(onChanged);
+  // Primero lo que vence antes: si no se atiende, se cancela o se devuelve solo.
+  const pending = panel.orders
+    .filter((order) => order.waiting)
+    .sort((a, b) => (a.deadline ?? '').localeCompare(b.deadline ?? ''));
   return (
     <>
+      {note}
       {panel.needs ? <Missing need={panel.needs} /> : null}
+      {panel.returnAddress ? null : (
+        <Todo
+          title={t('tienda.sell.addAddress')}
+          text={t('tienda.sell.addAddressText')}
+          go={t('tienda.sell.addAddressGo')}
+          href="/tienda/mi-tienda"
+        />
+      )}
       <StatGrid
         stats={[
           { label: t('tienda.sell.pending'), value: String(panel.pending) },
@@ -122,11 +145,7 @@ function Panel({
           { label: t('tienda.sell.collected'), value: euros(panel.collectedCents) },
         ]}
       />
-      <SaleRows
-        title={t('tienda.sell.pending')}
-        orders={panel.orders.filter(needsSeller)}
-        onOpen={setOpen}
-      />
+      <SaleRows title={t('tienda.sell.pending')} orders={pending} onOpen={open} />
       <View>
         <ListItem
           icon="tienda"
@@ -155,8 +174,8 @@ function Panel({
       <Products products={panel.products} />
       <SaleRows
         title={t('tienda.sell.others')}
-        orders={panel.orders.filter((order) => !needsSeller(order))}
-        onOpen={setOpen}
+        orders={panel.orders.filter((order) => !order.waiting)}
+        onOpen={open}
       />
       {panel.orders.length ? (
         <Button
@@ -174,16 +193,7 @@ function Panel({
           ads: AD_COMMISSION_PERCENT,
         })}
       />
-      {open ? (
-        <SaleSheet
-          order={open}
-          onClose={() => setOpen(null)}
-          onChanged={async () => {
-            setOpen(null);
-            await onChanged();
-          }}
-        />
-      ) : null}
+      {sheet}
     </>
   );
 }
@@ -213,7 +223,7 @@ export default function Sell() {
     >
       {data?.shop ? <Panel panel={data} shop={data.shop} onChanged={reload} /> : null}
       {data && !data.shop ? <NoShop need={data.needs} /> : null}
-      {data ? null : <RowSkeleton rows={4} />}
+      {data || failed ? null : <RowSkeleton rows={4} />}
     </Screen>
   );
 }

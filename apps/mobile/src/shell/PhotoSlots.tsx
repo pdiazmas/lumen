@@ -37,6 +37,7 @@ export function PhotoSlots({
   url,
   upload,
   onChange,
+  onBusy,
 }: {
   photos: string[];
   min?: number;
@@ -45,6 +46,8 @@ export function PhotoSlots({
   url: (id: string) => string;
   upload: (photo: Blob) => Promise<{ id: string }>;
   onChange: (photos: string[]) => void;
+  /** Está subiendo alguna: guardar ahora la dejaría fuera. */
+  onBusy?: (busy: boolean) => void;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -67,11 +70,16 @@ export function PhotoSlots({
   const [some, setSome] = useState(false);
   const add = useAction(async () => {
     setSome(false);
-    await uploadPickedPhotos(max - photos.length, upload, ({ id }) => {
-      latest.current = [...latest.current, id];
-      setSome(true);
-      onChange(latest.current);
-    });
+    onBusy?.(true);
+    try {
+      await uploadPickedPhotos(max - photos.length, upload, ({ id }) => {
+        latest.current = [...latest.current, id];
+        setSome(true);
+        onChange(latest.current);
+      });
+    } finally {
+      onBusy?.(false);
+    }
   });
   return (
     <View style={{ gap: space[2] }}>

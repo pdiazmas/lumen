@@ -23,6 +23,7 @@ import { sellerApi } from './api';
 
 const DISPATCH_DAYS = [1, 2, 3, 4, 5] as const;
 
+const SHOP_NAME_MIN = 2;
 const RETURN_ADDRESS_MIN = 10;
 
 function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerPanel }) {
@@ -43,6 +44,8 @@ function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerP
   });
   // La ley deja 14 días para devolver: sin una dirección, quien compra no sabría a dónde.
   const addressed = returnAddress.trim().length >= RETURN_ADDRESS_MIN;
+  const lacking =
+    name.trim().length < SHOP_NAME_MIN ? 'shopName' : addressed ? null : 'returnAddress';
   const changed =
     name !== (shop?.name ?? '') ||
     description !== (shop?.description ?? '') ||
@@ -61,6 +64,7 @@ function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerP
       save={save}
       canSave={input.success && addressed}
       changed={changed}
+      hint={lacking ? t(`tienda.sell.missing.${lacking}`) : undefined}
     >
       <TextField
         label={t('tienda.sell.shopName')}
@@ -100,6 +104,9 @@ function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerP
       <TextField
         label={t('tienda.sell.returnAddress')}
         help={t('tienda.sell.returnAddressHelp')}
+        error={
+          returnAddress.trim() && !addressed ? t('tienda.sell.missing.returnAddress') : undefined
+        }
         value={returnAddress}
         onChangeText={setReturnAddress}
         maxLength={SHIPPING_ADDRESS_MAX}
