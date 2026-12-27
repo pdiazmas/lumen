@@ -1,5 +1,5 @@
 import { collectExport, type CopyCoverage } from '@lumen/contracts';
-import { and, eq, getTableName } from 'drizzle-orm';
+import { and, eq, getTableName, isNotNull } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { CitasContext } from './context';
 import type { EvidenceService } from './evidence';
@@ -26,6 +26,8 @@ export const CITAS_COPY: CopyCoverage = {
     'removals',
   ],
   omitted: {
+    traces:
+      'La edad y el género de un perfil borrado hace menos de 30 días, y separaciones de una cuenta que ya no existe: dirían quién la denunció.',
     ended_matches:
       'Con quién dejó de haber match: diría quién lo deshizo, denunció o borró su perfil.',
   },
@@ -53,11 +55,11 @@ export async function exportCitasAccount(
     profiles.row(accountId),
     ctx.db.select().from(s.media).where(eq(s.media.ownerId, accountId)),
     ctx.db.select().from(s.hidden).where(eq(s.hidden.ownerId, accountId)),
-    // Las separaciones no: dirían quién ha denunciado a esta persona.
+    // Solo lo que descartó ella: una separación diría quién la ha denunciado.
     ctx.db
       .select()
       .from(s.passes)
-      .where(and(eq(s.passes.passerId, accountId), eq(s.passes.separated, false))),
+      .where(and(eq(s.passes.passerId, accountId), isNotNull(s.passes.passedAt))),
     preferences.stored(accountId),
   ]);
   const used = new Set(row ? mediaInUse(row) : []);
@@ -98,7 +100,7 @@ export async function exportCitasAccount(
       .filter((h) => h.source === 'persona')
       .map(({ hiddenId, createdAt }) => ({ hiddenId, createdAt })),
     likes: likes.map(({ likerId: _, ...like }) => anonymous(like)),
-    passes: passes.map(({ targetId, createdAt }) => anonymous({ targetId, createdAt })),
+    passes: passes.map(({ targetId, passedAt }) => anonymous({ targetId, createdAt: passedAt })),
     hiddenContacts: [{ count: hidden.filter((h) => h.source === 'contacto').length }],
     reports: reports.map(anonymous),
   };

@@ -57,6 +57,16 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
           </>
         ) : null}
       </View>
+      {mode === 'dating' && !paused ? (
+        <ListItem
+          icon="citas"
+          title={t('citas.seeMatch')}
+          subtitle={t('citas.seeMatchText')}
+          chevron
+          last
+          onPress={() => router.push(`/citas/match/${peerId}`)}
+        />
+      ) : null}
       <ListSection title={t('messages.chatPrivacy')}>
         <View>
           <ListItem

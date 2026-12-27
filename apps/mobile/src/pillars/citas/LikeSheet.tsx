@@ -1,4 +1,9 @@
-import { LIKE_COMMENT_MAX, type DatingProfile, type LikedItem } from '@lumen/contracts';
+import {
+  hasContactDetails,
+  LIKE_COMMENT_MAX,
+  type DatingProfile,
+  type LikedItem,
+} from '@lumen/contracts';
 import { Button, Sheet, Text, TextField, radius, space, StatusText } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -49,6 +54,7 @@ export function LikeSheet({
   });
   const check = (as: { superlike: boolean }) =>
     isOffensive(comment) ? setWarned(as) : void send.run(as);
+  const contact = hasContactDetails(comment);
   const answer =
     item?.kind === 'respuesta' ? target.answers.find((a) => a.prompt === item.prompt) : undefined;
   const name = nameOf(target);
@@ -59,7 +65,7 @@ export function LikeSheet({
       variant={superlike ? 'secondary' : 'primary'}
       block
       loading={send.busy && !superlike}
-      disabled={send.busy}
+      disabled={contact || send.busy}
       onPress={() => check({ superlike: false })}
     />
   );
@@ -70,7 +76,7 @@ export function LikeSheet({
       variant={superlike ? 'primary' : 'secondary'}
       block
       loading={send.busy && superlike}
-      disabled={superlikesLeft === 0 || send.busy}
+      disabled={contact || superlikesLeft === 0 || send.busy}
       onPress={() => check({ superlike: true })}
     />
   );
@@ -102,6 +108,7 @@ export function LikeSheet({
         maxLength={LIKE_COMMENT_MAX}
         multiline
       />
+      <StatusText message={contact ? t('citas.noContactLike') : null} />
       <View style={{ gap: space[2] }}>
         {warned ? (
           <OffensiveWarning onEdit={() => setWarned(null)} onSend={() => void send.run(warned)} />

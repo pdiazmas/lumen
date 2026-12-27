@@ -4,13 +4,12 @@ import type { TFunction } from 'i18next';
 import { memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { hiddenKind } from '@/messaging/hiddenKind';
 import { useMessaging } from '@/messaging/state';
 import type { ChatRow } from '@/messaging/store';
 import { dayOf } from '@/shell/days';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { useToday } from '@/shell/useToday';
-import { useBodyText } from './bodyText';
+import { useShownText } from './bodyText';
 import { UNKNOWN_NAME } from './RichContent';
 
 /** Cómo se llama el chat en la bandeja. */
@@ -43,12 +42,7 @@ export const ConversationRow = memo(function ConversationRow({
   const today = useToday();
   const { last: message, unread, pending, author } = conversation;
   const name = person?.name ?? chatTitle(conversation, t);
-  const rules = useMessaging((s) => s.runtime)?.rules(message.mode);
-  const bodyText = useBodyText();
-  const text =
-    rules && hiddenKind(rules, message) === 'offensive'
-      ? t('messages.hiddenOffensive')
-      : bodyText(message.body);
+  const text = useShownText(useMessaging((s) => s.runtime))(message);
   const said =
     message.mine && message.body.kind !== 'system'
       ? t('messages.you', { text })

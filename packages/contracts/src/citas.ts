@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { IdSchema, IsoDateTimeSchema, visibleText } from './common';
+import { hasContactDetails } from './contact-details';
 import { PhoneSchema, PublicProfileSchema } from './identity';
 import { ReportRequestSchema } from './messaging';
 import { PurchaseSchema, type PlusTier } from './plus';
@@ -48,12 +49,16 @@ export const PromptSchema = z.enum(PROMPTS);
 export type Prompt = z.infer<typeof PromptSchema>;
 
 /** Respuesta en texto, foto o voz (CIT-01). La foto o el audio se suben antes. */
+/** Lo que leen desconocidos no lleva teléfonos, enlaces ni usuarios de otras redes (CIT-24). */
+const withoutContact = (text: z.ZodType<string, string>) =>
+  text.refine((value) => !hasContactDetails(value), 'Sin datos de contacto');
+
 export const AnswerInputSchema = z.discriminatedUnion('kind', [
   z
     .object({
       prompt: PromptSchema,
       kind: z.literal('texto'),
-      text: visibleText(ANSWER_TEXT_MAX),
+      text: withoutContact(visibleText(ANSWER_TEXT_MAX)),
     })
     .strict(),
   z.object({ prompt: PromptSchema, kind: z.literal('foto'), mediaId: IdSchema }).strict(),
@@ -80,7 +85,7 @@ const unique = <T>(items: T[]) => new Set(items).size === items.length;
 
 /** Primer mensaje predefinido (CIT-11): una pregunta de 140 caracteres como máximo. */
 export const OPENER_MAX = 140;
-const OpenerSchema = visibleText(OPENER_MAX);
+const OpenerSchema = withoutContact(visibleText(OPENER_MAX));
 
 /** A quién quieres ver (CIT-34, m-cit-preferencias). */
 export const DatingPreferencesSchema = z
@@ -106,8 +111,8 @@ export const DatingProfileInputSchema = z
     birthDate: BirthDateSchema,
     gender: GenderSchema,
     intention: IntentionSchema,
-    job: z.literal('').or(visibleText(DATING_JOB_MAX)),
-    city: z.literal('').or(visibleText(DATING_CITY_MAX)),
+    job: z.literal('').or(withoutContact(visibleText(DATING_JOB_MAX))),
+    city: z.literal('').or(withoutContact(visibleText(DATING_CITY_MAX))),
     photoIds: z
       .array(IdSchema)
       .min(DATING_PHOTOS_MIN)
@@ -255,6 +260,12 @@ export const DatingStatusSchema = z
     ownPlan: DatingPlanSchema.default('gratis'),
     /** Una medida de moderación sobre la cuenta la esconde a los demás: ni ve ni la ven. */
     restricted: z.boolean().default(false),
+    /** Borró su perfil hace poco: el nuevo lleva la misma fecha de nacimiento y el mismo género. */
+    former: z
+      .object({ birthDate: BirthDateSchema, gender: GenderSchema })
+      .strict()
+      .nullable()
+      .default(null),
   })
   .strict();
 export type DatingStatus = z.infer<typeof DatingStatusSchema>;
@@ -278,7 +289,7 @@ export const LikeRequestSchema = z
   .object({
     targetId: IdSchema,
     item: LikedItemSchema.nullable(),
-    comment: visibleText(LIKE_COMMENT_MAX).nullable(),
+    comment: withoutContact(visibleText(LIKE_COMMENT_MAX)).nullable(),
     superlike: z.boolean(),
   })
   .strict();

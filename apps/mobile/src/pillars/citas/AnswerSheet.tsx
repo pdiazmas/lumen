@@ -1,5 +1,6 @@
 import {
   ANSWER_TEXT_MAX,
+  hasContactDetails,
   PROMPTS,
   VOICE_ANSWER_MAX_SECONDS,
   type DatingAnswer,
@@ -72,11 +73,12 @@ function AnswerInput({
             maxLength={ANSWER_TEXT_MAX}
             multiline
           />
+          <StatusText message={hasContactDetails(text) ? t('citas.noContact') : null} />
           <Button
             label={t(before ? 'common.save' : 'citas.addAnswerButton')}
             block
             onPress={
-              text.trim()
+              text.trim() && !hasContactDetails(text)
                 ? () => onDone({ prompt, kind, text: text.trim(), media: null })
                 : undefined
             }

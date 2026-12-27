@@ -290,27 +290,29 @@ export class CaseService {
 
   async detail(caseId: string): Promise<CaseDetail> {
     const row = await this.find(caseId);
-    const [[summary], evidence, received, reasons, history, elsewhere, quotes] = await Promise.all([
-      this.withCounts([row]),
-      this.evidence(row),
-      this.ctx.db
-        .select({ url: notices.url, explanation: notices.explanation, seq: notices.ref })
-        .from(notices)
-        .where(eq(notices.caseId, caseId))
-        .orderBy(asc(notices.createdAt)),
-      this.ctx.db
-        .select({ reason: reports.reason, reports: people })
-        .from(reports)
-        .where(eq(reports.caseId, caseId))
-        .groupBy(reports.reason)
-        .orderBy(desc(people), asc(reports.reason)),
-      this.decisions(caseId),
-      this.elsewhere(row),
-      this.ctx.db
-        .selectDistinct({ quote: sql<string>`${reports.quote}` })
-        .from(reports)
-        .where(and(eq(reports.caseId, caseId), isNotNull(reports.quote))),
-    ]);
+    const [[summary], evidence, received, reasons, history, elsewhere, previous, quotes] =
+      await Promise.all([
+        this.withCounts([row]),
+        this.evidence(row),
+        this.ctx.db
+          .select({ url: notices.url, explanation: notices.explanation, seq: notices.ref })
+          .from(notices)
+          .where(eq(notices.caseId, caseId))
+          .orderBy(asc(notices.createdAt)),
+        this.ctx.db
+          .select({ reason: reports.reason, reports: people })
+          .from(reports)
+          .where(eq(reports.caseId, caseId))
+          .groupBy(reports.reason)
+          .orderBy(desc(people), asc(reports.reason)),
+        this.decisions(caseId),
+        this.elsewhere(row),
+        this.previous(row),
+        this.ctx.db
+          .selectDistinct({ quote: sql<string>`${reports.quote}` })
+          .from(reports)
+          .where(and(eq(reports.caseId, caseId), isNotNull(reports.quote))),
+      ]);
     return {
       case: summary!,
       evidence,
@@ -326,6 +328,7 @@ export class CaseService {
       appeals: await this.appeals(row, history),
       revision: row.revision,
       elsewhere,
+      previous,
     };
   }
 
@@ -345,6 +348,37 @@ export class CaseService {
       // Se reabrió y se unió a este: lo que se decida aquí sustituye a lo suyo.
       joined: joinedTo === row.id,
     }));
+  }
+
+  /** Lo ya decidido sobre el mismo contenido: una denuncia repetida se lee de otra manera. */
+  private async previous(row: CaseRow) {
+    const { db } = this.ctx;
+    const before = await db
+      .select({ id: cases.id })
+      .from(cases)
+      .where(and(sameContent(row), ne(cases.id, row.id), eq(cases.status, 'resuelto')));
+    if (!before.length) return { cases: 0, dismissed: 0, sameReporter: false };
+    const ids = before.map(({ id }) => id);
+    const [measured, again] = await Promise.all([
+      decisionsInForce(db, inArray(cases.id, ids)),
+      db.$count(
+        reports,
+        and(
+          inArray(reports.caseId, ids),
+          inArray(
+            reports.reporterId,
+            db
+              .select({ id: sql`${reports.reporterId}` })
+              .from(reports)
+              .where(and(eq(reports.caseId, row.id), isNotNull(reports.reporterId))),
+          ),
+        ),
+      ),
+    ]);
+    const kept = new Set(
+      measured.filter(({ action }) => action !== 'sin-infraccion').map(({ id }) => id),
+    );
+    return { cases: ids.length, dismissed: ids.length - kept.size, sameReporter: again > 0 };
   }
 
   /** Una foto o un vídeo de las pruebas de este caso, y de ningún otro sitio. */

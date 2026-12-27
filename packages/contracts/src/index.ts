@@ -28,3 +28,4 @@ export * from './admin';
 export * from './support';
 export * from './plus';
 export * from './analytics';
+export * from './contact-details';

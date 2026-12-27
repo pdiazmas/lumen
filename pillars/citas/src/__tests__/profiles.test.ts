@@ -70,6 +70,7 @@ describe('perfil de Citas', () => {
       planFromPlus: false,
       ownPlan: 'gratis',
       restricted: false,
+      former: null,
     });
   });
 

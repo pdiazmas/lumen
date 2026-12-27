@@ -67,7 +67,9 @@ describe('moderación (TRV-07)', () => {
     await env.citas.moderation.remove('perfil', laia);
     await expect(createDatingProfile(env.citas, laia)).rejects.toEqual(FORBIDDEN);
     await env.citas.moderation.restore('perfil', laia);
-    await expect(createDatingProfile(env.citas, laia)).resolves.toBeDefined();
+    await expect(
+      createDatingProfile(env.citas, laia, { birthDate: '1998-02-01' }),
+    ).resolves.toBeDefined();
   });
 
   test('las pruebas son las del momento de la denuncia, aunque cambie las fotos o borre el perfil', async () => {

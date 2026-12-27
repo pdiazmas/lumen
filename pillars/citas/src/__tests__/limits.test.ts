@@ -119,7 +119,7 @@ describe('fotos y audios', () => {
 
 describe('guardar el perfil', () => {
   test('hace falta tener 18 años cumplidos, y una fecha posible', async () => {
-    await env.citas.profiles.remove(laia);
+    await env.citas.purgeAccount(laia);
     const born = (birthDate: string) => createDatingProfile(env.citas, laia, { birthDate });
     await expect(born('2008-12-21')).rejects.toEqual(VALIDATION_FAILED);
     await expect(born('1900-01-01')).rejects.toEqual(VALIDATION_FAILED);

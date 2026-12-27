@@ -27,6 +27,12 @@ export type Range = Pick<
 >;
 type Place = Pick<ProfileRow, 'lat' | 'lon'>;
 
+/** Dónde está alguien para los demás. */
+export const shownPlace = (row: Pick<ProfileRow, 'shownLat' | 'shownLon'>): Place => ({
+  lat: row.shownLat,
+  lon: row.shownLon,
+});
+
 /** Centro de la casilla de la cuadrícula en la que cae un punto. */
 export const coarse = ({ lat, lon }: LocationUpdate): LocationUpdate => {
   const snap = (degrees: number) =>

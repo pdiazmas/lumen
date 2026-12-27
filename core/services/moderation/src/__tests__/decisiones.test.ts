@@ -544,6 +544,19 @@ describe('nada se decide sin haberlo leído, y toda medida se puede deshacer (ro
     expect(accounts.state.has(ADRIAN)).toBe(false);
   });
 
+  it('un caso dice cuántos hubo antes sobre lo mismo y si denuncia la misma persona', async () => {
+    const { moderation } = await createTestModeration();
+    const previous = async (caseId: string) => (await moderation.cases.detail(caseId)).previous;
+    const first = await moderation.intake.report(report());
+    expect(await previous(first)).toEqual({ cases: 0, dismissed: 0, sameReporter: false });
+    await moderation.decisions.decide(first, MOD_A, decision('sin-infraccion'));
+    const second = await moderation.intake.report(report({ reporterId: id(2) }));
+    expect(await previous(second)).toEqual({ cases: 1, dismissed: 1, sameReporter: false });
+    await moderation.decisions.decide(second, MOD_A, decision('avisar'));
+    const third = await moderation.intake.report(report());
+    expect(await previous(third)).toEqual({ cases: 2, dismissed: 1, sameReporter: true });
+  });
+
   it('reabrir con otro caso abierto de lo mismo deja que ese lo decida todo (RED-01)', async () => {
     const { moderation, accounts, first, second } = await reportedAgain();
     // Uno aparte, sobre otra cosa de la misma cuenta.

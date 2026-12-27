@@ -36,6 +36,8 @@ export class FakeIdentity implements IdentityPort {
   readonly blocks = new Set<string>();
   /** Teléfono → cuenta. */
   readonly phones = new Map<string, string>();
+  /** Cuenta → huellas de sus contactos. */
+  readonly digests = new Map<string, string[]>();
   /** Cuenta → nivel de LUMEN Plus. */
   readonly plus = new Map<string, PlusTier>();
   /** Con una medida de moderación: solo se ven a sí mismas. */
@@ -66,6 +68,10 @@ export class FakeIdentity implements IdentityPort {
   }
   async accountsByPhones(phones: string[]) {
     return phones.flatMap((phone) => this.phones.get(phone) ?? []);
+  }
+
+  async contactDigests(accountId: string) {
+    return this.digests.get(accountId) ?? [];
   }
   async plusTiers(ids: string[]) {
     return Object.fromEntries([...this.plus].filter(([id]) => ids.includes(id)));

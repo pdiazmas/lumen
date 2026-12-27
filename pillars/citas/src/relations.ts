@@ -50,6 +50,28 @@ export async function endLikes(tx: CitasDb, which: SQL | undefined, endedAt: Dat
   await tx.delete(likes).where(which);
 }
 
+/** Aparta para siempre a una persona de estas otras, en los dos sentidos. */
+export async function part(
+  tx: CitasDb,
+  accountId: string,
+  others: string[],
+  createdAt: Date,
+): Promise<void> {
+  if (!others.length) return;
+  await tx
+    .insert(passes)
+    .values(
+      others.flatMap((other) => [
+        { passerId: accountId, targetId: other, separated: true, createdAt },
+        { passerId: other, targetId: accountId, separated: true, createdAt },
+      ]),
+    )
+    .onConflictDoUpdate({
+      target: [passes.passerId, passes.targetId],
+      set: { separated: true },
+    });
+}
+
 /** Subconsultas con los perfiles a los que `accountId` ya dio like o pasó. */
 export const answeredBy = (
   db: CitasDb,

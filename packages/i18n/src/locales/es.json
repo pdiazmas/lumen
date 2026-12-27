@@ -374,7 +374,8 @@
       "followers": "Seguidores",
       "matches": "Solo tus matches",
       "nobody": "Nadie",
-      "approximate": "Aproximada"
+      "approximate": "Aproximada",
+      "nobodyDating": "Nadie, tampoco matches nuevos"
     },
     "kvData": "Dato",
     "kvUser": "Lo usa",
@@ -1830,7 +1831,7 @@
     "retiredText": "El equipo de moderación lo ha retirado. En Seguridad puedes ver el motivo y pedir que se revise.",
     "retiredOpen": "Ver la decisión",
     "birthDateWrong": "Esa fecha no existe.",
-    "birthDateFixed": "No se puede cambiar. Si está mal, borra el perfil y créalo otra vez.",
+    "birthDateFixed": "No se puede cambiar. Si está mal, borra el perfil: a los 30 días podrás crearlo con la buena.",
     "aboutMissing": "Para seguir, elige cómo te identificas y escribe tu fecha de nacimiento.",
     "preferencesMissing": "Elige al menos un género que te interese.",
     "consentMissing": "Para crear el perfil hace falta tu consentimiento.",
@@ -1915,7 +1916,18 @@
     "planLeave": "Dejar mi plan de Citas",
     "planTwice": "LUMEN Plus ya te da lo mismo o más. Si lo dejas, no pierdes nada.",
     "improveProfile": "Completar mi perfil ({{value}} %)",
-    "pauseInstead": "Si solo quieres descansar, puedes pausar el perfil y conservar tus matches."
+    "pauseInstead": "Si solo quieres descansar, puedes pausar el perfil y conservar tus matches.",
+    "formerFixed": "Hace poco borraste un perfil. Durante 30 días, la fecha y el género son los de aquel.",
+    "genderWait": "El género se puede cambiar una vez cada 30 días. El resto del perfil sí se puede guardar.",
+    "noContact": "No pongas teléfonos, enlaces, cuentas ni usuarios de otras redes: aquí lo lee cualquiera.",
+    "noContactLike": "Antes del match no se pueden enviar teléfonos, enlaces, cuentas ni usuarios de otras redes.",
+    "likesNone": "Hoy ya has dado todos los me gusta de un día. Mañana tendrás más.",
+    "reportBlock": "Bloquear también en todo LUMEN",
+    "reportBlockText": "{{name}} sabe qué cuenta tienes. Así tampoco podrá escribirte ni verte en el resto de la app.",
+    "reportSentBlocked": "{{name}} no podrá verte ni escribirte en LUMEN. Una persona del equipo revisa la denuncia y verás la decisión en Seguridad.",
+    "reportSentNotBlocked": "La denuncia está enviada y no volveréis a veros en Citas, pero no hemos podido bloquear a {{name}} en el resto de LUMEN. Hazlo desde su perfil.",
+    "seeMatch": "Ver el match",
+    "seeMatchText": "Su perfil, seguridad en la cita y deshacer el match"
   },
   "center": {
     "topic": {
@@ -3193,7 +3205,8 @@
     "hide": "Ocultar",
     "show": "Mostrar",
     "datingTitle": "Nunca envíes dinero a quien no conoces en persona",
-    "datingText": "Pedir dinero por una urgencia, un viaje o una inversión es la estafa más habitual en las apps de citas. Si te lo piden, denuncia desde el chat."
+    "datingText": "Pedir dinero por una urgencia, un viaje o una inversión es la estafa más habitual en las apps de citas. Si te lo piden, denuncia desde el chat.",
+    "payRequestNote": "Paga solo si conoces a esta persona y sabes por qué te lo pide: un pago enviado no se puede cancelar."
   },
   "comida": {
     "all": "Todo",

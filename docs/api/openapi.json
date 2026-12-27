@@ -37654,6 +37654,32 @@
                     "restricted": {
                       "type": "boolean",
                       "default": false
+                    },
+                    "former": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "birthDate": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "gender": {
+                          "type": "string",
+                          "enum": [
+                            "mujer",
+                            "hombre",
+                            "no-binario"
+                          ]
+                        }
+                      },
+                      "default": null,
+                      "required": [
+                        "birthDate",
+                        "gender"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -52481,6 +52507,26 @@
                         "additionalProperties": false
                       }
                     },
+                    "previous": {
+                      "type": "object",
+                      "properties": {
+                        "cases": {
+                          "type": "integer"
+                        },
+                        "dismissed": {
+                          "type": "integer"
+                        },
+                        "sameReporter": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "cases",
+                        "dismissed",
+                        "sameReporter"
+                      ],
+                      "additionalProperties": false
+                    },
                     "changedFrom": {
                       "type": "array",
                       "items": {
@@ -52653,6 +52699,7 @@
                     "appeals",
                     "revision",
                     "elsewhere",
+                    "previous",
                     "changedFrom",
                     "username",
                     "verification",

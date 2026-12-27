@@ -23,7 +23,15 @@ import type { HiddenService } from './hidden';
 import { toDatingMedia, type CitasMediaService, type MediaRow } from './media';
 import type { PlanService } from './plans';
 import type { PreferencesService } from './preferences';
-import { endLikes, involving, isMutual, recentlyEnded, relationBetween, theirs } from './relations';
+import {
+  endLikes,
+  involving,
+  isMutual,
+  part,
+  recentlyEnded,
+  relationBetween,
+  theirs,
+} from './relations';
 import {
   endedMatches,
   passes,
@@ -35,6 +43,7 @@ import {
   type StoredAnswer,
 } from './schema';
 import { sealJson, unsealJson } from './sealing';
+import { FIXED_MS, type TraceService } from './traces';
 
 type StoredProfile = typeof profiles.$inferSelect;
 /** Perfil con el género y la intención ya descifrados, y si lo ha retirado moderación. */
@@ -62,6 +71,9 @@ const anonymous = (account: PublicProfile, row: ProfileRow): PublicProfile => ({
 const purpose = (accountId: string) => `citas.profile:${accountId}`;
 
 const OLDEST = 120;
+/** Cada cuánto cambia como mucho la ubicación que cuenta para los demás. */
+const SHOWN_MS = 24 * 3600_000;
+const NOWHERE = { lat: null, lon: null, shownLat: null, shownLon: null, shownAt: null };
 
 /** Fotos y notas de voz que usa un perfil. */
 export const mediaInUse = (row: Pick<ProfileRow, 'photoIds' | 'answers'>) => [
@@ -112,6 +124,7 @@ export class ProfileService {
     private readonly preferences: PreferencesService,
     private readonly plans: PlanService,
     private readonly hidden: HiddenService,
+    private readonly traces: TraceService,
   ) {}
 
   async status(accountId: string): Promise<DatingStatus> {
@@ -129,6 +142,7 @@ export class ProfileService {
       visibility: { paused: row?.paused ?? false, incognito: row?.incognito ?? false },
       located: row?.lat != null,
       restricted: !!account && !seen,
+      former: row ? null : await this.traces.former(accountId),
       ...(await this.plans.current(accountId).then(({ plan, fromPlus, own }) => ({
         plan,
         planFromPlus: fromPlus,
@@ -151,7 +165,7 @@ export class ProfileService {
       if (location === 'approximate') throw new LumenError('VALIDATION_FAILED');
       if (!(await this.row(accountId))) return;
       if (enabled !== undefined) await this.update(accountId, { paused: !enabled });
-      if (location) await this.update(accountId, { lat: null, lon: null });
+      if (location) await this.update(accountId, NOWHERE);
     },
   };
 
@@ -170,6 +184,7 @@ export class ProfileService {
     if (!account?.verified) throw new LumenError('FORBIDDEN');
     const age = ageOn(input.birthDate, this.ctx.clock.now());
     if (age < DATING_AGE_MIN || age > OLDEST) throw new LumenError('VALIDATION_FAILED');
+    await this.rejoin(accountId);
     await this.assertActive(accountId);
     const now = this.ctx.clock.now();
     const { photoIds, birthDate, gender, intention, job, city, opener } = input;
@@ -198,6 +213,9 @@ export class ProfileService {
       if (input.preferences) await this.preferences.set(accountId, input.preferences, tx);
       if (!stored) {
         if (!input.sensitiveConsent) throw new LumenError('VALIDATION_FAILED');
+        const former = await this.traces.former(accountId, tx);
+        if (former && (former.birthDate !== birthDate || former.gender !== gender))
+          throw new LumenError('VALIDATION_FAILED');
         const [created] = await tx
           .insert(profiles)
           .values({
@@ -218,15 +236,41 @@ export class ProfileService {
       if (birthDate !== current.birthDate) throw new LumenError('VALIDATION_FAILED');
       // Guardar sin cambios no adelanta el perfil en Descubrir.
       if (sameContent(content, current)) return { row: current, before: null };
+      const regendered = gender !== current.gender;
+      if (regendered) this.assertGenderFree(current);
       const [changed] = await tx
         .update(profiles)
-        .set(values)
+        .set({ ...values, ...(regendered && { genderChangedAt: now }) })
         .where(eq(profiles.accountId, accountId))
         .returning();
       return { row: this.open(changed!), before: current };
     });
     if (before) await this.media.removeUnused(accountId, mediaInUse(before));
     return this.present(account, row, 'propio');
+  }
+
+  /**
+   * Quien borró su cuenta y vuelve con el mismo contacto sigue separado de quien le denunció, le
+   * bloqueó o deshizo el match, y con su retirada: irse no puede servir para volver a escribirles.
+   */
+  private async rejoin(accountId: string): Promise<void> {
+    const contacts = await this.ctx.identity.contactDigests(accountId);
+    await this.ctx.db.transaction(async (tx) => {
+      const left = await this.traces.departed(tx, contacts);
+      if (!left.length) return;
+      const others = [...new Set(left.flatMap(({ separated }) => separated))];
+      await part(tx, accountId, others, this.ctx.clock.now());
+      if (left.some(({ removed }) => removed)) await this.setRemoved(accountId, true, tx);
+      await this.traces.forget(contacts, tx);
+    });
+  }
+
+  /** El género decide quién ve a quién: se corrige, pero no se cambia cada día. */
+  private assertGenderFree({ genderChangedAt }: ProfileRow): void {
+    if (!genderChangedAt) return;
+    const left = genderChangedAt.getTime() + FIXED_MS - this.ctx.clock.now().getTime();
+    if (left > 0)
+      throw new LumenError('RATE_LIMITED', undefined, undefined, Math.ceil(left / 1000));
   }
 
   /**
@@ -340,7 +384,17 @@ export class ProfileService {
 
   /** Guarda solo la casilla de la cuadrícula en la que cae la ubicación: nunca se devuelve. */
   async locate(accountId: string, location: LocationUpdate): Promise<void> {
-    await this.update(accountId, coarse(location));
+    const now = this.ctx.clock.now();
+    const place = coarse(location);
+    const [row] = await this.ctx.db
+      .select({ shownAt: profiles.shownAt })
+      .from(profiles)
+      .where(eq(profiles.accountId, accountId));
+    const fresh = row?.shownAt && now.getTime() - row.shownAt.getTime() < SHOWN_MS;
+    await this.update(accountId, {
+      ...place,
+      ...(fresh ? {} : { shownLat: place.lat, shownLon: place.lon, shownAt: now }),
+    });
   }
 
   private async update(
@@ -376,6 +430,12 @@ export class ProfileService {
    */
   async remove(accountId: string): Promise<void> {
     await this.ctx.db.transaction(async (tx) => {
+      const row = await this.row(accountId, tx);
+      if (row)
+        await this.traces.leaveProfile(tx, accountId, {
+          birthDate: row.birthDate,
+          gender: row.gender,
+        });
       await tx.delete(profiles).where(eq(profiles.accountId, accountId));
       await endLikes(tx, involving(accountId), this.ctx.clock.now());
       await tx
@@ -386,8 +446,22 @@ export class ProfileService {
     await this.media.removeUnused(accountId);
   }
 
+  /** Antes de borrar la cuenta: lo que hace falta recordar por si vuelve (ver `rejoin`). */
+  async depart(accountId: string): Promise<void> {
+    const parted = await this.ctx.db
+      .select({ id: passes.targetId })
+      .from(passes)
+      .where(and(eq(passes.passerId, accountId), eq(passes.separated, true)));
+    const blocked = await this.ctx.identity.blockedIds(accountId);
+    await this.traces.leaveAccount(await this.ctx.identity.contactDigests(accountId), {
+      removed: await this.isRemoved(accountId),
+      separated: [...new Set([...parted.map(({ id }) => id), ...blocked])],
+    });
+  }
+
   /** Borra el perfil de Citas con sus fotos, notas de voz y preferencias, al borrar la cuenta. */
   async purge(accountId: string): Promise<void> {
+    await this.traces.forget([accountId]);
     await this.ctx.db.delete(profiles).where(eq(profiles.accountId, accountId));
     await this.ctx.db.delete(removals).where(eq(removals.accountId, accountId));
     await this.preferences.purge(accountId);
@@ -395,13 +469,13 @@ export class ProfileService {
   }
 
   /** Retira el perfil de una cuenta por decisión de moderación, o lo devuelve (TRV-07). */
-  async setRemoved(accountId: string, removed: boolean): Promise<void> {
+  async setRemoved(accountId: string, removed: boolean, db: CitasDb = this.ctx.db) {
     if (removed)
-      await this.ctx.db
+      await db
         .insert(removals)
         .values({ accountId, removedAt: this.ctx.clock.now() })
         .onConflictDoNothing();
-    else await this.ctx.db.delete(removals).where(eq(removals.accountId, accountId));
+    else await db.delete(removals).where(eq(removals.accountId, accountId));
   }
 
   /**

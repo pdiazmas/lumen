@@ -184,7 +184,7 @@ export default function Requests() {
               ]
             : []
         }
-        note={t('banco.cannotCancel')}
+        note={t('banco.payRequestNote')}
         pay={{ ...pay, run: async () => (paying ? pay.run(paying.id) : undefined) }}
         onClose={() => setPaying(null)}
       />

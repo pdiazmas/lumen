@@ -78,6 +78,15 @@ export const profiles = citas.table('profiles', {
   /** Ubicación en una cuadrícula de unos 5 km, solo para calcular distancias (CIT-05, CIT-34). */
   lat: doublePrecision('lat'),
   lon: doublePrecision('lon'),
+  /**
+   * La que cuenta para los demás: cambia una vez al día como mucho. Con la de ahora, preguntando a
+   * menudo se seguiría a alguien por la ciudad (CIT-34).
+   */
+  shownLat: doublePrecision('shown_lat'),
+  shownLon: doublePrecision('shown_lon'),
+  shownAt: ts('shown_at'),
+  /** Último cambio de género: entre uno y otro pasan 30 días. */
+  genderChangedAt: ts('gender_changed_at'),
   /** Pausado: no sale en Descubrir, pero conserva sus matches (CIT-28). */
   paused: boolean('paused').notNull().default(false),
   /** Incógnito: solo lo ven las personas a las que ha dado like (CIT-28). */
@@ -103,6 +112,21 @@ export const removals = citas.table('removals', {
   accountId: uuid('account_id').primaryKey(),
   removedAt: ts('removed_at').notNull(),
 });
+
+/**
+ * Lo que se recuerda de un perfil o una cuenta que se ha borrado, para que volver no anule una
+ * separación o una retirada: ver `TraceService`.
+ */
+export const traces = citas.table(
+  'traces',
+  {
+    /** La cuenta, o la huella de un contacto que da la identidad. */
+    key: text('key').primaryKey(),
+    sealed: text('sealed').notNull(),
+    until: ts('until').notNull(),
+  },
+  (t) => [index('traces_until').on(t.until)],
+);
 
 /** Fotos y notas de voz subidas, ya sin metadatos (SEC-31). */
 export const media = citas.table(
@@ -172,6 +196,8 @@ export const passes = citas.table(
     targetId: uuid('target_id').notNull(),
     /** Separadas para siempre, no un simple descarte: match deshecho o denuncia (CIT-24, CIT-38). */
     separated: boolean('separated').notNull().default(false),
+    /** Cuándo lo descartó esta persona, haya o no separación: es lo que sale en su copia de datos. */
+    passedAt: ts('passed_at'),
     /** Cuándo le dio el like que retiró al pasar: si vuelve a darlo, no es un aviso nuevo. */
     likedAt: ts('liked_at'),
     createdAt: ts('created_at').notNull(),

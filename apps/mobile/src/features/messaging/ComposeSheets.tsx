@@ -8,18 +8,43 @@ import {
 import { Button, StatusText, Sheet, Switch, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { OffensiveWarning } from './OffensiveWarning';
 import { useFormatDate } from '@/shell/useFormatDate';
 
 interface ComposeProps<T> {
   onClose: () => void;
   onSend: (value: T) => void;
   busy: boolean;
+  /** Lo que el modo pide avisar antes de enviar (CIT-21). */
+  screened: (value: T) => boolean;
   /** Por qué no se ha enviado: la hoja sigue abierta con lo escrito. */
   error: string | null;
 }
 
+/** El botón de enviar, o el aviso de que lo escrito puede ofender. Cambiarlo quita el aviso. */
+function SendButton<T>({
+  label,
+  value,
+  busy,
+  screened,
+  onSend,
+}: Pick<ComposeProps<T>, 'busy' | 'screened' | 'onSend'> & { label: string; value: T | null }) {
+  const [warned, setWarned] = useState<string | null>(null);
+  const written = JSON.stringify(value);
+  if (value && warned === written)
+    return <OffensiveWarning onEdit={() => setWarned(null)} onSend={() => onSend(value)} />;
+  return (
+    <Button
+      label={label}
+      block
+      loading={busy}
+      onPress={value ? () => (screened(value) ? setWarned(written) : onSend(value)) : undefined}
+    />
+  );
+}
+
 /** Nueva encuesta (MSG-13): pregunta, de 2 a 12 opciones y si se puede elegir más de una. */
-export function PollSheet({ onClose, onSend, busy, error }: ComposeProps<Poll>) {
+export function PollSheet({ onClose, error, ...send }: ComposeProps<Poll>) {
   const { t } = useTranslation();
   const [question, setQuestion] = useState('');
   const [options, setOptions] = useState(['', '']);
@@ -56,12 +81,7 @@ export function PollSheet({ onClose, onSend, busy, error }: ComposeProps<Poll>) 
       ) : null}
       <Switch label={t('messages.multiple')} value={multiple} onChange={setMultiple} last />
       <StatusText message={error} />
-      <Button
-        label={t('messages.sendPoll')}
-        block
-        loading={busy}
-        onPress={poll.success ? () => onSend(poll.data) : undefined}
-      />
+      <SendButton label={t('messages.sendPoll')} value={poll.data ?? null} {...send} />
     </Sheet>
   );
 }
@@ -95,7 +115,7 @@ function exampleDate(): string {
 }
 
 /** Nuevo evento (MSG-14): título, fecha y hora, y lugar si se quiere. */
-export function EventSheet({ onClose, onSend, busy, error }: ComposeProps<ChatEvent>) {
+export function EventSheet({ onClose, error, ...send }: ComposeProps<ChatEvent>) {
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
@@ -141,11 +161,10 @@ export function EventSheet({ onClose, onSend, busy, error }: ComposeProps<ChatEv
         maxLength={200}
       />
       <StatusText message={error} />
-      <Button
+      <SendButton
         label={t('messages.sendEvent')}
-        block
-        loading={busy}
-        onPress={event.success && future ? () => onSend(event.data) : undefined}
+        value={(future && event.data) || null}
+        {...send}
       />
     </Sheet>
   );

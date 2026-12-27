@@ -28,7 +28,9 @@ import { AllowRemoved } from './removed.guard';
 import { CitasEndpoints, CitasRoutes } from './routes';
 import { CITAS } from './tokens';
 
-const DISCOVER_THROTTLE = perHour(600);
+const READ_THROTTLE = perHour(600);
+/** De 20 en 20 perfiles: de sobra para mirar, y poco para llevarse una ciudad entera. */
+const DISCOVER_THROTTLE = perHour(200);
 const SWIPE_THROTTLE = perHour(600);
 /** Pocos cambios: con muchos, las distancias de Descubrir servirían para seguir a alguien. */
 const LOCATION_THROTTLE = perHour(12);
@@ -87,7 +89,7 @@ export class CitasDiscoveryController extends CitasEndpoints {
   }
 
   @Get('matches')
-  @Throttle(DISCOVER_THROTTLE)
+  @Throttle(READ_THROTTLE)
   matches(@CurrentPrincipal() me: Principal): Promise<Matches> {
     return this.citas.matches.list(me.accountId);
   }
@@ -95,8 +97,10 @@ export class CitasDiscoveryController extends CitasEndpoints {
   /** Con quién hay match, para saber qué chats de Citas siguen abiertos. */
   @Get('matches/ids')
   @AllowRemoved()
+  // A quien pierde la verificación también se le dice qué chats quedan parados.
+  @AllowUnverified()
   @LaterFields('suspended')
-  @Throttle(DISCOVER_THROTTLE)
+  @Throttle(READ_THROTTLE)
   matchIds(@CurrentPrincipal() me: Principal): Promise<MatchIds> {
     return this.citas.matches.ids(me.accountId);
   }
@@ -104,13 +108,13 @@ export class CitasDiscoveryController extends CitasEndpoints {
   /** Con quién hubo match hace poco, para poder denunciar a quien ya no se ve. */
   @Get('matches/ended')
   @AllowUnverified()
-  @Throttle(DISCOVER_THROTTLE)
+  @Throttle(READ_THROTTLE)
   endedMatches(@CurrentPrincipal() me: Principal): Promise<EndedMatches> {
     return this.citas.matches.ended(me.accountId);
   }
 
   @Get('matches/:accountId')
-  @Throttle(DISCOVER_THROTTLE)
+  @Throttle(READ_THROTTLE)
   match(
     @CurrentPrincipal() me: Principal,
     @IdParam('accountId') accountId: string,

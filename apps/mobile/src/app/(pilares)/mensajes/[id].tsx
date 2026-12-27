@@ -23,6 +23,7 @@ import { useChatParams } from '@/features/messaging/useChatParams';
 import { useChatShortcuts } from '@/features/messaging/useChatShortcuts';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import { canSend, memberIds } from '@/messaging/groups';
+import { isScreened } from '@/messaging/hiddenKind';
 import { FileTooLargeError } from '@/messaging/media';
 import type { MessagingRuntime, OutgoingFile } from '@/messaging/runtime';
 import { NotSentError, sendErrorKey } from '@/messaging/sendFailure';
@@ -231,6 +232,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
       {composing === 'poll' ? (
         <PollSheet
           onClose={() => setComposing(null)}
+          screened={(poll) => isScreened(runtime.rules(mode), { kind: 'poll', poll })}
           onSend={(poll) => void sendRich.run({ kind: 'poll', poll })}
           busy={sendRich.busy}
           error={sendError}
@@ -239,6 +241,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatScope) {
       {composing === 'event' ? (
         <EventSheet
           onClose={() => setComposing(null)}
+          screened={(event) => isScreened(runtime.rules(mode), { kind: 'event', event })}
           onSend={(event) => void sendRich.run({ kind: 'event', event })}
           busy={sendRich.busy}
           error={sendError}
