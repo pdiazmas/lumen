@@ -7,7 +7,7 @@ import {
   type Occasion,
   type Reservation,
 } from '@lumen/contracts';
-import { Button, Chip, SecurityAlert, Text, TextField, space } from '@lumen/ui';
+import { Button, Chip, SecurityAlert, StatusText, Text, TextField, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +15,9 @@ import { View } from 'react-native';
 import { ApiError } from '@/api/client';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
+import { useResourceFor } from '@/api/useResourceFor';
 import { LoadError } from '@/shell/LoadError';
+import { Loading } from '@/shell/Loading';
 import { BackButton } from '@/shell/BackButton';
 import { haptic } from '@/shell/haptics';
 import { Choice } from '@/shell/Choice';
@@ -54,7 +56,8 @@ function ReserveForm({
   const [time, setTime] = useState<string | null>(preset?.time ?? null);
   const [occasion, setOccasion] = useState<Occasion>(current?.occasion ?? 'ninguna');
   const [notes, setNotes] = useState(current?.notes ?? '');
-  const { data, failed, missing, reload } = useResource(
+  // Las horas de otro día o de otros comensales no valen: pueden estar llenas.
+  const { data, failed, missing, reload } = useResourceFor(
     useCallback(
       () => comidaApi.availability(restaurantId, date, party, current?.id),
       [restaurantId, date, party, current?.id],
@@ -121,7 +124,7 @@ function ReserveForm({
       }
       footer={
         <View style={{ gap: space[2] }}>
-          {save.error ? <Text tone="danger">{save.error}</Text> : null}
+          <StatusText message={save.error} />
           <Button
             label={t(
               chosen ? (current ? 'comida.saveReservation' : 'comida.reserve') : 'comida.pickTime',
@@ -202,21 +205,26 @@ function ReserveForm({
                   label={slot.time}
                   accessibilityLabel={t('comida.waitlist.joinAt', { time: slot.time })}
                   selected={waitingFor(slot.time)}
+                  disabled={wait.busy}
                   onPress={() => void wait.run(slot.time)}
                 />
               ))}
             </HorizontalRow>
-            {waiting ? <Text variant="bodySm">{t('comida.waitlist.joined')}</Text> : null}
-            {wait.error ? (
-              <Text tone="danger">
-                {wait.errorCode === 'RESERVATIONS_LIMIT'
+            <StatusText
+              variant="bodySm"
+              tone="ink"
+              message={waiting ? t('comida.waitlist.joined') : null}
+            />
+            <StatusText
+              message={
+                wait.errorCode === 'RESERVATIONS_LIMIT'
                   ? t('comida.waitlist.limit', { count: WAITLIST_MAX })
-                  : wait.error}
-              </Text>
-            ) : null}
+                  : wait.error
+              }
+            />
           </View>
         ) : null}
-        {failed ? <LoadError onRetry={reload} /> : null}
+        {data ? null : failed ? <LoadError onRetry={reload} /> : <Loading />}
       </View>
       <Choice
         title={t('comida.occasion.title')}

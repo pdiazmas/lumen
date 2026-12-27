@@ -1,4 +1,10 @@
-import type { Address, Order, Reservation, Restaurant } from '@lumen/contracts';
+import {
+  ORDERS_SHOWN,
+  type Address,
+  type Order,
+  type Reservation,
+  type Restaurant,
+} from '@lumen/contracts';
 import { Share } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import {
@@ -200,6 +206,19 @@ describe('Portada (COM-02)', () => {
     mockServer({ [RESTAURANT_PATH]: [{ ...RESTAURANT, ...change }] });
     await renderRouter(routes(), { initialUrl: `/comida/restaurante/${CARD.id}` });
     expect(await screen.findByText(label)).toBeTruthy();
+  });
+
+  test('si falla la carga de un filtro no quedan los locales de antes (R3A-01)', async () => {
+    mockServer({
+      '/v1/comida/restaurants': [{ restaurants: [CARD] }, noAnswer()],
+      '/v1/comida/orders': twice({ orders: [] }),
+    });
+    await renderRouter(routes(), { initialUrl: '/comida' });
+    expect(await screen.findByText('Can Segre')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sin gluten' }));
+    expect(screen.queryByText('Can Segre')).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    expect(screen.getByLabelText('Buscar restaurante o plato')).toBeTruthy();
   });
 
   test('sin restaurantes lo dice', async () => {
@@ -542,6 +561,24 @@ describe('Seguimiento y cancelación (COM-12, COM-38)', () => {
     expect(screen.queryByRole('button', { name: 'Cancelar pedido' })).toBeNull();
   });
 
+  test('mientras se cancela no se puede «mantener» el pedido (R3A-04)', async () => {
+    const answer = mockServer({ [ORDER_PATH]: [order()] });
+    const fetch = global.fetch;
+    // La cancelación sale y no acaba de contestar.
+    global.fetch = ((url: string, init?: RequestInit) =>
+      url.endsWith('/cancellation')
+        ? new Promise(() => undefined)
+        : fetch(url, init)) as typeof fetch;
+    await renderRouter(routes(), { initialUrl: `/comida/pedido/${order().id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar pedido' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Cancelar pedido' }).at(-1)!);
+    const keep = screen.getByRole('button', { name: 'Mantener pedido' });
+    expect(keep.props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(keep);
+    expect(screen.getByText('¿Cancelar el pedido?')).toBeTruthy();
+    expect(answer.filter((c) => c.path === ORDER_PATH)).toHaveLength(1);
+  });
+
   test('si la cocina empieza con la hoja abierta, se dice lo que vuelve ahora (R2A-01)', async () => {
     const cooking = order({
       status: 'en-cocina',
@@ -615,6 +652,25 @@ describe('Mis pedidos y direcciones', () => {
     await fireEvent.press(screen.getByRole('button', { name: /^Repetir, / }));
     await waitFor(() => expect(screen).toHavePathname('/comida/carrito'));
     expect(await screen.findByRole('button', { name: 'Pagar 30,90 €' })).toBeTruthy();
+  });
+
+  test('con más de una página, «Ver más» trae los anteriores (R3B-11)', async () => {
+    const past = (i: number, name: string) =>
+      order({
+        id: `01900000-0000-7000-8000-${String(900 - i).padStart(12, '0')}`,
+        status: 'entregado',
+        restaurantName: name,
+        cancellation: { allowed: false, refundCents: 0 },
+      });
+    const page = Array.from({ length: ORDERS_SHOWN }, (_, i) => past(i, 'Can Segre'));
+    const calls = mockServer({
+      '/v1/comida/orders': [{ orders: page }, { orders: [past(80, 'Nori Sushi')] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/comida/pedidos' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ver más' }));
+    expect(await screen.findByText('Nori Sushi')).toBeTruthy();
+    expect(calls.at(-1)?.query).toBe(`?before=${page.at(-1)!.id}`);
+    expect(screen.queryByRole('button', { name: 'Ver más' })).toBeNull();
   });
 
   test('repetir con algo en el carrito pregunta antes de sustituirlo', async () => {
@@ -861,6 +917,16 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     ).toBeTruthy();
   });
 
+  test('si no cargan las horas de otros comensales, no se ofrecen las de antes (R3A-02)', async () => {
+    mockServer({ [`${RESTAURANT_PATH}/availability`]: [SLOTS, noAnswer()] });
+    await renderRouter(routes(), { initialUrl: `/comida/reservar/${CARD.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: '21:00' }));
+    await fireEvent.press(screen.getByRole('button', { name: '8 personas' }));
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '21:00' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reservar' })).toBeNull();
+  });
+
   test('una reserva por venir se puede cancelar tras confirmarlo', async () => {
     const path = `/v1/comida/reservations/${RESERVATION.id}/cancellation`;
     const calls = mockServer({
@@ -941,8 +1007,10 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/comida/reservas' });
     expect(await screen.findByText('Hay sitio')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Reservar en Can Segre' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Dejar de esperar en Can Segre' }));
+    expect(screen.getByRole('button', { name: 'Reservar en Can Segre, Hoy, 20:30' })).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Dejar de esperar en Can Segre, Hoy, 20:30' }),
+    );
     expect(await screen.findByText('No tienes reservas')).toBeTruthy();
   });
 });
@@ -1142,6 +1210,46 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     expect(calls.find((c) => c.path.endsWith('/availability'))?.body).toEqual({ available: false });
   });
 
+  test('sin conexión, el panel dice que no está al día (R3A-03)', async () => {
+    mockServer({
+      [`${OWNER}/restaurants/${CARD.id}`]: [PANEL, noAnswer()],
+      [`${OWNER}/restaurants/${CARD.id}/pause`]: [null],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/panel/${CARD.id}` });
+    await fireEvent.press(await screen.findByRole('switch', { name: /Aceptar pedidos/ }));
+    expect(await screen.findByText(/^No se ha podido actualizar/)).toBeTruthy();
+    expect(screen.getByText('2 × Fricandó')).toBeTruthy();
+  });
+
+  test('dos platos agotados seguidos se guardan los dos (R3A-06)', async () => {
+    const two = { ...PANEL, dishes: [DISH, { ...DISH, id: ESCALIVADA.id, name: 'Escalivada' }] };
+    const calls = mockServer({ [`${OWNER}/restaurants/${CARD.id}`]: [two, two, two] });
+    await renderRouter(routes(), { initialUrl: `/comida/panel/${CARD.id}` });
+    const first = await screen.findByRole('switch', { name: /Fricandó/ });
+    const second = screen.getByRole('switch', { name: /Escalivada/ });
+    await act(async () => {
+      first.props.onClick();
+      second.props.onClick();
+    });
+    await waitFor(() =>
+      expect(calls.filter((c) => c.path.endsWith('/availability')).map((c) => c.path)).toEqual([
+        `${OWNER}/dishes/${DISH.id}/availability`,
+        `${OWNER}/dishes/${ESCALIVADA.id}/availability`,
+      ]),
+    );
+  });
+
+  test('salir de un plato a medias pregunta antes de perderlo (R3A-07)', async () => {
+    mockServer({ [`${OWNER}/restaurants/${CARD.id}`]: [PANEL, PANEL] });
+    await renderRouter(routes(), { initialUrl: `/comida/panel/${CARD.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Añadir plato' }));
+    await fireEvent.changeText(await screen.findByLabelText('Nombre del plato'), 'Canelones');
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Atrás' }).at(-1)!);
+    expect(await screen.findByText('¿Salir sin guardar?')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Seguir editando' }));
+    expect(screen.getByLabelText('Nombre del plato').props.value).toBe('Canelones');
+  });
+
   const VENUE = {
     name: 'Casa Marta',
     address: 'Carrer de Baix 3',
@@ -1229,7 +1337,8 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     };
     const calls = mockServer({
       [`${OWNER}/restaurants/${CARD.id}`]: [{ ...PANEL, claims: [claim] }, PANEL],
-      [`${OWNER}/orders/${claim.orderId}/claim`]: [null],
+      // Ya se había contestado y se perdió la respuesta: no es un fallo (R3A-09).
+      [`${OWNER}/orders/${claim.orderId}/claim`]: [serverFailure(409, 'CONFLICT')],
     });
     await renderRouter(routes(), { initialUrl: `/comida/panel/${CARD.id}` });
     expect(await screen.findByText(/^Pide 14,50\s€ de los 30,90\s€ que pagó\.$/)).toBeTruthy();
@@ -1241,6 +1350,8 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     await waitFor(() =>
       expect(calls.find((c) => c.path.endsWith('/claim'))?.body).toEqual({ refund: true }),
     );
+    await waitFor(() => expect(screen.queryByText(/^Pide 14,50/)).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Devolver lo reclamado' })).toBeNull();
   });
 
   test('decir que no a una incidencia deja explicarlo, y la mesa que ha llegado no se cancela', async () => {

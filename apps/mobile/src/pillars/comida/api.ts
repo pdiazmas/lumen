@@ -54,6 +54,9 @@ export const comidaApi = {
   deleteAddress: (addressId: string) =>
     authedRequest(`${BASE}/addresses/${id(addressId)}`, { method: 'DELETE' }),
   orders: () => authedRequest(`${BASE}/orders`, { schema: OrderListSchema }),
+  /** Los anteriores a uno que ya se ve. */
+  ordersBefore: (orderId: string) =>
+    authedRequest(`${BASE}/orders?before=${id(orderId)}`, { schema: OrderListSchema }),
   /** Para las portadas: basta con lo último. */
   recentOrders: () => authedRequest(`${BASE}/orders?limit=5`, { schema: OrderListSchema }),
   order: (orderId: string) =>

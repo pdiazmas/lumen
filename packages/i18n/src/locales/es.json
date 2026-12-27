@@ -3479,7 +3479,9 @@
       "pending": "Incidencia: {{reason}}. La está revisando el restaurante.",
       "support": "Incidencia: {{reason}}. La está revisando el equipo de LUMEN.",
       "denied": "Incidencia: {{reason}}. Tras revisarla, no se ha devuelto el dinero. Si no estás de acuerdo, escribe a Ayuda.",
-      "notHanded": "No me lo han dado"
+      "notHanded": "No me lo han dado",
+      "items": "¿Con qué platos?",
+      "pickItems": "Marca qué platos"
     },
     "socialPhotos": "Fotos en Social",
     "ticket": "Ticket",
@@ -3710,8 +3712,8 @@
       "free": "Hay sitio",
       "waiting": "Esperando",
       "leave": "Dejar de esperar",
-      "leaveAt": "Dejar de esperar en {{name}}",
-      "reserveAt": "Reservar en {{name}}",
+      "leaveAt": "Dejar de esperar en {{name}}, {{when}}",
+      "reserveAt": "Reservar en {{name}}, {{when}}",
       "limit": "Ya esperas sitio en {{count}} horas. Deja alguna en tus reservas para apuntarte a otra."
     },
     "lists": {
@@ -3793,7 +3795,12 @@
     "reservationRefused": "Este restaurante no admite más reservas tuyas para ese día.",
     "reservationNotMoved": "No se ha podido cambiar: la reserva ya no está activa o ese día no admite más reservas tuyas.",
     "discountMoved": "Si cambias día, hora o personas, se aplica el descuento de ahora",
-    "discountMovedText": "Tu reserva tiene −{{before}} % y ahora sería −{{after}} %."
+    "discountMovedText": "Tu reserva tiene −{{before}} % y ahora sería −{{after}} %.",
+    "addressLabelError": "Ponle un nombre.",
+    "modeLabel": "Forma de entrega",
+    "percent": "{{percent}} %",
+    "quoted": "«{{text}}»",
+    "reserveAgainIn": "Reservar otra vez en {{name}}"
   },
   "trabajo": {
     "search": "Buscar empleo",

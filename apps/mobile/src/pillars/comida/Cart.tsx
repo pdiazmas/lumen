@@ -13,6 +13,7 @@ import {
   ListItem,
   PaymentSheet,
   SecurityAlert,
+  StatusText,
   Switch,
   Text,
   TextField,
@@ -360,7 +361,7 @@ export default function Cart() {
           onPress={located && restaurant.open ? () => void openGroup.run() : undefined}
         />
       )}
-      {openGroup.error ? <Text tone="danger">{openGroup.error}</Text> : null}
+      <StatusText message={openGroup.error} />
       <PaymentSheet
         visible={confirming}
         title={t('comida.confirmOrder')}

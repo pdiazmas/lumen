@@ -45,7 +45,7 @@ export function CancelSheet({
     ? t('comida.cancelChanged', { amount: euros(refundCents) })
     : t('comida.cancelFailed');
   return (
-    <Sheet visible title={t('comida.cancelTitle')} onClose={onClose}>
+    <Sheet visible title={t('comida.cancelTitle')} onClose={onClose} busy={cancel.busy}>
       <Text tone="inkMuted">{t(cancelText(order))}</Text>
       <View>
         <KeyValue label={t('comida.refunded')} value={euros(refundCents)} />
@@ -64,7 +64,12 @@ export function CancelSheet({
           loading={cancel.busy}
           onPress={allowed ? () => void cancel.run() : undefined}
         />
-        <Button label={t('comida.keepOrder')} variant="secondary" block onPress={onClose} />
+        <Button
+          label={t('comida.keepOrder')}
+          variant="secondary"
+          block
+          onPress={cancel.busy ? undefined : onClose}
+        />
       </View>
     </Sheet>
   );

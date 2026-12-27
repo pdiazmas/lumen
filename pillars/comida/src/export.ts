@@ -1,5 +1,5 @@
 import { collectExport, type CopyCoverage } from '@lumen/contracts';
-import { eq, getTableName } from 'drizzle-orm';
+import { and, eq, getTableName, ne } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { ComidaContext } from './context';
 import * as s from './schema';
@@ -27,12 +27,19 @@ export const COMIDA_COPY: CopyCoverage = {
 
 /** Lo que las listas de la app no enseñan: textos de incidencias, carta propia y lo demás. */
 export async function exportComidaRows({ db }: ComidaContext, accountId: string) {
-  const [issues, menu, listed, rows] = await Promise.all([
+  const [issues, answers, menu, listed, liked, rows] = await Promise.all([
     db
       .select({ issue: s.issues })
       .from(s.issues)
       .innerJoin(s.orders, eq(s.orders.id, s.issues.orderId))
       .where(eq(s.orders.ownerId, accountId)),
+    // Lo que explicó como restaurante, que es suyo; a quien reclamó no se le enseña (R3B-01).
+    db
+      .select({ orderId: s.issues.orderId, answer: s.issues.venueAnswer })
+      .from(s.issues)
+      .innerJoin(s.orders, eq(s.orders.id, s.issues.orderId))
+      .innerJoin(s.restaurants, eq(s.restaurants.id, s.orders.restaurantId))
+      .where(and(eq(s.restaurants.ownerId, accountId), ne(s.issues.venueAnswer, ''))),
     db
       .select({ dish: s.dishes })
       .from(s.dishes)
@@ -44,12 +51,19 @@ export async function exportComidaRows({ db }: ComidaContext, accountId: string)
       .innerJoin(s.foodLists, eq(s.foodLists.id, s.foodListItems.listId))
       .innerJoin(s.restaurants, eq(s.restaurants.id, s.foodListItems.restaurantId))
       .where(eq(s.foodLists.ownerId, accountId)),
+    db
+      .select({ name: s.restaurants.name })
+      .from(s.favorites)
+      .innerJoin(s.restaurants, eq(s.restaurants.id, s.favorites.restaurantId))
+      .where(eq(s.favorites.ownerId, accountId)),
     collectExport(OWN, ([table, owner]) => db.select().from(table).where(eq(owner, accountId))),
   ]);
   return {
     listed,
     ...rows,
-    issues: issues.map(({ issue }) => issue),
+    favorites: liked.map(({ name }) => name),
+    issues: issues.map(({ issue: { venueAnswer: _, ...issue } }) => issue),
+    claimAnswers: answers,
     ownMenu: menu.map(({ dish }) => dish),
   };
 }

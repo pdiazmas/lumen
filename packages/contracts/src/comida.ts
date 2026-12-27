@@ -398,9 +398,15 @@ export const OrderSchema = z
 export type Order = z.infer<typeof OrderSchema>;
 
 export const ORDERS_SHOWN = 50;
-/** `limit` es para las portadas, que solo miran el que está en marcha o el último. */
+/**
+ * `limit` es para las portadas, que solo miran el que está en marcha o el último; `before`, el último
+ * que ya se ha visto, para seguir hacia atrás.
+ */
 export const OrderListQuerySchema = z
-  .object({ limit: z.coerce.number().int().min(1).max(ORDERS_SHOWN).optional() })
+  .object({
+    limit: z.coerce.number().int().min(1).max(ORDERS_SHOWN).optional(),
+    before: IdSchema.optional(),
+  })
   .strict();
 export type OrderListQuery = z.infer<typeof OrderListQuerySchema>;
 

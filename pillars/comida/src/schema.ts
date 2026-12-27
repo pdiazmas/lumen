@@ -178,6 +178,13 @@ export const orders = comida.table(
     index('orders_refund_pending_idx')
       .on(t.id)
       .where(sql`${t.refundCents} > 0 and ${t.refundId} is null`),
+    // Con los dos, «devolución o envío pendiente» no recorre todos los pedidos.
+    index('orders_fee_pending_idx')
+      .on(t.id)
+      .where(sql`${t.feeRefundKey} is not null and ${t.feeRefundId} is null`),
+    index('orders_settlement_idx')
+      .on(t.settlementId)
+      .where(sql`${t.settlementId} is not null`),
     check('orders_total_positive', sql`${t.totalCents} > 0`),
   ],
 );
@@ -205,27 +212,35 @@ export const orderItems = comida.table(
 );
 
 /** Incidencia de un pedido entregado (COM-26): una por pedido. Lo devuelto queda en el pedido. */
-export const issues = comida.table('issues', {
-  orderId: uuid('order_id')
-    .primaryKey()
-    .references(() => orders.id),
-  reason: text('reason').$type<IssueReason>().notNull(),
-  text: text('text').notNull(),
-  /** Posiciones de los platos afectados. */
-  positions: integer('positions').array().notNull(),
-  createdAt: at('created_at').notNull(),
-  /** Las de antes de SEG-28 y las de platos concretos nacen devueltas. */
-  status: text('status').$type<IssueStatus>().notNull().default('devuelta'),
-  /** Cuándo rechazó el restaurante lo reclamado; sin fecha, pasó a soporte por no contestar. */
-  rejectedAt: at('rejected_at'),
-  /** Cuándo se devolvió algo que hubo que revisar; lo devuelto en el acto no lleva fecha. */
-  answeredAt: at('answered_at'),
-  /** Cuándo y por qué soporte no lo devolvió. */
-  deniedAt: at('denied_at'),
-  answer: text('answer').notNull().default(''),
-  /** Lo que el restaurante le explicó a soporte al no estar de acuerdo. */
-  venueAnswer: text('venue_answer').notNull().default(''),
-});
+export const issues = comida.table(
+  'issues',
+  {
+    orderId: uuid('order_id')
+      .primaryKey()
+      .references(() => orders.id),
+    reason: text('reason').$type<IssueReason>().notNull(),
+    text: text('text').notNull(),
+    /** Posiciones de los platos afectados. */
+    positions: integer('positions').array().notNull(),
+    createdAt: at('created_at').notNull(),
+    /** Las de antes de SEG-28 y las de platos concretos nacen devueltas. */
+    status: text('status').$type<IssueStatus>().notNull().default('devuelta'),
+    /** Cuándo rechazó el restaurante lo reclamado; sin fecha, pasó a soporte por no contestar. */
+    rejectedAt: at('rejected_at'),
+    /** Cuándo se devolvió algo que hubo que revisar; lo devuelto en el acto no lleva fecha. */
+    answeredAt: at('answered_at'),
+    /** Cuándo y por qué soporte no lo devolvió. */
+    deniedAt: at('denied_at'),
+    answer: text('answer').notNull().default(''),
+    /** Lo que el restaurante le explicó a soporte al no estar de acuerdo. */
+    venueAnswer: text('venue_answer').notNull().default(''),
+  },
+  (t) => [
+    index('issues_open_idx')
+      .on(t.status)
+      .where(sql`${t.status} in ('revision', 'soporte')`),
+  ],
+);
 
 /** Liquidaciones al dueño del restaurante (COM-29). Lo calculado no se edita. */
 export const settlements = comida.table(

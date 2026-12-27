@@ -1,5 +1,5 @@
 import { FOOD_LIST_NAME_MAX, FoodListInputSchema } from '@lumen/contracts';
-import { Button, Text, TextField, space } from '@lumen/ui';
+import { Button, StatusText, TextField, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -25,7 +25,7 @@ export function NewList({ onCreated }: { onCreated: () => Promise<unknown> }) {
         onChangeText={setName}
         maxLength={FOOD_LIST_NAME_MAX}
       />
-      {create.error ? <Text tone="danger">{create.error}</Text> : null}
+      <StatusText message={create.error} />
       <Button
         label={t('comida.lists.create')}
         variant="secondary"

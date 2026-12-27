@@ -1,5 +1,5 @@
 import { REVIEW_TEXT_MAX, type Review } from '@lumen/contracts';
-import { Button, Sheet, Text, TextField } from '@lumen/ui';
+import { Button, Sheet, StatusText, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
@@ -22,7 +22,7 @@ export function ReplySheet({
     await onSaved();
   });
   return (
-    <Sheet visible title={t('comida.owner.reply')} onClose={onClose}>
+    <Sheet visible title={t('comida.owner.reply')} onClose={onClose} busy={save.busy}>
       <TextField
         label={t('comida.owner.replyLabel')}
         help={t('comida.owner.replyHelp')}
@@ -32,7 +32,7 @@ export function ReplySheet({
         multiline
         autoFocus
       />
-      {save.error ? <Text tone="danger">{save.error}</Text> : null}
+      <StatusText message={save.error} />
       <Button label={t('common.save')} block loading={save.busy} onPress={() => void save.run()} />
     </Sheet>
   );

@@ -23,6 +23,7 @@ import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ProgressBar } from '@/shell/ProgressBar';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useSayChange } from '@/shell/useSayChange';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { comidaApi } from './api';
 import { CancelSheet } from './CancelSheet';
@@ -157,6 +158,8 @@ export default function Tracking() {
   const allergenLine = useAllergenLine();
   const active = order ? isActive(order) : false;
   usePolling(reload, REFRESH_MS, active);
+  // El pedido avanza solo, sin que nadie toque nada.
+  useSayChange(order ? t(statusKey(order)) : null);
   const { repeat, sheet } = useRepeatOrder();
 
   if (!order) {

@@ -1,12 +1,10 @@
-import type { OwnedRestaurantInput } from '@lumen/contracts';
-import { Button, SecurityAlert, Text, space } from '@lumen/ui';
+import { Button, SecurityAlert, StatusText, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ApiError } from '@/api/client';
-import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -32,7 +30,7 @@ function CloseVenue({ id, name }: { id: string; name: string }) {
   };
   return (
     <View style={{ gap: space[3] }}>
-      {owed ? <Text tone="danger">{t('comida.owner.closeOwed')}</Text> : null}
+      <StatusText message={owed ? t('comida.owner.closeOwed') : null} />
       <Button
         label={t('comida.owner.closeVenue')}
         variant="danger"
@@ -59,16 +57,13 @@ export default function EditRestaurant() {
   const { data, failed, missing, reload } = useResource(
     useCallback(() => comidaApi.venue(id), [id]),
   );
-  const save = useAction(async (body: OwnedRestaurantInput) => {
-    await comidaApi.setVenue(id, body);
-    router.back();
-  });
   const title = t('comida.owner.details');
   if (!data) {
     return (
       <Screen
         header={<ScreenHeader title={title} leading={<BackButton />} />}
         failed={failed}
+        loading={!failed}
         missing={missing}
         onRefresh={reload}
       >
@@ -80,14 +75,14 @@ export default function EditRestaurant() {
     <VenueForm
       title={title}
       venue={data}
-      save={save}
-      notice={
+      onSave={(body) => comidaApi.setVenue(id, body)}
+      notice={() => (
         <SecurityAlert
           tone="info"
           title={t('comida.owner.keptTitle')}
           text={t('comida.owner.keptText')}
         />
-      }
+      )}
     >
       <CloseVenue id={id} name={data.name} />
     </VenueForm>

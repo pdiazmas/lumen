@@ -221,15 +221,15 @@ export class GroupOrderService {
    * pedidos de quienes se sumaron, porque es la suya.
    */
   async purge(hostId: string): Promise<void> {
-    await this.ctx.db.transaction(async (tx) => {
-      const closed = await tx
-        .update(groupOrders)
-        .set({ address: '', closedAt: this.ctx.clock.now() })
-        .where(eq(groupOrders.hostId, hostId))
-        .returning({ id: groupOrders.id });
-      if (!closed.length) return;
-      const ids = closed.map((group) => group.id);
-      await tx.update(orders).set({ address: '' }).where(inArray(orders.groupId, ids));
-    });
+    // Dos pasos sueltos: quien cancela su parte bloquea antes el pedido y después el grupo, y en una
+    // sola transacción se esperarían el uno al otro (R3B-07). Repetirla acaba lo que faltara.
+    const closed = await this.ctx.db
+      .update(groupOrders)
+      .set({ address: '', closedAt: this.ctx.clock.now() })
+      .where(eq(groupOrders.hostId, hostId))
+      .returning({ id: groupOrders.id });
+    if (!closed.length) return;
+    const ids = closed.map((group) => group.id);
+    await this.ctx.db.update(orders).set({ address: '' }).where(inArray(orders.groupId, ids));
   }
 }

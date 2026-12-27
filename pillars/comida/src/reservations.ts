@@ -30,6 +30,8 @@ type When = Pick<ReservationUpdate, 'date' | 'time' | 'partySize'>;
 
 /** Con cuánta antelación mínima se reserva para hoy. */
 const NOTICE_MINUTES = 30;
+/** Lo que se guardan las notas de una reserva desde su día (docs/RETENCION.md). */
+const NOTES_KEPT_DAYS = 30;
 /** La última mesa se da una hora antes del cierre. */
 const LAST_SEATING_MINUTES = 60;
 const RESERVATIONS_SHOWN = 50;
@@ -92,10 +94,20 @@ export class ReservationService {
           except ? ne(reservations.id, except) : undefined,
         ),
       );
-    return (slot: number) =>
+    const seatedAt = (minutes: number) =>
       rows
-        .filter((row) => Math.abs(row.minutes - slot) < RESERVATION_TABLE_MINUTES)
+        .filter(
+          (row) => row.minutes <= minutes && minutes < row.minutes + RESERVATION_TABLE_MINUTES,
+        )
         .reduce((sum, row) => sum + row.partySize, 0);
+    // Lo más lleno que está el comedor mientras dura la mesa. La gente solo aumenta cuando empieza
+    // otra: dos mesas que no llegan a coincidir no se suman (R3B-02).
+    return (slot: number) =>
+      Math.max(
+        ...[slot, ...rows.map((row) => row.minutes)]
+          .filter((minutes) => minutes >= slot && minutes < slot + RESERVATION_TABLE_MINUTES)
+          .map(seatedAt),
+      );
   }
 
   /** Las horas que se pueden pedir ese día: ni pasadas ni más allá del plazo. */
@@ -364,9 +376,13 @@ export class ReservationService {
   }
 
   /** El restaurante anula las reservas que vienen: una o, si cierra, todas. */
-  async cancelByVenue(restaurantId: string, id?: string): Promise<number> {
+  async cancelByVenue(
+    restaurantId: string,
+    id?: string,
+    db: ComidaDb | Tx = this.ctx.db,
+  ): Promise<number> {
     const now = this.ctx.clock.now();
-    const gone = await this.ctx.db
+    const gone = await db
       .update(reservations)
       .set({ cancelledAt: now, byVenue: true })
       .where(
@@ -379,6 +395,15 @@ export class ReservationService {
       )
       .returning({ id: reservations.id });
     return gone.length;
+  }
+
+  /** Las notas de mesas ya pasadas, que suelen hablar de alergias: no hacen falta más (R3B-03). */
+  async purgeNotes(): Promise<void> {
+    const { day } = localNow(this.ctx.clock.now());
+    await this.ctx.db
+      .update(reservations)
+      .set({ notes: '' })
+      .where(and(lt(reservations.day, addDays(day, -NOTES_KEPT_DAYS)), ne(reservations.notes, '')));
   }
 
   /** Baja de la cuenta: las reservas por venir se anulan y todas quedan sin notas. */

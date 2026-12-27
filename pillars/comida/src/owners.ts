@@ -227,9 +227,10 @@ export class OwnerService {
         .for('update');
       await check?.(tx);
       await tx.update(restaurants).set({ active: false }).where(venues);
+      // En la misma escritura: a medias quedaría una mesa confirmada en un local cerrado (R3B-06).
+      await tx.delete(waitlist).where(inArray(waitlist.restaurantId, ids));
+      for (const id of ids) await this.reservationService.cancelByVenue(id, undefined, tx);
     });
-    await this.ctx.db.delete(waitlist).where(inArray(waitlist.restaurantId, ids));
-    for (const id of ids) await this.reservationService.cancelByVenue(id);
   }
 
   /** Anula una reserva que el local no puede atender; quien la hizo lo ve en sus avisos. */
@@ -549,6 +550,7 @@ export class OwnerService {
     const ids = venues.map((venue) => venue.id);
     await this.retire(ids);
     await this.orderService.rejectUnsettled(ids);
+    await this.orderService.forgetAnswers(ids);
     await this.ctx.db
       .update(dishes)
       .set({ description: '' })

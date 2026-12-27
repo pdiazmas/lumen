@@ -1,9 +1,10 @@
 import {
   BOOKING_DISCOUNTS,
   type KitchenOrder,
+  type OwnedDish,
   type RestaurantPanel as Panel,
 } from '@lumen/contracts';
-import { Button, EmptyState, ListItem, SecurityAlert, Switch, Text, space } from '@lumen/ui';
+import { Button, EmptyState, ListItem, SecurityAlert, StatusText, Switch, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,14 +32,37 @@ const REFRESH_MS = 15_000;
 
 type Discount = (typeof BOOKING_DISCOUNTS)[number];
 
+const SALE_ERRORS = { CONFLICT: 'comida.owner.menuFull' };
+
+/** Cada plato se guarda por su cuenta: agotar dos seguidos no pierde el segundo. */
+function DishSwitch({ dish, reload }: { dish: OwnedDish; reload: () => Promise<void> }) {
+  const { t } = useTranslation();
+  const euros = useEuros();
+  const save = useAction(async (available: boolean) => {
+    await comidaApi.setDishAvailable(dish.id, available);
+    await reload();
+  }, SALE_ERRORS);
+  return (
+    <>
+      <Switch
+        label={dish.name}
+        description={[
+          dish.section,
+          euros(dish.priceCents),
+          t(dish.available ? 'comida.owner.onSale' : 'comida.owner.offSale'),
+        ].join(' · ')}
+        value={dish.available}
+        disabled={save.busy}
+        onChange={(available) => void save.run(available)}
+      />
+      <StatusText message={save.error} />
+    </>
+  );
+}
+
 /** La carta, con un interruptor por plato: a la venta o agotado. */
 function Menu({ id, panel, reload }: { id: string; panel: Panel; reload: () => Promise<void> }) {
   const { t } = useTranslation();
-  const euros = useEuros();
-  const setAvailable = useAction(async (dishId: string, available: boolean) => {
-    await comidaApi.setDishAvailable(dishId, available);
-    await reload();
-  });
   if (!panel.dishes.length) {
     return (
       <EmptyState
@@ -50,23 +74,8 @@ function Menu({ id, panel, reload }: { id: string; panel: Panel; reload: () => P
   }
   return (
     <ListSection title={t('comida.owner.menu')}>
-      {setAvailable.error ? (
-        <Text tone="danger">
-          {setAvailable.errorCode === 'CONFLICT' ? t('comida.owner.menuFull') : setAvailable.error}
-        </Text>
-      ) : null}
       {panel.dishes.map((dish) => (
-        <Switch
-          key={dish.id}
-          label={dish.name}
-          description={[
-            dish.section,
-            euros(dish.priceCents),
-            t(dish.available ? 'comida.owner.onSale' : 'comida.owner.offSale'),
-          ].join(' · ')}
-          value={dish.available}
-          onChange={(available) => void setAvailable.run(dish.id, available)}
-        />
+        <DishSwitch key={dish.id} dish={dish} reload={reload} />
       ))}
       <EditDishEntry restaurantId={id} dishes={panel.dishes} />
     </ListSection>
@@ -142,10 +151,12 @@ function Management({
           title={t('comida.owner.bookingDiscount')}
           options={BOOKING_DISCOUNTS}
           value={bookingDiscountPercent as Discount}
-          label={(percent) => (percent ? `${percent} %` : t('comida.owner.noDiscount'))}
+          label={(percent) =>
+            percent ? t('comida.percent', { percent }) : t('comida.owner.noDiscount')
+          }
           onChange={(percent) => void discount.run(percent)}
         />
-        {discount.error ? <Text tone="danger">{discount.error}</Text> : null}
+        <StatusText message={discount.error} />
       </View>
     </ListSection>
   );
@@ -172,6 +183,8 @@ export default function RestaurantPanel() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      // Sin conexión no entran pedidos nuevos: que no parezca que está al día.
+      stale={failed && !!data}
       loading={!data && !failed}
       missing={missing}
       header={
@@ -212,10 +225,11 @@ export default function RestaurantPanel() {
                 data.restaurant.paused ? 'comida.owner.pausedText' : 'comida.owner.takingText',
               )}
               value={!data.restaurant.paused}
+              disabled={pause.busy}
               onChange={(taking) => void pause.run(!taking)}
               last
             />
-            {pause.error ? <Text tone="danger">{pause.error}</Text> : null}
+            <StatusText message={pause.error} />
           </View>
           <KitchenOrders orders={data.orders.filter((o) => !finished(o))} onChanged={reload} />
           {data.claims ? <OrderClaims claims={data.claims} onChanged={reload} /> : null}

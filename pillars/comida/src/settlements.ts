@@ -7,7 +7,7 @@ import {
   type SettlementList,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, inArray, isNull, not, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, not, sql } from 'drizzle-orm';
 import type { ComidaContext, ComidaDb, ComidaTx } from './context';
 import type { GroupOrderService } from './groups';
 import type { OwnerService } from './owners';
@@ -44,6 +44,9 @@ const isFeeInUse = (order: OrderRow) => order.feeKept && !order.feeRefundKey;
 
 /** La misma cuenta que `earnedCents`, en SQL: queda algo por cobrar. */
 const EARNS = sql`(case when ${orders.cancelledAt} is not null and not ${orders.feeKept} then ${orders.totalCents} else ${orders.subtotalCents} end) > ${orders.refundCents}`;
+
+/** Queda algo del pedido sin devolver, aunque solo sea el envío. */
+const KEEPS = sql`${orders.totalCents} > ${orders.refundCents} + (case when ${orders.feeRefundKey} is null then 0 else ${orders.deliveryFeeCents} end)`;
 
 /** Con un «no llegó» sin resolver el pedido aún puede devolverse entero (COM-26, SEG-28). */
 const CLAIMED = sql`exists (select 1 from ${issues} where ${issues.orderId} = ${orders.id} and ${issues.status} in ('revision', 'soporte'))`;
@@ -88,21 +91,21 @@ export class SettlementService {
   ) {}
 
   /**
-   * Pedidos cerrados que aún no se han liquidado, sin reclamar, y dejan algo al restaurante o, si se
-   * canceló con el envío pagado para su grupo, a LUMEN.
+   * Pedidos cerrados que aún no se han liquidado, sin reclamar, y dejan algo al restaurante o, si
+   * solo queda el envío, a LUMEN.
    */
   private async due(db: ComidaDb | ComidaTx, restaurantId: string): Promise<OrderRow[]> {
     const now = this.ctx.clock.now();
     const rows = await db
       .select()
       .from(orders)
-      // Lo que no deja nada al restaurante (devuelto entero) no entra en el lote: si no, un
+      // Lo que no deja nada a nadie (devuelto entero) no entra en el lote: si no, un
       // lote de pedidos así taparían para siempre los que sí hay que liquidar.
       .where(
         and(
           eq(orders.restaurantId, restaurantId),
           isNull(orders.settlementId),
-          or(EARNS, and(orders.feeKept, isNull(orders.feeRefundKey))),
+          KEEPS,
           not(CLAIMED),
         ),
       )
@@ -115,7 +118,7 @@ export class SettlementService {
     );
     const isFinal = (row: OrderRow) =>
       closed(row, now) && !(isFeeInUse(row) && changing.has(row.groupId!));
-    return rows.filter((row) => isFinal(row) && (earnedCents(row) > 0 || isFeeInUse(row)));
+    return rows.filter((row) => isFinal(row) && (earnedCents(row) > 0 || deliveryCents(row) > 0));
   }
 
   async list(ownerId: string, restaurantId: string): Promise<SettlementList> {

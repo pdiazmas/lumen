@@ -55,7 +55,10 @@ export function TableBookings({
                   title={`${booking.time} · ${t('comida.people', { count: booking.partySize })}`}
                   trailing={
                     booking.discountPercent ? (
-                      <Badge label={`−${booking.discountPercent} %`} tone="success" />
+                      <Badge
+                        label={`−${t('comida.percent', { percent: booking.discountPercent })}`}
+                        tone="success"
+                      />
                     ) : null
                   }
                 />

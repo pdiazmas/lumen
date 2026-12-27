@@ -147,7 +147,7 @@ async function main() {
       ['ventas de la Tienda', async () => tienda?.settle(), 'tienda', 'banco'],
       // Incidencias «no llegó» sin respuesta del restaurante: pasan a soporte (SEG-28).
       ['incidencias de Comida', async () => comida?.escalateClaims()],
-      ['reseñas borradas de Comida', async () => comida?.purgeReviews()],
+      ['datos caducados de Comida', async () => comida?.purgeExpired()],
       // Pagos programados que vencen hoy (BAN-40).
       ['pagos programados', async () => wallet?.scheduled.runDue(), 'banco'],
       ['compras rechazadas', async () => wallet?.cards.purgeExpired(), 'banco'],
