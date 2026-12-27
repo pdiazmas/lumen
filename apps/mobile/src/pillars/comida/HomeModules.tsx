@@ -28,7 +28,7 @@ function Module({
             <Card
               title={restaurant.name}
               titleLines={2}
-              description={note}
+              description={[note, restaurant.where].filter(Boolean).join(' · ')}
               onPress={() =>
                 router.push({ pathname: '/comida/restaurante/[id]', params: { id: restaurant.id } })
               }

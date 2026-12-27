@@ -13,6 +13,7 @@ export function OwnVenue({ id }: { id: string }) {
       </Text>
       <Button
         label={t('comida.owner.panel')}
+        variant="secondary"
         block
         onPress={() => router.push({ pathname: '/comida/panel/[id]', params: { id } })}
       />
