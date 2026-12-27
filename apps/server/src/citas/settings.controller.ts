@@ -38,7 +38,8 @@ export class CitasSettingsController extends CitasEndpoints {
 
   @Get('likes/received')
   @Throttle(READ_THROTTLE)
-  received(@CurrentPrincipal() me: Principal): Promise<ReceivedLikes> {
+  async received(@CurrentPrincipal() me: Principal): Promise<ReceivedLikes> {
+    await this.citas.profiles.seen(me.accountId);
     return this.citas.matches.received(me.accountId);
   }
 

@@ -19,7 +19,7 @@ import type { Identity } from '@lumen/identity';
 import type { StaffPrincipal } from '@lumen/staff';
 import type { QueuedCase, Support } from '@lumen/support';
 import type { Wallet } from '@lumen/wallet';
-import { Delete, Get, HttpCode, Inject, Optional, Post } from '@nestjs/common';
+import { Delete, Get, HttpCode, Inject, Logger, Optional, Post } from '@nestjs/common';
 import { WALLET } from '../banco/tokens';
 import { CITAS } from '../citas/tokens';
 import { COMIDA } from '../comida/tokens';
@@ -95,8 +95,20 @@ export class AdminSupportController {
     const [named] = await this.named([thread.case]);
     const { accountId } = thread.case;
     const plus = accountId ? await this.identity.plus.forStaff(accountId) : null;
-    const dating = (accountId && (await this.citas?.profiles.forStaff(accountId))) || null;
-    return { ...thread, case: named!, plus, dating };
+    return { ...thread, case: named!, plus, ...(await this.datingOf(accountId)) };
+  }
+
+  /** Lo de Citas, si se puede leer: con el pilar caído los casos se siguen atendiendo (D-93). */
+  private async datingOf(
+    accountId: string | null,
+  ): Promise<Pick<StaffSupportThread, 'dating' | 'datingFailed'>> {
+    try {
+      const dating = (accountId && (await this.citas?.profiles.forStaff(accountId))) || null;
+      return { dating, datingFailed: false };
+    } catch (error) {
+      new Logger('Soporte').error('No se puede leer Citas', error instanceof Error && error.stack);
+      return { dating: null, datingFailed: true };
+    }
   }
 
   @Post('cases/:id/messages')

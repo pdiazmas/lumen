@@ -25,7 +25,7 @@ import type { LikeService } from './likes';
 import type { Admirer, MatchService } from './matches';
 import type { PlanService } from './plans';
 import type { PreferencesService } from './preferences';
-import type { ProfileRow, ProfileService, VisibleProfile } from './profiles';
+import type { PageEnd, ProfileRow, ProfileService, VisibleProfile } from './profiles';
 import { answeredBy } from './relations';
 import { preferences, profiles } from './schema';
 
@@ -83,7 +83,7 @@ export class DiscoveryService {
       this.likes.superlikesLeft(viewerId),
     ]);
     if (!me) throw new LumenError('NOT_FOUND');
-    await this.profiles.seen(me);
+    await this.profiles.seen(viewerId);
     // En pausa o retirado por moderación no se reparten tarjetas (SEG-63).
     if (!account?.verified || me.paused || me.removedAt) return { cards: [], superlikesLeft };
     const today = this.ctx.clock.now();
@@ -114,12 +114,12 @@ export class DiscoveryService {
     // Se mira por tandas, de los perfiles más recientes a los más antiguos, hasta llenar una
     // página: con una sola tanda, quien no encajaba con los últimos no veía a nadie (EST-89).
     const where = await this.strangers(me, reach, admirers, today);
-    let last: ProfileRow | undefined;
+    let last: PageEnd | undefined;
     for (let batch = 0; batch < BATCHES_MAX && strict.length < PAGE; batch++) {
-      const rows = await this.profiles.page(where, CANDIDATES, last);
-      last = rows.at(-1);
-      sort(await this.interested(me, rows, reach, today));
-      if (rows.length < CANDIDATES) break;
+      const page = await this.profiles.page(where, CANDIDATES, last);
+      last = page.last;
+      sort(await this.interested(me, page.rows, reach, today));
+      if (!last) break;
     }
     const found = strict.length ? strict : wide;
     const chosen = [...found.slice(0, answered), ...sameIntention(me, found.slice(answered))].slice(

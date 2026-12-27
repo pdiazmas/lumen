@@ -34,19 +34,24 @@ export const isMutual = and(eq(theirs.likerId, likes.targetId), eq(theirs.target
 
 /** Borra estos likes y apunta los matches que se acaban con ellos, para poder denunciar después. */
 export async function endLikes(tx: CitasDb, which: SQL | undefined, endedAt: Date): Promise<void> {
-  const ended = await tx
-    .select({ accountId: likes.likerId, otherId: likes.targetId })
-    .from(likes)
-    .innerJoin(theirs, isMutual)
-    .where(which);
-  if (ended.length)
-    await tx
-      .insert(endedMatches)
-      .values(ended.map((match) => ({ ...match, endedAt })))
-      .onConflictDoUpdate({
-        target: [endedMatches.accountId, endedMatches.otherId],
-        set: { endedAt: sql`excluded.ended_at` },
-      });
+  // Sin traerlos: con miles de matches no cabrían en una consulta como valores sueltos.
+  await tx
+    .insert(endedMatches)
+    .select(
+      tx
+        .select({
+          accountId: likes.likerId,
+          otherId: likes.targetId,
+          endedAt: sql`${endedAt.toISOString()}::timestamptz`.as('ended_at'),
+        })
+        .from(likes)
+        .innerJoin(theirs, isMutual)
+        .where(which),
+    )
+    .onConflictDoUpdate({
+      target: [endedMatches.accountId, endedMatches.otherId],
+      set: { endedAt: sql`excluded.ended_at` },
+    });
   await tx.delete(likes).where(which);
 }
 
@@ -58,14 +63,16 @@ export async function part(
   createdAt: Date,
 ): Promise<void> {
   if (!others.length) return;
+  const rows = others.flatMap((other) => [
+    { passerId: accountId, targetId: other, separated: true, createdAt },
+    { passerId: other, targetId: accountId, separated: true, createdAt },
+  ]);
+  // Siempre en el mismo orden: si las dos se apartan a la vez, una espera a la otra y no se bloquean.
+  const key = (row: (typeof rows)[number]) => row.passerId + row.targetId;
+  rows.sort((a, b) => (key(a) < key(b) ? -1 : 1));
   await tx
     .insert(passes)
-    .values(
-      others.flatMap((other) => [
-        { passerId: accountId, targetId: other, separated: true, createdAt },
-        { passerId: other, targetId: accountId, separated: true, createdAt },
-      ]),
-    )
+    .values(rows)
     .onConflictDoUpdate({
       target: [passes.passerId, passes.targetId],
       set: { separated: true },

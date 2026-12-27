@@ -706,7 +706,16 @@ describe('cola de soporte (TRV-08)', () => {
 
   test('contesta diciendo hasta dónde ha leído, y lo confirma', async () => {
     const calls = mockApi({
-      [thread]: { body: { case: supportCase, messages, email: null, plus: null, dating: null } },
+      [thread]: {
+        body: {
+          case: supportCase,
+          messages,
+          email: null,
+          plus: null,
+          dating: null,
+          datingFailed: false,
+        },
+      },
       [reply]: DONE,
     });
     render(<SupportCasePage />);
@@ -730,7 +739,9 @@ describe('cola de soporte (TRV-08)', () => {
       inheritedUntil: LATER,
     };
     const calls = mockApi({
-      [thread]: { body: { case: supportCase, messages, email: null, plus: null, dating } },
+      [thread]: {
+        body: { case: supportCase, messages, email: null, plus: null, dating, datingFailed: false },
+      },
       [lift]: DONE,
     });
     render(<SupportCasePage />);
@@ -744,11 +755,28 @@ describe('cola de soporte (TRV-08)', () => {
     expect(calls.some((c) => c.route === lift)).toBe(true);
   });
 
+  test('si Citas no se puede leer, el caso se abre y lo dice (AVI-06)', async () => {
+    const body = { case: supportCase, messages, email: null, plus: null, dating: null };
+    mockApi({ [thread]: { body: { ...body, datingFailed: true } } });
+    render(<SupportCasePage />);
+    expect(await screen.findByText('No se puede leer Citas ahora')).toBeTruthy();
+    expect(screen.getByText('Lo he pedido tres veces.')).toBeTruthy();
+  });
+
   test('si la persona ha escrito mientras tanto, lo enseña y conserva el borrador (DAT-07)', async () => {
     const newer = { ...messages[0], id: OTHER, text: 'Me han robado la cuenta.' };
     mockApi({
       [thread]: [
-        { body: { case: supportCase, messages, email: null, plus: null, dating: null } },
+        {
+          body: {
+            case: supportCase,
+            messages,
+            email: null,
+            plus: null,
+            dating: null,
+            datingFailed: false,
+          },
+        },
         {
           body: {
             case: { ...supportCase, updatedAt: LATER },
@@ -756,6 +784,7 @@ describe('cola de soporte (TRV-08)', () => {
             email: null,
             plus: null,
             dating: null,
+            datingFailed: false,
           },
         },
       ],
@@ -783,7 +812,14 @@ describe('cola de soporte (TRV-08)', () => {
     const unknown = { ...supportCase, accountId: null, username: null };
     const calls = mockApi({
       [thread]: {
-        body: { case: unknown, messages, email: 'marta@example.test', plus: null, dating: null },
+        body: {
+          case: unknown,
+          messages,
+          email: 'marta@example.test',
+          plus: null,
+          dating: null,
+          datingFailed: false,
+        },
       },
       [`DELETE admin/support/cases/${ID}`]: DONE,
     });

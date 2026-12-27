@@ -149,6 +149,8 @@ describe('perfil de Citas', () => {
   it('al cambiar las fotos se borran las que ya no se usan', async () => {
     const first = await createDatingProfile(env.citas, marta);
     const second = await createDatingProfile(env.citas, marta);
+    // El borrado va por su cuenta: la limpieza acaba lo que esté marcado.
+    await env.citas.purgeOrphans();
     expect(env.blobs.objects.size).toBe(3);
     await expect(env.citas.openMedia(marta, first.photos[0]!)).rejects.toEqual(NOT_FOUND);
     await expect(env.citas.openMedia(marta, second.photos[0]!)).resolves.toBeDefined();

@@ -9,8 +9,11 @@ export function limitedHome(account: Account | null): LimitedHome | null {
   return account?.username === null ? '/usuario' : null;
 }
 
-/** Ayuda y las decisiones sobre tu cuenta: abiertas siempre, porque el plazo para reclamar corre. */
-const ALWAYS = /^\/(ayuda(\/.*)?|seguridad\/denuncias)$/;
+/**
+ * Ayuda y las decisiones sobre tu cuenta, porque el plazo para reclamar corre, y la cita que puede
+ * estar pasando ahora, con el 112: abiertas siempre.
+ */
+const ALWAYS = /^\/(ayuda(\/.*)?|seguridad\/denuncias|citas\/cita-en-curso)$/;
 /** Dejar de pagar: la suscripción se cobra aunque no se pueda usar la app. */
 const PAYING = /^\/ajustes\/plus$/;
 /** Llevarse o borrar los datos. Congelada no: quien ha entrado puede tener solo el código. */

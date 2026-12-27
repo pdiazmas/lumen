@@ -129,6 +129,8 @@ export const StaffSupportThreadSchema = z
     plus: StaffPlusSchema.nullable(),
     /** Lo que tiene en Citas, si el pilar está. */
     dating: StaffDatingSchema.nullable(),
+    /** No se ha podido leer Citas: que no haya nada en `dating` no quiere decir que no tenga plan. */
+    datingFailed: z.boolean(),
   })
   .strict();
 export type StaffSupportThread = z.infer<typeof StaffSupportThreadSchema>;

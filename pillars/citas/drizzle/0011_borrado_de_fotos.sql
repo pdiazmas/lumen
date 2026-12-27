@@ -1,0 +1,1 @@
+ALTER TABLE "citas"."media" ADD COLUMN "removing_at" timestamp with time zone;

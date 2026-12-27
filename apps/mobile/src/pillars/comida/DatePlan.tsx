@@ -45,7 +45,7 @@ export default function DatePlan() {
   const weekday = useFormatDate({ weekday: 'long', day: 'numeric' });
   const [picked, setPicked] = useState<string | null>(null);
   const [day, setDay] = useState(1);
-  const [time, setTime] = useState<Time>('21:30');
+  const [time, setTime] = useState<Time | null>(null);
 
   /** La hora con la que se calculan las opciones: se mira otra vez al elegir día y al proponer. */
   const [now, setNow] = useState(() => new Date());
@@ -53,7 +53,7 @@ export default function DatePlan() {
     (offset) => timesOn(offset, now).length,
   );
   const times = timesOn(day, now);
-  const at = times.includes(time) ? time : times[times.length - 1];
+  const at = time && times.includes(time) ? time : null;
 
   const dayText = (offset: number) => weekday(new Date(Date.now() + offset * DAY_MS).toISOString());
   const byFriends: Option[] = (data?.friends ?? []).map(({ restaurant, people, others }) => ({
@@ -140,7 +140,7 @@ export default function DatePlan() {
           <Choice
             title={t('comida.plan.time')}
             options={times}
-            value={at ?? null}
+            value={at}
             label={(value) => value}
             onChange={setTime}
           />

@@ -21,11 +21,14 @@ import {
   type LocationUpdate,
   type PassRequest,
 } from '@lumen/contracts';
-import { API_URL } from '@/api/client';
+import { API_URL, ApiError } from '@/api/client';
 import { authedRequest } from '@/state/session';
 import { track } from '@/analytics/track';
 
 const BASE = '/v1/citas';
+
+/** Quien pide no puede entrar en Citas (sin verificar o retirado): lo pedido puede seguir ahí. */
+export const isShut = (error: unknown) => error instanceof ApiError && error.code === 'FORBIDDEN';
 
 /** Perfil de Citas, preferencias, media, Descubrir, likes, matches, denuncias, visibilidad y planes. */
 export const citasApi = {

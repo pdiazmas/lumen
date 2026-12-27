@@ -1,6 +1,6 @@
 import type { DatingProfile, LikedItem, ReceivedLike } from '@lumen/contracts';
 import { Button, StatusText, space } from '@lumen/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -11,7 +11,7 @@ import { BackButton } from '@/shell/BackButton';
 import { goBack } from '@/shell/navigation';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useStillHere } from '@/shell/useStillHere';
-import { citasApi } from './api';
+import { citasApi, isShut } from './api';
 import { DatingReportSheet } from './DatingReportSheet';
 import { Decision } from './Decision';
 import { GoneNotice } from './GoneNotice';
@@ -78,9 +78,9 @@ function Answer({
         </View>
       }
     >
-      {like ? <LikeNote name={name} like={like} /> : null}
       <ProfileView
         profile={profile}
+        note={like ? <LikeNote name={name} like={like} /> : null}
         onLike={(item) => {
           setLiking(item);
           setSheetOpen(true);
@@ -137,14 +137,19 @@ export default function PersonProfile() {
   const { id, responder } = useLocalSearchParams<{ id: string; responder?: string }>();
   const load = useCallback(async () => {
     const [profile, like] = await Promise.all([
-      citasApi.profile(id),
+      citasApi.profile(id).catch((error: unknown) => {
+        if (isShut(error)) return null;
+        throw error;
+      }),
       responder ? likeOf(id) : null,
     ]);
     return { profile, like };
   }, [id, responder]);
   const { data, failed, missing, reload } = useFocusedResource(load);
-  if (data && !missing && responder) return <Answer {...data} reload={reload} />;
+  // Es quien mira quien no puede entrar: la portada dice por qué.
+  if (data && !data.profile) return <Redirect href="/citas" />;
   const shown = missing ? null : data?.profile;
+  if (shown && responder) return <Answer profile={shown} like={data!.like} reload={reload} />;
   return (
     <Screen
       failed={failed && !missing && !data}

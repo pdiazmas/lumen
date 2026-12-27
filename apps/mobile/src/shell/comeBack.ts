@@ -50,9 +50,23 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
   return result;
 }
 
+/** La pregunta de si todo va bien en una cita (CIT-23). */
+export const DATE_CHECK_ID = 'citas-comprobacion';
+
 /** Al cerrar la sesión: todo lo programado (también eventos y citas) era de quien se va. */
 export const cancelEveryReminder = () =>
   inTurn(() => Notifications.cancelAllScheduledNotificationsAsync());
+
+/** Lo mismo cuando la cierra el servidor, sin quitar la de una cita que puede estar pasando ahora. */
+export const cancelMostReminders = () =>
+  inTurn(async () => {
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(
+      scheduled
+        .filter(({ identifier: id }) => id !== DATE_CHECK_ID)
+        .map(({ identifier: id }) => Notifications.cancelScheduledNotificationAsync(id)),
+    );
+  });
 
 /**
  * Recordatorios para volver a LUMEN: uno por día durante los próximos días, cada uno sobre un

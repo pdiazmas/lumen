@@ -12,7 +12,7 @@ describe('Inicio y centro de avisos (TRV-02, TRV-04)', () => {
       await verify(person.auth);
       await createDatingProfile(citas(), person.accountId);
     }
-    await matchDaters(citas(), laia.accountId, marta.accountId);
+    await matchDaters(citas(), marta.accountId, laia.accountId);
     return { marta, laia };
   }
 

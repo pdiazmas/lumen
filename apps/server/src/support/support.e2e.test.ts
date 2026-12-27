@@ -1,8 +1,11 @@
+import type { Citas } from '@lumen/citas';
 import { enrollMember } from '@lumen/staff/testing';
+import { CITAS } from '../citas/tokens';
 import { citasAppHarness } from '../testing/citas-app';
 
 describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
-  const { start, http, user, staff, staffAuth, verify, inheritRemoval } = citasAppHarness();
+  const { start, http, user, staff, staffAuth, verify, inheritRemoval, service } =
+    citasAppHarness();
 
   test('la persona abre un caso, soporte contesta desde el panel y le llega el aviso', async () => {
     await start('', { moderation: true, support: true, banco: true });
@@ -179,5 +182,11 @@ describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
       .expect(403);
     await http().post(`${url}/dating-removal/lift`).set(auth).expect(204);
     expect(await dating()).toEqual({ plan: null, inheritedUntil: null });
+
+    // Con la base de Citas caída el caso se abre igual, y se dice (AVI-06).
+    const broken = jest.spyOn(service<Citas>(CITAS).profiles, 'forStaff');
+    broken.mockRejectedValueOnce(new Error('sin base'));
+    const { body } = await http().get(url).set(auth).expect(200);
+    expect(body).toMatchObject({ dating: null, datingFailed: true });
   });
 });

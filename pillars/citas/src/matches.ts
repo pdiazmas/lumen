@@ -7,7 +7,7 @@ import {
   type ReceivedLike,
   type ReceivedLikes,
 } from '@lumen/contracts';
-import { and, desc, eq, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, lte, notInArray, sql, type SQL } from 'drizzle-orm';
 import type { CitasContext } from './context';
 import type { EvidenceService } from './evidence';
 import type { HiddenService } from './hidden';
@@ -29,7 +29,7 @@ import { endedMatches, likes, profiles, removals } from './schema';
  * el centro de avisos lo repite a menudo. Salen los más recientes.
  */
 const LIST_MAX = 100;
-/** Likes por contestar que se cuentan y se ponen delante en Descubrir, los más recientes. */
+/** Likes por contestar que se cuentan y se ponen delante en Descubrir. */
 const ADMIRERS_MAX = 500;
 
 type LikeRow = typeof likes.$inferSelect;
@@ -64,8 +64,20 @@ export class MatchService {
   }
 
   /** Los matches más recientes que se pueden enseñar. */
-  async recent(viewerId: string): Promise<Match[]> {
-    const rows = await this.mutual(viewerId)
+  recent(viewerId: string): Promise<Match[]> {
+    return this.latest(viewerId, this.mutual(viewerId));
+  }
+
+  /** De esos, los que cerró la otra persona: quien da el segundo like ya ve el match al darlo. */
+  announced(viewerId: string): Promise<Match[]> {
+    return this.latest(viewerId, this.mutual(viewerId, lte(likes.createdAt, theirs.createdAt)));
+  }
+
+  private async latest(
+    viewerId: string,
+    matches: ReturnType<MatchService['mutual']>,
+  ): Promise<Match[]> {
+    const rows = await matches
       // Por fecha del match (el like más reciente de los dos), que es lo que el tope debe conservar.
       .orderBy(desc(sql`greatest(${likes.createdAt}, ${theirs.createdAt})`))
       .limit(LIST_MAX);
@@ -75,7 +87,10 @@ export class MatchService {
   /** Un match concreto, aunque la lista sea más larga que su tope. */
   async one(viewerId: string, id: string): Promise<Match> {
     const otherId = await this.profiles.knownAccount(viewerId, id);
-    const [match] = await this.toMatches(viewerId, await this.mutual(viewerId, otherId));
+    const [match] = await this.toMatches(
+      viewerId,
+      await this.mutual(viewerId, eq(likes.targetId, otherId)),
+    );
     if (!match) throw new LumenError('NOT_FOUND');
     return match;
   }
@@ -135,13 +150,13 @@ export class MatchService {
     };
   }
 
-  /** Likes mutuos de una persona, o solo los que tiene con otra. */
-  private mutual(viewerId: string, otherId?: string) {
+  /** Likes mutuos de una persona, o solo los que cumplen algo más. */
+  private mutual(viewerId: string, which?: SQL) {
     return this.ctx.db
       .select({ mine: likes, theirs })
       .from(likes)
       .innerJoin(theirs, isMutual)
-      .where(and(eq(likes.likerId, viewerId), otherId ? eq(likes.targetId, otherId) : undefined))
+      .where(and(eq(likes.likerId, viewerId), which))
       .$dynamic();
   }
 
@@ -171,7 +186,8 @@ export class MatchService {
   }
 
   /**
-   * Quién te ha dado like y aún no has contestado, del más reciente al más antiguo. Sin quien está
+   * Quién te ha dado like y aún no has contestado: los destacados y luego el resto, del más reciente al
+   * más antiguo, para que el tope no deje fuera un destacado, que se gasta. Sin quien está
    * en pausa, se oculta, tiene bloqueo o ha perdido la verificación: son los que se pueden contestar.
    */
   async admirers(viewerId: string): Promise<Admirer[]> {
@@ -192,7 +208,7 @@ export class MatchService {
           apart.length ? notInArray(likes.likerId, apart) : undefined,
         ),
       )
-      .orderBy(desc(likes.createdAt))
+      .orderBy(desc(likes.superlike), desc(likes.createdAt))
       .limit(ADMIRERS_MAX);
     const people = await this.profiles.visibleMany(
       viewerId,
@@ -206,7 +222,7 @@ export class MatchService {
 
   /**
    * Likes recibidos sin contestar (CIT-09). Con Plus o Premium se ve quién y qué le gustó; si no,
-   * solo cuántos y cuándo.
+   * solo cuántos y cuándo. Por fecha, aunque el tope guarde antes los destacados.
    */
   async received(viewerId: string): Promise<ReceivedLikes> {
     await this.profiles.assertExists(viewerId);
@@ -214,7 +230,9 @@ export class MatchService {
       this.plans.perks(viewerId),
       this.admirers(viewerId),
     ]);
-    const recent = admirers.slice(0, LIST_MAX);
+    const recent = admirers
+      .slice(0, LIST_MAX)
+      .sort((a, b) => b.like.createdAt.getTime() - a.like.createdAt.getTime());
     const shown = seeLikes
       ? await this.profiles.presentMany(
           recent.map(({ visible }) => visible),

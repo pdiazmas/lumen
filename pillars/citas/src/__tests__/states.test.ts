@@ -194,3 +194,13 @@ test('más allá del último tramo se dice que está lejos, no que no se sabe (M
   const [card] = (await env.citas.discovery.discover(marta)).cards;
   expect(card).toMatchObject({ distanceKm: null, far: true });
 });
+
+test('«solo amistad» no se queda guardado al pasar a buscar otra cosa sin plan (AVI-14)', async () => {
+  const stored = async () => (await env.citas.preferences.stored(marta))?.intentions;
+  await createDatingProfile(env.citas, marta, { intention: 'amistad' });
+  await env.prefs(marta, { intentions: ['amistad'] });
+  await createDatingProfile(env.citas, marta, { intention: 'amistad', job: 'Actriz' });
+  expect(await stored()).toEqual(['amistad']);
+  await createDatingProfile(env.citas, marta, { intention: 'pareja' });
+  expect(await stored()).toEqual([]);
+});

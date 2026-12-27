@@ -78,6 +78,13 @@
       "when": 1798336065183,
       "tag": "0010_ultimo_dia_y_baja_del_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798338876619,
+      "tag": "0011_borrado_de_fotos",
+      "breakpoints": true
     }
   ]
 }

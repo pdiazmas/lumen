@@ -30,7 +30,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { isDeepStrictEqual } from 'node:util';
-import { coarse, fits, isoDay, widest, withoutIntentions } from './compatibility';
+import { coarse, fits, isOnlyFriends, isoDay, widest, withoutIntentions } from './compatibility';
 import type { CitasContext, CitasDb } from './context';
 import type { HiddenService } from './hidden';
 import { toDatingMedia, type CitasMediaService, type MediaRow } from './media';
@@ -61,6 +61,8 @@ import { FIXED_MS, type Former, type TraceService } from './traces';
 type StoredProfile = typeof profiles.$inferSelect;
 /** Perfil con el género y la intención ya descifrados, y si lo ha retirado moderación. */
 export type ProfileRow = Omit<StoredProfile, 'sensitive'> & SensitiveProfile;
+/** El último perfil de una tanda, para seguir desde él. */
+export type PageEnd = Pick<StoredProfile, 'updatedAt' | 'accountId'>;
 /** Un perfil con la cuenta de su dueño: lo que hace falta para enseñarlo. */
 export interface VisibleProfile {
   account: PublicProfile;
@@ -272,8 +274,23 @@ export class ProfileService {
         .returning();
       return { row: this.open(changed!), before: current };
     });
-    if (before) await this.media.removeUnused(accountId, mediaInUse(before));
+    if (before) {
+      this.media.removeUnused(accountId, mediaInUse(before));
+      if (before.intention !== row.intention && !input.preferences)
+        await this.dropFriendsOnly(accountId, before);
+    }
     return this.present(account, row, 'propio');
+  }
+
+  /**
+   * «Solo quien busca amistad» no necesita plan mientras se busca amistad. Al buscar otra cosa se quita:
+   * si no, volvería solo meses después, al comprar uno.
+   */
+  private async dropFriendsOnly(accountId: string, before: ProfileRow): Promise<void> {
+    const wanted = await this.preferences.stored(accountId);
+    if (!wanted || !isOnlyFriends(before, wanted)) return;
+    if ((await this.plans.perks(accountId)).filters) return;
+    await this.preferences.set(accountId, withoutIntentions(wanted));
   }
 
   /**
@@ -499,7 +516,7 @@ export class ProfileService {
         .where(and(eq(passes.passerId, accountId), eq(passes.separated, false)));
     });
     await this.preferences.purge(accountId);
-    await this.media.removeUnused(accountId);
+    this.media.removeUnused(accountId);
   }
 
   /** Antes de borrar la cuenta: lo que hace falta recordar por si vuelve (ver `rejoin`). */
@@ -527,19 +544,19 @@ export class ProfileService {
   /** El estado propio al abrir Citas. */
   async enter(accountId: string): Promise<DatingStatus> {
     const status = await this.status(accountId);
-    const row = await this.row(accountId);
-    if (row) await this.seen(row);
+    await this.seen(accountId);
     return status;
   }
 
   /** Apunta que hoy ha abierto Citas, solo el día: quien lleva un mes sin entrar no sale a nadie nuevo. */
-  async seen({ accountId, seenOn }: ProfileRow): Promise<void> {
+  async seen(accountId: string): Promise<void> {
     const today = isoDay(this.ctx.clock.now());
-    if (seenOn !== today)
-      await this.ctx.db
-        .update(profiles)
-        .set({ seenOn: today })
-        .where(eq(profiles.accountId, accountId));
+    await this.ctx.db
+      .update(profiles)
+      .set({ seenOn: today })
+      .where(
+        and(eq(profiles.accountId, accountId), sql`${profiles.seenOn} is distinct from ${today}`),
+      );
   }
 
   /** Lo que soporte ve de Citas: su plan y si está fuera por una cuenta anterior. */
@@ -639,7 +656,7 @@ export class ProfileService {
       const account = accountOf.get(id);
       const row = rowOf.get(id);
       if (!account?.verified || !row || row.removedAt || apart.has(id)) continue;
-      visible.set(id, { account, row: this.open(row) });
+      for (const opened of this.readable([row])) visible.set(id, { account, row: opened });
     }
     return visible;
   }
@@ -666,9 +683,9 @@ export class ProfileService {
   /**
    * Una tanda de perfiles sin retirar, del cambiado más recientemente al más antiguo. `where` puede
    * mirar también las preferencias guardadas de cada uno. Sigue desde `after`, el último de la tanda
-   * anterior: saltarse filas por número las recorre todas otra vez.
+   * anterior: saltarse filas por número las recorre todas otra vez. Sin `last`, no quedan más.
    */
-  async page(where: SQL | undefined, limit: number, after?: ProfileRow): Promise<ProfileRow[]> {
+  async page(where: SQL | undefined, limit: number, after?: PageEnd) {
     const next =
       after &&
       sql`(${profiles.updatedAt}, ${profiles.accountId}) < (${after.updatedAt.toISOString()}::timestamptz, ${after.accountId}::uuid)`;
@@ -677,7 +694,20 @@ export class ProfileService {
       .where(and(isNull(removals.accountId), where, next))
       .orderBy(desc(profiles.updatedAt), desc(profiles.accountId))
       .limit(limit);
-    return rows.map((row) => this.open(row));
+    const last = rows.length < limit ? undefined : rows.at(-1);
+    return { rows: this.readable(rows), last };
+  }
+
+  /** Los que se pueden descifrar: uno dañado no deja sin lista a quien lo tiene cerca. */
+  private readable(rows: StoredProfile[]): ProfileRow[] {
+    return rows.flatMap((row) => {
+      try {
+        return [this.open(row)];
+      } catch {
+        this.ctx.warn?.('Citas: hay un perfil que no se puede descifrar');
+        return [];
+      }
+    });
   }
 
   /** Perfiles con la retirada de moderación, si la hay. */
