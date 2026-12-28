@@ -12,6 +12,15 @@ adelante».
 **Sigue siendo una versión de prueba:** verificación de identidad, banco y compras son simulados, y
 solo debe haber datos de prueba (SEC-38). Para abrirla al público, `docs/LANZAMIENTO.md`.
 
+## La app en el navegador
+
+El mismo servidor sirve la app en la raíz: <https://lumen-p8rz.onrender.com>. La imagen la compila con
+`export:web` y la deja en `WEB_DIR`; se actualiza con cada despliegue. Al estar en el mismo sitio que la
+API no hace falta CORS. Es una versión de prueba y pide a los buscadores que no la enseñen, pero quien
+tenga la dirección puede abrirla y crear una cuenta, igual que desde la app.
+
+En la web no hay chat ni llamadas (D-29), ni avisos del sistema. La sesión dura lo que la pestaña (D-278).
+
 ## Gratis: Render y Neon
 
 Ninguno pide tarjeta. Se entra en los dos con GitHub.

@@ -1262,7 +1262,7 @@ personas y empresas con prisas y a la vez). Decisión D-241.
 | Formularios       | TRA-16, TRV-13 | Cada campo dice qué le pasa y el botón, qué falta. Las preguntas de más ya no se borran en silencio. Cerrar una hoja conserva lo escrito. Los días que no existen se dicen.                                                            |
 | Idiomas y lectura | TRV-13         | Correcciones en catalán e inglés, avisos para el lector de pantalla al firmar, cerrar o cargar más, y textos que no se cortan a 320 px.                                                                                                |
 
-Sin arreglar en esta ronda: el «atrás» del navegador en la versión web, que no se publica.
+Sin arreglar en esta ronda: el «atrás» del navegador en la versión web, que no se publicaba (arreglado en D-278).
 
 Ronda 4 (dbf347fe): 28 hallazgos de dos auditores (rendimiento con muchos datos; privacidad y ley).
 Decisión D-242.

@@ -2,7 +2,7 @@ import { useTheme } from '@lumen/ui';
 import { router, Stack, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { usePillarTracking } from '@/analytics/usePillarTracking';
 import { CallBar } from '@/features/calls/CallBar';
 import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
@@ -62,12 +62,13 @@ export function AppShell() {
     ...compiledPillars().map((p) => ({ key: p, label: t(`nav.${p}`), icon: PILLAR_ICONS[p] })),
   ];
   // Cambiar de sección vuelve a ella si ya está abierta debajo; si no, ocupa el sitio de la actual,
-  // salvo el de Inicio, que se queda debajo con lo que se estaba leyendo.
+  // salvo el de Inicio, que se queda debajo con lo que se estaba leyendo. En el navegador se apila:
+  // su «atrás» vuelve a la sección de antes.
   const open = (href: string) => {
     tappedBar();
     haptic.select();
     if (pathname === href) reselect();
-    else if (active === 'inicio') router.navigate(href as never);
+    else if (active === 'inicio' || Platform.OS === 'web') router.navigate(href as never);
     else router.dismissTo(href as never);
   };
   const go = (key: string) => open(ACCOUNT_LINKS.find((a) => a.key === key)?.href ?? `/${key}`);

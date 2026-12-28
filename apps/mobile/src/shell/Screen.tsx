@@ -63,6 +63,16 @@ export function useScreenMargin() {
   return skin ? space[4] : space[5];
 }
 
+/** Ancho del panel lateral de detalles, en ordenador. */
+const ASIDE_WIDTH = 360;
+
+/** En ordenador, la cabecera, el cuerpo y el pie son una sola columna en el centro de la ventana. */
+function useColumn() {
+  return useIsDesktop()
+    ? ({ width: '100%', maxWidth: columnWidth + 2 * space[8], alignSelf: 'center' } as const)
+    : null;
+}
+
 /** Tamaño del dibujo de un icono dentro de su botón de 44 px. */
 const ICON_GLYPH = 24;
 /**
@@ -110,21 +120,24 @@ export function ScreenHeader({
   const large = big || root;
   const lead = root ? visiting ? <BackButton /> : (rootLeading ?? null) : leading;
   const { colors, skin } = useTheme();
-  const desktop = useIsDesktop();
+  const column = useColumn();
   if (skin) {
     // Cabecera de Órbita: 52 px, línea fina debajo, iconos pegados al borde y título de 18 px.
     const inset = { flex: 1, paddingLeft: lead ? 2 : space[3] };
     return (
       <View
-        style={{
-          height: SKIN_HEADER_HEIGHT,
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: space[1],
-          gap: 2,
-          borderBottomWidth: plain ? 0 : StyleSheet.hairlineWidth,
-          borderBottomColor: colors.border,
-        }}
+        style={[
+          {
+            height: SKIN_HEADER_HEIGHT,
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: column ? space[5] : space[1],
+            gap: 2,
+            borderBottomWidth: plain ? 0 : StyleSheet.hairlineWidth,
+            borderBottomColor: colors.border,
+          },
+          column,
+        ]}
       >
         {lead}
         {brand ? (
@@ -152,16 +165,17 @@ export function ScreenHeader({
   }
   return (
     <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space[1],
-        minHeight: HEADER_MIN_HEIGHT,
-        paddingHorizontal: margin,
-        paddingVertical: space[2],
-        // En ordenador, los botones de la cabecera acaban donde acaba la columna sobre la que actúan.
-        maxWidth: desktop ? columnWidth + 2 * margin : undefined,
-      }}
+      style={[
+        {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space[1],
+          minHeight: HEADER_MIN_HEIGHT,
+          paddingHorizontal: margin,
+          paddingVertical: space[2],
+        },
+        column,
+      ]}
     >
       {lead ? <View style={{ marginLeft: hang(lead) }}>{lead}</View> : null}
       {brand ? (
@@ -269,6 +283,9 @@ export function Screen({
   const { t } = useTranslation();
   const { colors, skin, reduceMotion } = useTheme();
   const desktop = useIsDesktop();
+  const column = useColumn();
+  // Con panel lateral, la cabecera y el pie se centran sobre la columna y no sobre toda la ventana.
+  const besideAside = { paddingRight: desktop && aside ? ASIDE_WIDTH : 0 };
   const section = useSectionPage();
   const margin = useScreenMargin();
   const insets = useSafeAreaInsets();
@@ -345,6 +362,7 @@ export function Screen({
             borderBottomWidth: skin ? 0 : 1,
             borderBottomColor: scrolled && header ? colors.border : 'transparent',
           },
+          besideAside,
           // Al bajar, el título de una sección se esconde con la barra; la cabecera de un detalle
           // sube a ocupar su sitio, para no perder la flecha de volver.
           floating && header
@@ -435,15 +453,17 @@ export function Screen({
               const now = e.nativeEvent.contentOffset.y > 0;
               if (now !== scrolled) setScrolled(now);
             }}
-            contentContainerStyle={{
-              paddingHorizontal: margin,
-              paddingTop: overlay + (tight ? 0 : space[4]),
-              paddingBottom:
-                (tight && !followEnd ? 0 : space[4]) + (footer && !missing ? 0 : insets.bottom),
-              gap: tight ? 0 : skin ? space[4] : space[6],
-              maxWidth: desktop ? columnWidth + 2 * space[8] : undefined,
-              width: '100%',
-            }}
+            contentContainerStyle={[
+              {
+                paddingHorizontal: margin,
+                paddingTop: overlay + (tight ? 0 : space[4]),
+                paddingBottom:
+                  (tight && !followEnd ? 0 : space[4]) + (footer && !missing ? 0 : insets.bottom),
+                gap: tight ? 0 : skin ? space[4] : space[6],
+                width: '100%',
+              },
+              column,
+            ]}
           >
             {missing ? (
               <EmptyState icon="buscar" title={t('errors.notFound')} />
@@ -477,7 +497,7 @@ export function Screen({
             <View
               accessibilityLabel={t('common.details')}
               style={{
-                width: 360,
+                width: ASIDE_WIDTH,
                 borderLeftWidth: 1,
                 borderLeftColor: colors.border,
                 padding: space[6],
@@ -488,7 +508,11 @@ export function Screen({
             </View>
           ) : null}
         </View>
-        {footer && !missing ? <ScreenFooter>{footer}</ScreenFooter> : null}
+        {footer && !missing ? (
+          <View style={besideAside}>
+            <ScreenFooter>{footer}</ScreenFooter>
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </View>
   );
@@ -497,23 +521,26 @@ export function Screen({
 /** Pie con las acciones principales, respetando la zona segura inferior. */
 export function ScreenFooter({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
-  const desktop = useIsDesktop();
+  const margin = useIsDesktop() ? space[8] : space[5];
+  const column = useColumn();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardVisible();
   return (
     <View
-      style={{
-        gap: space[3],
-        paddingHorizontal: desktop ? space[8] : space[5],
-        paddingTop: space[3],
-        paddingBottom: (keyboard ? 0 : insets.bottom) + space[3],
-        // Separador de 1 px: deja claro que lo de encima sigue y se puede desplazar.
-        borderTopWidth: 1,
-        borderTopColor: colors.border,
-        backgroundColor: colors.surface0,
-        maxWidth: desktop ? columnWidth + 2 * space[8] : undefined,
-        width: '100%',
-      }}
+      style={[
+        {
+          gap: space[3],
+          paddingHorizontal: margin,
+          paddingTop: space[3],
+          paddingBottom: (keyboard ? 0 : insets.bottom) + space[3],
+          // Separador de 1 px: deja claro que lo de encima sigue y se puede desplazar.
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+          backgroundColor: colors.surface0,
+          width: '100%',
+        },
+        column,
+      ]}
     >
       {children}
     </View>

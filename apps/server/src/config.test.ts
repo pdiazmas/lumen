@@ -183,6 +183,7 @@ describe('variables de docker-compose.yml (DES-03)', () => {
   /** Las que el entorno de compose no necesita: van fijas o solo valen sin contenedores. */
   const FIXED = [
     'DATABASE_SERVER_URL',
+    'WEB_DIR',
     'DEV_BLOB_DIR',
     'S3_REGION',
     'BODY_LIMIT',

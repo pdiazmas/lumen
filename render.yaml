@@ -13,6 +13,9 @@ services:
     envVars:
       - { key: NODE_ENV, value: preview }
       - { key: HOST, value: 0.0.0.0 }
+      # La web y sus passkeys: si cambia la dirección, las passkeys creadas dejan de valer.
+      - { key: WEBAUTHN_RP_ID, value: lumen-p8rz.onrender.com }
+      - { key: WEBAUTHN_ORIGINS, value: 'https://lumen-p8rz.onrender.com' }
       - { key: DATABASE_SERVER_URL, sync: false }
       - { key: S3_ENDPOINT, sync: false }
       - { key: S3_ACCESS_KEY, sync: false }
