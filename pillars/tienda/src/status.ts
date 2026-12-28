@@ -46,8 +46,8 @@ export function promisedDay(createdAt: Date, dispatchDays: number): Date {
 
 /** Cuándo llegó: lo que dijo quien compró o, si no dijo nada, pasado el plazo desde el envío. */
 export function deliveryOf(row: OrderRow, now: Date): Date | null {
-  // Se devolvió porque no llegó.
-  if (row.claimedAt && row.returnedAt) return null;
+  // Se está reclamando que no llegó, o se devolvió por eso.
+  if (row.claimedAt) return null;
   if (row.deliveredAt || !row.shippedAt) return row.deliveredAt;
   const assumed = plusDays(row.shippedAt, AUTO_DELIVERY_DAYS);
   return now >= assumed ? assumed : null;
@@ -74,6 +74,17 @@ export function returnLapsedAt(row: OrderRow, now: Date): Date | null {
 
 /** Quien compró dice que sí lo mandó: el equipo puede mirarlo mientras no se haya ingresado. */
 export const canReview = (row: OrderRow, now: Date) => !row.payoutId && !!returnLapsedAt(row, now);
+
+/** El equipo decidió y sigue en pie: al pedir después una devolución, lo que explicó se borra. */
+export const isDecided = (row: OrderRow) => !!row.decidedAt && !!row.decisionText;
+
+/** Dar la razón a la tienda se corrige mientras no se le haya ingresado. */
+export const canReopen = (row: OrderRow) =>
+  isDecided(row) &&
+  !row.returnedAt &&
+  !row.payoutId &&
+  // Que pidiera devolverlo después confirma que lo tenía: ahí no hay nada que corregir.
+  (!!row.upheldAt || !row.returnAskedAt);
 
 export function statusOf(row: OrderRow, now: Date): ShopOrderStatus {
   if (row.cancelledAt) return 'cancelado';
@@ -140,6 +151,13 @@ export function payAt(row: OrderRow, now: Date): Date | null {
   const closed = row.upheldAt ?? returnLapsedAt(row, now);
   if (closed) return plusDays(closed, UPHELD_HOLD_DAYS);
   return returnUntil(row, now) ?? now;
+}
+
+/** Hasta cuándo puede pedir quien compró que se mire otra vez; nulo si no hay nada que mirar. */
+export function reviewUntil(row: OrderRow, now: Date): Date | null {
+  if (!canReopen(row) && !canReview(row, now)) return null;
+  const until = payAt(row, now);
+  return until && now < until ? until : null;
 }
 
 /** Entregado y sin poder devolverse ya: se ingresa a quien vende. */

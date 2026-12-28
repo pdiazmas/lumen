@@ -72,6 +72,7 @@ const ORDER = {
   upheld: false,
   decided: false,
   decisionText: '',
+  returnLapsed: false,
   promisedBy: null,
   shipBy: '2026-12-31T10:00:00.000Z',
   deadline: '2026-12-31T10:00:00.000Z',
@@ -83,7 +84,7 @@ export const SHOP_ORDER: ShopOrder = {
   returnUntil: null,
   canClaim: false,
   claimFrom: null,
-  returnLapsed: false,
+  reviewUntil: null,
   returnAddress: '',
   refundedCents: 0,
 };

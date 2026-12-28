@@ -320,7 +320,7 @@ export const ShopOrderItemSchema = z
     unitPriceCents: z.number().int(),
     /** Quien lo compró ya ha dejado su opinión. */
     reviewed: z.boolean().default(false),
-    /** LUMEN lo retiró después de que se enviara (DSA art. 32). */
+    /** LUMEN lo retiró: después de enviarse (DSA art. 32) o antes, y por eso se canceló. */
     recalled: z.boolean().default(false),
   })
   .strict();
@@ -356,6 +356,8 @@ const orderFields = {
   /** LUMEN ya ha decidido un desacuerdo de este pedido, y qué dijo a las dos partes. */
   decided: z.boolean().default(false),
   decisionText: z.string().default(''),
+  /** Pidió devolverlo y no lo mandó a tiempo: la devolución se cerró. */
+  returnLapsed: z.boolean().default(false),
   /** El último día en que la tienda dijo que saldría; nulo en los pedidos de antes de guardarlo. */
   promisedBy: IsoDateTimeSchema.nullable().default(null),
   /** Hasta cuándo dura el paso de ahora; nulo si no hay plazo o lo decide LUMEN. */
@@ -375,8 +377,8 @@ export const ShopOrderSchema = z
     canClaim: z.boolean().default(false),
     /** De camino: desde cuándo se podrá decir. */
     claimFrom: IsoDateTimeSchema.nullable().default(null),
-    /** Pidió devolverlo y no lo mandó a tiempo: la devolución se cerró. */
-    returnLapsed: z.boolean().default(false),
+    /** Hasta cuándo puede pedir que LUMEN lo mire otra vez; nulo si no hay nada que mirar. */
+    reviewUntil: IsoDateTimeSchema.nullable().default(null),
     /** A dónde se manda la devolución, solo mientras hace falta. */
     returnAddress: z.string().default(''),
     refundedCents: z.number().int(),
@@ -584,6 +586,8 @@ export const StaffShopOrderSchema = z
     createdAt: IsoDateTimeSchema,
     shippedAt: IsoDateTimeSchema.nullable(),
     deliveredAt: IsoDateTimeSchema.nullable(),
+    /** Nadie ha dicho que llegó: se dio por entregado al pasar el plazo. */
+    deliveryAssumed: z.boolean(),
     claimedAt: IsoDateTimeSchema.nullable(),
     returnAskedAt: IsoDateTimeSchema.nullable(),
     returnSentAt: IsoDateTimeSchema.nullable(),
@@ -593,6 +597,8 @@ export const StaffShopOrderSchema = z
     decisionText: z.string(),
     /** La devolución caducó sin constar enviada: si sí se mandó, se puede pasar a revisión. */
     canReview: z.boolean(),
+    /** Se decidió a favor de la tienda y aún se puede corregir. */
+    canReopen: z.boolean(),
   })
   .strict();
 export type StaffShopOrder = z.infer<typeof StaffShopOrderSchema>;

@@ -17,7 +17,14 @@ import { useFormatDate } from '@/shell/useFormatDate';
 import { sellerApi } from './api';
 import { CopyRow } from './CopyRow';
 import { ReturnAddressSheet, TextSheet } from './TextSheet';
-import { inReview, isClosed, itemTitle, lacksReturnAddress, useSaleText } from './texts';
+import {
+  inReview,
+  isClosed,
+  itemTitle,
+  lacksReturnAddress,
+  useOrderHelp,
+  useSaleText,
+} from './texts';
 
 const DISPUTE_MIN = 5;
 
@@ -147,6 +154,7 @@ export function SaleSheet({
   const { t } = useTranslation();
   const euros = useEuros();
   const describe = useSaleText();
+  const askHelp = useOrderHelp();
   const [step, setStep] = useState<Step | 'address' | 'untracked' | null>(null);
   const [why, setWhy] = useState('');
   const [address, setAddress] = useState('');
@@ -252,6 +260,15 @@ export function SaleSheet({
       ) : null}
       {shipping.field}
       <Details order={order} />
+      <Button
+        label={t('tienda.help')}
+        variant="ghost"
+        centered
+        onPress={() => {
+          onClose();
+          askHelp(id);
+        }}
+      />
     </Sheet>
   );
 }

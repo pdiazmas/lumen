@@ -60595,6 +60595,9 @@
                         ],
                         "format": "date-time"
                       },
+                      "deliveryAssumed": {
+                        "type": "boolean"
+                      },
                       "claimedAt": {
                         "type": [
                           "string",
@@ -60635,6 +60638,9 @@
                       },
                       "canReview": {
                         "type": "boolean"
+                      },
+                      "canReopen": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -60655,13 +60661,15 @@
                       "createdAt",
                       "shippedAt",
                       "deliveredAt",
+                      "deliveryAssumed",
                       "claimedAt",
                       "returnAskedAt",
                       "returnSentAt",
                       "disputedAt",
                       "decidedAt",
                       "decisionText",
-                      "canReview"
+                      "canReview",
+                      "canReopen"
                     ],
                     "additionalProperties": false
                   }
@@ -60917,6 +60925,9 @@
                         ],
                         "format": "date-time"
                       },
+                      "deliveryAssumed": {
+                        "type": "boolean"
+                      },
                       "claimedAt": {
                         "type": [
                           "string",
@@ -60957,6 +60968,9 @@
                       },
                       "canReview": {
                         "type": "boolean"
+                      },
+                      "canReopen": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -60977,13 +60991,15 @@
                       "createdAt",
                       "shippedAt",
                       "deliveredAt",
+                      "deliveryAssumed",
                       "claimedAt",
                       "returnAskedAt",
                       "returnSentAt",
                       "disputedAt",
                       "decidedAt",
                       "decisionText",
-                      "canReview"
+                      "canReview",
+                      "canReopen"
                     ],
                     "additionalProperties": false
                   }
@@ -61250,6 +61266,9 @@
                         ],
                         "format": "date-time"
                       },
+                      "deliveryAssumed": {
+                        "type": "boolean"
+                      },
                       "claimedAt": {
                         "type": [
                           "string",
@@ -61290,6 +61309,9 @@
                       },
                       "canReview": {
                         "type": "boolean"
+                      },
+                      "canReopen": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -61310,13 +61332,15 @@
                       "createdAt",
                       "shippedAt",
                       "deliveredAt",
+                      "deliveryAssumed",
                       "claimedAt",
                       "returnAskedAt",
                       "returnSentAt",
                       "disputedAt",
                       "decidedAt",
                       "decisionText",
-                      "canReview"
+                      "canReview",
+                      "canReopen"
                     ],
                     "additionalProperties": false
                   }
@@ -89528,6 +89552,10 @@
                             "type": "string",
                             "default": ""
                           },
+                          "returnLapsed": {
+                            "type": "boolean",
+                            "default": false
+                          },
                           "promisedBy": {
                             "type": [
                               "string",
@@ -89574,9 +89602,13 @@
                             "format": "date-time",
                             "default": null
                           },
-                          "returnLapsed": {
-                            "type": "boolean",
-                            "default": false
+                          "reviewUntil": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "default": null
                           },
                           "returnAddress": {
                             "type": "string",
@@ -90068,6 +90100,10 @@
                             "type": "string",
                             "default": ""
                           },
+                          "returnLapsed": {
+                            "type": "boolean",
+                            "default": false
+                          },
                           "promisedBy": {
                             "type": [
                               "string",
@@ -90114,9 +90150,13 @@
                             "format": "date-time",
                             "default": null
                           },
-                          "returnLapsed": {
-                            "type": "boolean",
-                            "default": false
+                          "reviewUntil": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "default": null
                           },
                           "returnAddress": {
                             "type": "string",
@@ -90458,6 +90498,10 @@
                       "type": "string",
                       "default": ""
                     },
+                    "returnLapsed": {
+                      "type": "boolean",
+                      "default": false
+                    },
                     "promisedBy": {
                       "type": [
                         "string",
@@ -90504,9 +90548,13 @@
                       "format": "date-time",
                       "default": null
                     },
-                    "returnLapsed": {
-                      "type": "boolean",
-                      "default": false
+                    "reviewUntil": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
                     },
                     "returnAddress": {
                       "type": "string",
@@ -90834,6 +90882,10 @@
                       "type": "string",
                       "default": ""
                     },
+                    "returnLapsed": {
+                      "type": "boolean",
+                      "default": false
+                    },
                     "promisedBy": {
                       "type": [
                         "string",
@@ -90880,9 +90932,13 @@
                       "format": "date-time",
                       "default": null
                     },
-                    "returnLapsed": {
-                      "type": "boolean",
-                      "default": false
+                    "reviewUntil": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
                     },
                     "returnAddress": {
                       "type": "string",
@@ -91210,6 +91266,10 @@
                       "type": "string",
                       "default": ""
                     },
+                    "returnLapsed": {
+                      "type": "boolean",
+                      "default": false
+                    },
                     "promisedBy": {
                       "type": [
                         "string",
@@ -91256,9 +91316,13 @@
                       "format": "date-time",
                       "default": null
                     },
-                    "returnLapsed": {
-                      "type": "boolean",
-                      "default": false
+                    "reviewUntil": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
                     },
                     "returnAddress": {
                       "type": "string",
@@ -91605,6 +91669,10 @@
                       "type": "string",
                       "default": ""
                     },
+                    "returnLapsed": {
+                      "type": "boolean",
+                      "default": false
+                    },
                     "promisedBy": {
                       "type": [
                         "string",
@@ -91651,9 +91719,13 @@
                       "format": "date-time",
                       "default": null
                     },
-                    "returnLapsed": {
-                      "type": "boolean",
-                      "default": false
+                    "reviewUntil": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
                     },
                     "returnAddress": {
                       "type": "string",
@@ -91979,6 +92051,10 @@
                       "type": "string",
                       "default": ""
                     },
+                    "returnLapsed": {
+                      "type": "boolean",
+                      "default": false
+                    },
                     "promisedBy": {
                       "type": [
                         "string",
@@ -92025,9 +92101,13 @@
                       "format": "date-time",
                       "default": null
                     },
-                    "returnLapsed": {
-                      "type": "boolean",
-                      "default": false
+                    "reviewUntil": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
                     },
                     "returnAddress": {
                       "type": "string",
@@ -92374,6 +92454,10 @@
                       "type": "string",
                       "default": ""
                     },
+                    "returnLapsed": {
+                      "type": "boolean",
+                      "default": false
+                    },
                     "promisedBy": {
                       "type": [
                         "string",
@@ -92420,9 +92504,13 @@
                       "format": "date-time",
                       "default": null
                     },
-                    "returnLapsed": {
-                      "type": "boolean",
-                      "default": false
+                    "reviewUntil": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
                     },
                     "returnAddress": {
                       "type": "string",
@@ -92769,6 +92857,10 @@
                       "type": "string",
                       "default": ""
                     },
+                    "returnLapsed": {
+                      "type": "boolean",
+                      "default": false
+                    },
                     "promisedBy": {
                       "type": [
                         "string",
@@ -92815,9 +92907,13 @@
                       "format": "date-time",
                       "default": null
                     },
-                    "returnLapsed": {
-                      "type": "boolean",
-                      "default": false
+                    "reviewUntil": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "default": null
                     },
                     "returnAddress": {
                       "type": "string",
@@ -93215,6 +93311,10 @@
                           "decisionText": {
                             "type": "string",
                             "default": ""
+                          },
+                          "returnLapsed": {
+                            "type": "boolean",
+                            "default": false
                           },
                           "promisedBy": {
                             "type": [
@@ -93696,6 +93796,10 @@
                             "type": "string",
                             "default": ""
                           },
+                          "returnLapsed": {
+                            "type": "boolean",
+                            "default": false
+                          },
                           "promisedBy": {
                             "type": [
                               "string",
@@ -94068,6 +94172,10 @@
                     "decisionText": {
                       "type": "string",
                       "default": ""
+                    },
+                    "returnLapsed": {
+                      "type": "boolean",
+                      "default": false
                     },
                     "promisedBy": {
                       "type": [

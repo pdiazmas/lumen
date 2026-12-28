@@ -569,7 +569,7 @@ describe('Pedidos', () => {
     });
     await env.tienda.moderation.remove('producto', cup.id);
     expect(await env.tienda.orders.get(CARLA, unsent)).toMatchObject({
-      ...{ status: 'cancelado', cancelledBy: 'lumen', items: [{ recalled: false }] },
+      ...{ status: 'cancelado', cancelledBy: 'lumen', items: [{ recalled: true }] },
     });
     expect(await env.tienda.orders.get(CARLA, sent)).toMatchObject({ items: [{ recalled: true }] });
     expect(balances()).toEqual([START - 2_400, START]);
@@ -593,12 +593,16 @@ describe('Pedidos', () => {
     expect(await env.tienda.orders.decided()).toMatchObject([
       { orderId: id, decisionText: answer },
     ]);
+    // Quien compró sabe hasta cuándo puede pedir que se mire otra vez (R7A-02).
+    const { reviewUntil } = await env.tienda.orders.get(CARLA, id);
+    expect(reviewUntil).toBe((await sale()).payAt);
     await env.tienda.orders.reopen(id);
     expect(await env.tienda.orders.disputes()).toMatchObject([{ kind: 'devolucion' }]);
     await env.tienda.orders.decide(id, { refund: false, answer });
     env.later(8 * DAY);
     await env.tienda.settle();
     expect(balances()).toEqual([START - 2_400, START + 2_200]);
+    expect((await env.tienda.orders.get(CARLA, id)).reviewUntil).toBeNull();
     await expect(env.tienda.orders.reopen(id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     // El número que ve quien escribe a soporte lleva al pedido.
     expect(await env.tienda.orders.numbered(id.slice(-8))).toMatchObject([{ orderId: id }]);
@@ -611,11 +615,26 @@ describe('Pedidos', () => {
     await env.tienda.seller.dispute(ANA, id, 'Consta entregado');
     await env.tienda.orders.decide(id, { refund: false, answer: 'Consta su firma' });
     await env.tienda.orders.reopen(id);
+    // Mientras se discute si llegó, no se da por entregado (R7A-01).
+    env.later(11 * DAY);
+    expect((await env.tienda.orders.get(CARLA, id)).deliveredAt).toBeNull();
+    expect(await env.tienda.orders.disputes()).toMatchObject([
+      { deliveredAt: null, deliveryAssumed: false },
+    ]);
     expect(await env.tienda.orders.disputes()).toMatchObject([
       { kind: 'incidencia', buyerText: 'No está', shopText: 'Consta entregado', decidedAt: null },
     ]);
     // Lo que se dijo de aquello no contesta a la devolución que venga después (R5A-03).
     await env.tienda.orders.decide(id, { refund: false, answer: 'Consta su firma' });
+    expect(await env.tienda.orders.byId(id)).toMatchObject([{ canReopen: true }]);
+    await env.tienda.orders.askReturn(CARLA, id, 'No me sirve');
+    // Si al final se lo queda, aquella decisión ya no cuenta: confirmó que lo tenía (R7A-06).
+    await env.tienda.orders.keep(CARLA, id);
+    expect(await env.tienda.orders.get(CARLA, id)).toMatchObject({
+      ...{ status: 'entregado', decided: false, reviewUntil: null },
+    });
+    expect(await env.tienda.orders.byId(id)).toMatchObject([{ canReopen: false }]);
+    await expect(env.tienda.orders.reopen(id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await env.tienda.orders.askReturn(CARLA, id, 'No me sirve');
     await env.tienda.orders.sendReturn(CARLA, id, 'VUELTA1');
     expect(await sale()).toMatchObject({

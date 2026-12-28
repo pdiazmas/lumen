@@ -306,6 +306,38 @@ describe('comprar (TIE-01 a TIE-05)', () => {
     expect(screen.getByText('Hemos retirado de la Tienda: Taza de gres')).toBeTruthy();
   });
 
+  test('decidido o caducado, se dice hasta cuándo escribir, y después ya no (R7A-02)', async () => {
+    const lapsed: ShopOrder = { ...SHOP_ORDER, status: 'entregado', returnLapsed: true };
+    mockServer({
+      [ORDER_PATH]: [{ ...lapsed, reviewUntil: '2027-01-14T10:00:00.000Z' }, lapsed],
+    });
+    const initialUrl = `/tienda/pedido/${SHOP_ORDER.id}`;
+    const view = await renderRouter(routes(), { initialUrl });
+    expect(await screen.findByText(/hasta el 14 de enero de 2027/)).toBeTruthy();
+    await view.unmount();
+    await renderRouter(routes(), { initialUrl });
+    expect(await screen.findByText(/La devolución se cerró/)).toBeTruthy();
+    expect(screen.queryByText(/hasta el/)).toBeNull();
+  });
+
+  test('cancelado por retirar algo, dice qué fue de todo lo que llevaba (R7A-08)', async () => {
+    const [item] = SHOP_ORDER.items;
+    const items = [item!, { ...item!, productId: SHOP.id, name: 'Vela', recalled: true }];
+    const order: ShopOrder = {
+      ...{ ...SHOP_ORDER, items },
+      ...{ status: 'cancelado', cancelledBy: 'lumen', refundedCents: 2150 },
+    };
+    mockServer({
+      [ORDER_PATH]: [order],
+      '/v1/tienda/orders': [{ orders: [order], nextPage: null }],
+    });
+    await renderRouter(routes(), { initialUrl: `/tienda/pedido/${SHOP_ORDER.id}` });
+    expect(await screen.findByText(/Hemos retirado de la Tienda: Vela\./)).toBeTruthy();
+    // En la lista, lo primero entero y cuántas cosas más (R7B-02).
+    await renderRouter(routes(), { initialUrl: '/tienda/pedidos' });
+    expect(await screen.findByText(/^1 × .+ y 1 más$/)).toBeTruthy();
+  });
+
   test('un producto retirado lo dice, sin «no encontrado»', async () => {
     mockServer({ [PRODUCT_PATH]: [serverFailure(404, 'NOT_FOUND')] });
     await renderRouter(routes(), { initialUrl: `/tienda/producto/${PRODUCT.id}` });
@@ -573,6 +605,19 @@ describe('vender (TIE-07 a TIE-10)', () => {
     expect(await screen.findByText('LUMEN ha retirado tu tienda')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Ver la decisión' }));
     expect(screen).toHavePathname('/seguridad/denuncias');
+  });
+
+  test('desde una venta se pide ayuda con su número (R7A-03)', async () => {
+    const lapsed = { ...SELLER_ORDER, status: 'entregado' as const, waiting: false };
+    mockServer({
+      '/v1/tienda/seller/orders': [{ orders: [], nextPage: null }],
+      [`/v1/tienda/seller/orders/${SELLER_ORDER.id}`]: [{ ...lapsed, returnLapsed: true }],
+    });
+    await renderRouter(routes(), { initialUrl: `/tienda/ventas?venta=${SELLER_ORDER.id}` });
+    expect(await screen.findByText(/no lo mandó a tiempo: cobras esta venta/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pedir ayuda' }));
+    await waitFor(() => expect(screen).toHavePathname('/ayuda/nuevo'));
+    expect(screen).toHaveSearchParams({ tema: 'tienda', asunto: 'Pedido 00000F41' });
   });
 
   test('en revisión sin haber contestado, aún puede explicar su versión', async () => {

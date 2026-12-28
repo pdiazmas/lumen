@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useEuros } from '@/purchases/useEuros';
 import { ListSection } from '@/shell/ListSection';
 import { useFormatDate } from '@/shell/useFormatDate';
-import { ProductRow } from './ProductRow';
-import { isClosed, itemTitle } from './texts';
+import { ItemsRow } from './ProductRow';
+import { isClosed } from './texts';
 
 /** Ventas en una lista: qué, en qué está, de cuándo y lo que se gana con ella. */
 export function SaleRows({
@@ -23,12 +23,9 @@ export function SaleRows({
   return (
     <ListSection title={title}>
       {orders.map((order, i) => (
-        <ProductRow
+        <ItemsRow
           key={order.id}
-          photoId={order.items[0]!.photoId}
-          title={order.items.map(itemTitle).join(', ')}
-          // La talla va al final: cortada, dos ventas distintas parecerían la misma.
-          fullText
+          items={order.items}
           subtitle={[
             t(`tienda.sell.status.${order.status}`),
             // Con algo por hacer importa hasta cuándo, no de qué día es.

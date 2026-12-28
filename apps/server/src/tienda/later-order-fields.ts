@@ -18,6 +18,7 @@ export const LATER_ORDER_FIELDS = [
   'decisionText',
   'waiting',
   'returnLapsed',
+  'reviewUntil',
   'reviewed',
   'recalled',
   'promisedBy',
