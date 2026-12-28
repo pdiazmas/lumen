@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, Pressable, View, type PressableProps } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, size, space } from '../tokens';
 import { Dot } from './Dot';
 import { useFocusRing } from './focus';
 import { Icon, type AnyIconName } from './Icon';
+import { useTabProps } from './tabs';
 import { Text } from './Text';
 
 export interface TabItem {
@@ -15,40 +16,43 @@ export interface TabItem {
   news?: string;
 }
 
+/**
+ * Hueco de cada pestaña y del botón del centro. Es el mismo para todos: en el móvil el ancho mínimo
+ * se suma antes de repartir el resto, y si uno no lo tuviera saldría más estrecho y el resalte, que
+ * cuenta con huecos iguales, quedaría descentrado.
+ */
+const SLOT = {
+  flex: 1,
+  minWidth: size.touch,
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
+
 interface TabProps {
   item: TabItem;
   testID: string;
+  a11y: PressableProps;
   active: boolean;
   onPress: () => void;
 }
 
-function Tab({ item, testID, active, onPress }: TabProps) {
+function Tab({ item, testID, a11y, active, onPress }: TabProps) {
   const { colors, highContrast } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   const tone = active ? 'ink' : 'inkSubtle';
-  const spoken = item.news ?? item.label;
   // Con «Alto contraste» las dos tintas son la misma: la abierta se marca además con una raya.
   const underline = active && highContrast;
   return (
     <Pressable
-      accessibilityRole="tab"
-      accessibilityLabel={spoken}
-      accessibilityState={{ selected: active }}
-      aria-selected={active}
-      // Con letra grande, mantener pulsado enseña la pestaña en grande (iOS): la barra no crece.
-      accessibilityShowsLargeContentViewer
-      accessibilityLargeContentTitle={spoken}
+      {...a11y}
       aria-current={active ? 'page' : undefined}
       onPress={onPress}
       testID={testID}
       {...focusProps}
       style={[
         {
-          flex: 1,
+          ...SLOT,
           gap: 3,
-          minWidth: size.touch,
-          alignItems: 'center',
-          justifyContent: 'center',
           borderRadius: radius.full,
         },
         focusStyle,
@@ -113,7 +117,19 @@ function CenterButton({
 }: TabBarCenter & { fill: string; ink: string }) {
   const { focusProps, focusStyle } = useFocusRing();
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+    // Ocupa todo su hueco, como las pestañas: así el lector de pantalla lo encuentra entre ellas y no
+    // al final, y se acierta mejor con el dedo.
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: active }}
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={label}
+      onPress={onPress}
+      testID="tab-center"
+      {...focusProps}
+      style={SLOT}
+    >
       {active ? (
         <View
           pointerEvents="none"
@@ -128,16 +144,7 @@ function CenterButton({
           }}
         />
       ) : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ selected: active }}
-        accessibilityShowsLargeContentViewer
-        accessibilityLargeContentTitle={label}
-        onPress={onPress}
-        testID="tab-center"
-        hitSlop={space[1]}
-        {...focusProps}
+      <View
         style={[
           {
             width: CENTER_SIZE,
@@ -151,7 +158,7 @@ function CenterButton({
         ]}
       >
         <Icon name="anadir" size={24} color={ink} strokeWidth={2.4} />
-      </Pressable>
+      </View>
       {dot ? (
         <View
           pointerEvents="none"
@@ -164,7 +171,7 @@ function CenterButton({
           />
         </View>
       ) : null}
-    </View>
+    </Pressable>
   );
 }
 
@@ -184,26 +191,41 @@ const BORDER = 1;
 /** Aire entre el borde de la cápsula y el resalte de la pestaña abierta. */
 const HIGHLIGHT_INSET = space[1];
 
-/** El resalte de la pestaña abierta: una pastilla detrás del icono y el nombre. */
-function Highlight({ at, slot }: { at: TabBarPosition; slot: number }) {
+/**
+ * El resalte de la pestaña abierta: una pastilla detrás del icono y el nombre. Quieto se coloca sin
+ * medir nada, así que sale ya en su sitio con la pantalla que entra; siguiendo al dedo necesita el
+ * ancho del hueco (`slot`).
+ */
+function Highlight({ at, slots, slot }: { at: TabBarPosition; slots: number; slot: number }) {
   const { colors } = useTheme();
+  const still = typeof at === 'number';
   return (
-    <Animated.View
+    <View
       pointerEvents="none"
-      testID="tab-highlight"
       style={{
         position: 'absolute',
         top: HIGHLIGHT_INSET,
         bottom: HIGHLIGHT_INSET,
         left: HIGHLIGHT_INSET,
-        width: slot,
-        borderRadius: radius.full,
-        backgroundColor: colors.surface2,
-        transform: [
-          { translateX: typeof at === 'number' ? at * slot : Animated.multiply(at, slot) },
-        ],
+        right: HIGHLIGHT_INSET,
       }}
-    />
+    >
+      <Animated.View
+        // Otra vista al pasar de seguir al dedo a estar quieto: no hereda lo que ya se había movido.
+        key={still ? 'still' : 'following'}
+        testID="highlight"
+        style={{
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: still ? `${(at * 100) / slots}%` : 0,
+          width: `${100 / slots}%`,
+          borderRadius: radius.full,
+          backgroundColor: colors.surface2,
+          transform: still ? [] : [{ translateX: Animated.multiply(at, slot) }],
+        }}
+      />
+    </View>
   );
 }
 
@@ -240,18 +262,20 @@ export function TabBar({
 }) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
+  const tabProps = useTabProps(items.length);
   const [left, right] = sides(items, center);
   const index = items.findIndex((item) => item.key === active);
   // El botón del centro ocupa un hueco más.
   const open = center && index >= left.length ? index + 1 : index;
   const at = highlight ?? (index < 0 ? undefined : open);
-  const slot = width / (items.length + (center ? 1 : 0));
+  const slots = items.length + (center ? 1 : 0);
   const capsule = (tabs: TabItem[]) =>
     tabs.map((item) => (
       <Tab
         key={item.key}
         item={item}
         testID={`${testID}-${item.key}`}
+        a11y={tabProps(item.news ?? item.label, item.key === active, items.indexOf(item))}
         active={item.key === active}
         onPress={() => onSelect(item.key)}
       />
@@ -281,7 +305,7 @@ export function TabBar({
           borderColor: colors.border,
         }}
       >
-        {at === undefined || !width ? null : <Highlight at={at} slot={slot} />}
+        {at === undefined ? null : <Highlight at={at} slots={slots} slot={width / slots} />}
         {capsule(left)}
         {center ? <CenterButton {...center} fill={colors.ink} ink={colors.surface0} /> : null}
         {capsule(right)}

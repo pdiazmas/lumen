@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState, type ReactElement } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
 import {
   Avatar,
   Badge,
@@ -137,8 +137,30 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
       true,
     );
     expect(flat(tab).minWidth).toBeGreaterThanOrEqual(44);
+    // iOS no dice que es una pestaña si no se le da escrito.
+    expect(tab.props.accessibilityValue).toMatchObject({ text: 'pestaña 2 de 2' });
     await fireEvent.press(tab);
     expect(onSelect).toHaveBeenCalledWith('social');
+  });
+
+  test('TabBar: el botón del centro ocupa un hueco igual que las pestañas', async () => {
+    await wrap(
+      <TabBar
+        active="inicio"
+        onSelect={jest.fn()}
+        label="Pilares"
+        center={{ label: 'Más', onPress: jest.fn() }}
+        items={[
+          { key: 'inicio', label: 'Inicio', icon: 'inicio' },
+          { key: 'social', label: 'Social', icon: 'social' },
+        ]}
+      />,
+    );
+    // Con un ancho mínimo distinto, el móvil no reparte por igual y el resalte se descentra.
+    const slot = ({ flex, minWidth }: ViewStyle) => ({ flex, minWidth });
+    expect(slot(flat(screen.getByRole('button', { name: 'Más' })))).toEqual(
+      slot(flat(screen.getByRole('tab', { name: 'Social' }))),
+    );
   });
 
   test('Checkbox anuncia su estado y cambia al tocar', async () => {

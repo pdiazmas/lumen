@@ -54,6 +54,7 @@ function Labelled({ children }: { children: ReactNode }) {
       verified: t('kyc.verified').toLowerCase(),
       checked: t('common.checked'),
       unchecked: t('common.unchecked'),
+      tab: (position: number, total: number) => t('common.tab', { position, total }),
       close: t('common.close'),
     }),
     [t],

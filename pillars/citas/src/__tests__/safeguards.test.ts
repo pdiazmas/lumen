@@ -151,7 +151,7 @@ describe('lo cifrado de una persona no se abre como de otra (SEC-15)', () => {
       .set({ evidence: first!.evidence })
       .where(eq(s.reports.id, second!.id));
     await expect(
-      env.citas.moderation.evidence('perfil', second!.targetId, [second!.id]),
+      env.citas.moderation.evidence('perfil', second!.targetId!, [second!.id]),
     ).rejects.toThrow();
   });
 

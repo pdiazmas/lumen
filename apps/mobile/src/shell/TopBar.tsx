@@ -1,78 +1,42 @@
 import { TAB_BAR_HEIGHT, TabBar, orbitaSkin, useTheme } from '@lumen/ui';
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from 'react';
-import { Animated, Platform, View } from 'react-native';
+import { createContext, useContext, useMemo, type ComponentProps, type ReactNode } from 'react';
+import { Animated, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSystemAccessibility } from '@/state/systemAccessibility';
 import { showChrome, sliding } from './chrome';
 import { hasTopBar, isHome, sectionsOf } from './menus';
 import { useIsDesktop } from './useLayout';
 
-/** Lo que tarda en irse o volver al abrir y cerrar un detalle: menos que el paso de pantalla. */
-const FADE_MS = 160;
+type PillarBar = Omit<ComponentProps<typeof TabBar>, 'backdrop'>;
+
+/** La barra de pilares con lo abierto en cada ruta: la arma la app y la pinta cada pantalla. */
+export const PillarBarContext = createContext<((path: string) => PillarBar) | null>(null);
 
 const FloatingBarContext = createContext(0);
 
 /** Alto de la barra de pilares que flota sobre esta pantalla y se esconde al bajar; 0 si no la hay. */
 export const useFloatingBar = () => useContext(FloatingBarContext);
 
-/** 1 con la barra a la vista y 0 sin ella; `mounted` se queda hasta que acaba de irse. */
-function useFade(visible: boolean) {
-  const { reduceMotion } = useTheme();
-  const opacity = useRef(new Animated.Value(visible ? 1 : 0)).current;
-  const [mounted, setMounted] = useState(visible);
-  if (visible && !mounted) setMounted(true);
-  useEffect(() => {
-    const fade = Animated.timing(opacity, {
-      toValue: visible ? 1 : 0,
-      duration: reduceMotion ? 0 : FADE_MS,
-      useNativeDriver: Platform.OS !== 'web',
-    });
-    fade.start(({ finished }) => finished && !visible && setMounted(false));
-    return () => fade.stop();
-  }, [visible, opacity, reduceMotion]);
-  return { opacity, mounted };
-}
-
 /**
- * La barra de pilares, arriba y sobre las pantallas: así esconderla no mueve el contenido. La
- * franja de la hora y la batería se queda siempre, para que nada pase por debajo de ellas.
+ * La barra de pilares, arriba y sobre su pantalla: así esconderla no mueve el contenido. La franja
+ * de la hora y la batería se queda siempre, para que nada pase por debajo de ellas.
  */
-export function TopBar({
-  visible,
-  social,
-  ...bar
-}: { visible: boolean; social: boolean } & Omit<ComponentProps<typeof TabBar>, 'backdrop'>) {
+function TopBar({ path, bar, floating }: { path: string; bar: PillarBar; floating: boolean }) {
   const { colors, name } = useTheme();
   const { top } = useSafeAreaInsets();
-  const { opacity, mounted } = useFade(visible);
-  if (!mounted) return null;
   // En Social la franja sigue el fondo de sus pantallas, no el negro de LUMEN.
-  const backdrop = social ? orbitaSkin.colors[name].surface0 : colors.surface0;
+  const backdrop = path.startsWith('/social') ? orbitaSkin.colors[name].surface0 : colors.surface0;
   return (
-    <Animated.View
-      pointerEvents={visible ? 'box-none' : 'none'}
-      accessibilityElementsHidden={!visible}
-      importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
+    <View
+      pointerEvents="box-none"
       // Al llegar con el teclado, la barra escondida vuelve a verse.
       onFocus={showChrome}
-      style={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 1,
-        paddingTop: top,
-        opacity,
-      }}
+      style={[
+        { paddingTop: top },
+        floating
+          ? { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1 }
+          : { backgroundColor: backdrop },
+      ]}
     >
       <Animated.View style={sliding(TAB_BAR_HEIGHT)}>
         <TabBar {...bar} backdrop={backdrop} />
@@ -88,14 +52,14 @@ export function TopBar({
           backgroundColor: backdrop,
         }}
       />
-    </Animated.View>
+    </View>
   );
 }
 
 /**
- * El sitio que los menús dejan a cada pantalla de la pila: la barra de pilares se suma al margen de
- * arriba, y la que haya abajo se queda con el de abajo. Lo decide la ruta de la pantalla y no la que se
- * está viendo, para que la de debajo no dé un salto al abrir encima otra sin barra.
+ * Cada pantalla de la pila entre sus menús: lleva dentro la barra de pilares, si le toca, y deja
+ * libre abajo lo que ocupan las secciones. La barra va dentro de la pantalla, y no por encima de
+ * todas, para que entre y salga con ella: también al deslizar para volver y a medio camino.
  */
 export function BetweenMenus({
   route,
@@ -107,23 +71,30 @@ export function BetweenMenus({
   const desktop = useIsDesktop();
   const insets = useSafeAreaInsets();
   const listening = useSystemAccessibility((s) => s.screenReader);
+  const barFor = useContext(PillarBarContext);
   const path = `/${route.name}`.replace(/\/index$/, '');
-  const height = !desktop && hasTopBar(path) ? TAB_BAR_HEIGHT : 0;
+  const bar = !desktop && hasTopBar(path) ? barFor?.(path) : undefined;
+  // Con lector de pantalla los menús no se esconden: la barra va antes que la pantalla, no encima.
+  const floating = !!bar && !listening;
+  const above = floating ? TAB_BAR_HEIGHT : 0;
   const barBelow = !desktop && (isHome(path) || sectionsOf(path) !== null);
+  const covered = !!bar && listening;
   const inner = useMemo(
     () => ({
       ...insets,
-      top: insets.top + height,
+      top: covered ? 0 : insets.top + above,
       bottom: barBelow ? 0 : insets.bottom,
     }),
-    [insets, height, barBelow],
+    [insets, above, covered, barBelow],
   );
   return (
-    <SafeAreaInsetsContext.Provider value={inner}>
-      {/* Con lector de pantalla los menús no se esconden: la cabecera va antes que el cuerpo. */}
-      <FloatingBarContext.Provider value={listening ? 0 : height}>
-        {children}
-      </FloatingBarContext.Provider>
-    </SafeAreaInsetsContext.Provider>
+    <View style={{ flex: 1 }}>
+      {bar ? <TopBar path={path} bar={bar} floating={floating} /> : null}
+      <SafeAreaInsetsContext.Provider value={inner}>
+        <FloatingBarContext.Provider value={above}>
+          <View style={{ flex: 1 }}>{children}</View>
+        </FloatingBarContext.Provider>
+      </SafeAreaInsetsContext.Provider>
+    </View>
   );
 }
