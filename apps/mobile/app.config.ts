@@ -1,8 +1,5 @@
 import type { ExpoConfig } from 'expo/config';
 
-// LUMEN_PILLARS decide qué pilares entran en el binario (TRV-18). Se lee aquí y en metro.config.js.
-const pillars = process.env.LUMEN_PILLARS ?? '';
-
 const CAMERA_TEXT =
   'LUMEN usa la cámara para tus videollamadas, para escanear códigos de seguridad y para hacer fotos y vídeos que publicas o envías en un chat.';
 const MICROPHONE_TEXT =
@@ -101,7 +98,6 @@ const config: ExpoConfig = {
     ],
   ],
   experiments: { typedRoutes: true, reactCompiler: true },
-  extra: { pillars },
 };
 
 export default config;

@@ -1,11 +1,13 @@
-// Metro: excluye del binario el código de los pilares apagados en LUMEN_PILLARS (TRV-18, NFR-17).
+// Metro: excluye del binario el código de los pilares apagados (TRV-18, NFR-17). Los dice LUMEN_PILLARS
+// y, si está vacía, la edición de la rama.
 const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
+const edition = require('../../packages/contracts/src/edition.json');
 
 const ALL = ['social', 'banco', 'trabajo', 'citas', 'comida', 'tienda'];
-const raw = (process.env.LUMEN_PILLARS ?? '').trim();
+const raw = (process.env.LUMEN_PILLARS || edition.pillars).trim();
 const listed =
-  raw === '' || raw === 'all'
+  raw === 'all'
     ? ALL
     : raw
         .split(',')

@@ -1,4 +1,5 @@
 export * from './pillars';
+export { default as EDITION } from './edition.json';
 export * from './errors';
 export * from './response';
 export * from './batch';
