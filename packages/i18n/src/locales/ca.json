@@ -4843,7 +4843,7 @@
         "review": "Ho està revisant l’equip de LUMEN. Encara pots explicar la teva versió.",
         "paid": "Ja l’has cobrat: els diners són al teu saldo.",
         "returnLapsed": "Qui va comprar va demanar tornar-la i no la va enviar a temps: cobres aquesta venda.",
-        "upheldSent": "LUMEN t’ha donat la raó: cobres aquesta venda. Si el producte ja t’ha arribat de tornada, torna’l a enviar a qui el va comprar."
+        "upheldSent": "LUMEN t’ha donat la raó: la venda és teva. Si el producte ja t’ha arribat de tornada, torna’l a enviar a qui el va comprar."
       },
       "allSales": "Totes les vendes",
       "newestFirst": "De l’última a la primera",
@@ -4863,7 +4863,7 @@
       "reservedName": "Aquest nom sembla de LUMEN. Tria’n un altre.",
       "shippingError": "Escriu un import de fins a {{amount}}",
       "returnAddress": "Adreça per a devolucions",
-      "returnAddressHelp": "Només la veu qui et torna alguna cosa",
+      "returnAddressHelp": "Carrer, codi postal i ciutat. Només la veu qui et torna alguna cosa.",
       "done": "Fet. La venda està al dia.",
       "before": "fins al {{date}}",
       "addAddress": "Falta la teva adreça de devolucions",
@@ -4880,7 +4880,7 @@
         "units": "Falta dir quantes en tens.",
         "optionName": "Falta el nom d’alguna opció.",
         "shopName": "Falta el nom de la botiga.",
-        "returnAddress": "Posa el carrer, el codi postal i la ciutat: «Carrer Major 3, 08001 Barcelona»."
+        "returnAddress": "Falta l’adreça completa per a devolucions."
       },
       "explain": "Explica la meva versió",
       "onHoliday": "De vacances",
@@ -4987,7 +4987,7 @@
       "returnLapsed": "La devolució es va tancar perquè no ens vas dir a temps que l’havies enviada.",
       "alreadySent": "Si ja l’has enviada, escriu-nos des de «Demana ajuda» fins al {{until}}.",
       "disagree": "Si no hi estàs d’acord, escriu-nos des de «Demana ajuda» fins al {{until}}.",
-      "upheldSent": "L’equip de LUMEN ho ha revisat i ha donat la raó a {{shop}}. Si ja li va arribar el teu paquet, te l’ha de tornar a enviar."
+      "upheldSent": "L’equip de LUMEN ho ha revisat i ha donat la raó a {{shop}}. Si ja li va arribar el teu paquet, te l’ha de tornar a enviar; si no ho fa, demana ajuda."
     },
     "shopSays": "{{shop}} diu: «{{text}}»",
     "returnTo": "Envia-la a",

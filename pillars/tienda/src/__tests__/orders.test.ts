@@ -744,6 +744,8 @@ describe('Pedidos', () => {
     expect(await env.tienda.orders.get(CARLA, id)).toMatchObject({
       ...{ status: 'entregado', upheld: true, returnUntil: null },
     });
+    // Tiene que mandarlo otra vez: vuelve a ver a dónde.
+    expect((await sale()).address).toContain('Carrer Major');
   });
 
   test('comprar y cancelar sin parar se frena por un día', async () => {

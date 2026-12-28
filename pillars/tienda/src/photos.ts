@@ -13,10 +13,13 @@ import {
   arrayContains,
   arrayOverlaps,
   eq,
+  exists,
   inArray,
   isNotNull,
   lt,
   ne,
+  not,
+  or,
   sql,
 } from 'drizzle-orm';
 import { Readable } from 'node:stream';
@@ -30,12 +33,16 @@ const smallKey = (objectKey: string) => `${objectKey}-s`;
 
 /** De quien ya no está: nadie puede tener este identificador. */
 const NOBODY = '00000000-0000-0000-0000-000000000000';
+const UNREPORTED = sql`not exists (select 1 from ${reports} where ${reports.photoIds} @> array[${photos.id}])`;
 /** Ni en un producto, ni en un pedido, ni como prueba de una denuncia. */
 const UNUSED = and(
   sql`not exists (select 1 from ${products} where ${products.photoIds} @> array[${photos.id}])`,
   sql`not exists (select 1 from ${orderItems} where ${orderItems.photoId} = ${photos.id})`,
-  sql`not exists (select 1 from ${reports} where ${reports.photoIds} @> array[${photos.id}])`,
+  UNREPORTED,
 );
+
+/** Moderación ha retirado el producto o su tienda entera. */
+const HIDDEN = sql<boolean>`(${products.removedAt} is not null or ${shops.removedAt} is not null)`;
 
 /** Fotos de los productos, recodificadas sin metadatos (SEC-31). */
 export class PhotoService {
@@ -112,17 +119,19 @@ export class PhotoService {
 
   private async published(id: string): Promise<boolean> {
     const uses = await this.ctx.db
-      .select({ removedAt: products.removedAt })
+      .select({ hidden: HIDDEN })
       .from(products)
+      .innerJoin(shops, eq(shops.id, products.shopId))
       .where(arrayContains(products.photoIds, [id]));
-    if (uses.length) return uses.some((use) => !use.removedAt);
+    if (uses.length) return uses.some((use) => !use.hidden);
     // Ya no está en la ficha, pero sí en un pedido de cuando estaba.
-    const [ordered] = await this.ctx.db
-      .select({ id: orderItems.orderId })
+    const ordered = await this.ctx.db
+      .selectDistinct({ hidden: HIDDEN })
       .from(orderItems)
-      .where(eq(orderItems.photoId, id))
-      .limit(1);
-    return !!ordered;
+      .innerJoin(products, eq(products.id, orderItems.productId))
+      .innerJoin(shops, eq(shops.id, products.shopId))
+      .where(eq(orderItems.photoId, id));
+    return !!ordered.length && !ordered.some((use) => use.hidden);
   }
 
   /** Solo se publica con fotos propias, y no con las de un producto que ha retirado moderación. */
@@ -139,7 +148,26 @@ export class PhotoService {
         and(
           isNotNull(products.removedAt),
           ne(products.id, productId),
-          arrayOverlaps(products.photoIds, ids),
+          // También las que tuvo antes: las que se vendieron con él y las que se denunciaron.
+          or(
+            arrayOverlaps(products.photoIds, ids),
+            exists(
+              this.ctx.db
+                .select({ id: orderItems.photoId })
+                .from(orderItems)
+                .where(
+                  and(eq(orderItems.productId, products.id), inArray(orderItems.photoId, ids)),
+                ),
+            ),
+            exists(
+              this.ctx.db
+                .select({ id: reports.id })
+                .from(reports)
+                .where(
+                  and(eq(reports.productId, products.id), arrayOverlaps(reports.photoIds, ids)),
+                ),
+            ),
+          ),
         ),
       )
       .limit(1);
@@ -157,7 +185,7 @@ export class PhotoService {
     );
   }
 
-  /** Baja: se borran las suyas, menos las de lo que compraron otras personas y aún ven en su pedido. */
+  /** Baja: se borran las suyas, menos las que otras personas ven en su pedido o han denunciado. */
   async purge(ownerId: string): Promise<void> {
     const sold = this.ctx.db
       .select({ id: orderItems.photoId })
@@ -167,7 +195,7 @@ export class PhotoService {
     await this.ctx.db
       .update(photos)
       .set({ ownerId: NOBODY })
-      .where(and(eq(photos.ownerId, ownerId), inArray(photos.id, sold)));
+      .where(and(eq(photos.ownerId, ownerId), or(inArray(photos.id, sold), not(UNREPORTED))));
     await this.drop(await this.ctx.db.select().from(photos).where(eq(photos.ownerId, ownerId)));
   }
 

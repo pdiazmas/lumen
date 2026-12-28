@@ -17,16 +17,14 @@ export function SaleRows(list: {
   return (
     <OrderRows
       {...list}
-      line={(order) =>
-        [
-          t(`tienda.sell.status.${stageOf(order)}`),
-          // Con algo por hacer importa hasta cuándo, no de qué día es.
-          order.waiting && order.deadline
-            ? t('tienda.sell.before', { date: date(order.deadline) })
-            : date(order.createdAt),
-          shopOrderNumber(order.id),
-        ].join(' · ')
-      }
+      line={(order) => [
+        t(`tienda.sell.status.${stageOf(order)}`),
+        // Con algo por hacer importa hasta cuándo, no de qué día es.
+        order.waiting && order.deadline
+          ? t('tienda.sell.before', { date: date(order.deadline) })
+          : date(order.createdAt),
+        shopOrderNumber(order.id),
+      ]}
       // De lo cancelado o devuelto no se cobra nada.
       amount={(order) => (isClosed(order) ? undefined : euros(order.netCents))}
     />

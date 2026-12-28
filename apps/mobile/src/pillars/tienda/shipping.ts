@@ -12,10 +12,12 @@ export const addressText = ({ street, postcode, city }: Shipping) =>
 
 /** Al revés: la del último pedido, repartida en sus campos. */
 export function parseAddress(address: string): Place {
-  const [, street, postcode, city] = /^(.+?),?\s+(\d{5}),?\s+(.+)$/s.exec(address) ?? [];
-  return street
-    ? { street, postcode: postcode!, city: city! }
-    : { street: address, postcode: '', city: '' };
+  const found =
+    /^(?<street>.+?)[,\s]+(?<postcode>\d{5})[,\s]+(?<city>.+)$/s.exec(address) ??
+    // Con la ciudad delante del código: «Carrer Major 9, Lleida 25002».
+    /^(?<street>.+),\s*(?<city>\D+?)[,\s]+(?<postcode>\d{5})$/s.exec(address);
+  const { street = address, postcode = '', city = '' } = found?.groups ?? {};
+  return { street, postcode, city };
 }
 
 /** A dónde va, sin quién lo recibe. */

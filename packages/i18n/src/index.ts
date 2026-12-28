@@ -23,7 +23,7 @@ export function pickLanguage(preferred: readonly string[] = []): Language {
 
 /** Una fecha que empieza por el día 1 o el 11: «11 de gen. del 2027», «1 d’abril». */
 const CATALAN_DATE =
-  /^(?:1|11) (?:de |d[’']|gen|febr|març|abr|maig|juny|jul|ag|set|oct|nov|des)[\p{L}\d .]+$/u;
+  /^(?:1|11) (?:de |d[’']|gen|febr|març|abr|maig|juny|jul|ag|set|oct|nov|des)[\p{L}\d .,:’'\s]+$/u;
 /** «el 11 de gener» se escribe «l’11 de gener». */
 const ELIDED: Record<string, string> = { el: 'l’', del: 'de l’', al: 'a l’' };
 const catalanDates: PostProcessorModule = {

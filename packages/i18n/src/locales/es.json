@@ -4843,7 +4843,7 @@
         "review": "Lo está revisando el equipo de LUMEN. Aún puedes explicar tu versión.",
         "paid": "Ya la has cobrado: el dinero está en tu saldo.",
         "returnLapsed": "Quien compró pidió devolverlo y no lo mandó a tiempo: cobras esta venta.",
-        "upheldSent": "LUMEN te ha dado la razón: cobras esta venta. Si el producto ya te ha llegado de vuelta, mándaselo otra vez a quien compró."
+        "upheldSent": "LUMEN te ha dado la razón: la venta es tuya. Si el producto ya te ha llegado de vuelta, mándaselo otra vez a quien compró."
       },
       "allSales": "Todas las ventas",
       "newestFirst": "De la última a la primera",
@@ -4863,7 +4863,7 @@
       "reservedName": "Ese nombre parece de LUMEN. Elige otro.",
       "shippingError": "Escribe un importe de hasta {{amount}}",
       "returnAddress": "Dirección para devoluciones",
-      "returnAddressHelp": "Solo la ve quien te devuelve algo",
+      "returnAddressHelp": "Calle, código postal y ciudad. Solo la ve quien te devuelve algo.",
       "done": "Hecho. La venta está al día.",
       "before": "hasta el {{date}}",
       "addAddress": "Falta tu dirección de devoluciones",
@@ -4880,7 +4880,7 @@
         "units": "Falta decir cuántas tienes.",
         "optionName": "Falta el nombre de alguna opción.",
         "shopName": "Falta el nombre de la tienda.",
-        "returnAddress": "Pon la calle, el código postal y la ciudad: «Calle Mayor 3, 28001 Madrid»."
+        "returnAddress": "Falta la dirección completa para devoluciones."
       },
       "explain": "Explicar mi versión",
       "onHoliday": "De vacaciones",
@@ -4987,7 +4987,7 @@
       "returnLapsed": "La devolución se cerró porque no nos dijiste a tiempo que lo habías enviado.",
       "alreadySent": "Si ya lo enviaste, escríbenos desde «Pedir ayuda» hasta el {{until}}.",
       "disagree": "Si no estás de acuerdo, escríbenos desde «Pedir ayuda» hasta el {{until}}.",
-      "upheldSent": "El equipo de LUMEN lo ha revisado y ha dado la razón a {{shop}}. Si ya le llegó tu paquete, tiene que mandártelo otra vez."
+      "upheldSent": "El equipo de LUMEN lo ha revisado y ha dado la razón a {{shop}}. Si ya le llegó tu paquete, tiene que mandártelo otra vez; si no lo hace, pide ayuda."
     },
     "shopSays": "{{shop}} dice: «{{text}}»",
     "returnTo": "Envíalo a",

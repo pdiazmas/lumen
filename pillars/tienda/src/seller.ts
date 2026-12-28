@@ -261,7 +261,9 @@ export class SellerService {
         recalled: row.cancelledBy === 'lumen' && removed.has(item.productId),
       }));
       const view = orderView(row, sold, now);
-      const visible = NEEDS_ADDRESS.has(view.status);
+      // Con la razón de su parte y el producto de vuelta, tiene que mandarlo otra vez.
+      const resends = !!row.upheldAt && !!row.returnSentAt;
+      const visible = resends || NEEDS_ADDRESS.has(view.status);
       return {
         ...view,
         recipient: visible ? view.recipient : '',

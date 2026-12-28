@@ -17,7 +17,8 @@ export function TextSheet({
   onChange,
   max,
   min = 0,
-  error,
+  help,
+  valid = true,
   line,
   sendLabel,
   onSend,
@@ -32,8 +33,10 @@ export function TextSheet({
   max: number;
   /** Letras que hacen falta; con 0 es opcional. */
   min?: number;
-  /** Lo que le falta a lo escrito; con ello no se envía. */
-  error?: string;
+  /** Cómo escribirlo, si no se entiende solo. */
+  help?: string;
+  /** Lo escrito sirve; si no, no se envía. */
+  valid?: boolean;
   /** Una sola línea (un código), en vez de un texto. */
   line?: boolean;
   sendLabel: string;
@@ -48,8 +51,7 @@ export function TextSheet({
       <Text tone="inkMuted">{text}</Text>
       <TextField
         label={label}
-        help={min ? undefined : t('common.optional')}
-        error={error}
+        help={help ?? (min ? undefined : t('common.optional'))}
         value={value}
         onChangeText={onChange}
         maxLength={max}
@@ -61,7 +63,7 @@ export function TextSheet({
         label={sendLabel}
         block
         loading={send.busy}
-        onPress={typed.length >= min && !error ? () => void send.run() : undefined}
+        onPress={typed.length >= min && valid ? () => void send.run() : undefined}
       />
     </Sheet>
   );
@@ -79,11 +81,8 @@ export function ReturnAddressSheet(
       text={t('tienda.sell.addAddressText')}
       label={t('tienda.sell.returnAddress')}
       min={1}
-      error={
-        sheet.value.trim() && !isFullAddress(sheet.value)
-          ? t('tienda.sell.missing.returnAddress')
-          : undefined
-      }
+      help={t('tienda.sell.returnAddressHelp')}
+      valid={isFullAddress(sheet.value)}
       max={SHIPPING_ADDRESS_MAX}
       sendLabel={t('common.save')}
     />

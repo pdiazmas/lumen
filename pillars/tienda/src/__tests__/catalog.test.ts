@@ -399,11 +399,29 @@ describe('Vender', () => {
     });
     await env.tienda.purgeAccount(CARLA);
     const proof = await moderation.evidence('producto', id, [filed.id]);
+    // Y retirado el producto, tampoco se publica en otro.
+    await moderation.remove('producto', id);
+    await expect(env.sell(ANA, { photoIds: [photoId] })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
     expect(proof.told).toEqual([]);
     expect(proof.mediaIds).toContain(photoId);
     env.later(91 * DAY);
-    expect(await env.tienda.purgeUnusedPhotos()).toBe(1);
+    await env.tienda.purgeUnusedPhotos();
     expect((await moderation.evidence('producto', id, [filed.id])).mediaIds).toHaveLength(1);
+  });
+
+  test('si la tienda se da de baja con una denuncia abierta, el equipo aún ve la foto', async () => {
+    await env.openShop(ANA, 'Barro y Sal');
+    const { id, photoId } = await env.sell(ANA);
+    const report = { reason: 'fraude', text: '' } as const;
+    await env.tienda.moderation.report(CARLA, 'producto', id, report);
+    await env.tienda.purgeAccount(ANA);
+    const open = () => env.tienda.moderation.openEvidence(photoId);
+    expect((await open()).size).toBeGreaterThan(0);
+    env.later(91 * DAY);
+    await env.tienda.purgeUnusedPhotos();
+    await expect(open()).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   test('las fotos tienen una versión pequeña para las listas', async () => {

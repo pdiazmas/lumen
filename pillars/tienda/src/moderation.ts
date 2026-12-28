@@ -7,7 +7,7 @@ import {
   type ProductReport,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, inArray, isNull, lt } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
 import type { TiendaContext } from './context';
 import type { CatalogService } from './catalog';
 import type { ShopOrderService, SoldOf } from './orders';
@@ -20,7 +20,7 @@ export type ReportedKind = Extract<ModerationTarget, 'producto' | 'resena' | 'ti
 
 /** Productos de una tienda denunciada que lee quien decide. */
 const PRODUCTS_TOLD = 10;
-/** Lo que se guarda la foto denunciada por alguien que se ha dado de baja. */
+/** Lo que se guarda la foto denunciada si se da de baja quien denunció o quien vendía. */
 const ORPHAN_DAYS = 90;
 const REMOVABLE = { producto: products, resena: reviews, tienda: shops };
 
@@ -181,12 +181,28 @@ export class TiendaModeration implements ModerationEnforcer {
     await this.ctx.db.update(reports).set({ reporterId: null, text: '' }).where(own);
   }
 
-  /** Esas pruebas sin dueño no se guardan para siempre. */
+  /** Las denuncias de quien se fue, o de una tienda que ya no lleva nadie, no se guardan siempre. */
   async purgeOrphans(): Promise<void> {
     const before = new Date(this.ctx.clock.now().getTime() - ORPHAN_DAYS * DAY_MS);
+    const gone = this.ctx.db.select({ id: shops.id }).from(shops).where(isNull(shops.ownerId));
     await this.ctx.db
       .delete(reports)
-      .where(and(isNull(reports.reporterId), lt(reports.createdAt, before)));
+      .where(
+        and(
+          lt(reports.createdAt, before),
+          or(
+            isNull(reports.reporterId),
+            inArray(reports.shopId, gone),
+            inArray(
+              reports.productId,
+              this.ctx.db
+                .select({ id: products.id })
+                .from(products)
+                .where(inArray(products.shopId, gone)),
+            ),
+          ),
+        ),
+      );
   }
 }
 

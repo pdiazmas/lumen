@@ -137,8 +137,10 @@ export function useSaleText() {
       t(`tienda.sell.text.${key}`, { date: deadline ? day(deadline) : '', names });
     if (status === 'cancelado') return say(cancelledKey(order, names));
     if (status === 'devuelto') return say(`returnedBy.${returnedBy ?? 'tienda'}`);
+    // También cobrada: aún tiene que mandarlo otra vez.
+    if (upheld && returnSentAt) return say('upheldSent');
     if (order.paid) return say('paid');
-    if (upheld) return say(returnSentAt ? 'upheldSent' : 'upheld');
+    if (upheld) return say('upheld');
     if (inReview(order)) return say(order.disputeText ? 'disputed' : 'review');
     if (lacksReturnAddress(order)) return say('noAddress');
     if (status === 'entregado' && order.returnLapsed) return say('returnLapsed');

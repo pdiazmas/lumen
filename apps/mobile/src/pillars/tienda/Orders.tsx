@@ -22,11 +22,11 @@ function Rows(list: { title: string; orders: ShopOrder[] }) {
   return (
     <OrderRows
       {...list}
-      line={(order) => {
-        // El punto baja de línea con la fecha: solo al final de la anterior no separa nada.
-        const when = `· ${date(order.createdAt)}`.replaceAll(' ', '\u00a0');
-        return `${t(`tienda.status.${stageOf(order)}`)} · ${order.shopName} ${when}`;
-      }}
+      line={(order) => [
+        t(`tienda.status.${stageOf(order)}`),
+        order.shopName,
+        date(order.createdAt),
+      ]}
       amount={(order) => euros(order.totalCents)}
       onOpen={({ id }) => router.push({ pathname: '/tienda/pedido/[id]', params: { id } })}
     />

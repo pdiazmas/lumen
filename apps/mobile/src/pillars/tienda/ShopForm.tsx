@@ -137,9 +137,6 @@ function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerP
       <TextField
         label={t('tienda.sell.returnAddress')}
         help={t('tienda.sell.returnAddressHelp')}
-        error={
-          returnAddress.trim() && !addressed ? t('tienda.sell.missing.returnAddress') : undefined
-        }
         value={returnAddress}
         onChangeText={setReturnAddress}
         maxLength={SHIPPING_ADDRESS_MAX}

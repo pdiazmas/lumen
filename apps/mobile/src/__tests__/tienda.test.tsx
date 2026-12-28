@@ -150,6 +150,18 @@ describe('comprar (TIE-01 a TIE-05)', () => {
     expect(useShopCart.getState().lines).toHaveLength(1);
   });
 
+  test('si no se sabe el saldo se puede pagar igual: no se dice que falte la cuenta', async () => {
+    addToCart(BLUE!, 1800);
+    mockServer({
+      '/v1/tienda/cart': [{ items: [item()] }],
+      '/v1/tienda/orders': [{ orders: [SHOP_ORDER], nextPage: null }],
+      '/v1/banco/account': [serverFailure(500, 'INTERNAL')],
+    });
+    await renderRouter(routes(), { initialUrl: '/tienda/carrito' });
+    expect(await screen.findByRole('button', { name: 'Pagar 21,50 €' })).toBeTruthy();
+    expect(screen.queryByText(/necesitas una cuenta de Banco/)).toBeNull();
+  });
+
   test('si se corta al pagar y la compra sí llegó, no se paga otra: se enseña (TIE-03)', async () => {
     addToCart(BLUE!, 1800);
     const first = mockServer({
@@ -589,7 +601,6 @@ describe('vender (TIE-07 a TIE-10)', () => {
     await fireEvent.press(screen.getAllByRole('button', { name: 'Añadir mi dirección' }).at(-1)!);
     const address = await screen.findByLabelText('Dirección para devoluciones');
     await fireEvent.changeText(address, 'Carrer Nou 1, Lleida');
-    expect(screen.getByText(/Pon la calle, el código postal y la ciudad/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
     await fireEvent.changeText(address, 'Carrer Nou 1, 25001 Lleida');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));

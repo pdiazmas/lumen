@@ -53,6 +53,7 @@ function Items({
           key={`${item.productId}-${item.variantName}`}
           photoId={item.photoId}
           title={itemTitle(item)}
+          fullText
           subtitle={euros(item.unitPriceCents * item.quantity)}
           last={i === items.length - 1}
           onPress={() => openProduct(item.productId)}

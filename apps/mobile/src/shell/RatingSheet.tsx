@@ -60,6 +60,10 @@ export function RatingSheet({
           </Pressable>
         ))}
       </View>
+      {/* Siempre ocupa su línea: si apareciera al elegir, lo de abajo se movería bajo el dedo. */}
+      <Text variant="bodySm" tone="inkMuted">
+        {stars ? t('common.rating.value', { count: stars }) : t('common.rating.missing')}
+      </Text>
       {commentMax ? (
         <TextField
           label={t('common.rating.comment')}
@@ -70,11 +74,6 @@ export function RatingSheet({
           multiline
         />
       ) : null}
-      {stars ? null : (
-        <Text variant="bodySm" tone="inkMuted">
-          {t('common.rating.missing')}
-        </Text>
-      )}
       <StatusText message={send.error} />
       <Button
         label={sendLabel ?? t('common.rating.send')}
