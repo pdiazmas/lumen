@@ -12,6 +12,7 @@ import {
   NoticesSeenSchema,
   DatingMediaSchema,
   DatingPreferencesSchema,
+  DatingConsentSchema,
   DatingProfileInputSchema,
   DatingProfileSchema,
   DatingHiddenSchema,
@@ -1087,6 +1088,12 @@ const ADMIN_ROUTES: Route[] = (
       response: z.array(StaffShopOrderSchema),
     },
     {
+      method: 'get',
+      path: '/v1/admin/support/shop-orders/{id}/photos/{photoId}',
+      bytes: true,
+      summary: 'Ver una foto que puso quien reclama (JPEG)',
+    },
+    {
       method: 'post',
       path: '/v1/admin/support/shop-disputes/{id}/reopen',
       summary: 'Volver a mirar uno decidido por error, si no se ha ingresado',
@@ -1877,6 +1884,12 @@ const CITAS_ROUTES: Route[] = (
       summary: 'Crear o editar el perfil de Citas (exige identidad verificada)',
       body: DatingProfileInputSchema,
       response: DatingProfileSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/citas/consent',
+      summary: 'Aceptar el texto de ahora del consentimiento de datos sensibles de Citas',
+      body: DatingConsentSchema,
     },
     { method: 'delete', path: '/v1/citas/profile', summary: 'Borrar el perfil de Citas' },
     {

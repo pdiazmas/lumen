@@ -14,6 +14,7 @@ import {
   type MovementPlace,
   type PurchaseCreate,
   type PurchaseLine,
+  type ReturnRequest,
   type ShopOrder,
   type ShopOrderItem,
   type ShopOrderPage,
@@ -42,6 +43,7 @@ import {
 } from 'drizzle-orm';
 import type { CatalogService } from './catalog';
 import type { TiendaContext, TiendaTx } from './context';
+import type { PhotoService } from './photos';
 import { orderItems, orders, products, purchases, reviews, shops, variants } from './schema';
 import {
   canClaim,
@@ -87,7 +89,7 @@ const CANCELLED_PER_DAY = 5;
 const DELIVERY_DATA_DAYS = 90;
 const STAFF_SHOWN = 100;
 /** Lo personal de un pedido, que se borra al cabo de un tiempo o con la cuenta. */
-const NO_DELIVERY_DATA = {
+const NO_DELIVERY_TEXT = {
   recipient: '',
   address: '',
   claimText: '',
@@ -97,11 +99,13 @@ const NO_DELIVERY_DATA = {
   disputeText: '',
   decisionText: '',
 };
+const NO_DELIVERY_DATA = { ...NO_DELIVERY_TEXT, claimPhotoIds: [] };
 /** Alguno de esos datos sigue ahí: también lo que la otra parte escribió tras una baja. */
 const HAS_DELIVERY_DATA = or(
-  ...(Object.keys(NO_DELIVERY_DATA) as (keyof typeof NO_DELIVERY_DATA)[]).map((name) =>
+  ...(Object.keys(NO_DELIVERY_TEXT) as (keyof typeof NO_DELIVERY_TEXT)[]).map((name) =>
     ne(orders[name], ''),
   ),
+  sql`cardinality(${orders.claimPhotoIds}) > 0`,
 );
 /** Lo que decide el equipo y aún no ha decidido. */
 const DISPUTED = and(
@@ -138,6 +142,7 @@ export class ShopOrderService {
   constructor(
     private readonly ctx: TiendaContext,
     private readonly catalog: CatalogService,
+    private readonly photos: PhotoService,
   ) {}
 
   /** `adsOf` dice de qué anuncio viene cada producto: lo sabe Social, no el móvil. */
@@ -684,6 +689,7 @@ export class ShopOrderService {
         deliveredAt: now,
         claimedAt: null,
         claimText: '',
+        claimPhotoIds: [],
         disputedAt: null,
         disputeText: '',
       };
@@ -691,16 +697,18 @@ export class ShopOrderService {
   }
 
   /** «No me ha llegado»: la tienda contesta o, si no dice nada a tiempo, se devuelve el dinero. */
-  claim(buyerId: string, id: string, claimText: string): Promise<ShopOrder> {
+  async claim(buyerId: string, id: string, said: ReturnRequest): Promise<ShopOrder> {
+    await this.photos.assertOwn(buyerId, said.photoIds);
     return this.byBuyer(buyerId, id, (row, now) => {
       if (statusOf(row, now) === 'incidencia') return null;
       if (!canClaim(row, now)) throw new LumenError('CONFLICT');
-      return { claimedAt: now, claimText };
+      return { claimedAt: now, claimText: said.text, claimPhotoIds: said.photoIds };
     });
   }
 
   /** Desistimiento: 14 días desde la entrega, sin tener que dar motivos (CUM-09). */
-  askReturn(buyerId: string, id: string, returnText: string): Promise<ShopOrder> {
+  async askReturn(buyerId: string, id: string, said: ReturnRequest): Promise<ShopOrder> {
+    await this.photos.assertOwn(buyerId, said.photoIds);
     return this.byBuyer(buyerId, id, async (row, now, tx) => {
       if (statusOf(row, now) === 'devolucion') return null;
       if (!returnUntil(row, now)) throw new LumenError('CONFLICT');
@@ -715,7 +723,8 @@ export class ShopOrderService {
         returnAddress,
         returnable: !!returnAddress,
         returnAskedAt: now,
-        returnText,
+        returnText: said.text,
+        claimPhotoIds: said.photoIds,
         // Lo que se discutió y se decidió antes era si había llegado: esto se explica de nuevo.
         disputeText: '',
         decisionText: '',
@@ -875,6 +884,7 @@ export class ShopOrderService {
         totalCents: totalOf(row),
         kind,
         buyerText: kind === 'incidencia' ? row.claimText : row.returnText,
+        buyerPhotoIds: row.claimPhotoIds,
         shopText: row.disputeText,
         tracking: row.tracking,
         returnTracking: row.returnTracking,
@@ -1187,6 +1197,7 @@ export const orderView = (row: OrderRow, items: ShopOrderItem[], now: Date) => (
   returnedBy: row.returnedBy,
   claimText: row.claimText,
   returnText: row.returnText,
+  claimPhotoIds: row.claimPhotoIds,
   returnSentAt: iso(row.returnSentAt),
   returnTracking: row.returnTracking,
   disputeText: row.disputeText,

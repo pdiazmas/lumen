@@ -121,8 +121,9 @@ test('traspasar la empresa a quien se está yendo no la deja sin dueño', () =>
   repeat(async () => {
     const at = await owned();
     const other = await manager(at);
+    await trabajo.companies.offer(at.owner, at.id, other);
     await together(
-      () => trabajo.companies.transfer(at.owner, at.id, other),
+      () => trabajo.companies.acceptOffer(other, at.id),
       () => trabajo.companies.removeMember(other, at.id, other),
     );
     expect(await owners(at.id)).toBe(1);

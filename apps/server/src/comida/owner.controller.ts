@@ -1,5 +1,6 @@
 import type { Comida } from '@lumen/comida';
 import {
+  AttendanceSchema,
   BookingDiscountSchema,
   ClaimAnswerSchema,
   DayBookingsQuerySchema,
@@ -10,6 +11,7 @@ import {
   ReviewReplySchema,
   VenueOrdersQuerySchema,
   VenuePauseSchema,
+  type Attendance,
   type BookingDiscount,
   type ClaimAnswer,
   type DayBookings,
@@ -60,6 +62,7 @@ const REPLY_THROTTLE = perHour(60);
 const PANEL_LATER = [
   ...['paused', 'discountPercent', 'started', 'reason', 'refundCents', 'returnedCents'],
   ...['readyAt', 'underReview', 'orderedMode', 'orderedAt', 'complaint', 'bookingDays', 'verdict'],
+  ...['pastTables', 'noShow'],
 ];
 /** Liquidar mueve dinero: pocas veces por hora. */
 const SETTLE_THROTTLE = perHour(10);
@@ -88,7 +91,10 @@ export class ComidaOwnerController {
     return { restaurants: await this.comida.owners.list(me.accountId) };
   }
 
-  /** Solo una persona con la identidad verificada puede abrir un restaurante (NUC-06). */
+  /**
+   * Solo una persona con la identidad verificada puede abrir un restaurante, y diciendo quién vende:
+   * razón social, NIF, contacto y registro sanitario (NUC-06).
+   */
   @Post('restaurants')
   @Throttle(OPEN_THROTTLE)
   async open(
@@ -97,6 +103,7 @@ export class ComidaOwnerController {
   ): Promise<OwnedRestaurant> {
     const verified = await isVerified(this.identity)(me.accountId);
     if (!verified) throw new LumenError('FORBIDDEN');
+    if (!body.business) throw new LumenError('VALIDATION_FAILED');
     const created = await this.comida.owners.create(me.accountId, body);
     await this.screen(me.accountId, created.id, [body.name, body.address, body.description]);
     return created;
@@ -123,6 +130,7 @@ export class ComidaOwnerController {
   /** Las mesas de un día: las que el panel no trae. */
   @Get('restaurants/:id/bookings')
   @WhilePaused()
+  @LaterFields('noShow')
   bookings(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
@@ -240,6 +248,7 @@ export class ComidaOwnerController {
 
   /** La ficha entera, para corregirla: dirección, horario, envío, plazas… (COM-28). */
   @Get('restaurants/:id/venue')
+  @LaterFields('business')
   venue(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Venue> {
     return this.comida.owners.venue(me.accountId, id);
   }
@@ -290,5 +299,18 @@ export class ComidaOwnerController {
   @Throttle(MENU_THROTTLE)
   cancelBooking(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
     return this.comida.owners.cancelBooking(me.accountId, id);
+  }
+
+  /** Quien reservó no se presentó, o sí: se puede corregir durante un día. */
+  @Put('reservations/:id/attendance')
+  @WhilePaused()
+  @HttpCode(204)
+  @Throttle(MENU_THROTTLE)
+  setAttendance(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(AttendanceSchema) { came }: Attendance,
+  ): Promise<void> {
+    return this.comida.owners.setAttendance(me.accountId, id, came);
   }
 }

@@ -1,4 +1,5 @@
 import {
+  DATING_CONSENT_VERSION,
   CreatedResponseSchema,
   DatingHiddenSchema,
   DatingMediaSchema,
@@ -35,6 +36,8 @@ export const citasApi = {
   status: () => authedRequest(`${BASE}/status`, { schema: DatingStatusSchema }),
   save: (body: DatingProfileInput) =>
     authedRequest(`${BASE}/profile`, { method: 'PUT', body, schema: DatingProfileSchema }),
+  consent: () =>
+    authedRequest(`${BASE}/consent`, { method: 'PUT', body: { version: DATING_CONSENT_VERSION } }),
   removeProfile: () => authedRequest(`${BASE}/profile`, { method: 'DELETE' }),
   profile: (accountId: string) =>
     authedRequest(`${BASE}/profiles/${encodeURIComponent(accountId)}`, {

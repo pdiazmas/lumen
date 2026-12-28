@@ -1,5 +1,6 @@
 import { syntheticVideo } from '@lumen/social/testing';
 import { citasAppHarness } from '../testing/citas-app';
+import { FOOD_BUSINESS } from '../testing/negocio';
 import { FlagService } from '@lumen/flags';
 import { REEL_ADS_FLAG } from './ads.controller';
 
@@ -16,6 +17,7 @@ const VENUE = {
   opensAt: '00:00',
   closesAt: '00:00',
   seats: 0,
+  business: FOOD_BUSINESS,
 };
 const DISH = {
   section: 'Pizzas',

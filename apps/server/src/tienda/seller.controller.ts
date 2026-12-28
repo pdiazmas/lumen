@@ -58,7 +58,15 @@ export class TiendaSellerController {
     private readonly reports: ReportForwarder,
   ) {}
 
-  @LaterFields(...LATER_ORDER_FIELDS, 'needs', 'payAt', 'problemPercent', 'paused', 'shopRemoved')
+  @LaterFields(
+    ...LATER_ORDER_FIELDS,
+    'needs',
+    'payAt',
+    'problemPercent',
+    'paused',
+    'shopRemoved',
+    'business',
+  )
   @Get()
   @WhilePaused()
   @AllowClosed()

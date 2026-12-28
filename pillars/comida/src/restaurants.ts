@@ -10,6 +10,7 @@ import {
   type Restaurant,
   type RestaurantCard,
   type RestaurantQuery,
+  type SellerIdentity,
 } from '@lumen/contracts';
 import { everyWord, plainContains } from '@lumen/search';
 import {
@@ -269,6 +270,12 @@ export class RestaurantService {
     const [row] = await this.attended([await this.row(id)], viewerId);
     if (!row) throw new LumenError('NOT_FOUND');
     return row;
+  }
+
+  /** Quién vende, para saberlo antes de pagar (NUC-06). */
+  async seller(id: string, viewerId: string): Promise<SellerIdentity> {
+    const { business } = await this.venue(id, viewerId);
+    return { business };
   }
 
   /** Platos disponibles de un restaurante, por su identificador. */

@@ -4,6 +4,7 @@ import type {
   Home,
   HomeItem,
   Notice,
+  NoticeKind,
   Notices,
   NoticeTopic,
   NotificationTopic,
@@ -32,12 +33,14 @@ export interface CenterOptions {
   timeoutMs?: number;
 }
 
-/**
- * Los avisos de seguridad y los de la Tienda (el estado de un pedido propio, nunca publicidad)
- * llegan siempre; los de cada pilar, si la persona no los ha apagado.
- */
-const enabled = (topic: NoticeTopic, prefs: Record<NotificationTopic, boolean>) =>
-  topic === 'seguridad' || topic === 'tienda' || prefs[topic];
+type Prefs = Record<NotificationTopic, boolean>;
+
+/** Aunque se apague la Tienda: LUMEN ha retirado algo que esa persona compró (DSA art. 32). */
+const ALWAYS: NoticeKind = 'tienda.recalled';
+
+/** Los avisos de seguridad llegan siempre; los de cada pilar, si la persona no los ha apagado. */
+const enabled = (topic: NoticeTopic, prefs: Prefs) => topic === 'seguridad' || prefs[topic];
+const wanted = ({ topic, kind }: Notice, prefs: Prefs) => kind === ALWAYS || enabled(topic, prefs);
 
 const newestFirst = <T extends { at: string }>(items: T[]) =>
   items.sort((a, b) => b.at.localeCompare(a.at));
@@ -71,11 +74,6 @@ type Read<T> = (source: CenterSource) => Promise<T[]> | undefined;
 export function createCenter({ sources, seen, topics, ...options }: CenterOptions) {
   const timeoutMs = options.timeoutMs ?? SOURCE_TIMEOUT_MS;
 
-  const active = async (accountId: string) => {
-    const prefs = await topics(accountId);
-    return sources.filter((s) => enabled(s.topic, prefs));
-  };
-
   async function collect<T>(from: CenterSource[], read: Read<T>) {
     const failed = new Set<NoticeTopic>();
     const one = async (source: CenterSource): Promise<T[]> => {
@@ -92,15 +90,17 @@ export function createCenter({ sources, seen, topics, ...options }: CenterOption
   }
 
   async function noticesFrom(
-    from: CenterSource[],
+    prefs: Prefs,
     viewer: CenterViewer,
     adapt: (notice: Notice) => Notice | null = (notice) => notice,
   ): Promise<Notices> {
+    const from = sources.filter(({ topic }) => topic === 'tienda' || enabled(topic, prefs));
     const [{ items, failed }, seenAt] = await Promise.all([
       collect(from, (s) => s.notices?.(viewer)),
       seen.seenAt(viewer.accountId),
     ]);
-    const shown = capped(items.flatMap((item) => adapt(item) ?? []));
+    const chosen = items.filter((item) => wanted(item, prefs));
+    const shown = capped(chosen.flatMap((item) => adapt(item) ?? []));
     const since = seenAt?.toISOString() ?? '';
     return {
       notices: shown,
@@ -112,16 +112,16 @@ export function createCenter({ sources, seen, topics, ...options }: CenterOption
   return {
     /** `adapt` cambia o quita avisos para una app que no los conoce todos; lo quitado no cuenta. */
     notices: async (viewer: CenterViewer, adapt?: (notice: Notice) => Notice | null) =>
-      noticesFrom(await active(viewer.accountId), viewer, adapt),
+      noticesFrom(await topics(viewer.accountId), viewer, adapt),
 
     /** Inicio unificado (TRV-02): lo destacado de cada pilar y cuántos avisos quedan por ver. */
     async home(viewer: CenterViewer): Promise<Home> {
       // Las preferencias se leen una vez para las dos mitades (EST-61).
-      const from = await active(viewer.accountId);
+      const prefs = await topics(viewer.accountId);
       const [cards, { unread, failed: silent = [] }] = await Promise.all([
         // Apagar los avisos de un pilar no esconde lo que tiene pendiente en él.
         collect(sources, (s) => s.homeItems?.(viewer)),
-        noticesFrom(from, viewer),
+        noticesFrom(prefs, viewer),
       ]);
       const failed = [...new Set([...cards.failed, ...silent])];
       return {

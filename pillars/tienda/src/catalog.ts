@@ -12,6 +12,7 @@ import {
   type ProductList,
   type ProductQuery,
   type RatingSummary,
+  type SellerIdentity,
   type Shop,
   type ShopCategory,
 } from '@lumen/contracts';
@@ -308,7 +309,8 @@ export class CatalogService {
       .execute();
   }
 
-  async shop(viewerId: string, id: string): Promise<Shop> {
+  /** Una tienda abierta que esa persona puede ver. */
+  private async openShop(viewerId: string, id: string): Promise<ShopRow> {
     const [row] = await this.sellable(
       viewerId,
       await this.ctx.db
@@ -317,8 +319,19 @@ export class CatalogService {
         .where(and(eq(shops.id, id), OPEN_SHOP, await this.notBlocked(viewerId))),
     );
     if (!row) throw new LumenError('NOT_FOUND');
+    return row.shop;
+  }
+
+  async shop(viewerId: string, id: string): Promise<Shop> {
+    const shop = await this.openShop(viewerId, id);
     const [problems, praise] = await Promise.all([this.problemPercent(id), this.praise(id)]);
-    return { ...shopView(row.shop, viewerId, problems), ...praise };
+    return { ...shopView(shop, viewerId, problems), ...praise };
+  }
+
+  /** Quién vende, para saberlo antes de pagar (NUC-06). */
+  async seller(viewerId: string, id: string): Promise<SellerIdentity> {
+    const { business } = await this.openShop(viewerId, id);
+    return { business };
   }
 
   /** Lo que se ha vendido en la tienda y la nota media de todas las opiniones que ha tenido. */

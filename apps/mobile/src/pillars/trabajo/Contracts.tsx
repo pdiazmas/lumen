@@ -16,12 +16,15 @@ import { RatingSheet } from '@/shell/RatingSheet';
 import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { useSession } from '@/state/session';
 import { trabajoApi } from './api';
+import { AgreedHours } from './AgreedHours';
 import { ContractDetails, useContractTexts } from './ContractDetails';
 import {
+  canAgreeHours,
   STATE_TONE,
   isFinished,
   isRateable,
   isUpcoming,
+  paidHours,
   shiftOf,
   stateOf,
   wayOut,
@@ -83,7 +86,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
         <Text>
           {contract.totalCents === null
             ? texts.pay(contract)
-            : t('trabajo.deal.shiftTotal', { count: contract.hours ?? 0, amount: euros(total) })}
+            : t('trabajo.deal.shiftTotal', { count: paidHours(contract), amount: euros(total) })}
         </Text>
         {isUpcoming(contract) && shift?.place ? <Text variant="bodySm">{shift.place}</Text> : null}
         {upcoming ? (
@@ -95,6 +98,9 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
           <Text variant="bodySm">
             {t(worker ? 'trabajo.deal.releaseAsked' : 'trabajo.deal.releaseWaiting', named)}
           </Text>
+        ) : null}
+        {canAgreeHours(contract) ? (
+          <AgreedHours contract={contract} party={party} onChanged={onChanged} />
         ) : null}
         {state === 'lost' ? <Text variant="bodySm">{t('trabajo.deal.lostText')}</Text> : null}
         {contract.needsAccount && isCompiled('banco') ? (
@@ -127,7 +133,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
               onPress={() => setSheet('details')}
             />
           ) : null}
-          {owed ? (
+          {owed && !contract.askedHours ? (
             <Button
               label={t('trabajo.deal.payShift', { amount: euros(total) })}
               variant="solid"
@@ -213,7 +219,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
             {
               label: t('trabajo.deal.hours'),
               value: t('trabajo.deal.hoursAt', {
-                count: contract.hours ?? 0,
+                count: paidHours(contract),
                 amount: euros(contract.payCents),
               }),
             },

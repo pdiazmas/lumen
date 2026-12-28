@@ -1,4 +1,5 @@
 import type { GroupChange } from '@lumen/contracts';
+import { compileWith } from '@/testing/pillars';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
@@ -412,6 +413,7 @@ describe('Archivos, contactos y notas de voz (MSG-04, MSG-09, MSG-36)', () => {
   });
 
   test('desde el chat se paga a quien hablas, con su hoja de pago en Banco (MSG-29)', async () => {
+    compileWith();
     const calls = mockServer({
       [`/v1/banco/payees/${LAIA}`]: [
         {

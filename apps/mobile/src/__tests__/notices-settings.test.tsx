@@ -5,6 +5,7 @@ import { noticesArrived } from '@/center/fresh';
 import { noticeTarget, noticeText } from '@/center/text';
 import { useNotificationPrefs } from '@/state/notificationPrefs';
 import { usePreferences } from '@/state/preferences';
+import { compileWith } from '@/testing/pillars';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
@@ -77,6 +78,7 @@ describe('ajustes de notificaciones', () => {
   const COME_BACK = 'Recordatorios para volver';
 
   test('apagar un pilar no toca los demás', async () => {
+    compileWith();
     const replies = [NOTIFICATION_DEFAULTS, NOTIFICATION_DEFAULTS];
     const calls = mockServer({ [PREFS]: replies });
     await open();
@@ -93,6 +95,7 @@ describe('ajustes de notificaciones', () => {
   });
 
   test('si el cambio no se guarda, se dice y el interruptor vuelve a su sitio', async () => {
+    compileWith();
     const replies: unknown[] = [NOTIFICATION_DEFAULTS, NOTIFICATION_DEFAULTS];
     mockServer({ [PREFS]: replies });
     await open();

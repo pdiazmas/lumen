@@ -60,6 +60,15 @@ class LedgerDouble implements TiendaWallet {
   };
 }
 
+/** Quién vende, con un NIF inventado que pasa el control. */
+export const BUSINESS = {
+  legalName: 'Barro y Sal, SL',
+  taxId: 'B12345674',
+  email: 'hola@barroysal.example',
+};
+/** Lo que se cuenta al reclamar o al pedir una devolución, con sus fotos si las hay. */
+export const said = (text: string, photoIds: string[] = []) => ({ text, photoIds });
+
 /** Una Tienda limpia por prueba, con dos personas que venden (Ana y Blai) y dos que compran. */
 export async function setupTienda() {
   const wallet = new LedgerDouble();
@@ -100,6 +109,7 @@ export async function setupTienda() {
       returnAddress: 'Carrer Forn 3, Lleida',
       shippingCents,
       dispatchDays: 2,
+      business: BUSINESS,
     });
   const photo = async (owner: string) =>
     (await tienda.photos.upload(owner, Readable.from([image]))).id;

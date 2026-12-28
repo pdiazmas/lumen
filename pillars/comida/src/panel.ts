@@ -29,7 +29,7 @@ import type { ComidaContext } from './context';
 import type { ClaimService } from './claims';
 import type { OwnerService } from './owners';
 import { clockText, DAY_MS, localNow, startOfDay, type LocalNow } from './localtime';
-import { isUpcoming, upcomingFrom } from './reservations';
+import { isUpcoming, upcomingFrom, type ReservationService } from './reservations';
 import { issues, orderItems, orders, reservations } from './schema';
 import { EARNED, earnedCents } from './settlements';
 import { rejectable, statusOf, timeline } from './timeline';
@@ -61,6 +61,7 @@ export class PanelService {
     private readonly ctx: ComidaContext,
     private readonly owners: OwnerService,
     private readonly claims: ClaimService,
+    private readonly reservationService: ReservationService,
   ) {}
 
   /**
@@ -221,10 +222,15 @@ export class PanelService {
     now: LocalNow,
     days: string[],
   ): Promise<TableBooking[]> {
+    const those = and(this.pendingTables(restaurantId, now), inArray(reservations.day, days));
+    return this.tables(those, now);
+  }
+
+  private async tables(which: SQL | undefined, now: LocalNow): Promise<TableBooking[]> {
     const rows = await this.ctx.db
       .select()
       .from(reservations)
-      .where(and(this.pendingTables(restaurantId, now), inArray(reservations.day, days)))
+      .where(which)
       .orderBy(asc(reservations.day), asc(reservations.minutes));
     return rows.map((row) => ({
       id: row.id,
@@ -235,6 +241,7 @@ export class PanelService {
       notes: row.notes,
       ...(row.discountPercent ? { discountPercent: row.discountPercent } : {}),
       ...(isUpcoming(row, now) ? {} : { started: true as const }),
+      ...(row.noShow ? { noShow: true as const } : {}),
     }));
   }
 
@@ -251,7 +258,11 @@ export class PanelService {
     let tables = 0;
     const shown = bookingDays.filter((day, i) => (tables += day.tables) <= PANEL_TABLES || !i);
     const days = shown.map(({ date }) => date);
-    return { bookingDays, reservations: await this.bookings(restaurantId, now, days) };
+    const [upcoming, pastTables] = await Promise.all([
+      this.bookings(restaurantId, now, days),
+      this.tables(this.reservationService.recentlyStarted(restaurantId), now),
+    ]);
+    return { bookingDays, reservations: upcoming, ...(pastTables.length ? { pastTables } : {}) };
   }
 
   async of(ownerId: string, restaurantId: string): Promise<RestaurantPanel> {

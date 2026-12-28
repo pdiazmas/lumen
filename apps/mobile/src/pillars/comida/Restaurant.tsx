@@ -10,6 +10,7 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { ReportSheet } from '@/shell/ReportSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { SoldBy } from '@/shell/SoldBy';
 import { canShareToSocial, openSocialTagged, shareToSocial } from '@/shell/shareToSocial';
 import { hasVenueJobs, openVenueJobs } from '@/shell/venueJobs';
 import { Photo } from '@/shell/Photo';
@@ -232,6 +233,7 @@ export default function Restaurant() {
       {dish ? (
         <DishSheet dish={dish} restaurant={restaurant} onClose={() => setDish(null)} />
       ) : null}
+      <SoldBy id={id} load={comidaApi.seller} />
       <View style={{ alignItems: 'flex-start' }}>
         <Button
           label={t('moderation.reportVenue')}

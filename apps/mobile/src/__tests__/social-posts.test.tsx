@@ -1,5 +1,6 @@
 import type { Activity, Story } from '@lumen/contracts';
 import { AppState, type AppStateStatus } from 'react-native';
+import { compileWith } from '@/testing/pillars';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { shareToSocial } from '@/shell/shareToSocial';
 import { usePreferences } from '@/state/preferences';
@@ -129,6 +130,7 @@ describe('Nueva publicación (SOC-04)', () => {
   });
 
   test('desde la ficha de un restaurante se publica con su etiqueta, que se puede quitar (SOC-21)', async () => {
+    compileWith();
     const tag = { kind: 'restaurante' as const, id: '01900000-0000-7000-8000-0000000004c1' };
     const calls = mockServer({
       '/v1/social/posts': [post({ own: true, lumenTag: { ...tag, label: 'Can Segre' } })],

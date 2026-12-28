@@ -1200,18 +1200,18 @@ que le guste a quien mira.
 
 Pau, 24-12: una tienda estilo TikTok Shop en toda la app, con el mismo patrón que los demás pilares.
 
-| ID     | Estado   | Qué hay y qué falta                                                                                                                                                 |
-| ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TIE-01 | hecho    | Portada con productos en dos columnas, búsqueda, ocho categorías, orden y guardados.                                                                                |
-| TIE-02 | hecho    | Ficha con fotos, opciones, envío, devolución, tienda y denuncia.                                                                                                    |
-| TIE-03 | hecho    | Carrito de varias tiendas y un solo pago con el saldo de LUMEN.                                                                                                     |
-| TIE-04 | hecho    | Pedidos con seguimiento, cancelación, recepción y devolución en 14 días.                                                                                            |
-| TIE-05 | hecho    | Opiniones solo de quien lo ha recibido, sin su nombre.                                                                                                              |
-| TIE-06 | en curso | Avisos de envío, venta y devolución dentro de LUMEN. Falta: notificación con la app cerrada.                                                                        |
-| TIE-07 | en curso | Abrir y editar la tienda con la identidad verificada. Falta: datos legales del vendedor profesional (artículo 30 de la DSA), obligatorio antes de abrir al público. |
-| TIE-08 | hecho    | Productos con fotos, opciones y existencias, y quitarlos de la venta.                                                                                               |
-| TIE-09 | en curso | Pedidos de la tienda: enviar, rechazar y aceptar devoluciones. Falta: transportistas reales y etiquetas de envío.                                                   |
-| TIE-10 | hecho    | Cobros con comisión del 10 %, y 5 % más si la venta viene de un anuncio.                                                                                            |
+| ID     | Estado   | Qué hay y qué falta                                                                                                                         |
+| ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| TIE-01 | hecho    | Portada con productos en dos columnas, búsqueda, ocho categorías, orden y guardados.                                                        |
+| TIE-02 | hecho    | Ficha con fotos, opciones, envío, devolución, tienda y denuncia.                                                                            |
+| TIE-03 | hecho    | Carrito de varias tiendas y un solo pago con el saldo de LUMEN.                                                                             |
+| TIE-04 | hecho    | Pedidos con seguimiento, cancelación, recepción y devolución en 14 días.                                                                    |
+| TIE-05 | hecho    | Opiniones solo de quien lo ha recibido, sin su nombre.                                                                                      |
+| TIE-06 | en curso | Avisos de envío, venta y devolución dentro de LUMEN. Falta: notificación con la app cerrada.                                                |
+| TIE-07 | hecho    | Abrir y editar la tienda con la identidad verificada y los datos legales de quien vende (artículo 30 de la DSA), que se ven antes de pagar. |
+| TIE-08 | hecho    | Productos con fotos, opciones y existencias, y quitarlos de la venta.                                                                       |
+| TIE-09 | en curso | Pedidos de la tienda: enviar, rechazar y aceptar devoluciones. Falta: transportistas reales y etiquetas de envío.                           |
+| TIE-10 | hecho    | Cobros con comisión del 10 %, y 5 % más si la venta viene de un anuncio.                                                                    |
 
 ### Auditorías de Trabajo y Empresas (Pau, 24-12)
 
@@ -1426,6 +1426,9 @@ Pau, 24-12: diez rondas por ámbito, con lo encontrado arreglado (PR 52).
 | 8     | hecha  | Dos enfoques (código y pruebas que faltan; textos en tres idiomas y peso de la app), 15 hallazgos, ninguno alto (D-235). 71 roturas a propósito: 34 no las veía ninguna prueba y ahora sí, con 31 pruebas nuevas. Arreglado: la pregunta de una cita anulada ya no suena, y en una cita larga se puede contestar; despedirse desde el propio chat no deja el borrador; unas preferencias dañadas no rompen Descubrir. 143 textos corregidos, y 0,9 MB menos en la app de iOS. Falta: que una persona nativa lea el catalán, y qué hacer con quien aceptó el consentimiento anterior.                                                                                                                                                                                                                                                      |
 | 9     | hecha  | Dos enfoques (regresión del servidor, con unas 180 comprobaciones; regresión de la app pantalla a pantalla), 11 hallazgos, ninguno alto (D-236). Arreglado: borrar y rehacer el perfil no da más likes; quien fue denunciado no vuelve a escribir según quién borre antes la cuenta; un perfil dañado se rehace; avisos con más de cien likes; la app del 24-12 vuelve a leer Matches; dar el permiso de avisos después activa la pregunta de la cita; tras denunciar, «Atrás» no lleva a ese chat; la petición de ayuda sigue a la vista al volver; el alta pide solo lo que falta. Migración `0012_topes_de_likes`.                                                                                                                                                                                                                     |
 | 10    | hecha  | Dos enfoques (última lectura de servidor y privacidad; recorrido final de uso), 16 hallazgos, ninguno alto (D-237). Arreglado: volver con el segundo contacto o abrir Citas mientras se borra la cuenta ya no pierde una separación; borrar la cuenta y volver no da más likes; con los topes gastados, la espera no dice quién te ha dado like; «Necesito ayuda» y el 112 fijos al pie; el paso 3 del perfil empieza arriba; el alta dice lo primero que falta; tras denunciar desde el chat se dice qué pasa ahora; orden del lector de pantalla en las secciones. Sin migraciones. Tras el repaso en simulador: con la cita abierta, «¿Todo bien?» sale a su hora y una cita futura ya no se titula «Cita en curso». Para lanzar: verificador de identidad real, compras reales, evaluación de impacto firmada y moderadores.          |
+
+Revisión del catalán (28-12): Pau aprobó los 14 puntos de la lista. Los botones
+van en imperativo en toda la app, también en Social, y cambian nueve frases de Citas.
 
 ### Auditoría de Comida (D-249 en adelante)
 

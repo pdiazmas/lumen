@@ -5,6 +5,7 @@ export const LATER_ORDER_FIELDS = [
   'deliveredAt',
   'cancelledBy',
   'claimText',
+  'claimPhotoIds',
   'returnSentAt',
   'returnTracking',
   'disputeText',

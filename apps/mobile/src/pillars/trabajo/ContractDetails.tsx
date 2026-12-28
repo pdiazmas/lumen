@@ -7,7 +7,7 @@ import { useEuros } from '@/purchases/useEuros';
 import { haptic } from '@/shell/haptics';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
-import { shiftOf, stateOf, wayOut } from './contractState';
+import { paidHours, shiftOf, stateOf, wayOut } from './contractState';
 import { useShiftHours } from './texts';
 
 export function useContractTexts() {
@@ -85,7 +85,7 @@ export function ContractDetails({
         {shift?.place ? <KeyValue label={t('trabajo.shift.place')} value={shift.place} /> : null}
         {contract.totalCents === null ? null : (
           <KeyValue
-            label={t('trabajo.deal.shift', { count: contract.hours ?? 0 })}
+            label={t('trabajo.deal.shift', { count: paidHours(contract) })}
             value={euros(contract.totalCents)}
           />
         )}

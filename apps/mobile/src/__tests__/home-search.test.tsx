@@ -5,6 +5,7 @@ import { noticesUnread } from '@/center/fresh';
 import { refreshVisible } from '@/api/visible';
 import { useUnreadChats } from '@/messaging/state';
 import { useSession } from '@/state/session';
+import { compileWith } from '@/testing/pillars';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, serverFailure, signedIn, TEST_ACCOUNT } from '@/testing/router';
 
@@ -42,9 +43,6 @@ beforeEach(() => {
   noticesUnread(0);
   mockBroken = false;
   jest.mocked(useUnreadChats).mockReturnValue(0);
-});
-afterEach(() => {
-  delete process.env.EXPO_PUBLIC_LUMEN_PILLARS;
 });
 
 describe('Inicio', () => {
@@ -109,6 +107,7 @@ describe('Inicio', () => {
   });
 
   test('se pide una vez al abrir y, al tirar para recargar, se piden todas sus tarjetas', async () => {
+    compileWith();
     const calls = mockServer({});
     const asked = (path: string) => calls.filter((call) => call.path === path).length;
     const all = () => ['/v1/home', '/v1/banco/account', '/v1/tienda/orders'].map(asked);
@@ -156,7 +155,7 @@ describe('secciones de un pilar', () => {
 });
 
 test('sin Social en la app, la persona encontrada abre un chat', async () => {
-  process.env.EXPO_PUBLIC_LUMEN_PILLARS = 'comida';
+  compileWith('comida');
   mockServer({ '/v1/directory': [{ profiles: [LAIA] }] });
   await open('/buscar');
   await fireEvent.changeText(screen.getByLabelText('Buscar en LUMEN'), 'laia');

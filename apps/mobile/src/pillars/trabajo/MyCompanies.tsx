@@ -1,4 +1,16 @@
-import { Badge, Button, Card, EmptyState, ListItem, Sheet, Text, announce, space } from '@lumen/ui';
+import type { MyCompany } from '@lumen/contracts';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ListItem,
+  Sheet,
+  Text,
+  StatusText,
+  announce,
+  space,
+} from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +28,47 @@ import { trabajoApi } from './api';
 import { CompanySheet } from './CompanySheet';
 import { NeedProfile } from './NeedProfile';
 import { VerifyWork } from './VerifyWork';
+
+/** Una empresa que espera un sí o un no. Los botones van debajo: al lado, en un móvil estrecho no cabían. */
+function Proposal({
+  company,
+  subtitle,
+  acceptLabel,
+  declineLabel,
+  onAnswer,
+}: {
+  company: MyCompany;
+  subtitle: string;
+  acceptLabel: string;
+  declineLabel: string;
+  onAnswer: (accept: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const { name } = company;
+  return (
+    <Card>
+      <View style={{ gap: space[2] }}>
+        <CardHeading title={name} subtitle={subtitle} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+          <Button
+            label={t('trabajo.invitations.accept')}
+            accessibilityLabel={t(acceptLabel, { name })}
+            variant="secondary"
+            small
+            onPress={() => onAnswer(true)}
+          />
+          <Button
+            label={t('trabajo.invitations.decline')}
+            accessibilityLabel={t(declineLabel, { name })}
+            variant="ghost"
+            small
+            onPress={() => onAnswer(false)}
+          />
+        </View>
+      </View>
+    </Card>
+  );
+}
 
 /** Mis empresas (m-emp-cuentas; EMP-01): las que gestiono, con mi rol, y crear una nueva. */
 export default function MyCompanies() {
@@ -46,6 +99,13 @@ export default function MyCompanies() {
     }
     announce(t(accept ? 'trabajo.said.joined' : 'trabajo.said.declined'));
   });
+  const respond = useAction(
+    async (companyId: string, accept: boolean) => {
+      await trabajoApi.answerOffer(companyId, accept).finally(() => void reload());
+      announce(t(accept ? 'trabajo.said.owned' : 'trabajo.said.offerDeclined'));
+    },
+    { LIMIT_REACHED: 'trabajo.offers.limit', SHIFTS_UNPAID: 'trabajo.offers.unpaid' },
+  );
   // La empresa la firma alguien con perfil: se mira antes de rellenar el formulario.
   const start = useAction(async () =>
     setSheet((await trabajoApi.hasProfile()) ? 'company' : 'profile'),
@@ -59,6 +119,7 @@ export default function MyCompanies() {
   /** La empresa que ya está con otro local: enlazarla con este la quita de aquel. */
   const [moving, setMoving] = useState<{ id: string; name: string } | null>(null);
   const companies = data?.companies ?? [];
+  const offers = companies.filter((company) => company.offered);
   const invitations = data?.invitations ?? [];
   const unknown = data?.invitations === null;
   const unverified = useNeedsVerification(missing);
@@ -94,35 +155,33 @@ export default function MyCompanies() {
           {answer.error ? <Text tone="danger">{t('trabajo.invitations.failed')}</Text> : null}
           <View style={{ gap: space[3] }}>
             {invitations.map((company) => (
-              // Los botones van debajo: al lado, en un móvil estrecho no se leía quién invita.
-              <Card key={company.id}>
-                <View style={{ gap: space[2] }}>
-                  <CardHeading
-                    title={company.name}
-                    subtitle={`${t(`trabajo.role.${company.role}`)} · ${company.city}`}
-                  />
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-                    <Button
-                      label={t('trabajo.invitations.accept')}
-                      accessibilityLabel={t('trabajo.invitations.acceptName', {
-                        name: company.name,
-                      })}
-                      variant="secondary"
-                      small
-                      onPress={() => void answer.run(company.id, true)}
-                    />
-                    <Button
-                      label={t('trabajo.invitations.decline')}
-                      accessibilityLabel={t('trabajo.invitations.declineName', {
-                        name: company.name,
-                      })}
-                      variant="ghost"
-                      small
-                      onPress={() => void answer.run(company.id, false)}
-                    />
-                  </View>
-                </View>
-              </Card>
+              <Proposal
+                key={company.id}
+                company={company}
+                subtitle={`${t(`trabajo.role.${company.role}`)} · ${company.city}`}
+                acceptLabel="trabajo.invitations.acceptName"
+                declineLabel="trabajo.invitations.declineName"
+                onAnswer={(accept) => void answer.run(company.id, accept)}
+              />
+            ))}
+          </View>
+        </ListSection>
+      ) : null}
+      {offers.length ? (
+        // Tampoco responde nadie de una empresa sin decir que sí (EMP-01).
+        <ListSection title={t('trabajo.offers.title')}>
+          <Text tone="inkMuted">{t('trabajo.offers.text')}</Text>
+          <StatusText message={respond.error} />
+          <View style={{ gap: space[3] }}>
+            {offers.map((company) => (
+              <Proposal
+                key={company.id}
+                company={company}
+                subtitle={company.city}
+                acceptLabel="trabajo.offers.acceptName"
+                declineLabel="trabajo.offers.declineName"
+                onAnswer={(accept) => void respond.run(company.id, accept)}
+              />
             ))}
           </View>
         </ListSection>

@@ -29,6 +29,7 @@ import { haptic } from '@/shell/haptics';
 import { ListSection } from '@/shell/ListSection';
 import { QuantityStepper } from '@/shell/QuantityStepper';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { SoldBy } from '@/shell/SoldBy';
 import { tiendaApi } from './api';
 import {
   dropBought,
@@ -125,6 +126,7 @@ function ShopLines({
       <Text variant="bodySm" tone="inkMuted">
         {`${shipping(shop.shippingCents)} · ${t('tienda.dispatch', { count: shop.dispatchDays })}`}
       </Text>
+      <SoldBy id={shop.id} load={tiendaApi.seller} />
     </ListSection>
   );
 }

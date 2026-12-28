@@ -1,4 +1,5 @@
 import { CONSENT_PURPOSES, MODE_DEFAULTS, MODES } from '@lumen/contracts';
+import { compileWith } from '@/testing/pillars';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import {
   mockServer,
@@ -193,6 +194,7 @@ describe('Consentimientos y centro de privacidad (NUC-17, NUC-23, NUC-24)', () =
   });
 
   test('borrar la cuenta exige escribir BORRAR y cierra la sesión', async () => {
+    compileWith();
     const calls = mockServer({});
     await renderRouter(routes(), { initialUrl: '/privacidad/borrar' });
     // Lo que se conserva se dice antes de borrar (PRI-12).

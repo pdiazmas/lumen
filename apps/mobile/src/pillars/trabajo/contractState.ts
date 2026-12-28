@@ -1,4 +1,4 @@
-import { shiftLastDay, type WorkContract } from '@lumen/contracts';
+import { hasShiftBegun, shiftLastDay, type WorkContract } from '@lumen/contracts';
 import type { BadgeTone } from '@lumen/ui';
 import { workToday } from './today';
 
@@ -54,6 +54,19 @@ export function stateOf(contract: WorkContract): ContractState {
 /** El turno tal como se firmó: las horas del contrato mandan sobre las de la oferta. */
 export const shiftOf = ({ shiftPlan, hours }: WorkContract) =>
   shiftPlan && { ...shiftPlan, hours: hours ?? shiftPlan.hours };
+
+/** Las horas que se pagan: las que acordaron después o, si no, las firmadas. */
+export const paidHours = ({ workedHours, hours }: WorkContract) => workedHours ?? hours ?? 0;
+
+/**
+ * Desde que empieza el turno y hasta que se paga, las dos partes hablan de las horas (TRA-27): si solo
+ * las viera una, la otra no podría contestar y el turno no se podría pagar.
+ */
+export const canAgreeHours = (contract: WorkContract) =>
+  contract.totalCents !== null &&
+  !contract.workerGone &&
+  ['signed', 'owed', 'awaiting'].includes(stateOf(contract)) &&
+  hasShiftBegun(contract.startsOn, contract.shiftPlan, new Date());
 
 /** Turnos que la empresa ya puede pagar: van por delante de todo lo demás. */
 export const isOwed = (contract: WorkContract) => stateOf(contract) === 'owed';

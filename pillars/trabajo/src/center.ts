@@ -1,4 +1,10 @@
-import { noticeOf, workDay, type CenterSource, type Notice } from '@lumen/contracts';
+import {
+  noticeOf,
+  workDay,
+  type CenterSource,
+  type ContractSide,
+  type Notice,
+} from '@lumen/contracts';
 import {
   and,
   count,
@@ -12,6 +18,7 @@ import {
   ne,
   notExists,
   or,
+  type SQL,
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { ApplicationService } from './applications';
@@ -69,6 +76,13 @@ export function trabajoCenterSource(
     return pending.filter((row) => !blocked.has(row.companyId));
   };
 
+  /** Empresas que le ofrecen pasar a ser suyas, sin contestar (EMP-01). */
+  const offered = (accountId: string) =>
+    ctx.db
+      .select({ companyId: members.companyId, at: members.offeredAt })
+      .from(members)
+      .where(and(eq(members.accountId, accountId), isNotNull(members.offeredAt)));
+
   /** Empresas que han pasado a ser suyas: se la han dado, o quien respondía de ella se ha ido. */
   const received = (accountId: string, since: Date) =>
     ctx.db
@@ -125,6 +139,27 @@ export function trabajoCenterSource(
               isNull(contracts.paidAt),
             ),
           ),
+        ),
+      )
+      .orderBy(desc(contracts.id))
+      .limit(ROWS_MAX);
+
+  /** Turnos en los que la otra parte dice que las horas fueron otras: hay que contestar. */
+  const otherHours = (by: ContractSide, mine: SQL) =>
+    ctx.db
+      .select({
+        id: contracts.id,
+        companyId: contracts.companyId,
+        hours: contracts.askedHours,
+        at: contracts.askedHoursAt,
+      })
+      .from(contracts)
+      .where(
+        and(
+          mine,
+          eq(contracts.askedHoursBy, by),
+          isNull(contracts.paidAt),
+          isNull(contracts.cancelledAt),
         ),
       )
       .orderBy(desc(contracts.id))
@@ -190,7 +225,7 @@ export function trabajoCenterSource(
           inArray(members.role, MANAGERS),
         ),
       );
-    const [waiting, answered, hidden, unpaid] = await Promise.all([
+    const [waiting, answered, hidden, unpaid, disputed] = await Promise.all([
       ctx.db
         // Por oferta y no por candidatura: una muy movida taparía a las demás.
         .select({
@@ -258,8 +293,16 @@ export function trabajoCenterSource(
         )
         .orderBy(desc(contracts.startsOn), desc(contracts.id))
         .limit(ROWS_MAX),
+      otherHours('trabajador', inArray(contracts.companyId, managed)),
     ]);
     return [
+      ...disputed.map(({ id, companyId, hours, at }) =>
+        noticeOf('trabajo.signed', `${id}:horas:${hours}`, {
+          ref: companyId,
+          detail: 'horas',
+          at: at!,
+        }),
+      ),
       ...waiting.map(({ ref, total, at }) =>
         // Uno por oferta y día: inscribirse y retirarse sin parar no es un aviso cada vez.
         noticeOf('trabajo.applicants', `${ref}:${workDay(at!)}`, {
@@ -285,16 +328,19 @@ export function trabajoCenterSource(
     topic: 'trabajo',
     async notices({ accountId }): Promise<Notice[]> {
       const since = new Date(ctx.clock.now().getTime() - RECENT_MS);
-      const [moved, ended, unsigned, invited, given, wages, dropped, managed] = await Promise.all([
-        applicationService.movedSince(accountId, since),
-        applicationService.closedSince(accountId, since),
-        contractService.unsignedFor(accountId),
-        invitations(accountId),
-        received(accountId, since),
-        uncollected(accountId, since),
-        voided(accountId, since),
-        forManager(accountId, since),
-      ]);
+      const [moved, ended, unsigned, invited, offers, given, wages, dropped, managed, hours] =
+        await Promise.all([
+          applicationService.movedSince(accountId, since),
+          applicationService.closedSince(accountId, since),
+          contractService.unsignedFor(accountId),
+          invitations(accountId),
+          offered(accountId),
+          received(accountId, since),
+          uncollected(accountId, since),
+          voided(accountId, since),
+          forManager(accountId, since),
+          otherHours('empresa', eq(contracts.workerId, accountId)),
+        ]);
       // Descartar anula el contrato que hubiera: con decir lo primero basta.
       const discarded = new Set(
         moved.filter((item) => item.status === 'descartada').map((item) => item.id),
@@ -304,6 +350,16 @@ export function trabajoCenterSource(
         ...unsigned.map(({ id, at }) => noticeOf('trabajo.contract', id, { ref: id, at })),
         ...invited.map(({ companyId, at }) =>
           noticeOf('trabajo.invite', companyId, { ref: companyId, at }),
+        ),
+        ...offers.map(({ companyId, at }) =>
+          noticeOf('trabajo.invite', `${companyId}:traspaso`, {
+            ref: companyId,
+            detail: 'traspaso',
+            at: at!,
+          }),
+        ),
+        ...hours.map(({ id, hours: asked, at }) =>
+          noticeOf('trabajo.voided', `${id}:horas:${asked}`, { ref: id, detail: 'horas', at: at! }),
         ),
         ...wages,
         ...given.map(({ id, companyId, at }) =>

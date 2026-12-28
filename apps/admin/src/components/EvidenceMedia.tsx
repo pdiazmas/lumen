@@ -4,16 +4,15 @@ import { useAction } from '@/lib/useAction';
 import { Button, Result } from './ui';
 
 /**
- * Una foto, un vídeo o una nota de voz denunciados. No se abren hasta que se pide: puede ser desagradable, y cada vez que
- * se abre queda en el registro de accesos.
+ * Una foto, un vídeo o una nota de voz que alguien denunció o aportó. No se abren hasta que se pide:
+ * puede ser desagradable, y cada vez que se abre queda en el registro de accesos.
  */
 export function EvidenceMedia({
-  caseId,
-  mediaId,
+  path,
   label,
 }: {
-  caseId: string;
-  mediaId: string;
+  /** La ruta del panel que lo sirve. */
+  path: string;
   label: string;
 }) {
   const [shown, setShown] = useState<{ url: string; type: string } | null>(null);
@@ -21,7 +20,7 @@ export function EvidenceMedia({
   useEffect(() => () => (shown ? URL.revokeObjectURL(shown.url) : undefined), [shown]);
   const open = () =>
     run(async () => {
-      const blob = await file(`moderation/cases/${caseId}/media/${mediaId}`);
+      const blob = await file(path);
       setShown({ url: URL.createObjectURL(blob), type: blob.type });
     }, 'Abierto.');
   if (!shown) {

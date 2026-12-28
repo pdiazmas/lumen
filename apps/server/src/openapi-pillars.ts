@@ -152,12 +152,15 @@ import {
   WorkProfileInputSchema,
   WorkProfileSchema,
   WorkProfileStateSchema,
+  WorkedHoursSchema,
   WorkRatingSchema,
   PlacedPurchaseSchema,
   AllowanceSchema,
   OwnProductSchema,
   ReturnAddressSchema,
   ShopPauseSchema,
+  AttendanceSchema,
+  SellerIdentitySchema,
 } from '@lumen/contracts';
 import type { z } from 'zod';
 
@@ -566,6 +569,12 @@ export const COMIDA_ROUTES = routes([
     '/v1/comida/owner/reservations/{id}/cancellation',
     'Cancelar una reserva desde el restaurante y avisar a quien reservó',
   ],
+  [
+    'put',
+    '/v1/comida/owner/reservations/{id}/attendance',
+    'Decir si quien reservó se presentó; se puede corregir durante un día',
+    AttendanceSchema,
+  ],
   ['get', '/v1/comida/favorites', 'Restaurantes guardados', undefined, RestaurantListSchema],
   [
     'get',
@@ -573,6 +582,13 @@ export const COMIDA_ROUTES = routes([
     'Ficha de un restaurante con su carta y sus alérgenos',
     undefined,
     RestaurantSchema,
+  ],
+  [
+    'get',
+    '/v1/comida/restaurants/{id}/business',
+    'Quién vende: razón social, NIF, contacto y registro sanitario',
+    undefined,
+    SellerIdentitySchema,
   ],
   ['put', '/v1/comida/restaurants/{id}/favorite', 'Guardar un restaurante'],
   ['delete', '/v1/comida/restaurants/{id}/favorite', 'Quitar un restaurante de guardados'],
@@ -827,6 +843,13 @@ export const TIENDA_ROUTES = routes([
   ['post', '/v1/tienda/shops/{id}/report', 'Denunciar una tienda', ProductReportSchema],
   ['get', '/v1/tienda/shops/{id}', 'Una tienda', undefined, ShopSchema],
   [
+    'get',
+    '/v1/tienda/shops/{id}/business',
+    'Quién vende: razón social, NIF y contacto',
+    undefined,
+    SellerIdentitySchema,
+  ],
+  [
     'post',
     '/v1/tienda/cart',
     'Precio y existencias de ahora de lo que hay en el carrito',
@@ -930,6 +953,13 @@ export const TIENDA_ROUTES = routes([
     'put',
     '/v1/tienda/seller/media/photo',
     'Subir una foto de producto (JPEG, PNG, WebP o HEIC en bruto)',
+    undefined,
+    ProductPhotoSchema,
+  ],
+  [
+    'put',
+    '/v1/tienda/media/photo',
+    'Subir una foto para reclamar o devolver un pedido (JPEG, PNG, WebP o HEIC en bruto)',
     undefined,
     ProductPhotoSchema,
   ],
@@ -1148,6 +1178,13 @@ export const TRABAJO_ROUTES = routes([
     WorkContractSchema,
   ],
   [
+    'put',
+    '/v1/trabajo/contracts/{id}/hours',
+    'Proponer otras horas trabajadas en un turno, o aceptar las que propone la otra parte',
+    WorkedHoursSchema,
+    WorkContractSchema,
+  ],
+  [
     'post',
     '/v1/trabajo/contracts/{id}/ratings',
     'Valorar a la otra parte de un contrato firmado, una vez',
@@ -1208,8 +1245,14 @@ export const TRABAJO_ROUTES = routes([
   [
     'put',
     '/v1/trabajo/employer/companies/{id}/owner',
-    'Pasar la empresa a otra persona que la gestiona',
+    'Ofrecer la empresa a otra persona que la gestiona',
     CompanyOwnerSchema,
+  ],
+  ['post', '/v1/trabajo/employer/companies/{id}/owner', 'Aceptar la empresa que te ofrecen'],
+  [
+    'delete',
+    '/v1/trabajo/employer/companies/{id}/owner',
+    'Rechazar la empresa que te ofrecen, o dejar de ofrecerla',
   ],
   [
     'put',

@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
+  hasShiftBegun,
   LumenError,
   START_MAX_DAYS,
   isShiftOver,
@@ -36,6 +37,7 @@ import {
   notWorked,
   overdue,
   payable,
+  paidHours,
   shiftTotal,
   signable,
   signed,
@@ -147,6 +149,10 @@ export class ContractService {
         : {}),
       myRating: stars.get(row.id) ?? null,
       ...(row.shiftPlan ? { shiftPlan: row.shiftPlan } : {}),
+      ...(row.workedHours ? { workedHours: row.workedHours } : {}),
+      ...(row.askedHours && row.askedHoursBy
+        ? { askedHours: { hours: row.askedHours, by: row.askedHoursBy } }
+        : {}),
       ...(row.releaseAskedAt ? { releaseAskedAt: row.releaseAskedAt.toISOString() } : {}),
       ...(!row.workerSignedAt &&
       !row.cancelledAt &&
@@ -475,19 +481,58 @@ export class ContractService {
   }
 
   /**
+   * Las horas de verdad, si no fueron las firmadas (TRA-27): una parte dice cuántas y la otra las
+   * acepta diciendo las mismas. Decir las que ya cuentan descarta la propuesta que haya, propia o
+   * ajena. Desde que empieza el turno y hasta que se paga.
+   */
+  async agreeHours(accountId: string, id: string, hours: number): Promise<WorkContract> {
+    const [row, side] = await this.mine(accountId, id);
+    const current = paidHours(row);
+    const { askedHours, askedHoursBy } = row;
+    if (current === hours && !askedHours) return this.view(side, row);
+    if (!hasShiftBegun(row.startsOn, row.shiftPlan, this.ctx.clock.now()))
+      throw new LumenError('CONFLICT');
+    const none = { askedHours: null, askedHoursBy: null, askedHoursAt: null };
+    const accepts = askedHours === hours && askedHoursBy !== side;
+    const change = accepts
+      ? { ...none, workedHours: hours }
+      : current === hours
+        ? none
+        : { askedHours: hours, askedHoursBy: side, askedHoursAt: this.ctx.clock.now() };
+    const [changed] = await this.ctx.db
+      .update(contracts)
+      .set(change)
+      .where(
+        and(
+          eq(contracts.id, id),
+          signed,
+          eq(contracts.period, 'hora'),
+          isNull(contracts.paidAt),
+          isNull(contracts.payingAt),
+          // Lo que se acepta es lo que se ha leído: si la otra parte lo ha cambiado, se vuelve a mirar.
+          askedHours ? eq(contracts.askedHours, askedHours) : isNull(contracts.askedHours),
+          askedHoursBy ? eq(contracts.askedHoursBy, askedHoursBy) : undefined,
+        ),
+      )
+      .returning();
+    if (!changed) throw new LumenError('CONFLICT');
+    return this.view(side, changed);
+  }
+
+  /**
    * Paga el turno a la cuenta LUMEN de quien lo hizo (TRA-27). El importe lo calcula el servidor:
    * horas por precio de la hora. Paga quien gestiona la empresa, desde su cuenta de Banco y a partir
    * del día del turno. El contrato hace de clave de la operación: la Cartera no lo paga dos veces,
    * tampoco si lo intentan dos gestores o si la respuesta se perdió. Solo consta pagado cuando ella
-   * lo confirma (PRI-13). Mientras tanto queda «pagándose», y ya no se puede dejar sin efecto.
+   * lo confirma (PRI-13). Mientras tanto queda «pagándose», y ya no se puede dejar sin efecto. Con
+   * otras horas propuestas y sin acordar no se paga: primero se contesta.
    */
   async pay(actorId: string, id: string): Promise<WorkContract> {
     const row = await this.row(id);
     await this.companies.assertDebtor(actorId, row.companyId);
     if (row.paidAt) return this.view('empresa', row);
-    const amountCents = shiftTotal(row);
     const agreed = row.workerSignedAt && !row.cancelledAt;
-    if (!amountCents || !agreed || row.startsOn > this.today()) {
+    if (!shiftTotal(row) || !agreed || row.startsOn > this.today()) {
       throw new LumenError('CONFLICT');
     }
     if (!this.ctx.wallet) throw new LumenError('PILLAR_DISABLED');
@@ -498,9 +543,11 @@ export class ContractService {
     const [held] = await this.ctx.db
       .update(contracts)
       .set({ payingAt })
-      .where(and(eq(contracts.id, id), isNull(contracts.cancelledAt)))
-      .returning({ id: contracts.id });
-    if (!held) throw new LumenError('CONFLICT');
+      .where(and(eq(contracts.id, id), isNull(contracts.cancelledAt), isNull(contracts.askedHours)))
+      .returning();
+    // El importe, con las horas de cuando se empieza a pagar: a partir de aquí ya no cambian.
+    const amountCents = held && shiftTotal(held);
+    if (!amountCents) throw new LumenError('CONFLICT');
     const payment = await this.ctx.wallet
       .pay(actorId, {
         to: row.workerId,

@@ -1,4 +1,5 @@
 import type { SupportCase, SupportThread } from '@lumen/contracts';
+import { compileWith } from '@/testing/pillars';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { usePreferences } from '@/state/preferences';
 import { mockServer, routes, serverFailure, signedIn, signedOut } from '@/testing/router';
@@ -51,6 +52,7 @@ describe('Ayuda y soporte (TRV-08, TRV-15)', () => {
   beforeEach(signedIn);
 
   test('enseña tus casos, las guías de los pilares que existen y busca en ellas', async () => {
+    compileWith();
     mockServer({
       '/v1/support/cases': [
         [open, resolved],
@@ -255,12 +257,14 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
   });
 
   test('las condiciones de Comida llevan sus cifras (R5A-08)', async () => {
+    compileWith();
     await renderRouter(routes(), { initialUrl: '/legal/terminos' });
     expect(await screen.findByText(/durante los primeros 2 minutos.*tienes 24 horas/)).toBeTruthy();
     expect(screen.getByText(/hasta 20 € se puede devolver al momento/)).toBeTruthy();
   });
 
   test('las comisiones son las que se cobran, y no se promete garantía sobre dinero de prueba (USO-22)', async () => {
+    compileWith();
     await renderRouter(routes(), { initialUrl: '/legal/comisiones' });
     expect(
       await screen.findByText(

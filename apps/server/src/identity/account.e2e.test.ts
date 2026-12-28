@@ -1,5 +1,9 @@
 import { AUTH_THROTTLE } from './auth.controller';
-import { NOTIFICATION_DEFAULTS, RECOVERY_WAIT_SECONDS } from '@lumen/contracts';
+import {
+  APP_CONTRACT_HEADER,
+  NOTIFICATION_DEFAULTS,
+  RECOVERY_WAIT_SECONDS,
+} from '@lumen/contracts';
 import type { setupIdentity } from '@lumen/identity/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
@@ -228,9 +232,21 @@ describe('rutas de la cuenta: entrar, recuperar y protegerla', () => {
     const prefs = { ...NOTIFICATION_DEFAULTS, quietHours: !NOTIFICATION_DEFAULTS.quietHours };
     await http().put('/v1/notification-preferences').set(marta.auth).send(prefs).expect(200);
     const read = (who: typeof marta) =>
-      http().get('/v1/notification-preferences').set(who.auth).expect(200);
+      http()
+        .get('/v1/notification-preferences')
+        .set({ ...who.auth, [APP_CONTRACT_HEADER]: '1' })
+        .expect(200);
     expect((await read(marta)).body).toEqual(prefs);
     expect((await read(adrian)).body).toEqual(NOTIFICATION_DEFAULTS);
+    // La primera app no conoce el interruptor de la Tienda: ni lo recibe ni lo manda.
+    const { tienda: _shop, ...topics } = prefs.topics;
+    const first = await http()
+      .put('/v1/notification-preferences')
+      .set(marta.auth)
+      .send({ ...prefs, topics })
+      .expect(200);
+    expect(first.body.topics).toEqual(topics);
+    expect((await read(marta)).body).toEqual(prefs);
 
     const history = await http().get('/v1/consents/history').set(marta.auth).expect(200);
     expect(history.body.history).toEqual([

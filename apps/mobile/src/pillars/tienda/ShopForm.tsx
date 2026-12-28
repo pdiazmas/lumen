@@ -18,6 +18,7 @@ import { Choice } from '@/shell/Choice';
 import { EditScreen } from '@/shell/EditScreen';
 import { euroCents, euroText } from '@/shell/euroCents';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useBusinessFields } from '@/shell/useBusinessFields';
 import { useLeaveGuard } from '@/shell/useLeaveGuard';
 import { VerifyFirst } from '@/shell/VerifyFirst';
 import { useSession } from '@/state/session';
@@ -52,7 +53,8 @@ function Holiday({ shop }: { shop: Shop }) {
   );
 }
 
-function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerPanel }) {
+function Form({ panel }: { panel: SellerPanel }) {
+  const { shop, returnAddress: savedAddress } = panel;
   const { t } = useTranslation();
   const euros = useEuros();
   const [name, setName] = useState(shop?.name ?? '');
@@ -60,6 +62,9 @@ function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerP
   const [returnAddress, setReturnAddress] = useState(savedAddress);
   const [shipping, setShipping] = useState(euroText(shop?.shippingCents ?? 0));
   const [dispatchDays, setDispatchDays] = useState(shop?.dispatchDays ?? 2);
+  const business = useBusinessFields(panel.business);
+  const written = JSON.stringify(business.input);
+  const [savedBusiness] = useState(written);
   const shippingCents = euroCents(shipping);
   const input = ShopInputSchema.safeParse({
     name,
@@ -67,17 +72,25 @@ function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerP
     returnAddress,
     shippingCents,
     dispatchDays,
+    business: business.input,
   });
   // La ley deja 14 días para devolver: sin una dirección, quien compra no sabría a dónde.
   const addressed = isFullAddress(returnAddress);
   const lacking =
-    name.trim().length < SHOP_NAME_MIN ? 'shopName' : addressed ? null : 'returnAddress';
+    name.trim().length < SHOP_NAME_MIN
+      ? 'shopName'
+      : !addressed
+        ? 'returnAddress'
+        : business.filled
+          ? null
+          : 'business';
   const changed =
     name !== (shop?.name ?? '') ||
     description !== (shop?.description ?? '') ||
     returnAddress !== savedAddress ||
     shippingCents !== (shop?.shippingCents ?? 0) ||
-    dispatchDays !== (shop?.dispatchDays ?? 2);
+    dispatchDays !== (shop?.dispatchDays ?? 2) ||
+    written !== savedBusiness;
   const { sheet, leave } = useLeaveGuard(changed);
   const save = useAction(async () => {
     await sellerApi.saveShop(input.data!);
@@ -143,6 +156,7 @@ function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerP
         textContentType="fullStreetAddress"
         multiline
       />
+      {business.fields}
       {sheet}
     </EditScreen>
   );

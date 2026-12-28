@@ -89,10 +89,10 @@ export default function Team() {
   const [heir, setHeir] = useState<CompanyMember | null>(null);
   const transfer = useConfirmedAction(
     async (member: CompanyMember) => {
-      // Si se perdió la respuesta, la lista ya enseña quién es la dueña.
-      await trabajoApi.transfer(id, member.accountId).finally(() => void reload());
+      // Si se perdió la respuesta, la lista ya enseña a quién se ofrece.
+      await trabajoApi.offerCompany(id, member.accountId).finally(() => void reload());
       setHeir(null);
-      announce(t('trabajo.said.transferred', { name: member.name }));
+      announce(t('trabajo.said.offered', { name: member.name }));
     },
     {
       LIMIT_REACHED: 'trabajo.team.transferLimit',
@@ -100,9 +100,14 @@ export default function Team() {
     },
     { reason: 'trabajo.team.confirmForTransfer' },
   );
+  const withdraw = useAction(async () => {
+    await trabajoApi.answerOffer(id, false).finally(() => void reload());
+    announce(t('trabajo.said.offerDropped'));
+  });
   const members = data?.members ?? [];
   const owner = data?.company?.role === 'propietario';
   const managers = members.filter((member) => member.role === 'gestor' && !member.pending);
+  const chosen = managers.find((member) => member.offered);
   const leaveTitle = ({ pending, name }: CompanyMember) =>
     t(pending ? 'trabajo.team.cancelInviteName' : 'trabajo.team.removeName', { name });
   const leaveText = ({ pending, role: current }: CompanyMember) => {
@@ -171,8 +176,21 @@ export default function Team() {
       {owner && managers.length ? (
         // La empresa es de alguien: quien la deja elige antes quién responde de ella.
         <ListSection title={t('trabajo.team.transferTitle')}>
-          <Text tone="inkMuted">{t('trabajo.team.transferHelp')}</Text>
-          {managers.map((member, i) => (
+          <Text tone="inkMuted">
+            {chosen
+              ? t('trabajo.team.offerWaiting', { name: chosen.name })
+              : t('trabajo.team.transferHelp')}
+          </Text>
+          <StatusText message={withdraw.error} />
+          {chosen ? (
+            <Button
+              label={t('trabajo.team.withdrawOffer')}
+              variant="secondary"
+              loading={withdraw.busy}
+              onPress={() => void withdraw.run()}
+            />
+          ) : null}
+          {(chosen ? [] : managers).map((member, i) => (
             <ListItem
               key={member.accountId}
               leading={<Avatar name={member.name} />}

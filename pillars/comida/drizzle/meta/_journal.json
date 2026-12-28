@@ -183,6 +183,13 @@
       "when": 1798455048085,
       "tag": "0025_reserva_anulada_por_lumen",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798459436242,
+      "tag": "0026_negocio_y_no_vino",
+      "breakpoints": true
     }
   ]
 }

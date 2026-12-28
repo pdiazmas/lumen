@@ -462,6 +462,8 @@ test('una edición sin conexión que llega tarde se deshace y se avisa', async (
   const [sent] = await j.thread('social', L);
   s.offline = true;
   await j.edit(sent!, 'a las 10');
+  // Nadie edita dos veces en el mismo milisegundo, y con esa hora se sabe cuál es la última.
+  await new Promise((resolve) => setTimeout(resolve, 2));
   await j.edit(sent!, 'a las 11');
   expect(await texts(j, L)).toEqual(['a las 11']);
   clock = 40 * 60_000;

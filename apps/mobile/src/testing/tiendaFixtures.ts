@@ -65,6 +65,7 @@ const ORDER = {
   cancelledBy: null,
   returnedBy: null,
   claimText: '',
+  claimPhotoIds: [],
   returnText: '',
   returnSentAt: null,
   returnTracking: '',

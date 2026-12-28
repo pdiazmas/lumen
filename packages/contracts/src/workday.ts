@@ -90,6 +90,10 @@ export const shiftEnd = (day: string, shift: Shift): string =>
 export const shiftLastDay = (day: string, shift?: Shift | null): string =>
   shift ? workDay(new Date(shiftSpan(day, shift).to - 1)) : day;
 
+/** Si ya ha empezado; sin horario, desde que empieza el día. */
+export const hasShiftBegun = (day: string, shift: Shift | null | undefined, now: Date): boolean =>
+  shift ? shiftSpan(day, shift).from <= now.getTime() : day <= workDay(now);
+
 /** Si ya ha acabado; sin horario, cuando acaba el día. */
 export const isShiftOver = (day: string, shift: Shift | null | undefined, now: Date): boolean =>
   day < workDay(now) || Boolean(shift && shiftSpan(day, shift).to <= now.getTime());

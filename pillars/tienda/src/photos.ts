@@ -27,17 +27,18 @@ import type { TiendaContext } from './context';
 import { orderItems, orders, photos, products, reports, shops } from './schema';
 import { DAY_MS } from './status';
 
-/** Subidas que puede tener sin poner en ningún producto. */
+/** Subidas que puede tener sin poner en ningún producto ni reclamación. */
 const LOOSE_MAX = 60;
 const smallKey = (objectKey: string) => `${objectKey}-s`;
 
 /** De quien ya no está: nadie puede tener este identificador. */
 const NOBODY = '00000000-0000-0000-0000-000000000000';
 const UNREPORTED = sql`not exists (select 1 from ${reports} where ${reports.photoIds} @> array[${photos.id}])`;
-/** Ni en un producto, ni en un pedido, ni como prueba de una denuncia. */
+/** Ni en un producto, ni en un pedido, ni como prueba de una reclamación o de una denuncia. */
 const UNUSED = and(
   sql`not exists (select 1 from ${products} where ${products.photoIds} @> array[${photos.id}])`,
   sql`not exists (select 1 from ${orderItems} where ${orderItems.photoId} = ${photos.id})`,
+  sql`not exists (select 1 from ${orders} where ${orders.claimPhotoIds} @> array[${photos.id}])`,
   UNREPORTED,
 );
 
@@ -73,13 +74,16 @@ export class PhotoService {
     return { id };
   }
 
-  /** Solo sube fotos quien tiene su tienda abierta, y sin acumularlas: no es un almacén. */
+  /**
+   * Solo sube fotos quien tiene su tienda abierta o ha comprado algo de lo que pueda reclamar, y sin
+   * acumularlas: no es un almacén.
+   */
   private async assertRoom(ownerId: string): Promise<void> {
-    const [shop] = await this.ctx.db
-      .select({ id: shops.id })
-      .from(shops)
-      .where(eq(shops.ownerId, ownerId));
-    if (!shop) throw new LumenError('FORBIDDEN');
+    const [shop, bought] = await Promise.all([
+      this.ctx.db.$count(shops, eq(shops.ownerId, ownerId)),
+      this.ctx.db.$count(orders, and(eq(orders.buyerId, ownerId), isNotNull(orders.shippedAt))),
+    ]);
+    if (!shop && !bought) throw new LumenError('FORBIDDEN');
     const loose = await this.ctx.db
       .select({ id: photos.id })
       .from(photos)
@@ -89,15 +93,22 @@ export class PhotoService {
   }
 
   /**
-   * La ve quien la subió y, puesta en un producto que no se ha retirado, cualquiera con cuenta. Con
-   * `small`, la versión para listas, si la tiene.
+   * La ve quien la subió y, puesta en un producto que no se ha retirado, cualquiera con cuenta. La de
+   * una reclamación, además, la tienda que tiene que contestarla. Con `small`, la versión para listas,
+   * si la tiene.
    */
   async open(viewerId: string, id: string, small = false): Promise<OpenedMedia> {
     const [row] = await this.ctx.db.select().from(photos).where(eq(photos.id, id));
-    if (!row || (row.ownerId !== viewerId && !(await this.published(id)))) {
-      throw new LumenError('NOT_FOUND');
-    }
+    const allowed =
+      row?.ownerId === viewerId || (await this.published(id)) || (await this.claimed(id, viewerId));
+    if (!row || !allowed) throw new LumenError('NOT_FOUND');
     return this.file(row, small);
+  }
+
+  /** Está en una reclamación de un pedido que vendió esa persona. */
+  private async claimed(id: string, sellerId: string): Promise<boolean> {
+    const own = and(eq(orders.sellerId, sellerId), arrayContains(orders.claimPhotoIds, [id]));
+    return !!(await this.ctx.db.$count(orders, own));
   }
 
   /** Cualquiera, publicada o no: la enseña el panel a quien revisa una denuncia (TRV-22). */
@@ -134,13 +145,17 @@ export class PhotoService {
     return !!ordered.length && !ordered.some((use) => use.hidden);
   }
 
+  /** Las ha subido todas esa persona. */
+  async assertOwn(ownerId: string, ids: string[]): Promise<void> {
+    if (!ids.length) return;
+    const own = and(eq(photos.ownerId, ownerId), inArray(photos.id, ids));
+    if ((await this.ctx.db.$count(photos, own)) !== new Set(ids).size)
+      throw new LumenError('VALIDATION_FAILED');
+  }
+
   /** Solo se publica con fotos propias, y no con las de un producto que ha retirado moderación. */
   async requireOwn(ownerId: string, ids: string[], productId: string): Promise<void> {
-    const rows = await this.ctx.db
-      .select({ id: photos.id })
-      .from(photos)
-      .where(and(eq(photos.ownerId, ownerId), inArray(photos.id, ids)));
-    if (rows.length !== new Set(ids).size) throw new LumenError('VALIDATION_FAILED');
+    await this.assertOwn(ownerId, ids);
     const [banned] = await this.ctx.db
       .select({ id: products.id })
       .from(products)
@@ -174,7 +189,7 @@ export class PhotoService {
     if (banned) throw new LumenError('FORBIDDEN');
   }
 
-  /** Subidas de hace más de un día que no se han puesto en ningún producto. */
+  /** Subidas de hace más de un día que no se han puesto en ningún producto ni reclamación. */
   async purgeUnused(): Promise<number> {
     const before = new Date(this.ctx.clock.now().getTime() - DAY_MS);
     return this.drop(

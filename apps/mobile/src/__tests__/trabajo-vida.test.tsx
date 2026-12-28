@@ -1,6 +1,7 @@
 import type { Applicant, Job, JobCard, WorkContract } from '@lumen/contracts';
-import { isFinished, stateOf, wayOut } from '@/pillars/trabajo/contractState';
+import { canAgreeHours, isFinished, stateOf, wayOut } from '@/pillars/trabajo/contractState';
 import { workToday } from '@/pillars/trabajo/today';
+import { compileWith } from '@/testing/pillars';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { confirmationReplies, mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 import { fillShift, PROFILE, button, press } from '@/testing/trabajoForms';
@@ -60,7 +61,10 @@ const PANEL = `${MINE}/${COMPANY.id}`;
 const JOB_PATH = `/v1/trabajo/jobs/${JOB.id}`;
 const OWN = { ...COMPANY, description: '', restaurantId: null, role: 'propietario' as const };
 
-beforeEach(() => signedIn());
+beforeEach(() => {
+  compileWith();
+  signedIn();
+});
 
 describe('Cómo acaba un contrato (D-239)', () => {
   const past = workToday(-1);
@@ -114,6 +118,72 @@ describe('Cómo acaba un contrato (D-239)', () => {
     await press('Ver contratos anteriores (1)');
     expect(await screen.findByText('Sin efecto')).toBeTruthy();
     expect(calls.some((c) => c.path.endsWith('/cancellation'))).toBe(true);
+  });
+});
+
+describe('Horas trabajadas distintas de las firmadas (TRA-27)', () => {
+  test('la persona propone otras, y la que le proponen la acepta', async () => {
+    const done = {
+      ...CONTRACT,
+      startsOn: workToday(-2),
+      hours: 5,
+      totalCents: 5 * CONTRACT.payCents,
+    };
+    const calls = mockServer({
+      '/v1/trabajo/applications': [{ applications: [] }],
+      '/v1/trabajo/contracts': [
+        { contracts: [done] },
+        { contracts: [{ ...done, askedHours: { hours: 7, by: 'empresa' } }] },
+        { contracts: [{ ...done, workedHours: 7, totalCents: 7 * CONTRACT.payCents }] },
+      ],
+      [`/v1/trabajo/contracts/${CONTRACT.id}/hours`]: [done, done],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo/candidaturas' });
+    await press('Fueron otras horas');
+    await press('Añadir uno de Horas');
+    await press('Proponer 6 horas');
+    expect(await screen.findByText(/^Can Segre dice que fueron 7 horas/)).toBeTruthy();
+    await press('Aceptar 7 horas');
+    expect(await screen.findByText(/^7 horas · /)).toBeTruthy();
+    const sent = calls.filter((c) => c.path.endsWith('/hours')).map((c) => c.body);
+    expect(sent).toEqual([{ hours: 6 }, { hours: 7 }]);
+  });
+});
+
+describe('Horas del mismo día del turno (TRA-27)', () => {
+  const from = (startsAt: string): WorkContract => ({
+    ...CONTRACT,
+    startsOn: workToday(),
+    hours: 5,
+    totalCents: 5 * CONTRACT.payCents,
+    shiftPlan: { startsAt, hours: 5, place: '' },
+  });
+
+  test.each(['trabajador', 'empresa'] as const)(
+    '%s las cambia desde que empieza el turno, no antes',
+    (side) => {
+      jest.useFakeTimers({ now: new Date(`${workToday()}T15:00:00.000Z`) });
+      try {
+        expect(canAgreeHours({ ...from('09:00'), side })).toBe(true);
+        expect(canAgreeHours({ ...from('23:00'), side })).toBe(false);
+        expect(canAgreeHours({ ...from('09:00'), side, paidAt: '2026-12-23T10:00:00.000Z' })).toBe(
+          false,
+        );
+      } finally {
+        jest.useRealTimers();
+      }
+    },
+  );
+
+  test('quien trabaja contesta el mismo día a lo que propone la empresa', async () => {
+    mockServer({
+      '/v1/trabajo/applications': [{ applications: [] }],
+      '/v1/trabajo/contracts': [
+        { contracts: [{ ...from('00:00'), askedHours: { hours: 7, by: 'empresa' } }] },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo/candidaturas' });
+    expect(await screen.findByRole('button', { name: 'Aceptar 7 horas' })).toBeTruthy();
   });
 });
 
@@ -302,23 +372,41 @@ describe('La empresa (EMP-01, TRA-22)', () => {
       { accountId: id('00202'), name: 'Nil Roca', role: 'gestor', pending: true },
     ];
     const calls = mockServer({
-      [MINE]: [{ companies: [OWN] }, { companies: [{ ...OWN, role: 'gestor' }] }],
-      [`${PANEL}/members`]: [{ members }, { members }],
+      [MINE]: [{ companies: [OWN] }, { companies: [OWN] }],
+      [`${PANEL}/members`]: [
+        { members },
+        { members: members.map((m) => (m.name === 'Pol Vidal' ? { ...m, offered: true } : m)) },
+      ],
       [`${PANEL}/owner`]: [serverFailure(403, 'CONFIRMATION_REQUIRED'), null],
       ...confirmationReplies(),
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/equipo` });
     // Quien aún no ha aceptado la invitación no puede recibirla.
-    expect(await button('Pasar la empresa a Pol Vidal')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Pasar la empresa a Nil Roca' })).toBeNull();
-    await press('Pasar la empresa a Pol Vidal');
-    await press('Pasar la empresa');
+    expect(await button('Ofrecer la empresa a Pol Vidal')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ofrecer la empresa a Nil Roca' })).toBeNull();
+    await press('Ofrecer la empresa a Pol Vidal');
+    await press('Ofrecer la empresa');
     await fireEvent.changeText(await screen.findByLabelText('Código de verificación'), '123456');
     await press('Confirmar');
-    await waitFor(() => expect(screen.queryByText('Cambiar de propietario')).toBeNull());
+    // Sigue siendo suya hasta que acepte, y mientras tanto puede echarse atrás.
+    expect(await screen.findByText(/^Has ofrecido la empresa a Pol Vidal/)).toBeTruthy();
     expect(calls.filter((c) => c.path === `${PANEL}/owner`).at(-1)?.body).toEqual({
       accountId: id('00201'),
     });
+    expect(await button('Dejar de ofrecerla')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ofrecer la empresa a Pol Vidal' })).toBeNull();
+  });
+
+  test('a quien se la ofrecen la acepta desde Mis empresas', async () => {
+    const calls = mockServer({
+      [MINE]: [{ companies: [{ ...OWN, role: 'gestor', offered: true }] }, { companies: [OWN] }],
+      '/v1/trabajo/employer/invitations': [{ companies: [] }, { companies: [] }],
+      [`${PANEL}/owner`]: [null],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo/empresas' });
+    await press('Aceptar la empresa Can Segre');
+    await waitFor(() => expect(screen.queryByText('Te ofrecen una empresa')).toBeNull());
+    expect(calls.some((c) => c.path === `${PANEL}/owner`)).toBe(true);
   });
 
   test('sin perfil profesional no se rellena la empresa en balde', async () => {

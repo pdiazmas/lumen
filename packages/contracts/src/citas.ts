@@ -106,6 +106,12 @@ export type DatingPreferences = z.infer<typeof DatingPreferencesSchema>;
 /** Versión del texto del consentimiento de datos sensibles de Citas (NUC-23). */
 export const DATING_CONSENT_VERSION = '2026-12-27';
 
+/** Aceptar el texto de ahora quien aceptó uno anterior: lleva su versión, que es la que se ha leído. */
+export const DatingConsentSchema = z
+  .object({ version: z.literal(DATING_CONSENT_VERSION) })
+  .strict();
+export type DatingConsent = z.infer<typeof DatingConsentSchema>;
+
 export const DatingProfileInputSchema = z
   .object({
     birthDate: BirthDateSchema,
@@ -268,6 +274,8 @@ export const DatingStatusSchema = z
       .strict()
       .nullable()
       .default(null),
+    /** Aceptó un texto anterior del consentimiento: se le pide el de ahora antes de seguir (NUC-23). */
+    consentPending: z.boolean().default(false),
   })
   .strict();
 export type DatingStatus = z.infer<typeof DatingStatusSchema>;

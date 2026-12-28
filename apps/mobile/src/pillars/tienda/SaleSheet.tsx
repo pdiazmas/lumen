@@ -15,6 +15,7 @@ import { useEuros } from '@/purchases/useEuros';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { sellerApi } from './api';
+import { ClaimPhotos } from './ClaimPhotos';
 import { CopyRow } from './CopyRow';
 import { ReturnAddressSheet, TextSheet } from './TextSheet';
 import {
@@ -246,6 +247,7 @@ export function SaleSheet({
     >
       <Text tone="inkMuted">{describe(order)}</Text>
       {said ? <Text>{t('tienda.sell.buyerSays', { text: said })}</Text> : null}
+      <ClaimPhotos ids={order.claimPhotoIds} />
       {disputeText ? <Text>{t('tienda.sell.youSaid', { text: disputeText })}</Text> : null}
       {decisionText ? <Text>{t('tienda.lumenSays', { text: decisionText })}</Text> : null}
       {lacksReturnAddress(order) ? (

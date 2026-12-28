@@ -1,6 +1,8 @@
 import {
+  DatingConsentSchema,
   DatingPreferencesSchema,
   DatingProfileInputSchema,
+  type DatingConsent,
   type DatingMedia,
   type DatingPreferences,
   type DatingProfile,
@@ -42,10 +44,28 @@ export class CitasController extends CitasEndpoints {
   }
 
   @AllowUnverified()
-  @LaterFields('removed', 'removedBefore', 'located', 'ownPlan', 'restricted', 'former')
+  @LaterFields(
+    'removed',
+    'removedBefore',
+    'located',
+    'ownPlan',
+    'restricted',
+    'former',
+    'consentPending',
+  )
   @Get('status')
   status(@CurrentPrincipal() me: Principal): Promise<DatingStatus> {
     return this.citas.profiles.enter(me.accountId);
+  }
+
+  @AllowUnverified()
+  @Put('consent')
+  @HttpCode(204)
+  consent(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(DatingConsentSchema) body: DatingConsent,
+  ): Promise<void> {
+    return this.citas.profiles.consent(me.accountId, body);
   }
 
   @AllowUnverified()

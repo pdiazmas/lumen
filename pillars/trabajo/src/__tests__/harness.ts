@@ -200,3 +200,9 @@ export const sentShift = async () => {
   const { id } = await trabajo().contracts.offer(LAIA, found.applicationId, OFFER);
   return { ...found, id };
 };
+
+/** La empresa pasa a otra persona: quien la tiene la ofrece y la otra acepta. */
+export async function handOver(ownerId: string, companyId: string, heirId: string): Promise<void> {
+  await trabajo().companies.offer(ownerId, companyId, heirId);
+  await trabajo().companies.acceptOffer(heirId, companyId);
+}

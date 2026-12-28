@@ -174,7 +174,7 @@
       "remove": "Treu la foto {{n}}",
       "add": "Afegeix una foto",
       "failed": "No s’ha pogut pujar. Torna-ho a provar.",
-      "makeFirst": "Posar-la la primera",
+      "makeFirst": "Posa-la la primera",
       "orderHint": "La primera és la que més es veu. Toca’n una altra per posar-la al seu lloc.",
       "someFailed": "Alguna foto no s’ha pujat. Afegeix les que falten."
     },
@@ -561,18 +561,20 @@
       "banco": "Banc",
       "trabajo": "Feina",
       "citas": "Cites",
-      "comida": "Menjar"
+      "comida": "Menjar",
+      "tienda": "Botiga"
     },
     "topicSub": {
       "social": "M’agrada, comentaris, seguidors",
       "banco": "Cada càrrec i ingrés. Recomanat.",
       "trabajo": "Candidatures i contractes",
       "citas": "Matches i likes",
-      "comida": "Taules que queden lliures i reclamacions"
+      "comida": "Taules que queden lliures i reclamacions",
+      "tienda": "Enviaments, devolucions i les teves vendes. Si es retira res que vas comprar, t’avisem sempre."
     },
     "quietHours": "No molestar de 23:00 a 8:00",
     "quietHoursSub": "Sense avisos dins de l’app en aquestes hores. Els de seguretat arriben sempre.",
-    "recoverTitle": "Recuperar el compte",
+    "recoverTitle": "Recupera el compte",
     "recoverIntro": "Tria com vols demostrar que ets tu.",
     "recoverIdentity": "Verifica la meva identitat",
     "recoverIdentitySub": "Selfie i document. Uns minuts.",
@@ -985,7 +987,7 @@
     "forgotCode": "He oblidat el codi",
     "forgotCodeTitle": "Vols esborrar els xats ocults?",
     "forgotCodeText": "Sense el codi no es poden tornar a veure. S’esborren d’aquest mòbil els xats ocults, amb les fotos i els fitxers, i podràs crear un altre codi. No es pot desfer.",
-    "forgotCodeConfirm": "Esborrar els xats ocults",
+    "forgotCodeConfirm": "Esborra els xats ocults",
     "timerAdminsOnly": "Només els administradors la poden canviar",
     "openSettings": "Obre la configuració",
     "noteCode": "Apunta el codi de la teva còpia",
@@ -1156,9 +1158,9 @@
     "activity": "Activitat",
     "messages": "Missatges",
     "like": "M’agrada",
-    "comment": "Comentar",
-    "share": "Compartir",
-    "savePost": "Desar",
+    "comment": "Comenta",
+    "share": "Comparteix",
+    "savePost": "Desa",
     "likes_one": "{{count, number}} m’agrada",
     "likes_other": "{{count, number}} m’agrada",
     "aiBadge": "Creat amb IA",
@@ -1168,28 +1170,28 @@
     "emptyFeedText": "Segueix gent o comparteix la teva primera foto.",
     "comments": "Comentaris · {{count, number}}",
     "addComment": "Afegeix un comentari",
-    "send": "Enviar",
-    "deleteComment": "Esborrar el comentari",
+    "send": "Envia",
+    "deleteComment": "Esborra el comentari",
     "commentFailed": "No s’ha pogut enviar el comentari",
-    "pickPhotos": "Triar fotos",
+    "pickPhotos": "Tria fotos",
     "carouselTitle": "Crea una publicació",
     "pickPhotosText": "Tria fins a 10 fotos per al carrusel.",
-    "addPhoto": "Afegir foto",
-    "removePhoto": "Treure la foto",
+    "addPhoto": "Afegeix una foto",
+    "removePhoto": "Treu la foto",
     "reorderHint": "Toca una foto i després el lloc on la vols moure.",
     "moving": "Toca on vols posar la foto {{index}}.",
     "next": "Següent",
-    "publish": "Publicar",
+    "publish": "Publica",
     "caption": "Peu de foto",
     "captionHelp": "Fes servir #etiquetes i @mencions",
     "location": "Ubicació",
     "locationHelp": "Un lloc, sense coordenades",
     "aiLabel": "Contingut creat amb IA",
     "aiLabelText": "Mostra una etiqueta visible",
-    "hideLikes": "Amagar el recompte de m’agrada",
+    "hideLikes": "Amaga el recompte de m’agrada",
     "publishFailed": "No s’ha pogut publicar. Torna-ho a provar.",
-    "editPost": "Editar la publicació",
-    "deletePost": "Esborrar la publicació",
+    "editPost": "Edita la publicació",
+    "deletePost": "Esborra la publicació",
     "deletePostText": "S’esborra amb les fotos i no es pot recuperar.",
     "hashtagPosts_one": "{{count, number}} publicació",
     "hashtagPosts_other": "{{count, number}} publicacions",
@@ -1202,8 +1204,8 @@
     "collectionName": "Nom de la col·lecció",
     "searchSaved": "Cerca als desats",
     "noSaved": "Encara no has desat res",
-    "saveTo": "Desar en una col·lecció",
-    "copyLink": "Copiar l’enllaç",
+    "saveTo": "Desa en una col·lecció",
+    "copyLink": "Copia l’enllaç",
     "linkCopied": "Enllaç copiat",
     "searchPeople": "Cerca persones",
     "sentTo_one": "Enviat a 1 persona",
@@ -1220,8 +1222,8 @@
     "mentioned": "{{name}} t’ha esmentat",
     "followed": "{{name}} ha començat a seguir-te",
     "noActivity": "Sense activitat recent",
-    "changePhoto": "Canviar la foto de perfil",
-    "removeProfilePhoto": "Treure la foto de perfil",
+    "changePhoto": "Canvia la foto de perfil",
+    "removeProfilePhoto": "Treu la foto de perfil",
     "uploading": "Pujant {{index}} de {{total}}…",
     "yourStory": "La teva història",
     "newStory": "Nova història",
@@ -1321,8 +1323,8 @@
     "aiAccount": "Compte gestionat amb IA",
     "aiAccountText": "Mostra una etiqueta al teu perfil",
     "aiAccountBadge": "Compte amb IA",
-    "archive": "Arxivar",
-    "unarchive": "Mostrar al perfil",
+    "archive": "Arxiva",
+    "unarchive": "Mostra al perfil",
     "archiveTitle": "Arxiu",
     "archiveText": "Només tu veus el que has arxivat. Pots tornar-ho a mostrar quan vulguis.",
     "noArchive": "No hi ha res arxivat",
@@ -1332,9 +1334,9 @@
     "collaboratorsHelp": "També apareix al seu perfil",
     "collaboratorsMax": "Fins a {{count}} persones que segueixes. Cadascuna ha d’acceptar.",
     "withCollaborators": "Amb {{names}}",
-    "leaveCollab": "Sortir de la coautoria",
+    "leaveCollab": "Surt de la coautoria",
     "done": "Fet",
-    "explore": "Explorar",
+    "explore": "Explora",
     "exploreSearch": "Cerca persones, etiquetes i llocs",
     "emptyExplore": "Encara no hi ha res per explorar",
     "emptyExploreText": "Aquí veuràs publicacions de comptes que encara no segueixes.",
@@ -1346,36 +1348,36 @@
     "hiddenWordsField": "Paraules i emojis",
     "hiddenWordsHelp": "Separa’ls amb comes. Els comentaris que els portin només els veurà qui els escrigui i tu.",
     "hiddenWordTooLong": "Cada paraula pot tenir {{count}} caràcters com a màxim",
-    "hideLikeCounts": "Amagar els recomptes de m’agrada",
+    "hideLikeCounts": "Amaga els recomptes de m’agrada",
     "interactions": "Interaccions",
-    "limitInteractions": "Limitar les interaccions",
+    "limitInteractions": "Limita les interaccions",
     "limitText": "{{count}} dies · Només els seguidors antics poden comentar",
     "whoCan": "Qui pot",
     "content": "Contingut",
-    "sensitiveText": "Canvia quant contingut denunciat apareix a Explorar i Reels. El que tu denuncies no et torna a sortir.",
+    "sensitiveText": "Canvia quant contingut denunciat apareix a Explora i Reels. El que tu denuncies no et torna a sortir.",
     "restricted": "Restringits",
     "restrictedText": "Els seus comentaris només els veuen ells",
     "restrictedHelp": "Els seus comentaris a les teves publicacions només els veuen ells i tu, i no et arriben avisos. No sabran que els has restringit.",
     "noRestricted": "No has restringit ningú",
-    "restrictName": "Restringir {{name}}",
-    "unrestrict": "Treure",
+    "restrictName": "Restringeix {{name}}",
+    "unrestrict": "Treu",
     "safetyTitle": "Controls de seguretat",
     "reportText": "L’equip de moderació ho revisarà. L’altra persona no sabrà qui ha denunciat.",
-    "repost": "Republicar",
-    "unrepost": "Treure la republicació",
-    "repostWithNote": "Republicar amb una nota",
-    "repostTitle": "Republicar",
+    "repost": "Republica",
+    "unrepost": "Treu la republicació",
+    "repostWithNote": "Republica amb una nota",
+    "repostTitle": "Republica",
     "repostNote": "Nota (opcional)",
     "repostFailed": "No s’ha pogut republicar",
     "repostsTab": "Republicacions",
     "noReposts": "Sense republicacions",
     "noRepostsText": "El que republiqui apareixerà aquí.",
     "report": {
-      "publicacion": "Denunciar la publicació",
-      "comentario": "Denunciar el comentari",
-      "historia": "Denunciar la història",
-      "cuenta": "Denunciar el compte",
-      "evento": "Denunciar esdeveniment"
+      "publicacion": "Denuncia la publicació",
+      "comentario": "Denuncia el comentari",
+      "historia": "Denuncia la història",
+      "cuenta": "Denuncia el compte",
+      "evento": "Denuncia l’esdeveniment"
     },
     "interests": {
       "comida": "Menjar",
@@ -1409,7 +1411,7 @@
     "lumenTag": {
       "restaurante": "Restaurant",
       "oferta": "Oferta de feina",
-      "remove": "Treure",
+      "remove": "Treu",
       "open": "Obre {{name}}",
       "emptyText": "Etiqueta aquest lloc quan publiquis i les teves fotos sortiran aquí."
     },
@@ -1462,7 +1464,7 @@
       "badDate": "Aquest dia o aquesta hora no existeixen.",
       "pastDate": "Ha de ser més endavant: aquesta hora ja ha passat.",
       "startedText": "L’esdeveniment ja ha començat: no es pot respondre ni posar-hi diners.",
-      "leave": "Treure dels meus esdeveniments",
+      "leave": "Treu dels meus esdeveniments",
       "leaveText": "Deixaràs de veure’l i qui organitza ja no et veurà a la llista.",
       "invite": "Convida més gent"
     },
@@ -1470,11 +1472,11 @@
     "resumeStory": "Reprèn",
     "verified": "Compte verificat",
     "stories": "Històries",
-    "viewComments_one": "Veure {{count, number}} comentari",
-    "viewComments_other": "Veure els {{count, number}} comentaris",
+    "viewComments_one": "Mostra {{count, number}} comentari",
+    "viewComments_other": "Mostra els {{count, number}} comentaris",
     "commentLikes_one": "{{count, number}} m’agrada",
     "commentLikes_other": "{{count, number}} m’agrada",
-    "reportShort": "Denunciar",
+    "reportShort": "Denuncia",
     "activityFilter": {
       "like": "M’agrada",
       "comment": "Comentaris",
@@ -1558,7 +1560,7 @@
     "publishing": "Publicant…",
     "inviteFailed": "La publicació ja està feta, però no s’ha pogut convidar els col·laboradors.",
     "cameraFailed": "No s’ha pogut fer servir la càmera o la galeria. Torna-ho a provar.",
-    "openProfile": "Veure el perfil de {{name}}",
+    "openProfile": "Mostra el perfil de {{name}}",
     "mute": "Treu el so",
     "unmute": "Activa el so",
     "photoBy": "Foto de {{name}}",
@@ -1585,8 +1587,8 @@
     "noSavedText": "Toca el marcador d’una publicació per trobar-la aquí.",
     "noActivityText": "Aquí veuràs qui et segueix i què diuen de les teves publicacions.",
     "removedText": "LUMEN ha retirat aquesta publicació. Només la veus tu.",
-    "removedWhy": "Veure el motiu i reclamar",
-    "untag": "Treure la meva etiqueta",
+    "removedWhy": "Mostra el motiu i reclama",
+    "untag": "Treu la meva etiqueta",
     "muted": "Silenciats",
     "mutedText": "Sense les seves publicacions ni històries; no ho sabrà",
     "mutedHelp": "Les segueixes, però les seves publicacions i històries no et surten. Al seu perfil ho veus tot. No se’ls avisa.",
@@ -1610,7 +1612,7 @@
     "bestFriendsEmpty": "Els millors amics es trien entre les persones que segueixes.",
     "acceptedYou": "{{name}} ha acceptat la teva sol·licitud",
     "showVerifiedText": "Només es veu si has verificat la teva identitat",
-    "pickPhoto": "Triar una foto",
+    "pickPhoto": "Tria una foto",
     "fromGallery": "Tria de la galeria"
   },
   "citas": {
@@ -1626,6 +1628,8 @@
     },
     "createProfile": "Crea el meu perfil",
     "sensitiveConsent": "Consento que LUMEN faci servir el meu gènere, què busco, qui vull veure, les meves fotos i la meva veu només per a Cites. Es desen xifrats i no surten de Cites. Puc retirar-ho esborrant el perfil.",
+    "consentChangedTitle": "Ha canviat el consentiment de Cites",
+    "consentChangedText": "Ara diu també què fem amb les teves fotos i la teva veu. Llegeix-lo i accepta’l per continuar. Si no vols, pots esborrar el teu perfil de Cites; la resta del compte continua igual.",
     "verifyFirst": "Verifica la meva identitat",
     "profileTitle": "El teu perfil de Cites",
     "step": "Pas {{current}} de {{total}}",
@@ -1672,7 +1676,7 @@
     "prompts": {
       "domingo": "Un diumenge perfecte és…",
       "peor-cita": "La meva pitjor cita",
-      "me-conquistas": "Em conquistes si…",
+      "me-conquistas": "Em guanyes si…",
       "no-negociable": "No és negociable…",
       "plan-ideal": "El meu pla ideal per a una primera cita",
       "dato-curioso": "Una curiositat sobre mi",
@@ -1687,11 +1691,11 @@
     "preferencesTitle": "Qui vols veure",
     "preferences": "Preferències",
     "interestedIn": "M’interessen",
-    "ageMin": "Edat des de",
-    "ageMax": "Edat fins a",
+    "ageMin": "Edat mínima",
+    "ageMax": "Edat màxima",
     "distance": "Distància màxima",
     "km": "{{value}} km",
-    "expandRange": "Mostra gent una mica fora del meu rang si s’acaben els perfils",
+    "expandRange": "Si s’acaben els perfils, mostra gent una mica fora del que he triat",
     "less": "Menys: {{label}}",
     "more": "Més: {{label}}",
     "away": "A menys de {{km}} km",
@@ -1780,7 +1784,7 @@
         "text": "Si algú et demana diners o dades bancàries, denuncia el seu perfil."
       },
       "drink": {
-        "title": "Vigila la beguda",
+        "title": "No perdis de vista la teva copa",
         "text": "No la deixis sola i demana tu el que prenguis."
       },
       "leave": {
@@ -1800,13 +1804,13 @@
     "helpCallUnsure": "Encara no t’ha escrit a LUMEN: potser no el veu. Truca-li, o truca al 112.",
     "contactSilent": "{{contact}} encara no t’ha escrit a LUMEN",
     "contactSilentText": "Potser no veu els teus missatges. Abans de la cita, demana-li que t’escrigui per aquí.",
-    "dateAsk": "Tot bé?",
+    "dateAsk": "Va tot bé?",
     "dateAskText": "Si continueu, t’ho tornarem a preguntar d’aquí a dues hores. Si no contestes, no avisarem ningú.",
     "dateGoOn": "Tot bé, continuem",
     "dateSecret": "{{name}} no sabrà que ho has activat.",
     "activate": "Activa",
     "dateShareMessage": "Tinc una cita amb {{name}} a {{place}}, {{when}}. Si necessito ajuda, t’escriuré per aquí.",
-    "dateCheckNotice": "Tot bé? Obre LUMEN per respondre.",
+    "dateCheckNotice": "Va tot bé? Obre LUMEN per respondre.",
     "dateShared": "Ho hem enviat a {{contact}}",
     "dateSummary": "{{name}} · {{place}} · {{when}}",
     "helpMessage": "Necessito ajuda a la meva cita amb {{name}} a {{place}}.",
@@ -1822,9 +1826,9 @@
     "settings": "Configuració de Cites",
     "visibility": "Visibilitat",
     "pause": "Posa en pausa el meu perfil",
-    "pauseText": "Ni hi apareixes ni veus perfils; conserves els teus matches",
+    "pauseText": "No hi surts ni veus perfils, però conserves els teus matches",
     "incognito": "Mode incògnit",
-    "incognitoText": "Només et veu qui t’agrada",
+    "incognitoText": "Només et veuen les persones a qui has fet like",
     "hideContacts": "Amaga’m dels meus contactes",
     "hideContactsText": "Les persones de la teva agenda i tu no us veureu a Descobreix. Si ja teniu match, desfés-lo. Només s’usen els telèfons per trobar-les i no es desen.",
     "contactsDenied": "Sense permís per llegir la teva agenda. El pots donar a la configuració del mòbil.",
@@ -1930,7 +1934,7 @@
     "pendingTitle_other": "{{count}} persones t’han fet like i no surten aquí",
     "endedTitle": "Denuncia algú que ja no veus",
     "endedText": "Pots denunciar durant 30 dies qui ja no veus, encara que el match el desfessis tu. També si va esborrar el perfil, no està disponible o hi va haver un bloqueig.",
-    "endedAt": "Vau deixar de tenir match {{ago}}",
+    "endedAt": "El match es va acabar {{ago}}",
     "endedEmpty": "Aquí no hi ha ningú a qui denunciar",
     "goneText": "Potser ha desfet el match, ha esborrat el perfil o ha posat Cites en pausa.",
     "personGone": "Aquesta persona ja no està disponible",
@@ -1997,7 +2001,7 @@
     "genderOnce": "Només es pot canviar un cop cada 30 dies.",
     "nameHidden": "A Cites no es veurà el teu nom: no en tens, o sembla un usuari o un telèfon. El pots canviar quan editis el teu perfil de Social.",
     "noDateText": "Pots avisar algú de confiança des de les opcions d’un match.",
-    "likeMessageHelp": "Opcional. Una pregunta sobre la seva foto sol funcionar millor que un hola.",
+    "likeMessageHelp": "Opcional. Una pregunta sobre la seva foto sol funcionar millor que un simple «hola».",
     "retiredBeforeTitle": "De moment no pots fer servir Cites",
     "retiredBeforeText": "L’equip de moderació va retirar el perfil d’un compte anterior amb el teu correu o el teu telèfon. Si aquell compte no era teu o creus que és un error, escriu-nos.",
     "retiredAsk": "Escriu a suport",
@@ -2089,6 +2093,7 @@
       "request": "{{name}} et vol seguir",
       "jobInvite": "Et conviden a l’equip d’una empresa",
       "jobInviteSub": "Accepta-ho o rebutja-ho a Les meves empreses",
+      "jobOffered": "T’ofereixen quedar-te una empresa",
       "applicants_one": "Una candidatura nova",
       "applicants_other": "{{count}} candidatures noves",
       "applicantsSub": "En una de les teves ofertes",
@@ -2113,6 +2118,7 @@
       "renounced": "Algú ha renunciat al seu contracte",
       "voided": "Han anul·lat el teu contracte",
       "releaseAsked": "Et demanen deixar sense efecte un contracte",
+      "hoursAsked": "Diuen que un torn va tenir unes altres hores",
       "voidedSub": "Mira-ho a Candidatures",
       "released": "Han acceptat deixar un contracte sense efecte",
       "jobHidden": "Una de les teves ofertes ja no es veu",
@@ -2379,7 +2385,7 @@
         },
         "report": {
           "q": "Com denunciar una publicació",
-          "a": "Obre el menú de la publicació i tria Denunciar. No direm a aquesta persona qui l’ha denunciada, i ho revisa algú de l’equip."
+          "a": "Obre el menú de la publicació i tria Denuncia. No direm a aquesta persona qui l’ha denunciada, i ho revisa algú de l’equip."
         },
         "encryption": {
           "q": "Algú pot llegir els meus missatges?",
@@ -2515,14 +2521,14 @@
     "title": "Accessibilitat",
     "see": "Veure",
     "highContrast": "Alt contrast",
-    "reduceMotion": "Reduir el moviment",
+    "reduceMotion": "Redueix el moviment",
     "reduceMotionHelp": "Sense animacions ni vídeos automàtics",
     "boldText": "Text en negreta",
     "textSize": "Mida del text",
     "textSizeFixed": "Mida de LUMEN",
     "hear": "Sentir i llegir",
     "captions": "Subtítols als vídeos que en porten",
-    "autoTranscribe": "Transcriure missatges de veu"
+    "autoTranscribe": "Transcriu els missatges de veu"
   },
   "legal": {
     "title": "Informació legal",
@@ -2538,7 +2544,7 @@
     "licensesCount": "{{count}} peces, amb el text complet de cada llicència.",
     "licenseOf": "Llicència: {{name}}",
     "notice": {
-      "title": "Avisar de contingut il·legal",
+      "title": "Avisa de contingut il·legal",
       "sub": "També sense compte",
       "intro": "Si creus que alguna cosa publicada a LUMEN és il·legal, explica’ns on és i per què. Ho revisa una persona de l’equip i et responem.",
       "url": "Enllaç al contingut",
@@ -2579,12 +2585,12 @@
           {
             "pillar": "comida",
             "heading": "Menjar: si demanes o reserves",
-            "text": "El restaurant prepara i ven el menjar; LUMEN cobra, reparteix i gestiona les devolucions. Pots cancel·lar una comanda sense cost durant els primers {{acceptMinutes}} minuts. Després el menjar no es torna; l’enviament, només mentre no hagi sortit i no el necessiti la resta d’un grup. Si alguna cosa va malament, tens {{claimHours}} hores des del lliurament per dir-ho a la comanda; després, escriu-nos des d’Ajuda. Aquest termini no treu els drets que et dona la llei. Reservar taula és gratis i pots cancel·lar la reserva fins a la seva hora."
+            "text": "El restaurant prepara i ven el menjar; LUMEN cobra, reparteix i gestiona les devolucions. Pots cancel·lar una comanda sense cost durant els primers {{acceptMinutes}} minuts. Després el menjar no es torna; l’enviament, només mentre no hagi sortit i no el necessiti la resta d’un grup. Si alguna cosa va malament, tens {{claimHours}} hores des del lliurament per dir-ho a la comanda; després, escriu-nos des d’Ajuda. Aquest termini no treu els drets que et dona la llei. Reservar taula és gratis i pots cancel·lar la reserva fins a la seva hora. A partir de set persones cal haver verificat la identitat. Si reserves i no hi vas, el local ho pot dir, i llavors aquella visita no et deixa opinar."
           },
           {
             "pillar": "comida",
             "heading": "Menjar: si tens un restaurant",
-            "text": "Respons del que publiques, dels al·lèrgens i del menjar que serveixes. LUMEN es queda el {{foodCommission}} % dels plats i el preu de l’enviament, i cada comanda es pot cobrar {{claimHours}} hores després de lliurar-se. Una incidència per part d’una comanda de fins a {{autoRefund}} € es pot tornar al moment sense preguntar-te; les altres tens {{reviewHours}} hores per respondre-les i, si no, decideix LUMEN. Els restaurants surten per ordre: primer els oberts i, entre ells, els que fa més temps que hi són; qui busca els pot ordenar per nota, preu o rapidesa, i ningú paga per sortir abans. Si retirem el local o restringim el teu compte, deixa de sortir, et diem el motiu i pots reclamar."
+            "text": "Respons del que publiques, dels al·lèrgens i del menjar que serveixes. Ens has de donar la raó social, el NIF, un correu de contacte i el número del registre sanitari, i qui demana els veu abans de pagar. LUMEN es queda el {{foodCommission}} % dels plats i el preu de l’enviament, i cada comanda es pot cobrar {{claimHours}} hores després de lliurar-se. Una incidència per part d’una comanda de fins a {{autoRefund}} € es pot tornar al moment sense preguntar-te; les altres tens {{reviewHours}} hores per respondre-les i, si no, decideix LUMEN. Els restaurants surten per ordre: primer els oberts i, entre ells, els que fa més temps que hi són; qui busca els pot ordenar per nota, preu o rapidesa, i ningú paga per sortir abans. Si retirem el local o restringim el teu compte, deixa de sortir, et diem el motiu i pots reclamar."
           },
           {
             "pillar": "tienda",
@@ -2594,7 +2600,7 @@
           {
             "pillar": "tienda",
             "heading": "Botiga: si vens",
-            "text": "Respons del que publiques, que sigui teu, legal i tal com el descrius, i d’acceptar les devolucions que mana la llei. LUMEN es queda el {{shopCommission}} % del preu dels productes i un {{adCommission}} % més si la compra arriba des d’un anunci; l’enviament és tot teu. Cobres quan acaba el termini de devolució. Si no contestes a temps una reclamació o una devolució, podem tornar els diners a qui va comprar. «Per a tu» ordena els productes pel que cada persona ha comprat i desat, per vendes i per novetat, i ningú paga per sortir abans; els anuncis van marcats. Si retirem un producte o la teva botiga, deixen de sortir i cancel·lem el que no hagis enviat; si restringim el teu compte, deixes de vendre. En els dos casos et diem el motiu i pots reclamar."
+            "text": "Respons del que publiques, que sigui teu, legal i tal com el descrius, i d’acceptar les devolucions que mana la llei. Ens has de donar el teu nom o raó social, el NIF i un correu de contacte, i qui compra els veu abans de pagar. LUMEN es queda el {{shopCommission}} % del preu dels productes i un {{adCommission}} % més si la compra arriba des d’un anunci; l’enviament és tot teu. Cobres quan acaba el termini de devolució. Si no contestes a temps una reclamació o una devolució, podem tornar els diners a qui va comprar. «Per a tu» ordena els productes pel que cada persona ha comprat i desat, per vendes i per novetat, i ningú paga per sortir abans; els anuncis van marcats. Si retirem un producte o la teva botiga, deixen de sortir i cancel·lem el que no hagis enviat; si restringim el teu compte, deixes de vendre. En els dos casos et diem el motiu i pots reclamar."
           },
           {
             "heading": "Canvis",
@@ -2627,7 +2633,7 @@
           {
             "pillar": "comida",
             "heading": "A Menjar",
-            "text": "Les teves adreces, comandes, reserves i ressenyes; també les teves incidències, llistes, esperes i els llocs que recomanes, que veuen amb el teu nom qui et segueix. Si escrius una al·lèrgia en una nota, és una dada de salut i només s’usa per servir-te. El restaurant veu els plats, les teves notes i el que expliquis en una incidència, però no el teu nom ni la teva adreça. L’equip de LUMEN veu el teu usuari si ha de decidir una incidència."
+            "text": "Les teves adreces, comandes, reserves i ressenyes; també les teves incidències, llistes, esperes i els llocs que recomanes, que veuen amb el teu nom qui et segueix. Si escrius una al·lèrgia en una nota, és una dada de salut i només s’usa per servir-te. El restaurant veu els plats, les teves notes i el que expliquis en una incidència, però no el teu nom ni la teva adreça. L’equip de LUMEN veu el teu usuari si ha de decidir una incidència. Si tens un restaurant, tothom en pot veure la raó social, el NIF, el correu de contacte i el registre sanitari. Si reserves i no hi vas, el local ho pot apuntar en aquella reserva."
           },
           {
             "pillar": "trabajo",
@@ -2637,7 +2643,7 @@
           {
             "pillar": "tienda",
             "heading": "A la Botiga",
-            "text": "Les teves compres, vendes, opinions, productes desats i la teva adreça d’enviament. Qui et ven veu el teu nom i la teva adreça mentre t’ho ha d’enviar, i el que expliquis en reclamar o tornar. Si vens, qui et torna alguna cosa veu la teva adreça de devolucions. Les opinions surten sense el teu nom. Si hi ha un desacord, l’equip de LUMEN llegeix el que diu cada part i veu els vostres usuaris. «Per a tu» fa servir el que has comprat i desat. Si obres el producte d’un anunci, ho apuntem i, si el compres en els {{adDays}} dies següents, serveix per cobrar la comissió a la botiga. La botiga veu en aquella venda que va venir d’un anunci, i a l’anunci només recomptes."
+            "text": "Les teves compres, vendes, opinions, productes desats i la teva adreça d’enviament. Qui et ven veu el teu nom i la teva adreça mentre t’ho ha d’enviar, i el que expliquis en reclamar o tornar. Si vens, qui et torna alguna cosa veu la teva adreça de devolucions. Les opinions surten sense el teu nom. Si tens una botiga, tothom pot veure el nom o raó social, el NIF i el correu de contacte de qui ven. Les fotos que enviïs en reclamar només les veuen la botiga i l’equip de LUMEN. Si hi ha un desacord, l’equip de LUMEN llegeix el que diu cada part i veu els vostres usuaris. «Per a tu» fa servir el que has comprat i desat. Si obres el producte d’un anunci, ho apuntem i, si el compres en els {{adDays}} dies següents, serveix per cobrar la comissió a la botiga. La botiga veu en aquella venda que va venir d’un anunci, i a l’anunci només recomptes."
           },
           {
             "heading": "Per a què",
@@ -2649,7 +2655,7 @@
           },
           {
             "heading": "Quant de temps les desem",
-            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes, els contractes i les decisions de moderació queden sense les teves dades de contacte, tot i que els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir. Les proves d’una denúncia, com els missatges adjunts o les fotos denunciades, es guarden encara que s’esborri el que s’ha denunciat o el compte: fins a 30 dies després de decidir-la, o sis mesos si acaba en una sanció. Només les veu l’equip de moderació. El que escrius a suport sense entrar al teu compte s’esborra 90 dies després de resoldre-ho, o al cap de sis mesos si queda sense resposta; ens pots demanar que ho esborrem abans. D’un compte tancat per incomplir les normes desem un any una empremta del contacte, que no permet llegir-lo, perquè no se n’obri un altre amb ell. Si vas fer servir el mes gratuït de Plus o una invitació, desem un any la mateixa empremta per no donar-los dues vegades. A Cites, si hi va haver una denúncia, un bloqueig, un match desfet o la retirada del teu perfil, desem un any, xifrat, amb qui i les empremtes dels contactes, perquè continuï valent si algú torna amb un altre compte. A Menjar, l’adreça i les notes de cada comanda o reserva s’esborren al cap de 30 dies, i el que escrius en una incidència, 90 dies després de decidir-la; si la incidència continua oberta, s’espera que es decideixi. En esborrar el compte s’esborren també les teves reserves. A la Botiga, l’adreça i el que s’explica en una reclamació o una devolució s’esborren 90 dies després de tancar-se la comanda."
+            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes, els contractes i les decisions de moderació queden sense les teves dades de contacte, tot i que els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir. Les proves d’una denúncia, com els missatges adjunts o les fotos denunciades, es guarden encara que s’esborri el que s’ha denunciat o el compte: fins a 30 dies després de decidir-la, o sis mesos si acaba en una sanció. Només les veu l’equip de moderació. El que escrius a suport sense entrar al teu compte s’esborra 90 dies després de resoldre-ho, o al cap de sis mesos si queda sense resposta; ens pots demanar que ho esborrem abans. D’un compte tancat per incomplir les normes desem un any una empremta del contacte, que no permet llegir-lo, perquè no se n’obri un altre amb ell. Si vas fer servir el mes gratuït de Plus o una invitació, desem un any la mateixa empremta per no donar-los dues vegades. A Cites, si hi va haver una denúncia, un bloqueig, un match desfet o la retirada del teu perfil, desem un any, xifrat, amb qui i les empremtes dels contactes, perquè continuï valent si algú torna amb un altre compte. A Menjar, l’adreça i les notes de cada comanda o reserva s’esborren al cap de 30 dies, i el que escrius en una incidència, 90 dies després de decidir-la; si la incidència continua oberta, s’espera que es decideixi. En esborrar el compte s’esborren també les teves reserves. A la Botiga, l’adreça i el que s’explica en una reclamació o una devolució, amb les seves fotos, s’esborren 90 dies després de tancar-se la comanda."
           },
           {
             "heading": "Els teus drets",
@@ -3383,17 +3389,17 @@
     "orderUncertain": "No hem rebut resposta. Torna-ho a provar: no es demanarà dues vegades.",
     "orderExists": "Ja tens la targeta física",
     "orderExistsText": "Només n’hi pot haver una per persona. Si es va tallar la connexió en demanar-la, la petició va arribar bé.",
-    "orderSee": "Veure la targeta",
+    "orderSee": "Mostra la targeta",
     "scam": {
       "open": "M’han enganyat",
       "title": "Si t’han enganyat",
       "text": "Un pagament fet no es pot cancel·lar des de l’app. Explica’ns-ho com més aviat millor: què et van dir i com van contactar amb tu. No enviïs res més, encara que t’ho demanin.",
-      "support": "Escriure a suport",
+      "support": "Escriu a suport",
       "subject": "M’han enganyat amb el pagament {{reference}}",
-      "block": "Bloquejar {{name}}",
+      "block": "Bloqueja {{name}}",
       "blocked": "Ja està bloquejada: no et pot escriure ni demanar diners",
       "freezeText": "Has donat un codi o la contrasenya? Congela el compte perquè no hi entri ningú més.",
-      "freeze": "Congelar el meu compte"
+      "freeze": "Congela el meu compte"
     },
     "hide": "Amaga",
     "show": "Mostra",
@@ -3545,7 +3551,7 @@
     "deleteReview": "Esborra la meva ressenya",
     "deleteReviewText": "S’esborra amb la resposta del restaurant, si en té. Pots escriure’n una altra quan vulguis.",
     "writeReview": "Escriu una ressenya",
-    "reviewsOnlyCustomers": "Només escriu qui ha rebut una comanda o tenia una reserva que no es va cancel·lar. No comprovem si hi va anar.",
+    "reviewsOnlyCustomers": "Només escriu qui ha rebut una comanda o tenia una reserva que no es va cancel·lar. Si el restaurant diu que no hi va anar, no pot.",
     "noReviews": "Encara no hi ha ressenyes",
     "noReviewsText": "Apareixeran quan els seus clients escriguin la primera.",
     "reserveTable": "Reserva taula",
@@ -3752,7 +3758,13 @@
         "devuelta": "LUMEN va decidir tornar-ho",
         "denegada": "LUMEN va decidir no tornar-ho"
       },
-      "tableOf": "taula {{n}} de {{total}}"
+      "tableOf": "taula {{n}} de {{total}}",
+      "pastTables": "Taules de les últimes hores",
+      "pastTablesText": "Si algú no va venir, digues-ho: no podrà escriure una ressenya d’aquella visita. Ho pots corregir durant un dia.",
+      "noShow": "No va venir",
+      "came": "Sí que va venir",
+      "noShowLabel": "No va venir: {{table}}",
+      "cameLabel": "Sí que va venir: {{table}}"
     },
     "settle": {
       "title": "Cobraments",
@@ -3982,7 +3994,11 @@
     "tooMany_other": "Aquest restaurant només té {{count}} places.",
     "noMenu": "Aquest restaurant encara no té plats a la venda.",
     "keepAddress": "Desa aquesta adreça",
-    "keepAddressText": "Es desa en pagar a «Les meves adreces»."
+    "keepAddressText": "Es desa en pagar a «Les meves adreces».",
+    "bigTableTitle": "Una taula gran",
+    "bigTableText": "A partir de {{count}} persones demanem la identitat verificada. Es fa una vegada i són uns minuts.",
+    "bigTable": "Per a una taula tan gran cal la identitat verificada.",
+    "noShow": "El restaurant diu que no hi vau anar. Si hi vau anar, digueu-l’hi: ho pot corregir durant un dia."
   },
   "trabajo": {
     "search": "Cerca feina",
@@ -4159,6 +4175,14 @@
       "notLoaded": "No s’han pogut carregar les teves invitacions.",
       "needProfile": "A l’equip hi surts amb el nom del teu perfil professional. Crea’l i accepta la invitació."
     },
+    "offers": {
+      "title": "T’ofereixen una empresa",
+      "text": "Si acceptes, en respons tu: de l’equip, de les ofertes i dels torns que es paguin. Qui la té ara es queda de gestor.",
+      "acceptName": "Accepta l’empresa {{name}}",
+      "declineName": "Rebutja l’empresa {{name}}",
+      "limit": "Ja tens el màxim d’empreses pròpies.",
+      "unpaid": "Té torns sense pagar. La podràs acceptar quan els pagui qui la té."
+    },
     "panel": "Panell d’empresa",
     "publish": "Publica una oferta",
     "noJobs": "Sense ofertes",
@@ -4324,6 +4348,22 @@
       "sentTooOften": "Avui ja li has enviat uns quants contractes. Prova-ho demà.",
       "lostText": "L’empresa ha tancat a LUMEN i ja no et pot pagar per aquí. Guarda el contracte: et servirà per reclamar-l’hi."
     },
+    "hours": {
+      "change": "Van ser unes altres hores",
+      "text": "El contracte en diu {{count}}. Si {{name}} accepta les que proposis, es pagaran aquestes.",
+      "propose_one": "Proposa {{count}} hora",
+      "propose_other": "Proposa {{count}} hores",
+      "asked_one": "{{name}} diu que va ser {{count}} hora: {{amount}} bruts.",
+      "asked_other": "{{name}} diu que van ser {{count}} hores: {{amount}} bruts.",
+      "waiting_one": "Has proposat {{count}} hora, {{amount}} bruts. No es paga fins que {{name}} contesti.",
+      "waiting_other": "Has proposat {{count}} hores, {{amount}} bruts. No es paga fins que {{name}} contesti.",
+      "accept_one": "Accepta {{count}} hora",
+      "accept_other": "Accepta {{count}} hores",
+      "keep_one": "No, va ser {{count}}",
+      "keep_other": "No, van ser {{count}}",
+      "withdraw": "Retira la proposta",
+      "changed": "Ha canviat mentre ho miraves. Revisa-ho un altre cop."
+    },
     "rate": {
       "action": "Valora",
       "title": "Valora {{name}} per {{title}}",
@@ -4419,10 +4459,10 @@
       "leaveText": "Deixaràs de veure el seu panell. Per tornar-hi t’hauran de convidar una altra vegada.",
       "keepInvite": "No, mantén-la",
       "transferTitle": "Canvia de propietari",
-      "transferHelp": "L’empresa passa a qui triïs. Tu et quedes com a gestor i ja podràs sortir de l’equip.",
-      "transferTo": "Passa l’empresa a {{name}}",
-      "transfer": "Passa l’empresa",
-      "transferText": "{{name}} decidirà qui és a l’equip. Per recuperar-la te l’haurà de tornar. Si està enllaçada amb un restaurant, deixarà d’estar-ho.",
+      "transferHelp": "Ofereix-la a qui triïs. Quan accepti serà seva; tu et quedes de gestor i ja podràs sortir de l’equip.",
+      "transferTo": "Ofereix l’empresa a {{name}}",
+      "transfer": "Ofereix l’empresa",
+      "transferText": "Passarà a ser seva si accepta. Llavors {{name}} decidirà qui és a l’equip, i per recuperar-la te l’haurà de tornar. Si està enllaçada amb un restaurant, deixarà d’estar-ho.",
       "transferLimit": "Aquesta persona ja té el màxim d’empreses.",
       "confirmForTransfer": "És per passar l’empresa a una altra persona. No t’ho tornarem a demanar en 10 minuts.",
       "make": {
@@ -4437,7 +4477,9 @@
         "gestor": "Podrà publicar ofertes, veure candidatures, contractar i pagar torns.",
         "empleado": "Deixarà de veure el tauler, les ofertes i les candidatures. Continuarà a l’equip."
       },
-      "transferNeedsManager": "Per passar l’empresa a una altra persona, abans fes-la gestora."
+      "transferNeedsManager": "Per passar l’empresa a una altra persona, abans fes-la gestora.",
+      "offerWaiting": "Has ofert l’empresa a {{name}}. Continua sent teva fins que accepti.",
+      "withdrawOffer": "Deixa d’oferir-la"
     },
     "recentSearches": "Cerques recents",
     "clearSearches": "Esborra",
@@ -4558,11 +4600,17 @@
       "joined": "Ja ets a l’equip",
       "declined": "Invitació rebutjada",
       "letterSaved": "Carta desada",
-      "transferred": "L’empresa és ara de {{name}}. Tu continues com a gestor",
       "role": {
         "gestor": "{{name}} ja pot gestionar l’empresa",
         "empleado": "{{name}} ja no gestiona l’empresa"
-      }
+      },
+      "offered": "Oferta a {{name}}. Serà seva quan accepti",
+      "offerDropped": "Ja no ofereixes l’empresa",
+      "owned": "L’empresa ja és teva",
+      "offerDeclined": "Has rebutjat l’empresa",
+      "hoursAsked": "Hores proposades",
+      "hoursAgreed": "Hores acordades",
+      "hoursKept": "Es queden les hores d’abans"
     },
     "allActivity": "Mostra-ho tot",
     "withdrawDiscardedText": "L’empresa deixarà de veure el teu nom. No podràs tornar a inscriure’t en aquesta oferta, perquè ja et va descartar.",
@@ -4610,26 +4658,26 @@
     "stale": "Caducada",
     "staleText": "Fa més de {{count}} dies que està publicada i ha deixat de veure’s. Si la plaça continua lliure, reobre-la.",
     "expiresOn": "Es veu fins al {{day}}",
-    "loosen_one": "Treure {{what}} · {{count}} oferta",
-    "loosen_other": "Treure {{what}} · {{count}} ofertes",
-    "loosenMore": "Treure {{what}} · més de {{count}} ofertes",
+    "loosen_one": "Treu {{what}} · {{count}} oferta",
+    "loosen_other": "Treu {{what}} · {{count}} ofertes",
+    "loosenMore": "Treu {{what}} · més de {{count}} ofertes",
     "loosenSalary": "«des de {{amount}}»",
     "similar": "Ofertes semblants",
     "sentTo": "El que vas enviar a {{title}}",
-    "seeSent": "Veure què vaig enviar",
-    "seeSentTo": "Veure què vaig enviar a {{title}}",
-    "keepLetter": "Desar com a carta",
+    "seeSent": "Mostra què vaig enviar",
+    "seeSentTo": "Mostra què vaig enviar a {{title}}",
+    "keepLetter": "Desa com a carta",
     "sentOnlyProfile": "T’hi vas inscriure només amb el perfil, sense carta ni preguntes.",
     "noLongerOpen": "Ja no admet candidatures",
     "noLongerOpenText": "L’empresa l’ha tancada, n’ha passat la data o fa temps que no la renova.",
-    "sendLink": "Enviar enllaç",
+    "sendLink": "Envia l’enllaç",
     "freshApplicants_one": "{{count}} nova",
     "freshApplicants_other": "{{count}} noves",
     "seenAs": "Així et veuen els candidats",
     "seenAsNothing": "Encara sense valoracions ni temps de resposta",
     "recommendedNeedsProfile": "Crea el teu perfil professional i t’ensenyarem ofertes del que fas.",
     "recommendedNoMatch": "Ara no hi ha ofertes que encaixin amb el teu perfil. Com més expliquis què saps fer, millor encertarem.",
-    "improveProfile": "Completar perfil",
+    "improveProfile": "Completa el perfil",
     "keywords": "feina ocupació ofertes currículum cv candidatures torns contractes nòmina alertes cartes empresa",
     "away": "Ara no està disponible",
     "leaving": {
@@ -4892,7 +4940,8 @@
         "units": "Falta dir quantes en tens.",
         "optionName": "Falta el nom d’alguna opció.",
         "shopName": "Falta el nom de la botiga.",
-        "returnAddress": "Falta l’adreça completa per a devolucions."
+        "returnAddress": "Falta l’adreça completa per a devolucions.",
+        "business": "Completa qui ven: raó social, NIF i correu."
       },
       "explain": "Explica la meva versió",
       "onHoliday": "De vacances",
@@ -5072,7 +5121,11 @@
       "otro": "Un altre motiu"
     },
     "publishReview": "Publica l’opinió",
-    "needsAccount": "Per pagar necessites un compte de Banc. S’obre en uns minuts i la compra t’espera aquí."
+    "needsAccount": "Per pagar necessites un compte de Banc. S’obre en uns minuts i la compra t’espera aquí.",
+    "claimPhotos": "Fotos (opcional)",
+    "claimPhotosText": "Fins a {{count}}. Les veuen la botiga i, si cal, LUMEN.",
+    "photosSent": "Fotos de la reclamació",
+    "claimPhotoOf": "Foto {{n}} de la reclamació"
   },
   "contacts": {
     "title": "Correu i telèfon",
@@ -5098,7 +5151,7 @@
     "alert": "Hem tancat el teu compte",
     "text": "És una decisió del nostre equip de moderació. Ningú veu el teu perfil i no pots fer servir LUMEN, però pots llegir el motiu, reclamar i endur-te les teves dades.",
     "disagree": "Si no hi estàs d’acord",
-    "reason": "Veure el motiu i reclamar",
+    "reason": "Mostra el motiu i reclama",
     "reasonSub": "Ho revisa una altra persona de l’equip",
     "data": "Les teves dades",
     "frozen": "El teu compte també està congelat. Reactiva’l per baixar o esborrar les teves dades.",
@@ -5114,5 +5167,22 @@
     "decline": "Si no els acceptes",
     "signOut": "Quan tornis a entrar te’ls tornarem a mostrar.",
     "read": "Abans d’acceptar"
+  },
+  "business": {
+    "title": "Qui ven",
+    "intro": "La llei demana dir-ho: ho veu qui compra abans de pagar.",
+    "legalName": "Raó social, o el teu nom i cognoms",
+    "legalNameError": "Escriu-ho com surt a les teves factures.",
+    "taxId": "NIF",
+    "taxIdError": "Aquest NIF no és correcte. Revisa els números i la lletra.",
+    "email": "Correu per als teus clients",
+    "emailError": "Escriu un correu vàlid.",
+    "healthRegistry": "Número de registre sanitari",
+    "healthRegistryHelp": "El que et va donar Sanitat en obrir, per exemple 26.001234/L.",
+    "healthRegistryError": "Escriu el número complet.",
+    "soldBy": "Ven {{name}}, amb NIF {{taxId}}. Contacte: {{email}}.",
+    "registry": "Registre sanitari {{number}}.",
+    "unknown": "Aquest negoci encara no ha donat la seva raó social ni el seu NIF.",
+    "failed": "No s’ha pogut carregar qui ven."
   }
 }

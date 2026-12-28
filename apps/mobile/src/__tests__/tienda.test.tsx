@@ -222,7 +222,10 @@ describe('comprar (TIE-01 a TIE-05)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Devolver' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Pedir la devolución' }));
     expect(await screen.findByText('Devolución pedida')).toBeTruthy();
-    expect(calls.find((c) => c.path === `${ORDER_PATH}/return`)?.body).toEqual({ text: '' });
+    expect(calls.find((c) => c.path === `${ORDER_PATH}/return`)?.body).toEqual({
+      text: '',
+      photoIds: [],
+    });
     // Se ve a dónde mandarlo y, al decir que ya ha salido, su seguimiento.
     expect(screen.getByText('Taller Nou, Carrer Nou 1, 25001 Lleida')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Ya lo he enviado' }));
@@ -523,6 +526,16 @@ describe('vender (TIE-07 a TIE-10)', () => {
       screen.getByLabelText('Dirección para devoluciones'),
       'Carrer Nou 1, 25001 Lleida',
     );
+    // Ni sin decir quién vende, con un NIF que esté bien (NUC-06).
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    const legalName = 'Razón social, o tu nombre y apellidos';
+    await fireEvent.changeText(screen.getByLabelText(legalName), 'Taller Nou, SL');
+    await fireEvent.changeText(screen.getByLabelText('Correo para tus clientes'), 'hola@nou.cat');
+    const taxId = screen.getByLabelText('NIF');
+    await fireEvent.changeText(taxId, 'B12345670');
+    await fireEvent(taxId, 'blur');
+    expect(await screen.findByText(/Ese NIF no es correcto/)).toBeTruthy();
+    await fireEvent.changeText(taxId, 'b-12345674');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() =>
       expect(calls.find((c) => c.path === '/v1/tienda/seller/shop')?.body).toEqual({
@@ -531,6 +544,7 @@ describe('vender (TIE-07 a TIE-10)', () => {
         returnAddress: 'Carrer Nou 1, 25001 Lleida',
         shippingCents: 350,
         dispatchDays: 2,
+        business: { legalName: 'Taller Nou, SL', taxId: 'B12345674', email: 'hola@nou.cat' },
       }),
     );
   });

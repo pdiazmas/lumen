@@ -226,13 +226,18 @@ export class ClaimService {
 
   /**
    * Respuesta a una incidencia en revisión. El restaurante (`revision`) devuelve lo reclamado o la
-   * pasa a soporte; soporte (`soporte`) lo devuelve o lo deniega. `answer` es el motivo de un «no».
+   * pasa a soporte; soporte (`soporte`) lo devuelve, entero o solo `amountCents`, o lo deniega.
+   * `answer` es el motivo de no devolverlo todo.
    */
   async answer(
     from: 'revision' | 'soporte',
     orderId: string,
     refund: boolean,
-    { restaurantId, answer = '' }: { restaurantId?: string; answer?: string } = {},
+    {
+      restaurantId,
+      answer = '',
+      amountCents,
+    }: { restaurantId?: string; answer?: string; amountCents?: number } = {},
   ): Promise<void> {
     const [refunded, fees] = await this.ctx.db.transaction(async (tx) => {
       const [row] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update');
@@ -245,6 +250,10 @@ export class ClaimService {
       const passes = from === 'revision' && (!refund || !!row.settlementId);
       const next = passes ? 'soporte' : refund ? 'devuelta' : 'denegada';
       const now = this.ctx.clock.now();
+      const lines = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+      const claimed = claimedCents(row, issue, lines);
+      if (amountCents !== undefined && amountCents >= claimed)
+        throw new LumenError('VALIDATION_FAILED');
       await tx
         .update(issues)
         .set({
@@ -252,17 +261,18 @@ export class ClaimService {
           ...(next === 'soporte' ? { escalatedAt: now } : {}),
           ...(next === 'soporte' && !refund ? { rejectedAt: now, venueAnswer: answer } : {}),
           ...(next === 'devuelta' ? { answeredAt: now } : {}),
-          ...(next === 'denegada' ? { deniedAt: now, answer } : {}),
+          ...(next === 'denegada' ? { deniedAt: now } : {}),
+          ...(from === 'soporte' ? { answer } : {}),
         })
         .where(eq(issues.orderId, orderId));
       if (next !== 'devuelta') return [null, []];
-      const lines = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
       const [updated] = await tx
         .update(orders)
-        .set({ refundCents: claimedCents(row, issue, lines) })
+        .set({ refundCents: amountCents ?? claimed })
         .where(eq(orders.id, orderId))
         .returning();
-      if (!row.groupId || issue.reason !== 'no-llego') return [updated!, []];
+      const whole = updated!.refundCents === row.totalCents;
+      if (!row.groupId || issue.reason !== 'no-llego' || !whole) return [updated!, []];
       await this.groups.lock(tx, row.groupId);
       return [updated!, await this.groups.releaseFee(tx, row.groupId)];
     });
