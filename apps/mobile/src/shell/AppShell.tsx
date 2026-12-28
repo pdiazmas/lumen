@@ -15,6 +15,7 @@ import { showChrome } from './chrome';
 import { ScreenBoundary } from './CrashScreen';
 import { haptic } from './haptics';
 import { splitBar } from './mainBar';
+import { hasPillarBar, sectionsOf } from './menus';
 import { reselect } from './reselect';
 import { NoticeBanner } from './NoticeBanner';
 import { OrbitMenu } from './OrbitMenu';
@@ -22,17 +23,18 @@ import { useRefreshOnReturn } from './useRefreshOnReturn';
 import { useNotificationLinks } from './useNotificationLinks';
 import { useComeBackReminders } from './useComeBackReminders';
 import { activeLink, PILLAR_BARS } from './pillarBars';
+import { SectionBar } from './SectionBar';
 import { Sidebar, type NavItem } from './Sidebar';
-import { isImmersive, isOnMedia, TopBar } from './TopBar';
+import { TopBar } from './TopBar';
 import { useIsDesktop } from './useLayout';
 
 /** Pantallas de Ajustes con ruta propia: en los menús, la opción marcada sigue siendo Ajustes. */
 const UNDER_SETTINGS = ['seguridad', 'privacidad', 'ayuda', 'verificacion'];
 
 /**
- * Armazón de la app (TRV-01): barra arriba en móvil, con cuatro pilares y «Más» (`splitBar`), y
- * barra lateral en ordenador, con todos los compilados y activos (TRV-18). Las secciones de cada
- * pilar van en pestañas abajo (`SectionPager`). Las pantallas van en una pila con Inicio al fondo:
+ * Armazón de la app (TRV-01): barra arriba en las portadas del móvil, con cuatro pilares y
+ * «Más» (`splitBar`), y barra lateral en ordenador, con todos los compilados y activos (TRV-18). Las
+ * secciones de cada pilar van en pestañas abajo, en todas sus pantallas (`SectionBar`). Las pantallas van en una pila con Inicio al fondo:
  * se entra y se sale con transición y con el gesto de volver, y la anterior conserva dónde estaba.
  */
 export function AppShell() {
@@ -114,6 +116,7 @@ export function AppShell() {
   );
 
   const pillar = compiledPillars().find((p) => p === active);
+  const sections = sectionsOf(pathname);
   const links = (pillar && PILLAR_BARS[pillar]) ?? [];
   // Las pantallas cuelgan siempre del mismo sitio: al girar una tableta o estrechar la ventana
   // cambian los menús, y lo que se estaba escribiendo sigue ahí.
@@ -148,14 +151,15 @@ export function AppShell() {
         <CallBar>
           <View style={{ flex: 1 }}>
             {/* Va antes que las pantallas para que se lea y se recorra primero, aunque se pinte encima. */}
-            {desktop || isImmersive(pathname) ? null : (
-              <TopBar {...bar} media={isOnMedia(pathname)} social={active === 'social'} />
+            {desktop ? null : (
+              <TopBar {...bar} visible={hasPillarBar(pathname)} social={active === 'social'} />
             )}
             <View style={{ flex: 1 }}>{screens}</View>
           </View>
           <NoticeBanner />
         </CallBar>
       </View>
+      {sections && !desktop ? <SectionBar pillar={sections} onOpen={open} /> : null}
       {moreOpen ? (
         <OrbitMenu
           title={t('nav.more')}

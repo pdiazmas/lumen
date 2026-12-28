@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { useOutdated } from '@/api/client';
 import { i18n } from './i18n';
 import { ReselectScope } from './reselect';
-import { UnderTopBar } from './TopBar';
+import { BetweenMenus } from './TopBar';
 
 /** Un mensaje a pantalla completa y cómo seguir. No usa ningún proveedor: puede faltar. */
 function FullScreenNotice({
@@ -112,7 +112,7 @@ export function ScreenBoundary({
   // El hook y no `router.canGoBack()`: preguntado al pintar, aún no cuenta la pantalla recién abierta.
   const canGoBack = useCanGoBack();
   return (
-    <UnderTopBar route={route}>
+    <BetweenMenus route={route}>
       <Boundary
         fallback={(retry) => (
           <CrashScreen retry={retry} leave={canGoBack ? () => router.back() : undefined} />
@@ -120,6 +120,6 @@ export function ScreenBoundary({
       >
         <ReselectScope>{children}</ReselectScope>
       </Boundary>
-    </UnderTopBar>
+    </BetweenMenus>
   );
 }

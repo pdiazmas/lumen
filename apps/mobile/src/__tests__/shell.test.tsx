@@ -57,7 +57,7 @@ test('en un chat no hay barra de pilares; en la lista de chats, sí', async () =
   expect(screen.queryByTestId('tab-center')).toBeNull();
 });
 
-test.each(['/ajustes', '/privacidad'])('el botón central se marca en %s', async (initialUrl) => {
+test.each(['/ajustes', '/banco'])('el botón central se marca en %s', async (initialUrl) => {
   mockServer({});
   await renderRouter(routes(), { initialUrl });
   const marked = () => !!screen.getByTestId('tab-center').props.accessibilityState.selected;

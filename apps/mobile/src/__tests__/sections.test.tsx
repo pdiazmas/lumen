@@ -1,6 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, signedIn } from '@/testing/router';
 import { useSystemAccessibility } from '@/state/systemAccessibility';
+import { router } from 'expo-router';
 import { Dimensions, StyleSheet, type ViewStyle } from 'react-native';
 
 beforeEach(() => {
@@ -75,6 +76,35 @@ test('los pilares van arriba, antes que la página, y las secciones, abajo', asy
   expect(tabs.at(-1)).toBe('section-addresses');
   expect(floating().some(inside('tab-inicio'))).toBe(true);
   expect(floating().some(inside('section-addresses'))).toBe(false);
+});
+
+test('en un detalle siguen las secciones, con la de origen marcada, y no hay barra de pilares', async () => {
+  await renderRouter(routes(), { initialUrl: '/comida' });
+  await fireEvent.press(screen.getByTestId('section-orders'));
+  await act(async () => router.push('/comida/reservas'));
+  expect(screen.queryByTestId('tab-inicio')).toBeNull();
+  expect(selected()).toEqual(['section-orders']);
+  await fireEvent.press(screen.getByTestId('section-cart'));
+  expect(screen).toHavePathname('/comida');
+  expect(selected()).toEqual(['section-cart']);
+  expect(screen.getByTestId('tab-inicio')).toBeTruthy();
+});
+
+test('Reels marca su pestaña y desde él se pasa a otra sección', async () => {
+  await renderRouter(routes(), { initialUrl: '/social' });
+  await fireEvent.press(screen.getByTestId('section-reels'));
+  expect(screen).toHavePathname('/social/reels');
+  expect(selected()).toEqual(['section-reels']);
+  await fireEvent.press(screen.getByTestId('section-profile'));
+  expect(screen).toHavePathname('/social');
+  expect(selected()).toEqual(['section-profile']);
+});
+
+test('al llegar de fuera a un detalle no se marca ninguna sección', async () => {
+  await renderRouter(routes(), { initialUrl: '/social/perfil/laia' });
+  expect(selected()).toEqual([]);
+  await fireEvent.press(screen.getByTestId('section-explore'));
+  expect(screen).toHavePathname('/social/explorar');
 });
 
 test('con lector de pantalla, el título va antes que la página, no encima (USO-05)', async () => {

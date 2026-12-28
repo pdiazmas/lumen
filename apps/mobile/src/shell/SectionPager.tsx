@@ -1,5 +1,5 @@
-import { Dot, Icon, Text, fontFamily, useTheme } from '@lumen/ui';
-import { router, useFocusEffect } from 'expo-router';
+import { useTheme } from '@lumen/ui';
+import { useFocusEffect } from 'expo-router';
 import {
   useCallback,
   useEffect,
@@ -9,30 +9,22 @@ import {
   type ComponentRef,
   type ComponentType,
 } from 'react';
-import { useTranslation } from 'react-i18next';
 import {
   Animated,
   Platform,
-  Pressable,
   ScrollView,
-  StyleSheet,
   View,
   useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AppPillar } from '@/pillars/registry';
-import { collapsing, showChrome } from './chrome';
-import { haptic } from './haptics';
-import { useUnreadDating } from '@/messaging/state';
-import { PILLAR_BARS, type BarLink } from './pillarBars';
+import { showChrome } from './chrome';
+import { usePagers, type OpenPager } from './menus';
+import { PILLAR_BARS } from './pillarBars';
 import { useReselect } from './reselect';
 import { SectionContext } from './SectionContext';
 import { useIsDesktop } from './useLayout';
-
-const TABS_HEIGHT = 56;
-const INDICATOR_INSET = 10;
 
 /** Las pantallas de las secciones de un pilar, por su ruta. Una sección sin pantalla aquí se abre aparte, a pantalla completa (crear, reels). */
 export type SectionPages = Record<string, ComponentType>;
@@ -55,9 +47,9 @@ export function sectionRoute(pages: SectionPages, href: string, options: Options
 const ONLY_SECTION = { active: true, entry: true };
 
 /**
- * Las secciones de un pilar como páginas que se deslizan de lado, con sus pestañas abajo
- * (TRV-01): se pasa de una a otra arrastrando o tocando la pestaña, y la raya sigue al dedo. Las
- * páginas se montan al abrirse o al empezar a arrastrar, y conservan su estado.
+ * Las secciones de un pilar como páginas que se deslizan de lado (TRV-01): se pasa de una a otra
+ * arrastrando o tocando su pestaña, abajo (`SectionBar`), y la raya sigue al dedo. Las páginas se
+ * montan al abrirse o al empezar a arrastrar, y conservan su estado.
  */
 export function SectionPager({
   pages,
@@ -68,9 +60,7 @@ export function SectionPager({
   initial: string;
   swipe?: boolean;
 }) {
-  const { t } = useTranslation();
   const { colors, reduceMotion } = useTheme();
-  const insets = useSafeAreaInsets();
   const desktop = useIsDesktop();
   const { width } = useWindowDimensions();
   const pillar = initial.split('/')[1] as AppPillar;
@@ -89,10 +79,10 @@ export function SectionPager({
     setMounted((seen) => (seen.has(to) ? seen : new Set(seen).add(to)));
     setIndex(to);
   };
-  const show = (to: number) => {
+  const show = (to: number, animated = !reduceMotion) => {
     enter(to);
     showChrome();
-    scroll.current?.scrollTo({ x: to * width, animated: !reduceMotion });
+    scroll.current?.scrollTo({ x: to * width, animated });
   };
   // Tocar el pilar en la barra estando en otra de sus pestañas lleva a su portada, la primera. En
   // ordenador se toca la sección en la barra lateral: es la de la ruta.
@@ -104,7 +94,26 @@ export function SectionPager({
   // En la web, taparla con otra pantalla mueve la raya a la primera pestaña.
   useFocusEffect(useCallback(() => x.setValue(index * width), [x, index, width]));
 
-  const dating = useUnreadDating();
+  // Las pestañas de abajo siguen a este paginador mientras esté abierto, también bajo un detalle.
+  const move = useEffectEvent(show);
+  const hrefs = paged.map((link) => link.href).join();
+  useEffect(() => {
+    const open: OpenPager = {
+      home: initial,
+      paged: hrefs.split(','),
+      index,
+      x,
+      show: (to, animated) => move(to, animated),
+    };
+    usePagers.setState({ [pillar]: open });
+  }, [pillar, initial, hrefs, index, x]);
+  useEffect(
+    () => () => {
+      if (usePagers.getState()[pillar]?.x === x) usePagers.setState({ [pillar]: undefined });
+    },
+    [pillar, x],
+  );
+
   const Current = pages[paged[index]?.href ?? initial];
   if (!Current) return null;
   // En ordenador las secciones están en la barra lateral: solo la pedida o, si se ha ensanchado la
@@ -119,143 +128,54 @@ export function SectionPager({
 
   const mountAll = () =>
     setMounted((seen) => (seen.size === paged.length ? seen : new Set(paged.map((_, i) => i))));
-  const open = (link: BarLink) => {
-    const to = paged.indexOf(link);
-    if (to === index) return;
-    haptic.select();
-    if (to < 0) router.push(link.href as never);
-    else show(to);
-  };
   const settled = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     showChrome();
     // Con el gesto de tres dedos de VoiceOver se llega sin arrastrar: la página aún no está montada.
     enter(Math.round(event.nativeEvent.contentOffset.x / width));
   };
 
-  const barHeight = TABS_HEIGHT + insets.bottom;
-  const tab = width / links.length;
-  // La raya va de pestaña en pestaña al ritmo del arrastre, saltándose las que se abren aparte.
-  const indicator =
-    paged.length > 1
-      ? x.interpolate({
-          inputRange: paged.map((_, i) => i * width),
-          outputRange: paged.map((link) => links.indexOf(link) * tab),
-          extrapolate: 'clamp',
-        })
-      : 0;
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface0 }}>
-      {/* El margen de abajo lo ponen las pestañas, no la página. */}
-      <SafeAreaInsetsContext.Provider value={{ ...insets, bottom: 0 }}>
-        <Animated.ScrollView
-          ref={scroll}
-          horizontal
-          pagingEnabled
-          scrollEnabled={swipe}
-          bounces={false}
-          showsHorizontalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentOffset={{ x: start * width, y: 0 }}
-          // Donde `contentOffset` no se aplica al montar (web, Android), se coloca al medirse.
-          onLayout={place}
-          scrollEventThrottle={16}
-          onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], {
-            useNativeDriver: true,
-          })}
-          onScrollBeginDrag={mountAll}
-          onMomentumScrollEnd={settled}
-          style={{ flex: 1 }}
-        >
-          {paged.map((link, i) => {
-            const Page = pages[link.href]!;
-            return (
-              <View
-                key={link.href}
-                style={{ width, height: '100%' }}
-                // La página que no se ve no existe para el lector de pantalla.
-                accessibilityElementsHidden={i !== index}
-                importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}
-                // Con teclado, en la web, tampoco se entra en ella.
-                {...(Platform.OS === 'web' ? { inert: i !== index } : null)}
-              >
-                {mounted.has(i) ? (
-                  <SectionContext.Provider value={{ active: i === index, entry: i === start }}>
-                    <Page />
-                  </SectionContext.Provider>
-                ) : null}
-              </View>
-            );
-          })}
-        </Animated.ScrollView>
-      </SafeAreaInsetsContext.Provider>
-      {/* Se pliegan al bajar por la página y vuelven al subir. */}
-      <Animated.View style={collapsing(barHeight)}>
-        <View
-          accessibilityRole="tablist"
-          accessibilityLabel={t('nav.sections', { pillar: t(`nav.${pillar}`) })}
-          style={{
-            flexDirection: 'row',
-            borderTopWidth: StyleSheet.hairlineWidth,
-            borderTopColor: colors.border,
-            height: barHeight,
-            paddingBottom: insets.bottom,
-            backgroundColor: colors.surface0,
-          }}
-        >
-          {links.map((link) => {
-            const on = paged[index] === link;
-            const name = t(`nav.bar.${pillar}.${link.key}`);
-            // Los mensajes de Citas no se asoman fuera de Citas: aquí es donde se señalan.
-            const news = link.href === '/citas/matches' && dating > 0;
-            const label = news ? t('nav.withNews', { name }) : name;
-            return (
-              <Pressable
-                key={link.href}
-                accessibilityRole="tab"
-                accessibilityLabel={label}
-                accessibilityState={{ selected: on }}
-                aria-selected={on}
-                testID={`section-${link.key}`}
-                accessibilityShowsLargeContentViewer
-                accessibilityLargeContentTitle={label}
-                // Al llegar con el teclado, las pestañas escondidas vuelven a verse.
-                onFocus={showChrome}
-                onPress={() => open(link)}
-                style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
-              >
-                <View>
-                  <Icon name={link.icon} size={22} color={on ? colors.ink : colors.inkMuted} />
-                  {news ? <Dot style={{ top: -2, right: -6 }} /> : null}
-                </View>
-                <Text
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.2}
-                  style={{
-                    fontSize: 11.5,
-                    lineHeight: 14,
-                    fontFamily: fontFamily('sans', on ? '700' : '500'),
-                    color: on ? colors.ink : colors.inkMuted,
-                  }}
-                >
-                  {name}
-                </Text>
-              </Pressable>
-            );
-          })}
-          <Animated.View
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: INDICATOR_INSET,
-              width: tab - INDICATOR_INSET * 2,
-              height: 2,
-              borderRadius: 1,
-              backgroundColor: colors.ink,
-              transform: [{ translateX: indicator }],
-            }}
-          />
-        </View>
-      </Animated.View>
+      <Animated.ScrollView
+        ref={scroll}
+        horizontal
+        pagingEnabled
+        scrollEnabled={swipe}
+        bounces={false}
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentOffset={{ x: start * width, y: 0 }}
+        // Donde `contentOffset` no se aplica al montar (web, Android), se coloca al medirse.
+        onLayout={place}
+        scrollEventThrottle={16}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], {
+          useNativeDriver: true,
+        })}
+        onScrollBeginDrag={mountAll}
+        onMomentumScrollEnd={settled}
+        style={{ flex: 1 }}
+      >
+        {paged.map((link, i) => {
+          const Page = pages[link.href]!;
+          return (
+            <View
+              key={link.href}
+              style={{ width, height: '100%' }}
+              // La página que no se ve no existe para el lector de pantalla.
+              accessibilityElementsHidden={i !== index}
+              importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}
+              // Con teclado, en la web, tampoco se entra en ella.
+              {...(Platform.OS === 'web' ? { inert: i !== index } : null)}
+            >
+              {mounted.has(i) ? (
+                <SectionContext.Provider value={{ active: i === index, entry: i === start }}>
+                  <Page />
+                </SectionContext.Provider>
+              ) : null}
+            </View>
+          );
+        })}
+      </Animated.ScrollView>
     </View>
   );
 }
