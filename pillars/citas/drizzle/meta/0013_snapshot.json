@@ -48,10 +48,7 @@
       "compositePrimaryKeys": {
         "ended_matches_account_id_other_id_pk": {
           "name": "ended_matches_account_id_other_id_pk",
-          "columns": [
-            "account_id",
-            "other_id"
-          ]
+          "columns": ["account_id", "other_id"]
         }
       },
       "uniqueConstraints": {},
@@ -109,11 +106,7 @@
       "compositePrimaryKeys": {
         "hidden_owner_id_hidden_id_source_pk": {
           "name": "hidden_owner_id_hidden_id_source_pk",
-          "columns": [
-            "owner_id",
-            "hidden_id",
-            "source"
-          ]
+          "columns": ["owner_id", "hidden_id", "source"]
         }
       },
       "uniqueConstraints": {},
@@ -243,10 +236,7 @@
       "compositePrimaryKeys": {
         "likes_liker_id_target_id_pk": {
           "name": "likes_liker_id_target_id_pk",
-          "columns": [
-            "liker_id",
-            "target_id"
-          ]
+          "columns": ["liker_id", "target_id"]
         }
       },
       "uniqueConstraints": {},
@@ -400,10 +390,7 @@
       "compositePrimaryKeys": {
         "passes_passer_id_target_id_pk": {
           "name": "passes_passer_id_target_id_pk",
-          "columns": [
-            "passer_id",
-            "target_id"
-          ]
+          "columns": ["passer_id", "target_id"]
         }
       },
       "uniqueConstraints": {},
@@ -681,9 +668,7 @@
         "profiles_id_unique": {
           "name": "profiles_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "policies": {},

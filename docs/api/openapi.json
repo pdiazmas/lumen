@@ -53435,8 +53435,14 @@
                         "format": "date-time"
                       },
                       "reports": {
-                        "type": "integer",
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
                         "minimum": 0
+                      },
+                      "measured": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -53445,7 +53451,8 @@
                       "status",
                       "verification",
                       "createdAt",
-                      "reports"
+                      "reports",
+                      "measured"
                     ],
                     "additionalProperties": false
                   }
@@ -53623,8 +53630,14 @@
                           "format": "date-time"
                         },
                         "reports": {
-                          "type": "integer",
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
                           "minimum": 0
+                        },
+                        "measured": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -53633,7 +53646,8 @@
                         "status",
                         "verification",
                         "createdAt",
-                        "reports"
+                        "reports",
+                        "measured"
                       ],
                       "additionalProperties": false
                     },
