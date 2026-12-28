@@ -191,26 +191,41 @@ const BORDER = 1;
 /** Aire entre el borde de la cápsula y el resalte de la pestaña abierta. */
 const HIGHLIGHT_INSET = space[1];
 
-/** El resalte de la pestaña abierta: una pastilla detrás del icono y el nombre. */
-function Highlight({ at, slot }: { at: TabBarPosition; slot: number }) {
+/**
+ * El resalte de la pestaña abierta: una pastilla detrás del icono y el nombre. Quieto se coloca sin
+ * medir nada, así que sale ya en su sitio con la pantalla que entra; siguiendo al dedo necesita el
+ * ancho del hueco (`slot`).
+ */
+function Highlight({ at, slots, slot }: { at: TabBarPosition; slots: number; slot: number }) {
   const { colors } = useTheme();
+  const still = typeof at === 'number';
   return (
-    <Animated.View
+    <View
       pointerEvents="none"
-      testID="tab-highlight"
       style={{
         position: 'absolute',
         top: HIGHLIGHT_INSET,
         bottom: HIGHLIGHT_INSET,
         left: HIGHLIGHT_INSET,
-        width: slot,
-        borderRadius: radius.full,
-        backgroundColor: colors.surface2,
-        transform: [
-          { translateX: typeof at === 'number' ? at * slot : Animated.multiply(at, slot) },
-        ],
+        right: HIGHLIGHT_INSET,
       }}
-    />
+    >
+      <Animated.View
+        // Otra vista al pasar de seguir al dedo a estar quieto: no hereda lo que ya se había movido.
+        key={still ? 'still' : 'following'}
+        testID="highlight"
+        style={{
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: still ? `${(at * 100) / slots}%` : 0,
+          width: `${100 / slots}%`,
+          borderRadius: radius.full,
+          backgroundColor: colors.surface2,
+          transform: still ? [] : [{ translateX: Animated.multiply(at, slot) }],
+        }}
+      />
+    </View>
   );
 }
 
@@ -253,7 +268,7 @@ export function TabBar({
   // El botón del centro ocupa un hueco más.
   const open = center && index >= left.length ? index + 1 : index;
   const at = highlight ?? (index < 0 ? undefined : open);
-  const slot = width / (items.length + (center ? 1 : 0));
+  const slots = items.length + (center ? 1 : 0);
   const capsule = (tabs: TabItem[]) =>
     tabs.map((item) => (
       <Tab
@@ -290,7 +305,7 @@ export function TabBar({
           borderColor: colors.border,
         }}
       >
-        {at === undefined || !width ? null : <Highlight at={at} slot={slot} />}
+        {at === undefined ? null : <Highlight at={at} slots={slots} slot={width / slots} />}
         {capsule(left)}
         {center ? <CenterButton {...center} fill={colors.ink} ink={colors.surface0} /> : null}
         {capsule(right)}
