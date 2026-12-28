@@ -1,5 +1,5 @@
 import type { WorkContract } from '@lumen/contracts';
-import { Badge, Button, Card, PaymentSheet, Text, announce, space } from '@lumen/ui';
+import { Badge, Button, Card, PaymentSheet, Text, announce, space, SheetGroup } from '@lumen/ui';
 import { router } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { useRef, useState } from 'react';
@@ -166,27 +166,29 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
           )}
         </View>
       </View>
-      {sheet === 'details' ? (
-        <ContractDetails
-          contract={contract}
-          onDone={done}
-          onCancel={() => setSheet('cancel')}
-          onClose={() => setSheet(null)}
-        />
-      ) : null}
-      {sheet === 'cancel' && out ? (
-        <ConfirmSheet
-          title={t(`trabajo.deal.out.${out}.action`)}
-          cancelLabel={t(out === 'accept' ? 'trabajo.deal.notNow' : 'trabajo.deal.keep')}
-          text={t(`trabajo.deal.out.${out}.text`, named)}
-          onConfirm={async () => {
-            await trabajoApi.cancelContract(contract.id);
-            announce(t(out === 'ask' ? 'trabajo.said.releaseAsked' : 'trabajo.said.released'));
-            done();
-          }}
-          onClose={() => setSheet(null)}
-        />
-      ) : null}
+      <SheetGroup>
+        {sheet === 'details' ? (
+          <ContractDetails
+            contract={contract}
+            onDone={done}
+            onCancel={() => setSheet('cancel')}
+            onClose={() => setSheet(null)}
+          />
+        ) : null}
+        {sheet === 'cancel' && out ? (
+          <ConfirmSheet
+            title={t(`trabajo.deal.out.${out}.action`)}
+            cancelLabel={t(out === 'accept' ? 'trabajo.deal.notNow' : 'trabajo.deal.keep')}
+            text={t(`trabajo.deal.out.${out}.text`, named)}
+            onConfirm={async () => {
+              await trabajoApi.cancelContract(contract.id);
+              announce(t(out === 'ask' ? 'trabajo.said.releaseAsked' : 'trabajo.said.released'));
+              done();
+            }}
+            onClose={() => setSheet(null)}
+          />
+        ) : null}
+      </SheetGroup>
       {sheet === 'rate' ? (
         // Valoración a la otra parte tras el trabajo (TRA-28).
         <RatingSheet

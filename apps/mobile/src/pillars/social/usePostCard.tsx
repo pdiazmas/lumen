@@ -1,4 +1,5 @@
 import type { Post } from '@lumen/contracts';
+import { SheetGroup } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { haptic } from '@/shell/haptics';
@@ -61,7 +62,7 @@ export function usePostCard(initial: Post, onRemoved?: () => void) {
   };
   const close = () => setSheet(null);
   const sheets = (
-    <>
+    <SheetGroup>
       {sheet === 'share' ? (
         <ShareSheet
           post={post}
@@ -90,7 +91,7 @@ export function usePostCard(initial: Post, onRemoved?: () => void) {
           onRemoved={onRemoved}
         />
       ) : null}
-    </>
+    </SheetGroup>
   );
   return { post, open, like, toggleSave, failed, sheet, setSheet, sheets };
 }

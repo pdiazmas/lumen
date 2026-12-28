@@ -9,6 +9,7 @@ import {
   size,
   space,
   useTheme,
+  SheetGroup,
 } from '@lumen/ui';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -372,45 +373,47 @@ function Viewer({
         </ScrollView>
       ) : null}
       {story.own ? null : <ReplyBox key={story.id} story={story} onTyping={setTyping} />}
-      {sheet === 'menu' && story.own ? (
-        <OwnMenu
-          story={story}
-          highlightId={destacada}
-          onClose={close}
-          onInsights={() => setSheet('insights')}
-          onRemove={() => setSheet('delete')}
-        />
-      ) : null}
-      {sheet === 'menu' && !story.own ? (
-        <Sheet visible title={t('social.more')} onClose={close}>
-          <ListItem
-            icon="escudo-alerta"
-            title={t('social.report.historia')}
-            last
-            onPress={() => setSheet('report')}
+      <SheetGroup>
+        {sheet === 'menu' && story.own ? (
+          <OwnMenu
+            story={story}
+            highlightId={destacada}
+            onClose={close}
+            onInsights={() => setSheet('insights')}
+            onRemove={() => setSheet('delete')}
           />
-        </Sheet>
-      ) : null}
-      {sheet === 'report' ? (
-        <ReportSheet target={{ kind: 'historia', targetId: story.id }} onClose={close} />
-      ) : null}
-      {sheet === 'insights' ? <StoryInsightsSheet story={story} onClose={close} /> : null}
-      {sheet === 'delete' ? (
-        <ConfirmSheet
-          title={t('social.deleteStory')}
-          text={t('social.deleteStoryText')}
-          danger
-          onClose={close}
-          onConfirm={async () => {
-            await unlessGone(storiesApi.remove(story.id));
-            close();
-            const left = stories.filter((s) => s.id !== story.id);
-            if (!left.length) return leave();
-            setStories(left);
-            setIndex(Math.min(index, left.length - 1));
-          }}
-        />
-      ) : null}
+        ) : null}
+        {sheet === 'menu' && !story.own ? (
+          <Sheet visible title={t('social.more')} onClose={close}>
+            <ListItem
+              icon="escudo-alerta"
+              title={t('social.report.historia')}
+              last
+              onPress={() => setSheet('report')}
+            />
+          </Sheet>
+        ) : null}
+        {sheet === 'report' ? (
+          <ReportSheet target={{ kind: 'historia', targetId: story.id }} onClose={close} />
+        ) : null}
+        {sheet === 'insights' ? <StoryInsightsSheet story={story} onClose={close} /> : null}
+        {sheet === 'delete' ? (
+          <ConfirmSheet
+            title={t('social.deleteStory')}
+            text={t('social.deleteStoryText')}
+            danger
+            onClose={close}
+            onConfirm={async () => {
+              await unlessGone(storiesApi.remove(story.id));
+              close();
+              const left = stories.filter((s) => s.id !== story.id);
+              if (!left.length) return leave();
+              setStories(left);
+              setIndex(Math.min(index, left.length - 1));
+            }}
+          />
+        ) : null}
+      </SheetGroup>
     </StoryStage>
   );
 }

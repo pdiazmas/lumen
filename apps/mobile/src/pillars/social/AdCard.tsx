@@ -1,5 +1,15 @@
 import type { ReelAd } from '@lumen/contracts';
-import { Badge, Button, ListItem, Sheet, Text, radius, space, useTheme } from '@lumen/ui';
+import {
+  Badge,
+  Button,
+  ListItem,
+  Sheet,
+  Text,
+  radius,
+  space,
+  useTheme,
+  SheetGroup,
+} from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -147,7 +157,9 @@ export function AdCard({
           />
         </View>
       </View>
-      {sheet === 'buy' ? <ProductSheet product={product} onClose={close} /> : null}
+      <SheetGroup>
+        {sheet === 'buy' ? <ProductSheet product={product} onClose={close} /> : null}
+      </SheetGroup>
       {sheet === 'info' ? <AdInfoSheet ad={ad} onClose={close} onHide={hide} /> : null}
     </View>
   );
