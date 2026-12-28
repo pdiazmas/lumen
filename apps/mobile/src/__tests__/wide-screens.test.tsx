@@ -2,6 +2,7 @@
 import { AppState, Dimensions, ScrollView, StyleSheet } from 'react-native';
 import { renderRouter as renderWithFakeTimers } from 'expo-router/testing-library';
 import { centerApi } from '@/center/api';
+import { compileWith } from '@/testing/pillars';
 import { act, fireEvent, renderRouter, screen } from '@/testing/render';
 import { mockServer, routes, signedIn } from '@/testing/router';
 
@@ -14,6 +15,7 @@ const window = Dimensions.get('window');
 const widen = (width: number) => act(() => Dimensions.set({ window: { ...window, width } }));
 
 beforeEach(() => {
+  compileWith();
   signedIn();
   mockServer({});
 });

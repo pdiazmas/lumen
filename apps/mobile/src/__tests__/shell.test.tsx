@@ -4,6 +4,7 @@ import { Animated, AppState, type AppStateStatus } from 'react-native';
 import { chromeScrollTracker, chromeShown, showChrome } from '@/shell/chrome';
 import { useNotificationPrefs } from '@/state/notificationPrefs';
 import { useSession } from '@/state/session';
+import { compileWith } from '@/testing/pillars';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
@@ -24,6 +25,7 @@ const foldMenus = () => {
 const shownAgain = [chromeShown, expect.objectContaining({ toValue: 1 })] as const;
 
 beforeEach(() => {
+  compileWith();
   signedIn();
   jest.clearAllMocks();
   AppState.currentState = 'active';

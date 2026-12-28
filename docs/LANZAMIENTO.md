@@ -18,12 +18,14 @@ Los precios son aproximados, de diciembre de 2026, sin IVA. Compruébalos antes 
 
 ## 2. Proveedores reales (sustituyen a los simulados)
 
-| Simulado hoy                  | Real                                          | Coste aproximado                                          |
-| ----------------------------- | --------------------------------------------- | --------------------------------------------------------- |
-| Buzón de desarrollo (códigos) | Envío de SMS y correo para los códigos        | 0,05 a 0,10 € por SMS en España; correo con plan gratuito |
-| Verificación de identidad     | Proveedor de KYC con documento, selfie y edad | 1 a 2 € por verificación                                  |
-| Tienda de compras simulada    | Compras dentro de la app de Apple y Google    | Comisión del 15 al 30 % de cada suscripción               |
-| Sin notificaciones push       | APNs (con la cuenta de Apple) y FCM           | Gratis                                                    |
+Los códigos por correo (Brevo) y por SMS (Twilio) ya son reales en la versión online: `docs/ALOJAMIENTO.md`.
+
+| Simulado hoy               | Real                                          | Coste aproximado                                          |
+| -------------------------- | --------------------------------------------- | --------------------------------------------------------- |
+| Planes de prueba (códigos) | Envío de SMS y correo para los códigos        | 0,05 a 0,10 € por SMS en España; correo con plan gratuito |
+| Verificación de identidad  | Proveedor de KYC con documento, selfie y edad | 1 a 2 € por verificación                                  |
+| Tienda de compras simulada | Compras dentro de la app de Apple y Google    | Comisión del 15 al 30 % de cada suscripción               |
+| Sin notificaciones push    | APNs (con la cuenta de Apple) y FCM           | Gratis                                                    |
 
 ## 3. Servidores (en la Unión Europea, NFR-10)
 

@@ -6,6 +6,7 @@ import { useRecentSearches } from '@/pillars/trabajo/recentSearches';
 import { workToday } from '@/pillars/trabajo/today';
 import { i18n } from '@/shell/i18n';
 import { useSession } from '@/state/session';
+import { compileWith } from '@/testing/pillars';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { TEST_ACCOUNT, mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 import {
@@ -36,6 +37,7 @@ const shift = (change: Partial<WorkContract> = {}): WorkContract => ({
 const open = (initialUrl: string) => renderRouter(routes(), { initialUrl });
 
 beforeEach(() => {
+  compileWith();
   signedIn();
   useSession.setState({ account: { ...TEST_ACCOUNT, verified: true } });
 });

@@ -2,6 +2,7 @@
 import { workToday } from '@/pillars/trabajo/today';
 import { i18n } from '@/shell/i18n';
 import { useSession } from '@/state/session';
+import { compileWith } from '@/testing/pillars';
 import { renderRouter, screen } from '@/testing/render';
 import { TEST_ACCOUNT, mockServer, routes, signedIn } from '@/testing/router';
 import { CONTRACT, button, id, press } from '@/testing/trabajoForms';
@@ -15,6 +16,7 @@ const open = (change: object = {}, initialUrl = '/privacidad/borrar') => {
 };
 
 beforeEach(async () => {
+  compileWith();
   await i18n.changeLanguage('es');
   await signedIn();
 });
