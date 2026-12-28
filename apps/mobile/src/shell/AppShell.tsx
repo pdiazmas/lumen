@@ -14,7 +14,7 @@ import { ACCOUNT_LINKS } from './accountLinks';
 import { showChrome } from './chrome';
 import { ScreenBoundary } from './CrashScreen';
 import { haptic } from './haptics';
-import { HomeBar } from './HomeBar';
+import { BottomBar } from './BottomBar';
 import { splitBar } from './mainBar';
 import { hasTopBar, isHome, sectionsOf } from './menus';
 import { reselect } from './reselect';
@@ -34,7 +34,7 @@ const UNDER_SETTINGS = ['seguridad', 'privacidad', 'ayuda', 'verificacion'];
 
 /**
  * Armazón de la app (TRV-01). En el móvil, la barra con cuatro pilares y «Más» (`splitBar`) va abajo
- * en Inicio (`HomeBar`) y arriba en las demás portadas (`TopBar`), donde abajo van las secciones del
+ * en Inicio (`BottomBar`) y arriba en las demás portadas (`TopBar`), donde abajo van las secciones del
  * pilar (`SectionBar`). En ordenador, barra lateral con todos los compilados y activos (TRV-18). Las
  * pantallas van en una pila con Inicio al fondo: se entra y se sale con transición y con el gesto de
  * volver, y la anterior conserva dónde estaba.
@@ -161,7 +161,7 @@ export function AppShell() {
           <NoticeBanner />
         </CallBar>
       </View>
-      {isHome(pathname) && !desktop ? <HomeBar {...bar} /> : null}
+      {isHome(pathname) && !desktop ? <BottomBar {...bar} /> : null}
       {sections && !desktop ? <SectionBar pillar={sections} onOpen={open} /> : null}
       {moreOpen ? (
         <OrbitMenu

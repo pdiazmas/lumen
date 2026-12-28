@@ -44,7 +44,7 @@ export interface OpenPager {
   /** Rutas de las secciones que pasan de lado, en orden. */
   paged: string[];
   index: number;
-  /** Desplazamiento lateral en puntos: la raya va al ritmo del dedo. */
+  /** Desplazamiento lateral en puntos: el resalte va al ritmo del dedo. */
   x: Animated.Value;
   show: (to: number, animated: boolean) => void;
 }

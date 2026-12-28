@@ -1,4 +1,4 @@
-import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from '@/testing/render';
 import { mockServer, routes, signedIn } from '@/testing/router';
 import { useSystemAccessibility } from '@/state/systemAccessibility';
 import { router } from 'expo-router';
@@ -85,6 +85,15 @@ test('en Inicio, que no tiene secciones, los pilares van abajo', async () => {
   await fireEvent.press(screen.getByTestId('tab-comida'));
   expect(screen).toHavePathname('/comida');
   expect(floating().some(inside('tab-inicio'))).toBe(true);
+});
+
+test('el resalte va detrás de la sección abierta', async () => {
+  await renderRouter(routes(), { initialUrl: '/comida/carrito' });
+  const bar = screen.getByLabelText('Secciones de Comida');
+  // 10 pt son el aire y el borde de la cápsula: cada pestaña mide 80, y el carrito es la tercera.
+  await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 330 } } });
+  const highlight = within(bar).getByTestId('tab-highlight');
+  expect(highlight).toHaveStyle({ width: 80, transform: [{ translateX: 160 }] });
 });
 
 test('en un detalle siguen las secciones, con la de origen marcada, y no hay barra de pilares', async () => {

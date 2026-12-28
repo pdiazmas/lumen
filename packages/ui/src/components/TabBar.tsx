@@ -1,4 +1,5 @@
-import { Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { Animated, Pressable, View } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, size, space } from '../tokens';
 import { Dot } from './Dot';
@@ -10,39 +11,53 @@ export interface TabItem {
   key: string;
   label: string;
   icon: AnyIconName;
+  /** Dentro hay algo sin ver: un punto junto al icono, y lo que dice el lector de pantalla. */
+  news?: string;
 }
 
 interface TabProps {
   item: TabItem;
+  testID: string;
   active: boolean;
   onPress: () => void;
 }
 
-function Tab({ item, active, onPress }: TabProps) {
+function Tab({ item, testID, active, onPress }: TabProps) {
   const { colors, highContrast } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   const tone = active ? 'ink' : 'inkSubtle';
+  const spoken = item.news ?? item.label;
   // Con «Alto contraste» las dos tintas son la misma: la abierta se marca además con una raya.
   const underline = active && highContrast;
   return (
     <Pressable
       accessibilityRole="tab"
-      accessibilityLabel={item.label}
+      accessibilityLabel={spoken}
       accessibilityState={{ selected: active }}
       aria-selected={active}
       // Con letra grande, mantener pulsado enseña la pestaña en grande (iOS): la barra no crece.
       accessibilityShowsLargeContentViewer
-      accessibilityLargeContentTitle={item.label}
+      accessibilityLargeContentTitle={spoken}
       aria-current={active ? 'page' : undefined}
       onPress={onPress}
-      testID={`tab-${item.key}`}
+      testID={testID}
       {...focusProps}
       style={[
-        { flex: 1, gap: 3, minWidth: size.touch, alignItems: 'center', justifyContent: 'center' },
+        {
+          flex: 1,
+          gap: 3,
+          minWidth: size.touch,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: radius.full,
+        },
         focusStyle,
       ]}
     >
-      <Icon name={item.icon} tone={tone} strokeWidth={active ? 2.4 : 2} />
+      <View>
+        <Icon name={item.icon} tone={tone} strokeWidth={active ? 2.4 : 2} />
+        {item.news ? <Dot style={{ top: -2, right: -6 }} /> : null}
+      </View>
       <Text
         variant="caption"
         maxFontSizeMultiplier={1.3}
@@ -163,9 +178,41 @@ function sides<T>(items: T[], center: unknown): [T[], T[]] {
 /** Lo que ocupa la barra: la cápsula y el aire que la separa de lo que tiene debajo. */
 export const TAB_BAR_HEIGHT = size.tabbar + space[2];
 
+/** Grosor del borde de la cápsula. */
+const BORDER = 1;
+
+/** Aire entre el borde de la cápsula y el resalte de la pestaña abierta. */
+const HIGHLIGHT_INSET = space[1];
+
+/** El resalte de la pestaña abierta: una pastilla detrás del icono y el nombre. */
+function Highlight({ at, slot }: { at: TabBarPosition; slot: number }) {
+  const { colors } = useTheme();
+  return (
+    <Animated.View
+      pointerEvents="none"
+      testID="tab-highlight"
+      style={{
+        position: 'absolute',
+        top: HIGHLIGHT_INSET,
+        bottom: HIGHLIGHT_INSET,
+        left: HIGHLIGHT_INSET,
+        width: slot,
+        borderRadius: radius.full,
+        backgroundColor: colors.surface2,
+        transform: [
+          { translateX: typeof at === 'number' ? at * slot : Animated.multiply(at, slot) },
+        ],
+      }}
+    />
+  );
+}
+
+/** Sitio de la pestaña resaltada, contando desde 0; animado, entre dos mientras se pasa de una a otra. */
+export type TabBarPosition = number | Animated.AnimatedInterpolation<number>;
+
 /**
- * Barra de pilares (TRV-01). Solo recibe los pilares activos (TRV-18). Con `center`, las pestañas
- * se reparten a los lados de un botón redondo.
+ * Barra de pestañas de la app (TRV-01): los pilares activos (TRV-18) o las secciones de uno. Con
+ * `center`, las pestañas se reparten a los lados de un botón redondo.
  */
 export function TabBar({
   items,
@@ -174,9 +221,11 @@ export function TabBar({
   label,
   backdrop,
   center,
+  highlight,
+  testID = 'tab',
 }: {
   items: TabItem[];
-  active: string;
+  active?: string;
   onSelect: (key: string) => void;
   /** Nombre de la barra para el lector de pantalla, en el idioma de la app. */
   label: string;
@@ -184,14 +233,25 @@ export function TabBar({
   backdrop?: string;
   /** Botón del centro («Más»). */
   center?: TabBarCenter;
+  /** Dónde va el resalte si acompaña al dedo; si no, en la pestaña abierta. */
+  highlight?: TabBarPosition;
+  /** Con qué empieza el identificador de cada pestaña. */
+  testID?: string;
 }) {
   const { colors } = useTheme();
+  const [width, setWidth] = useState(0);
   const [left, right] = sides(items, center);
+  const index = items.findIndex((item) => item.key === active);
+  // El botón del centro ocupa un hueco más.
+  const open = center && index >= left.length ? index + 1 : index;
+  const at = highlight ?? (index < 0 ? undefined : open);
+  const slot = width / (items.length + (center ? 1 : 0));
   const capsule = (tabs: TabItem[]) =>
     tabs.map((item) => (
       <Tab
         key={item.key}
         item={item}
+        testID={`${testID}-${item.key}`}
         active={item.key === active}
         onPress={() => onSelect(item.key)}
       />
@@ -210,16 +270,18 @@ export function TabBar({
       <View
         accessibilityRole="tablist"
         accessibilityLabel={label}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width - 2 * (space[1] + BORDER))}
         style={{
           flexDirection: 'row',
           height: size.tabbar,
           paddingHorizontal: space[1],
           borderRadius: radius.full,
           backgroundColor: colors.surface1,
-          borderWidth: 1,
+          borderWidth: BORDER,
           borderColor: colors.border,
         }}
       >
+        {at === undefined || !width ? null : <Highlight at={at} slot={slot} />}
         {capsule(left)}
         {center ? <CenterButton {...center} fill={colors.ink} ink={colors.surface0} /> : null}
         {capsule(right)}

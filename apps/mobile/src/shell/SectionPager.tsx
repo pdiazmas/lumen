@@ -1,7 +1,6 @@
 import { useTheme } from '@lumen/ui';
-import { useFocusEffect } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import {
-  useCallback,
   useEffect,
   useEffectEvent,
   useRef,
@@ -48,7 +47,7 @@ const ONLY_SECTION = { active: true, entry: true };
 
 /**
  * Las secciones de un pilar como páginas que se deslizan de lado (TRV-01): se pasa de una a otra
- * arrastrando o tocando su pestaña, abajo (`SectionBar`), y la raya sigue al dedo. Las páginas se
+ * arrastrando o tocando su pestaña, abajo (`SectionBar`), y el resalte sigue al dedo. Las páginas se
  * montan al abrirse o al empezar a arrastrar, y conservan su estado.
  */
 export function SectionPager({
@@ -91,8 +90,13 @@ export function SectionPager({
   const place = () => scroll.current?.scrollTo({ x: index * width, animated: false });
   const resized = useEffectEvent(place);
   useEffect(() => resized(), [width]);
-  // En la web, taparla con otra pantalla mueve la raya a la primera pestaña.
-  useFocusEffect(useCallback(() => x.setValue(index * width), [x, index, width]));
+  // En la web, taparla con otra pantalla mueve el resalte a la primera pestaña.
+  // Solo al volver: al cambiar de pestaña lo lleva el desplazamiento.
+  const focused = useIsFocused();
+  const align = useEffectEvent(() => x.setValue(index * width));
+  useEffect(() => {
+    if (focused) align();
+  }, [focused, width]);
 
   // Las pestañas de abajo siguen a este paginador mientras esté abierto, también bajo un detalle.
   const move = useEffectEvent(show);
