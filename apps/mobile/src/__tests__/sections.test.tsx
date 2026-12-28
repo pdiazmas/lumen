@@ -1,6 +1,7 @@
-import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from '@/testing/render';
 import { mockServer, routes, signedIn } from '@/testing/router';
 import { useSystemAccessibility } from '@/state/systemAccessibility';
+import { router } from 'expo-router';
 import { Dimensions, StyleSheet, type ViewStyle } from 'react-native';
 
 beforeEach(() => {
@@ -12,6 +13,7 @@ const selected = () =>
     .getAllByTestId(/^section-/)
     .filter((t) => t.props.accessibilityState.selected)
     .map((t) => t.props.testID);
+type TestInstance = NonNullable<typeof screen.root>;
 type Node = { props: Record<string, unknown>; parent: Node | null };
 /** El paginador: el primer desplazable horizontal que envuelve una página. */
 const pager = () =>
@@ -58,14 +60,77 @@ test('llegar a otra página sin arrastrar (gesto del lector de pantalla) tambié
   expect(pages()[1]!.children.length).toBeGreaterThan(0);
 });
 
-test('con lector de pantalla, las pestañas y el título van antes que la página, no encima (USO-05)', async () => {
-  useSystemAccessibility.setState({ screenReader: true });
-  await renderRouter(routes(), { initialUrl: '/comida' });
-  const over = screen.root!.queryAll((n: Node) => {
+/** Cabeceras y barras pintadas sobre el cuerpo de la pantalla. */
+const floating = () =>
+  screen.root!.queryAll((n: Node) => {
     const { position, zIndex } = StyleSheet.flatten(n.props.style as ViewStyle) ?? {};
     return position === 'absolute' && !!zIndex;
   }, {} as never);
-  expect(over).toEqual([]);
+const inside = (testID: string) => (root: TestInstance) =>
+  root.queryAll((n: Node) => n.props.testID === testID, {} as never).length > 0;
+
+test('los pilares van arriba, antes que la página, y las secciones, abajo', async () => {
+  await renderRouter(routes(), { initialUrl: '/comida' });
+  const tabs = screen.getAllByRole('tab').map((tab) => tab.props.testID as string);
+  expect(tabs[0]).toBe('tab-inicio');
+  expect(tabs.at(-1)).toBe('section-addresses');
+  expect(floating().some(inside('tab-inicio'))).toBe(true);
+  expect(floating().some(inside('section-addresses'))).toBe(false);
+});
+
+test('en Inicio, que no tiene secciones, los pilares van abajo', async () => {
+  await renderRouter(routes(), { initialUrl: '/inicio' });
+  expect(screen.getAllByTestId('tab-inicio')).toHaveLength(1);
+  expect(floating().some(inside('tab-inicio'))).toBe(false);
+  await fireEvent.press(screen.getByTestId('tab-comida'));
+  expect(screen).toHavePathname('/comida');
+  expect(floating().some(inside('tab-inicio'))).toBe(true);
+});
+
+test('el resalte va detrás de la sección abierta', async () => {
+  await renderRouter(routes(), { initialUrl: '/comida/carrito' });
+  const bar = screen.getByLabelText('Secciones de Comida');
+  // 10 pt son el aire y el borde de la cápsula: cada pestaña mide 80, y el carrito es la tercera.
+  await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 330 } } });
+  const highlight = within(bar).getByTestId('tab-highlight');
+  expect(highlight).toHaveStyle({ width: 80, transform: [{ translateX: 160 }] });
+});
+
+test('en un detalle siguen las secciones, con la de origen marcada, y no hay barra de pilares', async () => {
+  await renderRouter(routes(), { initialUrl: '/comida' });
+  await fireEvent.press(screen.getByTestId('section-orders'));
+  await act(async () => router.push('/comida/reservas'));
+  expect(screen.queryByTestId('tab-inicio')).toBeNull();
+  expect(selected()).toEqual(['section-orders']);
+  await fireEvent.press(screen.getByTestId('section-cart'));
+  expect(screen).toHavePathname('/comida');
+  expect(selected()).toEqual(['section-cart']);
+  expect(screen.getByTestId('tab-inicio')).toBeTruthy();
+});
+
+test('Reels marca su pestaña y desde él se pasa a otra sección', async () => {
+  await renderRouter(routes(), { initialUrl: '/social' });
+  await fireEvent.press(screen.getByTestId('section-reels'));
+  expect(screen).toHavePathname('/social/reels');
+  expect(selected()).toEqual(['section-reels']);
+  await fireEvent.press(screen.getByTestId('section-profile'));
+  expect(screen).toHavePathname('/social');
+  expect(selected()).toEqual(['section-profile']);
+});
+
+test('al llegar de fuera a un detalle no se marca ninguna sección', async () => {
+  await renderRouter(routes(), { initialUrl: '/social/perfil/laia' });
+  expect(selected()).toEqual([]);
+  await fireEvent.press(screen.getByTestId('section-explore'));
+  expect(screen).toHavePathname('/social/explorar');
+});
+
+test('con lector de pantalla, el título va antes que la página, no encima (USO-05)', async () => {
+  useSystemAccessibility.setState({ screenReader: true });
+  await renderRouter(routes(), { initialUrl: '/comida' });
+  // Solo queda superpuesta la barra de pilares, que se lee antes que la pantalla.
+  expect(floating()).toHaveLength(1);
+  expect(floating().every(inside('tab-inicio'))).toBe(true);
   await act(async () => useSystemAccessibility.setState({ screenReader: false }));
 });
 

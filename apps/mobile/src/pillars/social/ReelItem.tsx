@@ -354,7 +354,7 @@ export const ReelItem = memo(function ReelItem({
           position: 'absolute',
           left: space[4],
           right: space[2],
-          bottom: space[4],
+          bottom: insets.bottom + space[4],
           flexDirection: 'row',
           alignItems: 'flex-end',
           gap: space[4],

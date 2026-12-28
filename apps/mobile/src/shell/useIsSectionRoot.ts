@@ -3,7 +3,7 @@ import { useSectionPage } from './SectionContext';
 
 /**
  * Si esta pantalla es una sección de su pilar: una página de su paginador de secciones. Lleva el
- * título de marca y no lleva flecha, porque se cambia de sección con las pestañas de arriba.
+ * título de marca y no lleva flecha, porque se cambia de sección con las pestañas de abajo.
  */
 export function useIsSectionRoot(): boolean {
   return useSectionPage() !== null;

@@ -76,7 +76,7 @@ describe('Esqueleto de la app (TRV-01)', () => {
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Català' }));
     expect(screen.getByText('Idioma i aparença')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Inici' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Enrere' })).toBeTruthy();
   });
 
   test('sin sesión, la app vuelve a la bienvenida', async () => {

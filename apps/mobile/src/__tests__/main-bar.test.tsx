@@ -48,9 +48,10 @@ test('una sección abierta desde fuera del pilar lleva flecha; las demás, no', 
 });
 
 test.each(['/seguridad', '/ayuda'])(
-  'en %s, que se abre desde Ajustes, el botón central sigue marcado',
+  'en %s, que se abre desde Ajustes, el sitio de la barra es de la cabecera con la flecha',
   async (initialUrl) => {
     await renderRouter(routes(), { initialUrl });
-    expect(screen.getByTestId('tab-center').props.accessibilityState.selected).toBe(true);
+    expect(screen.queryByTestId('tab-center')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Atrás' })).toBeTruthy();
   },
 );
