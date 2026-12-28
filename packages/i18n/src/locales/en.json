@@ -154,7 +154,8 @@
       "comment": "Comment",
       "send": "Send rating",
       "value_one": "{{count}} star",
-      "value_other": "{{count}} stars"
+      "value_other": "{{count}} stars",
+      "missing": "Choose how many stars."
     },
     "optional": "Optional",
     "shareToSocial": "Share on Social",
@@ -2151,7 +2152,10 @@
       "shopDispatch_one": "You said this sale would ship on {{date}}",
       "shopDispatch_other": "You said {{count}} sales would ship on {{date}}",
       "shopDispatchSub_one": "Ship it or say you can’t",
-      "shopDispatchSub_other": "Ship them or say you can’t"
+      "shopDispatchSub_other": "Ship them or say you can’t",
+      "shopReturnAskedSub": "Wait until you get it before refunding",
+      "shopReturnComing": "An order is on its way back",
+      "shopReturnComingSub": "When it arrives, refund the money"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -4725,7 +4729,9 @@
       "cancelado": "Cancelled",
       "devolucion": "Return requested",
       "devuelto": "Returned",
-      "incidencia": "Not arrived"
+      "incidencia": "Not arrived",
+      "devolucionEnviada": "On its way back",
+      "revision": "Under review"
     },
     "received": "I have it",
     "tracking": "Tracking number",
@@ -4767,7 +4773,9 @@
         "cancelado": "Cancelled",
         "devolucion": "Return requested",
         "devuelto": "Returned",
-        "incidencia": "Says it hasn’t arrived"
+        "incidencia": "Says it hasn’t arrived",
+        "devolucionEnviada": "On its way back",
+        "revision": "Under review"
       },
       "paidByBuyer": "Buyer paid, shipping included",
       "commission": "LUMEN fee ({{percent}}%)",
@@ -4834,7 +4842,8 @@
         "decided": "LUMEN reviewed it and considers the order delivered. You get paid when the return period ends.",
         "review": "The LUMEN team is reviewing it. You can still explain your side.",
         "paid": "You’ve been paid: the money is in your balance.",
-        "returnLapsed": "The buyer asked to return it but didn’t send it in time: you get paid for this sale."
+        "returnLapsed": "The buyer asked to return it but didn’t send it in time: you get paid for this sale.",
+        "upheldSent": "LUMEN sided with you: the sale is yours. If the product has already come back to you, send it to the buyer again."
       },
       "allSales": "All sales",
       "newestFirst": "Newest first",
@@ -4854,7 +4863,7 @@
       "reservedName": "That name looks like LUMEN’s. Choose another.",
       "shippingError": "Enter an amount up to {{amount}}",
       "returnAddress": "Return address",
-      "returnAddressHelp": "Only people returning something see it",
+      "returnAddressHelp": "Street, postcode and city. Only people returning something see it.",
       "done": "Done. The sale is up to date.",
       "before": "by {{date}}",
       "addAddress": "Your return address is missing",
@@ -4977,7 +4986,8 @@
       },
       "returnLapsed": "The return was closed because you didn’t tell us in time that you had sent it.",
       "alreadySent": "If you did send it, write to us from “Get help” by {{until}}.",
-      "disagree": "If you disagree, write to us from “Get help” by {{until}}."
+      "disagree": "If you disagree, write to us from “Get help” by {{until}}.",
+      "upheldSent": "The LUMEN team reviewed it and sided with {{shop}}. If your parcel already reached them, they have to send it back to you; if they don’t, ask for help."
     },
     "shopSays": "{{shop}} says: “{{text}}”",
     "returnTo": "Send it to",
@@ -5048,7 +5058,9 @@
       "suplantacion": "It pretends to be another shop or brand",
       "sexual": "Sexual content",
       "otro": "Something else"
-    }
+    },
+    "publishReview": "Publish review",
+    "needsAccount": "You need a Bank account to pay. It takes a few minutes, and your order will be waiting here."
   },
   "contacts": {
     "title": "Email and phone",

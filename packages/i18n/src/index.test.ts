@@ -37,6 +37,10 @@ describe('Idiomas (NFR-14)', () => {
       'La pots tornar fins a l’11 de gener del 2027.',
     );
     expect(until('ca', '1 gen. 2027')).toBe('La pots tornar fins a l’1 gen. 2027.');
+    expect(until('ca', '11 d’abril del 2027')).toContain('a l’11 d’abril');
+    expect(until('ca', '11 de gen. 2027, 10:30')).toContain('a l’11 de gen. 2027, 10:30');
+    // Lo que ha escrito una persona se queda como lo escribió.
+    expect(until('ca', 'mercat del 11 de gener')).toContain('mercat del 11 de gener');
     expect(until('ca', '21 de gener del 2027')).toContain('fins al 21 de gener');
     expect(until('es', '11 de enero de 2027')).toContain('el 11 de enero');
   });

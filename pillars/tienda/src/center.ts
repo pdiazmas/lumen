@@ -76,10 +76,13 @@ function forSeller(row: OrderRow, now: Date): Told | null {
   if (isDecided(row) && statusOf(row, now) === 'entregado')
     return ['tienda.verdict', row.decidedAt!];
   if (row.disputedAt && openedByTeam(row)) return ['tienda.review', row.disputedAt];
+  if (statusOf(row, now) === 'devolucion' && !row.disputedAt) {
+    if (row.returnSentAt) return ['tienda.returnComing', row.returnSentAt];
+    // Que lo sepa desde que se pide, aunque aún no le toque hacer nada.
+    return [row.returnAddress ? 'tienda.returnAsked' : 'tienda.return', row.returnAskedAt!];
+  }
   if (!waitsForShop(row, now)) return null;
   if (row.claimedAt) return ['tienda.claim', row.claimedAt];
-  const returning = row.returnSentAt ?? row.returnAskedAt;
-  if (returning) return ['tienda.return', returning];
   // Llegado el día prometido se dice aparte, con todas las de ese día.
   return dispatchDue(row, now) ? null : ['tienda.order', row.createdAt];
 }

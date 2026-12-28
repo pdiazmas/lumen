@@ -357,6 +357,73 @@ describe('Vender', () => {
     await expect(env.photo(CARLA)).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
+  test('la foto de algo vendido y retirado no vuelve a verse: ni cambiándola ni al irse la tienda', async () => {
+    await env.openShop(ANA, 'Barro y Sal');
+    const fake = await env.sell(ANA);
+    await env.buy(env.order([{ variantId: fake.variants[0]!.id, quantity: 1 }], 2_000));
+    const hidden = () =>
+      expect(env.tienda.photos.open(CARLA, fake.photoId)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+    await env.tienda.moderation.remove('producto', fake.id);
+    await hidden();
+    const { category, priceCents } = fake;
+    const other = await env.photo(ANA);
+    await expect(
+      env.tienda.seller.saveProduct(ANA, fake.id, {
+        name: 'Otra cosa',
+        description: '',
+        category,
+        priceCents,
+        photoIds: [other],
+        variants: [{ name: '', stock: 1 }],
+      }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await env.tienda.purgeAccount(ANA);
+    await hidden();
+  });
+
+  test('si quien denunció se da de baja queda la foto que vio, noventa días y sin su motivo', async () => {
+    await env.openShop(ANA, 'Barro y Sal');
+    const { id, photoId, category, priceCents } = await env.sell(ANA);
+    const { moderation } = env.tienda;
+    const report = { reason: 'fraude', text: 'Es una copia' } as const;
+    const filed = await moderation.report(CARLA, 'producto', id, report);
+    await env.tienda.seller.saveProduct(ANA, id, {
+      name: 'Plato',
+      description: '',
+      category,
+      priceCents,
+      photoIds: [await env.photo(ANA)],
+      variants: [{ name: '', stock: 1 }],
+    });
+    await env.tienda.purgeAccount(CARLA);
+    const proof = await moderation.evidence('producto', id, [filed.id]);
+    // Y retirado el producto, tampoco se publica en otro.
+    await moderation.remove('producto', id);
+    await expect(env.sell(ANA, { photoIds: [photoId] })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    expect(proof.told).toEqual([]);
+    expect(proof.mediaIds).toContain(photoId);
+    env.later(91 * DAY);
+    await env.tienda.purgeUnusedPhotos();
+    expect((await moderation.evidence('producto', id, [filed.id])).mediaIds).toHaveLength(1);
+  });
+
+  test('si la tienda se da de baja con una denuncia abierta, el equipo aún ve la foto', async () => {
+    await env.openShop(ANA, 'Barro y Sal');
+    const { id, photoId } = await env.sell(ANA);
+    const report = { reason: 'fraude', text: '' } as const;
+    await env.tienda.moderation.report(CARLA, 'producto', id, report);
+    await env.tienda.purgeAccount(ANA);
+    const open = () => env.tienda.moderation.openEvidence(photoId);
+    expect((await open()).size).toBeGreaterThan(0);
+    env.later(91 * DAY);
+    await env.tienda.purgeUnusedPhotos();
+    await expect(open()).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
   test('las fotos tienen una versión pequeña para las listas', async () => {
     await env.openShop(ANA, 'Barro y Sal');
     const { photoId } = await env.sell(ANA);

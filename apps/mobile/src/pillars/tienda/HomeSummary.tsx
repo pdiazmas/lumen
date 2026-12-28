@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useFreshResource } from '@/center/fresh';
 import { SummaryCard, SummaryLines } from '@/center/SummaryCard';
 import { tiendaApi } from './api';
-import { isOngoing, itemTitle } from './texts';
+import { isOngoing, itemTitle, stageOf } from './texts';
 
 const loadOrders = () => tiendaApi.orders();
 
@@ -17,7 +17,7 @@ export default function TiendaHomeSummary() {
   const ongoing = data.orders.filter(isOngoing);
   // Primero lo que está a punto de llegar.
   const order = ongoing.find(({ status }) => status === 'enviado') ?? ongoing[0];
-  const title = order ? t(`tienda.status.${order.status}`) : t('tienda.homeTitle');
+  const title = order ? t(`tienda.status.${stageOf(order)}`) : t('tienda.homeTitle');
   const others = ongoing.length - 1;
   const text = order
     ? [

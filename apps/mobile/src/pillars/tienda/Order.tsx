@@ -17,7 +17,14 @@ import { OrderActions, ReceivedButton } from './OrderActions';
 import { ProductRow } from './ProductRow';
 import { ReviewFromOrder } from './ReviewSheet';
 import { RowSkeleton } from './skeletons';
-import { itemTitle, openProduct, recalledNames, useOrderHelp, useOrderText } from './texts';
+import {
+  itemTitle,
+  openProduct,
+  recalledNames,
+  stageOf,
+  useOrderHelp,
+  useOrderText,
+} from './texts';
 import { useOrderStep } from './useOrderStep';
 
 /** Cuánto del camino lleva: solo mientras el pedido va hacia quien compró. */
@@ -46,6 +53,7 @@ function Items({
           key={`${item.productId}-${item.variantName}`}
           photoId={item.photoId}
           title={itemTitle(item)}
+          fullText
           subtitle={euros(item.unitPriceCents * item.quantity)}
           last={i === items.length - 1}
           onPress={() => openProduct(item.productId)}
@@ -145,13 +153,13 @@ export default function Order() {
   } = useFocusedResource(useCallback(() => tiendaApi.order(id), [id]));
   const { take, moved } = useOrderStep(reload);
   // Al cambiar, el foco se queda donde estaba: se dice en qué ha quedado.
-  useSayChange(order && `${t(`tienda.status.${order.status}`)}. ${describe(order)}`);
-  if (!order) {
+  const stage = order && t(`tienda.status.${stageOf(order)}`);
+  useSayChange(order && `${stage}. ${describe(order)}`);
+  if (!order || !stage) {
     return (
       <Screen
         onRefresh={reload}
         failed={failed}
-        loading={!failed}
         missing={missing}
         header={<ScreenHeader title={t('tienda.order')} leading={<BackButton />} />}
       >
@@ -192,9 +200,9 @@ export default function Order() {
           variant="displayXl"
           accessibilityRole="header"
           adjustsFontSizeToFit
-          numberOfLines={t(`tienda.status.${status}`).split(' ').length}
+          numberOfLines={stage.split(' ').length}
         >
-          {t(`tienda.status.${status}`)}
+          {stage}
         </Text>
         <Text tone="inkMuted">{describe(order)}</Text>
         {order.disputeText ? (

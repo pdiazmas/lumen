@@ -82,6 +82,8 @@ export const NOTICE_KINDS = [
   'tienda.verdict',
   'tienda.review',
   'tienda.returnReady',
+  'tienda.returnAsked',
+  'tienda.returnComing',
   'tienda.returnEnding',
   'tienda.returnLapsed',
   'tienda.recalled',
@@ -187,6 +189,8 @@ const FIRST_APP_KINDS: ReadonlySet<NoticeKind> = new Set<NoticeKind>([
 export function noticeForOldApp(notice: Notice): Notice | null {
   // Que te paguen una petición es que te pagan: antes llegaba así.
   if (notice.kind === 'banco.requestPaid') return { ...notice, kind: 'banco.payment' };
+  // Que venga de vuelta llegaba con el mismo aviso que al pedirlo.
+  if (notice.kind === 'tienda.returnComing') return { ...notice, kind: 'tienda.return' };
   // Abriría la historia como si fuera una publicación.
   if (notice.detail === STORY_MENTION) return { ...notice, ref: null, detail: null };
   return FIRST_APP_KINDS.has(notice.kind) ? notice : null;

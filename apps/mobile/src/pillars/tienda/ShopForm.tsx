@@ -23,7 +23,7 @@ import { VerifyFirst } from '@/shell/VerifyFirst';
 import { useSession } from '@/state/session';
 import { useEuros } from '@/purchases/useEuros';
 import { sellerApi } from './api';
-import { RETURN_ADDRESS_MIN } from './TextSheet';
+import { isFullAddress } from './shipping';
 
 const DISPATCH_DAYS = [1, 2, 3, 4, 5] as const;
 
@@ -69,7 +69,7 @@ function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerP
     dispatchDays,
   });
   // La ley deja 14 días para devolver: sin una dirección, quien compra no sabría a dónde.
-  const addressed = returnAddress.trim().length >= RETURN_ADDRESS_MIN;
+  const addressed = isFullAddress(returnAddress);
   const lacking =
     name.trim().length < SHOP_NAME_MIN ? 'shopName' : addressed ? null : 'returnAddress';
   const changed =
@@ -137,9 +137,6 @@ function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerP
       <TextField
         label={t('tienda.sell.returnAddress')}
         help={t('tienda.sell.returnAddressHelp')}
-        error={
-          returnAddress.trim() && !addressed ? t('tienda.sell.missing.returnAddress') : undefined
-        }
         value={returnAddress}
         onChangeText={setReturnAddress}
         maxLength={SHIPPING_ADDRESS_MAX}
@@ -163,7 +160,12 @@ export default function ShopForm() {
       onRefresh={reload}
       failed={failed}
       loading={!data && !failed}
-      header={<ScreenHeader title={t('tienda.sell.open')} leading={<BackButton />} />}
+      header={
+        <ScreenHeader
+          title={t(refused ? 'tienda.sell.open' : 'tienda.sell.edit')}
+          leading={<BackButton />}
+        />
+      }
     >
       {refused ? (
         <VerifyFirst text={t('tienda.sell.needs.identidadText')} back="/tienda/vender" />

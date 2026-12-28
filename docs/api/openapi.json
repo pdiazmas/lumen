@@ -8762,6 +8762,8 @@
                               "tienda.verdict",
                               "tienda.review",
                               "tienda.returnReady",
+                              "tienda.returnAsked",
+                              "tienda.returnComing",
                               "tienda.returnEnding",
                               "tienda.returnLapsed",
                               "tienda.recalled",

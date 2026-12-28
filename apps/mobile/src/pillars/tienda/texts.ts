@@ -116,6 +116,12 @@ export const isClosed = ({ status }: { status: ShopOrderStatus }) =>
 export const inReview = ({ status, deadline }: Pick<ShopOrder, 'status' | 'deadline'>) =>
   (status === 'incidencia' || status === 'devolucion') && !deadline;
 
+/** En qué está, para enseñarlo: una devolución no se llama igual pedida, enviada o en revisión. */
+export const stageOf = (order: Pick<ShopOrder, 'status' | 'deadline' | 'returnSentAt'>) => {
+  if (inReview(order)) return 'revision';
+  return order.status === 'devolucion' && order.returnSentAt ? 'devolucionEnviada' : order.status;
+};
+
 /** Quien compró quiere devolverlo y la tienda no ha dicho a dónde. */
 export const lacksReturnAddress = ({ status, waiting, returnSentAt }: SellerOrder) =>
   status === 'devolucion' && waiting && !returnSentAt;
@@ -131,6 +137,8 @@ export function useSaleText() {
       t(`tienda.sell.text.${key}`, { date: deadline ? day(deadline) : '', names });
     if (status === 'cancelado') return say(cancelledKey(order, names));
     if (status === 'devuelto') return say(`returnedBy.${returnedBy ?? 'tienda'}`);
+    // También cobrada: aún tiene que mandarlo otra vez.
+    if (upheld && returnSentAt) return say('upheldSent');
     if (order.paid) return say('paid');
     if (upheld) return say('upheld');
     if (inReview(order)) return say(order.disputeText ? 'disputed' : 'review');
@@ -166,7 +174,7 @@ export function useOrderText() {
       case 'enviado':
         return say('enviado');
       case 'entregado':
-        if (order.upheld) return closed('upheld', 'disagree');
+        if (order.upheld) return closed(order.returnSentAt ? 'upheldSent' : 'upheld', 'disagree');
         if (order.returnLapsed) return closed('returnLapsed', 'alreadySent');
         // Se puede reclamar porque nadie lo ha confirmado: se dio por entregado al pasar el plazo.
         if (order.canClaim) return say('assumed');

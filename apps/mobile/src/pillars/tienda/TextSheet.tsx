@@ -3,6 +3,7 @@ import { Button, Sheet, StatusText, Text, TextField } from '@lumen/ui';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
+import { isFullAddress } from './shipping';
 
 /**
  * Hoja para contar algo en un pedido: qué ha pasado, por qué se devuelve o el número de seguimiento.
@@ -16,6 +17,8 @@ export function TextSheet({
   onChange,
   max,
   min = 0,
+  help,
+  valid = true,
   line,
   sendLabel,
   onSend,
@@ -30,6 +33,10 @@ export function TextSheet({
   max: number;
   /** Letras que hacen falta; con 0 es opcional. */
   min?: number;
+  /** Cómo escribirlo, si no se entiende solo. */
+  help?: string;
+  /** Lo escrito sirve; si no, no se envía. */
+  valid?: boolean;
   /** Una sola línea (un código), en vez de un texto. */
   line?: boolean;
   sendLabel: string;
@@ -44,7 +51,7 @@ export function TextSheet({
       <Text tone="inkMuted">{text}</Text>
       <TextField
         label={label}
-        help={min ? undefined : t('common.optional')}
+        help={help ?? (min ? undefined : t('common.optional'))}
         value={value}
         onChangeText={onChange}
         maxLength={max}
@@ -56,14 +63,11 @@ export function TextSheet({
         label={sendLabel}
         block
         loading={send.busy}
-        onPress={typed.length >= min ? () => void send.run() : undefined}
+        onPress={typed.length >= min && valid ? () => void send.run() : undefined}
       />
     </Sheet>
   );
 }
-
-/** Lo que hace falta para que una dirección se entienda: calle, número, código y ciudad. */
-export const RETURN_ADDRESS_MIN = 10;
 
 /** Decir a dónde se mandan las devoluciones, sin pasar por los demás datos de la tienda. */
 export function ReturnAddressSheet(
@@ -76,7 +80,9 @@ export function ReturnAddressSheet(
       title={t('tienda.sell.addAddressGo')}
       text={t('tienda.sell.addAddressText')}
       label={t('tienda.sell.returnAddress')}
-      min={RETURN_ADDRESS_MIN}
+      min={1}
+      help={t('tienda.sell.returnAddressHelp')}
+      valid={isFullAddress(sheet.value)}
       max={SHIPPING_ADDRESS_MAX}
       sendLabel={t('common.save')}
     />

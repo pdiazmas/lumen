@@ -7,18 +7,21 @@ import {
   type ProductReport,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
 import type { TiendaContext } from './context';
 import type { CatalogService } from './catalog';
 import type { ShopOrderService, SoldOf } from './orders';
 import type { PhotoService } from './photos';
 import { products, reports, reviews, shops } from './schema';
+import { DAY_MS } from './status';
 
 /** Lo que se puede denunciar en la Tienda. */
 export type ReportedKind = Extract<ModerationTarget, 'producto' | 'resena' | 'tienda'>;
 
 /** Productos de una tienda denunciada que lee quien decide. */
 const PRODUCTS_TOLD = 10;
+/** Lo que se guarda la foto denunciada si se da de baja quien denunció o quien vendía. */
+const ORPHAN_DAYS = 90;
 const REMOVABLE = { producto: products, resena: reviews, tienda: shops };
 
 /** Lo denunciado tal como está ahora: de quién es, qué dice, qué enseña y de qué va. */
@@ -168,8 +171,38 @@ export class TiendaModeration implements ModerationEnforcer {
     return { id: report!.id, accountId: found.accountId };
   }
 
+  /**
+   * Baja de quien denunció: no queda quién ni por qué, pero sí la foto que vio, que hace falta para
+   * decidir aunque la tienda la haya cambiado.
+   */
   async purge(reporterId: string): Promise<void> {
-    await this.ctx.db.delete(reports).where(eq(reports.reporterId, reporterId));
+    const own = eq(reports.reporterId, reporterId);
+    await this.ctx.db.delete(reports).where(and(own, eq(reports.photoIds, [])));
+    await this.ctx.db.update(reports).set({ reporterId: null, text: '' }).where(own);
+  }
+
+  /** Las denuncias de quien se fue, o de una tienda que ya no lleva nadie, no se guardan siempre. */
+  async purgeOrphans(): Promise<void> {
+    const before = new Date(this.ctx.clock.now().getTime() - ORPHAN_DAYS * DAY_MS);
+    const gone = this.ctx.db.select({ id: shops.id }).from(shops).where(isNull(shops.ownerId));
+    await this.ctx.db
+      .delete(reports)
+      .where(
+        and(
+          lt(reports.createdAt, before),
+          or(
+            isNull(reports.reporterId),
+            inArray(reports.shopId, gone),
+            inArray(
+              reports.productId,
+              this.ctx.db
+                .select({ id: products.id })
+                .from(products)
+                .where(inArray(products.shopId, gone)),
+            ),
+          ),
+        ),
+      );
   }
 }
 

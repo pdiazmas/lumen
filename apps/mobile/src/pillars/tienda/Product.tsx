@@ -99,13 +99,20 @@ export default function Product() {
           actions={product ? <ProductActions product={product} save={save} /> : undefined}
         />
       }
-      footer={product ? <BuyBar key={id} product={product} choice={choice} /> : undefined}
+      footer={
+        product ? (
+          <View style={{ gap: space[2] }}>
+            {/* El corazón está arriba y la ficha puede estar bajada: aquí se ve siempre. */}
+            <StatusText message={save.error} />
+            <BuyBar key={id} product={product} choice={choice} />
+          </View>
+        ) : undefined
+      }
     >
       {product ? (
         <>
           <PhotoPager photoIds={product.photoIds} name={product.name} />
           <Heading product={product} />
-          <StatusText message={save.error} />
           {product.paused ? <Text>{t('tienda.shopPaused')}</Text> : null}
           {choice.picker}
           {product.description ? <Text>{product.description}</Text> : null}
