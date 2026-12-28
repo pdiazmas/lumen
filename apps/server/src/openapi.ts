@@ -868,6 +868,11 @@ const ADMIN_ROUTES: Route[] = (
     },
     {
       method: 'post',
+      path: '/v1/admin/people/accounts/{id}/funds/release',
+      summary: 'Dejar que saque su saldo una cuenta cerrada por estafa (exige acceso temporal)',
+    },
+    {
+      method: 'post',
       path: '/v1/admin/people/accounts/{id}/verification/reset',
       summary: 'Dejar que repita la verificación una cuenta marcada como menor por error',
     },

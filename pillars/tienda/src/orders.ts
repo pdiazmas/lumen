@@ -72,8 +72,8 @@ type Patch = Partial<OrderRow> | null;
 type Next = (row: OrderRow, now: Date, tx: TiendaTx) => Patch | Promise<Patch>;
 /** Un pedido para el equipo: de quién es cada parte lo cambia el servidor por su nombre. */
 type StaffRow = Omit<StaffShopOrder, 'buyer' | 'seller'> & { buyerId: string; sellerId: string };
-/** De qué son unos pedidos: de un producto o de una tienda entera. */
-export type SoldOf = { productId: string } | { shopId: string };
+/** De qué son unos pedidos: de un producto, de una tienda entera o de una persona, compre o venda. */
+export type SoldOf = { productId: string } | { shopId: string } | { accountId: string };
 /** El anuncio que trajo a quien compra hasta cada producto, por identificador del producto (EMP-06). */
 export type AdsOfProducts = (productIds: string[]) => Promise<Map<string, string>>;
 
@@ -956,7 +956,7 @@ export class ShopOrderService {
     });
   }
 
-  /** Moderación ha retirado algo: lo vendido que aún no ha salido no se envía, y el dinero vuelve. */
+  /** Moderación ha retirado algo o ha cerrado una cuenta: lo vendido que aún no ha salido no se envía, y el dinero vuelve. */
   async cancelUnsent(of: SoldOf): Promise<void> {
     await eachOrFail(await this.unsentOf(of), ({ id }) =>
       this.change(id, (row, now) =>
@@ -975,13 +975,15 @@ export class ShopOrderService {
     const which =
       'shopId' in of
         ? eq(orders.shopId, of.shopId)
-        : inArray(
-            orders.id,
-            this.ctx.db
-              .select({ id: orderItems.orderId })
-              .from(orderItems)
-              .where(eq(orderItems.productId, of.productId)),
-          );
+        : 'accountId' in of
+          ? or(eq(orders.buyerId, of.accountId), eq(orders.sellerId, of.accountId))
+          : inArray(
+              orders.id,
+              this.ctx.db
+                .select({ id: orderItems.orderId })
+                .from(orderItems)
+                .where(eq(orderItems.productId, of.productId)),
+            );
     return this.ctx.db
       .select()
       .from(orders)
@@ -1049,6 +1051,8 @@ export class ShopOrderService {
     }
     // También con una medida: es dinero ya ganado, que se queda en su cuenta (MED-06, EST3-03).
     if (!payable(row, now)) return;
+    // Salvo si se cerró por estafa: hasta que soporte lo apruebe, no se ingresa.
+    if ((await this.ctx.people.fundsHeld([row.sellerId])).size) return;
     // Con la fila bloqueada: mientras se ingresa no se puede devolver.
     await this.ctx.db.transaction(async (tx) => {
       const [latest] = await tx.select().from(orders).where(eq(orders.id, row.id)).for('update');

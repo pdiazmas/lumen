@@ -51,6 +51,19 @@ describe('medidas sobre la cuenta y orden de la cola (TRV-07, CUM-02)', () => {
     });
   });
 
+  it('solo un cierre por un caso de estafa retiene el dinero', async () => {
+    const { moderation, accounts } = await createTestModeration();
+    const spam = await moderation.intake.report(report());
+    await moderation.decisions.decide(spam, MOD_A, decision('cerrar'));
+    expect(accounts.fraud.has(ADRIAN)).toBe(false);
+    const scam = await moderation.intake.report(report({ origin: 'nucleo', reason: 'fraude' }));
+    await moderation.decisions.decide(scam, MOD_A, decision('restringir'));
+    expect(accounts.fraud.has(ADRIAN)).toBe(false);
+    await moderation.decisions.reopen(scam);
+    await moderation.decisions.decide(scam, MOD_A, decision('cerrar'));
+    expect(accounts.fraud.has(ADRIAN)).toBe(true);
+  });
+
   it('quien aprobó un cierre tampoco resuelve su reclamación (SEG-56)', async () => {
     const { moderation, accounts } = await createTestModeration();
     const caseId = await moderation.intake.report(report());

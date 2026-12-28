@@ -26,6 +26,11 @@ export const ERROR_CODES = [
   'PAYMENTS_HELD',
   'SPENDING_LIMIT',
   'TRANSFER_WAIT',
+  /** Se cerró por estafa: soporte tiene que aprobar que saque el dinero. */
+  'FUNDS_HELD',
+  /** Con una medida, no saca lo que debe a quien ya ha trabajado para su empresa. */
+  'WAGES_OWED',
+  'PAYROLL_LIMIT',
   'BALANCE_REMAINING',
   'ORDERS_OPEN',
   'PASSKEY_REQUIRED',
@@ -91,6 +96,9 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   PAYMENTS_HELD: 423,
   SPENDING_LIMIT: 409,
   TRANSFER_WAIT: 409,
+  FUNDS_HELD: 409,
+  WAGES_OWED: 409,
+  PAYROLL_LIMIT: 409,
   BALANCE_REMAINING: 409,
   ORDERS_OPEN: 409,
   PASSKEY_REQUIRED: 403,
@@ -141,6 +149,9 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   SPENDING_LIMIT: 'Has llegado al tope de envíos de hoy o de este mes.',
   TRANSFER_WAIT:
     'Las transferencias a otros bancos se activan unos días después de abrir la cuenta.',
+  FUNDS_HELD: 'Para sacar el dinero de esta cuenta, escribe a soporte.',
+  WAGES_OWED: 'Deja en la cuenta lo que debes por turnos ya hechos.',
+  PAYROLL_LIMIT: 'Has llegado al tope de lo que se paga en turnos en 24 horas.',
   BALANCE_REMAINING: 'Deja a cero tu cuenta de Banco y tus huchas antes de borrar la cuenta.',
   OWN_ACCOUNT: 'Te afecta a ti: lo tiene que llevar otra persona del equipo.',
   ORDERS_OPEN: 'Tienes pedidos con dinero pendiente.',

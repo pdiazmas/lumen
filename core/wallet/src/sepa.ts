@@ -37,7 +37,9 @@ export class SepaService {
 
   /**
    * Llevarse el dinero a otro banco se puede siempre, también con una medida de moderación o sin la
-   * identidad verificada (EST3-03): lo que esas dos cosas impiden es pagar a alguien de LUMEN.
+   * identidad verificada (EST3-03): lo que esas dos cosas impiden es pagar a alguien de LUMEN. Hay dos
+   * excepciones: una cuenta cerrada por estafa espera a soporte, y quien tiene una medida deja en ella
+   * lo que debe a quien ya ha trabajado para su empresa.
    */
   async send(ownerId: string, input: SepaTransferCreate): Promise<Movement> {
     const from = await this.accounts.require(ownerId);
@@ -48,6 +50,7 @@ export class SepaService {
     const to = repeated
       ? ((await this.accounts.byIban(input.iban)) ?? (await this.accounts.exterior()))
       : await this.destination(from, input.iban);
+    const reservedCents = repeated ? 0 : await this.reserved(ownerId);
     const row = await this.ledger.run(async (tx) => {
       const transfer = await this.ledger.post(tx, {
         kind: 'transferencia',
@@ -68,10 +71,20 @@ export class SepaService {
         .onConflictDoNothing()
         .returning();
       if (!added) await this.assertSame(tx, transfer.id, details);
+      // Con la cuenta ya bloqueada por el asiento: dos envíos a la vez no sacan lo reservado.
+      if (reservedCents && (await this.ledger.balance(from.id, tx)) < reservedCents)
+        throw new LumenError('WAGES_OWED');
       return transfer;
     });
     const [movement] = await this.movements.hydrate(from, [row]);
     return movement!;
+  }
+
+  /** Lo que tiene que quedar en la cuenta de quien saca su dinero con una medida. */
+  private async reserved(ownerId: string): Promise<number> {
+    const { restricted, fundsHeld } = await this.ctx.identity.standing(ownerId);
+    if (fundsHeld) throw new LumenError('FUNDS_HELD');
+    return restricted ? ((await this.ctx.owedWages?.(ownerId)) ?? 0) : 0;
   }
 
   /** La cuenta de LUMEN de ese IBAN, con las reglas de cualquier pago a una persona, o el exterior. */

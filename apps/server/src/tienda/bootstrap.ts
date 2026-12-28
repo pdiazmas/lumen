@@ -23,6 +23,7 @@ export const tiendaPorts = (identity: Identity, wallet: Wallet): TiendaPorts => 
       return new Set(profiles.filter((one) => one.verified).map((one) => one.accountId));
     },
     active: (accountIds) => identity.directory.activeAmong(accountIds),
+    fundsHeld: (accountIds) => identity.directory.fundsHeldAmong(accountIds),
     blockedIds: (accountId) => identity.blocks.blockedIds(accountId),
     canCollect: async (accountId) => !!(await wallet.accounts.find(accountId)),
   },

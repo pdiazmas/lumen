@@ -68,6 +68,7 @@ export const NOTICE_KINDS = [
   'comida.tableCancelled',
   'comida.order',
   'comida.booking',
+  'comida.bookingGone',
   'comida.claim',
   'comida.verdict',
   'tienda.shipped',

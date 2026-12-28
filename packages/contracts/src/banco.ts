@@ -12,12 +12,19 @@ export const MONEY_MAX_CENTS = 1_000_000;
 /**
  * Topes de lo que una cuenta puede enviar a otras personas y a otros bancos (SEG-72): 3.000 € en
  * 24 horas y 10.000 € en 30 días. Son los de partida; el servidor puede cambiarlos sin tocar código
- * (`BANK_DAILY_LIMIT_CENTS`, `BANK_MONTHLY_LIMIT_CENTS`).
+ * (`BANK_DAILY_LIMIT_CENTS`, `BANK_MONTHLY_LIMIT_CENTS`). Las nóminas y los turnos no cuentan en ellos:
+ * tienen el suyo, 10.000 € en 24 horas (`BANK_PAYROLL_LIMIT_CENTS`).
  */
-export const SPENDING_LIMITS = { dailyCents: 300_000, monthlyCents: 1_000_000 } as const;
+export const SPENDING_LIMITS = {
+  dailyCents: 300_000,
+  monthlyCents: 1_000_000,
+  payrollCents: 1_000_000,
+} as const;
 export interface SpendingLimits {
   dailyCents: number;
   monthlyCents: number;
+  /** Lo pagado en nóminas y turnos en 24 horas. */
+  payrollCents: number;
 }
 /**
  * Días desde que se abre la cuenta hasta que puede transferir a otros bancos (SEG-72): quien

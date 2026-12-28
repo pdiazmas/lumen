@@ -98,6 +98,7 @@ export function decisionsInForce(db: ModerationDb, where: SQL | undefined) {
       id: decisions.caseId,
       seq: cases.seq,
       action: decisions.action,
+      reason: cases.reason,
       joinedTo: cases.joinedTo,
     })
     .from(decisions)

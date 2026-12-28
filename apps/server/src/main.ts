@@ -24,6 +24,7 @@ import { VERSION } from './observability/version';
 import { reconcile } from './ops/reconcile';
 import { checkSpace, checkStaffAudit, TaskRunner } from './ops/tasks';
 import { safeError } from './security/logging';
+import type { Trabajo } from '@lumen/trabajo';
 import { Logger } from '@nestjs/common';
 
 /** Cada cuánto se pasan las tareas de limpieza, devoluciones y pagos programados. */
@@ -65,13 +66,15 @@ async function main() {
   if (unknown.length) logger.warn({ unknown }, 'Hay variables que nadie lee');
   const storage = config.s3 && new S3BlobStore(config.s3);
   const { identity, devOutbox, sender } = await bootstrapIdentity(config);
+  // Trabajo arranca después de la Cartera, que le pregunta lo que deben las empresas.
+  const wages: Partial<Pick<Trabajo, 'owedWages'>> = {};
   // Las que no dependen entre sí, a la vez: quien despierta al servidor espera lo que tarde esto.
   const [{ messaging, hub }, { social }, { citas }, { wallet }, { support }, { analytics }] =
     await Promise.all([
       bootstrapMessaging(config, identity),
       bootstrapSocial(config, identity),
       bootstrapCitas(config, identity),
-      bootstrapWallet(config, identity),
+      bootstrapWallet(config, identity, async (id) => (await wages.owedWages?.(id)) ?? 0),
       bootstrapSupport(config, sender),
       bootstrapAnalytics(config),
     ]);
@@ -80,6 +83,7 @@ async function main() {
     bootstrapComida(config, identity, wallet),
   ]);
   const { trabajo } = await bootstrapTrabajo(config, identity, wallet, comida);
+  wages.owedWages = trabajo?.owedWages;
   const { moderation, staff } = await bootstrapModeration(
     config,
     { identity, messaging, social, citas, comida, tienda, trabajo },
@@ -141,6 +145,8 @@ async function main() {
       ['devoluciones de Comida', async () => comida?.settleRefunds()],
       // Cobros que se quedaron sin pedido porque el servidor se paró a medias (EST-40).
       ['cobros de Comida', async () => comida?.settleIntents()],
+      // Ventas de restaurantes cuya cuenta cerró la moderación: nadie puede entrar a cobrarlas.
+      ['ventas de cuentas cerradas', async () => comida?.settleClosed(), 'banco'],
       // Ingresos a restaurantes que se quedaron a medias (R10A-06).
       ['liquidaciones de Comida', async () => comida?.settlePayouts(), 'banco'],
       // Plazos de envío y devolución de la Tienda, y los ingresos a quien vende.

@@ -67,6 +67,15 @@ export function createComida(ctx: ComidaContext) {
     settleRefunds: () => refunds.settle(),
     settleIntents: () => orders.settleIntents(),
     settlePayouts: () => settlements.settlePayouts(),
+    /** Ingresa lo ya vendido a quien tiene la cuenta cerrada y no puede entrar a cobrarlo. */
+    settleClosed: () => settlements.settleClosed(),
+    /** Moderación ha cerrado la cuenta: se anula lo que tenía en marcha, como cliente y como local. */
+    async cancelAccount(accountId: string): Promise<void> {
+      await orders.cancelUnstarted(accountId);
+      await reservations.cancelByLumen(accountId);
+      await waiting.purge(accountId);
+      await owners.cancelUnserved(accountId);
+    },
     /** Lo que impide la baja: una incidencia sin resolver, una devolución por hacer o ventas por cobrar. */
     async assertSettled(accountId: string): Promise<void> {
       await orders.assertSettled(accountId);

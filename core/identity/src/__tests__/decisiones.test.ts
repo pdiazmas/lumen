@@ -29,6 +29,23 @@ test('quien resulta ser menor queda limitado en el acto, y al corregirlo vuelve 
   expect(await directory.isActive(id)).toBe(true);
 });
 
+test('cerrada por estafa, su dinero espera a soporte, y lo aprobado no se vuelve a retener', async () => {
+  const id = await namedAccount(env, 'marta', PHONE);
+  const { directory, staff } = env.identity;
+  await staff.close(id, false);
+  expect(await directory.closedAmong([id])).toEqual(new Set([id]));
+  expect(await staff.fundsHeld(id)).toBe(false);
+  await expect(staff.releaseFunds(id)).rejects.toMatchObject({ code: 'CONFLICT' });
+  await staff.close(id, true);
+  expect(await directory.fundsHeldAmong([id])).toEqual(new Set([id]));
+  await staff.releaseFunds(id);
+  await staff.close(id, true);
+  expect(await staff.fundsHeld(id)).toBe(false);
+  await staff.reinstate(id);
+  await staff.close(id, true);
+  expect(await staff.fundsHeld(id)).toBe(true);
+});
+
 describe('lo que se da una vez por persona (NUC-21, TRV-13)', () => {
   const again = async () => (await signUp(env, DEVICE, PHONE)).account.id;
 

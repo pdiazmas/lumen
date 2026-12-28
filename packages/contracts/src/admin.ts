@@ -573,6 +573,8 @@ export const AccountDetailSchema = z
     openCases: z.array(ModerationCaseSchema),
     /** Solo con un acceso `contacto` aprobado y vigente. */
     contact: AccountContactSchema.nullable(),
+    /** Se cerró por estafa y su dinero espera a que soporte apruebe que lo saque. */
+    fundsHeld: z.boolean(),
   })
   .strict();
 export type AccountDetail = z.infer<typeof AccountDetailSchema>;

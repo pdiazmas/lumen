@@ -75,7 +75,9 @@ describe('Lo que se debe al irse (NUC-14)', () => {
     later(UNTIL_SHIFT);
     identity.restricted.add(LAIA);
     await expect(trabajo().assertSettled(LAIA)).rejects.toMatchObject(REFUSED);
+    expect(await trabajo().owedWages(LAIA)).toBe(5500);
     bank.balanceCents = 5499;
+    expect(await trabajo().owedWages(LAIA)).toBe(0);
     await expect(trabajo().assertSettled(LAIA)).resolves.toBeUndefined();
     bank.balanceCents = 5500;
     await trabajo().contracts.pay(LAIA, id);

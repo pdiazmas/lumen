@@ -72,11 +72,12 @@ export class AdminAccountsController {
     await this.access.assertNotOwn(me, [id]);
     const grant = await this.staff.grants.require(me.member.id, id, 'caso');
     const contactGrant = await this.staff.grants.active(me.member.id, id, 'contacto');
-    const [view, history, verifications, counts] = await Promise.all([
+    const [view, history, verifications, counts, fundsHeld] = await Promise.all([
       this.identity.staff.account(id),
       this.moderation.cases.byAccount(id),
       this.identity.staff.verificationHistory(id),
       this.moderation.cases.reportCounts([id]),
+      this.identity.staff.fundsHeld(id),
     ]);
     const team = await this.staff.team.named(history.decisions.flatMap(decidersOf));
     const names = new Map(team.map((member) => [member.id, member.name]));
@@ -114,6 +115,7 @@ export class AdminAccountsController {
       events,
       openCases: history.cases.filter((c) => c.status === 'abierto'),
       contact: contactGrant ? await this.identity.staff.contact(id) : null,
+      fundsHeld,
     };
   }
 
@@ -139,6 +141,15 @@ export class AdminAccountsController {
   async stopRecovery(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
     await this.withCase(me, id, 'Recuperación parada');
     await this.identity.staff.stopRecovery(id);
+  }
+
+  /** Cerrada por estafa: soporte ha comprobado que el dinero es suyo y puede sacarlo a otro banco. */
+  @Post('accounts/:id/funds/release')
+  @HttpCode(204)
+  @RequiresStaff('support')
+  async releaseFunds(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
+    await this.withCase(me, id, 'Retirada del saldo aprobada');
+    await this.identity.staff.releaseFunds(id);
   }
 
   /** El proveedor dijo que era menor y se equivocó: puede volver a verificarse. */

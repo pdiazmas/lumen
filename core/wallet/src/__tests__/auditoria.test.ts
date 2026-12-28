@@ -480,6 +480,21 @@ describe('Peticiones, recibos, nómina y baja', () => {
     await expect(payroll(1_000_001)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
   });
 
+  test('los turnos tienen su propio tope en 24 horas, aparte del de los envíos', async () => {
+    for (let i = 0; i < 2; i += 1) await topup(LAIA, 1_000_000);
+    const payroll = (amountCents: number) =>
+      wallet().payments.payroll(
+        LAIA,
+        { to: MARTA, amountCents, concept: 'Turno', idempotencyKey: uuidv7() },
+        `contrato:${uuidv7()}`,
+      );
+    await payroll(600_000);
+    await expect(payroll(400_001)).rejects.toMatchObject({ code: 'PAYROLL_LIMIT' });
+    await payroll(400_000);
+    later(24 * 60 * MINUTE + 1);
+    await payroll(400_001);
+  });
+
   test('una medida no quita la deuda: el turno se paga, y otro pago no', async () => {
     await topup(LAIA, 5000);
     const payment = { to: MARTA, amountCents: 2000, concept: 'Turno', idempotencyKey: uuidv7() };

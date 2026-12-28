@@ -176,6 +176,13 @@
       "when": 1798394755486,
       "tag": "0024_escalada",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798455048085,
+      "tag": "0025_reserva_anulada_por_lumen",
+      "breakpoints": true
     }
   ]
 }

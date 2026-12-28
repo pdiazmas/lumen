@@ -70,6 +70,11 @@ export const accounts = identity.table(
       .notNull()
       .default('none'),
     moderatedAt: ts('moderated_at'),
+    /**
+     * Dinero de una cuenta cerrada por estafa: `retenido` hasta que soporte lo mira y `liberado`
+     * después, aunque la moderación vuelva a calcular la misma medida. Nulo en las demás.
+     */
+    funds: text('funds', { enum: ['retenido', 'liberado'] }),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('accounts_username_prefix_idx').on(t.username.op('text_pattern_ops'))],

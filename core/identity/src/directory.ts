@@ -157,6 +157,16 @@ export class DirectoryService {
     return this.among(ids, limited);
   }
 
+  /** De estas cuentas, las que ha cerrado la moderación. */
+  closedAmong(ids: string[]): Promise<Set<string>> {
+    return this.among(ids, eq(accounts.moderation, 'cerrada'));
+  }
+
+  /** De estas cuentas, las cerradas por estafa cuyo dinero no ha aprobado soporte. */
+  fundsHeldAmong(ids: string[]): Promise<Set<string>> {
+    return this.among(ids, eq(accounts.funds, 'retenido'));
+  }
+
   /** Si la cuenta existe y no está cerrada: una restringida se puede denunciar y cobra lo suyo. */
   async isOpen(accountId: string): Promise<boolean> {
     const [row] = await this.ctx.db

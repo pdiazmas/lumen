@@ -571,7 +571,7 @@ export class TrabajoCompanyController {
     return this.trabajo.contracts.ofCompany(me.accountId, id, after);
   }
 
-  /** No tiene tope diario: antes de pagar se confirma la identidad (R7A-05). */
+  /** Tiene su propio tope diario y, antes de pagar, se confirma la identidad (R7A-05). */
   @Post('contracts/:id/payment')
   @AllowClosed()
   @RecentlyConfirmed()

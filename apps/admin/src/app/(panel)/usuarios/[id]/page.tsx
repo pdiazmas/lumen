@@ -131,6 +131,35 @@ function StopRecovery({ accountId }: { accountId: string }) {
   );
 }
 
+/** Se cerró por estafa: su saldo y sus ventas esperan a que alguien compruebe que son suyos. */
+function ReleaseFunds({ accountId, onDone }: { accountId: string; onDone: () => void }) {
+  const { result, run } = useAction();
+  return (
+    <section className="card" aria-label="Dinero retenido">
+      <h2>Dinero retenido</h2>
+      <span className="mut">
+        La cuenta se cerró por estafa: no puede sacar su saldo ni cobrar lo que vendió. Antes de
+        aprobarlo, comprueba que no queda nadie a quien devolverle dinero. No se le avisa:
+        cuéntaselo tú en su caso.
+      </span>
+      <div className="row">
+        <ConfirmButton
+          small
+          label="Dejar que lo saque"
+          confirm="Sí, que lo saque"
+          onConfirm={() =>
+            run(async () => {
+              await api('POST', `people/accounts/${accountId}/funds/release`);
+              onDone();
+            }, 'Ya puede sacar su dinero a otro banco.')
+          }
+        />
+      </div>
+      <Result value={result} />
+    </section>
+  );
+}
+
 /** El proveedor la marcó como menor de edad y no lo es. */
 function RepeatVerification({
   account: { id, status },
@@ -255,7 +284,7 @@ function Detail({
   reload: () => void;
 }) {
   const session = useStaffSession();
-  const { account, events, contact, openCases } = detail;
+  const { account, events, contact, openCases, fundsHeld } = detail;
   return (
     <>
       <div className="row">
@@ -299,6 +328,7 @@ function Detail({
         <>
           <CloseSessions accountId={account.id} />
           <StopRecovery accountId={account.id} />
+          {fundsHeld ? <ReleaseFunds accountId={account.id} onDone={reload} /> : null}
           {account.verification === 'underage' ? (
             <RepeatVerification account={account} onDone={reload} />
           ) : null}
