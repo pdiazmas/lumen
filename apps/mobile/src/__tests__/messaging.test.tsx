@@ -870,6 +870,18 @@ describe('Chats de un modo con política: Citas solo con matches (CIT-10, CIT-38
 });
 
 describe('Modo con «Nadie» en quién puede escribirte (NUC-10)', () => {
+  test('con «Seguidores» solo abre un chat quien te sigue', async () => {
+    const jordi = await server.runtime(JORDI, PROFILES, {
+      rules: { social: { open: async (peerId) => peerId === LAIA } },
+    });
+    const laia = await server.runtime(LAIA, PROFILES);
+    await laia.sendText(JORDI, 'social', 'Te sigo');
+    await marta.sendText(JORDI, 'social', 'No te sigo');
+    await jordi.sync();
+    expect(await jordi.thread('social', LAIA)).toHaveLength(1);
+    expect(await jordi.thread('social', TEST_ACCOUNT.id)).toEqual([]);
+  });
+
   test('quien no tiene chat no abre uno ni mete en un grupo; el chat que ya existe sigue', async () => {
     let open = true;
     const jordi = await server.runtime(JORDI, PROFILES, {
