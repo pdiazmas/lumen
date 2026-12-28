@@ -2,6 +2,7 @@ import { MAX_ATTACHMENT_BYTES } from '@lumen/contracts';
 import { File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { videoMs } from '@/media/videoMs';
 import { askPermission } from '@/shell/permission';
 import type { OutgoingFile } from './runtime';
 import { EmptyFileError } from './sendFailure';
@@ -61,7 +62,7 @@ function toOutgoing(asset: ImagePicker.ImagePickerAsset, hd: boolean): Promise<O
     mime: asset.mimeType ?? 'video/mp4',
     width: asset.width,
     height: asset.height,
-    ...(asset.duration ? { durationMs: Math.round(asset.duration) } : {}),
+    ...(asset.duration ? { durationMs: videoMs(asset) } : {}),
   });
 }
 

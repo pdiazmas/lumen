@@ -1531,7 +1531,8 @@
       "cost": "Si ven, pagues el {{total}} %: {{base}} % de sempre i {{extra}} % de l’anunci.",
       "stopped": "Anteriors",
       "removeShopText": "Deixa de sortir. Si algú ja el va obrir i compra en els {{count}} dies següents, aquesta venda encara porta el {{percent}} % de l’anunci. El reel segueix al teu perfil.",
-      "nothingOnSale": "Ara no tens res a la venda per anunciar. Afegeix un producte, reposa unitats o acaba les vacances de la botiga."
+      "nothingOnSale": "Ara no tens res a la venda per anunciar. Afegeix un producte, reposa unitats o acaba les vacances de la botiga.",
+      "anotherReel": "Crea un altre reel"
     },
     "story": {
       "openOwn": "La teva història, veure",
@@ -2128,7 +2129,7 @@
       "shopVerdict": "LUMEN ha revisat la teva comanda",
       "saleVerdict": "LUMEN ha revisat una de les teves vendes",
       "shopReview": "LUMEN està revisant la teva comanda",
-      "shopReviewSub": "La botiga no va contestar a temps",
+      "shopReviewSub": "T’avisarem del que decideixi",
       "saleReview": "LUMEN està revisant una de les teves vendes",
       "saleReviewSub": "Encara pots explicar la teva versió",
       "returnReady": "Ja pots enviar la teva devolució",
@@ -2141,9 +2142,10 @@
       "recalledSub": "Deixa d’usar-lo si no et sembla segur i mira la comanda",
       "shopPaid_one": "Has cobrat una venda",
       "shopPaid_other": "Has cobrat {{count}} vendes",
-      "shopDispatchSub": "Envia-la o digues que no pots",
       "shopDispatch_one": "Vas dir que aquesta venda sortiria el {{date}}",
-      "shopDispatch_other": "Vas dir que {{count}} vendes sortirien el {{date}}"
+      "shopDispatch_other": "Vas dir que {{count}} vendes sortirien el {{date}}",
+      "shopDispatchSub_one": "Envia-la o digues que no pots",
+      "shopDispatchSub_other": "Envia-les o digues que no pots"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -2733,7 +2735,7 @@
     "paused": "Els pagaments estan en pausa. No s’ha cobrat res: torna-ho a provar més tard.",
     "openAccount": "Obre el meu compte de Banc",
     "alreadyPlaced": "La teva compra anterior sí que es va fer",
-    "alreadyPlacedText": "Es va tallar la connexió i no vam veure la resposta. No t’hem cobrat una altra vegada i hem buidat el cistell.",
+    "alreadyPlacedText": "Es va tallar la connexió i no vam veure la resposta. No t’hem cobrat una altra vegada.",
     "seeOrder": "Mostra la comanda",
     "alreadyPlacedKept": "Es va tallar la connexió i no vam veure la resposta. No t’hem cobrat una altra vegada. Al cistell hi queda el que vas afegir després.",
     "seeCart": "Mostra el cistell",
@@ -4781,7 +4783,7 @@
       "removeOption": "Treu l’opció {{n}}",
       "optionsHelp": "Fes servir opcions si hi ha talles, colors o models diferents.",
       "payAt": "El cobres el",
-      "soldOn": "Venut",
+      "soldOn": "Data de venda",
       "trackingHelp": "Opcional, però et protegeix si diuen que no ha arribat",
       "saveTracking": "Desa el seguiment",
       "rejectText": "Es cancel·la la venda i tornem {{amount}} a qui va comprar. No es pot desfer.",
@@ -4815,7 +4817,7 @@
         },
         "noAddress": "Qui va comprar ho vol tornar i no sap on. Afegeix la teva adreça com a molt tard el {{date}} o tornem els diners.",
         "decided": "LUMEN ho ha revisat i dona la comanda per lliurada. Cobres quan acaba el termini de devolució.",
-        "review": "No vas contestar a temps i ho està revisant l’equip de LUMEN. Encara pots explicar la teva versió.",
+        "review": "Ho està revisant l’equip de LUMEN. Encara pots explicar la teva versió.",
         "paid": "Ja l’has cobrat: els diners són al teu saldo."
       },
       "allSales": "Totes les vendes",
@@ -4950,7 +4952,7 @@
       },
       "assumed": "Han passat 10 dies des que va sortir i la donem per lliurada. Si no la tens, toca «No m’ha arribat».",
       "decided": "L’equip de LUMEN ho ha revisat i dona la comanda per lliurada. Si no hi estàs d’acord, escriu-nos des de «Demana ajuda».",
-      "review": "{{shop}} no ha contestat. Ho revisa l’equip de LUMEN i t’avisarem.",
+      "review": "Ho està revisant l’equip de LUMEN. T’avisarem.",
       "returnedBy": {
         "tienda": "{{shop}} ha acceptat tornar-te els diners.",
         "plazo": "{{shop}} no va contestar a temps.",
@@ -4962,7 +4964,7 @@
     "returnTo": "Envia-la a",
     "returnTracking": "Seguiment de la devolució",
     "orderNumber": "Número de comanda",
-    "bought": "Comprat",
+    "bought": "Data de compra",
     "shipped": "Enviada",
     "delivered": "Lliurada",
     "copy": "Copia",
@@ -5015,7 +5017,10 @@
     "recalled": "Hem retirat de la Botiga: {{names}}",
     "recalledText": "Ho venia {{shop}}. Deixa de fer-ho servir si no et sembla segur. Mentre duri el termini ho pots tornar; després, escriu-nos des de «Demana ajuda».",
     "balanceShort": "Et falten {{amount}} de saldo. Podràs recarregar en confirmar.",
-    "removeName": "Treu {{name}}"
+    "removeName": "Treu {{name}}",
+    "removeGone": "Treu el que ja no està a la venda",
+    "changeAddress": "Canvia l’adreça",
+    "change": "Canvia"
   },
   "contacts": {
     "title": "Correu i telèfon",

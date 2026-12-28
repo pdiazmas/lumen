@@ -40,6 +40,15 @@ export interface SheetProps {
 
 /** Arrastrar la cabecera más de esto hacia abajo, o soltarla con impulso, cierra la hoja. */
 const CLOSE_DRAG = 96;
+/**
+ * Qué hace el teclado al desplazar un formulario. En iOS baja solo si se arrastra hasta él. En la web
+ * no se toca: cualquier desplazamiento, también el que enseña un campo, le quitaría el foco.
+ */
+export const DISMISS_KEYBOARD = Platform.select({
+  ios: 'interactive',
+  web: 'none',
+  default: 'on-drag',
+} as const);
 /** Desde aquí un toque ya es un arrastre. */
 const DRAG_START = 4;
 const CLOSE_VELOCITY = 0.9;
@@ -218,7 +227,7 @@ export function Sheet({ visible, title, onClose: close, busy, footer, children }
               style={{ flexShrink: 1 }}
               bounces={false}
               keyboardShouldPersistTaps="handled"
-              keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+              keyboardDismissMode={DISMISS_KEYBOARD}
               // Un respiro al final: el botón de abajo no queda a ras del teclado.
               contentContainerStyle={{ gap: space[4], paddingBottom: space[1] }}
             >

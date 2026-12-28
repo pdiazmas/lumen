@@ -291,6 +291,19 @@ describe('Vender', () => {
     expect(await left()).toBe(6);
   });
 
+  test('guardar a la vez dos veces el mismo producto nuevo lo crea una sola (R6A-04)', async () => {
+    await env.openShop(ANA, 'Barro');
+    const id = uuidv7();
+    const input = {
+      ...{ name: 'Jarra', description: '', category: 'hogar' as const, priceCents: 1_500 },
+      photoIds: [await env.photo(ANA)],
+      ...{ variants: [{ name: '', stock: 3 }], saveKey: uuidv7() },
+    };
+    const save = () => env.tienda.seller.saveProduct(ANA, id, input);
+    await Promise.all([save(), save()]);
+    expect((await env.tienda.seller.product(ANA, id)).variants).toMatchObject([{ stock: 3 }]);
+  });
+
   test('con ventas, un producto no se convierte en otro ni en varios pasos', async () => {
     await env.openShop(ANA, 'Barro y Sal');
     const cup = await env.sell(ANA);

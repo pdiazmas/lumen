@@ -27,6 +27,8 @@ function Rows({ title, orders }: { title: string; orders: ShopOrder[] }) {
           key={id}
           photoId={items[0]!.photoId}
           title={items.map(itemTitle).join(', ')}
+          // La talla va al final: cortada, dos compras distintas parecerían la misma.
+          fullText
           subtitle={`${t(`tienda.status.${status}`)} · ${date(createdAt)}`}
           amount={euros(totalCents)}
           last={i === orders.length - 1}

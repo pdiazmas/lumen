@@ -1,4 +1,4 @@
-import { Button, Text, space } from '@lumen/ui';
+import { IconButton, Text, space } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,9 +28,24 @@ export default function ShopFront() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && !!data}
       loading={!data && !failed}
       missing={missing}
-      header={<ScreenHeader title={data?.name ?? t('nav.tienda')} leading={<BackButton />} />}
+      header={
+        <ScreenHeader
+          title={data?.name ?? t('nav.tienda')}
+          leading={<BackButton />}
+          actions={
+            data && !data.mine ? (
+              <IconButton
+                icon="escudo-alerta"
+                label={t('tienda.reportKind.shops')}
+                onPress={() => setReporting(true)}
+              />
+            ) : undefined
+          }
+        />
+      }
     >
       {data ? (
         <>
@@ -41,16 +56,6 @@ export default function ShopFront() {
               {`${shipping(data.shippingCents)} · ${t('tienda.dispatch', { count: data.dispatchDays })}`}
             </Text>
             <ShopProblems percent={data.problemPercent} />
-            {data.mine ? null : (
-              <View style={{ marginLeft: -space[2] }}>
-                <Button
-                  label={t('tienda.reportKind.shops')}
-                  variant="ghost"
-                  small
-                  onPress={() => setReporting(true)}
-                />
-              </View>
-            )}
           </View>
           {data.paused ? null : (
             <ListSection title={t('tienda.products')}>

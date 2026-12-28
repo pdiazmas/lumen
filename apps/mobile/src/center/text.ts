@@ -237,7 +237,7 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
     case 'tienda.dispatch':
       return {
         title: t('center.notice.shopDispatch', { count: notice.others + 1, date: date(notice.at) }),
-        subtitle: t('center.notice.shopDispatchSub'),
+        subtitle: t('center.notice.shopDispatchSub', { count: notice.others + 1 }),
       };
     case 'tienda.order':
       return { title: t('center.notice.shopOrder'), subtitle: t('center.notice.shopOrderSub') };

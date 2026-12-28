@@ -93,6 +93,8 @@ export class PostService {
     await this.visibility.ownPost(authorId, postId);
     const rows = await this.ctx.db.select().from(media).where(eq(media.postId, postId));
     await this.ctx.db.transaction(async (tx) => {
+      // Bloqueado: un anuncio que se cree a la vez espera y ya no encuentra el reel.
+      await tx.select({ id: posts.id }).from(posts).where(eq(posts.id, postId)).for('update');
       // Sin reel el anuncio ya no sale: consta como quitado, porque quien lo abrió aún puede comprar.
       await tx
         .update(ads)

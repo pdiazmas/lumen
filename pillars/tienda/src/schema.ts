@@ -222,6 +222,13 @@ export const orders = tienda.table(
     index('orders_shop').on(t.shopId, t.createdAt, t.id),
     index('orders_seller').on(t.sellerId),
     index('orders_purchase').on(t.purchaseId),
+    // Lo que aún no ha salido de cada tienda y lo decidido por el equipo: siempre es poco.
+    index('orders_unsent')
+      .on(t.sellerId, t.promisedBy)
+      .where(sql`${t.shippedAt} is null and ${t.cancelledAt} is null`),
+    index('orders_decided_open')
+      .on(t.decidedAt)
+      .where(sql`${t.decidedAt} is not null and ${t.returnedAt} is null and ${t.payoutId} is null`),
     index('orders_settled').on(t.settledAt),
     // El número que da quien escribe a soporte: el final del identificador.
     index('orders_number').on(sql`right(${t.id}::text, 8)`),

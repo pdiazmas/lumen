@@ -1,0 +1,2 @@
+CREATE INDEX "orders_unsent" ON "tienda"."orders" USING btree ("seller_id","promised_by") WHERE "tienda"."orders"."shipped_at" is null and "tienda"."orders"."cancelled_at" is null;--> statement-breakpoint
+CREATE INDEX "orders_decided_open" ON "tienda"."orders" USING btree ("decided_at") WHERE "tienda"."orders"."decided_at" is not null and "tienda"."orders"."returned_at" is null and "tienda"."orders"."payout_id" is null;

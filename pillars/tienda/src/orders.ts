@@ -711,8 +711,9 @@ export class ShopOrderService {
         returnable: !!returnAddress,
         returnAskedAt: now,
         returnText,
-        // Lo que se discutió antes era si había llegado: esto se explica de nuevo.
+        // Lo que se discutió y se decidió antes era si había llegado: esto se explica de nuevo.
         disputeText: '',
+        decisionText: '',
         reviewedAt: null,
         // Dado por entregado: al devolverlo confirma que lo tiene.
         deliveredAt: deliveryOf(row, now),

@@ -1531,7 +1531,8 @@
       "cost": "Si vende, pagas el {{total}} %: {{base}} % de siempre y {{extra}} % del anuncio.",
       "stopped": "Anteriores",
       "removeShopText": "Deja de salir. Si alguien ya lo abrió y compra en los {{count}} días siguientes, esa venta aún lleva el {{percent}} % del anuncio. El reel sigue en tu perfil.",
-      "nothingOnSale": "Ahora no tienes nada a la venta que anunciar. Añade un producto, repón unidades o termina las vacaciones de la tienda."
+      "nothingOnSale": "Ahora no tienes nada a la venta que anunciar. Añade un producto, repón unidades o termina las vacaciones de la tienda.",
+      "anotherReel": "Crear otro reel"
     },
     "story": {
       "openOwn": "Tu historia, ver",
@@ -2128,7 +2129,7 @@
       "shopVerdict": "LUMEN ha revisado tu pedido",
       "saleVerdict": "LUMEN ha revisado una de tus ventas",
       "shopReview": "LUMEN está revisando tu pedido",
-      "shopReviewSub": "La tienda no contestó a tiempo",
+      "shopReviewSub": "Te avisaremos de lo que decida",
       "saleReview": "LUMEN está revisando una de tus ventas",
       "saleReviewSub": "Aún puedes explicar tu versión",
       "returnReady": "Ya puedes enviar tu devolución",
@@ -2141,9 +2142,10 @@
       "recalledSub": "Deja de usarlo si no te parece seguro y mira el pedido",
       "shopPaid_one": "Has cobrado una venta",
       "shopPaid_other": "Has cobrado {{count}} ventas",
-      "shopDispatchSub": "Mándala o di que no puedes",
       "shopDispatch_one": "Dijiste que esta venta saldría el {{date}}",
-      "shopDispatch_other": "Dijiste que {{count}} ventas saldrían el {{date}}"
+      "shopDispatch_other": "Dijiste que {{count}} ventas saldrían el {{date}}",
+      "shopDispatchSub_one": "Mándala o di que no puedes",
+      "shopDispatchSub_other": "Mándalas o di que no puedes"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -2733,7 +2735,7 @@
     "paused": "Los pagos están en pausa. No se ha cobrado nada: vuelve a probar más tarde.",
     "openAccount": "Abrir mi cuenta de Banco",
     "alreadyPlaced": "Tu compra anterior sí se hizo",
-    "alreadyPlacedText": "Se cortó la conexión y no vimos la respuesta. No te hemos cobrado otra vez y hemos vaciado el carrito.",
+    "alreadyPlacedText": "Se cortó la conexión y no vimos la respuesta. No te hemos cobrado otra vez.",
     "seeOrder": "Ver el pedido",
     "alreadyPlacedKept": "Se cortó la conexión y no vimos la respuesta. No te hemos cobrado otra vez. En el carrito queda lo que añadiste después.",
     "seeCart": "Ver el carrito",
@@ -4781,7 +4783,7 @@
       "removeOption": "Quitar la opción {{n}}",
       "optionsHelp": "Usa opciones si hay tallas, colores o modelos distintos.",
       "payAt": "Lo cobras el",
-      "soldOn": "Vendido",
+      "soldOn": "Fecha de venta",
       "trackingHelp": "Opcional, pero te protege si dicen que no llegó",
       "saveTracking": "Guardar el seguimiento",
       "rejectText": "Se cancela la venta y devolvemos {{amount}} a quien compró. No se puede deshacer.",
@@ -4815,7 +4817,7 @@
         },
         "noAddress": "Quien compró quiere devolverlo y no sabe a dónde. Añade tu dirección como muy tarde el {{date}} o devolvemos el dinero.",
         "decided": "LUMEN lo ha revisado y da el pedido por entregado. Cobras cuando acaba el plazo de devolución.",
-        "review": "No contestaste a tiempo y lo está revisando el equipo de LUMEN. Aún puedes explicar tu versión.",
+        "review": "Lo está revisando el equipo de LUMEN. Aún puedes explicar tu versión.",
         "paid": "Ya la has cobrado: el dinero está en tu saldo."
       },
       "allSales": "Todas las ventas",
@@ -4950,7 +4952,7 @@
       },
       "assumed": "Han pasado 10 días desde que salió y lo damos por entregado. Si no lo tienes, toca «No me ha llegado».",
       "decided": "El equipo de LUMEN lo ha revisado y da el pedido por entregado. Si no estás de acuerdo, escríbenos desde «Pedir ayuda».",
-      "review": "{{shop}} no ha contestado. Lo revisa el equipo de LUMEN y te avisaremos.",
+      "review": "Lo está revisando el equipo de LUMEN. Te avisaremos.",
       "returnedBy": {
         "tienda": "{{shop}} ha aceptado devolverte el dinero.",
         "plazo": "{{shop}} no contestó a tiempo.",
@@ -4962,7 +4964,7 @@
     "returnTo": "Envíalo a",
     "returnTracking": "Seguimiento de la devolución",
     "orderNumber": "Número de pedido",
-    "bought": "Comprado",
+    "bought": "Fecha de compra",
     "shipped": "Enviado",
     "delivered": "Entregado",
     "copy": "Copiar",
@@ -5015,7 +5017,10 @@
     "recalled": "Hemos retirado de la Tienda: {{names}}",
     "recalledText": "Lo vendía {{shop}}. Deja de usarlo si no te parece seguro. Mientras dure el plazo puedes devolverlo; después, escríbenos desde «Pedir ayuda».",
     "balanceShort": "Te faltan {{amount}} de saldo. Podrás recargar al confirmar.",
-    "removeName": "Quitar {{name}}"
+    "removeName": "Quitar {{name}}",
+    "removeGone": "Quitar lo que ya no está a la venta",
+    "changeAddress": "Cambiar la dirección",
+    "change": "Cambiar"
   },
   "contacts": {
     "title": "Correo y teléfono",

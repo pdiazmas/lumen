@@ -148,8 +148,12 @@ const FILL_RATIO = 0.85;
 const BACKDROP_BLUR = 40;
 const BACKDROP_OPACITY = 0.5;
 
-/** Lo vertical llena la pantalla; lo cuadrado o apaisado se ve entero, sin recortar. */
-const fills = (media: Post['media'][number]) => media.width / media.height <= FILL_RATIO;
+/**
+ * Lo vertical llena la pantalla; lo cuadrado o apaisado se ve entero, sin recortar. En una pantalla
+ * ancha (ordenador) lo vertical también se ve entero: llenarla dejaría fuera más de la mitad.
+ */
+const fills = (media: Post['media'][number], wide: boolean) =>
+  !wide && media.width / media.height <= FILL_RATIO;
 
 /** Fotos y vídeo de una publicación, llenando la pantalla; varias fotos se pasan de lado. */
 function Media({
@@ -191,7 +195,7 @@ function Media({
       {post.media.map((media, i) => (
         <View key={media.id} style={{ width, height }}>
           {/* Lo apaisado se ve entero sobre su propia imagen difuminada, no sobre negro. */}
-          {fills(media) ? null : (
+          {fills(media, width > height) ? null : (
             <MediaImage
               id={media.id}
               poster
@@ -204,7 +208,7 @@ function Media({
             active={active && i === index}
             muted={!sound.on}
             inset={inset}
-            fit={fills(media) ? 'cover' : 'contain'}
+            fit={fills(media, width > height) ? 'cover' : 'contain'}
             onCompleted={onCompleted}
             label={[ad && t('social.ads.label'), mediaLabel(t, post, i)].filter(Boolean).join('. ')}
             style={{ width, height }}

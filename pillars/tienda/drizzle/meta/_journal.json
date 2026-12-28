@@ -50,6 +50,13 @@
       "when": 1798413354699,
       "tag": "0006_ronda5",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798415611713,
+      "tag": "0007_ronda6",
+      "breakpoints": true
     }
   ]
 }

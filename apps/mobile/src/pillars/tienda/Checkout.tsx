@@ -4,7 +4,7 @@ import {
   type CartItem,
   type CartItems,
 } from '@lumen/contracts';
-import { Button, KeyValue, PaymentSheet, Text, TextField, space } from '@lumen/ui';
+import { Button, KeyValue, ListItem, PaymentSheet, Text, TextField, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import {
   useCallback,
@@ -140,11 +140,11 @@ function Unavailable({
 }) {
   const { t } = useTranslation();
   if (!soldOut.length && !gone.length) return null;
-  const remove = (name: string, ids: string[]) =>
+  const remove = (spoken: string, ids: string[]) =>
     onQuantity ? (
       <Button
         label={t('tienda.remove')}
-        accessibilityLabel={t('tienda.removeName', { name })}
+        accessibilityLabel={spoken}
         variant="ghost"
         small
         onPress={() => ids.forEach((id) => onQuantity(id, 0))}
@@ -159,7 +159,10 @@ function Unavailable({
           title={optionTitle(item.productName, item.variantName)}
           subtitle={t(item.shop.paused ? 'tienda.onHoliday' : 'tienda.soldOut')}
           trailingControl
-          trailing={remove(optionTitle(item.productName, item.variantName), [item.variantId])}
+          trailing={remove(
+            t('tienda.removeName', { name: optionTitle(item.productName, item.variantName) }),
+            [item.variantId],
+          )}
           last
         />
       ))}
@@ -168,7 +171,7 @@ function Unavailable({
           <Text tone="inkMuted" style={{ flex: 1 }}>
             {t('tienda.goneCount', { count: gone.length })}
           </Text>
-          {remove(t('tienda.goneCount', { count: gone.length }), gone)}
+          {remove(t('tienda.removeGone'), gone)}
         </View>
       ) : null}
     </ListSection>
@@ -193,13 +196,42 @@ function ShippingForm({
   const keep = (field: keyof Shipping) => (input: ComponentRef<typeof TextInput> | null) => {
     fields.current[field] = input;
   };
+  // La del último pedido ya está completa: se enseña en una fila hasta que se quiera cambiar.
+  const [editing, setEditing] = useState(false);
+  const write = (change: Partial<Shipping>) => {
+    setEditing(true);
+    setShipping(change);
+  };
+  if (!editing && !Object.keys(shippingErrors(shipping)).length) {
+    return (
+      <ListSection title={t('tienda.shipTo')}>
+        <ListItem
+          icon="ubicacion"
+          title={shipping.recipient.trim()}
+          subtitle={addressText(shipping)}
+          fullText
+          last
+          trailingControl
+          trailing={
+            <Button
+              label={t('tienda.change')}
+              accessibilityLabel={t('tienda.changeAddress')}
+              variant="ghost"
+              small
+              onPress={() => setEditing(true)}
+            />
+          }
+        />
+      </ListSection>
+    );
+  }
   return (
     <ListSection title={t('tienda.shipTo')}>
       <View style={{ gap: space[3] }}>
         <TextField
           label={t('tienda.recipient')}
           value={shipping.recipient}
-          onChangeText={(recipient) => setShipping({ recipient })}
+          onChangeText={(recipient) => write({ recipient })}
           error={error('recipient')}
           ref={keep('recipient')}
           maxLength={80}
@@ -209,7 +241,7 @@ function ShippingForm({
           label={t('tienda.street')}
           help={t('tienda.streetHelp')}
           value={shipping.street}
-          onChangeText={(street) => setShipping({ street })}
+          onChangeText={(street) => write({ street })}
           error={error('street')}
           ref={keep('street')}
           maxLength={STREET_MAX}
@@ -218,7 +250,7 @@ function ShippingForm({
         <TextField
           label={t('tienda.postcode')}
           value={shipping.postcode}
-          onChangeText={(postcode) => setShipping({ postcode })}
+          onChangeText={(postcode) => write({ postcode })}
           error={error('postcode')}
           ref={keep('postcode')}
           keyboardType="number-pad"
@@ -228,7 +260,7 @@ function ShippingForm({
         <TextField
           label={t('tienda.city')}
           value={shipping.city}
-          onChangeText={(city) => setShipping({ city })}
+          onChangeText={(city) => write({ city })}
           error={error('city')}
           ref={keep('city')}
           maxLength={CITY_MAX}

@@ -59,6 +59,7 @@ function NewAdSheet({
   venueId,
   shop,
   first,
+  onNewReel,
   onClose,
   onCreated,
 }: {
@@ -68,6 +69,8 @@ function NewAdSheet({
   shop: boolean;
   /** Lo que ya viene elegido: el reel recién publicado o el producto recién puesto a la venta. */
   first: { reel?: string; producto?: string };
+  /** Hacer otro reel para este anuncio. */
+  onNewReel: () => void;
   onClose: () => void;
   onCreated: () => Promise<void>;
 }) {
@@ -127,6 +130,20 @@ function NewAdSheet({
       <View style={{ gap: space[2] }}>
         <SectionTitle>{t('social.ads.pickReel')}</SectionTitle>
         <HorizontalRow>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('social.ads.anotherReel')}
+            onPress={onNewReel}
+            style={{
+              ...COVER,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: radius.md,
+              backgroundColor: colors.surface2,
+            }}
+          >
+            <Icon name="anadir" />
+          </Pressable>
           {venue.reels.map((reel, i) => {
             const chosen = reel.id === postId;
             const name = t('social.ads.reelNumber', { number: i + 1 });
@@ -209,8 +226,11 @@ function useAdFigures(shop: boolean) {
   return (ad: StoppedAd) =>
     [
       t('social.ads.views', { count: ad.views }),
-      t('social.ads.opens', { count: ad.opens }),
-      shop && t('social.ads.sales', { count: ad.sales, amount: euros(ad.salesCents) }),
+      // Lo que aún es cero no se cuenta: la fila se lee de un vistazo.
+      ad.opens > 0 && t('social.ads.opens', { count: ad.opens }),
+      shop &&
+        ad.sales > 0 &&
+        t('social.ads.sales', { count: ad.sales, amount: euros(ad.salesCents) }),
       ad.commissionCents > 0 &&
         t('social.ads.commissionPaid', { amount: euros(ad.commissionCents) }),
     ]
@@ -390,6 +410,10 @@ export default function VenueAds() {
           venueId={id}
           shop={shop}
           first={{ reel, producto }}
+          onNewReel={() => {
+            closeNew();
+            newReel();
+          }}
           onClose={closeNew}
           onCreated={async () => {
             closeNew();

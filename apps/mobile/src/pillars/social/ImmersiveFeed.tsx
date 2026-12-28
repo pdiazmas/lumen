@@ -1,6 +1,6 @@
 import type { Post, PostPage, ReelAds } from '@lumen/contracts';
 import { Button, EmptyState, StatusText, colors as palette, onMedia, space } from '@lumen/ui';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, RefreshControl, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -102,12 +102,20 @@ export function ImmersiveFeed({
     if (next.height > 0) setFrame(next);
   }, []);
   const [active, setActive] = useState(0);
+  // Al girar o cambiar el tamaño de la ventana se sigue en la misma publicación.
+  const list = useRef<FlatList>(null);
+  const shown = useRef(0);
+  useEffect(() => {
+    list.current?.scrollToOffset({ offset: shown.current * frame.height, animated: false });
+  }, [frame.height]);
   const tracker = useViewTracker();
   const { show } = tracker;
   const onViewable = useCallback(
     ({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
       const first = viewableItems[0];
-      if (first?.index != null) setActive(first.index);
+      if (first?.index == null) return;
+      shown.current = first.index;
+      setActive(first.index);
     },
     [],
   );
@@ -158,6 +166,7 @@ export function ImmersiveFeed({
       {loaded && !items.length ? <EmptyState icon="video" {...empty} /> : null}
       {items.length ? (
         <FlatList
+          ref={list}
           data={entries}
           keyExtractor={(entry) => entry.key}
           pagingEnabled
