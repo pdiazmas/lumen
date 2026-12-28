@@ -10,6 +10,9 @@ nodeLinker: hoisted
 savePrefix: ''
 # Tres días antes de instalar una versión nueva: las secuestradas se retiran en horas.
 minimumReleaseAge: 4320
+# Excepción aprobada por Pau el 28-12-2026: corrige siete avisos de seguridad. Quitar desde el 31-12-2026.
+minimumReleaseAgeExclude:
+  - node-forge@1.5.0
 onlyBuiltDependencies:
   - '@swc/core'
   - esbuild
@@ -17,5 +20,6 @@ onlyBuiltDependencies:
 # Parches de seguridad en dependencias transitivas (ver docs/DECISIONES.md, D-15).
 overrides:
   '@esbuild-kit/core-utils>esbuild': '0.25.12'
+  node-forge: '1.5.0'
   parse5: '8.1.1'
   plist: '5.2.2'
