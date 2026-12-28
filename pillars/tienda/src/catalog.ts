@@ -29,6 +29,7 @@ import {
   notInArray,
   or,
   sql,
+  sum,
   type SQL,
 } from 'drizzle-orm';
 import { plain } from '@lumen/search';
@@ -36,6 +37,12 @@ import type { TiendaContext } from './context';
 import { orderItems, orders, products, reviews, saved, shops, variants } from './schema';
 import { matching } from './search';
 import { DAY_MS } from './status';
+
+/** La nota media, con un decimal, y de cuántas opiniones sale. */
+const STARS = {
+  average: sql<number>`round(avg(${reviews.stars}), 1)::float`,
+  count: count(),
+};
 
 type ProductRow = typeof products.$inferSelect;
 type ShopRow = typeof shops.$inferSelect;
@@ -237,11 +244,7 @@ export class CatalogService {
 
   private async ratings(ids: string[]): Promise<Map<string, RatingSummary>> {
     const rows = await this.ctx.db
-      .select({
-        id: reviews.productId,
-        average: sql<number>`round(avg(${reviews.stars}), 1)::float`,
-        count: sql<number>`count(*)::int`,
-      })
+      .select({ id: reviews.productId, ...STARS })
       .from(reviews)
       .where(and(inArray(reviews.productId, ids), COUNTED_REVIEW))
       .groupBy(reviews.productId);
@@ -314,7 +317,28 @@ export class CatalogService {
         .where(and(eq(shops.id, id), OPEN_SHOP, await this.notBlocked(viewerId))),
     );
     if (!row) throw new LumenError('NOT_FOUND');
-    return shopView(row.shop, viewerId, await this.problemPercent(id));
+    const [problems, praise] = await Promise.all([this.problemPercent(id), this.praise(id)]);
+    return { ...shopView(row.shop, viewerId, problems), ...praise };
+  }
+
+  /** Lo que se ha vendido en la tienda y la nota media de todas las opiniones que ha tenido. */
+  private async praise(shopId: string): Promise<Pick<Shop, 'rating' | 'sold'>> {
+    const listed = and(eq(products.shopId, shopId), isNull(products.removedAt));
+    const [[sales], [stars]] = await Promise.all([
+      this.ctx.db
+        .select({ sold: sum(products.sold) })
+        .from(products)
+        .where(listed),
+      this.ctx.db
+        .select(STARS)
+        .from(reviews)
+        .innerJoin(products, eq(products.id, reviews.productId))
+        .where(and(listed, COUNTED_REVIEW)),
+    ]);
+    return {
+      sold: Number(sales!.sold ?? 0),
+      rating: stars!.count ? stars! : null,
+    };
   }
 
   async setSaved(accountId: string, productId: string, on: boolean): Promise<void> {

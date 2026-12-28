@@ -118,6 +118,9 @@ export const ShopSchema = z
      * las fichas, y con bastantes pedidos para que diga algo.
      */
     problemPercent: z.number().int().nullable().default(null),
+    /** La nota media de sus productos y lo que ha vendido, solo en su página. */
+    rating: RatingSummarySchema.nullable().optional(),
+    sold: z.number().int().optional(),
   })
   .strict();
 /** Pedidos desde los que se dice qué parte acaba mal, y de cuántos días se cuentan. */

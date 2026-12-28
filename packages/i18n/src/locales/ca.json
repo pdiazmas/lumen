@@ -1537,7 +1537,8 @@
       "venueState": {
         "agotado": "No surt: el plat està esgotat. Tornarà sol quan el posis disponible",
         "vacaciones": "No surt: el restaurant està en pausa. Tornarà sol quan la treguis"
-      }
+      },
+      "hidden": "No tornaràs a veure aquest anunci"
     },
     "story": {
       "openOwn": "La teva història, veure",
@@ -4813,7 +4814,7 @@
         "enviado": "Va de camí. Si ningú no diu res, el {{date}} es dona per lliurada.",
         "entregado": "Ha arribat. Cobres quan acaba el termini de devolució.",
         "incidencia": "Contesta com a molt tard el {{date}}. Si no, tornem els diners. Si tens el seguiment, afegeix-lo.",
-        "devolucion": "Qui va comprar té fins al {{date}} per enviar-te’l. Espera a rebre’l abans de tornar els diners.",
+        "devolucion": "Qui va comprar té fins al {{date}} per enviar-te-la. Espera a rebre-la abans de tornar els diners.",
         "returning": "Ja ve de tornada. Si no dius res, el {{date}} tornem els diners.",
         "disputed": "Ho està revisant l’equip de LUMEN. T’avisarem.",
         "upheld": "LUMEN t’ha donat la raó: cobres aquesta venda.",
@@ -4974,8 +4975,8 @@
         "plazo": "{{shop}} no va contestar a temps.",
         "lumen": "L’equip de LUMEN t’ha donat la raó."
       },
-      "returnLapsed": "La devolució es va tancar perquè no ens vas dir a temps que l’havies enviat.",
-      "alreadySent": "Si ja l’has enviat, escriu-nos des de «Demana ajuda» fins al {{until}}.",
+      "returnLapsed": "La devolució es va tancar perquè no ens vas dir a temps que l’havies enviada.",
+      "alreadySent": "Si ja l’has enviada, escriu-nos des de «Demana ajuda» fins al {{until}}.",
       "disagree": "Si no hi estàs d’acord, escriu-nos des de «Demana ajuda» fins al {{until}}."
     },
     "shopSays": "{{shop}} diu: «{{text}}»",
@@ -5039,7 +5040,15 @@
     "removeGone": "Treu el que ja no està a la venda",
     "changeAddress": "Canvia l’adreça",
     "change": "Canvia",
-    "andMore": "{{first}} i {{amount}} més"
+    "andMore": "{{first}} i {{amount}} més",
+    "copyName": "Copia: {{name}}",
+    "shopReason": {
+      "fraude": "No envia o enganya qui compra",
+      "ilegal": "Ven coses prohibides",
+      "suplantacion": "Es fa passar per una altra botiga o marca",
+      "sexual": "Contingut sexual",
+      "otro": "Un altre motiu"
+    }
   },
   "contacts": {
     "title": "Correu i telèfon",

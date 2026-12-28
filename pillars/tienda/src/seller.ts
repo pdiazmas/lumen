@@ -21,6 +21,7 @@ import {
   count,
   desc,
   eq,
+  inArray,
   isNotNull,
   isNull,
   notInArray,
@@ -451,10 +452,20 @@ export class SellerService {
   async purge(ownerId: string): Promise<void> {
     const shop = await this.shopOf(ownerId);
     if (!shop) return;
+    const own = eq(products.shopId, shop.id);
+    // Quien compró guarda en su pedido el nombre y la opción de lo suyo.
+    await this.ctx.db
+      .delete(variants)
+      .where(
+        inArray(
+          variants.productId,
+          this.ctx.db.select({ id: products.id }).from(products).where(own),
+        ),
+      );
     await this.ctx.db
       .update(products)
-      .set({ active: false, photoIds: [] })
-      .where(eq(products.shopId, shop.id));
+      .set({ active: false, photoIds: [], name: '', description: '' })
+      .where(own);
     await this.ctx.db
       .update(shops)
       .set({ ownerId: null, name: '', description: '', returnAddress: '' })

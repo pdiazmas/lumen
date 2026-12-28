@@ -202,7 +202,7 @@ export class TiendaController {
     );
   }
 
-  @LaterFields('problemPercent', 'paused')
+  @LaterFields('problemPercent', 'paused', 'rating', 'sold')
   @Get('shops/:id')
   shop(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Shop> {
     return this.tienda.catalog.shop(me.accountId, id);

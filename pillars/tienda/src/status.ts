@@ -73,18 +73,23 @@ export function returnLapsedAt(row: OrderRow, now: Date): Date | null {
 }
 
 /** Quien compró dice que sí lo mandó: el equipo puede mirarlo mientras no se haya ingresado. */
-export const canReview = (row: OrderRow, now: Date) => !row.payoutId && !!returnLapsedAt(row, now);
+export const canReview = (row: OrderRow, now: Date) =>
+  !row.payoutId && !!returnLapsedAt(row, now) && now < payAt(row, now)!;
 
 /** El equipo decidió y sigue en pie: al pedir después una devolución, lo que explicó se borra. */
 export const isDecided = (row: OrderRow) => !!row.decidedAt && !!row.decisionText;
 
-/** Dar la razón a la tienda se corrige mientras no se le haya ingresado. */
-export const canReopen = (row: OrderRow) =>
+/**
+ * Dar la razón a la tienda se corrige hasta el día en que cobra. Desde entonces no, aunque no conste
+ * el ingreso: puede haberse hecho y haberse perdido la respuesta (R8A-02).
+ */
+export const canReopen = (row: OrderRow, now: Date) =>
   isDecided(row) &&
   !row.returnedAt &&
   !row.payoutId &&
   // Que pidiera devolverlo después confirma que lo tenía: ahí no hay nada que corregir.
-  (!!row.upheldAt || !row.returnAskedAt);
+  (!!row.upheldAt || !row.returnAskedAt) &&
+  now < payAt(row, now)!;
 
 export function statusOf(row: OrderRow, now: Date): ShopOrderStatus {
   if (row.cancelledAt) return 'cancelado';
@@ -154,11 +159,8 @@ export function payAt(row: OrderRow, now: Date): Date | null {
 }
 
 /** Hasta cuándo puede pedir quien compró que se mire otra vez; nulo si no hay nada que mirar. */
-export function reviewUntil(row: OrderRow, now: Date): Date | null {
-  if (!canReopen(row) && !canReview(row, now)) return null;
-  const until = payAt(row, now);
-  return until && now < until ? until : null;
-}
+export const reviewUntil = (row: OrderRow, now: Date): Date | null =>
+  canReopen(row, now) || canReview(row, now) ? payAt(row, now) : null;
 
 /** Entregado y sin poder devolverse ya: se ingresa a quien vende. */
 export const payable = (row: OrderRow, now: Date) =>

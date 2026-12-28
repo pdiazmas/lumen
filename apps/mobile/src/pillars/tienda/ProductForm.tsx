@@ -270,6 +270,8 @@ function Form({ product }: { product?: OwnProduct }) {
         options={SHOP_CATEGORIES}
         value={category}
         label={(item) => t(`tienda.category.${item}`)}
+        // La elegida, siempre a la vista.
+        wrap
         onChange={setCategory}
       />
       <Options options={options} repeated={repeated} onChange={setOptions} />

@@ -1537,7 +1537,8 @@
       "venueState": {
         "agotado": "Not running: the dish is sold out. It comes back when you make it available",
         "vacaciones": "Not running: the restaurant is paused. It comes back when you resume"
-      }
+      },
+      "hidden": "You won’t see this ad again"
     },
     "story": {
       "openOwn": "Your story, view",
@@ -5039,7 +5040,15 @@
     "removeGone": "Remove what is no longer on sale",
     "changeAddress": "Change address",
     "change": "Change",
-    "andMore": "{{first}} and {{amount}} more"
+    "andMore": "{{first}} and {{amount}} more",
+    "copyName": "Copy: {{name}}",
+    "shopReason": {
+      "fraude": "It doesn’t ship or misleads buyers",
+      "ilegal": "It sells illegal things",
+      "suplantacion": "It pretends to be another shop or brand",
+      "sexual": "Sexual content",
+      "otro": "Something else"
+    }
   },
   "contacts": {
     "title": "Email and phone",

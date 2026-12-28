@@ -811,19 +811,17 @@ export class ShopOrderService {
   }
 
   /** Los decididos a favor de la tienda que aún no se le han ingresado: se pueden corregir. */
-  decided(id?: string): Promise<StaffRow[]> {
-    return this.forStaff(
+  async decided(id?: string): Promise<StaffRow[]> {
+    const rows = await this.forStaff(
       and(
         isNotNull(orders.decidedAt),
         isNull(orders.returnedAt),
         isNull(orders.payoutId),
-        // Lo mismo que `canReopen`.
-        ne(orders.decisionText, ''),
-        or(isNotNull(orders.upheldAt), isNull(orders.returnAskedAt)),
         id ? eq(orders.id, id) : undefined,
       ),
       desc(orders.decidedAt),
     );
+    return rows.filter((row) => row.canReopen);
   }
 
   byId(id: string): Promise<StaffRow[]> {
@@ -893,7 +891,7 @@ export class ShopOrderService {
         decidedAt: iso(row.decidedAt),
         decisionText: row.decisionText,
         canReview: canReview(row, now),
-        canReopen: canReopen(row),
+        canReopen: canReopen(row, now),
       };
     });
   }
@@ -939,7 +937,7 @@ export class ShopOrderService {
   /** Dar la razón a la tienda por error se corrige mientras no se le haya ingresado. */
   async reopen(id: string): Promise<void> {
     await this.change(id, (row, now) => {
-      if (!canReopen(row)) throw new LumenError('NOT_FOUND');
+      if (!canReopen(row, now)) throw new LumenError('NOT_FOUND');
       const open = { decidedAt: null, decisionText: '', disputedAt: now, reviewedAt: now };
       if (row.upheldAt) return { ...open, upheldAt: null };
       // Se discutía que hubiera llegado.
