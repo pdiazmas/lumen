@@ -1,5 +1,5 @@
 import { STARS_MAX } from '@lumen/contracts';
-import { Button, Icon, Sheet, StatusText, TextField, size } from '@lumen/ui';
+import { Button, Icon, Sheet, StatusText, Text, TextField, size } from '@lumen/ui';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -7,12 +7,13 @@ import { useAction } from '@/api/useAction';
 
 const STARS = Array.from({ length: STARS_MAX }, (_, i) => i + 1);
 
-/** Hoja para valorar con estrellas y y, donde alguien lo lee, un comentario opcional. */
+/** Hoja para valorar con estrellas y, donde alguien lo lee, un comentario opcional. */
 export function RatingSheet({
   title,
   commentMax,
   initial,
   extra,
+  sendLabel,
   onSend,
   onClose,
 }: {
@@ -22,6 +23,8 @@ export function RatingSheet({
   initial?: { stars: number; text: string };
   /** Algo más bajo el botón de enviar (borrar la opinión). */
   extra?: ReactNode;
+  /** Cómo se llama lo que se manda; si no se dice, «Enviar valoración». */
+  sendLabel?: string;
   onSend: (stars: number, text: string) => Promise<void>;
   onClose: () => void;
 }) {
@@ -67,9 +70,14 @@ export function RatingSheet({
           multiline
         />
       ) : null}
+      {stars ? null : (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('common.rating.missing')}
+        </Text>
+      )}
       <StatusText message={send.error} />
       <Button
-        label={t('common.rating.send')}
+        label={sendLabel ?? t('common.rating.send')}
         block
         loading={send.busy}
         onPress={stars ? () => void send.run() : undefined}

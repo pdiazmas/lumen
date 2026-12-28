@@ -10,7 +10,14 @@ import {
 } from '@lumen/ui';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, RefreshControl, TextInput, useWindowDimensions, View } from 'react-native';
+import {
+  FlatList,
+  Platform,
+  RefreshControl,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePaged } from '@/api/usePaged';
 import { Loading } from '@/shell/Loading';
@@ -109,8 +116,13 @@ export function ImmersiveFeed({
   // Tapada por otra pantalla mide cero: con eso la lista volvería al principio. Y con el teclado
   // abierto encoge solo un rato: empezar de nuevo cerraría la hoja en la que se escribe.
   const measure = useCallback(({ width, height }: { width: number; height: number }) => {
-    if (height > 0 && !TextInput.State.currentlyFocusedInput())
-      setFrame({ width, height, start: seen.current });
+    // En la web no hay teclado que la encoja, ni forma de preguntarlo.
+    const typing = Platform.OS !== 'web' && TextInput.State.currentlyFocusedInput();
+    if (!height || typing) return;
+    // Al volver de otra pantalla mide lo mismo: cambiar el principio la haría saltar.
+    setFrame((now) =>
+      now.width === width && now.height === height ? now : { width, height, start: seen.current },
+    );
   }, []);
   const [active, setActive] = useState(0);
   const tracker = useViewTracker();
@@ -176,7 +188,7 @@ export function ImmersiveFeed({
         <FlatList
           // Al girar o cambiar el tamaño de la ventana empieza de nuevo en la misma publicación:
           // recolocada, la lista se quedaba entre dos.
-          key={frame.height}
+          key={`${frame.width}x${frame.height}`}
           initialScrollIndex={frame.start}
           data={entries}
           keyExtractor={(entry) => entry.key}

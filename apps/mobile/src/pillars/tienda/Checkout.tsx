@@ -23,7 +23,7 @@ import { PAYMENT_ERRORS } from '@/purchases/errors';
 import { useBalance } from '@/purchases/useBalance';
 import { useEuros } from '@/purchases/useEuros';
 import { useMoneyAction } from '@/purchases/useMoneyAction';
-import { usePayButton } from '@/purchases/usePayButton';
+import { ACCOUNT_AND_BACK, usePayButton } from '@/purchases/usePayButton';
 import { BackButton } from '@/shell/BackButton';
 import { haptic } from '@/shell/haptics';
 import { ListSection } from '@/shell/ListSection';
@@ -352,7 +352,7 @@ export function Checkout({
     fields.current[wrong]?.focus();
   };
   const missingCents =
-    cart && balanceCents !== undefined ? cart.totalCents - balanceCents : undefined;
+    cart && typeof balanceCents === 'number' ? cart.totalCents - balanceCents : undefined;
   const payButton = usePayButton(pay, {
     label: t('tienda.confirmPay'),
     missingCents,
@@ -389,11 +389,24 @@ export function Checkout({
                 {t('tienda.balanceShort', { amount: euros(missingCents) })}
               </Text>
             ) : null}
-            <Button
-              label={t('tienda.pay', { amount: euros(cart.totalCents) })}
-              block
-              onPress={tooMuch ? undefined : review}
-            />
+            {balanceCents === null ? (
+              <>
+                <Text variant="bodySm" tone="inkMuted" align="center">
+                  {t('tienda.needsAccount')}
+                </Text>
+                <Button
+                  label={t('purchase.openAccount')}
+                  block
+                  onPress={() => router.push(ACCOUNT_AND_BACK)}
+                />
+              </>
+            ) : (
+              <Button
+                label={t('tienda.pay', { amount: euros(cart.totalCents) })}
+                block
+                onPress={tooMuch ? undefined : review}
+              />
+            )}
           </View>
         ) : undefined
       }
@@ -443,7 +456,7 @@ export function Checkout({
               },
               {
                 label: t('tienda.payment'),
-                value: [t('tienda.wallet'), balanceCents !== undefined && euros(balanceCents)]
+                value: [t('tienda.wallet'), typeof balanceCents === 'number' && euros(balanceCents)]
                   .filter(Boolean)
                   .join(' · '),
               },

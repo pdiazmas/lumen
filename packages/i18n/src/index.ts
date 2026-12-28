@@ -21,16 +21,27 @@ export function pickLanguage(preferred: readonly string[] = []): Language {
   return defaultLanguage;
 }
 
-/** «el 11 de gener» se escribe «l’11 de gener», y con «gen.»; también el día 1. */
+/** Una fecha que empieza por el día 1 o el 11: «11 de gen. del 2027», «1 d’abril». */
 const CATALAN_DATE =
-  /\b(el|del|al) (?=(?:1|11) (?:de |gen|febr|març|abr|maig|juny|jul|ag|set|oct|nov|des))/gi;
+  /^(?:1|11) (?:de |d[’']|gen|febr|març|abr|maig|juny|jul|ag|set|oct|nov|des)[\p{L}\d .]+$/u;
+/** «el 11 de gener» se escribe «l’11 de gener». */
 const ELIDED: Record<string, string> = { el: 'l’', del: 'de l’', al: 'a l’' };
 const catalanDates: PostProcessorModule = {
   type: 'postProcessor',
   name: 'catalanDates',
-  process: (text: string, _key, _options, { language }: { language: string }) =>
+  // Solo las fechas que se ponen en el texto: lo que ha escrito una persona se queda como está.
+  process: (text: string, _key, options, { language }: { language: string }) =>
     language === 'ca'
-      ? text.replace(CATALAN_DATE, (_, article: string) => ELIDED[article.toLowerCase()]!)
+      ? Object.values(options)
+          .filter((value) => typeof value === 'string' && CATALAN_DATE.test(value))
+          .reduce<string>(
+            (said, date) =>
+              said.replace(
+                new RegExp(`\\b(el|del|al) (?=${date})`, 'gi'),
+                (_, article: string) => ELIDED[article.toLowerCase()]!,
+              ),
+            text,
+          )
       : text,
 };
 

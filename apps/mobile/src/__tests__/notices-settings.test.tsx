@@ -60,7 +60,11 @@ describe('centro de avisos', () => {
       pathname: '/banco/movimiento/[id]',
       params: { id: REF, aviso: 'seguridad' },
     });
-    expect(noticeTarget(make('tienda.order'))).toEqual({
+    expect(noticeTarget(make('tienda.returnComing'))).toEqual({
+      pathname: '/tienda/ventas',
+      params: { venta: REF },
+    });
+    expect(noticeTarget(make('tienda.dispatch', { ref: null }))).toEqual({
       pathname: '/tienda/vender',
       params: { volver: '1' },
     });

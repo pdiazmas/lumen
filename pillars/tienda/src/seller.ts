@@ -131,7 +131,7 @@ export class SellerService {
     }
     const now = this.ctx.clock.now();
     const own = eq(orders.shopId, shop.id);
-    const [[totals], waiting, latest, onSale] = await Promise.all([
+    const [[totals], contested, waiting, latest, onSale] = await Promise.all([
       this.ctx.db
         .select({
           toCollect: sumOf(
@@ -141,6 +141,7 @@ export class SellerService {
         })
         .from(orders)
         .where(own),
+      this.contestedCents(own, now),
       this.waiting(shop.id, now),
       this.page(shop.id, 0),
       this.products(eq(products.shopId, shop.id)),
@@ -157,11 +158,29 @@ export class SellerService {
       shopRemoved: !!shop.removedAt,
       needs,
       pending: waiting.length,
-      toCollectCents: totals!.toCollect,
+      toCollectCents: totals!.toCollect - contested,
       collectedCents: totals!.collected,
       orders: await this.orderViews(shown, now),
       products: onSale,
     };
+  }
+
+  /** Lo que se está devolviendo o reclamando: puede que no se cobre, así que no se promete. */
+  private async contestedCents(own: SQL, now: Date): Promise<number> {
+    const rows = await this.ctx.db
+      .select()
+      .from(orders)
+      .where(
+        and(
+          own,
+          isNull(orders.payoutId),
+          isNull(orders.upheldAt),
+          or(isNotNull(orders.claimedAt), isNotNull(orders.returnAskedAt)),
+        ),
+      );
+    return rows
+      .filter((row) => ['incidencia', 'devolucion'].includes(statusOf(row, now)))
+      .reduce((sum, row) => sum + netOf(row), 0);
   }
 
   /** Los que esperan algo de la tienda, primero el que vence antes. */
@@ -327,6 +346,8 @@ export class SellerService {
         [before] = await read();
       }
       if (before && before.shopId !== shop.id) throw new LumenError('NOT_FOUND');
+      // Cambiarle las fotos o el texto borraría lo que se retiró, y su foto volvería a verse.
+      if (before?.removedAt) throw new LumenError('FORBIDDEN');
       if (before?.saveKey && before.saveKey === input.saveKey) return;
       if (before) {
         await this.assertSame(tx, before, input);
@@ -464,7 +485,13 @@ export class SellerService {
       );
     await this.ctx.db
       .update(products)
-      .set({ active: false, photoIds: [], name: '', description: '' })
+      .set({
+        active: false,
+        // Las de lo retirado siguen apuntadas: así no vuelven a verse desde los pedidos.
+        photoIds: sql`case when ${products.removedAt} is null then '{}'::uuid[] else ${products.photoIds} end`,
+        name: '',
+        description: '',
+      })
       .where(own);
     await this.ctx.db
       .update(shops)

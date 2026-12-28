@@ -6,37 +6,30 @@ import { useTranslation } from 'react-i18next';
 import { useFocusedList } from '@/api/useFocusedList';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
-import { ListSection } from '@/shell/ListSection';
 import { LoadMore } from '@/shell/LoadMore';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { useFormatDate } from '@/shell/useFormatDate';
+import { useShortDate } from '@/shell/useShortDate';
+import { OrderRows } from './OrderRows';
 import { ordersPage } from './pages';
-import { ItemsRow } from './ProductRow';
-import { RowSkeleton } from './skeletons';
-import { isOngoing } from './texts';
 
-function Rows({ title, orders }: { title: string; orders: ShopOrder[] }) {
+import { RowSkeleton } from './skeletons';
+import { isOngoing, stageOf } from './texts';
+
+function Rows(list: { title: string; orders: ShopOrder[] }) {
   const { t } = useTranslation();
   const euros = useEuros();
-  const date = useFormatDate({ dateStyle: 'medium' });
-  if (!orders.length) return null;
+  const date = useShortDate();
   return (
-    <ListSection title={title}>
-      {orders.map(({ id, items, status, shopName, createdAt, totalCents }, i) => (
-        <ItemsRow
-          key={id}
-          items={items}
-          subtitle={[
-            t(`tienda.status.${status}`),
-            shopName,
-            date(createdAt).replaceAll(' ', '\u00a0'),
-          ].join(' · ')}
-          amount={euros(totalCents)}
-          last={i === orders.length - 1}
-          onPress={() => router.push({ pathname: '/tienda/pedido/[id]', params: { id } })}
-        />
-      ))}
-    </ListSection>
+    <OrderRows
+      {...list}
+      line={(order) => {
+        // El punto baja de línea con la fecha: solo al final de la anterior no separa nada.
+        const when = `· ${date(order.createdAt)}`.replaceAll(' ', '\u00a0');
+        return `${t(`tienda.status.${stageOf(order)}`)} · ${order.shopName} ${when}`;
+      }}
+      amount={(order) => euros(order.totalCents)}
+      onOpen={({ id }) => router.push({ pathname: '/tienda/pedido/[id]', params: { id } })}
+    />
   );
 }
 

@@ -243,6 +243,16 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
       return { title: t('center.notice.shopOrder'), subtitle: t('center.notice.shopOrderSub') };
     case 'tienda.return':
       return { title: t('center.notice.shopReturn'), subtitle: t('center.notice.shopReturnSub') };
+    case 'tienda.returnAsked':
+      return {
+        title: t('center.notice.shopReturn'),
+        subtitle: t('center.notice.shopReturnAskedSub'),
+      };
+    case 'tienda.returnComing':
+      return {
+        title: t('center.notice.shopReturnComing'),
+        subtitle: t('center.notice.shopReturnComingSub'),
+      };
     case 'social.like':
       return { title: t('center.notice.like', { name, count: more }), subtitle: topic };
     default:
@@ -375,8 +385,9 @@ export function noticeTarget(notice: Notice): Href {
         : '/tienda/pedidos';
     case 'tienda.order':
     case 'tienda.return':
+    case 'tienda.returnAsked':
+    case 'tienda.returnComing':
     case 'tienda.claim':
-      return section('/tienda/vender');
     case 'tienda.dispatch':
       return notice.ref
         ? { pathname: '/tienda/ventas', params: { venta: notice.ref } }

@@ -11,19 +11,28 @@ export const addressText = ({ street, postcode, city }: Shipping) =>
   `${street.trim()}, ${postcode.trim()} ${city.trim()}`;
 
 /** Al revés: la del último pedido, repartida en sus campos. */
-export function parseAddress(address: string): Omit<Shipping, 'recipient'> {
-  const [, street, postcode, city] = /^(.+?),?\s+(\d{5})\s+(.+)$/s.exec(address) ?? [];
+export function parseAddress(address: string): Place {
+  const [, street, postcode, city] = /^(.+?),?\s+(\d{5}),?\s+(.+)$/s.exec(address) ?? [];
   return street
     ? { street, postcode: postcode!, city: city! }
     : { street: address, postcode: '', city: '' };
 }
 
+/** A dónde va, sin quién lo recibe. */
+type Place = Omit<Shipping, 'recipient'>;
+
+const placeErrors = (place: Place): Partial<Record<keyof Place, true>> => ({
+  ...(place.street.trim().length < 5 && { street: true as const }),
+  ...(!POSTCODE.test(place.postcode.trim()) && { postcode: true as const }),
+  ...(place.city.trim().length < 2 && { city: true as const }),
+});
+
 /** Los campos que faltan o están mal. */
-export function shippingErrors(shipping: Shipping): Partial<Record<keyof Shipping, true>> {
-  return {
-    ...(shipping.recipient.trim().length < 2 && { recipient: true as const }),
-    ...(shipping.street.trim().length < 5 && { street: true as const }),
-    ...(!POSTCODE.test(shipping.postcode.trim()) && { postcode: true as const }),
-    ...(shipping.city.trim().length < 2 && { city: true as const }),
-  };
-}
+export const shippingErrors = (shipping: Shipping): Partial<Record<keyof Shipping, true>> => ({
+  ...(shipping.recipient.trim().length < 2 && { recipient: true as const }),
+  ...placeErrors(shipping),
+});
+
+/** Escrita de una vez, lleva calle, código postal y ciudad. */
+export const isFullAddress = (address: string) =>
+  !Object.keys(placeErrors(parseAddress(address.trim()))).length;

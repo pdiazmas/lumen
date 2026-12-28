@@ -154,7 +154,8 @@
       "comment": "Comentari",
       "send": "Envia la valoració",
       "value_one": "{{count}} estrella",
-      "value_other": "{{count}} estrelles"
+      "value_other": "{{count}} estrelles",
+      "missing": "Tria quantes estrelles."
     },
     "optional": "Opcional",
     "shareToSocial": "Comparteix a Social",
@@ -2151,7 +2152,10 @@
       "shopDispatch_one": "Vas dir que aquesta venda sortiria el {{date}}",
       "shopDispatch_other": "Vas dir que {{count}} vendes sortirien el {{date}}",
       "shopDispatchSub_one": "Envia-la o digues que no pots",
-      "shopDispatchSub_other": "Envia-les o digues que no pots"
+      "shopDispatchSub_other": "Envia-les o digues que no pots",
+      "shopReturnAskedSub": "Espera a rebre-la abans de tornar els diners",
+      "shopReturnComing": "Una comanda ve de tornada",
+      "shopReturnComingSub": "Quan t’arribi, torna els diners"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -4725,7 +4729,9 @@
       "cancelado": "Cancel·lada",
       "devolucion": "Devolució demanada",
       "devuelto": "Tornada",
-      "incidencia": "No ha arribat"
+      "incidencia": "No ha arribat",
+      "devolucionEnviada": "Va de tornada",
+      "revision": "En revisió"
     },
     "received": "Ja la tinc",
     "tracking": "Número de seguiment",
@@ -4767,7 +4773,9 @@
         "cancelado": "Cancel·lada",
         "devolucion": "El volen tornar",
         "devuelto": "Tornada",
-        "incidencia": "Diu que no ha arribat"
+        "incidencia": "Diu que no ha arribat",
+        "devolucionEnviada": "Ve de tornada",
+        "revision": "En revisió"
       },
       "paidByBuyer": "Ha pagat, amb l’enviament",
       "commission": "Comissió de LUMEN ({{percent}} %)",
@@ -4834,7 +4842,8 @@
         "decided": "LUMEN ho ha revisat i dona la comanda per lliurada. Cobres quan acaba el termini de devolució.",
         "review": "Ho està revisant l’equip de LUMEN. Encara pots explicar la teva versió.",
         "paid": "Ja l’has cobrat: els diners són al teu saldo.",
-        "returnLapsed": "Qui va comprar va demanar tornar-la i no la va enviar a temps: cobres aquesta venda."
+        "returnLapsed": "Qui va comprar va demanar tornar-la i no la va enviar a temps: cobres aquesta venda.",
+        "upheldSent": "LUMEN t’ha donat la raó: cobres aquesta venda. Si el producte ja t’ha arribat de tornada, torna’l a enviar a qui el va comprar."
       },
       "allSales": "Totes les vendes",
       "newestFirst": "De l’última a la primera",
@@ -4871,7 +4880,7 @@
         "units": "Falta dir quantes en tens.",
         "optionName": "Falta el nom d’alguna opció.",
         "shopName": "Falta el nom de la botiga.",
-        "returnAddress": "Falta l’adreça completa per a devolucions."
+        "returnAddress": "Posa el carrer, el codi postal i la ciutat: «Carrer Major 3, 08001 Barcelona»."
       },
       "explain": "Explica la meva versió",
       "onHoliday": "De vacances",
@@ -4977,7 +4986,8 @@
       },
       "returnLapsed": "La devolució es va tancar perquè no ens vas dir a temps que l’havies enviada.",
       "alreadySent": "Si ja l’has enviada, escriu-nos des de «Demana ajuda» fins al {{until}}.",
-      "disagree": "Si no hi estàs d’acord, escriu-nos des de «Demana ajuda» fins al {{until}}."
+      "disagree": "Si no hi estàs d’acord, escriu-nos des de «Demana ajuda» fins al {{until}}.",
+      "upheldSent": "L’equip de LUMEN ho ha revisat i ha donat la raó a {{shop}}. Si ja li va arribar el teu paquet, te l’ha de tornar a enviar."
     },
     "shopSays": "{{shop}} diu: «{{text}}»",
     "returnTo": "Envia-la a",
@@ -5048,7 +5058,9 @@
       "suplantacion": "Es fa passar per una altra botiga o marca",
       "sexual": "Contingut sexual",
       "otro": "Un altre motiu"
-    }
+    },
+    "publishReview": "Publica l’opinió",
+    "needsAccount": "Per pagar necessites un compte de Banc. S’obre en uns minuts i la compra t’espera aquí."
   },
   "contacts": {
     "title": "Correu i telèfon",

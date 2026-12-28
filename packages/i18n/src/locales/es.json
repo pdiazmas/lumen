@@ -154,7 +154,8 @@
       "comment": "Comentario",
       "send": "Enviar valoración",
       "value_one": "{{count}} estrella",
-      "value_other": "{{count}} estrellas"
+      "value_other": "{{count}} estrellas",
+      "missing": "Elige cuántas estrellas."
     },
     "optional": "Opcional",
     "shareToSocial": "Compartir en Social",
@@ -2151,7 +2152,10 @@
       "shopDispatch_one": "Dijiste que esta venta saldría el {{date}}",
       "shopDispatch_other": "Dijiste que {{count}} ventas saldrían el {{date}}",
       "shopDispatchSub_one": "Mándala o di que no puedes",
-      "shopDispatchSub_other": "Mándalas o di que no puedes"
+      "shopDispatchSub_other": "Mándalas o di que no puedes",
+      "shopReturnAskedSub": "Espera a recibirlo antes de devolver el dinero",
+      "shopReturnComing": "Un pedido viene de vuelta",
+      "shopReturnComingSub": "Cuando te llegue, devuelve el dinero"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -4725,7 +4729,9 @@
       "cancelado": "Cancelado",
       "devolucion": "Devolución pedida",
       "devuelto": "Devuelto",
-      "incidencia": "No ha llegado"
+      "incidencia": "No ha llegado",
+      "devolucionEnviada": "Va de vuelta",
+      "revision": "En revisión"
     },
     "received": "Ya lo tengo",
     "tracking": "Número de seguimiento",
@@ -4767,7 +4773,9 @@
         "cancelado": "Cancelado",
         "devolucion": "Quieren devolverlo",
         "devuelto": "Devuelto",
-        "incidencia": "Dice que no ha llegado"
+        "incidencia": "Dice que no ha llegado",
+        "devolucionEnviada": "Viene de vuelta",
+        "revision": "En revisión"
       },
       "paidByBuyer": "Ha pagado, con el envío",
       "commission": "Comisión de LUMEN ({{percent}} %)",
@@ -4834,7 +4842,8 @@
         "decided": "LUMEN lo ha revisado y da el pedido por entregado. Cobras cuando acaba el plazo de devolución.",
         "review": "Lo está revisando el equipo de LUMEN. Aún puedes explicar tu versión.",
         "paid": "Ya la has cobrado: el dinero está en tu saldo.",
-        "returnLapsed": "Quien compró pidió devolverlo y no lo mandó a tiempo: cobras esta venta."
+        "returnLapsed": "Quien compró pidió devolverlo y no lo mandó a tiempo: cobras esta venta.",
+        "upheldSent": "LUMEN te ha dado la razón: cobras esta venta. Si el producto ya te ha llegado de vuelta, mándaselo otra vez a quien compró."
       },
       "allSales": "Todas las ventas",
       "newestFirst": "De la última a la primera",
@@ -4871,7 +4880,7 @@
         "units": "Falta decir cuántas tienes.",
         "optionName": "Falta el nombre de alguna opción.",
         "shopName": "Falta el nombre de la tienda.",
-        "returnAddress": "Falta la dirección completa para devoluciones."
+        "returnAddress": "Pon la calle, el código postal y la ciudad: «Calle Mayor 3, 28001 Madrid»."
       },
       "explain": "Explicar mi versión",
       "onHoliday": "De vacaciones",
@@ -4977,7 +4986,8 @@
       },
       "returnLapsed": "La devolución se cerró porque no nos dijiste a tiempo que lo habías enviado.",
       "alreadySent": "Si ya lo enviaste, escríbenos desde «Pedir ayuda» hasta el {{until}}.",
-      "disagree": "Si no estás de acuerdo, escríbenos desde «Pedir ayuda» hasta el {{until}}."
+      "disagree": "Si no estás de acuerdo, escríbenos desde «Pedir ayuda» hasta el {{until}}.",
+      "upheldSent": "El equipo de LUMEN lo ha revisado y ha dado la razón a {{shop}}. Si ya le llegó tu paquete, tiene que mandártelo otra vez."
     },
     "shopSays": "{{shop}} dice: «{{text}}»",
     "returnTo": "Envíalo a",
@@ -5048,7 +5058,9 @@
       "suplantacion": "Se hace pasar por otra tienda o marca",
       "sexual": "Contenido sexual",
       "otro": "Otro motivo"
-    }
+    },
+    "publishReview": "Publicar opinión",
+    "needsAccount": "Para pagar necesitas una cuenta de Banco. Se abre en unos minutos y aquí te espera la compra."
   },
   "contacts": {
     "title": "Correo y teléfono",

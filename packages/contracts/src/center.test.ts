@@ -16,6 +16,9 @@ describe('Avisos del centro (TRV-04)', () => {
     expect(noticeForOldApp(noticeOf('comida.order', 'b', { at }))).toBeNull();
     expect(noticeForOldApp(noticeOf('seguridad.measure', 'c', { at }))).toBeNull();
     expect(noticeForOldApp(noticeOf('banco.requestPaid', 'd', { at }))?.kind).toBe('banco.payment');
+    expect(noticeForOldApp(noticeOf('tienda.returnComing', 'e', { at }))?.kind).toBe(
+      'tienda.return',
+    );
   });
 
   test('una mención en una historia no le abre una publicación que no existe', () => {

@@ -357,6 +357,55 @@ describe('Vender', () => {
     await expect(env.photo(CARLA)).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
+  test('la foto de algo vendido y retirado no vuelve a verse: ni cambiándola ni al irse la tienda', async () => {
+    await env.openShop(ANA, 'Barro y Sal');
+    const fake = await env.sell(ANA);
+    await env.buy(env.order([{ variantId: fake.variants[0]!.id, quantity: 1 }], 2_000));
+    const hidden = () =>
+      expect(env.tienda.photos.open(CARLA, fake.photoId)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+    await env.tienda.moderation.remove('producto', fake.id);
+    await hidden();
+    const { category, priceCents } = fake;
+    const other = await env.photo(ANA);
+    await expect(
+      env.tienda.seller.saveProduct(ANA, fake.id, {
+        name: 'Otra cosa',
+        description: '',
+        category,
+        priceCents,
+        photoIds: [other],
+        variants: [{ name: '', stock: 1 }],
+      }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await env.tienda.purgeAccount(ANA);
+    await hidden();
+  });
+
+  test('si quien denunció se da de baja queda la foto que vio, noventa días y sin su motivo', async () => {
+    await env.openShop(ANA, 'Barro y Sal');
+    const { id, photoId, category, priceCents } = await env.sell(ANA);
+    const { moderation } = env.tienda;
+    const report = { reason: 'fraude', text: 'Es una copia' } as const;
+    const filed = await moderation.report(CARLA, 'producto', id, report);
+    await env.tienda.seller.saveProduct(ANA, id, {
+      name: 'Plato',
+      description: '',
+      category,
+      priceCents,
+      photoIds: [await env.photo(ANA)],
+      variants: [{ name: '', stock: 1 }],
+    });
+    await env.tienda.purgeAccount(CARLA);
+    const proof = await moderation.evidence('producto', id, [filed.id]);
+    expect(proof.told).toEqual([]);
+    expect(proof.mediaIds).toContain(photoId);
+    env.later(91 * DAY);
+    expect(await env.tienda.purgeUnusedPhotos()).toBe(1);
+    expect((await moderation.evidence('producto', id, [filed.id])).mediaIds).toHaveLength(1);
+  });
+
   test('las fotos tienen una versión pequeña para las listas', async () => {
     await env.openShop(ANA, 'Barro y Sal');
     const { photoId } = await env.sell(ANA);

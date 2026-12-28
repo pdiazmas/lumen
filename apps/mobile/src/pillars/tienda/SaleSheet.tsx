@@ -22,6 +22,7 @@ import {
   isClosed,
   itemTitle,
   lacksReturnAddress,
+  stageOf,
   useOrderHelp,
   useSaleText,
 } from './texts';
@@ -224,7 +225,7 @@ export function SaleSheet({
   return (
     <Sheet
       visible
-      title={t(`tienda.sell.status.${status}`)}
+      title={t(`tienda.sell.status.${stageOf(order)}`)}
       onClose={onClose}
       footer={
         shipping.button || steps.length ? (

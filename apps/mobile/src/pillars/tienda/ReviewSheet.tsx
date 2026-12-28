@@ -44,6 +44,7 @@ export function ReviewSheet({
       title={t(mine ? 'tienda.editReview' : 'tienda.writeReview')}
       commentMax={PRODUCT_REVIEW_MAX}
       initial={mine}
+      sendLabel={t('tienda.publishReview')}
       extra={
         mine ? (
           <Button

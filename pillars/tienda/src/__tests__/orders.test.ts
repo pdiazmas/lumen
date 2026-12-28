@@ -779,10 +779,11 @@ describe('Pedidos', () => {
     expect([await kinds(ANA), await kinds(CARLA)]).toEqual([[], ['tienda.shipped']]);
     await env.tienda.orders.receive(CARLA, order.id);
     await env.tienda.orders.askReturn(CARLA, order.id, '');
-    // Hasta que no lo manda, la tienda no tiene nada que hacer.
-    expect([await kinds(ANA), await kinds(CARLA)]).toEqual([[], []]);
+    // Hasta que no lo manda, la tienda no tiene nada que hacer, pero lo sabe y no cuenta con cobrarlo.
+    expect([await kinds(ANA), await kinds(CARLA)]).toEqual([['tienda.returnAsked'], []]);
+    expect((await env.tienda.seller.panel(ANA)).toCollectCents).toBe(0);
     await env.tienda.orders.sendReturn(CARLA, order.id, '');
-    expect([await kinds(ANA), await kinds(CARLA)]).toEqual([['tienda.return'], []]);
+    expect([await kinds(ANA), await kinds(CARLA)]).toEqual([['tienda.returnComing'], []]);
     await env.tienda.seller.dispute(ANA, order.id, 'Está usado');
     expect([await kinds(ANA), await kinds(CARLA)]).toEqual([[], ['tienda.disputed']]);
     await env.tienda.orders.decide(order.id, { refund: true, answer: 'No se ve usado' });
