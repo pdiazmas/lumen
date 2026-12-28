@@ -129,10 +129,17 @@ export class CitasMediaService {
     );
   }
 
-  /** Al borrar la cuenta se van todas, también las retenidas por una denuncia. */
+  /** Al borrar la cuenta se van todas, salvo las retenidas por una denuncia hasta que acabe. */
   async purge(ownerId: string): Promise<void> {
-    const { db } = this.ctx;
-    await this.remove(db, await db.select().from(media).where(eq(media.ownerId, ownerId)));
+    const { db, clock } = this.ctx;
+    const free = or(isNull(media.heldUntil), lte(media.heldUntil, clock.now()));
+    await this.remove(
+      db,
+      await db
+        .select()
+        .from(media)
+        .where(and(eq(media.ownerId, ownerId), free)),
+    );
   }
 
   /** Retiene hasta `until` las fotos y audios de un perfil denunciado, aunque su dueña los quite. */

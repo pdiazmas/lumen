@@ -24,6 +24,7 @@ import { VERSION } from './observability/version';
 import { reconcile } from './ops/reconcile';
 import { checkSpace, checkStaffAudit, TaskRunner } from './ops/tasks';
 import { safeError } from './security/logging';
+import type { EvidenceHold } from '@lumen/contracts';
 import type { Trabajo } from '@lumen/trabajo';
 import { Logger } from '@nestjs/common';
 
@@ -138,6 +139,9 @@ async function main() {
       setTimeout(() => process.exit(0), SHUTDOWN_GRACE_MS).unref();
     });
   }
+  // Las pruebas de una denuncia duran lo que su caso, y eso solo lo sabe la moderación.
+  const holding: EvidenceHold = async (refs) =>
+    moderation ? moderation.retention.holding(refs) : new Set();
   app.get(TaskRunner).start(
     [
       // El dinero va primero: si el almacén de archivos no contesta, no se queda esperando detrás.
@@ -167,12 +171,15 @@ async function main() {
       ['recomendaciones', async () => social?.recommendations.purgeExpired()],
       ['visitas de historias', async () => social?.stories.purgeExpired()],
       ['anuncios', async () => social?.ads.purgeExpired()],
-      ['matches terminados', async () => citas?.purgeExpired()],
+      ['matches terminados', async () => citas?.purgeExpired(holding)],
       // Lo que se borró después de la copia a la que se ha vuelto (SIM-09).
       ['bajas repetidas', async () => identity && app.get(AccountDeletion).repeat()],
       ['identidad', async () => identity?.retention.purgeExpired()],
       ['personal', async () => staff?.sessions.purgeExpired()],
       ['registro del personal', async () => staff && checkStaffAudit(staff)],
+      ['pruebas de los chats', async () => messaging?.reports.purgeExpired(holding)],
+      ['pruebas de Social', async () => social?.safety.purgeExpired(holding)],
+      ['pruebas de la Tienda', async () => tienda?.moderation.purgeExpired(holding)],
       ['avisos de contenido', async () => moderation?.retention.purgeExpired()],
       ['menores', async () => moderation?.intake.minors((await identity?.staff.underage()) ?? [])],
       ['soporte sin cuenta', async () => support?.cases.purgeExpired()],

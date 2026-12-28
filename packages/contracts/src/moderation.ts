@@ -136,6 +136,13 @@ export type DecisionGround = z.infer<typeof DecisionGroundSchema>;
  * uno más por el cambio de hora.
  */
 export const APPEAL_WINDOW_DAYS = 185;
+/**
+ * Lo que se guardan las pruebas de una denuncia, aunque se borre lo denunciado o la cuenta; si acabó
+ * en una medida, `APPEAL_WINDOW_DAYS`. Mientras el caso espera, no caducan.
+ */
+export const EVIDENCE_DAYS = 30;
+/** De estas denuncias (o de lo que se detectó solo), las que aún hacen falta para su caso. */
+export type EvidenceHold = (refs: string[]) => Promise<Set<string>>;
 export const STATEMENT_MAX = 1000;
 
 export const DecisionRequestSchema = z

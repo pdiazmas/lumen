@@ -1,9 +1,11 @@
 import {
   containsWord,
+  EVIDENCE_DAYS,
   LumenError,
   OLD_FOLLOWER_DAYS,
   SAFETY_DEFAULTS,
   type AudienceSetting,
+  type EvidenceHold,
   type RestrictedList,
   type SafetyOverview,
   type SafetySettings,
@@ -11,7 +13,20 @@ import {
   type SocialReport,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, count, eq, gte, isNull, lt, notInArray, type SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  notInArray,
+  or,
+  type SQL,
+} from 'drizzle-orm';
 import { AccountList } from './account-list';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
@@ -20,9 +35,11 @@ import {
   eventGuests,
   events,
   follows,
+  media,
   mutes,
   notInterested,
   posts,
+  profiles,
   reports,
   restricted,
   safety,
@@ -141,7 +158,11 @@ export class SafetyService {
     const id = uuidv7();
     const [created] = await this.ctx.db
       .insert(reports)
-      .values({ id, reporterId, accountId, ...input, createdAt: this.ctx.clock.now() })
+      .values({
+        ...{ id, reporterId, accountId, ...input },
+        mediaIds: await this.shownIn(input),
+        createdAt: this.ctx.clock.now(),
+      })
       .onConflictDoNothing()
       .returning({ id: reports.id });
     if (created) return { id: created.id, accountId };
@@ -215,7 +236,13 @@ export class SafetyService {
     const reported = this.ctx.db
       .select({ id: reports.targetId })
       .from(reports)
-      .where(and(eq(reports.kind, 'publicacion'), isNull(reports.dismissedAt)))
+      .where(
+        and(
+          eq(reports.kind, 'publicacion'),
+          isNull(reports.dismissedAt),
+          isNotNull(reports.reporterId),
+        ),
+      )
       .groupBy(reports.targetId)
       .having(gte(count(), sensitive === 'menos' ? 1 : SENSITIVE_REPORTS));
     return and(mine, notInArray(posts.id, reported))!;
@@ -226,7 +253,42 @@ export class SafetyService {
     await this.restrictions.remove(accountId);
     await this.mutes.remove(accountId);
     await this.forgetNotInterested(accountId);
-    await this.ctx.db.delete(reports).where(eq(reports.reporterId, accountId));
+    // No queda quién denunció ni por qué, pero sí la foto que vio, hasta que se decida.
+    const own = eq(reports.reporterId, accountId);
+    await this.ctx.db.delete(reports).where(and(own, eq(reports.mediaIds, [])));
+    await this.ctx.db.update(reports).set({ reporterId: null }).where(own);
+  }
+
+  /** Suelta las fotos denunciadas que ya no hacen falta: si no las usa nadie, se borran. */
+  async purgeExpired(holding: EvidenceHold): Promise<void> {
+    const before = new Date(this.ctx.clock.now().getTime() - EVIDENCE_DAYS * DAY_MS);
+    const old = await this.ctx.db
+      .select({ id: reports.id })
+      .from(reports)
+      .where(and(lt(reports.createdAt, before), ne(reports.mediaIds, [])));
+    const ids = old.map(({ id }) => id);
+    const held = await holding(ids);
+    const over = inArray(
+      reports.id,
+      ids.filter((id) => !held.has(id)),
+    );
+    await this.ctx.db.delete(reports).where(and(over, isNull(reports.reporterId)));
+    await this.ctx.db.update(reports).set({ mediaIds: [] }).where(over);
+  }
+
+  /** Las fotos y vídeos de lo que se denuncia, para que borrarlo no deje el caso sin pruebas. */
+  private async shownIn({ kind, targetId }: SocialReport): Promise<string[]> {
+    if (kind === 'cuenta') {
+      const [profile] = await this.ctx.db
+        .select({ photo: profiles.photoMediaId })
+        .from(profiles)
+        .where(eq(profiles.accountId, targetId));
+      return profile?.photo ? [profile.photo] : [];
+    }
+    if (kind !== 'publicacion' && kind !== 'historia') return [];
+    const place = kind === 'publicacion' ? media.postId : media.storyId;
+    const rows = await this.ctx.db.select({ id: media.id }).from(media).where(eq(place, targetId));
+    return rows.map(({ id }) => id);
   }
 
   /** Al bloquear: ninguna de las dos sigue en las listas de la otra (NUC-19). */

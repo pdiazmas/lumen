@@ -2,7 +2,7 @@ import { LumenError } from '@lumen/contracts';
 import { eq } from 'drizzle-orm';
 import { citasSchema } from '../index';
 import { sealJson } from '../sealing';
-import { buyPlan, createDatingProfile, PEOPLE, setupDaters } from '../testing';
+import { buyPlan, createDatingProfile, PEOPLE, setupDaters, noneHeld } from '../testing';
 
 const { marta, laia, jordi, aina } = PEOPLE;
 const NOT_FOUND = new LumenError('NOT_FOUND');
@@ -136,7 +136,7 @@ describe('likes destacados (CIT-07)', () => {
     expect(await env.citas.likes.superlikesLeft(marta)).toBe(0);
     env.clock.offsetMs += 10_000;
     expect(await env.citas.likes.superlikesLeft(marta)).toBe(1);
-    await env.citas.purgeExpired();
+    await env.citas.purgeExpired(noneHeld);
     expect(await env.db.select().from(citasSchema.superlikeUses)).toEqual([]);
   });
 });

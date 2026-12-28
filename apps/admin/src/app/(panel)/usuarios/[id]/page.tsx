@@ -32,7 +32,7 @@ import {
   formatDate,
   formatDateTime,
   personName,
-  reports,
+  standing,
 } from '@/lib/text';
 import { useAction } from '@/lib/useAction';
 import { isForbidden, useResource } from '@/lib/useResource';
@@ -295,7 +295,7 @@ function Detail({
           <div className="t-title-sm">{personName(account.username, account.id)}</div>
           <div className="t-body-sm mut">
             {ACCOUNT_STATUS[account.status]} · {VERIFICATION[account.verification]} · Alta el{' '}
-            {formatDate(account.createdAt)} · {reports(account.reports)}
+            {formatDate(account.createdAt)} · {standing(account)}
           </div>
         </div>
       </div>
@@ -311,7 +311,11 @@ function Detail({
       <Table
         label="Historial"
         head={['Fecha', 'Suceso', 'Caso', 'Pilar', 'Detalle', 'Quién']}
-        empty="Sin denuncias, decisiones ni verificaciones."
+        empty={
+          can(session, 'moderation')
+            ? 'Sin denuncias, decisiones ni verificaciones.'
+            : 'Sin verificaciones. Las denuncias y las decisiones las ve moderación.'
+        }
       >
         {events.map((e, i) => (
           <tr key={`${e.at}-${i}`}>

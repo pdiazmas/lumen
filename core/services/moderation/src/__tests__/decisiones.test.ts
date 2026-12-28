@@ -303,6 +303,36 @@ describe('avisos de menores y borrado (PRI-04, PRI-08, PRI-11)', () => {
       expect(rows).not.toContain(trace);
   });
 
+  it('las pruebas duran lo que el caso y 30 días, o 185 si hubo una medida (D-273)', async () => {
+    const { moderation, clock } = await createTestModeration();
+    const [open, cleared, measured] = [id(41), id(42), id(43)];
+    const about = async (sourceId: string) =>
+      moderation.intake.report(report({ targetId: sourceId, sourceId }));
+    await about(open);
+    await moderation.decisions.decide(await about(cleared), MOD_A, decision('sin-infraccion'));
+    const last = await about(measured);
+    await moderation.decisions.decide(last, MOD_A, decision('avisar'));
+    const held = async () => [
+      ...(await moderation.retention.holding([open, cleared, measured, id(44)])),
+    ];
+    expect(await held()).toEqual(expect.arrayContaining([open, cleared, measured]));
+    // Que la persona borre la cuenta no acorta el plazo.
+    await moderation.retention.purgeAccount(ADRIAN);
+    clock.offsetMs = 31 * 86_400_000;
+    expect(await held()).toEqual([measured]);
+    clock.offsetMs = (APPEAL_WINDOW_DAYS + 1) * 86_400_000;
+    expect(await held()).toEqual([]);
+  });
+
+  it('una reclamación abierta conserva las pruebas aunque pase el plazo', async () => {
+    const { moderation, clock } = await createTestModeration();
+    const caseId = await moderation.intake.report(report({ sourceId: id(45) }));
+    await moderation.decisions.decide(caseId, MOD_A, decision('sin-infraccion'));
+    await moderation.decisions.appeal(MARTA, caseId, { text: 'Lo ha vuelto a hacer.' });
+    clock.offsetMs = 60 * 86_400_000;
+    expect([...(await moderation.retention.holding([id(45)]))]).toEqual([id(45)]);
+  });
+
   it('la migración limpia lo que dejaron las cuentas ya borradas, y nada más (ACT-05)', async () => {
     const { moderation, db } = await createTestModeration();
     const { cases, notices } = moderationSchema;

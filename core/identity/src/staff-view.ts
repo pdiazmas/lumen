@@ -34,7 +34,7 @@ import type { SessionService } from './sessions';
 import { dropUndecided } from './verification';
 
 /** Cuenta para el panel interno, sin el recuento de denuncias (lo pone la moderación). */
-export type StaffAccountView = Omit<StaffAccount, 'reports'>;
+export type StaffAccountView = Omit<StaffAccount, 'reports' | 'measured'>;
 
 const FILTERS: Record<AccountFilter, SQL | undefined> = {
   todos: undefined,

@@ -5,7 +5,7 @@ import type {
   OpenedMedia,
   Sticker,
 } from '@lumen/contracts';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import type { MediaService } from './media';
 import { comments, events, media, posts, profiles, reports, stories } from './schema';
@@ -77,7 +77,22 @@ export class SocialModeration implements ModerationEnforcer {
     return post ?? null;
   }
 
-  async evidence(target: ModerationTarget, targetId: string): Promise<CaseEvidence> {
+  /** Cómo es ahora, con las fotos que enseñaba al denunciarlo aunque se hayan borrado. */
+  async evidence(
+    target: ModerationTarget,
+    targetId: string,
+    sourceIds: string[] = [],
+  ): Promise<CaseEvidence> {
+    const now = await this.shown(target, targetId);
+    const told = await this.ctx.db
+      .select({ mediaIds: reports.mediaIds })
+      .from(reports)
+      .where(inArray(reports.id, sourceIds));
+    const mediaIds = [...now.mediaIds, ...told.flatMap((one) => one.mediaIds)];
+    return { ...now, mediaIds: [...new Set(mediaIds)] };
+  }
+
+  private async shown(target: ModerationTarget, targetId: string): Promise<CaseEvidence> {
     const mediaOf = (column: typeof media.postId | typeof media.storyId) =>
       this.ctx.db
         .select({ id: media.id, alt: media.alt })

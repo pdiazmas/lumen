@@ -130,8 +130,9 @@ export const reports = messaging.table(
   'reports',
   {
     id: uuid('id').primaryKey(),
-    reporterId: uuid('reporter_id').notNull(),
-    reportedId: uuid('reported_id').notNull(),
+    /** Vacío si esa persona borró su cuenta: las pruebas duran lo que haga falta al caso. */
+    reporterId: uuid('reporter_id'),
+    reportedId: uuid('reported_id'),
     reason: text('reason').notNull(),
     evidence: jsonb('evidence').$type<{ sentAt: string; text: string }[]>().notNull(),
     createdAt: ts('created_at').notNull(),

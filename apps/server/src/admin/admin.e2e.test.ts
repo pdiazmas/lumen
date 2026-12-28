@@ -375,6 +375,37 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     await likes().expect(before);
   });
 
+  test('fuera de moderación solo se sabe si hay una medida activa (D-273)', async () => {
+    await start('', { moderation: true, support: true });
+    const [marta, laia] = [await user('martasoler'), await user('laiagiro')];
+    const report = { accountId: laia.accountId, reason: 'acoso', block: false };
+    await http().post('/v1/reports').set(marta.auth).send(report).expect(201);
+    const ask = await http().post('/v1/support/cases').set(laia.auth).send(ASK).expect(201);
+    const [mod, agent] = [await staffAuth('moderacion'), await staffAuth('soporte')];
+    const found = async (auth: Record<string, string>) =>
+      (await http().get('/v1/admin/people/accounts?q=laia').set(auth).expect(200)).body[0];
+    expect(await found(mod)).toMatchObject({ reports: 1, measured: false });
+    expect(await found(agent)).toMatchObject({ reports: null, measured: false });
+    const [item] = (await http().get('/v1/admin/moderation/cases').set(mod)).body.cases;
+    const path = `/v1/admin/moderation/cases/${item.id}`;
+    await http().get(path).set(mod).expect(200);
+    await http()
+      .post(`${path}/decision`)
+      .set(mod)
+      .send({ ...REMOVAL, action: 'avisar' })
+      .expect(204);
+    await http().get(`/v1/admin/support/cases/${ask.body.id}`).set(agent).expect(200);
+    const file = await http()
+      .get(`/v1/admin/people/accounts/${laia.accountId}`)
+      .set(agent)
+      .expect(200);
+    expect(file.body).toMatchObject({
+      account: { reports: null, measured: true },
+      events: [],
+      openCases: [],
+    });
+  });
+
   test('la ficha exige acceso; el contacto, la aprobación de seguridad', async () => {
     const { laia } = await reportedCase();
     const { modAuth, bossAuth } = await team();

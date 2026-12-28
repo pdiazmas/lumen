@@ -383,7 +383,7 @@ describe('Vender', () => {
     await hidden();
   });
 
-  test('si quien denunció se da de baja queda la foto que vio, noventa días y sin su motivo', async () => {
+  test('si quien denunció se da de baja queda la foto que vio, treinta días y sin su motivo', async () => {
     await env.openShop(ANA, 'Barro y Sal');
     const { id, photoId, category, priceCents } = await env.sell(ANA);
     const { moderation } = env.tienda;
@@ -406,8 +406,10 @@ describe('Vender', () => {
     });
     expect(proof.told).toEqual([]);
     expect(proof.mediaIds).toContain(photoId);
-    env.later(91 * DAY);
-    await env.tienda.purgeUnusedPhotos();
+    env.later(31 * DAY);
+    await moderation.purgeExpired(async (refs) => new Set(refs));
+    expect((await moderation.evidence('producto', id, [filed.id])).mediaIds).toHaveLength(2);
+    await moderation.purgeExpired(async () => new Set());
     expect((await moderation.evidence('producto', id, [filed.id])).mediaIds).toHaveLength(1);
   });
 
@@ -419,7 +421,8 @@ describe('Vender', () => {
     await env.tienda.purgeAccount(ANA);
     const open = () => env.tienda.moderation.openEvidence(photoId);
     expect((await open()).size).toBeGreaterThan(0);
-    env.later(91 * DAY);
+    env.later(31 * DAY);
+    await env.tienda.moderation.purgeExpired(async () => new Set());
     await env.tienda.purgeUnusedPhotos();
     await expect(open()).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });

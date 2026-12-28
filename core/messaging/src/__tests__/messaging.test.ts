@@ -528,19 +528,28 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
       chunks.push(c as Buffer);
     expect(Buffer.concat(chunks).toString()).toBe('cifrado-22');
 
-    // Las denuncias llevan mensajes en claro: se van con cualquiera de las dos cuentas (SEG-18).
     const other = uuidv7();
     const evidence = [{ sentAt: new Date().toISOString(), text: 'mensaje denunciado' }];
     const report = { reason: 'spam' as const, messages: evidence };
-    await env.messaging.reports.create(marta.accountId, { ...report, accountId: other });
-    await env.messaging.reports.create(other, { ...report, accountId: marta.accountId });
+    const { reports } = env.messaging;
+    const filed = [
+      await reports.create(marta.accountId, { ...report, accountId: other }),
+      await reports.create(other, { ...report, accountId: marta.accountId }),
+    ];
 
     const broken = jest.spyOn(env.blobs, 'delete').mockRejectedValueOnce(new Error('almacén'));
     await expect(env.messaging.backups.remove(marta.accountId)).rejects.toThrow('almacén');
     broken.mockRestore();
     await env.messaging.purgeAccount(marta.accountId);
-    expect(await env.messaging.reports.against(other)).toEqual([]);
-    expect(await env.messaging.reports.against(marta.accountId)).toEqual([]);
+    // No queda de quién eran, y los mensajes denunciados duran lo que su caso (TRV-22).
+    const told = async () => (await reports.evidence('cuenta', '', filed)).messages.length;
+    expect(await reports.against(marta.accountId)).toEqual([]);
+    expect(await told()).toBe(2);
+    env.clock.offsetMs += 31 * 86_400_000;
+    await reports.purgeExpired(async () => new Set([filed[1]!]));
+    expect(await told()).toBe(1);
+    await reports.purgeExpired(async () => new Set());
+    expect(await told()).toBe(0);
     expect(env.blobs.objects.size).toBe(0);
     await expect(env.messaging.messages.inbox(marta.caller)).rejects.toBeInstanceOf(LumenError);
   });

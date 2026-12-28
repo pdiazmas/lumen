@@ -98,6 +98,7 @@ export function decisionsInForce(db: ModerationDb, where: SQL | undefined) {
       id: decisions.caseId,
       seq: cases.seq,
       action: decisions.action,
+      accountId: cases.accountId,
       reason: cases.reason,
       joinedTo: cases.joinedTo,
     })
@@ -270,6 +271,16 @@ export class CaseService {
       .where(inArray(cases.accountId, accountIds))
       .groupBy(cases.accountId);
     return new Map(rows.map((r) => [r.accountId!, r.n]));
+  }
+
+  /** De estas cuentas, las que tienen una medida en vigor, sobre ellas o sobre algo suyo. */
+  async measured(accountIds: string[]): Promise<Set<string>> {
+    const inForce = await decisionsInForce(this.ctx.db, inArray(cases.accountId, accountIds));
+    return new Set(
+      inForce.flatMap(({ action, accountId }) =>
+        accountId && action !== 'sin-infraccion' ? [accountId] : [],
+      ),
+    );
   }
 
   /** Lo que espera a una persona del equipo: casos abiertos y reclamaciones sin resolver. */

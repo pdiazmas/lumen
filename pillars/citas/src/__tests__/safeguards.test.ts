@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { Readable } from 'node:stream';
 import { citasSchema as s } from '../index';
-import { buyPlan, createDatingProfile, PEOPLE, setupDaters } from '../testing';
+import { buyPlan, createDatingProfile, PEOPLE, setupDaters, noneHeld } from '../testing';
 
 /** Reglas que se podían romper en una línea sin que fallara ninguna prueba (auditoría, ronda 8). */
 const { marta, laia, jordi } = PEOPLE;
@@ -88,7 +88,7 @@ describe('planes (CIT-30)', () => {
     await env.citas.plans.change(marta, buyPlan('plus'));
     env.clock.offsetMs += 400 * DAY_MS;
     await env.citas.plans.leave(marta);
-    await env.citas.purgeExpired();
+    await env.citas.purgeExpired(noneHeld);
     expect(await env.citas.plans.forStaff(marta)).toMatchObject({ plan: 'plus' });
   });
 });

@@ -3,7 +3,14 @@ import { eq, is, isNotNull } from 'drizzle-orm';
 import { PgTable } from 'drizzle-orm/pg-core';
 import { citasSchema } from '../index';
 import { sealJson } from '../sealing';
-import { buyPlan, createDatingProfile, PEOPLE, setupDaters, uploadDatingPhoto } from '../testing';
+import {
+  buyPlan,
+  createDatingProfile,
+  PEOPLE,
+  setupDaters,
+  uploadDatingPhoto,
+  noneHeld,
+} from '../testing';
 
 const { marta, laia, jordi, aina } = PEOPLE;
 const NOT_FOUND = new LumenError('NOT_FOUND');
@@ -41,7 +48,7 @@ async function tablesWith(accountId: string): Promise<string[]> {
 }
 
 describe('lo que se borra', () => {
-  test('al borrar la cuenta no queda nada en ninguna tabla, tampoco lo retenido (NUC-24)', async () => {
+  test('al borrar la cuenta solo quedan las fotos denunciadas, hasta que caducan (NUC-24)', async () => {
     const everything = Object.entries(citasSchema).flatMap(([name, table]) =>
       is(table, PgTable) ? [name] : [],
     );
@@ -57,8 +64,12 @@ describe('lo que se borra', () => {
     // Una tabla nueva tiene que salir aquí: si no, nadie comprueba que se vacía.
     expect(await tablesWith(laia)).toEqual(everything.sort());
     await env.citas.purgeAccount(laia);
-    expect(await tablesWith(laia)).toEqual([]);
+    expect(await tablesWith(laia)).toEqual(['media']);
     expect(await tablesWith(marta)).toContain('profiles');
+    env.clock.offsetMs += 32 * DAY_MS;
+    await env.citas.purgeExpired(noneHeld);
+    await env.citas.purgeOrphans();
+    expect(await tablesWith(laia)).toEqual([]);
   });
 
   test('al borrar el perfil se van las preferencias, que dicen la orientación', async () => {
@@ -129,13 +140,33 @@ describe('fotos y audios', () => {
     const [old] = await photosOf(laia);
     await report(marta, laia);
     await saveLaia();
-    env.clock.offsetMs += 29 * DAY_MS;
+    env.clock.offsetMs += 30 * DAY_MS;
     await env.citas.purgeOrphans();
     await expect(env.citas.moderation.openEvidence(old!)).resolves.toBeDefined();
     await expect(env.citas.openMedia(jordi, old!)).rejects.toEqual(NOT_FOUND);
     env.clock.offsetMs += 2 * DAY_MS;
     await env.citas.purgeOrphans();
     await expect(env.citas.moderation.openEvidence(old!)).rejects.toEqual(NOT_FOUND);
+  });
+
+  test('las pruebas de una denuncia siguen mientras las necesita su caso, también tras la baja', async () => {
+    const [photo] = await photosOf(laia);
+    const { id } = await report(marta, laia);
+    await env.citas.purgeAccount(laia);
+    await env.citas.purgeAccount(marta);
+    const told = () => env.citas.moderation.evidence('perfil', laia, [id]);
+    env.clock.offsetMs += 30 * DAY_MS + 1;
+    await env.citas.purgeExpired(async (refs) => new Set(refs));
+    env.clock.offsetMs += DAY_MS;
+    await env.citas.purgeExpired(async (refs) => new Set(refs));
+    await env.citas.purgeOrphans();
+    expect((await told()).mediaIds).toContain(photo);
+    await expect(env.citas.moderation.openEvidence(photo!)).resolves.toBeDefined();
+    env.clock.offsetMs += 2 * DAY_MS;
+    await env.citas.purgeExpired(noneHeld);
+    await env.citas.purgeOrphans();
+    expect((await told()).mediaIds).toEqual([]);
+    await expect(env.citas.moderation.openEvidence(photo!)).rejects.toEqual(NOT_FOUND);
   });
 
   test('ni la copia de los datos ni volver a poner una foto dicen que hay una denuncia', async () => {
