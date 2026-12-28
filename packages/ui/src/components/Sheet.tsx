@@ -1,5 +1,4 @@
 import {
-  Fragment,
   createContext,
   useCallback,
   useContext,
@@ -121,11 +120,7 @@ export function SheetGroup({ children }: { children: ReactNode }) {
   return (
     <>
       <GroupContext.Provider value={setShown}>{children}</GroupContext.Provider>
-      {shown ? (
-        <SheetWindow {...shown}>
-          <Fragment key={shown.id}>{shown.children}</Fragment>
-        </SheetWindow>
-      ) : null}
+      {shown ? <SheetWindow {...shown} /> : null}
     </>
   );
 }
@@ -154,7 +149,15 @@ function GroupedSheet({ show, ...props }: SheetProps & { show: Show }) {
   return null;
 }
 
-function SheetWindow({ visible, title, onClose: close, busy, footer, children }: SheetProps) {
+function SheetWindow({
+  visible,
+  title,
+  onClose: close,
+  busy,
+  footer,
+  children,
+  id,
+}: SheetProps & { id?: string }) {
   const onClose = useCallback(() => {
     if (!busy) close();
   }, [busy, close]);
@@ -181,9 +184,11 @@ function SheetWindow({ visible, title, onClose: close, busy, footer, children }:
     return () => clearTimeout(timer);
   }, [keyboard, reduceMotion]);
   const drag = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
+  // En un grupo la ventana sigue abierta al cambiar de hoja: la que entra no hereda el arrastre
+  // ni, por su `key`, lo desplazado.
+  useLayoutEffect(() => {
     if (visible) drag.setValue(0);
-  }, [visible, drag]);
+  }, [visible, id, drag]);
   const pan = useMemo(
     () =>
       PanResponder.create({
@@ -266,6 +271,7 @@ function SheetWindow({ visible, title, onClose: close, busy, footer, children }:
               </Text>
             </View>
             <ScrollView
+              key={id}
               ref={body}
               onLayout={(event) => {
                 overflow.current.frame = event.nativeEvent.layout.height;

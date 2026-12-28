@@ -31,7 +31,7 @@ export function ReviewSheet({
       <ConfirmSheet
         title={t('tienda.removeReview')}
         text={t('tienda.removeReviewText')}
-        onClose={onClose}
+        onClose={() => setRemoving(false)}
         onConfirm={async () => {
           await tiendaApi.removeReview(productId);
           onChanged('removed');

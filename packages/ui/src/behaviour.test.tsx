@@ -140,6 +140,22 @@ describe('la hoja', () => {
       expect(screen.toJSON()).toBeNull();
     });
 
+    test('la que vuelve no hereda lo que se arrastró la otra para cerrarla', async () => {
+      const Steps = () => {
+        const [asking, setAsking] = useState(true);
+        return asking ? (
+          <Sheet visible title="Confirmar" onClose={() => setAsking(false)} children={null} />
+        ) : (
+          <Note />
+        );
+      };
+      await render(at(<Steps />));
+      await drag(200);
+      expect(screen.getByText('Opinar')).toBeTruthy();
+      expect(JSON.stringify(screen.toJSON())).not.toContain('"translateY":200');
+      expect(JSON.stringify(screen.toJSON())).toContain('"translateY":0');
+    });
+
     test('una llamada que la aparta no borra lo escrito', async () => {
       await render(at(<Note />));
       await fireEvent.changeText(screen.getByLabelText('Comentario'), 'Muy bueno');
