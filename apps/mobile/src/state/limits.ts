@@ -31,6 +31,6 @@ export const openWhenLimited = (account: Account | null, path: string) =>
   PAYING.test(path) ||
   (!account?.frozenAt && DATA.test(path)) ||
   // Quien no acepta los Términos nuevos también tiene que poder sacar su dinero.
-  ((account?.status === 'closed' || account?.termsPending) &&
+  ((account?.status === 'closed' || !!account?.termsPending) &&
     !account.frozenAt &&
     MONEY.test(path));
