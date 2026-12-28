@@ -16,6 +16,7 @@ import {
   DAY_MS,
   deadlineOf,
   deliveryOf,
+  isDecided,
   returnLapsedAt,
   statusOf,
   waitsForShop,
@@ -55,7 +56,7 @@ function forBuyer(row: OrderRow, now: Date): Told | null {
   }
   // Lo último manda: tras una decisión se puede haber pedido devolverlo.
   if (row.returnAskedAt && !row.upheldAt) return returnNotice(row, now);
-  if (row.decidedAt) return ['tienda.verdict', row.decidedAt];
+  if (isDecided(row)) return ['tienda.verdict', row.decidedAt!];
   // Lo hemos dado por entregado: si no lo tiene, está a tiempo de decirlo.
   return row.deliveredAt ? null : ['tienda.delivered', deliveryOf(row, now)!];
 }
@@ -72,7 +73,8 @@ function forSeller(row: OrderRow, now: Date): Told | null {
     if (row.returnedBy === 'lumen') return ['tienda.verdict', row.returnedAt];
     return row.returnedBy === 'plazo' ? ['tienda.refunded', row.returnedAt] : null;
   }
-  if (row.decidedAt && statusOf(row, now) === 'entregado') return ['tienda.verdict', row.decidedAt];
+  if (isDecided(row) && statusOf(row, now) === 'entregado')
+    return ['tienda.verdict', row.decidedAt!];
   if (row.disputedAt && openedByTeam(row)) return ['tienda.review', row.disputedAt];
   if (!waitsForShop(row, now)) return null;
   if (row.claimedAt) return ['tienda.claim', row.claimedAt];

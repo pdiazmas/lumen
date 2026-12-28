@@ -83,7 +83,8 @@ function Orders({
               const date = order[key];
               return date ? (
                 <p key={key} className="mut">
-                  {name}: {formatDateTime(date)}
+                  {key === 'deliveredAt' && order.deliveryAssumed ? 'Dado por entregado' : name}:{' '}
+                  {formatDateTime(date)}
                 </p>
               ) : null;
             })}
@@ -212,8 +213,8 @@ export function DecidedDisputes({ onReopen }: { onReopen: () => void }) {
 }
 
 /**
- * El pedido del que habla quien escribe, por el número que ve en su app. Solo se puede hacer algo si
- * mandó de vuelta el producto sin decirlo y la devolución caducó.
+ * El pedido del que habla quien escribe, por el número que ve en su app. Se puede pasar a revisión si
+ * mandó de vuelta el producto sin decirlo y la devolución caducó, y reabrir lo decidido.
  */
 export function ShopOrderLookup({
   initial,
@@ -233,6 +234,15 @@ export function ShopOrderLookup({
     if (!done) return;
     setFound(null);
     onReview();
+  };
+  // Al reabrirlo pasa a la lista de lo que hay que decidir.
+  const reopen: typeof run = async (...args) => {
+    const done = await run(...args);
+    if (done) {
+      setFound(null);
+      onReview();
+    }
+    return done;
   };
   const search = async (text: string) => {
     setFound(null);
@@ -261,17 +271,24 @@ export function ShopOrderLookup({
           empty="No hay ningún pedido con ese número."
           orders={found}
           action={
-            found.some((order) => order.canReview)
-              ? (order) => (
-                  <ConfirmButton
-                    small
-                    variant="secondary"
-                    label="Pasar a revisión"
-                    about={named(order)}
-                    confirm="Consta que lo mandó de vuelta: parar el ingreso y decidirlo"
-                    onConfirm={() => review(order)}
-                  />
-                )
+            found.some((order) => order.canReview || order.canReopen)
+              ? (order) =>
+                  order.canReview ? (
+                    <ConfirmButton
+                      small
+                      variant="secondary"
+                      label="Pasar a revisión"
+                      about={named(order)}
+                      confirm="Consta que lo mandó de vuelta: parar el ingreso y decidirlo"
+                      onConfirm={() => review(order)}
+                    />
+                  ) : order.canReopen ? (
+                    <Reopen
+                      path={`${PATH}/${order.orderId}`}
+                      label={`el pedido de ${named(order)}`}
+                      run={reopen}
+                    />
+                  ) : null
               : undefined
           }
         />

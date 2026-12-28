@@ -68,7 +68,13 @@ export const clearDraft = () => {
 };
 onSignOut(clearDraft);
 
-export const setDraftAd = (ad: AdDraft | null) => usePostDraft.setState({ ad });
+/** Empieza un reel para anunciar algo: el de un restaurante tiene que etiquetarlo. */
+export const startDraftAd = (ad: AdDraft, tag: LumenTag | null) =>
+  usePostDraft.setState({ ad, tag });
+
+/** Se dejó sin publicar: ni el anuncio ni su etiqueta pasan a la siguiente publicación. */
+export const endDraftAd = () =>
+  usePostDraft.setState(({ ad, tag }) => ({ ad: null, tag: ad && tag?.id === ad.id ? null : tag }));
 
 export const setDraftTag = (tag: LumenTag | null) => usePostDraft.setState({ tag });
 

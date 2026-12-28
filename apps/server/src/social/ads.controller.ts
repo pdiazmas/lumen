@@ -69,7 +69,12 @@ export class SocialAdsController {
     }
     if (!comida) throw new LumenError('NOT_FOUND');
     await comida.owners.owned(me.accountId, id);
-    return { id, kind: 'plato', products: await comida.restaurants.productsOf(id) };
+    return {
+      id,
+      kind: 'plato',
+      products: await comida.restaurants.productsOf(id),
+      offSale: await comida.restaurants.unsold(id),
+    };
   }
 
   @LaterFields('consented')

@@ -196,12 +196,10 @@ function ShippingForm({
   const keep = (field: keyof Shipping) => (input: ComponentRef<typeof TextInput> | null) => {
     fields.current[field] = input;
   };
-  // La del último pedido ya está completa: se enseña en una fila hasta que se quiera cambiar.
-  const [editing, setEditing] = useState(false);
-  const write = (change: Partial<Shipping>) => {
-    setEditing(true);
-    setShipping(change);
-  };
+  // La del último pedido ya está completa: se enseña en una fila hasta que se quiera cambiar. Con un
+  // campo ya tocado, el formulario no desaparece aunque esa dirección llegue después.
+  const [editing, setEditing] = useState<'asked' | 'touched' | null>(null);
+  const touched = () => setEditing('touched');
   if (!editing && !Object.keys(shippingErrors(shipping)).length) {
     return (
       <ListSection title={t('tienda.shipTo')}>
@@ -218,7 +216,7 @@ function ShippingForm({
               accessibilityLabel={t('tienda.changeAddress')}
               variant="ghost"
               small
-              onPress={() => setEditing(true)}
+              onPress={() => setEditing('asked')}
             />
           }
         />
@@ -231,7 +229,9 @@ function ShippingForm({
         <TextField
           label={t('tienda.recipient')}
           value={shipping.recipient}
-          onChangeText={(recipient) => write({ recipient })}
+          onChangeText={(recipient) => setShipping({ recipient })}
+          onFocus={touched}
+          autoFocus={editing === 'asked'}
           error={error('recipient')}
           ref={keep('recipient')}
           maxLength={80}
@@ -241,7 +241,8 @@ function ShippingForm({
           label={t('tienda.street')}
           help={t('tienda.streetHelp')}
           value={shipping.street}
-          onChangeText={(street) => write({ street })}
+          onChangeText={(street) => setShipping({ street })}
+          onFocus={touched}
           error={error('street')}
           ref={keep('street')}
           maxLength={STREET_MAX}
@@ -250,7 +251,8 @@ function ShippingForm({
         <TextField
           label={t('tienda.postcode')}
           value={shipping.postcode}
-          onChangeText={(postcode) => write({ postcode })}
+          onChangeText={(postcode) => setShipping({ postcode })}
+          onFocus={touched}
           error={error('postcode')}
           ref={keep('postcode')}
           keyboardType="number-pad"
@@ -260,7 +262,8 @@ function ShippingForm({
         <TextField
           label={t('tienda.city')}
           value={shipping.city}
-          onChangeText={(city) => write({ city })}
+          onChangeText={(city) => setShipping({ city })}
+          onFocus={touched}
           error={error('city')}
           ref={keep('city')}
           maxLength={CITY_MAX}

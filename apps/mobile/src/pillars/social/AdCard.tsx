@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
+import { privacyApi } from '@/api/privacy';
+import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { ProductPhoto, ProductSheet, useShippingText } from '@/shell/ProductSheet';
 import { adsApi } from './api';
@@ -25,6 +27,9 @@ function AdInfoSheet({
   onHide: () => void;
 }) {
   const { t } = useTranslation();
+  // Pudo aceptarla después de cargar el feed: los que ya están elegidos no cambian.
+  const { data: consents } = useResource(privacyApi.consents);
+  const accepted = consents?.some(({ purpose, granted }) => purpose === 'ads' && granted);
   return (
     <Sheet visible title={t('social.ads.why')} onClose={onClose}>
       <Text tone="inkMuted">{t('social.ads.paidBy', { name: ad.product.venueName })}</Text>
@@ -34,7 +39,9 @@ function AdInfoSheet({
             ? 'social.ads.whyTaste'
             : ad.consented
               ? 'social.ads.whyUnmatched'
-              : 'social.ads.whyGeneral',
+              : accepted
+                ? 'social.ads.whyLater'
+                : 'social.ads.whyGeneral',
         )}
       </Text>
       <View>

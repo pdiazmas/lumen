@@ -37,9 +37,8 @@ import { ListSection, SectionTitle } from '@/shell/ListSection';
 import { plainText } from '@/shell/plainText';
 import { ProductPhoto } from '@/shell/ProductSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { shareToSocial } from '@/shell/shareToSocial';
 import { adsApi } from './api';
-import { setDraftAd } from './draft';
+import { endDraftAd, startDraftAd } from './draft';
 import { MediaImage } from './MediaImage';
 
 /** Portada vertical de un reel, en miniatura. */
@@ -70,7 +69,7 @@ function NewAdSheet({
   /** Lo que ya viene elegido: el reel recién publicado o el producto recién puesto a la venta. */
   first: { reel?: string; producto?: string };
   /** Hacer otro reel para este anuncio. */
-  onNewReel: () => void;
+  onNewReel: (productId?: string) => void;
   onClose: () => void;
   onCreated: () => Promise<void>;
 }) {
@@ -133,7 +132,7 @@ function NewAdSheet({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('social.ads.anotherReel')}
-            onPress={onNewReel}
+            onPress={() => onNewReel(productId)}
             style={{
               ...COVER,
               alignItems: 'center',
@@ -277,7 +276,12 @@ function AdRow({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const name = ad.product?.name ?? t('social.ads.soldOut');
-  const facts = `${t(`social.ads.state.${ad.state}`)} · ${useAdFigures(shop)(ad)}`;
+  // Un plato no se repone ni un restaurante se va de vacaciones: se dice con sus palabras.
+  const state =
+    !shop && (ad.state === 'agotado' || ad.state === 'vacaciones')
+      ? `social.ads.venueState.${ad.state}`
+      : `social.ads.state.${ad.state}`;
+  const facts = `${t(state)} · ${useAdFigures(shop)(ad)}`;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
       <View
@@ -334,7 +338,7 @@ export default function VenueAds() {
     if (producto || reel) setCreating(true);
   }, [producto, reel]);
   // De vuelta aquí, el siguiente reel ya no es para este anuncio.
-  useFocusEffect(useCallback(() => setDraftAd(null), []));
+  useFocusEffect(useCallback(endDraftAd, []));
   // Lo que venía elegido ya ha servido: el siguiente anuncio empieza de cero.
   const closeNew = () => {
     setCreating(false);
@@ -347,10 +351,10 @@ export default function VenueAds() {
   });
   const ready = !!data?.reels.length && !!data.products.length;
   // El reel de un restaurante tiene que etiquetarlo; el de una tienda puede ser cualquiera suyo.
-  const newReel = () => {
-    setDraftAd({ id, nombre, tipo, producto });
-    if (shop) router.push({ pathname: '/social/camara', params: { modo: 'reel' } });
-    else shareToSocial({ kind: 'restaurante', id }, nombre);
+  const newReel = (productId = producto) => {
+    const tag = shop ? null : ({ kind: 'restaurante', id, label: nombre } as const);
+    startDraftAd({ id, nombre, tipo, producto: productId }, tag);
+    router.push({ pathname: '/social/camara', params: { modo: 'reel' } });
   };
   const noReels = shop ? 'social.ads.noShopReels' : 'social.ads.noReels';
   const noProducts = shop ? 'social.ads.nothingOnSale' : 'social.ads.noProducts';
@@ -372,7 +376,7 @@ export default function VenueAds() {
             onPress={() => setCreating(true)}
           />
         ) : data?.products.length ? (
-          <Button label={t('social.ads.recordReel')} icon="video" block onPress={newReel} />
+          <Button label={t('social.ads.recordReel')} icon="video" block onPress={() => newReel()} />
         ) : undefined
       }
     >
@@ -410,9 +414,9 @@ export default function VenueAds() {
           venueId={id}
           shop={shop}
           first={{ reel, producto }}
-          onNewReel={() => {
+          onNewReel={(productId) => {
             closeNew();
-            newReel();
+            newReel(productId);
           }}
           onClose={closeNew}
           onCreated={async () => {

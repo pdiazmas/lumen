@@ -1532,7 +1532,12 @@
       "stopped": "Anteriores",
       "removeShopText": "Deja de salir. Si alguien ya lo abrió y compra en los {{count}} días siguientes, esa venta aún lleva el {{percent}} % del anuncio. El reel sigue en tu perfil.",
       "nothingOnSale": "Ahora no tienes nada a la venta que anunciar. Añade un producto, repón unidades o termina las vacaciones de la tienda.",
-      "anotherReel": "Crear otro reel"
+      "anotherReel": "Crear otro reel",
+      "whyLater": "No usamos tus gustos para elegirlo: salió antes de que aceptaras la publicidad personalizada. La notarás en los próximos.",
+      "venueState": {
+        "agotado": "No sale: el plato está agotado. Volverá solo cuando lo pongas disponible",
+        "vacaciones": "No sale: el restaurante está en pausa. Volverá solo cuando la quites"
+      }
     },
     "story": {
       "openOwn": "Tu historia, ver",
@@ -2131,7 +2136,7 @@
       "shopReview": "LUMEN está revisando tu pedido",
       "shopReviewSub": "Te avisaremos de lo que decida",
       "saleReview": "LUMEN está revisando una de tus ventas",
-      "saleReviewSub": "Aún puedes explicar tu versión",
+      "saleReviewSub": "Ábrela y mira si falta tu versión",
       "returnReady": "Ya puedes enviar tu devolución",
       "returnReadySub": "La tienda ha dado su dirección",
       "returnEnding": "Se acaba el plazo de tu devolución",
@@ -2462,11 +2467,19 @@
         },
         "refund": {
           "q": "Cómo devolver algo",
-          "a": "Tienes 14 días desde que te llega. Abre el pedido y toca Devolver: no hace falta dar un motivo."
+          "a": "Tienes 14 días desde que te llega para pedirlo: abre el pedido y toca Devolver. No hace falta dar un motivo. Después tienes otros 14 para mandarlo a la dirección que verás ahí; el envío lo pagas tú, salvo que llegara mal. Cuando lo mandes, toca «Ya lo he enviado»: si no, la devolución se cierra. La tienda confirma que le ha llegado y te devolvemos todo lo que pagaste."
         },
         "selling": {
           "q": "Cuándo cobro lo que vendo",
           "a": "Cuando acaba el plazo de devolución, en tu saldo de LUMEN y ya sin la comisión. En Vender ves lo que tienes por cobrar."
+        },
+        "dispute": {
+          "q": "La tienda no está de acuerdo conmigo",
+          "a": "Lo decide el equipo de LUMEN con lo que contáis los dos, y te avisamos. Mientras tanto la tienda no cobra. Si la decisión no te convence, escríbenos desde «Pedir ayuda» en el pedido, antes de la fecha que pone."
+        },
+        "claims": {
+          "q": "Me reclaman o me devuelven una venta",
+          "a": "Abre la venta en Vender: ahí ves qué dice quien compró y hasta cuándo puedes contestar. Puedes devolver el dinero o explicar por qué no estás de acuerdo, y entonces decide LUMEN. Para recibir devoluciones, pon tu dirección en los datos de la tienda."
         }
       }
     },
@@ -4808,7 +4821,8 @@
           "comprador": "Quien compró lo canceló antes de que saliera.",
           "tienda": "Dijiste que no podías enviarlo.",
           "plazo": "No se envió a tiempo y se canceló solo.",
-          "lumen": "LUMEN ha retirado el producto. No lo envíes."
+          "lumen": "LUMEN ha retirado algo de este pedido. No lo envíes.",
+          "lumenNames": "LUMEN ha retirado: {{names}}. No envíes este pedido."
         },
         "returnedBy": {
           "tienda": "Hemos devuelto el dinero a quien compró.",
@@ -4818,7 +4832,8 @@
         "noAddress": "Quien compró quiere devolverlo y no sabe a dónde. Añade tu dirección como muy tarde el {{date}} o devolvemos el dinero.",
         "decided": "LUMEN lo ha revisado y da el pedido por entregado. Cobras cuando acaba el plazo de devolución.",
         "review": "Lo está revisando el equipo de LUMEN. Aún puedes explicar tu versión.",
-        "paid": "Ya la has cobrado: el dinero está en tu saldo."
+        "paid": "Ya la has cobrado: el dinero está en tu saldo.",
+        "returnLapsed": "Quien compró pidió devolverlo y no lo mandó a tiempo: cobras esta venta."
       },
       "allSales": "Todas las ventas",
       "newestFirst": "De la última a la primera",
@@ -4936,7 +4951,7 @@
       "preparando": "{{shop}} tiene que enviarlo como muy tarde el {{date}}. Si no, se cancela solo y te devolvemos {{amount}}.",
       "enviado": "Salió el {{day}}. Avísanos cuando lo tengas; si no dices nada, el {{date}} lo damos por entregado.",
       "entregado": "Esperamos que te guste.",
-      "upheld": "El equipo de LUMEN lo ha revisado y ha dado la razón a {{shop}}. Si no estás de acuerdo, escríbenos desde «Pedir ayuda».",
+      "upheld": "El equipo de LUMEN lo ha revisado y ha dado la razón a {{shop}}.",
       "incidencia": "{{shop}} tiene que contestarte como muy tarde el {{date}}. Si no lo hace, te devolvemos {{amount}} o lo revisa el equipo de LUMEN.",
       "disputed": "{{shop}} no está de acuerdo. Lo revisa el equipo de LUMEN y te avisaremos.",
       "devolucion": "Envíaselo a {{shop}} como muy tarde el {{date}} y toca «Ya lo he enviado». Te devolvemos {{amount}} cuando lo reciba.",
@@ -4948,17 +4963,20 @@
         "comprador": "Lo cancelaste tú.",
         "tienda": "{{shop}} no podía enviarlo.",
         "plazo": "{{shop}} no lo envió a tiempo.",
-        "lumen": "Hemos retirado este producto de la Tienda."
+        "lumen": "Hemos retirado de la Tienda algo de este pedido.",
+        "lumenNames": "Hemos retirado de la Tienda: {{names}}."
       },
       "assumed": "Han pasado 10 días desde que salió y lo damos por entregado. Si no lo tienes, toca «No me ha llegado».",
-      "decided": "El equipo de LUMEN lo ha revisado y da el pedido por entregado. Si no estás de acuerdo, escríbenos desde «Pedir ayuda».",
+      "decided": "El equipo de LUMEN lo ha revisado y da el pedido por entregado.",
       "review": "Lo está revisando el equipo de LUMEN. Te avisaremos.",
       "returnedBy": {
         "tienda": "{{shop}} ha aceptado devolverte el dinero.",
         "plazo": "{{shop}} no contestó a tiempo.",
         "lumen": "El equipo de LUMEN te ha dado la razón."
       },
-      "returnLapsed": "La devolución se cerró porque no nos dijiste a tiempo que lo habías enviado. Si ya lo enviaste, escríbenos desde «Pedir ayuda»."
+      "returnLapsed": "La devolución se cerró porque no nos dijiste a tiempo que lo habías enviado.",
+      "alreadySent": "Si ya lo enviaste, escríbenos desde «Pedir ayuda» hasta el {{until}}.",
+      "disagree": "Si no estás de acuerdo, escríbenos desde «Pedir ayuda» hasta el {{until}}."
     },
     "shopSays": "{{shop}} dice: «{{text}}»",
     "returnTo": "Envíalo a",
@@ -5020,7 +5038,8 @@
     "removeName": "Quitar {{name}}",
     "removeGone": "Quitar lo que ya no está a la venta",
     "changeAddress": "Cambiar la dirección",
-    "change": "Cambiar"
+    "change": "Cambiar",
+    "andMore": "{{first}} y {{amount}} más"
   },
   "contacts": {
     "title": "Correo y teléfono",

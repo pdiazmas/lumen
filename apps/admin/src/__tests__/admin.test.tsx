@@ -903,7 +903,7 @@ describe('cola de soporte (TRV-08)', () => {
       shopHistory: { orders: 80, claims: 1 },
       ...{ createdAt: NOW, shippedAt: NOW, deliveredAt: null, claimedAt: NOW, disputedAt: NOW },
       ...{ returnAskedAt: null, returnSentAt: null, decidedAt: null, decisionText: '' },
-      canReview: false,
+      ...{ deliveryAssumed: false, canReview: false, canReopen: false },
     };
     const number = shopOrderNumber(ID);
     const decide = `POST admin/support/shop-disputes/${ID}`;

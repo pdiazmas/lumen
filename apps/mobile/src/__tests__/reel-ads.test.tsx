@@ -1,6 +1,7 @@
 import type { ReelAd, Restaurant, VenueAds } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { resetCart, useCart } from '@/pillars/comida/cartStore';
+import { usePostDraft } from '@/pillars/social/draft';
 import { NO_ADS, withAds } from '@/pillars/social/reelAds';
 import { resetShopCart, useShopCart } from '@/pillars/tienda/cartStore';
 import { CARD } from '@/testing/comidaFixtures';
@@ -243,7 +244,10 @@ describe('anuncios de un restaurante (EMP-06)', () => {
     await renderRouter(routes(), { initialUrl });
     expect(await screen.findByText('Tu cuenta es privada')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Crear un reel' }));
-    await waitFor(() => expect(screen).toHavePathname('/social/crear'));
+    // Directo a grabar en modo reel, con el restaurante ya etiquetado (R7B-01).
+    await waitFor(() => expect(screen).toHavePathname('/social/camara'));
+    expect(screen).toHaveSearchParams(expect.objectContaining({ modo: 'reel' }));
+    expect(usePostDraft.getState().tag).toMatchObject({ kind: 'restaurante' });
   });
 });
 

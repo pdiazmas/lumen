@@ -36,6 +36,7 @@ export function DishSheet({
   const [quantity, setQuantity] = useState(current?.quantity ?? 1);
   const [note, setNote] = useState(current?.note ?? '');
   const other = cart.restaurantId !== null && cart.restaurantId !== restaurantId;
+  const orderable = !restaurant.mine && restaurant.open;
   const names = useAllergenNames();
   const add = () => {
     setLine(restaurantId, {
@@ -51,7 +52,21 @@ export function DishSheet({
     ? t(quantity ? 'comida.update' : 'comida.remove')
     : t('comida.add', { amount: euros(dish.priceCents * quantity) });
   return (
-    <Sheet visible title={dish.name} onClose={onClose}>
+    <Sheet
+      visible
+      title={dish.name}
+      onClose={onClose}
+      // Al pie: con muchos alérgenos, abajo del todo no se vería.
+      footer={
+        orderable ? (
+          <Button
+            label={label}
+            block
+            onPress={canAddLine(cart, restaurantId, dish.id) ? add : undefined}
+          />
+        ) : undefined
+      }
+    >
       <Text tone="inkMuted">{dish.description}</Text>
       {dish.diets.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
@@ -73,7 +88,7 @@ export function DishSheet({
       </View>
       {restaurant.mine ? (
         <OwnVenue id={restaurantId} onLeave={onClose} />
-      ) : restaurant.open ? (
+      ) : orderable ? (
         <>
           <TextField
             label={t('comida.kitchenNote')}
@@ -96,11 +111,6 @@ export function DishSheet({
               {t('comida.otherRestaurant')}
             </Text>
           ) : null}
-          <Button
-            label={label}
-            block
-            onPress={canAddLine(cart, restaurantId, dish.id) ? add : undefined}
-          />
         </>
       ) : (
         <Text variant="bodySm" tone="inkMuted" align="center">

@@ -1,13 +1,12 @@
 import { shopOrderNumber, type ShopOrder } from '@lumen/contracts';
 import { Button, KeyValue, SecurityAlert, StatusText, Text, space } from '@lumen/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
-import { joinList } from '@/shell/joinList';
 import { ProgressBar } from '@/shell/ProgressBar';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -18,7 +17,7 @@ import { OrderActions, ReceivedButton } from './OrderActions';
 import { ProductRow } from './ProductRow';
 import { ReviewFromOrder } from './ReviewSheet';
 import { RowSkeleton } from './skeletons';
-import { itemTitle, openProduct, useOrderText } from './texts';
+import { itemTitle, openProduct, recalledNames, useOrderHelp, useOrderText } from './texts';
 import { useOrderStep } from './useOrderStep';
 
 /** Cuánto del camino lleva: solo mientras el pedido va hacia quien compró. */
@@ -83,13 +82,14 @@ function Items({
 }
 
 /** LUMEN retiró algo que ya se había enviado: qué es, quién lo vendía y qué se puede hacer. */
-function Recalled({ order: { items, shopName } }: { order: ShopOrder }) {
+function Recalled({ order: { items, shopName, status } }: { order: ShopOrder }) {
   const { t } = useTranslation();
-  const recalled = items.filter((item) => item.recalled).map((item) => item.name);
-  if (!recalled.length) return null;
+  const names = recalledNames(items, t);
+  // Si no llegó a salir, ya lo dice el texto de arriba.
+  if (!names || status === 'cancelado') return null;
   return (
     <SecurityAlert
-      title={t('tienda.recalled', { names: joinList(recalled, t) })}
+      title={t('tienda.recalled', { names })}
       text={t('tienda.recalledText', { shop: shopName })}
     />
   );
@@ -134,6 +134,7 @@ function Details({ order }: { order: ShopOrder }) {
 export default function Order() {
   const { t } = useTranslation();
   const describe = useOrderText();
+  const askHelp = useOrderHelp();
   const { id, hecha } = useLocalSearchParams<{ id: string; hecha?: string }>();
   const {
     data: order,
@@ -208,20 +209,7 @@ export default function Order() {
       <Items order={order} onReviewed={() => void reload()} />
       <Details order={order} />
       <OrderActions {...actions} />
-      <Button
-        label={t('tienda.help')}
-        variant="ghost"
-        centered
-        onPress={() =>
-          router.push({
-            pathname: '/ayuda/nuevo',
-            params: {
-              tema: 'tienda',
-              asunto: t('tienda.helpSubject', { number: shopOrderNumber(id) }),
-            },
-          })
-        }
-      />
+      <Button label={t('tienda.help')} variant="ghost" centered onPress={() => askHelp(id)} />
     </Screen>
   );
 }

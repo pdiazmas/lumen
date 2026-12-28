@@ -63,7 +63,7 @@ describe('rutas de los anuncios en Reels (EMP-06)', () => {
   };
 
   test('el negocio anuncia un plato y sale en los reels de otra persona', async () => {
-    const { laia, ads, body } = await advertiser();
+    const { laia, ads, body, base } = await advertiser();
     const marta = await user('martasoler');
     // Quien no gestiona el restaurante no ve ni crea sus anuncios.
     await http().get(ads).set(marta.auth).expect(404);
@@ -104,6 +104,17 @@ describe('rutas de los anuncios en Reels (EMP-06)', () => {
     expect((await forMarta()).body.ads).toEqual([]);
     const seen = await http().get(ads).set(laia.auth).expect(200);
     expect(seen.body.ads).toMatchObject([{ views: 1, opens: 0, active: true }]);
+    // Con el restaurante en pausa o el plato agotado no sale, y se dice por qué (R7B-07).
+    const stateNow = async () =>
+      (await http().get(ads).set(laia.auth).set('X-Lumen-App', '2').expect(200)).body.ads;
+    await http().put(`${base}/pause`).set(laia.auth).send({ paused: true }).expect(204);
+    expect(await stateNow()).toMatchObject([{ state: 'vacaciones' }]);
+    await http()
+      .put(`/v1/comida/owner/dishes/${body.productId}/availability`)
+      .set(laia.auth)
+      .send({ available: false })
+      .expect(204);
+    expect(await stateNow()).toMatchObject([{ state: 'agotado', product: { name: 'Margarita' } }]);
     await http().put(`/v1/social/ads/${id}`).set(marta.auth).send({ active: false }).expect(404);
     await http().delete(`/v1/social/ads/${id}`).set(laia.auth).expect(204);
     await http().get('/v1/social/reels/ads').expect(401);

@@ -227,8 +227,20 @@ export class SellerService {
 
   private async orderViews(rows: OrderRow[], now: Date): Promise<SellerOrder[]> {
     const items = await this.orderService.itemsOf(rows.map((row) => row.id));
+    const itemsIn = (row: OrderRow) => items.get(row.id)!;
+    // Cuál es lo retirado, si por eso se canceló.
+    const removed = await this.orderService.removedProducts(
+      rows
+        .filter((row) => row.cancelledBy === 'lumen')
+        .flatMap(itemsIn)
+        .map((item) => item.productId),
+    );
     return rows.map((row) => {
-      const view = orderView(row, items.get(row.id)!, now);
+      const sold = itemsIn(row).map((item) => ({
+        ...item,
+        recalled: row.cancelledBy === 'lumen' && removed.has(item.productId),
+      }));
+      const view = orderView(row, sold, now);
       const visible = NEEDS_ADDRESS.has(view.status);
       return {
         ...view,

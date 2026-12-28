@@ -301,9 +301,8 @@ export class AdService {
       ads: rows.flatMap(({ ad, post: row }): VenueAd[] => {
         const post = row && views.get(row.id);
         if (!post || ad.removedAt) return [];
-        const why = onSale.has(ad.productId)
-          ? null
-          : (off.get(ad.productId)?.why ?? 'sin-producto');
+        const why =
+          off.get(ad.productId)?.why ?? (onSale.has(ad.productId) ? null : 'sin-producto');
         return [{ ...figures(ad), post, active: ad.active, state: stateOf(ad, row, why) }];
       }),
       stopped: rows.flatMap(({ ad }) => (ad.removedAt ? [figures(ad)] : [])),

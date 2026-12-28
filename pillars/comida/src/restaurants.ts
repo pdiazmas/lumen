@@ -6,6 +6,7 @@ import {
   type AdProduct,
   type Diet,
   type Dish,
+  type OffSale,
   type Restaurant,
   type RestaurantCard,
   type RestaurantQuery,
@@ -30,6 +31,16 @@ import { LISTED, OFFERS, dishes, favorites, recommendations, restaurants } from 
 
 export type RestaurantRow = typeof restaurants.$inferSelect;
 export type DishRow = typeof dishes.$inferSelect;
+
+/** Un plato como lo enseña un anuncio. */
+const advertised = (dish: DishRow, venue: RestaurantRow): AdProduct => ({
+  kind: 'plato',
+  id: dish.id,
+  name: dish.name,
+  priceCents: dish.priceCents,
+  venueId: venue.id,
+  venueName: venue.name,
+});
 
 /**
  * `true` si está dentro del horario; abrir y cerrar a la misma hora es no cerrar nunca. La hora llega
@@ -292,14 +303,26 @@ export class RestaurantService {
     const now = localNow(this.ctx.clock.now());
     return (await this.attended(rows))
       .filter(({ venue }) => !onlyOpen || takesOrders(venue, now))
-      .map(({ dish, venue }) => ({
-        kind: 'plato' as const,
-        id: dish.id,
-        name: dish.name,
-        priceCents: dish.priceCents,
-        venueId: venue.id,
-        venueName: venue.name,
-      }));
+      .map(({ dish, venue }) => advertised(dish, venue));
+  }
+
+  /** Lo suyo que ahora no se puede pedir, y por qué: el plato está agotado o el local, en pausa. */
+  async unsold(restaurantId: string): Promise<OffSale[]> {
+    const rows = await this.ctx.db
+      .select({ dish: dishes, venue: restaurants })
+      .from(dishes)
+      .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+      .where(
+        and(
+          eq(dishes.restaurantId, restaurantId),
+          LISTED,
+          or(eq(dishes.available, false), restaurants.paused),
+        ),
+      );
+    return rows.map(({ dish, venue }) => ({
+      product: advertised(dish, venue),
+      why: dish.available ? 'vacaciones' : 'agotado',
+    }));
   }
 
   /** Ficha con la carta agrupada por secciones, en el orden que puso el restaurante. */

@@ -1532,7 +1532,12 @@
       "stopped": "Previous",
       "removeShopText": "It stops showing. If someone already opened it and buys within the next {{count}} days, that sale still carries the {{percent}}% ad fee. The reel stays on your profile.",
       "nothingOnSale": "You have nothing on sale to advertise right now. Add a product, restock or end your shop’s holiday.",
-      "anotherReel": "Create another reel"
+      "anotherReel": "Create another reel",
+      "whyLater": "We didn’t use your tastes to choose it: it was picked before you accepted personalised ads. You’ll notice it in the next ones.",
+      "venueState": {
+        "agotado": "Not running: the dish is sold out. It comes back when you make it available",
+        "vacaciones": "Not running: the restaurant is paused. It comes back when you resume"
+      }
     },
     "story": {
       "openOwn": "Your story, view",
@@ -2131,7 +2136,7 @@
       "shopReview": "LUMEN is reviewing your order",
       "shopReviewSub": "We’ll let you know what they decide",
       "saleReview": "LUMEN is reviewing one of your sales",
-      "saleReviewSub": "You can still explain your side",
+      "saleReviewSub": "Open it to check if your side is missing",
       "returnReady": "You can now send your return",
       "returnReadySub": "The shop gave its address",
       "returnEnding": "Your return period is ending",
@@ -2462,11 +2467,19 @@
         },
         "refund": {
           "q": "How to return something",
-          "a": "You have 14 days from delivery. Open the order and tap Return: you don’t need to give a reason."
+          "a": "You have 14 days from delivery to ask: open the order and tap Return. You don’t need to give a reason. You then have another 14 to send it to the address shown there; you pay for shipping unless it arrived faulty. Once you do, tap “I’ve sent it”: otherwise the return closes. The shop confirms it arrived and we refund everything you paid."
         },
         "selling": {
           "q": "When do I get paid for sales",
           "a": "When the return period ends, in your LUMEN balance and with the fee already taken. Sell shows what you’re due."
+        },
+        "dispute": {
+          "q": "The shop disagrees with me",
+          "a": "The LUMEN team decides based on what both of you say, and we let you know. The shop isn’t paid meanwhile. If you don’t agree with the decision, write to us from “Get help” in the order, before the date shown."
+        },
+        "claims": {
+          "q": "A buyer claims or returns a sale",
+          "a": "Open the sale in Sell: you’ll see what the buyer says and how long you have to answer. You can refund them or explain why you disagree, and then LUMEN decides. To receive returns, add your address in the shop’s details."
         }
       }
     },
@@ -4808,7 +4821,8 @@
           "comprador": "The buyer cancelled it before it shipped.",
           "tienda": "You said you couldn’t ship it.",
           "plazo": "It wasn’t shipped in time and cancelled automatically.",
-          "lumen": "LUMEN removed the product. Don’t ship it."
+          "lumen": "LUMEN removed something in this order. Don’t ship it.",
+          "lumenNames": "LUMEN removed: {{names}}. Don’t ship this order."
         },
         "returnedBy": {
           "tienda": "We refunded the buyer.",
@@ -4818,7 +4832,8 @@
         "noAddress": "The buyer wants to return it and doesn’t know where. Add your address by {{date}} or we’ll refund the money.",
         "decided": "LUMEN reviewed it and considers the order delivered. You get paid when the return period ends.",
         "review": "The LUMEN team is reviewing it. You can still explain your side.",
-        "paid": "You’ve been paid: the money is in your balance."
+        "paid": "You’ve been paid: the money is in your balance.",
+        "returnLapsed": "The buyer asked to return it but didn’t send it in time: you get paid for this sale."
       },
       "allSales": "All sales",
       "newestFirst": "Newest first",
@@ -4936,7 +4951,7 @@
       "preparando": "{{shop}} has to ship it by {{date}} at the latest. If not, it cancels automatically and we refund you {{amount}}.",
       "enviado": "It shipped on {{day}}. Let us know when you have it; if you don’t, we mark it as delivered on {{date}}.",
       "entregado": "We hope you like it.",
-      "upheld": "The LUMEN team reviewed it and sided with {{shop}}. If you disagree, write to us from “Get help”.",
+      "upheld": "The LUMEN team reviewed it and sided with {{shop}}.",
       "incidencia": "{{shop}} has to reply by {{date}} at the latest. If they don’t, we refund you {{amount}} or the LUMEN team reviews it.",
       "disputed": "{{shop}} disagrees. The LUMEN team is reviewing it and will let you know.",
       "devolucion": "Send it to {{shop}} by {{date}} at the latest and tap “I’ve sent it”. We refund you {{amount}} when they receive it.",
@@ -4948,17 +4963,20 @@
         "comprador": "You cancelled it.",
         "tienda": "{{shop}} couldn’t ship it.",
         "plazo": "{{shop}} didn’t ship it in time.",
-        "lumen": "We removed this product from the Shop."
+        "lumen": "We removed something in this order from the Shop.",
+        "lumenNames": "We removed from the Shop: {{names}}."
       },
       "assumed": "It shipped 10 days ago, so we marked it as delivered. If you don’t have it, tap “It hasn’t arrived”.",
-      "decided": "The LUMEN team reviewed it and considers the order delivered. If you disagree, write to us from “Get help”.",
+      "decided": "The LUMEN team reviewed it and considers the order delivered.",
       "review": "The LUMEN team is reviewing it. We’ll let you know.",
       "returnedBy": {
         "tienda": "{{shop}} agreed to refund you.",
         "plazo": "{{shop}} didn’t reply in time.",
         "lumen": "The LUMEN team sided with you."
       },
-      "returnLapsed": "The return was closed because you didn’t tell us in time that you had sent it. If you did send it, write to us from “Get help”."
+      "returnLapsed": "The return was closed because you didn’t tell us in time that you had sent it.",
+      "alreadySent": "If you did send it, write to us from “Get help” by {{until}}.",
+      "disagree": "If you disagree, write to us from “Get help” by {{until}}."
     },
     "shopSays": "{{shop}} says: “{{text}}”",
     "returnTo": "Send it to",
@@ -5020,7 +5038,8 @@
     "removeName": "Remove {{name}}",
     "removeGone": "Remove what is no longer on sale",
     "changeAddress": "Change address",
-    "change": "Change"
+    "change": "Change",
+    "andMore": "{{first}} and {{amount}} more"
   },
   "contacts": {
     "title": "Email and phone",

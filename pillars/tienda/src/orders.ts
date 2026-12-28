@@ -45,6 +45,7 @@ import type { TiendaContext, TiendaTx } from './context';
 import { orderItems, orders, products, purchases, reviews, shops, variants } from './schema';
 import {
   canClaim,
+  canReopen,
   canReview,
   claimFrom,
   DAY_MS,
@@ -54,6 +55,8 @@ import {
   overdue,
   payable,
   promisedDay,
+  isDecided,
+  reviewUntil,
   returnLapsedAt,
   returnUntil,
   shipBy,
@@ -474,13 +477,15 @@ export class ShopOrderService {
       items.get(row.id)!.map((item) => ({
         ...item,
         reviewed: reviewed.has(item.productId),
-        recalled: !!row.shippedAt && !row.returnedAt && removed.has(item.productId),
+        recalled:
+          (row.shippedAt ? !row.returnedAt : row.cancelledBy === 'lumen') &&
+          removed.has(item.productId),
       }));
     return rows.map((row) => ({
       ...orderView(row, itemsIn(row), now),
       canClaim: canClaim(row, now),
       claimFrom: iso(claimFrom(row, now)),
-      returnLapsed: !!returnLapsedAt(row, now),
+      reviewUntil: iso(reviewUntil(row, now)),
       returnAddress: statusOf(row, now) === 'devolucion' ? row.returnAddress : '',
       shopId: row.shopId,
       shopName: row.shopName,
@@ -491,7 +496,7 @@ export class ShopOrderService {
   }
 
   /** De esos productos, los que ha retirado moderación, solos o con su tienda. */
-  private async removedProducts(ids: string[]): Promise<Set<string>> {
+  async removedProducts(ids: string[]): Promise<Set<string>> {
     const rows = await this.ctx.db
       .select({ id: products.id })
       .from(products)
@@ -812,7 +817,8 @@ export class ShopOrderService {
         isNotNull(orders.decidedAt),
         isNull(orders.returnedAt),
         isNull(orders.payoutId),
-        // Que pidiera devolverlo después confirma que lo tenía: ahí no hay nada que corregir.
+        // Lo mismo que `canReopen`.
+        ne(orders.decisionText, ''),
         or(isNotNull(orders.upheldAt), isNull(orders.returnAskedAt)),
         id ? eq(orders.id, id) : undefined,
       ),
@@ -859,7 +865,7 @@ export class ShopOrderService {
     const now = this.ctx.clock.now();
     return rows.map((row) => {
       // Al decidir que sí llegó, la reclamación se cierra pero queda lo que se dijo.
-      const claimed = row.claimedAt || (row.decidedAt && !row.returnAskedAt);
+      const claimed = row.claimedAt || (isDecided(row) && !row.returnAskedAt);
       const kind = claimed ? 'incidencia' : row.returnAskedAt ? 'devolucion' : null;
       return {
         buyerId: row.buyerId,
@@ -879,6 +885,7 @@ export class ShopOrderService {
         createdAt: row.createdAt.toISOString(),
         shippedAt: iso(row.shippedAt),
         deliveredAt: iso(deliveryOf(row, now)),
+        deliveryAssumed: !row.deliveredAt && !!deliveryOf(row, now),
         claimedAt: iso(row.claimedAt),
         returnAskedAt: iso(row.returnAskedAt),
         returnSentAt: iso(row.returnSentAt),
@@ -886,6 +893,7 @@ export class ShopOrderService {
         decidedAt: iso(row.decidedAt),
         decisionText: row.decisionText,
         canReview: canReview(row, now),
+        canReopen: canReopen(row),
       };
     });
   }
@@ -931,11 +939,10 @@ export class ShopOrderService {
   /** Dar la razón a la tienda por error se corrige mientras no se le haya ingresado. */
   async reopen(id: string): Promise<void> {
     await this.change(id, (row, now) => {
-      if (!row.decidedAt || row.returnedAt || row.payoutId) throw new LumenError('NOT_FOUND');
+      if (!canReopen(row)) throw new LumenError('NOT_FOUND');
       const open = { decidedAt: null, decisionText: '', disputedAt: now, reviewedAt: now };
       if (row.upheldAt) return { ...open, upheldAt: null };
-      // Se discutía que hubiera llegado. Si después pidió devolverlo, ya dijo que lo tiene.
-      if (row.returnAskedAt) throw new LumenError('CONFLICT');
+      // Se discutía que hubiera llegado.
       return { ...open, claimedAt: now, deliveredAt: null };
     });
   }
@@ -1182,7 +1189,8 @@ export const orderView = (row: OrderRow, items: ShopOrderItem[], now: Date) => (
   returnTracking: row.returnTracking,
   disputeText: row.disputeText,
   upheld: !!row.upheldAt,
-  decided: !!row.decidedAt,
+  decided: isDecided(row),
+  returnLapsed: !!returnLapsedAt(row, now),
   decisionText: row.decisionText,
   promisedBy: iso(row.promisedBy),
   deadline: iso(deadlineOf(row, now)),

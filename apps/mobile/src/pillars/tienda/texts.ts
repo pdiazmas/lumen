@@ -1,13 +1,17 @@
-import type {
-  RatingSummary,
-  SellerOrder,
-  ShopOrder,
-  ShopOrderItem,
-  ShopOrderStatus,
+import {
+  shopOrderNumber,
+  type OrderCanceller,
+  type RatingSummary,
+  type SellerOrder,
+  type ShopOrder,
+  type ShopOrderItem,
+  type ShopOrderStatus,
 } from '@lumen/contracts';
 import { router } from 'expo-router';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useEuros } from '@/purchases/useEuros';
+import { joinList } from '@/shell/joinList';
 import { useDecimal } from '@/shell/useDecimal';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { useIntlLocale } from '@/shell/useIntlLocale';
@@ -51,6 +55,42 @@ export const optionTitle = (name: string, option: string) =>
 export const itemTitle = ({ quantity, name, variantName }: ShopOrderItem) =>
   `${quantity} × ${optionTitle(name, variantName)}`;
 
+/** Lo de un pedido en una fila: lo primero entero y cuántas cosas más lleva. */
+export function useItemsTitle() {
+  const { t } = useTranslation();
+  return ([first, ...rest]: ShopOrderItem[]) =>
+    rest.length
+      ? t('tienda.andMore', { first: itemTitle(first!), amount: rest.length })
+      : itemTitle(first!);
+}
+
+/** Escribir a soporte por un pedido, ya con su número. */
+export function useOrderHelp() {
+  const { t } = useTranslation();
+  return (orderId: string) =>
+    router.push({
+      pathname: '/ayuda/nuevo',
+      params: {
+        tema: 'tienda',
+        asunto: t('tienda.helpSubject', { number: shopOrderNumber(orderId) }),
+      },
+    });
+}
+
+/** Lo que LUMEN retiró de un pedido, con su nombre; vacío si ya no consta. */
+export const recalledNames = (items: ShopOrderItem[], t: TFunction) =>
+  joinList(
+    items.filter((item) => item.recalled).map((item) => item.name),
+    t,
+  );
+
+/** Por qué se canceló, y con qué producto si fue por retirarlo. */
+const cancelledKey = (
+  { cancelledBy }: { cancelledBy: OrderCanceller | null },
+  names: string,
+): string =>
+  `cancelledBy.${cancelledBy === 'lumen' && names ? 'lumenNames' : (cancelledBy ?? 'plazo')}`;
+
 export const openProduct = (id: string) =>
   router.push({ pathname: '/tienda/producto/[id]', params: { id } });
 
@@ -85,15 +125,17 @@ export function useSaleText() {
   const { t } = useTranslation();
   const day = useFormatDate({ dateStyle: 'long' });
   return (order: SellerOrder): string => {
-    const { status, deadline, returnSentAt, returnedBy, upheld, decided, cancelledBy } = order;
+    const { status, deadline, returnSentAt, returnedBy, upheld, decided } = order;
+    const names = recalledNames(order.items, t);
     const say = (key: string) =>
-      t(`tienda.sell.text.${key}`, { date: deadline ? day(deadline) : '' });
-    if (status === 'cancelado') return say(`cancelledBy.${cancelledBy ?? 'plazo'}`);
+      t(`tienda.sell.text.${key}`, { date: deadline ? day(deadline) : '', names });
+    if (status === 'cancelado') return say(cancelledKey(order, names));
     if (status === 'devuelto') return say(`returnedBy.${returnedBy ?? 'tienda'}`);
     if (order.paid) return say('paid');
     if (upheld) return say('upheld');
     if (inReview(order)) return say(order.disputeText ? 'disputed' : 'review');
     if (lacksReturnAddress(order)) return say('noAddress');
+    if (status === 'entregado' && order.returnLapsed) return say('returnLapsed');
     if (status === 'entregado' && decided) return say('decided');
     return say(status === 'devolucion' && returnSentAt ? 'returning' : status);
   };
@@ -109,9 +151,14 @@ export function useOrderText() {
       shop: order.shopName,
       amount: euros(order.totalCents),
       date: order.deadline ? day(order.deadline) : '',
+      names: recalledNames(order.items, t),
+      until: order.reviewUntil ? day(order.reviewUntil) : '',
       day: day(order.returnSentAt ?? order.shippedAt ?? order.createdAt),
     };
     const say = (key: string) => t(`tienda.orderText.${key}`, values);
+    /** Lo que se cerró, y hasta cuándo se puede pedir que se mire otra vez. */
+    const closed = (key: string, appeal: string) =>
+      order.reviewUntil ? `${say(key)} ${say(appeal)}` : say(key);
     if (inReview(order)) return say(order.disputeText ? 'disputed' : 'review');
     switch (order.status) {
       case 'preparando':
@@ -119,10 +166,11 @@ export function useOrderText() {
       case 'enviado':
         return say('enviado');
       case 'entregado':
-        if (order.upheld) return say('upheld');
-        if (order.returnLapsed) return say('returnLapsed');
+        if (order.upheld) return closed('upheld', 'disagree');
+        if (order.returnLapsed) return closed('returnLapsed', 'alreadySent');
         // Se puede reclamar porque nadie lo ha confirmado: se dio por entregado al pasar el plazo.
-        return say(order.canClaim ? 'assumed' : order.decided ? 'decided' : 'entregado');
+        if (order.canClaim) return say('assumed');
+        return order.decided ? closed('decided', 'disagree') : say('entregado');
       case 'incidencia':
         return say('incidencia');
       case 'devolucion':
@@ -131,7 +179,7 @@ export function useOrderText() {
         );
       default: {
         const why = order.cancelledBy
-          ? say(`cancelledBy.${order.cancelledBy}`)
+          ? say(cancelledKey(order, values.names))
           : order.returnedBy
             ? say(`returnedBy.${order.returnedBy}`)
             : '';
