@@ -41,17 +41,21 @@ export const MODE_OPTIONS: Record<
   },
   work: {
     visibility: ['public', 'private'],
-    messages: ['everyone', 'followers', 'nobody'],
+    messages: ['everyone', 'nobody'],
     location: ['nobody', 'approximate'],
   },
 };
 
 /** Valores por defecto: solo Social activo y nada de ubicación (privacidad por defecto, SEC-15). */
 export const MODE_DEFAULTS: Record<ModeKey, Omit<ModeSettings, 'mode'>> = {
-  social: { enabled: true, visibility: 'public', messages: 'followers', location: 'nobody' },
+  social: { enabled: true, visibility: 'public', messages: 'everyone', location: 'nobody' },
   dating: { enabled: false, visibility: 'verified', messages: 'matches', location: 'nobody' },
-  work: { enabled: false, visibility: 'public', messages: 'followers', location: 'nobody' },
+  work: { enabled: false, visibility: 'public', messages: 'everyone', location: 'nobody' },
 };
+
+/** En Trabajo nadie sigue a nadie: las apps que aún ofrecen «Seguidores» ahí eligen a todos. */
+export const messagesIn = (mode: ModeKey, messages: ModeSettings['messages']) =>
+  mode === 'work' && messages === 'followers' ? 'everyone' : messages;
 
 export const ModesResponseSchema = z.object({ modes: z.array(ModeSettingsSchema) }).strict();
 

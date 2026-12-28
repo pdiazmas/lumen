@@ -1,4 +1,5 @@
 import {
+  AcceptTermsRequestSchema,
   ContactChannelSchema,
   ContactStartRequestSchema,
   ContactVerifyRequestSchema,
@@ -8,6 +9,7 @@ import {
   IdSchema,
   PasskeyRegisterRequestSchema,
   SetUsernameRequestSchema,
+  type AcceptTermsRequest,
   type Account,
   type AccountContactInfo,
   type ConfirmationRequest,
@@ -19,7 +21,7 @@ import {
   type Passkey,
   type Session,
 } from '@lumen/contracts';
-import { describeAccount, type Identity } from '@lumen/identity';
+import { acceptTerms, describeAccount, type Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
@@ -50,6 +52,15 @@ export class AccountController {
   @AllowClosed()
   me(@CurrentPrincipal() me: Principal): Promise<Account> {
     return describeAccount(this.identity.ctx, me.accountId);
+  }
+
+  @Put('terms')
+  @HttpCode(204)
+  acceptTerms(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(AcceptTermsRequestSchema) { version }: AcceptTermsRequest,
+  ): Promise<void> {
+    return acceptTerms(this.identity.ctx, me.accountId, version);
   }
 
   @Get('username-availability/:username')

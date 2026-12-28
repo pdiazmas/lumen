@@ -51,6 +51,19 @@ describe('medidas sobre la cuenta y orden de la cola (TRV-07, CUM-02)', () => {
     });
   });
 
+  it('solo un cierre por un caso de estafa retiene el dinero', async () => {
+    const { moderation, accounts } = await createTestModeration();
+    const spam = await moderation.intake.report(report());
+    await moderation.decisions.decide(spam, MOD_A, decision('cerrar'));
+    expect(accounts.fraud.has(ADRIAN)).toBe(false);
+    const scam = await moderation.intake.report(report({ origin: 'nucleo', reason: 'fraude' }));
+    await moderation.decisions.decide(scam, MOD_A, decision('restringir'));
+    expect(accounts.fraud.has(ADRIAN)).toBe(false);
+    await moderation.decisions.reopen(scam);
+    await moderation.decisions.decide(scam, MOD_A, decision('cerrar'));
+    expect(accounts.fraud.has(ADRIAN)).toBe(true);
+  });
+
   it('quien aprobó un cierre tampoco resuelve su reclamación (SEG-56)', async () => {
     const { moderation, accounts } = await createTestModeration();
     const caseId = await moderation.intake.report(report());
@@ -288,6 +301,36 @@ describe('avisos de menores y borrado (PRI-04, PRI-08, PRI-11)', () => {
     ]);
     for (const trace of [ADRIAN, MARTA, 'Vic', 'adrian', 'publicidad'])
       expect(rows).not.toContain(trace);
+  });
+
+  it('las pruebas duran lo que el caso y 30 días, o 185 si hubo una medida (D-273)', async () => {
+    const { moderation, clock } = await createTestModeration();
+    const [open, cleared, measured] = [id(41), id(42), id(43)];
+    const about = async (sourceId: string) =>
+      moderation.intake.report(report({ targetId: sourceId, sourceId }));
+    await about(open);
+    await moderation.decisions.decide(await about(cleared), MOD_A, decision('sin-infraccion'));
+    const last = await about(measured);
+    await moderation.decisions.decide(last, MOD_A, decision('avisar'));
+    const held = async () => [
+      ...(await moderation.retention.holding([open, cleared, measured, id(44)])),
+    ];
+    expect(await held()).toEqual(expect.arrayContaining([open, cleared, measured]));
+    // Que la persona borre la cuenta no acorta el plazo.
+    await moderation.retention.purgeAccount(ADRIAN);
+    clock.offsetMs = 31 * 86_400_000;
+    expect(await held()).toEqual([measured]);
+    clock.offsetMs = (APPEAL_WINDOW_DAYS + 1) * 86_400_000;
+    expect(await held()).toEqual([]);
+  });
+
+  it('una reclamación abierta conserva las pruebas aunque pase el plazo', async () => {
+    const { moderation, clock } = await createTestModeration();
+    const caseId = await moderation.intake.report(report({ sourceId: id(45) }));
+    await moderation.decisions.decide(caseId, MOD_A, decision('sin-infraccion'));
+    await moderation.decisions.appeal(MARTA, caseId, { text: 'Lo ha vuelto a hacer.' });
+    clock.offsetMs = 60 * 86_400_000;
+    expect([...(await moderation.retention.holding([id(45)]))]).toEqual([id(45)]);
   });
 
   it('la migración limpia lo que dejaron las cuentas ya borradas, y nada más (ACT-05)', async () => {
@@ -535,7 +578,7 @@ describe('nada se decide sin haberlo leído, y toda medida se puede deshacer (ro
     // El servidor se cae entre las dos bases: nadie llega a deshacerlo hasta la decisión siguiente.
     const restore = jest.spyOn(social, 'restore').mockRejectedValueOnce(broken);
     await expect(attempt()).rejects.toBe(broken);
-    await accounts.close(ADRIAN);
+    await accounts.close(ADRIAN, false);
     expect(social.removed.has(id(9))).toBe(true);
     remove.mockRestore();
     await moderation.decisions.decide(caseId, MOD_A, decision('sin-infraccion'));

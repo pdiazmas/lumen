@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Badge, Chips, Loaded, Page, SearchForm, Table } from '@/components/ui';
 import { api } from '@/lib/api';
-import { ACCOUNT_STATUS, VERIFICATION, formatDate, personName } from '@/lib/text';
+import { ACCOUNT_STATUS, VERIFICATION, formatDate, personName, standing } from '@/lib/text';
 import { useResource } from '@/lib/useResource';
 
 const FILTERS = [
@@ -56,7 +56,7 @@ export default function Accounts() {
             ) : null}
             <Table
               label="Usuarios"
-              head={['Usuario', 'Estado', 'Verificación', 'Alta', 'Denuncias', 'Acción']}
+              head={['Usuario', 'Estado', 'Verificación', 'Alta', 'Moderación', 'Acción']}
               empty="No hay nadie que coincida."
             >
               {list.map((a) => (
@@ -69,7 +69,7 @@ export default function Accounts() {
                   </td>
                   <td>{VERIFICATION[a.verification]}</td>
                   <td className="fix">{formatDate(a.createdAt)}</td>
-                  <td>{a.reports}</td>
+                  <td>{standing(a)}</td>
                   <td>
                     <Link
                       className="btn btn--secondary btn--sm"

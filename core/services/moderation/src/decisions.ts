@@ -70,12 +70,11 @@ async function assertOtherPeople(db: ModerationDb, caseId: string, staffIds: str
   if ((await barredFor(db, [caseId], staffIds)).size) throw new LumenError('FORBIDDEN');
 }
 
-/** Lo que mandan los casos que cumplen `where`. */
-async function actionsInForce(db: ModerationDb, row: CaseRow, where: SQL | undefined) {
+/** Las decisiones que mandan en los casos que cumplen `where`. */
+async function lockedInForce(db: ModerationDb, row: CaseRow, where: SQL | undefined) {
   // De una en una por cuenta: dos casos decididos a la vez no calculan la medida sin verse.
   await db.execute(sql`select pg_advisory_xact_lock(hashtext(${row.accountId ?? row.targetId}))`);
-  const rows = await decisionsInForce(db, where);
-  return rows.map(({ action }) => action);
+  return decisionsInForce(db, where);
 }
 
 /**
@@ -379,21 +378,24 @@ export class DecisionService {
   private async enforce(tx: ModerationDb, row: CaseRow) {
     const enforcer = this.ctx.enforcers[row.origin];
     if (REMOVABLE_TARGETS.includes(row.target)) {
-      const inForce = await actionsInForce(tx, row, sameContent(row));
+      const inForce = await lockedInForce(tx, row, sameContent(row));
       // Lo que las denuncias habían retirado solas no vuelve si se cierra o restringe a su cuenta.
       const measures = [
         'retirar',
         ...(enforcer?.hidesOnReports ? ON_ACCOUNT : []),
         ...(enforcer?.removesOnClose ? ['cerrar'] : []),
       ];
-      if (inForce.some((action) => measures.includes(action)))
+      if (inForce.some(({ action }) => measures.includes(action)))
         await enforcer?.remove?.(row.target, row.targetId);
       else await enforcer?.restore?.(row.target, row.targetId);
     }
     if (row.accountId) {
-      const inForce = await actionsInForce(tx, row, eq(cases.accountId, row.accountId));
-      if (inForce.includes('cerrar')) await this.ctx.accounts.close(row.accountId);
-      else if (inForce.includes('restringir')) await this.ctx.accounts.restrict(row.accountId);
+      const inForce = await lockedInForce(tx, row, eq(cases.accountId, row.accountId));
+      const closings = inForce.filter(({ action }) => action === 'cerrar');
+      const fraud = closings.some(({ reason }) => reason === 'fraude');
+      if (closings.length) await this.ctx.accounts.close(row.accountId, fraud);
+      else if (inForce.some(({ action }) => action === 'restringir'))
+        await this.ctx.accounts.restrict(row.accountId);
       else await this.ctx.accounts.reinstate(row.accountId);
     }
   }

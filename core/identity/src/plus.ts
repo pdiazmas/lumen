@@ -1,5 +1,6 @@
 import {
   LumenError,
+  PLUS_PERIOD_DAYS,
   PLUS_PRODUCTS,
   PLUS_TRIAL_DAYS,
   confirmPurchase,
@@ -11,12 +12,12 @@ import {
 import { eq, inArray } from 'drizzle-orm';
 import { findAccount } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
+import { perkUsed } from './perks';
 import { subscriptions } from './schema';
 
 type Subscription = typeof subscriptions.$inferSelect;
 
 const DAY = 86_400;
-const PERIOD_DAYS = 30;
 
 /**
  * LUMEN Plus (NUC-21). La tienda (`StoreBilling`) confirma cada compra en el servidor; mientras sea
@@ -34,7 +35,7 @@ export class PlusService {
         trial: false,
         renewsAt: null,
         endsAt: null,
-        trialAvailable: !row?.trialEndsAt,
+        trialAvailable: await this.trialAvailable(accountId, row),
       };
     const period = this.currentPeriodEnd(row, now);
     return {
@@ -67,7 +68,11 @@ export class PlusService {
     );
   }
 
-  /** Suscribirse o cambiar de nivel. El primer mes es gratis una sola vez por cuenta. */
+  /**
+   * Suscribirse o cambiar de nivel. El primer mes es gratis una sola vez por persona. Al subir, el nivel nuevo
+   * vale al momento y la tienda cobra la diferencia de lo que queda de periodo (`plusChangeCents`),
+   * que no cambia de fecha.
+   */
   async subscribe(accountId: string, { tier, purchase }: PlusSubscribe): Promise<PlusStatus> {
     // Todo lo que da es de Citas, donde un menor no puede entrar.
     const account = await findAccount(this.ctx, accountId);
@@ -81,12 +86,12 @@ export class PlusService {
         .set({ tier, cancelledAt: null, renewsAt: this.currentPeriodEnd(row, now) })
         .where(eq(subscriptions.accountId, accountId));
     } else {
-      const trialEndsAt = row?.trialEndsAt ?? null;
-      const renewsAt = addSeconds(now, (trialEndsAt ? PERIOD_DAYS : PLUS_TRIAL_DAYS) * DAY);
+      const trial = await this.trialAvailable(accountId, row);
+      const renewsAt = addSeconds(now, (trial ? PLUS_TRIAL_DAYS : PLUS_PERIOD_DAYS) * DAY);
       const values = {
         tier,
         startedAt: now,
-        trialEndsAt: trialEndsAt ?? renewsAt,
+        trialEndsAt: trial ? renewsAt : (row?.trialEndsAt ?? null),
         renewsAt,
         cancelledAt: null,
       };
@@ -118,6 +123,10 @@ export class PlusService {
     return row;
   }
 
+  private async trialAvailable(accountId: string, row: Subscription | undefined) {
+    return !row?.trialEndsAt && !(await perkUsed(this.ctx, accountId, 'trial'));
+  }
+
   private expired(row: Subscription, now: Date) {
     return !!row.cancelledAt && now >= row.renewsAt;
   }
@@ -125,7 +134,7 @@ export class PlusService {
   /** Fin del periodo en curso: sin cancelar, la tienda renueva cada 30 días. */
   private currentPeriodEnd(row: Subscription, now: Date): Date {
     let end = row.renewsAt;
-    while (!row.cancelledAt && end <= now) end = addSeconds(end, PERIOD_DAYS * DAY);
+    while (!row.cancelledAt && end <= now) end = addSeconds(end, PLUS_PERIOD_DAYS * DAY);
     return end;
   }
 }

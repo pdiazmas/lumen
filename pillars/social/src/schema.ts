@@ -516,7 +516,8 @@ export const reports = social.table(
   'reports',
   {
     id: uuid('id').primaryKey(),
-    reporterId: uuid('reporter_id').notNull(),
+    /** Vacío si esa persona borró su cuenta: la foto denunciada dura lo que haga falta al caso. */
+    reporterId: uuid('reporter_id'),
     kind: text('kind', {
       enum: ['publicacion', 'comentario', 'historia', 'evento', 'cuenta'],
     }).notNull(),
@@ -524,6 +525,8 @@ export const reports = social.table(
     /** Cuenta denunciada: autora del contenido o la propia cuenta. */
     accountId: uuid('account_id').notNull(),
     reason: text('reason').$type<ReportReason>().notNull(),
+    /** Las fotos y vídeos que enseñaba al denunciarlo: no se borran mientras consten aquí. */
+    mediaIds: uuid('media_ids').array().notNull().default([]),
     /** Moderación devolvió el contenido: la denuncia ya no lo aparta de Explorar y Reels. */
     dismissedAt: ts('dismissed_at'),
     createdAt: ts('created_at').notNull(),
@@ -532,6 +535,7 @@ export const reports = social.table(
     uniqueIndex('reports_once').on(t.reporterId, t.kind, t.targetId),
     index('reports_target').on(t.kind, t.targetId),
     index('reports_account').on(t.accountId, t.createdAt),
+    index('reports_media').using('gin', t.mediaIds),
   ],
 );
 

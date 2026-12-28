@@ -6,7 +6,7 @@ import {
   type SettlementList,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, gt, inArray, isNull, lt, not, or, sql, sum } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, not, or, sql, sum } from 'drizzle-orm';
 import type { ComidaContext, ComidaDb, ComidaTx } from './context';
 import type { GroupOrderService } from './groups';
 import { DAY_MS } from './localtime';
@@ -236,6 +236,8 @@ export class SettlementService {
 
   /** Ingresa una liquidación ya escrita. La clave es su identificador: repetirlo no paga dos veces. */
   private async pay(row: SettlementRow, merchant: string): Promise<SettlementRow> {
+    // Cerrada por estafa, como si no tuviera dónde cobrar: espera a que soporte lo apruebe.
+    if ((await this.ctx.fundsHeldAmong([row.payeeId])).size) throw new LumenError('NOT_FOUND');
     const included = await this.ctx.db.select().from(orders).where(eq(orders.settlementId, row.id));
     const { id: payoutId } = await this.ctx.wallet.payout(row.payeeId, {
       amountCents: row.netCents,
@@ -260,6 +262,32 @@ export class SettlementService {
     return eachOrFail(unpaid, async ({ row, merchant }) => {
       await this.pay(row, merchant).catch((error: unknown) => {
         if (!(error instanceof LumenError && error.code === 'NOT_FOUND')) throw error;
+      });
+    });
+  }
+
+  /**
+   * Con la cuenta cerrada nadie puede entrar a pedir la liquidación: lo vendido se ingresa solo cuando
+   * acaba el plazo para reclamar. Se llama cada hora; lo de una estafa espera a soporte.
+   */
+  async settleClosed(): Promise<number> {
+    const owing = await this.ctx.db
+      .selectDistinct({ id: restaurants.id, ownerId: restaurants.ownerId })
+      .from(restaurants)
+      .innerJoin(orders, eq(orders.restaurantId, restaurants.id))
+      .where(
+        and(restaurants.active, isNotNull(restaurants.ownerId), isNull(orders.settlementId), EARNS),
+      );
+    const owners = [...new Set(owing.map(({ ownerId }) => ownerId!))];
+    const [closed, held] = await Promise.all([
+      this.ctx.closedAmong(owners),
+      this.ctx.fundsHeldAmong(owners),
+    ]);
+    const venues = owing.filter(({ ownerId }) => closed.has(ownerId!) && !held.has(ownerId!));
+    return eachOrFail(venues, async ({ id, ownerId }) => {
+      // Aún no hay nada cerrado, o no tiene cuenta de Banco donde ingresarlo.
+      await this.settle(ownerId!, id).catch((error: unknown) => {
+        if (!(error instanceof LumenError)) throw error;
       });
     });
   }

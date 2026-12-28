@@ -389,6 +389,8 @@ export const reservations = comida.table(
     cancelledAt: at('cancelled_at'),
     /** La canceló el restaurante (esa mesa, o al cerrar), no quien reservó. */
     byVenue: boolean('venue_closed').notNull().default(false),
+    /** La canceló LUMEN al cerrar la cuenta de quien reservó: se le dice al restaurante. */
+    byLumen: boolean('by_lumen').notNull().default(false),
   },
   (t) => [
     index('reservations_restaurant_idx').on(t.restaurantId, t.day),

@@ -1,4 +1,5 @@
 import {
+  eachOrFail,
   LumenError,
   MENU_DISHES_MAX,
   OWNED_RESTAURANTS_MAX,
@@ -442,6 +443,18 @@ export class OwnerService {
       .where(and(eq(reviews.id, reviewId), eq(reviews.updatedAt, seen ?? review.updatedAt)))
       .returning({ id: reviews.id });
     if (!answered.length) throw new LumenError('CONFLICT');
+  }
+
+  /** Moderación ha cerrado su cuenta: nadie va a cocinar lo pedido ni a servir las mesas. */
+  async cancelUnserved(ownerId: string): Promise<void> {
+    const venues = await this.ctx.db
+      .select({ id: restaurants.id })
+      .from(restaurants)
+      .where(eq(restaurants.ownerId, ownerId));
+    await eachOrFail(venues, async ({ id }) => {
+      await this.reservationService.cancelByVenue(id);
+      await this.orderService.rejectUncooked(id);
+    });
   }
 
   /**

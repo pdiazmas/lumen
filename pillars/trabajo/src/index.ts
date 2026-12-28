@@ -14,7 +14,7 @@ import { CompanyClosure } from './company-closure';
 import type { TrabajoContext } from './context';
 import { ContractService } from './contracts';
 import { cvFileName, cvPdf } from './cv';
-import { mustPayFirst } from './debts';
+import { owedCents } from './debts';
 import { exportTrabajoRows } from './export';
 import { JobService } from './jobs';
 import { CoverLetterService } from './letters';
@@ -44,6 +44,8 @@ export function createTrabajo(ctx: TrabajoContext) {
   const alerts = new AlertService(ctx, jobs);
   const moderation = new TrabajoModeration(ctx, companies);
   const letters = new CoverLetterService(ctx);
+  const owedWages = async (accountId: string) =>
+    owedCents(ctx, accountId, await companies.ownedIds(accountId));
   return {
     ctx,
     profiles,
@@ -105,10 +107,11 @@ export function createTrabajo(ctx: TrabajoContext) {
      * se han hecho, mientras pueda. Si no, se los dejaría a quien la herede, o a nadie.
      */
     async assertSettled(accountId: string): Promise<void> {
-      if (await mustPayFirst(ctx, accountId, await companies.ownedIds(accountId))) {
-        throw new LumenError('SHIFTS_UNPAID');
-      }
+      if (await owedWages(accountId)) throw new LumenError('SHIFTS_UNPAID');
     },
+
+    /** Lo que deben por turnos ya hechos las empresas de las que responde. */
+    owedWages,
 
     /** Baja de la cuenta (NUC-14): fuera perfil, candidaturas, alertas, denuncias y membresías. */
     async purgeAccount(accountId: string): Promise<void> {

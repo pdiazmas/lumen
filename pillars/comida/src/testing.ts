@@ -89,7 +89,7 @@ async function migratedData() {
 export async function createTestComida(
   wallet: WalletPort,
   /** Lo que la identidad sabe de cada cuenta: sin decir nada, todas activas y con permiso. */
-  people: Partial<Pick<ComidaContext, 'activeAmong' | 'isBlockedBetween' | 'mayUseOrders'>> = {},
+  people: Partial<Omit<ComidaContext, 'db' | 'wallet' | 'clock'>> = {},
 ) {
   await initCrypto();
   const client = new PGlite({ loadDataDir: await (migrated ??= migratedData()) });
@@ -104,6 +104,8 @@ export async function createTestComida(
     db: db as unknown as ComidaDb,
     wallet,
     activeAmong: async (ids) => new Set(ids),
+    closedAmong: async () => new Set(),
+    fundsHeldAmong: async () => new Set(),
     isBlockedBetween: async () => false,
     mayUseOrders: async () => true,
     ...people,
@@ -117,16 +119,21 @@ export async function setupComida() {
   const wallet = new FakeWallet();
   /** Cuentas con una medida de moderación. */
   const inactive = new Set<string>();
+  /** Cuentas cerradas por moderación y, de ellas, las cerradas por estafa. */
+  const closed = new Set<string>();
+  const held = new Set<string>();
   /** Cuentas que no dejan usar sus pedidos para recomendarles. */
   const discreet = new Set<string>();
   /** Quién ha bloqueado a quién. */
   const blocks: [string, string][] = [];
   const env = await createTestComida(wallet, {
     activeAmong: async (ids) => new Set(ids.filter((id) => !inactive.has(id))),
+    closedAmong: async (ids) => new Set(ids.filter((id) => closed.has(id))),
+    fundsHeldAmong: async (ids) => new Set(ids.filter((id) => held.has(id))),
     isBlockedBetween: async (a, b) => blocks.some((pair) => pair.includes(a) && pair.includes(b)),
     mayUseOrders: async (id) => !discreet.has(id),
   });
-  return { ...env, wallet, inactive, discreet, blocks };
+  return { ...env, wallet, inactive, closed, held, discreet, blocks };
 }
 
 /** Casa Laia, abierta todo el día, con un fricandó a la venta. */

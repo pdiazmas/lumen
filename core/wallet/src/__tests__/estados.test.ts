@@ -16,6 +16,7 @@ import {
 useWallet();
 
 const DAY = 86_400_000;
+const OUTSIDE = sandboxIban('0000000077');
 const out = (iban: string, amountCents: number) =>
   wallet().sepa.send(MARTA, {
     iban,
@@ -63,9 +64,33 @@ describe('El dinero de quien no puede usar Banco entero (EST3-03)', () => {
       'contrato:1',
     );
     await wallet().pots.close(MARTA, pot.id);
-    await out(sandboxIban('0000000077'), 5700);
+    await out(OUTSIDE, 5700);
     expect(await balance(MARTA)).toBe(0);
     await wallet().purgeAccount(MARTA);
+  });
+
+  test('cerrada por estafa no saca su dinero hasta que soporte lo aprueba', async () => {
+    later(8 * DAY);
+    await topup(MARTA, 1000);
+    env.identity.closed.add(MARTA);
+    env.identity.held.add(MARTA);
+    await expect(out(OUTSIDE, 400)).rejects.toMatchObject({ code: 'FUNDS_HELD' });
+    env.identity.held.delete(MARTA);
+    await out(OUTSIDE, 400);
+    expect(await balance(MARTA)).toBe(600);
+  });
+
+  test('con una medida se queda en la cuenta lo que debe por turnos, y nada más', async () => {
+    later(8 * DAY);
+    await topup(MARTA, 1000);
+    env.wages.set(MARTA, 300);
+    // Sin medida es cosa suya: antes de irse de LUMEN ya se le pide que pague.
+    await out(OUTSIDE, 100);
+    env.identity.restricted.add(MARTA);
+    await expect(out(OUTSIDE, 601)).rejects.toMatchObject({ code: 'WAGES_OWED' });
+    expect(await balance(MARTA)).toBe(900);
+    await out(OUTSIDE, 600);
+    expect(await balance(MARTA)).toBe(300);
   });
 
   test('la restringida sabe que lo está, no que le falte verificar la identidad', async () => {

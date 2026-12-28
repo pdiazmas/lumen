@@ -178,6 +178,11 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
         title: t('center.notice.booking', { count: notice.others + 1 }),
         subtitle: t('center.notice.bookingSub'),
       };
+    case 'comida.bookingGone':
+      return {
+        title: t('center.notice.bookingGone', { count: notice.others + 1 }),
+        subtitle: t('center.notice.bookingGoneSub'),
+      };
     case 'comida.claim':
       return { title: t('center.notice.claim'), subtitle: t('center.notice.claimSub') };
     case 'comida.verdict':
@@ -351,6 +356,7 @@ export function noticeTarget(notice: Notice): Href {
       return '/comida/reservas';
     case 'comida.order':
     case 'comida.booking':
+    case 'comida.bookingGone':
     case 'comida.claim':
       return notice.ref
         ? { pathname: '/comida/panel/[id]', params: { id: notice.ref } }

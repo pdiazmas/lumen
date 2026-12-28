@@ -70,10 +70,12 @@ export async function exportCitasAccount(
   );
   const likes = await ctx.db.select().from(s.likes).where(eq(s.likes.likerId, accountId));
   const reports = await evidence.by(accountId);
-  const profileIds = await profiles.idsOf([...likes, ...passes, ...reports].map((r) => r.targetId));
-  const anonymous = <T extends { targetId: string }>({ targetId, ...row }: T) => ({
+  const profileIds = await profiles.idsOf(
+    [...likes, ...passes, ...reports].flatMap((r) => r.targetId ?? []),
+  );
+  const anonymous = <T extends { targetId: string | null }>({ targetId, ...row }: T) => ({
     ...row,
-    targetId: profileIds.get(targetId) ?? null,
+    targetId: (targetId && profileIds.get(targetId)) ?? null,
   });
   const rows: Record<string, Record<string, unknown>[]> = {
     settings: row

@@ -20,6 +20,7 @@ export type PaidPlusTier = Exclude<PlusTier, 'gratis'>;
 export const PLUS_PRICE_CENTS: Record<PlusTier, number> = { gratis: 0, plus: 799, total: 1499 };
 /** El primer mes es gratis, una sola vez por cuenta. */
 export const PLUS_TRIAL_DAYS = 30;
+export const PLUS_PERIOD_DAYS = 30;
 export const PLUS_PRODUCTS: Record<PaidPlusTier, string> = {
   plus: 'lumen.plus.mensual',
   total: 'lumen.total.mensual',
@@ -56,6 +57,19 @@ export const PlusSubscribeSchema = z
   .object({ tier: z.enum(['plus', 'total']), purchase: PurchaseSchema })
   .strict();
 export type PlusSubscribe = z.infer<typeof PlusSubscribeSchema>;
+
+/**
+ * Lo que se cobra hoy al contratar `to`: nada en la prueba, el mes entero si no hay periodo en
+ * marcha y, al subir de nivel, la diferencia de precio por lo que queda de él. Bajar no devuelve nada.
+ */
+export function plusChangeCents(status: PlusStatus, to: PaidPlusTier, now: Date): number {
+  const periodEnd = status.renewsAt ?? status.endsAt;
+  if (!periodEnd) return status.trialAvailable ? 0 : PLUS_PRICE_CENTS[to];
+  const difference = PLUS_PRICE_CENTS[to] - PLUS_PRICE_CENTS[status.tier];
+  if (status.trial || difference <= 0) return 0;
+  const left = (Date.parse(periodEnd) - now.getTime()) / (PLUS_PERIOD_DAYS * 86_400_000);
+  return Math.round(difference * Math.min(1, Math.max(0, left)));
+}
 
 /** Invitaciones (TRV-13): 5 € para cada parte cuando la persona invitada se verifica. */
 export const INVITE_REWARD_CENTS = 500;

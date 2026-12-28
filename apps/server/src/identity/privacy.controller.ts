@@ -13,7 +13,7 @@ import {
   type UpdateConsentsRequest,
   type UpdateModeRequest,
 } from '@lumen/contracts';
-import { assertModeAllows, type Identity } from '@lumen/identity';
+import { modeChange, type Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
@@ -61,9 +61,9 @@ export class PrivacyController {
     @ZodBody(UpdateModeRequestSchema) body: UpdateModeRequest,
   ): Promise<ModeSettings> {
     // Antes de escribir en el pilar: un cambio a medias dejaría el modo distinto en cada sitio.
-    assertModeAllows(mode, body);
-    await this.sources[mode]?.write(me.accountId, body);
-    await this.identity.modes.update(me.accountId, mode, body);
+    const change = modeChange(mode, body);
+    await this.sources[mode]?.write(me.accountId, change);
+    await this.identity.modes.update(me.accountId, mode, change);
     return (await this.modesOf(me.accountId)).find((settings) => settings.mode === mode)!;
   }
 

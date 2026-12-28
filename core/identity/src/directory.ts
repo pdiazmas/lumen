@@ -20,7 +20,13 @@ import { accounts, blocks, contacts, removedContacts } from './schema';
 
 const SEARCH_LIMIT = 20;
 /** Cuentas que los demás pueden ver: activas y sin medida de moderación. */
-const visible = and(eq(accounts.status, 'active'), eq(accounts.moderation, 'none'))!;
+/**
+ * Con una medida de moderación. Quien resulta ser menor queda limitado en el acto, como una cuenta
+ * restringida, sin esperar a que una persona decida si se cierra (NUC-06); si era un error, al
+ * corregirlo deja de estarlo solo.
+ */
+export const limited = or(ne(accounts.moderation, 'none'), eq(accounts.verification, 'underage'))!;
+const visible = and(eq(accounts.status, 'active'), not(limited))!;
 
 /** Búsqueda de personas por @usuario o por nombre para escribirles. Sin congeladas, moderadas ni bloqueos (NUC-19). */
 export class DirectoryService {
@@ -148,7 +154,17 @@ export class DirectoryService {
 
   /** De estas cuentas, las que tienen una medida de moderación. */
   restrictedAmong(ids: string[]): Promise<Set<string>> {
-    return this.among(ids, ne(accounts.moderation, 'none'));
+    return this.among(ids, limited);
+  }
+
+  /** De estas cuentas, las que ha cerrado la moderación. */
+  closedAmong(ids: string[]): Promise<Set<string>> {
+    return this.among(ids, eq(accounts.moderation, 'cerrada'));
+  }
+
+  /** De estas cuentas, las cerradas por estafa cuyo dinero no ha aprobado soporte. */
+  fundsHeldAmong(ids: string[]): Promise<Set<string>> {
+    return this.among(ids, eq(accounts.funds, 'retenido'));
   }
 
   /** Si la cuenta existe y no está cerrada: una restringida se puede denunciar y cobra lo suyo. */

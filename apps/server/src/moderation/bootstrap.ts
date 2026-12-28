@@ -60,8 +60,11 @@ export const accountMeasures = (
     await comida?.reviews.setAuthorOut(id, false);
     await tienda?.reviews.setAuthorOut(id, false);
   },
-  close: async (id: string) => {
-    await identity.staff.close(id);
+  close: async (id: string, fraud: boolean) => {
+    await identity.staff.close(id, fraud);
+    // Lo que tenía en marcha ya no lo puede atender ni recibir nadie: se anula y se devuelve.
+    await comida?.cancelAccount(id);
+    await tienda?.orders.cancelUnsent({ accountId: id });
     await comida?.reviews.setAuthorOut(id, true);
     await tienda?.reviews.setAuthorOut(id, true);
     // Sin poder entrar en Citas no puede dejar el plan que paga.

@@ -1,5 +1,6 @@
 import {
   LumenError,
+  messagesIn,
   MODE_DEFAULTS,
   MODE_OPTIONS,
   MODES,
@@ -13,8 +14,10 @@ import { modes } from './schema';
 
 type Choice = keyof (typeof MODE_OPTIONS)[ModeKey];
 
-/** Rechaza valores que el modo no admite: el cliente solo propone, el servidor decide (regla 1). */
-export function assertModeAllows(mode: ModeKey, change: UpdateModeRequest) {
+/** El cambio que se guarda. Rechaza lo que el modo no admite: el servidor decide (regla 1). */
+export function modeChange(mode: ModeKey, asked: UpdateModeRequest): UpdateModeRequest {
+  const { messages } = asked;
+  const change = messages ? { ...asked, messages: messagesIn(mode, messages) } : asked;
   const invalid = (Object.keys(MODE_OPTIONS[mode]) as Choice[]).filter((key) => {
     const value = change[key];
     return value !== undefined && !(MODE_OPTIONS[mode][key] as readonly string[]).includes(value);
@@ -25,13 +28,14 @@ export function assertModeAllows(mode: ModeKey, change: UpdateModeRequest) {
       undefined,
       invalid.map((path) => ({ path, message: 'Este modo no admite ese valor.' })),
     );
+  return change;
 }
 
 const toSettings = (mode: ModeKey, from: Omit<ModeSettings, 'mode'>): ModeSettings => ({
   mode,
   enabled: from.enabled,
   visibility: from.visibility,
-  messages: from.messages,
+  messages: messagesIn(mode, from.messages),
   location: from.location,
 });
 
@@ -47,8 +51,8 @@ export class ModeService {
     });
   }
 
-  async update(accountId: string, mode: ModeKey, change: UpdateModeRequest): Promise<ModeSettings> {
-    assertModeAllows(mode, change);
+  async update(accountId: string, mode: ModeKey, asked: UpdateModeRequest): Promise<ModeSettings> {
+    const change = modeChange(mode, asked);
     const updatedAt = this.ctx.clock.now();
     // Solo se tocan los campos enviados: dos cambios a la vez no se deshacen el uno al otro.
     await this.ctx.db

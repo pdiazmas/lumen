@@ -141,6 +141,12 @@ export const VERIFICATION_RESULT: Record<string, string> = {
 
 export const reports = (count: number) => (count === 1 ? '1 denuncia' : `${count} denuncias`);
 
+/** Si una cuenta tiene una medida en vigor y, para moderación, cuántas denuncias. */
+export const standing = ({ measured, reports: count }: StaffAccount) =>
+  [measured ? 'Con una medida activa' : 'Sin medidas', count ? reports(count) : null]
+    .filter(Boolean)
+    .join(' · ');
+
 /** Cómo se nombra a una persona en el panel. */
 export const personName = (username: string | null, id: string | null) =>
   username ? `@${username}` : (id ?? 'Sin identificar');

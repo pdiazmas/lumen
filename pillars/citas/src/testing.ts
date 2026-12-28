@@ -116,6 +116,9 @@ export async function createTestCitas(identity: IdentityPort) {
   return { citas, clock, blobs, db, keys, warnings, close: () => client.close() };
 }
 
+/** Ningún caso necesita ya las pruebas de sus denuncias. */
+export const noneHeld = async () => new Set<string>();
+
 /** Cuentas sintéticas para las pruebas del pilar. */
 export const PEOPLE = {
   marta: '01900000-0000-7000-8000-000000000001',

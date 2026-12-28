@@ -579,6 +579,36 @@ describe('Pedidos', () => {
     ]);
   });
 
+  test('al cerrar una cuenta se devuelve lo que no ha salido, compre o venda, y se avisa', async () => {
+    await env.openShop(BLAI, 'Moda Nord');
+    const [cup, shirt] = [await env.sell(ANA), await env.sell(BLAI)];
+    const [sent] = await env.buy(env.order([line(cup)], 2_400));
+    await env.tienda.seller.ship(ANA, sent!.id, '');
+    const [fromAna] = await env.buy(env.order([line(cup)], 2_400));
+    const [fromBlai] = await env.buy(env.order([line(shirt)], 2_000));
+    await env.tienda.orders.cancelUnsent({ accountId: ANA });
+    expect(await status(sent!.id)).toBe('enviado');
+    expect(await status(fromAna!.id)).toBe('cancelado');
+    expect(await status(fromBlai!.id)).toBe('preparando');
+    await env.tienda.orders.cancelUnsent({ accountId: CARLA });
+    expect(await status(fromBlai!.id)).toBe('cancelado');
+    expect((await told(BLAI)).map(({ kind }) => kind)).toEqual(['tienda.cancelled']);
+    expect(balances()[0]).toBe(START - 2_400);
+  });
+
+  test('a quien se cerró por estafa no se le ingresa nada sin que soporte lo apruebe', async () => {
+    const { order } = await bought();
+    await env.tienda.seller.ship(ANA, order.id, '');
+    await env.tienda.orders.receive(CARLA, order.id);
+    env.people.held.add(ANA);
+    env.later(40 * DAY);
+    await env.tienda.settle();
+    expect(env.wallet.balance(ANA)).toBe(START);
+    env.people.held.delete(ANA);
+    await env.tienda.settle();
+    expect(env.wallet.balance(ANA)).toBeGreaterThan(START);
+  });
+
   /** Devuelto y mandado, pero la tienda no está de acuerdo. */
   const disputedReturn = async () => {
     const { id } = await shipped();

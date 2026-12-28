@@ -126,6 +126,26 @@ export class Ledger {
   }
 
   /**
+   * Las nóminas tienen su propio tope en 24 horas: sin él, una sesión robada vaciaría la cuenta de
+   * una empresa pagando turnos a un cómplice.
+   */
+  private async assertPayroll(tx: WalletTx, { debit, amountCents }: Posting): Promise<void> {
+    const { payrollCents } = this.ctx.limits ?? SPENDING_LIMITS;
+    const dayStart = idFrom(new Date(this.ctx.clock.now().getTime() - DAY_MS));
+    const [paid] = await tx
+      .select({ total: sql<string>`coalesce(sum(${transfers.amountCents}), 0)` })
+      .from(transfers)
+      .where(
+        and(
+          eq(transfers.debitAccountId, debit.id),
+          eq(transfers.kind, 'nomina'),
+          gte(transfers.id, dayStart),
+        ),
+      );
+    if (Number(paid!.total) + amountCents > payrollCents) throw new LumenError('PAYROLL_LIMIT');
+  }
+
+  /**
    * Lo que una cuenta puede enviar ahora sin pasar de los topes y, si ya ha enviado algo, desde cuándo
    * podrá enviar más: cuando deje de contar el envío más antiguo del tope que aprieta.
    */
@@ -202,7 +222,9 @@ export class Ledger {
     } else {
       await this.fraud.screen(tx, { ownerId, accountId: debit.id, payee: iban ?? credit.id });
     }
-    if (kind !== 'nomina') await this.assertWithinLimits(tx, posting);
+    await (kind === 'nomina'
+      ? this.assertPayroll(tx, posting)
+      : this.assertWithinLimits(tx, posting));
   }
 
   /** El asiento que una persona ya escribió con esa clave de operación, si lo hay. */

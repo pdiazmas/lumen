@@ -2,6 +2,7 @@ import {
   AccessMethodsSchema,
   AccountContactsResponseSchema,
   AccountSchema,
+  CURRENT_TERMS_VERSION,
   AuthResultSchema,
   ConfirmationStartSchema,
   OtpStartResponseSchema,
@@ -75,6 +76,11 @@ export const authApi = {
 
 export const accountApi = {
   me: () => authedRequest('/v1/account', { schema: AccountSchema }),
+  acceptTerms: () =>
+    authedRequest('/v1/account/terms', {
+      method: 'PUT',
+      body: { version: CURRENT_TERMS_VERSION },
+    }),
   usernameAvailable: (username: string) =>
     authedRequest(`/v1/account/username-availability/${encodeURIComponent(username)}`, {
       schema: UsernameAvailabilitySchema,

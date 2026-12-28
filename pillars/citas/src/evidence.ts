@@ -1,13 +1,14 @@
-import type { DatingReport } from '@lumen/contracts';
+import { EVIDENCE_DAYS, type DatingReport, type EvidenceHold } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, eq, inArray, not, or } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lt, not, or } from 'drizzle-orm';
 import type { CitasContext, CitasDb } from './context';
 import type { CitasMediaService } from './media';
 import { likes, reports, type ReportEvidence } from './schema';
 import { sealJson, unsealJson } from './sealing';
 
-/** Lo que una persona denunciada quita de su perfil se guarda este tiempo para poder revisarlo. */
-const HOLD_MS = 30 * 24 * 3600_000;
+const DAY_MS = 24 * 3600_000;
+/** Lo que una persona denunciada quita de su perfil espera como la denuncia, y un día de margen. */
+const HOLD_MS = (EVIDENCE_DAYS + 1) * DAY_MS;
 const purpose = (reportId: string) => `citas.report:${reportId}`;
 
 /** Lo guardado por la revisión automática: nadie lo denunció, así que consta como de su autora. */
@@ -87,7 +88,13 @@ export class EvidenceService {
       .select()
       .from(reports)
       .where(
-        and(eq(reports.targetId, targetId), or(inArray(reports.reporterId, reporters), automatic)),
+        or(
+          inArray(reports.id, reportIds),
+          and(
+            eq(reports.targetId, targetId),
+            or(inArray(reports.reporterId, reporters), automatic),
+          ),
+        ),
       )
       .orderBy(reports.createdAt);
     return rows.map((row) => this.open(row));
@@ -98,8 +105,8 @@ export class EvidenceService {
     const rows = await this.ctx.db
       .selectDistinct({ id: reports.targetId })
       .from(reports)
-      .where(eq(reports.reporterId, reporterId));
-    return new Set(rows.map(({ id }) => id));
+      .where(and(eq(reports.reporterId, reporterId), isNotNull(reports.targetId)));
+    return new Set(rows.map(({ id }) => id!));
   }
 
   /** Denuncias que ha hecho una persona, abiertas, para la copia de sus datos. */
@@ -115,14 +122,47 @@ export class EvidenceService {
     });
   }
 
-  /** Al borrar la cuenta se borran las denuncias que hizo y, como sus casos, las que recibió. */
+  /** Baja de una de las dos: se deja de saber quién era, y las pruebas esperan a su plazo. */
   async purge(accountId: string): Promise<void> {
-    await this.ctx.db
-      .delete(reports)
-      .where(or(eq(reports.reporterId, accountId), eq(reports.targetId, accountId)));
+    const { db } = this.ctx;
+    await db.delete(reports).where(and(eq(reports.targetId, accountId), automatic));
+    await db.update(reports).set({ reporterId: null }).where(eq(reports.reporterId, accountId));
+    await db.update(reports).set({ targetId: null }).where(eq(reports.targetId, accountId));
+  }
+
+  /**
+   * Borra las pruebas que ya no hacen falta y las denuncias de quien se fue. Las demás denuncias
+   * quedan sin ellas: separan a las dos personas. Lo que se detectó solo se busca por la cuenta.
+   */
+  async purgeExpired(holding: EvidenceHold): Promise<void> {
+    const { db, clock } = this.ctx;
+    const now = clock.now().getTime();
+    const gone = or(isNull(reports.reporterId), isNull(reports.targetId));
+    const old = await db
+      .select()
+      .from(reports)
+      .where(
+        and(
+          lt(reports.createdAt, new Date(now - EVIDENCE_DAYS * DAY_MS)),
+          or(gone, isNotNull(reports.evidence)),
+        ),
+      );
+    const refOf = (row: ReportRow) =>
+      row.reporterId && row.reporterId === row.targetId ? row.targetId : row.id;
+    const held = await holding(old.map(refOf));
+    const kept = old.filter((row) => held.has(refOf(row)));
+    const mediaIds = kept.flatMap((row) => this.open(row).profile?.mediaIds ?? []);
+    await this.media.hold(db, mediaIds, new Date(now + DAY_MS));
+    const over = inArray(
+      reports.id,
+      old.filter((row) => !kept.includes(row)).map(({ id }) => id),
+    );
+    await db.delete(reports).where(and(over, or(gone, automatic)));
+    await db.update(reports).set({ evidence: null }).where(over);
   }
 
   private open(row: ReportRow): ReportEvidence {
+    if (row.evidence === null) return { details: null, messages: [] };
     return unsealJson<ReportEvidence>(this.ctx.keys.field, purpose(row.id), row.evidence);
   }
 }

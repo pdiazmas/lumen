@@ -38,17 +38,19 @@ export async function splitByAccount(ctx: TrabajoContext, owed: ContractRow[]) {
 }
 
 /**
- * Si lo que debe le impide irse. No, si no lo puede pagar desde aquí: Banco está apagado, o tiene una
- * medida, que le deja gastar en esto lo que tiene pero no meter más, y no le llega para ninguno.
+ * Lo que debe y puede pagar por turnos ya hechos: es lo que una medida no le deja llevarse (BAN-10).
+ * Nada, si no lo puede pagar desde aquí: Banco está apagado, o tiene una medida, que le deja gastar en
+ * esto lo que tiene pero no meter más, y no le llega para ninguno.
  */
-export async function mustPayFirst(
+export async function owedCents(
   ctx: TrabajoContext,
   accountId: string,
   companyIds: string[],
-): Promise<boolean> {
+): Promise<number> {
   const { payable: owed } = await splitByAccount(ctx, await owedBy(ctx, companyIds));
-  if (!owed.length || !ctx.wallet) return false;
-  if (!(await ctx.identity.restrictedAmong([accountId])).size) return true;
-  const cheapest = Math.min(...owed.map((row) => shiftTotal(row) ?? 0));
-  return (await ctx.wallet.balance(accountId)) >= cheapest;
+  if (!owed.length || !ctx.wallet) return 0;
+  const totals = owed.map((row) => shiftTotal(row) ?? 0);
+  const all = totals.reduce((sum, cents) => sum + cents, 0);
+  if (!(await ctx.identity.restrictedAmong([accountId])).size) return all;
+  return (await ctx.wallet.balance(accountId)) >= Math.min(...totals) ? all : 0;
 }

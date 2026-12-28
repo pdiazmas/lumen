@@ -21,6 +21,8 @@ export class FakeIdentity implements IdentityPort {
   readonly closed = new Set<string>();
   /** Cuentas con una medida: las demás no las ven. */
   readonly restricted = new Set<string>();
+  /** Cerradas por estafa, con el dinero retenido. */
+  readonly held = new Set<string>();
 
   add(accountId: string, username: string, verified = true) {
     this.accounts.set(accountId, { accountId, username, displayName: null, verified });
@@ -42,6 +44,7 @@ export class FakeIdentity implements IdentityPort {
       name: own?.displayName ?? own?.username ?? '',
       verified: own?.verified ?? false,
       restricted: this.restricted.has(id) || this.closed.has(id),
+      fundsHeld: this.held.has(id),
     };
   }
   async isOpen(accountId: string) {
@@ -82,13 +85,16 @@ export async function createTestWallet(identity: IdentityPort) {
   const client = new PGlite({ loadDataDir: await migratedDatabase() });
   const db = drizzle({ client, schema });
   const clock = { offsetMs: 0, now: () => new Date(Date.now() + clock.offsetMs) };
+  /** Lo que debe cada persona por turnos ya hechos. */
+  const wages = new Map<string, number>();
   const wallet = createWallet({
     db: db as unknown as WalletDb,
     identity,
     bank: new SandboxBank(),
     clock,
+    owedWages: async (id) => wages.get(id) ?? 0,
   });
-  return { wallet, clock, client, close: () => client.close() };
+  return { wallet, wages, clock, client, close: () => client.close() };
 }
 
 export async function setupWallet() {

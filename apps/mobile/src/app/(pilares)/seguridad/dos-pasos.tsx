@@ -32,11 +32,15 @@ export default function DosPasos() {
   const mismatch = (tried || repeat.length > 0) && repeat !== password;
   // Con la contraseña dentro, el servidor rechaza la pista: la vería quien intenta entrar.
   const revealing = password !== '' && hint.toLowerCase().includes(password.toLowerCase());
-  const save = useConfirmedAction(async () => {
-    await accountApi.enableSecondFactor({ password, hint: hint.trim() || undefined });
-    await refreshAccount();
-    router.back();
-  });
+  const save = useConfirmedAction(
+    async () => {
+      await accountApi.enableSecondFactor({ password, hint: hint.trim() || undefined });
+      await refreshAccount();
+      router.back();
+      // Los demás datos ya los comprueba el formulario: lo que rechaza el servidor es una muy usada.
+    },
+    { VALIDATION_FAILED: t('auth.passwordCommon') },
+  );
   const remove = useConfirmedAction(async () => {
     await accountApi.disableSecondFactor();
     await refreshAccount();

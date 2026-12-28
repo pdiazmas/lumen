@@ -234,7 +234,8 @@
     "secondFactorTitle": "Verificación en dos pasos",
     "secondFactorIntro": "Una contraseña que solo sabes tú. Se pedirá cada vez que entres con un código.",
     "password": "Contraseña",
-    "passwordHelp": "Mínimo 12 caracteres, con letras y números.",
+    "passwordHelp": "Mínimo 12 caracteres. Una frase fácil de recordar sirve.",
+    "passwordCommon": "Esa contraseña es de las más usadas y se adivina enseguida. Elige otra.",
     "passwordRepeat": "Repite la contraseña",
     "passwordMismatch": "Las contraseñas no coinciden.",
     "hint": "Pista (opcional)",
@@ -357,7 +358,7 @@
     "rejected": "No hemos podido verificarte",
     "rejectedText": "Repite las fotos con mejor luz.",
     "underage": "Menor de 18 años",
-    "underageText": "LUMEN es solo para adultos.",
+    "underageText": "LUMEN es solo para adultos. Hemos limitado tu cuenta: nadie más la ve. Una persona del equipo la revisará y, si se confirma, la cerraremos. Si es un error, escribe a Ayuda.",
     "retry": "Repetir",
     "verified": "Identidad verificada",
     "verify": "Verificar",
@@ -980,7 +981,11 @@
     "removeBackupText": "Se borra del servidor y deja de hacerse sola. Los chats de este móvil no cambian, pero no podrás recuperarlos en otro.",
     "repeatCode": "Repite el código",
     "codesDiffer": "Los dos códigos no coinciden.",
-    "codeForgotten": "Apúntalo: si lo olvidas, nadie puede recuperarlo.",
+    "codeForgotten": "Apúntalo: si lo olvidas, solo podrás borrar esos chats.",
+    "forgotCode": "He olvidado el código",
+    "forgotCodeTitle": "¿Borrar los chats ocultos?",
+    "forgotCodeText": "Sin el código no se pueden volver a ver. Se borran de este móvil los chats ocultos, con sus fotos y archivos, y podrás crear otro código. No se puede deshacer.",
+    "forgotCodeConfirm": "Borrar los chats ocultos",
     "timerAdminsOnly": "Solo los administradores pueden cambiarla",
     "openSettings": "Abrir ajustes",
     "noteCode": "Apunta el código de tu copia",
@@ -2098,6 +2103,9 @@
       "booking_one": "Una reserva nueva",
       "booking_other": "{{count}} reservas nuevas",
       "bookingSub": "En tu restaurante",
+      "bookingGone_one": "Una reserva cancelada",
+      "bookingGone_other": "{{count}} reservas canceladas",
+      "bookingGoneSub": "LUMEN ha cerrado la cuenta de quien reservó",
       "claim": "Un cliente tiene un problema con su pedido",
       "claimSub": "Contesta antes de que pase a soporte",
       "accepted": "{{name}} ha aceptado tu solicitud",
@@ -2641,7 +2649,7 @@
           },
           {
             "heading": "Cuánto los guardamos",
-            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas, los contratos y las decisiones de moderación quedan sin tus datos de contacto, aunque los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir. Lo que escribes a soporte sin entrar en tu cuenta se borra 90 días después de resolverlo, o a los seis meses si queda sin respuesta; puedes pedirnos que lo borremos antes. De una cuenta cerrada por incumplir las normas guardamos un año una huella de su contacto, que no permite leerlo, para que no se abra otra con él. En Citas, si hubo una denuncia, un bloqueo, un match deshecho o la retirada de tu perfil, guardamos un año, cifrado, con quién y las huellas de los contactos, para que siga valiendo si alguien vuelve con otra cuenta. En Comida, la dirección y las notas de cada pedido o reserva se borran a los 30 días, y lo que escribes en una incidencia, 90 días después de decidirla; si la incidencia sigue abierta, se espera a que se decida. Al borrar la cuenta se borran también tus reservas. En la Tienda, la dirección y lo que se cuenta en una reclamación o una devolución se borran 90 días después de cerrarse el pedido."
+            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas, los contratos y las decisiones de moderación quedan sin tus datos de contacto, aunque los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir. Las pruebas de una denuncia, como los mensajes adjuntos o las fotos denunciadas, se guardan aunque se borre lo denunciado o la cuenta: hasta 30 días después de decidirla, o seis meses si acaba en una sanción. Solo las ve el equipo de moderación. Lo que escribes a soporte sin entrar en tu cuenta se borra 90 días después de resolverlo, o a los seis meses si queda sin respuesta; puedes pedirnos que lo borremos antes. De una cuenta cerrada por incumplir las normas guardamos un año una huella de su contacto, que no permite leerlo, para que no se abra otra con él. Si usaste el mes gratis de Plus o una invitación, guardamos un año la misma huella para no darlos dos veces. En Citas, si hubo una denuncia, un bloqueo, un match deshecho o la retirada de tu perfil, guardamos un año, cifrado, con quién y las huellas de los contactos, para que siga valiendo si alguien vuelve con otra cuenta. En Comida, la dirección y las notas de cada pedido o reserva se borran a los 30 días, y lo que escribes en una incidencia, 90 días después de decidirla; si la incidencia sigue abierta, se espera a que se decida. Al borrar la cuenta se borran también tus reservas. En la Tienda, la dirección y lo que se cuenta en una reclamación o una devolución se borran 90 días después de cerrarse el pedido."
           },
           {
             "heading": "Tus derechos",
@@ -3252,6 +3260,9 @@
     "unnamedPerson": "Alguien",
     "limitReached": "Has llegado al tope de lo que puedes enviar y comprar hoy o este mes. Prueba con menos importe o más adelante. Los topes están en Comisiones y garantías.",
     "transferWait": "Podrás transferir a otros bancos unos días después de abrir la cuenta. A cuentas de LUMEN ya puedes.",
+    "fundsHeld": "Tu cuenta se cerró por una estafa. Para sacar el dinero, escribe a soporte: tiene que aprobarlo.",
+    "wagesOwed": "No puedes sacar lo que debes por turnos ya hechos en tu empresa. Prueba con menos importe.",
+    "payrollLimit": "Has llegado al tope de lo que se puede pagar en turnos y nóminas en 24 horas. Podrás pagar el resto más tarde.",
     "hidden": "oculto",
     "amountInEuros": "Importe en euros",
     "amountRange": "Escribe un importe entre {{min}} y {{max}}",
@@ -5095,5 +5106,13 @@
     "error": "Esta cuenta está cerrada.",
     "deleteTitle": "Perderás la reclamación",
     "deleteText": "Si la borras, dejamos de revisar lo que hayas reclamado. Durante un año no podrás abrir otra cuenta con este correo o teléfono."
+  },
+  "terms": {
+    "title": "Términos actualizados",
+    "text": "Hemos cambiado algo importante en los Términos y la Política de privacidad. Léelos y acéptalos para seguir usando LUMEN.",
+    "accept": "Aceptar y seguir",
+    "decline": "Si no los aceptas",
+    "signOut": "Al volver a entrar te los enseñaremos otra vez.",
+    "read": "Antes de aceptar"
   }
 }

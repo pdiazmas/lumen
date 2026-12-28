@@ -53,7 +53,7 @@ describe('Verificación de identidad (NUC-05, NUC-06)', () => {
     withState('underage');
     await renderRouter(routes(), { initialUrl: '/verificacion/estado' });
     expect(screen.getByText('Menor de 18 años')).toBeTruthy();
-    expect(screen.getByText('LUMEN es solo para adultos.')).toBeTruthy();
+    expect(screen.getByText(/^LUMEN es solo para adultos/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ayuda y soporte' })).toBeTruthy();
   });
 

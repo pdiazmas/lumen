@@ -63,9 +63,10 @@ class LedgerDouble implements TiendaWallet {
 /** Una Tienda limpia por prueba, con dos personas que venden (Ana y Blai) y dos que compran. */
 export async function setupTienda() {
   const wallet = new LedgerDouble();
-  /** Cuentas con una medida, sin cuenta de Banco y bloqueos de cada persona. */
+  /** Cuentas con una medida, cerradas por estafa, sin cuenta de Banco y bloqueos de cada persona. */
   const people = {
     banned: new Set<string>(),
+    held: new Set<string>(),
     noAccount: new Set<string>(),
     blocks: new Map<string, string[]>(),
   };
@@ -74,6 +75,7 @@ export async function setupTienda() {
     people: {
       sellers: async (ids) => new Set(ids.filter((id) => id !== DANI && !people.banned.has(id))),
       active: async (ids) => new Set(ids.filter((id) => !people.banned.has(id))),
+      fundsHeld: async (ids) => new Set(ids.filter((id) => people.held.has(id))),
       blockedIds: async (id) => people.blocks.get(id) ?? [],
       canCollect: async (id) => !people.noAccount.has(id),
     },

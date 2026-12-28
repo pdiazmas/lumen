@@ -119,7 +119,8 @@ export function createCenter({ sources, seen, topics, ...options }: CenterOption
       // Las preferencias se leen una vez para las dos mitades (EST-61).
       const from = await active(viewer.accountId);
       const [cards, { unread, failed: silent = [] }] = await Promise.all([
-        collect(from, (s) => s.homeItems?.(viewer)),
+        // Apagar los avisos de un pilar no esconde lo que tiene pendiente en él.
+        collect(sources, (s) => s.homeItems?.(viewer)),
         noticesFrom(from, viewer),
       ]);
       const failed = [...new Set([...cards.failed, ...silent])];

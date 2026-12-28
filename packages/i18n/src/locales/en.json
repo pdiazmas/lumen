@@ -234,7 +234,8 @@
     "secondFactorTitle": "Two-step verification",
     "secondFactorIntro": "A password only you know. You’ll be asked for it every time you sign in with a code.",
     "password": "Password",
-    "passwordHelp": "At least 12 characters, with letters and numbers.",
+    "passwordHelp": "At least 12 characters. A phrase you can easily remember works.",
+    "passwordCommon": "That password is one of the most used and easy to guess. Choose another one.",
     "passwordRepeat": "Repeat password",
     "passwordMismatch": "Passwords don’t match.",
     "hint": "Hint (optional)",
@@ -357,7 +358,7 @@
     "rejected": "We couldn’t verify you",
     "rejectedText": "Retake the photos with better light.",
     "underage": "Under 18",
-    "underageText": "LUMEN is for adults only.",
+    "underageText": "LUMEN is for adults only. We’ve limited your account: nobody else can see it. Someone on our team will review it and, if confirmed, we’ll close it. If this is a mistake, write to Help.",
     "retry": "Try again",
     "verified": "ID verified",
     "verify": "Verify",
@@ -980,7 +981,11 @@
     "removeBackupText": "It’s deleted from the server and stops running automatically. Chats on this phone stay, but you won’t be able to restore them on another one.",
     "repeatCode": "Repeat the code",
     "codesDiffer": "The two codes don’t match.",
-    "codeForgotten": "Write it down: if you forget it, no one can recover it.",
+    "codeForgotten": "Write it down: if you forget it, all you can do is delete those chats.",
+    "forgotCode": "I forgot the code",
+    "forgotCodeTitle": "Delete the hidden chats?",
+    "forgotCodeText": "Without the code they can’t be seen again. The hidden chats are deleted from this phone, with their photos and files, and you can create a new code. This can’t be undone.",
+    "forgotCodeConfirm": "Delete the hidden chats",
     "timerAdminsOnly": "Only admins can change it",
     "openSettings": "Open settings",
     "noteCode": "Write down your backup code",
@@ -2098,6 +2103,9 @@
       "booking_one": "One new booking",
       "booking_other": "{{count}} new bookings",
       "bookingSub": "At your restaurant",
+      "bookingGone_one": "A booking was cancelled",
+      "bookingGone_other": "{{count}} bookings were cancelled",
+      "bookingGoneSub": "LUMEN closed the account of the person who booked",
       "claim": "A customer has a problem with their order",
       "claimSub": "Reply before it goes to support",
       "accepted": "{{name}} accepted your request",
@@ -2641,7 +2649,7 @@
           },
           {
             "heading": "How long we keep it",
-            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales, contracts and moderation decisions remain without your contact details, although notes you wrote on payments and your business name may still be there. The name and email of anyone who reports illegal content are erased six months after the decision. What you write to support without signing in is erased 90 days after it is resolved, or after six months if it goes unanswered; you can ask us to erase it sooner. For an account closed for breaking the rules we keep a fingerprint of its contact for one year, which cannot be read back, so that another one is not opened with it. In Dating, if there was a report, a block, an unmatch or your profile was taken down, we keep for a year, encrypted, who it was with and fingerprints of the contacts, so it still applies if someone comes back with another account. In Food, the address and notes of each order or booking are erased after 30 days, and what you write in an issue, 90 days after it is decided; if the issue is still open, we wait until it is decided. When you delete your account, your bookings are erased too. In the Shop, the address and what is written in a claim or a return are deleted 90 days after the order closes."
+            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales, contracts and moderation decisions remain without your contact details, although notes you wrote on payments and your business name may still be there. The name and email of anyone who reports illegal content are erased six months after the decision. The evidence in a report, such as attached messages or reported photos, is kept even if the reported content or the account is deleted: up to 30 days after the decision, or six months if it ends in a sanction. Only the moderation team sees it. What you write to support without signing in is erased 90 days after it is resolved, or after six months if it goes unanswered; you can ask us to erase it sooner. For an account closed for breaking the rules we keep a fingerprint of its contact for one year, which cannot be read back, so that another one is not opened with it. If you used the free month of Plus or an invitation, we keep the same fingerprint for one year so they aren’t given twice. In Dating, if there was a report, a block, an unmatch or your profile was taken down, we keep for a year, encrypted, who it was with and fingerprints of the contacts, so it still applies if someone comes back with another account. In Food, the address and notes of each order or booking are erased after 30 days, and what you write in an issue, 90 days after it is decided; if the issue is still open, we wait until it is decided. When you delete your account, your bookings are erased too. In the Shop, the address and what is written in a claim or a return are deleted 90 days after the order closes."
           },
           {
             "heading": "Your rights",
@@ -3252,6 +3260,9 @@
     "unnamedPerson": "Someone",
     "limitReached": "You have reached the limit on what you can send and spend today or this month. Try a smaller amount or try again later. The limits are in Fees and guarantees.",
     "transferWait": "You can transfer to other banks a few days after opening the account. Transfers to LUMEN accounts already work.",
+    "fundsHeld": "Your account was closed for a scam. To take your money out, write to support: they have to approve it.",
+    "wagesOwed": "You can’t take out what you owe for shifts already worked at your company. Try a smaller amount.",
+    "payrollLimit": "You’ve reached the limit for paying shifts and payroll in 24 hours. You can pay the rest later.",
     "hidden": "hidden",
     "amountInEuros": "Amount in euros",
     "amountRange": "Enter an amount between {{min}} and {{max}}",
@@ -5095,5 +5106,13 @@
     "error": "This account is closed.",
     "deleteTitle": "You’ll lose your appeal",
     "deleteText": "If you delete it, we stop reviewing any appeal. For a year you won’t be able to open another account with this email or phone."
+  },
+  "terms": {
+    "title": "Updated terms",
+    "text": "We’ve changed something important in the Terms and the Privacy policy. Read and accept them to keep using LUMEN.",
+    "accept": "Accept and continue",
+    "decline": "If you don’t accept them",
+    "signOut": "We’ll show them to you again when you sign back in.",
+    "read": "Before you accept"
   }
 }

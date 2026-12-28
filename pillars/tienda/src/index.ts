@@ -39,11 +39,8 @@ export function createTienda(ctx: TiendaContext) {
     center: tiendaCenterSource(ctx),
     /** Plazos, devoluciones e ingresos pendientes. Se llama cada hora desde el servidor. */
     settle: () => orders.settle(),
-    /** Fotos que ya no usa nadie, también las que solo guardaba una denuncia sin dueño. */
-    async purgeUnusedPhotos() {
-      await moderation.purgeOrphans();
-      return photos.purgeUnused();
-    },
+    /** Fotos que ya no usa nadie ni guarda una denuncia. */
+    purgeUnusedPhotos: () => photos.purgeUnused(),
 
     /** Copia de los datos de la Tienda de una cuenta (NUC-13). */
     async exportAccount(accountId: string) {

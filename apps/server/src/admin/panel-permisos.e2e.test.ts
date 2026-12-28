@@ -75,6 +75,7 @@ const OPEN = [
   'get people/accounts/:id',
   'post people/accounts/:id/sessions/close',
   'post people/accounts/:id/recovery/stop',
+  'post people/accounts/:id/funds/release',
   'post people/accounts/:id/verification/reset',
 ];
 

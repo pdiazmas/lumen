@@ -1,13 +1,15 @@
 import {
+  EVIDENCE_DAYS,
   LumenError,
   type CaseEvidence,
+  type EvidenceHold,
   type ModerationEnforcer,
   type ModerationTarget,
   type OpenedMedia,
   type ProductReport,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, ne, or } from 'drizzle-orm';
 import type { TiendaContext } from './context';
 import type { CatalogService } from './catalog';
 import type { ShopOrderService, SoldOf } from './orders';
@@ -20,8 +22,6 @@ export type ReportedKind = Extract<ModerationTarget, 'producto' | 'resena' | 'ti
 
 /** Productos de una tienda denunciada que lee quien decide. */
 const PRODUCTS_TOLD = 10;
-/** Lo que se guarda la foto denunciada si se da de baja quien denunció o quien vendía. */
-const ORPHAN_DAYS = 90;
 const REMOVABLE = { producto: products, resena: reviews, tienda: shops };
 
 /** Lo denunciado tal como está ahora: de quién es, qué dice, qué enseña y de qué va. */
@@ -181,28 +181,27 @@ export class TiendaModeration implements ModerationEnforcer {
     await this.ctx.db.update(reports).set({ reporterId: null, text: '' }).where(own);
   }
 
-  /** Las denuncias de quien se fue, o de una tienda que ya no lleva nadie, no se guardan siempre. */
-  async purgeOrphans(): Promise<void> {
-    const before = new Date(this.ctx.clock.now().getTime() - ORPHAN_DAYS * DAY_MS);
-    const gone = this.ctx.db.select({ id: shops.id }).from(shops).where(isNull(shops.ownerId));
-    await this.ctx.db
-      .delete(reports)
+  /** Suelta las fotos y los motivos que ya no hacen falta, y borra las denuncias de quien se fue. */
+  async purgeExpired(holding: EvidenceHold): Promise<void> {
+    const { db, clock } = this.ctx;
+    const before = new Date(clock.now().getTime() - EVIDENCE_DAYS * DAY_MS);
+    const old = await db
+      .select({ id: reports.id })
+      .from(reports)
       .where(
         and(
           lt(reports.createdAt, before),
-          or(
-            isNull(reports.reporterId),
-            inArray(reports.shopId, gone),
-            inArray(
-              reports.productId,
-              this.ctx.db
-                .select({ id: products.id })
-                .from(products)
-                .where(inArray(products.shopId, gone)),
-            ),
-          ),
+          or(isNull(reports.reporterId), ne(reports.photoIds, []), ne(reports.text, '')),
         ),
       );
+    const ids = old.map(({ id }) => id);
+    const held = await holding(ids);
+    const over = inArray(
+      reports.id,
+      ids.filter((id) => !held.has(id)),
+    );
+    await db.delete(reports).where(and(over, isNull(reports.reporterId)));
+    await db.update(reports).set({ photoIds: [], text: '' }).where(over);
   }
 }
 
