@@ -16,7 +16,7 @@ import { ScreenBoundary } from './CrashScreen';
 import { haptic } from './haptics';
 import { BottomBar } from './BottomBar';
 import { splitBar } from './mainBar';
-import { hasTopBar, isHome, sectionsOf } from './menus';
+import { isHome, sectionsOf } from './menus';
 import { reselect } from './reselect';
 import { NoticeBanner } from './NoticeBanner';
 import { OrbitMenu } from './OrbitMenu';
@@ -26,11 +26,13 @@ import { useComeBackReminders } from './useComeBackReminders';
 import { activeLink, PILLAR_BARS } from './pillarBars';
 import { SectionBar } from './SectionBar';
 import { Sidebar, type NavItem } from './Sidebar';
-import { TopBar } from './TopBar';
+import { PillarBarContext } from './TopBar';
 import { useIsDesktop } from './useLayout';
 
 /** Pantallas de Ajustes con ruta propia: en los menús, la opción marcada sigue siendo Ajustes. */
 const UNDER_SETTINGS = ['seguridad', 'privacidad', 'ayuda', 'verificacion'];
+
+const areaOf = (path: string) => path.split('/')[1] || 'inicio';
 
 /**
  * Armazón de la app (TRV-01). En el móvil, la barra con cuatro pilares y «Más» (`splitBar`) va abajo
@@ -44,7 +46,7 @@ export function AppShell() {
   const { colors, reduceMotion, name } = useTheme();
   const desktop = useIsDesktop();
   const pathname = usePathname();
-  const active = pathname.split('/')[1] || 'inicio';
+  const active = areaOf(pathname);
   const marked = UNDER_SETTINGS.includes(active) ? 'ajustes' : active;
   const tappedBar = usePillarTracking(active);
   useLoadNotificationPrefs();
@@ -89,18 +91,18 @@ export function AppShell() {
   const orbiting = [...more, ...account];
   // Una sola barra en toda la app: cuatro pilares y, en el centro, «Más» con el resto y lo de la
   // cuenta.
-  const bar = {
+  const barAt = (key: string) => ({
     items: shown,
-    active: marked,
+    active: key,
     onSelect: go,
     label: t('nav.pillars'),
     center: {
       label: t(news ? 'nav.moreNew' : 'nav.more'),
       dot: news,
       onPress: () => setMoreOpen(true),
-      active: orbiting.some(({ key }) => key === marked),
+      active: orbiting.some((item) => item.key === key),
     },
-  };
+  });
   const screens = (
     <Stack
       screenLayout={ScreenBoundary}
@@ -151,17 +153,13 @@ export function AppShell() {
       ) : null}
       <View style={{ flex: 1 }}>
         <CallBar>
-          <View style={{ flex: 1 }}>
-            {/* Va antes que las pantallas para que se lea y se recorra primero, aunque se pinte encima. */}
-            {desktop ? null : (
-              <TopBar {...bar} visible={hasTopBar(pathname)} social={active === 'social'} />
-            )}
-            <View style={{ flex: 1 }}>{screens}</View>
-          </View>
+          <PillarBarContext.Provider value={(path) => barAt(areaOf(path))}>
+            {screens}
+          </PillarBarContext.Provider>
           <NoticeBanner />
         </CallBar>
       </View>
-      {isHome(pathname) && !desktop ? <BottomBar {...bar} /> : null}
+      {isHome(pathname) && !desktop ? <BottomBar {...barAt('inicio')} /> : null}
       {sections && !desktop ? <SectionBar pillar={sections} onOpen={open} /> : null}
       {moreOpen ? (
         <OrbitMenu

@@ -163,6 +163,7 @@
     "tomorrow": "Demà",
     "checked": "marcada",
     "unchecked": "sense marcar",
+    "tab": "pestanya {{position}} de {{total}}",
     "stepper": {
       "less": "Treu-ne un: {{name}}",
       "more": "Afegeix-ne un: {{name}}",

@@ -41,6 +41,7 @@ export {
 } from './components/Sheet';
 export { Switch, type SwitchProps } from './components/Switch';
 export { Checkbox, type CheckboxProps } from './components/Checkbox';
+export { useTabProps } from './components/tabs';
 export { TAB_BAR_HEIGHT, TabBar, type TabItem } from './components/TabBar';
 export { TextField, type TextFieldProps } from './components/TextField';
 export { Toast } from './components/Toast';

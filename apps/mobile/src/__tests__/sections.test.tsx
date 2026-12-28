@@ -92,8 +92,20 @@ test('el resalte va detrás de la sección abierta', async () => {
   const bar = screen.getByLabelText('Secciones de Comida');
   // 10 pt son el aire y el borde de la cápsula: cada pestaña mide 80, y el carrito es la tercera.
   await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 330 } } });
-  const highlight = within(bar).getByTestId('tab-highlight');
-  expect(highlight).toHaveStyle({ width: 80, transform: [{ translateX: 160 }] });
+  const highlight = within(bar).getByTestId('highlight');
+  expect(highlight).toHaveStyle({ width: '25%', transform: [{ translateX: 160 }] });
+});
+
+test('la barra de pilares va dentro de su pantalla, con el pilar resaltado sin medir nada', async () => {
+  await renderRouter(routes(), { initialUrl: '/comida' });
+  // Va dentro para entrar y salir con ella, también al deslizar para volver: la de debajo la conserva.
+  await act(async () => router.push('/comida/reservas'));
+  expect(screen.queryByTestId('tab-inicio')).toBeNull();
+  expect(screen.getAllByTestId('tab-inicio', { includeHiddenElements: true })).toHaveLength(1);
+  await act(async () => router.back());
+  // El botón del centro ocupa el tercer hueco de los cinco.
+  const highlight = within(screen.getByLabelText('Pilares')).getByTestId('highlight');
+  expect(highlight).toHaveStyle({ left: '60%', width: '20%' });
 });
 
 test('en un detalle siguen las secciones, con la de origen marcada, y no hay barra de pilares', async () => {
@@ -128,9 +140,8 @@ test('al llegar de fuera a un detalle no se marca ninguna sección', async () =>
 test('con lector de pantalla, el título va antes que la página, no encima (USO-05)', async () => {
   useSystemAccessibility.setState({ screenReader: true });
   await renderRouter(routes(), { initialUrl: '/comida' });
-  // Solo queda superpuesta la barra de pilares, que se lee antes que la pantalla.
-  expect(floating()).toHaveLength(1);
-  expect(floating().every(inside('tab-inicio'))).toBe(true);
+  expect(floating()).toHaveLength(0);
+  expect(screen.getAllByRole('tab')[0]!.props.testID).toBe('tab-inicio');
   await act(async () => useSystemAccessibility.setState({ screenReader: false }));
 });
 
