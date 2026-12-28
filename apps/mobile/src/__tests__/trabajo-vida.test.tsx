@@ -1,5 +1,5 @@
 import type { Applicant, Job, JobCard, WorkContract } from '@lumen/contracts';
-import { isFinished, stateOf, wayOut } from '@/pillars/trabajo/contractState';
+import { canAgreeHours, isFinished, stateOf, wayOut } from '@/pillars/trabajo/contractState';
 import { workToday } from '@/pillars/trabajo/today';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { confirmationReplies, mockServer, routes, serverFailure, signedIn } from '@/testing/router';
@@ -143,6 +143,43 @@ describe('Horas trabajadas distintas de las firmadas (TRA-27)', () => {
     expect(await screen.findByText(/^7 horas · /)).toBeTruthy();
     const sent = calls.filter((c) => c.path.endsWith('/hours')).map((c) => c.body);
     expect(sent).toEqual([{ hours: 6 }, { hours: 7 }]);
+  });
+});
+
+describe('Horas del mismo día del turno (TRA-27)', () => {
+  const from = (startsAt: string): WorkContract => ({
+    ...CONTRACT,
+    startsOn: workToday(),
+    hours: 5,
+    totalCents: 5 * CONTRACT.payCents,
+    shiftPlan: { startsAt, hours: 5, place: '' },
+  });
+
+  test.each(['trabajador', 'empresa'] as const)(
+    '%s las cambia desde que empieza el turno, no antes',
+    (side) => {
+      jest.useFakeTimers({ now: new Date(`${workToday()}T15:00:00.000Z`) });
+      try {
+        expect(canAgreeHours({ ...from('09:00'), side })).toBe(true);
+        expect(canAgreeHours({ ...from('23:00'), side })).toBe(false);
+        expect(canAgreeHours({ ...from('09:00'), side, paidAt: '2026-12-23T10:00:00.000Z' })).toBe(
+          false,
+        );
+      } finally {
+        jest.useRealTimers();
+      }
+    },
+  );
+
+  test('quien trabaja contesta el mismo día a lo que propone la empresa', async () => {
+    mockServer({
+      '/v1/trabajo/applications': [{ applications: [] }],
+      '/v1/trabajo/contracts': [
+        { contracts: [{ ...from('00:00'), askedHours: { hours: 7, by: 'empresa' } }] },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo/candidaturas' });
+    expect(await screen.findByRole('button', { name: 'Aceptar 7 horas' })).toBeTruthy();
   });
 });
 

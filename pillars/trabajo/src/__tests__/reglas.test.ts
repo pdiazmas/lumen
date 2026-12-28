@@ -1,5 +1,5 @@
 /** Reglas que ninguna otra prueba veía romperse: dinero, permisos, baja y orden de los contratos. */
-import { LumenError, workDay, type ApplicantGroup } from '@lumen/contracts';
+import { LumenError, shiftSpan, workDay, type ApplicantGroup } from '@lumen/contracts';
 import {
   DAY,
   LAIA,
@@ -117,6 +117,23 @@ describe('Contratos y turnos (TRA-24, 26, 27)', () => {
     await trabajo().contracts.pay(LAIA, id);
     expect(await owed()).toEqual([]);
     expect((await trabajo().companies.mine(LAIA))[0]!.pending).toBeUndefined();
+  });
+
+  it('las horas se hablan desde que empieza el turno, no desde que empieza el día (TRA-27)', async () => {
+    const { company } = await finalist();
+    const { id } = await sent(company.id, shift(SHIFT_DAY, { shiftPlan: NIGHT }), 5);
+    await trabajo().contracts.sign(MARTA, id);
+    const starts = shiftSpan(SHIFT_DAY, NIGHT).from;
+    const until = (at: number) => later(at - env.clock.now().getTime());
+    until(starts - DAY / 24);
+    await expect(trabajo().contracts.agreeHours(LAIA, id, 7)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    until(starts);
+    await trabajo().contracts.agreeHours(LAIA, id, 7);
+    // El mismo día ya se contesta, y se paga.
+    expect(await trabajo().contracts.agreeHours(MARTA, id, 7)).toMatchObject({ workedHours: 7 });
+    expect((await trabajo().contracts.pay(LAIA, id)).paidAt).toBeTruthy();
   });
 
   it('avisa en la oferta de que ya hay otro turno firmado a esa hora', async () => {
