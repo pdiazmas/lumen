@@ -19,6 +19,7 @@ import { trabajoApi } from './api';
 import { AgreedHours } from './AgreedHours';
 import { ContractDetails, useContractTexts } from './ContractDetails';
 import {
+  canAgreeHours,
   STATE_TONE,
   isFinished,
   isRateable,
@@ -98,7 +99,7 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
             {t(worker ? 'trabajo.deal.releaseAsked' : 'trabajo.deal.releaseWaiting', named)}
           </Text>
         ) : null}
-        {owed || state === 'awaiting' ? (
+        {canAgreeHours(contract) ? (
           <AgreedHours contract={contract} party={party} onChanged={onChanged} />
         ) : null}
         {state === 'lost' ? <Text variant="bodySm">{t('trabajo.deal.lostText')}</Text> : null}

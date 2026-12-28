@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
+  hasShiftBegun,
   LumenError,
   START_MAX_DAYS,
   isShiftOver,
@@ -23,7 +24,6 @@ import {
   inArray,
   isNotNull,
   isNull,
-  lte,
   ne,
   or,
   sql,
@@ -483,13 +483,15 @@ export class ContractService {
   /**
    * Las horas de verdad, si no fueron las firmadas (TRA-27): una parte dice cuántas y la otra las
    * acepta diciendo las mismas. Decir las que ya cuentan descarta la propuesta que haya, propia o
-   * ajena. Desde el día del turno y hasta que se paga.
+   * ajena. Desde que empieza el turno y hasta que se paga.
    */
   async agreeHours(accountId: string, id: string, hours: number): Promise<WorkContract> {
     const [row, side] = await this.mine(accountId, id);
     const current = paidHours(row);
     const { askedHours, askedHoursBy } = row;
     if (current === hours && !askedHours) return this.view(side, row);
+    if (!hasShiftBegun(row.startsOn, row.shiftPlan, this.ctx.clock.now()))
+      throw new LumenError('CONFLICT');
     const none = { askedHours: null, askedHoursBy: null, askedHoursAt: null };
     const accepts = askedHours === hours && askedHoursBy !== side;
     const change = accepts
@@ -507,7 +509,6 @@ export class ContractService {
           eq(contracts.period, 'hora'),
           isNull(contracts.paidAt),
           isNull(contracts.payingAt),
-          lte(contracts.startsOn, this.today()),
           // Lo que se acepta es lo que se ha leído: si la otra parte lo ha cambiado, se vuelve a mirar.
           askedHours ? eq(contracts.askedHours, askedHours) : isNull(contracts.askedHours),
           askedHoursBy ? eq(contracts.askedHoursBy, askedHoursBy) : undefined,

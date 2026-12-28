@@ -10,7 +10,7 @@ import { trabajoApi } from './api';
 import { paidHours } from './contractState';
 
 /**
- * Las horas de verdad de un turno ya hecho, si no fueron las firmadas (TRA-27). Una parte propone y
+ * Las horas de verdad de un turno ya empezado, si no fueron las firmadas (TRA-27). Una parte propone y
  * la otra acepta o lo deja como estaba; hasta entonces no se paga.
  */
 export function AgreedHours({
