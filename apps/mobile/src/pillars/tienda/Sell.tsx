@@ -245,6 +245,15 @@ function Panel({
           { label: t('tienda.sell.collected'), value: euros(panel.collectedCents) },
         ]}
       />
+      <SaleRows title={t('tienda.sell.pending')} orders={pending} onOpen={open} />
+      {panel.pending > pending.length ? (
+        <Button
+          label={t('tienda.sell.allPending', { count: panel.pending })}
+          variant="secondary"
+          block
+          onPress={() => router.push({ pathname: '/tienda/ventas', params: { pendientes: '1' } })}
+        />
+      ) : null}
       <View>
         <ListItem
           icon="tienda"
@@ -270,15 +279,6 @@ function Panel({
           onPress={() => router.push({ pathname: '/tienda/tiendas/[id]', params: { id: shop.id } })}
         />
       </View>
-      <SaleRows title={t('tienda.sell.pending')} orders={pending} onOpen={open} />
-      {panel.pending > pending.length ? (
-        <Button
-          label={t('tienda.sell.allPending', { count: panel.pending })}
-          variant="secondary"
-          block
-          onPress={() => router.push({ pathname: '/tienda/ventas', params: { pendientes: '1' } })}
-        />
-      ) : null}
       <Products products={panel.products} />
       <SaleRows
         title={t('tienda.sell.others')}

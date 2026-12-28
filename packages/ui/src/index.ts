@@ -36,6 +36,7 @@ export {
   SheetCoverContext,
   SheetInsetContext,
   type SheetProps,
+  DISMISS_KEYBOARD,
 } from './components/Sheet';
 export { Switch, type SwitchProps } from './components/Switch';
 export { Checkbox, type CheckboxProps } from './components/Checkbox';

@@ -65,7 +65,14 @@ export default function TiendaPillar() {
             selected={saved}
             onPress={() => setSaved(!saved)}
           />
-          <Chip label={t('tienda.all')} selected={!category} onPress={() => setCategory(null)} />
+          <Chip
+            label={t('tienda.all')}
+            selected={!category && !saved}
+            onPress={() => {
+              setCategory(null);
+              setSaved(false);
+            }}
+          />
           {SHOP_CATEGORIES.map((item) => (
             <Chip
               key={item}

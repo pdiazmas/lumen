@@ -1531,7 +1531,8 @@
       "cost": "If it sells, you pay {{total}}%: the usual {{base}}% plus {{extra}}% for the ad.",
       "stopped": "Previous",
       "removeShopText": "It stops showing. If someone already opened it and buys within the next {{count}} days, that sale still carries the {{percent}}% ad fee. The reel stays on your profile.",
-      "nothingOnSale": "You have nothing on sale to advertise right now. Add a product, restock or end your shop’s holiday."
+      "nothingOnSale": "You have nothing on sale to advertise right now. Add a product, restock or end your shop’s holiday.",
+      "anotherReel": "Create another reel"
     },
     "story": {
       "openOwn": "Your story, view",
@@ -2128,7 +2129,7 @@
       "shopVerdict": "LUMEN has reviewed your order",
       "saleVerdict": "LUMEN has reviewed one of your sales",
       "shopReview": "LUMEN is reviewing your order",
-      "shopReviewSub": "The shop didn’t reply in time",
+      "shopReviewSub": "We’ll let you know what they decide",
       "saleReview": "LUMEN is reviewing one of your sales",
       "saleReviewSub": "You can still explain your side",
       "returnReady": "You can now send your return",
@@ -2141,9 +2142,10 @@
       "recalledSub": "Stop using it if it doesn’t seem safe and check the order",
       "shopPaid_one": "You’ve been paid for a sale",
       "shopPaid_other": "You’ve been paid for {{count}} sales",
-      "shopDispatchSub": "Ship it or say you can’t",
       "shopDispatch_one": "You said this sale would ship on {{date}}",
-      "shopDispatch_other": "You said {{count}} sales would ship on {{date}}"
+      "shopDispatch_other": "You said {{count}} sales would ship on {{date}}",
+      "shopDispatchSub_one": "Ship it or say you can’t",
+      "shopDispatchSub_other": "Ship them or say you can’t"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -2733,7 +2735,7 @@
     "paused": "Payments are paused. Nothing was charged: try again later.",
     "openAccount": "Open my Bank account",
     "alreadyPlaced": "Your earlier purchase did go through",
-    "alreadyPlacedText": "The connection dropped and we didn’t see the reply. We haven’t charged you again and we’ve emptied your cart.",
+    "alreadyPlacedText": "The connection dropped and we didn’t see the reply. We haven’t charged you again.",
     "seeOrder": "See the order",
     "alreadyPlacedKept": "The connection dropped and we didn’t see the reply. We haven’t charged you again. What you added later is still in your cart.",
     "seeCart": "See the cart",
@@ -4781,7 +4783,7 @@
       "removeOption": "Remove option {{n}}",
       "optionsHelp": "Use options for sizes, colours or models.",
       "payAt": "You get paid on",
-      "soldOn": "Sold",
+      "soldOn": "Sold on",
       "trackingHelp": "Optional, but it protects you if they say it never arrived",
       "saveTracking": "Save tracking",
       "rejectText": "The sale is cancelled and we refund {{amount}} to the buyer. This can’t be undone.",
@@ -4815,7 +4817,7 @@
         },
         "noAddress": "The buyer wants to return it and doesn’t know where. Add your address by {{date}} or we’ll refund the money.",
         "decided": "LUMEN reviewed it and considers the order delivered. You get paid when the return period ends.",
-        "review": "You didn’t reply in time and the LUMEN team is reviewing it. You can still explain your side.",
+        "review": "The LUMEN team is reviewing it. You can still explain your side.",
         "paid": "You’ve been paid: the money is in your balance."
       },
       "allSales": "All sales",
@@ -4950,7 +4952,7 @@
       },
       "assumed": "It shipped 10 days ago, so we marked it as delivered. If you don’t have it, tap “It hasn’t arrived”.",
       "decided": "The LUMEN team reviewed it and considers the order delivered. If you disagree, write to us from “Get help”.",
-      "review": "{{shop}} hasn’t replied. The LUMEN team is reviewing it and will let you know.",
+      "review": "The LUMEN team is reviewing it. We’ll let you know.",
       "returnedBy": {
         "tienda": "{{shop}} agreed to refund you.",
         "plazo": "{{shop}} didn’t reply in time.",
@@ -4962,7 +4964,7 @@
     "returnTo": "Send it to",
     "returnTracking": "Return tracking",
     "orderNumber": "Order number",
-    "bought": "Bought",
+    "bought": "Bought on",
     "shipped": "Shipped",
     "delivered": "Delivered",
     "copy": "Copy",
@@ -5015,7 +5017,10 @@
     "recalled": "We’ve removed this from the Shop: {{names}}",
     "recalledText": "It was sold by {{shop}}. Stop using it if it doesn’t seem safe. You can return it while the return period lasts; after that, write to us from “Get help”.",
     "balanceShort": "You’re {{amount}} short. You can top up when you confirm.",
-    "removeName": "Remove {{name}}"
+    "removeName": "Remove {{name}}",
+    "removeGone": "Remove what is no longer on sale",
+    "changeAddress": "Change address",
+    "change": "Change"
   },
   "contacts": {
     "title": "Email and phone",

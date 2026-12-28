@@ -82,7 +82,20 @@ export function BuyBar({
         </View>
       </View>
       {choosing ? (
-        <Sheet visible title={t('tienda.chooseOption')} onClose={() => setChoosing(null)}>
+        <Sheet
+          visible
+          title={t('tienda.chooseOption')}
+          onClose={() => setChoosing(null)}
+          footer={
+            <Button
+              label={t(choosing === 'buy' ? 'tienda.buy' : 'tienda.add')}
+              block
+              onPress={
+                variant && (choosing === 'buy' || canAdd) ? () => go(choosing, variant) : undefined
+              }
+            />
+          }
+        >
           <ProductRow
             photoId={product.photoId}
             title={product.name}
@@ -90,13 +103,6 @@ export function BuyBar({
             last
           />
           {picker}
-          <Button
-            label={t(choosing === 'buy' ? 'tienda.buy' : 'tienda.add')}
-            block
-            onPress={
-              variant && (choosing === 'buy' || canAdd) ? () => go(choosing, variant) : undefined
-            }
-          />
         </Sheet>
       ) : null}
     </View>

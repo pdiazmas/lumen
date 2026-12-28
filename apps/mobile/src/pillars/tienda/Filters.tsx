@@ -1,5 +1,5 @@
 import { PRODUCT_SORTS, type ProductQuery, type ProductSort } from '@lumen/contracts';
-import { Button, ListItem, Sheet, Switch, TextField } from '@lumen/ui';
+import { Button, Chip, Sheet, Switch, TextField, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -57,15 +57,16 @@ export function FiltersSheet({
       }
     >
       <ListSection radiogroup title={t('tienda.orderBy')}>
-        {PRODUCT_SORTS.map((item, i) => (
-          <ListItem
-            key={item}
-            title={t(`tienda.sort.${item}`)}
-            selected={sort === item}
-            last={i === PRODUCT_SORTS.length - 1}
-            onPress={() => setSort(item)}
-          />
-        ))}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+          {PRODUCT_SORTS.map((item) => (
+            <Chip
+              key={item}
+              label={t(`tienda.sort.${item}`)}
+              selected={sort === item}
+              onPress={() => setSort(item)}
+            />
+          ))}
+        </View>
       </ListSection>
       <TextField
         label={t('tienda.maxPrice')}

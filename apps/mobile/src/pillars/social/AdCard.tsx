@@ -11,6 +11,9 @@ import { adsApi } from './api';
 /** La foto de lo que se vende, en vertical como en la Tienda. */
 const PHOTO = { width: 72, height: 90, borderRadius: radius.md } as const;
 
+/** En una pantalla ancha no se estira de lado a lado. */
+const CARD_MAX = 400;
+
 /** Por qué sale este anuncio, y cómo quitarlo o cambiar lo que se usa para elegirlo (NUC-24). */
 function AdInfoSheet({
   ad,
@@ -92,7 +95,7 @@ export function AdCard({
   };
   const close = () => setSheet(null);
   return (
-    <View style={{ gap: space[2] }}>
+    <View style={{ gap: space[2], maxWidth: CARD_MAX }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${t('social.ads.label')}. ${t('social.ads.why')}`}

@@ -27,6 +27,8 @@ export function SaleRows({
           key={order.id}
           photoId={order.items[0]!.photoId}
           title={order.items.map(itemTitle).join(', ')}
+          // La talla va al final: cortada, dos ventas distintas parecerían la misma.
+          fullText
           subtitle={[
             t(`tienda.sell.status.${order.status}`),
             // Con algo por hacer importa hasta cuándo, no de qué día es.

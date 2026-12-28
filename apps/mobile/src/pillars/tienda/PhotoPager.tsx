@@ -1,14 +1,18 @@
 import { Badge, IconButton, radius, space } from '@lumen/ui';
 import { useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { AuthedImage } from '@/media/AuthedImage';
 import { productPhotoUrl } from './api';
+
+/** Lo más que ocupa la foto del alto de la pantalla. */
+const HEIGHT_MAX = 0.42;
 
 /** Las fotos de un producto, de lado a lado, con cuál se está viendo. */
 export function PhotoPager({ photoIds, name }: { photoIds: string[]; name: string }) {
   const { t } = useTranslation();
-  const [width, setWidth] = useState(0);
+  const window = useWindowDimensions();
+  const [width, setWidth] = useState(window.width - 2 * space[4]);
   const [page, setPage] = useState(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const total = photoIds.length;
@@ -16,7 +20,12 @@ export function PhotoPager({ photoIds, name }: { photoIds: string[]; name: strin
   return (
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={{ aspectRatio: 1, borderRadius: radius.lg, overflow: 'hidden' }}
+      // En un móvil bajo no se lleva toda la pantalla: el precio se ve al entrar.
+      style={{
+        height: Math.min(width, window.height * HEIGHT_MAX),
+        borderRadius: radius.lg,
+        overflow: 'hidden',
+      }}
     >
       <ScrollView
         ref={scroll}

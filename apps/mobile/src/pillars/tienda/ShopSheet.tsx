@@ -40,7 +40,30 @@ export default function TiendaShopSheet({
         ? null
         : 'tienda.chooseOption';
   return (
-    <Sheet visible title={name} onClose={onClose}>
+    <Sheet
+      visible
+      title={name}
+      onClose={onClose}
+      footer={
+        data ? (
+          <>
+            <Button
+              label={t(blocked ?? 'tienda.buy')}
+              block
+              onPress={
+                blocked ? undefined : () => leave(() => buyNow(variant!.id, data.priceCents))
+              }
+            />
+            <Button
+              label={t('tienda.seeProduct')}
+              variant="ghost"
+              block
+              onPress={() => leave(() => openProduct(id))}
+            />
+          </>
+        ) : undefined
+      }
+    >
       {data ? (
         <>
           <ProductRow
@@ -52,17 +75,6 @@ export default function TiendaShopSheet({
             last
           />
           {picker}
-          <Button
-            label={t(blocked ?? 'tienda.buy')}
-            block
-            onPress={blocked ? undefined : () => leave(() => buyNow(variant!.id, data.priceCents))}
-          />
-          <Button
-            label={t('tienda.seeProduct')}
-            variant="ghost"
-            block
-            onPress={() => leave(() => openProduct(id))}
-          />
         </>
       ) : (
         <Text tone="inkMuted">

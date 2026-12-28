@@ -618,7 +618,9 @@ describe('Pedidos', () => {
     await env.tienda.orders.decide(id, { refund: false, answer: 'Consta su firma' });
     await env.tienda.orders.askReturn(CARLA, id, 'No me sirve');
     await env.tienda.orders.sendReturn(CARLA, id, 'VUELTA1');
-    expect(await sale()).toMatchObject({ status: 'devolucion', disputeText: '' });
+    expect(await sale()).toMatchObject({
+      ...{ status: 'devolucion', disputeText: '', decisionText: '' },
+    });
     await env.tienda.seller.dispute(ANA, id, 'Ha llegado roto');
     expect(await sale()).toMatchObject({ disputeText: 'Ha llegado roto' });
   });

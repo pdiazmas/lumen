@@ -3,6 +3,7 @@ import {
   EmptyState,
   StatusText,
   Text,
+  DISMISS_KEYBOARD,
   columnWidth,
   displayFont,
   size,
@@ -291,6 +292,8 @@ export function Screen({
   const endFired = useRef(false);
   const frame = useRef(0);
   const contentHeight = useRef(0);
+  // Una pantalla puede ocupar el sitio de otra sin cambiar la dirección: empieza con los menús.
+  useEffect(showChrome, []);
   const [refreshing, setRefreshing] = useState(false);
   useEffect(() => {
     // El aviso de que ya está arriba llega tarde: si antes cambia el alto, contaría como estar abajo.
@@ -371,8 +374,7 @@ export function Screen({
             style={{ flex: 1 }}
             keyboardShouldPersistTaps="handled"
             onFocus={reveal.onFocusChange}
-            // En iOS, arrastrar desplaza el formulario y el teclado baja solo si se arrastra hasta él.
-            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            keyboardDismissMode={DISMISS_KEYBOARD}
             scrollEventThrottle={32}
             // Al cargar mensajes anteriores se sigue viendo el mismo sitio: los dos primeros bloques
             // de un chat (el aviso de cifrado y el botón de cargar) no cuentan.

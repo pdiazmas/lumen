@@ -306,7 +306,13 @@ export class SellerService {
     await this.photos.requireOwn(ownerId, input.photoIds, id);
     const { variants: options, ...change } = input;
     await this.ctx.db.transaction(async (tx) => {
-      const [before] = await tx.select().from(products).where(eq(products.id, id)).for('update');
+      const read = () => tx.select().from(products).where(eq(products.id, id)).for('update');
+      let [before] = await read();
+      if (!before) {
+        // Con la tienda bloqueada: dos altas a la vez no pasan del máximo ni repiten el producto.
+        await tx.select({ id: shops.id }).from(shops).where(eq(shops.id, shop.id)).for('update');
+        [before] = await read();
+      }
       if (before && before.shopId !== shop.id) throw new LumenError('NOT_FOUND');
       if (before?.saveKey && before.saveKey === input.saveKey) return;
       if (before) {
@@ -326,9 +332,7 @@ export class SellerService {
     });
   }
 
-  /** Con la tienda bloqueada, para que dos altas a la vez no pasen del máximo. */
   private async assertRoom(tx: TiendaTx, shopId: string): Promise<void> {
-    await tx.select({ id: shops.id }).from(shops).where(eq(shops.id, shopId)).for('update');
     const [total] = await tx
       .select({ value: count() })
       .from(products)
