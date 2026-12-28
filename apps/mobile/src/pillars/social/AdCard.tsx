@@ -132,7 +132,8 @@ export function AdCard({
               {[euros(product.priceCents), product.venueName].join(' · ')}
             </Text>
             {product.shippingCents === undefined ? null : (
-              <Text variant="bodySm" tone="inkMuted" numberOfLines={1}>
+              // Lo que cuesta no se corta, tampoco con letra grande.
+              <Text variant="bodySm" tone="inkMuted">
                 {shipping(product.shippingCents)}
               </Text>
             )}

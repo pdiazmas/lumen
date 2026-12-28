@@ -169,10 +169,7 @@ export class TiendaModeration implements ModerationEnforcer {
   }
 
   async purge(reporterId: string): Promise<void> {
-    await this.ctx.db
-      .update(reports)
-      .set({ reporterId: null })
-      .where(eq(reports.reporterId, reporterId));
+    await this.ctx.db.delete(reports).where(eq(reports.reporterId, reporterId));
   }
 }
 

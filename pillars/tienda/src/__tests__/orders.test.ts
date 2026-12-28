@@ -579,13 +579,19 @@ describe('Pedidos', () => {
     ]);
   });
 
-  test('una decisión equivocada se corrige antes de ingresar (R3A-08)', async () => {
+  /** Devuelto y mandado, pero la tienda no está de acuerdo. */
+  const disputedReturn = async () => {
     const { id } = await shipped();
-    const answer = 'Se ve en la foto';
     await env.tienda.orders.receive(CARLA, id);
     await env.tienda.orders.askReturn(CARLA, id, '');
     await env.tienda.orders.sendReturn(CARLA, id, '');
     await env.tienda.seller.dispute(ANA, id, 'Está usado');
+    return id;
+  };
+
+  test('una decisión equivocada se corrige antes de ingresar (R3A-08)', async () => {
+    const id = await disputedReturn();
+    const answer = 'Se ve en la foto';
     env.later(20 * DAY);
     await env.tienda.orders.decide(id, { refund: false, answer });
     env.later(6 * DAY);
@@ -606,6 +612,20 @@ describe('Pedidos', () => {
     await expect(env.tienda.orders.reopen(id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     // El número que ve quien escribe a soporte lleva al pedido.
     expect(await env.tienda.orders.numbered(id.slice(-8))).toMatchObject([{ orderId: id }]);
+  });
+
+  test('un ingreso hecho sin respuesta no deja reabrirlo: no se paga dos veces (R8A-02)', async () => {
+    const id = await disputedReturn();
+    await env.tienda.orders.decide(id, { refund: false, answer: 'Se ve en la foto' });
+    env.later(8 * DAY);
+    env.wallet.fault = { on: 'payout', lost: true };
+    await env.tienda.settle().catch(() => undefined);
+    expect(await env.tienda.orders.decided()).toEqual([]);
+    await expect(env.tienda.orders.reopen(id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await env.tienda.settle();
+    expect(balances()).toEqual([START - 2_400, START + 2_200]);
+    // Solo queda la comisión.
+    expect(env.wallet.kept).toBe(200);
   });
 
   test('un «no ha llegado» decidido por error vuelve a revisión', async () => {
@@ -912,5 +932,18 @@ describe('Opiniones y datos', () => {
       code: 'NOT_FOUND',
     });
     expect((await env.tienda.seller.panel(ANA)).shop).toBeNull();
+    // De lo que vendía no queda nada escrito (R8A-01).
+    const left = await env.tienda.moderation.evidence('producto', product.id, []);
+    expect(JSON.stringify(left)).not.toContain(product.name);
+  });
+
+  test('la página de una tienda lleva su nota media y lo que ha vendido (R8B-10)', async () => {
+    const { product, order } = await bought();
+    const shop = () => env.tienda.catalog.shop(CARLA, product.shop.id);
+    expect(await shop()).toMatchObject({ rating: null });
+    await env.tienda.seller.ship(ANA, order.id, '');
+    await env.tienda.orders.receive(CARLA, order.id);
+    await env.tienda.reviews.save(CARLA, product.id, { stars: 4, text: '' });
+    expect(await shop()).toMatchObject({ rating: { average: 4, count: 1 }, sold: 1 });
   });
 });

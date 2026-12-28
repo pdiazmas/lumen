@@ -12,7 +12,7 @@ import { ProductGrid } from './ProductGrid';
 import { ReportSheet } from './ReportSheet';
 import { ShopProblems } from './ShopProblems';
 import { GridSkeleton } from './skeletons';
-import { useShippingText } from './texts';
+import { useProductFacts, useShippingText } from './texts';
 
 /** El escaparate de una tienda: quién es, cuánto cuesta el envío y todo lo que vende. */
 export default function ShopFront() {
@@ -22,6 +22,7 @@ export default function ShopFront() {
   const { data, failed, missing, reload } = useFocusedResource(
     useCallback(() => tiendaApi.shop(id), [id]),
   );
+  const praise = useProductFacts()({ rating: data?.rating ?? null, sold: data?.sold ?? 0 });
   const [reporting, setReporting] = useState(false);
   const query = useMemo(() => ({ shopId: id, sort: 'nuevo' as const }), [id]);
   return (
@@ -52,6 +53,11 @@ export default function ShopFront() {
           <View style={{ gap: space[2] }}>
             {data.paused ? <Text>{t('tienda.shopPaused')}</Text> : null}
             {data.description ? <Text>{data.description}</Text> : null}
+            {praise.seen ? (
+              <Text variant="label" accessibilityLabel={praise.spoken}>
+                {praise.seen}
+              </Text>
+            ) : null}
             <Text variant="bodySm" tone="inkMuted">
               {`${shipping(data.shippingCents)} · ${t('tienda.dispatch', { count: data.dispatchDays })}`}
             </Text>

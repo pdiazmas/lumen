@@ -22,11 +22,15 @@ function Rows({ title, orders }: { title: string; orders: ShopOrder[] }) {
   if (!orders.length) return null;
   return (
     <ListSection title={title}>
-      {orders.map(({ id, items, status, createdAt, totalCents }, i) => (
+      {orders.map(({ id, items, status, shopName, createdAt, totalCents }, i) => (
         <ItemsRow
           key={id}
           items={items}
-          subtitle={`${t(`tienda.status.${status}`)} · ${date(createdAt)}`}
+          subtitle={[
+            t(`tienda.status.${status}`),
+            shopName,
+            date(createdAt).replaceAll(' ', '\u00a0'),
+          ].join(' · ')}
           amount={euros(totalCents)}
           last={i === orders.length - 1}
           onPress={() => router.push({ pathname: '/tienda/pedido/[id]', params: { id } })}

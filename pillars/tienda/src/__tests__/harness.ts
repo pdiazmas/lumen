@@ -31,6 +31,11 @@ class LedgerDouble implements TiendaWallet {
       .reduce((sum, [, entry]) => sum + entry.cents, START_CENTS);
   }
 
+  /** Lo que ha entrado y no ha salido: lo retenido de los pedidos y las comisiones de LUMEN. */
+  get kept() {
+    return -[...this.entries.values()].reduce((sum, { cents }) => sum + cents, 0);
+  }
+
   private async post(on: 'charge' | 'refund' | 'payout', key: string, cents: number) {
     const fault = this.fault?.on === on ? this.fault : null;
     if (fault) this.fault = null;

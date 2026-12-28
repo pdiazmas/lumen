@@ -1,4 +1,4 @@
-import i18next, { type i18n } from 'i18next';
+import i18next, { type PostProcessorModule, type i18n } from 'i18next';
 import ca from './locales/ca.json';
 import en from './locales/en.json';
 import es from './locales/es.json';
@@ -21,10 +21,24 @@ export function pickLanguage(preferred: readonly string[] = []): Language {
   return defaultLanguage;
 }
 
+/** «el 11 de gener» se escribe «l’11 de gener», y con «gen.»; también el día 1. */
+const CATALAN_DATE =
+  /\b(el|del|al) (?=(?:1|11) (?:de |gen|febr|març|abr|maig|juny|jul|ag|set|oct|nov|des))/gi;
+const ELIDED: Record<string, string> = { el: 'l’', del: 'de l’', al: 'a l’' };
+const catalanDates: PostProcessorModule = {
+  type: 'postProcessor',
+  name: 'catalanDates',
+  process: (text: string, _key, _options, { language }: { language: string }) =>
+    language === 'ca'
+      ? text.replace(CATALAN_DATE, (_, article: string) => ELIDED[article.toLowerCase()]!)
+      : text,
+};
+
 /** Crea una instancia aislada de i18next con los tres idiomas cargados. */
 export function createI18n(lng: Language = defaultLanguage): i18n {
   const instance = i18next.createInstance();
-  void instance.init({
+  void instance.use(catalanDates).init({
+    postProcess: catalanDates.name,
     lng,
     fallbackLng: defaultLanguage,
     resources,

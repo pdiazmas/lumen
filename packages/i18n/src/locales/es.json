@@ -1537,7 +1537,8 @@
       "venueState": {
         "agotado": "No sale: el plato está agotado. Volverá solo cuando lo pongas disponible",
         "vacaciones": "No sale: el restaurante está en pausa. Volverá solo cuando la quites"
-      }
+      },
+      "hidden": "No volverás a ver este anuncio"
     },
     "story": {
       "openOwn": "Tu historia, ver",
@@ -5039,7 +5040,15 @@
     "removeGone": "Quitar lo que ya no está a la venta",
     "changeAddress": "Cambiar la dirección",
     "change": "Cambiar",
-    "andMore": "{{first}} y {{amount}} más"
+    "andMore": "{{first}} y {{amount}} más",
+    "copyName": "Copiar: {{name}}",
+    "shopReason": {
+      "fraude": "No envía o engaña a quien compra",
+      "ilegal": "Vende cosas prohibidas",
+      "suplantacion": "Se hace pasar por otra tienda o marca",
+      "sexual": "Contenido sexual",
+      "otro": "Otro motivo"
+    }
   },
   "contacts": {
     "title": "Correo y teléfono",

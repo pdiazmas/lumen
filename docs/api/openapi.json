@@ -87392,6 +87392,31 @@
                             "null"
                           ],
                           "default": null
+                        },
+                        "rating": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "average": {
+                              "type": "number",
+                              "minimum": 1,
+                              "maximum": 5
+                            },
+                            "count": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "required": [
+                            "average",
+                            "count"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "sold": {
+                          "type": "integer"
                         }
                       },
                       "required": [
@@ -88941,6 +88966,31 @@
                         "null"
                       ],
                       "default": null
+                    },
+                    "rating": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "average": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 5
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "average",
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "sold": {
+                      "type": "integer"
                     }
                   },
                   "required": [
@@ -89160,6 +89210,31 @@
                                   "null"
                                 ],
                                 "default": null
+                              },
+                              "rating": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "average": {
+                                    "type": "number",
+                                    "minimum": 1,
+                                    "maximum": 5
+                                  },
+                                  "count": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  }
+                                },
+                                "required": [
+                                  "average",
+                                  "count"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "sold": {
+                                "type": "integer"
                               }
                             },
                             "required": [
@@ -93100,6 +93175,31 @@
                             "null"
                           ],
                           "default": null
+                        },
+                        "rating": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "average": {
+                              "type": "number",
+                              "minimum": 1,
+                              "maximum": 5
+                            },
+                            "count": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "required": [
+                            "average",
+                            "count"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "sold": {
+                          "type": "integer"
                         }
                       },
                       "required": [
@@ -94431,6 +94531,31 @@
                         "null"
                       ],
                       "default": null
+                    },
+                    "rating": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "average": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 5
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "average",
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "sold": {
+                      "type": "integer"
                     }
                   },
                   "required": [

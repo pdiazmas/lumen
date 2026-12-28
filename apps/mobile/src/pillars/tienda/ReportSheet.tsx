@@ -9,6 +9,13 @@ import { tiendaApi, type ReportedInShop } from './api';
 /** De lo que se vende; el acoso es cosa de lo que se escribe. */
 const SHOP_REASONS = PRODUCT_REPORT_REASONS.filter((reason) => reason !== 'acoso');
 
+/** Los mismos motivos, dichos de lo que se denuncia. */
+const REASON_TEXTS = {
+  products: 'tienda.reason',
+  shops: 'tienda.shopReason',
+  reviews: 'moderation.reason',
+} as const satisfies Record<ReportedInShop, string>;
+
 /**
  * Denunciar un producto, una opinión o una tienda: falso, ilegal o engañoso (TRV-22). Lo revisa una
  * persona del equipo.
@@ -31,21 +38,35 @@ export function ReportSheet({
     setSent(true);
   });
   return (
-    <Sheet visible title={t(`tienda.reportKind.${kind}`)} onClose={onClose}>
-      {sent ? (
-        <>
-          <StatusText tone="ink" message={t('moderation.sent')} />
+    <Sheet
+      visible
+      title={t(`tienda.reportKind.${kind}`)}
+      onClose={onClose}
+      footer={
+        sent ? (
           <Button label={t('moderation.done')} block onPress={onClose} />
-        </>
+        ) : (
+          <>
+            <StatusText message={send.error} />
+            <Button
+              label={t('moderation.reportTitle')}
+              block
+              loading={send.busy}
+              onPress={reason ? () => void send.run() : undefined}
+            />
+          </>
+        )
+      }
+    >
+      {sent ? (
+        <StatusText tone="ink" message={t('moderation.sent')} />
       ) : (
         <>
           <Text tone="inkMuted">{t('moderation.reportIntro')}</Text>
           <ReportReasons
             title={t('moderation.what')}
             reasons={kind === 'reviews' ? PRODUCT_REPORT_REASONS : SHOP_REASONS}
-            label={(item) =>
-              t(kind === 'reviews' ? `moderation.reason.${item}` : `tienda.reason.${item}`)
-            }
+            label={(item) => t(`${REASON_TEXTS[kind]}.${item}`)}
             value={reason}
             onChange={setReason}
           />
@@ -56,13 +77,6 @@ export function ReportSheet({
             onChangeText={setText}
             maxLength={300}
             multiline
-          />
-          <StatusText message={send.error} />
-          <Button
-            label={t('moderation.reportTitle')}
-            block
-            loading={send.busy}
-            onPress={reason ? () => void send.run() : undefined}
           />
         </>
       )}
