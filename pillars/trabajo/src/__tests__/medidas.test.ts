@@ -36,7 +36,7 @@ describe('Una medida de LUMEN (D-188)', () => {
     await join(company, POL, 'pol');
     const { id: job } = await trabajo().jobs.publish(LAIA, company, steady());
     identity.restricted.add(LAIA);
-    await expect(trabajo().companies.transfer(LAIA, company, POL)).rejects.toMatchObject(
+    await expect(trabajo().companies.offer(LAIA, company, POL)).rejects.toMatchObject(
       refused('FORBIDDEN'),
     );
     await trabajo().purgeAccount(LAIA);

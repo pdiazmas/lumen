@@ -26,10 +26,17 @@ type SocialKind =
 type ShopNews = 'returnReady' | 'returnEnding' | 'returnLapsed' | 'recalled';
 
 /** Lo que contesta la persona a un contrato, si no es firmarlo. */
-const ANSWERS: Record<string, 'refused' | 'renounced' | 'released'> = {
+const ANSWERS: Record<string, 'refused' | 'renounced' | 'released' | 'hoursAsked'> = {
+  horas: 'hoursAsked',
   rechazado: 'refused',
   renuncia: 'renounced',
   acordado: 'released',
+};
+
+/** Lo que la empresa pide sobre un contrato ya firmado; con cualquier otra cosa, lo ha anulado. */
+const ASKED: Record<string, 'releaseAsked' | 'hoursAsked'> = {
+  peticion: 'releaseAsked',
+  horas: 'hoursAsked',
 };
 
 /** Cómo se escriben los importes y las fechas en el idioma de la persona. */
@@ -138,6 +145,8 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
         subtitle: t('center.notice.tableFreeSub'),
       };
     case 'trabajo.invite':
+      if (notice.detail === 'traspaso')
+        return { title: t('center.notice.jobOffered'), subtitle: t('center.notice.jobInviteSub') };
       return { title: t('center.notice.jobInvite'), subtitle: t('center.notice.jobInviteSub') };
     case 'trabajo.applicants':
       return {
@@ -158,7 +167,7 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
       };
     case 'trabajo.voided':
       return {
-        title: t(`center.notice.${notice.detail === 'peticion' ? 'releaseAsked' : 'voided'}`),
+        title: t(`center.notice.${ASKED[notice.detail ?? ''] ?? 'voided'}`),
         subtitle: t('center.notice.voidedSub'),
       };
     case 'comida.rejected':

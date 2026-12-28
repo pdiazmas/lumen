@@ -113,6 +113,13 @@ export const trabajoApi = {
       method: 'POST',
       schema: WorkContractSchema,
     }),
+  /** Propone otras horas o, si son las que propone la otra parte, las acepta. */
+  agreeHours: (contractId: string, hours: number) =>
+    authedRequest(`${BASE}/contracts/${id(contractId)}/hours`, {
+      method: 'PUT',
+      body: { hours },
+      schema: WorkContractSchema,
+    }),
   rate: (contractId: string, body: WorkRating) =>
     authedRequest(`${BASE}/contracts/${id(contractId)}/ratings`, {
       method: 'POST',
@@ -154,12 +161,16 @@ export const trabajoApi = {
       body,
       schema: MyCompanySchema,
     }),
-  /** La empresa pasa a otra persona que la gestiona. */
-  transfer: (companyId: string, accountId: string) =>
+  /** Ofrece la empresa a otra persona que la gestiona: es suya cuando acepta. */
+  offerCompany: (companyId: string, accountId: string) =>
     authedRequest(`${EMPLOYER}/companies/${id(companyId)}/owner`, {
       method: 'PUT',
       body: { accountId },
     }),
+  answerOffer: (companyId: string, accept: boolean) => {
+    const path = `${EMPLOYER}/companies/${id(companyId)}/owner`;
+    return accept ? authedRequest(path, { method: 'POST' }) : remove(path);
+  },
   companyJobs: (companyId: string, after?: string) =>
     authedRequest(`${EMPLOYER}/companies/${id(companyId)}/jobs${toQuery({ after })}`, {
       schema: JobListSchema,

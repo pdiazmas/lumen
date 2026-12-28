@@ -1626,6 +1626,8 @@
     },
     "createProfile": "Crea el meu perfil",
     "sensitiveConsent": "Consento que LUMEN faci servir el meu gènere, què busco, qui vull veure, les meves fotos i la meva veu només per a Cites. Es desen xifrats i no surten de Cites. Puc retirar-ho esborrant el perfil.",
+    "consentChangedTitle": "Ha canviat el consentiment de Cites",
+    "consentChangedText": "Ara diu també què fem amb les teves fotos i la teva veu. Llegeix-lo i accepta’l per continuar. Si no vols, pots esborrar el teu perfil de Cites; la resta del compte continua igual.",
     "verifyFirst": "Verifica la meva identitat",
     "profileTitle": "El teu perfil de Cites",
     "step": "Pas {{current}} de {{total}}",
@@ -2089,6 +2091,7 @@
       "request": "{{name}} et vol seguir",
       "jobInvite": "Et conviden a l’equip d’una empresa",
       "jobInviteSub": "Accepta-ho o rebutja-ho a Les meves empreses",
+      "jobOffered": "T’ofereixen quedar-te una empresa",
       "applicants_one": "Una candidatura nova",
       "applicants_other": "{{count}} candidatures noves",
       "applicantsSub": "En una de les teves ofertes",
@@ -2113,6 +2116,7 @@
       "renounced": "Algú ha renunciat al seu contracte",
       "voided": "Han anul·lat el teu contracte",
       "releaseAsked": "Et demanen deixar sense efecte un contracte",
+      "hoursAsked": "Diuen que un torn va tenir unes altres hores",
       "voidedSub": "Mira-ho a Candidatures",
       "released": "Han acceptat deixar un contracte sense efecte",
       "jobHidden": "Una de les teves ofertes ja no es veu",
@@ -4159,6 +4163,14 @@
       "notLoaded": "No s’han pogut carregar les teves invitacions.",
       "needProfile": "A l’equip hi surts amb el nom del teu perfil professional. Crea’l i accepta la invitació."
     },
+    "offers": {
+      "title": "T’ofereixen una empresa",
+      "text": "Si acceptes, en respons tu: de l’equip, de les ofertes i dels torns que es paguin. Qui la té ara es queda de gestor.",
+      "acceptName": "Accepta l’empresa {{name}}",
+      "declineName": "Rebutja l’empresa {{name}}",
+      "limit": "Ja tens el màxim d’empreses pròpies.",
+      "unpaid": "Té torns sense pagar. La podràs acceptar quan els pagui qui la té."
+    },
     "panel": "Panell d’empresa",
     "publish": "Publica una oferta",
     "noJobs": "Sense ofertes",
@@ -4324,6 +4336,22 @@
       "sentTooOften": "Avui ja li has enviat uns quants contractes. Prova-ho demà.",
       "lostText": "L’empresa ha tancat a LUMEN i ja no et pot pagar per aquí. Guarda el contracte: et servirà per reclamar-l’hi."
     },
+    "hours": {
+      "change": "Van ser unes altres hores",
+      "text": "El contracte en diu {{count}}. Si {{name}} accepta les que proposis, es pagaran aquestes.",
+      "propose_one": "Proposa {{count}} hora",
+      "propose_other": "Proposa {{count}} hores",
+      "asked_one": "{{name}} diu que va ser {{count}} hora: {{amount}} bruts.",
+      "asked_other": "{{name}} diu que van ser {{count}} hores: {{amount}} bruts.",
+      "waiting_one": "Has proposat {{count}} hora, {{amount}} bruts. No es paga fins que {{name}} contesti.",
+      "waiting_other": "Has proposat {{count}} hores, {{amount}} bruts. No es paga fins que {{name}} contesti.",
+      "accept_one": "Accepta {{count}} hora",
+      "accept_other": "Accepta {{count}} hores",
+      "keep_one": "No, va ser {{count}}",
+      "keep_other": "No, van ser {{count}}",
+      "withdraw": "Retira la proposta",
+      "changed": "Ha canviat mentre ho miraves. Revisa-ho un altre cop."
+    },
     "rate": {
       "action": "Valora",
       "title": "Valora {{name}} per {{title}}",
@@ -4419,10 +4447,10 @@
       "leaveText": "Deixaràs de veure el seu panell. Per tornar-hi t’hauran de convidar una altra vegada.",
       "keepInvite": "No, mantén-la",
       "transferTitle": "Canvia de propietari",
-      "transferHelp": "L’empresa passa a qui triïs. Tu et quedes com a gestor i ja podràs sortir de l’equip.",
-      "transferTo": "Passa l’empresa a {{name}}",
-      "transfer": "Passa l’empresa",
-      "transferText": "{{name}} decidirà qui és a l’equip. Per recuperar-la te l’haurà de tornar. Si està enllaçada amb un restaurant, deixarà d’estar-ho.",
+      "transferHelp": "Ofereix-la a qui triïs. Quan accepti serà seva; tu et quedes de gestor i ja podràs sortir de l’equip.",
+      "transferTo": "Ofereix l’empresa a {{name}}",
+      "transfer": "Ofereix l’empresa",
+      "transferText": "Passarà a ser seva si accepta. Llavors {{name}} decidirà qui és a l’equip, i per recuperar-la te l’haurà de tornar. Si està enllaçada amb un restaurant, deixarà d’estar-ho.",
       "transferLimit": "Aquesta persona ja té el màxim d’empreses.",
       "confirmForTransfer": "És per passar l’empresa a una altra persona. No t’ho tornarem a demanar en 10 minuts.",
       "make": {
@@ -4437,7 +4465,9 @@
         "gestor": "Podrà publicar ofertes, veure candidatures, contractar i pagar torns.",
         "empleado": "Deixarà de veure el tauler, les ofertes i les candidatures. Continuarà a l’equip."
       },
-      "transferNeedsManager": "Per passar l’empresa a una altra persona, abans fes-la gestora."
+      "transferNeedsManager": "Per passar l’empresa a una altra persona, abans fes-la gestora.",
+      "offerWaiting": "Has ofert l’empresa a {{name}}. Continua sent teva fins que accepti.",
+      "withdrawOffer": "Deixa d’oferir-la"
     },
     "recentSearches": "Cerques recents",
     "clearSearches": "Esborra",
@@ -4558,11 +4588,17 @@
       "joined": "Ja ets a l’equip",
       "declined": "Invitació rebutjada",
       "letterSaved": "Carta desada",
-      "transferred": "L’empresa és ara de {{name}}. Tu continues com a gestor",
       "role": {
         "gestor": "{{name}} ja pot gestionar l’empresa",
         "empleado": "{{name}} ja no gestiona l’empresa"
-      }
+      },
+      "offered": "Oferta a {{name}}. Serà seva quan accepti",
+      "offerDropped": "Ja no ofereixes l’empresa",
+      "owned": "L’empresa ja és teva",
+      "offerDeclined": "Has rebutjat l’empresa",
+      "hoursAsked": "Hores proposades",
+      "hoursAgreed": "Hores acordades",
+      "hoursKept": "Es queden les hores d’abans"
     },
     "allActivity": "Mostra-ho tot",
     "withdrawDiscardedText": "L’empresa deixarà de veure el teu nom. No podràs tornar a inscriure’t en aquesta oferta, perquè ja et va descartar.",

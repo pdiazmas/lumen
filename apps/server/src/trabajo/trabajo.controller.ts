@@ -25,6 +25,7 @@ import {
   RankedPageQuerySchema,
   ShiftPaymentSchema,
   WorkProfileInputSchema,
+  WorkedHoursSchema,
   WorkRatingSchema,
   type ApplicantList,
   type Application,
@@ -60,6 +61,7 @@ import {
   type WorkProfile,
   type WorkProfileInput,
   type WorkProfileState,
+  type WorkedHours,
   type WorkRating,
 } from '@lumen/contracts';
 import type { Comida } from '@lumen/comida';
@@ -299,6 +301,18 @@ export class TrabajoController {
     return this.trabajo.contracts.cancel(me.accountId, id);
   }
 
+  /** Propone otras horas que las firmadas, o acepta las que propone la otra parte. */
+  @Put('contracts/:id/hours')
+  @AllowClosed()
+  @Throttle(WRITE_THROTTLE)
+  agreeHours(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(WorkedHoursSchema) { hours }: WorkedHours,
+  ): Promise<WorkContract> {
+    return this.trabajo.contracts.agreeHours(me.accountId, id, hours);
+  }
+
   /** Valora a la otra parte: la persona a la empresa o quien gestiona la empresa a la persona. */
   @Post('contracts/:id/ratings')
   @HttpCode(200)
@@ -437,12 +451,27 @@ export class TrabajoCompanyController {
   @RecentlyConfirmed()
   @HttpCode(204)
   @Throttle(PUBLISH_THROTTLE)
-  transfer(
+  offerCompany(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(CompanyOwnerSchema) { accountId }: CompanyOwner,
   ): Promise<void> {
-    return this.trabajo.companies.transfer(me.accountId, id, accountId);
+    return this.trabajo.companies.offer(me.accountId, id, accountId);
+  }
+
+  /** Quien recibe la empresa acepta; hasta entonces sigue siendo de quien la ofrece. */
+  @Post('companies/:id/owner')
+  @HttpCode(204)
+  @Throttle(PUBLISH_THROTTLE)
+  acceptOffer(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.trabajo.companies.acceptOffer(me.accountId, id);
+  }
+
+  @Delete('companies/:id/owner')
+  @HttpCode(204)
+  @Throttle(PUBLISH_THROTTLE)
+  dropOffer(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.trabajo.companies.dropOffer(me.accountId, id);
   }
 
   @Get('companies/:id/jobs')

@@ -1626,6 +1626,8 @@
     },
     "createProfile": "Crear mi perfil",
     "sensitiveConsent": "Consiento que LUMEN use mi género, lo que busco, a quién quiero ver, mis fotos y mi voz solo para Citas. Se guardan cifrados y no salen de Citas. Puedo retirarlo borrando el perfil.",
+    "consentChangedTitle": "Ha cambiado el consentimiento de Citas",
+    "consentChangedText": "Ahora dice también qué hacemos con tus fotos y tu voz. Léelo y acéptalo para seguir. Si no quieres, puedes borrar tu perfil de Citas; el resto de tu cuenta sigue igual.",
     "verifyFirst": "Verificar mi identidad",
     "profileTitle": "Tu perfil de Citas",
     "step": "Paso {{current}} de {{total}}",
@@ -2089,6 +2091,7 @@
       "request": "{{name}} quiere seguirte",
       "jobInvite": "Te invitan al equipo de una empresa",
       "jobInviteSub": "Acepta o rechaza en Mis empresas",
+      "jobOffered": "Te ofrecen quedarte con una empresa",
       "applicants_one": "Una candidatura nueva",
       "applicants_other": "{{count}} candidaturas nuevas",
       "applicantsSub": "En una de tus ofertas",
@@ -2113,6 +2116,7 @@
       "renounced": "Alguien ha renunciado a su contrato",
       "voided": "Han anulado tu contrato",
       "releaseAsked": "Te piden dejar sin efecto un contrato",
+      "hoursAsked": "Dicen que un turno tuvo otras horas",
       "voidedSub": "Míralo en Candidaturas",
       "released": "Han aceptado dejar un contrato sin efecto",
       "jobHidden": "Una de tus ofertas ya no se ve",
@@ -4159,6 +4163,14 @@
       "notLoaded": "No se han podido cargar tus invitaciones.",
       "needProfile": "En el equipo sales con el nombre de tu perfil profesional. Créalo y acepta la invitación."
     },
+    "offers": {
+      "title": "Te ofrecen una empresa",
+      "text": "Si aceptas, respondes tú de ella: de su equipo, sus ofertas y los turnos que se paguen. Quien la tiene ahora se queda de gestor.",
+      "acceptName": "Aceptar la empresa {{name}}",
+      "declineName": "Rechazar la empresa {{name}}",
+      "limit": "Ya tienes el máximo de empresas propias.",
+      "unpaid": "Tiene turnos sin pagar. Podrás aceptarla cuando los pague quien la tiene."
+    },
     "panel": "Panel de empresa",
     "publish": "Publicar oferta",
     "noJobs": "Sin ofertas",
@@ -4324,6 +4336,22 @@
       "sentTooOften": "Ya le has enviado varios contratos hoy. Prueba mañana.",
       "lostText": "La empresa ha cerrado en LUMEN y ya no puede pagarte por aquí. Guarda el contrato: te servirá para reclamárselo."
     },
+    "hours": {
+      "change": "Fueron otras horas",
+      "text": "El contrato dice {{count}}. Si {{name}} acepta las que propongas, se pagarán esas.",
+      "propose_one": "Proponer {{count}} hora",
+      "propose_other": "Proponer {{count}} horas",
+      "asked_one": "{{name}} dice que fue {{count}} hora: {{amount}} brutos.",
+      "asked_other": "{{name}} dice que fueron {{count}} horas: {{amount}} brutos.",
+      "waiting_one": "Has propuesto {{count}} hora, {{amount}} brutos. No se paga hasta que {{name}} conteste.",
+      "waiting_other": "Has propuesto {{count}} horas, {{amount}} brutos. No se paga hasta que {{name}} conteste.",
+      "accept_one": "Aceptar {{count}} hora",
+      "accept_other": "Aceptar {{count}} horas",
+      "keep_one": "No, fue {{count}}",
+      "keep_other": "No, fueron {{count}}",
+      "withdraw": "Retirar la propuesta",
+      "changed": "Ha cambiado mientras lo mirabas. Revísalo otra vez."
+    },
     "rate": {
       "action": "Valorar",
       "title": "Valorar a {{name}} por {{title}}",
@@ -4419,10 +4447,10 @@
       "leaveText": "Dejarás de ver su panel. Para volver tendrán que invitarte otra vez.",
       "keepInvite": "No, mantenerla",
       "transferTitle": "Cambiar de propietario",
-      "transferHelp": "La empresa pasa a quien elijas. Tú te quedas como gestor y ya podrás salir del equipo.",
-      "transferTo": "Pasar la empresa a {{name}}",
-      "transfer": "Pasar la empresa",
-      "transferText": "{{name}} decidirá quién está en el equipo. Para recuperarla tendrá que devolvértela. Si está enlazada con un restaurante, dejará de estarlo.",
+      "transferHelp": "Ofrécela a quien elijas. Cuando acepte será suya; tú te quedas de gestor y ya podrás salir del equipo.",
+      "transferTo": "Ofrecer la empresa a {{name}}",
+      "transfer": "Ofrecer la empresa",
+      "transferText": "Pasará a ser suya si acepta. Entonces {{name}} decidirá quién está en el equipo, y para recuperarla tendrá que devolvértela. Si está enlazada con un restaurante, dejará de estarlo.",
       "transferLimit": "Esa persona ya tiene el máximo de empresas.",
       "confirmForTransfer": "Es para pasar la empresa a otra persona. No te lo pediremos otra vez en 10 minutos.",
       "make": {
@@ -4437,7 +4465,9 @@
         "gestor": "Podrá publicar ofertas, ver candidaturas, contratar y pagar turnos.",
         "empleado": "Dejará de ver el panel, las ofertas y las candidaturas. Seguirá en el equipo."
       },
-      "transferNeedsManager": "Para pasar la empresa a otra persona, antes hazla gestora."
+      "transferNeedsManager": "Para pasar la empresa a otra persona, antes hazla gestora.",
+      "offerWaiting": "Has ofrecido la empresa a {{name}}. Sigue siendo tuya hasta que acepte.",
+      "withdrawOffer": "Dejar de ofrecerla"
     },
     "recentSearches": "Búsquedas recientes",
     "clearSearches": "Borrar",
@@ -4558,11 +4588,17 @@
       "joined": "Ya estás en el equipo",
       "declined": "Invitación rechazada",
       "letterSaved": "Carta guardada",
-      "transferred": "La empresa es ahora de {{name}}. Tú sigues como gestor",
       "role": {
         "gestor": "{{name}} ya puede gestionar la empresa",
         "empleado": "{{name}} ya no gestiona la empresa"
-      }
+      },
+      "offered": "Ofrecida a {{name}}. Será suya cuando acepte",
+      "offerDropped": "Ya no ofreces la empresa",
+      "owned": "La empresa ya es tuya",
+      "offerDeclined": "Has rechazado la empresa",
+      "hoursAsked": "Horas propuestas",
+      "hoursAgreed": "Horas acordadas",
+      "hoursKept": "Se quedan las horas de antes"
     },
     "allActivity": "Ver todo",
     "withdrawDiscardedText": "La empresa dejará de ver tu nombre. No podrás volver a inscribirte en esta oferta, porque ya te descartó.",

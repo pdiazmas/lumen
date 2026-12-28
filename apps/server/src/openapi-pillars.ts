@@ -152,6 +152,7 @@ import {
   WorkProfileInputSchema,
   WorkProfileSchema,
   WorkProfileStateSchema,
+  WorkedHoursSchema,
   WorkRatingSchema,
   PlacedPurchaseSchema,
   AllowanceSchema,
@@ -1148,6 +1149,13 @@ export const TRABAJO_ROUTES = routes([
     WorkContractSchema,
   ],
   [
+    'put',
+    '/v1/trabajo/contracts/{id}/hours',
+    'Proponer otras horas trabajadas en un turno, o aceptar las que propone la otra parte',
+    WorkedHoursSchema,
+    WorkContractSchema,
+  ],
+  [
     'post',
     '/v1/trabajo/contracts/{id}/ratings',
     'Valorar a la otra parte de un contrato firmado, una vez',
@@ -1208,8 +1216,14 @@ export const TRABAJO_ROUTES = routes([
   [
     'put',
     '/v1/trabajo/employer/companies/{id}/owner',
-    'Pasar la empresa a otra persona que la gestiona',
+    'Ofrecer la empresa a otra persona que la gestiona',
     CompanyOwnerSchema,
+  ],
+  ['post', '/v1/trabajo/employer/companies/{id}/owner', 'Aceptar la empresa que te ofrecen'],
+  [
+    'delete',
+    '/v1/trabajo/employer/companies/{id}/owner',
+    'Rechazar la empresa que te ofrecen, o dejar de ofrecerla',
   ],
   [
     'put',

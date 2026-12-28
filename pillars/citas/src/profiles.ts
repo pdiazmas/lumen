@@ -8,6 +8,7 @@ import {
   LumenError,
   type AnswerInput,
   type DatingAnswer,
+  type DatingConsent,
   type DatingProfile,
   type DatingProfileInput,
   type DatingStatus,
@@ -17,7 +18,18 @@ import {
   type PublicProfile,
   type StaffDating,
 } from '@lumen/contracts';
-import { and, desc, eq, getTableColumns, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { isDeepStrictEqual } from 'node:util';
 import { coarse, fits, isOnlyFriends, isoDay, widest, withoutIntentions } from './compatibility';
 import type { CitasContext, CitasDb } from './context';
@@ -161,6 +173,7 @@ export class ProfileService {
       visibility: { paused: row?.paused ?? false, incognito: row?.incognito ?? false },
       located: row?.lat != null,
       restricted: !!account && !seen,
+      consentPending: !!row && row.consentVersion !== DATING_CONSENT_VERSION,
       former: !row && former ? { birthDate: former.birthDate, gender: former.gender } : null,
       ...(await this.plans.current(accountId).then(({ plan, fromPlus, own }) => ({
         plan,
@@ -168,6 +181,14 @@ export class ProfileService {
         ownPlan: own,
       }))),
     };
+  }
+
+  /** Acepta el texto de ahora del consentimiento quien ya tiene perfil (NUC-23, RGPD art. 9.2.a). */
+  async consent(accountId: string, { version }: DatingConsent): Promise<void> {
+    await this.ctx.db
+      .update(profiles)
+      .set({ consentedAt: this.ctx.clock.now(), consentVersion: version })
+      .where(and(eq(profiles.accountId, accountId), ne(profiles.consentVersion, version)));
   }
 
   /**

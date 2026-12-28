@@ -7,6 +7,7 @@ import {
   bank,
   env,
   finalist,
+  handOver,
   identity,
   join,
   later,
@@ -48,7 +49,7 @@ describe('Lo que se debe al irse (NUC-14)', () => {
     });
     expect(await noticesOf(MARTA)).toContain('trabajo.collect:null');
     await expect(trabajo().assertSettled(LAIA)).resolves.toBeUndefined();
-    await expect(trabajo().companies.transfer(LAIA, company.id, POL)).resolves.toBeUndefined();
+    await expect(handOver(LAIA, company.id, POL)).resolves.toBeUndefined();
     bank.without.clear();
     expect(await noticesOf(MARTA)).not.toContain('trabajo.collect:null');
   });
@@ -134,9 +135,9 @@ describe('Quien recibe una empresa', () => {
   it('se entera, también si la hereda, y solo mientras es suya', async () => {
     const { company } = await finalist();
     await join(company.id, POL, 'pol');
-    await trabajo().companies.transfer(LAIA, company.id, POL);
+    await handOver(LAIA, company.id, POL);
     expect(await noticesOf(POL)).toContain('trabajo.owner:null');
-    await trabajo().companies.transfer(POL, company.id, LAIA);
+    await handOver(POL, company.id, LAIA);
     expect(await noticesOf(POL)).not.toContain('trabajo.owner:null');
     later(8 * DAY);
     await trabajo().purgeAccount(LAIA);

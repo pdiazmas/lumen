@@ -72,6 +72,7 @@ describe('perfil de Citas', () => {
       ownPlan: 'gratis',
       restricted: false,
       former: null,
+      consentPending: false,
     });
   });
 
@@ -230,6 +231,20 @@ describe('cifrado a nivel de campo (SEC-15)', () => {
       job: 'Enfermera',
     });
     expect(changed.job).toBe('Enfermera');
+  });
+
+  it('a quien aceptó un texto anterior se le pide el de ahora, una vez (NUC-23)', async () => {
+    const pending = async () => (await env.citas.profiles.status(marta)).consentPending;
+    expect(await pending()).toBe(false);
+    await createDatingProfile(env.citas, marta);
+    expect(await pending()).toBe(false);
+    const past = { consentVersion: '2026-12-21', consentedAt: new Date('2026-12-21') };
+    await env.db.update(profileRows).set(past).where(eq(profileRows.accountId, marta));
+    expect(await pending()).toBe(true);
+    await env.citas.profiles.consent(marta, { version: DATING_CONSENT_VERSION });
+    expect(await pending()).toBe(false);
+    const [row] = await env.db.select().from(citasSchema.profiles);
+    expect(row!.consentedAt.getTime()).toBeGreaterThan(past.consentedAt.getTime());
   });
 
   it('guarda cifrados la orientación, la intención y las preferencias', async () => {

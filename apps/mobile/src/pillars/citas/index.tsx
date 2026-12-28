@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
+import { Consent } from './Consent';
 import { DateNotice } from './DateNotice';
 import { Discover } from './Discover';
 import { PaidPlan } from './PaidPlan';
@@ -50,6 +51,8 @@ export default function CitasPillar() {
           <PaidPlan plan={status.ownPlan} />
           {status.profile ? <RemoveProfile onRemoved={refresh} /> : null}
         </Screen>
+      ) : status?.profile && status.consentPending ? (
+        <Consent onAnswered={refresh} />
       ) : status?.profile && status.verified ? (
         <Discover
           visibility={status.visibility}

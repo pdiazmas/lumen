@@ -14,6 +14,7 @@ import {
   join,
   laiaCompany,
   later,
+  noticesOf,
   offer,
   profile,
   signedShift,
@@ -239,7 +240,7 @@ describe('Baja de la cuenta con contratos (NUC-14)', () => {
     // Con otra persona que la gestiona tampoco: no hereda ni recibe una deuda que no es suya.
     await join(company.id, POL, 'pol');
     await expect(trabajo().assertSettled(LAIA)).rejects.toMatchObject({ code: 'SHIFTS_UNPAID' });
-    await expect(trabajo().companies.transfer(LAIA, company.id, POL)).rejects.toMatchObject({
+    await expect(trabajo().companies.offer(LAIA, company.id, POL)).rejects.toMatchObject({
       code: 'SHIFTS_UNPAID',
     });
     await trabajo().contracts.pay(LAIA, id);
@@ -330,5 +331,33 @@ describe('Avisos del centro (TRV-04)', () => {
     const { id } = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
     await trabajo().contracts.cancel(MARTA, id);
     expect(await notices(LAIA)).toMatchObject([{ kind: 'trabajo.signed', detail: 'rechazado' }]);
+  });
+});
+
+describe('Horas trabajadas distintas de las firmadas (TRA-27)', () => {
+  it('se pagan las que acuerdan las dos partes, y sin acuerdo pendiente', async () => {
+    const { id } = await signedShift();
+    const agree = (who: string, hours: number) => trabajo().contracts.agreeHours(who, id, hours);
+    const conflict = { code: 'CONFLICT' };
+    // Antes del turno no hay horas trabajadas de las que hablar.
+    await expect(agree(MARTA, 6)).rejects.toMatchObject(conflict);
+    later(UNTIL_SHIFT);
+    const { hours, payCents } = await agree(LAIA, OFFER.hours!);
+    expect(hours).toBe(OFFER.hours);
+    expect(await agree(MARTA, 8)).toMatchObject({ askedHours: { hours: 8, by: 'trabajador' } });
+    expect(await noticesOf(LAIA)).toContain('trabajo.signed:horas');
+    await expect(trabajo().contracts.pay(LAIA, id)).rejects.toMatchObject(conflict);
+    // La empresa contesta con otras; repetir las propias no las da por buenas.
+    expect(await agree(LAIA, 7)).toMatchObject({ askedHours: { hours: 7, by: 'empresa' } });
+    expect(await agree(LAIA, 7)).not.toHaveProperty('workedHours');
+    expect(await noticesOf(MARTA)).toContain('trabajo.voided:horas');
+    // Decir las firmadas la descarta, y vuelve a poder pagarse.
+    expect(await agree(MARTA, OFFER.hours!)).not.toHaveProperty('askedHours');
+    await agree(LAIA, 7);
+    expect(await agree(MARTA, 7)).toMatchObject({ workedHours: 7, totalCents: 7 * payCents });
+    await expect(agree(POL, 9)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(await trabajo().contracts.pay(LAIA, id)).toMatchObject({ totalCents: 7 * payCents });
+    expect(bank.paid.at(-1)).toMatchObject({ amountCents: 7 * payCents });
+    await expect(agree(MARTA, 8)).rejects.toMatchObject(conflict);
   });
 });

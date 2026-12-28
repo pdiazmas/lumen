@@ -1626,6 +1626,8 @@
     },
     "createProfile": "Create my profile",
     "sensitiveConsent": "I agree that LUMEN may use my gender, what I’m looking for, who I want to see, my photos and my voice only for Dating. They are stored encrypted and never leave Dating. I can withdraw by deleting my profile.",
+    "consentChangedTitle": "The Dating consent has changed",
+    "consentChangedText": "It now also covers what we do with your photos and your voice. Read it and accept it to continue. If you’d rather not, you can delete your Dating profile; the rest of your account stays the same.",
     "verifyFirst": "Verify my identity",
     "profileTitle": "Your Dating profile",
     "step": "Step {{current}} of {{total}}",
@@ -2089,6 +2091,7 @@
       "request": "{{name}} wants to follow you",
       "jobInvite": "You’re invited to join a company’s team",
       "jobInviteSub": "Accept or decline in My companies",
+      "jobOffered": "You’re being offered a company",
       "applicants_one": "One new application",
       "applicants_other": "{{count}} new applications",
       "applicantsSub": "For one of your jobs",
@@ -2113,6 +2116,7 @@
       "renounced": "Someone has withdrawn from their contract",
       "voided": "Your contract was voided",
       "releaseAsked": "You’re asked to cancel a contract",
+      "hoursAsked": "Someone says a shift had different hours",
       "voidedSub": "See it in Applications",
       "released": "They agreed to cancel a contract",
       "jobHidden": "One of your jobs is hidden",
@@ -4159,6 +4163,14 @@
       "notLoaded": "Your invitations couldn’t be loaded.",
       "needProfile": "The team sees the name on your professional profile. Create it, then accept the invitation."
     },
+    "offers": {
+      "title": "You’re being offered a company",
+      "text": "If you accept, you answer for it: its team, its jobs and the shifts it pays. The current owner stays as a manager.",
+      "acceptName": "Accept the company {{name}}",
+      "declineName": "Decline the company {{name}}",
+      "limit": "You already own the maximum number of companies.",
+      "unpaid": "It has unpaid shifts. You can accept once its current owner pays them."
+    },
     "panel": "Company panel",
     "publish": "Post a job",
     "noJobs": "No jobs",
@@ -4324,6 +4336,22 @@
       "sentTooOften": "You’ve already sent them several contracts today. Try again tomorrow.",
       "lostText": "The company has closed on LUMEN and can no longer pay you here. Keep the contract: you’ll need it to claim the money."
     },
+    "hours": {
+      "change": "It was a different number of hours",
+      "text": "The contract says {{count}}. If {{name}} accepts the hours you propose, those get paid.",
+      "propose_one": "Propose {{count}} hour",
+      "propose_other": "Propose {{count}} hours",
+      "asked_one": "{{name}} says it was {{count}} hour: {{amount}} gross.",
+      "asked_other": "{{name}} says it was {{count}} hours: {{amount}} gross.",
+      "waiting_one": "You proposed {{count}} hour, {{amount}} gross. It won’t be paid until {{name}} answers.",
+      "waiting_other": "You proposed {{count}} hours, {{amount}} gross. It won’t be paid until {{name}} answers.",
+      "accept_one": "Accept {{count}} hour",
+      "accept_other": "Accept {{count}} hours",
+      "keep_one": "No, it was {{count}}",
+      "keep_other": "No, it was {{count}}",
+      "withdraw": "Withdraw the proposal",
+      "changed": "It changed while you were looking. Check it again."
+    },
     "rate": {
       "action": "Rate",
       "title": "Rate {{name}} for {{title}}",
@@ -4419,10 +4447,10 @@
       "leaveText": "You will no longer see its panel. To come back they will have to invite you again.",
       "keepInvite": "No, keep it",
       "transferTitle": "Change the owner",
-      "transferHelp": "The company goes to whoever you choose. You stay as a manager and can then leave the team.",
-      "transferTo": "Hand the company to {{name}}",
-      "transfer": "Hand over the company",
-      "transferText": "{{name}} will decide who is on the team. To get it back, they will have to return it to you. If it is linked to a restaurant, it will be unlinked.",
+      "transferHelp": "Offer it to whoever you choose. Once they accept it’s theirs; you stay as a manager and can then leave the team.",
+      "transferTo": "Offer the company to {{name}}",
+      "transfer": "Offer the company",
+      "transferText": "It becomes theirs if they accept. {{name}} will then decide who is on the team, and would have to hand it back for you to recover it. If it’s linked to a restaurant, it will be unlinked.",
       "transferLimit": "That person already has the maximum number of companies.",
       "confirmForTransfer": "This is to hand the company to someone else. We won’t ask you again for 10 minutes.",
       "make": {
@@ -4437,7 +4465,9 @@
         "gestor": "They’ll be able to post jobs, see applications, hire and pay for shifts.",
         "empleado": "They’ll lose access to the dashboard, jobs and applications. They stay on the team."
       },
-      "transferNeedsManager": "To hand the company to someone else, make them a manager first."
+      "transferNeedsManager": "To hand the company to someone else, make them a manager first.",
+      "offerWaiting": "You’ve offered the company to {{name}}. It’s still yours until they accept.",
+      "withdrawOffer": "Stop offering it"
     },
     "recentSearches": "Recent searches",
     "clearSearches": "Clear",
@@ -4558,11 +4588,17 @@
       "joined": "You’re on the team",
       "declined": "Invitation declined",
       "letterSaved": "Letter saved",
-      "transferred": "{{name}} is now responsible for the company. You’re still a manager",
       "role": {
         "gestor": "{{name}} can now manage the company",
         "empleado": "{{name}} no longer manages the company"
-      }
+      },
+      "offered": "Offered to {{name}}. It’s theirs once they accept",
+      "offerDropped": "You’re no longer offering the company",
+      "owned": "The company is now yours",
+      "offerDeclined": "You declined the company",
+      "hoursAsked": "Hours proposed",
+      "hoursAgreed": "Hours agreed",
+      "hoursKept": "The earlier hours stand"
     },
     "allActivity": "See all",
     "withdrawDiscardedText": "The company will no longer see your name. You can’t apply for this job again, because they already turned you down.",

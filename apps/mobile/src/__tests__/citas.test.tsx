@@ -8,6 +8,7 @@ import type {
   Matches,
   PublicProfile,
 } from '@lumen/contracts';
+import { DATING_CONSENT_VERSION } from '@lumen/contracts';
 import { ThemeProvider } from '@lumen/ui';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
@@ -83,6 +84,7 @@ const status = (change: Partial<DatingStatus> = {}): DatingStatus => ({
   former: null,
   restricted: false,
   removedBefore: false,
+  consentPending: false,
   ...change,
 });
 const photoMedia = (id: string) => ({ id, kind: 'foto', durationMs: null });
@@ -105,6 +107,28 @@ describe('Alta en Citas (CIT-02, CIT-03)', () => {
     expect(await screen.findByText('Solo personas verificadas y mayores de 18')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Verificar mi identidad' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Crear mi perfil' })).toBeNull();
+  });
+
+  test('si el consentimiento ha cambiado, se pide el nuevo antes de seguir (NUC-23)', async () => {
+    const calls = mockServer({
+      '/v1/citas/status': [
+        status({ profile: PROFILE, consentPending: true }),
+        status({ profile: PROFILE }),
+      ],
+      '/v1/citas/consent': [{}],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    expect(await screen.findByText('Ha cambiado el consentimiento de Citas')).toBeTruthy();
+    const next = screen.getByRole('button', { name: 'Continuar' });
+    expect(next).toBeDisabled();
+    await fireEvent.press(screen.getByRole('button', { name: /^Consiento que LUMEN use/ }));
+    await fireEvent.press(next);
+    await waitFor(() =>
+      expect(screen.queryByText('Ha cambiado el consentimiento de Citas')).toBeNull(),
+    );
+    expect(calls.find(({ path }) => path === '/v1/citas/consent')!.body).toEqual({
+      version: DATING_CONSENT_VERSION,
+    });
   });
 
   test('crea el perfil en tres pasos: sobre ti, fotos y respuestas, y preferencias con consentimiento (CIT-01, CIT-34)', async () => {

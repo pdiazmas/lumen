@@ -11,6 +11,7 @@ import {
   bank,
   env,
   finalist,
+  handOver,
   join,
   laiaCompany,
   later,
@@ -359,7 +360,7 @@ describe('Baja y equipo (NUC-14, EMP-01)', () => {
         }),
       );
     }
-    const transfer = () => trabajo().companies.transfer(LAIA, company.id, POL);
+    const transfer = () => handOver(LAIA, company.id, POL);
     await expect(transfer()).rejects.toEqual(refused('LIMIT_REACHED'));
     await env.client.query('delete from trabajo.members where company_id = $1', [theirs[0]!.id]);
     await transfer();

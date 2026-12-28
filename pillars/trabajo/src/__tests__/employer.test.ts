@@ -9,6 +9,7 @@ import {
   SHIFT_DAY,
   UNTIL_SHIFT,
   finalist,
+  handOver,
   identity,
   job,
   join,
@@ -307,7 +308,7 @@ describe('Equipo e invitaciones (EMP-01, SEG-36, SEG-43)', () => {
       { action: 'rol-empleado', subject: 'marta' },
       { action: 'rol-gestor', subject: 'pol' },
     ]);
-    await trabajo().companies.transfer(LAIA, company.id, POL);
+    await handOver(LAIA, company.id, POL);
   });
 
   it('tres empresas propias como mucho; que te inviten a otras no cuenta', async () => {
