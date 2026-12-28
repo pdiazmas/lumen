@@ -26,8 +26,12 @@ export const MODERATION_TARGETS = [
   'historia',
   'evento',
   'producto',
+  'tienda',
   'oferta',
   'resena',
+  'respuesta',
+  'local',
+  'lista',
   'mensajes',
   'enlace',
 ] as const;
@@ -41,8 +45,12 @@ export const REMOVABLE_TARGETS: readonly ModerationTarget[] = [
   'historia',
   'evento',
   'producto',
+  'tienda',
   'oferta',
   'resena',
+  'respuesta',
+  'local',
+  'lista',
 ];
 
 /** Motivos comunes a todos los pilares (d-trv-denunciar). Cada pilar traduce los suyos. */
@@ -52,6 +60,7 @@ export const MODERATION_REASONS = [
   'fraude',
   'sexual',
   'odio',
+  'discriminacion',
   'menor',
   'ilegal',
   'spam',
@@ -69,7 +78,7 @@ export const FROM_REPORT_REASON: Record<ReportReason, ModerationReason> = {
   other: 'otro',
 };
 
-/** Denuncia de una reseña de un restaurante o de un producto. */
+/** Denuncia de una reseña, de su respuesta, de un restaurante o de una lista: solo el motivo. */
 export const ReviewReportSchema = z.object({ reason: ReportReasonSchema }).strict();
 export type ReviewReport = z.infer<typeof ReviewReportSchema>;
 
@@ -89,7 +98,7 @@ export const FROM_JOB_REASON: Record<JobReport['reason'], ModerationReason> = {
   'pide-dinero': 'fraude',
   'pide-datos': 'fraude',
   falsa: 'fraude',
-  discriminatoria: 'odio',
+  discriminatoria: 'discriminacion',
 };
 
 /** Cómo llegó el caso: denuncia de una persona, revisión automática o aviso de la DSA (art. 16). */
@@ -127,6 +136,13 @@ export type DecisionGround = z.infer<typeof DecisionGroundSchema>;
  * uno más por el cambio de hora.
  */
 export const APPEAL_WINDOW_DAYS = 185;
+/**
+ * Lo que se guardan las pruebas de una denuncia, aunque se borre lo denunciado o la cuenta; si acabó
+ * en una medida, `APPEAL_WINDOW_DAYS`. Mientras el caso espera, no caducan.
+ */
+export const EVIDENCE_DAYS = 30;
+/** De estas denuncias (o de lo que se detectó solo), las que aún hacen falta para su caso. */
+export type EvidenceHold = (refs: string[]) => Promise<Set<string>>;
 export const STATEMENT_MAX = 1000;
 
 export const DecisionRequestSchema = z
@@ -254,6 +270,8 @@ export interface ModerationEnforcer {
   restore?(target: ModerationTarget, targetId: string): Promise<void>;
   /** Retira solo al juntar denuncias: cualquier decisión tiene que retirarlo o devolverlo. */
   readonly hidesOnReports?: boolean;
+  /** Cerrar la cuenta por este contenido también lo retira: lo vendido sin enviar no sale. */
+  readonly removesOnClose?: boolean;
   /** De qué cuenta es ese contenido, para llevar allí un aviso; null si no existe. */
   ownerOf?(
     target: ModerationTarget,
@@ -279,6 +297,8 @@ export const CaseEvidenceSchema = z
       .optional(),
     /** Lo que contó quien denunció, aparte del contenido denunciado. */
     told: z.array(z.string()),
+    /** Pedidos sin enviar que se cancelan y se devuelven al retirarlo: no tiene vuelta atrás. */
+    cancels: z.object({ orders: z.number().int(), cents: z.number().int() }).strict().optional(),
   })
   .strict();
 export type CaseEvidence = z.infer<typeof CaseEvidenceSchema>;

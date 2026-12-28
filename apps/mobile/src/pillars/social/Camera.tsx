@@ -1,7 +1,7 @@
 import { POST_MEDIA_MAX, VIDEO_MAX_SECONDS, type Filter } from '@lumen/contracts';
 import { Button, EmptyState, IconButton, ModeSwitcher, Text, space, StatusText } from '@lumen/ui';
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -22,7 +22,8 @@ export default function Camera() {
   const camera = useRef<CameraView>(null);
   const [camPermission, requestCam] = useCameraPermissions();
   const [micPermission, requestMic] = useMicrophonePermissions();
-  const [mode, setMode] = useState<Mode>('foto');
+  const { modo } = useLocalSearchParams<{ modo?: string }>();
+  const [mode, setMode] = useState<Mode>(modo === 'reel' ? 'reel' : 'foto');
   const [filter, setFilter] = useState<Filter>('normal');
   const [facing, setFacing] = useState<'back' | 'front'>('back');
   const [recording, setRecording] = useState(false);
@@ -69,6 +70,12 @@ export default function Camera() {
     }
   });
 
+  const failure =
+    capture.error || gallery.error ? (
+      <Text tone="danger" align="center">
+        {t('social.cameraFailed')}
+      </Text>
+    ) : null;
   const header = <ScreenHeader title={t('social.camera')} leading={<BackButton />} />;
   if (!camPermission?.granted) {
     return (
@@ -77,13 +84,21 @@ export default function Camera() {
           icon="camara"
           title={t('social.cameraPermission')}
           action={
-            <Button
-              label={t('social.allowCamera')}
-              variant="secondary"
-              onPress={() => void askPermission(requestCam, camPermission)}
-            />
+            <View style={{ gap: space[2] }}>
+              <Button
+                label={t('social.allowCamera')}
+                variant="secondary"
+                onPress={() => void askPermission(requestCam, camPermission)}
+              />
+              <Button
+                label={t('social.fromGallery')}
+                variant="ghost"
+                onPress={() => void gallery.run()}
+              />
+            </View>
           }
         />
+        {failure}
       </Screen>
     );
   }
@@ -133,11 +148,7 @@ export default function Camera() {
           onPress={() => setFacing((f) => (f === 'back' ? 'front' : 'back'))}
         />
       </View>
-      {capture.error || gallery.error ? (
-        <Text tone="danger" align="center">
-          {t('social.cameraFailed')}
-        </Text>
-      ) : null}
+      {failure}
       <StatusText
         tone="inkMuted"
         align="center"

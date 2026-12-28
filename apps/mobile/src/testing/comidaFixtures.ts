@@ -12,6 +12,7 @@ export const CARD: RestaurantCard = {
   pickup: true,
   open: true,
   closesAt: '23:30',
+  opensAt: '13:00',
   rating: { average: 4.5, count: 12 },
   favorite: false,
   reservable: true,

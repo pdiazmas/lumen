@@ -262,14 +262,21 @@ export const ads = social.table(
   'ads',
   {
     id: uuid('id').primaryKey(),
-    postId: postRef(),
+    /** Nulo si el reel se ha borrado: el anuncio ya no sale, pero sus ventas siguen contando. */
+    postId: uuid('post_id').references(() => posts.id, { onDelete: 'set null' }),
     ownerId: uuid('owner_id').notNull(),
     venueId: uuid('venue_id').notNull(),
     productId: uuid('product_id').notNull(),
     active: boolean('active').notNull().default(true),
+    /** Quitado por el negocio: no se borra, para que quitarlo no evite su comisión. */
+    removedAt: ts('removed_at'),
+    /** Las vistas y aperturas que ya se han borrado de `ad_views` por antiguas. */
+    pastViews: integer('past_views').notNull().default(0),
+    pastOpens: integer('past_opens').notNull().default(0),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [
+    index('ads_product').on(t.productId),
     uniqueIndex('ads_post_product').on(t.postId, t.productId),
     index('ads_owner').on(t.ownerId, t.venueId),
     index('ads_active').on(t.active, t.createdAt),
@@ -290,9 +297,16 @@ export const adViews = social.table(
     views: integer('views').notNull().default(0),
     opens: integer('opens').notNull().default(0),
     hidden: boolean('hidden').notNull().default(false),
+    /** La última vez que contó como visto y la última que se abrió su producto. */
+    seenAt: ts('seen_at'),
+    openedAt: ts('opened_at'),
     lastAt: ts('last_at').notNull(),
   },
-  (t) => [primaryKey({ columns: [t.viewerId, t.adId] }), index('ad_views_ad').on(t.adId)],
+  (t) => [
+    primaryKey({ columns: [t.viewerId, t.adId] }),
+    index('ad_views_ad').on(t.adId),
+    index('ad_views_last').on(t.lastAt),
+  ],
 );
 
 /** Guardar: siempre en «Todo» y, si se elige, en una colección. */
@@ -502,7 +516,8 @@ export const reports = social.table(
   'reports',
   {
     id: uuid('id').primaryKey(),
-    reporterId: uuid('reporter_id').notNull(),
+    /** Vacío si esa persona borró su cuenta: la foto denunciada dura lo que haga falta al caso. */
+    reporterId: uuid('reporter_id'),
     kind: text('kind', {
       enum: ['publicacion', 'comentario', 'historia', 'evento', 'cuenta'],
     }).notNull(),
@@ -510,6 +525,8 @@ export const reports = social.table(
     /** Cuenta denunciada: autora del contenido o la propia cuenta. */
     accountId: uuid('account_id').notNull(),
     reason: text('reason').$type<ReportReason>().notNull(),
+    /** Las fotos y vídeos que enseñaba al denunciarlo: no se borran mientras consten aquí. */
+    mediaIds: uuid('media_ids').array().notNull().default([]),
     /** Moderación devolvió el contenido: la denuncia ya no lo aparta de Explorar y Reels. */
     dismissedAt: ts('dismissed_at'),
     createdAt: ts('created_at').notNull(),
@@ -518,6 +535,7 @@ export const reports = social.table(
     uniqueIndex('reports_once').on(t.reporterId, t.kind, t.targetId),
     index('reports_target').on(t.kind, t.targetId),
     index('reports_account').on(t.accountId, t.createdAt),
+    index('reports_media').using('gin', t.mediaIds),
   ],
 );
 

@@ -1,4 +1,4 @@
-import { createI18n, languages, pickLanguage, resources } from './index';
+import { createI18n, languages, pickLanguage, resources, type Language } from './index';
 
 function keys(obj: object, prefix = ''): string[] {
   return Object.entries(obj).flatMap(([k, v]) =>
@@ -29,6 +29,20 @@ describe('Idiomas (NFR-14)', () => {
   test('traduce e interpola', () => {
     expect(createI18n('ca').t('home.greeting', { name: 'Marta' })).toBe('Hola, Marta');
     expect(createI18n('en').t('nav.banco')).toBe('Bank');
+  });
+  test('en catalán, el artículo se apostrofa delante del 1 y del 11 (A5-18)', () => {
+    const until = (lng: Language, date: string) =>
+      createI18n(lng).t('tienda.returnUntil', { date });
+    expect(until('ca', '11 de gener del 2027')).toBe(
+      'La pots tornar fins a l’11 de gener del 2027.',
+    );
+    expect(until('ca', '1 gen. 2027')).toBe('La pots tornar fins a l’1 gen. 2027.');
+    expect(until('ca', '11 d’abril del 2027')).toContain('a l’11 d’abril');
+    expect(until('ca', '11 de gen. 2027, 10:30')).toContain('a l’11 de gen. 2027, 10:30');
+    // Lo que ha escrito una persona se queda como lo escribió.
+    expect(until('ca', 'mercat del 11 de gener')).toContain('mercat del 11 de gener');
+    expect(until('ca', '21 de gener del 2027')).toContain('fins al 21 de gener');
+    expect(until('es', '11 de enero de 2027')).toContain('el 11 de enero');
   });
   test('elige idioma según el dispositivo', () => {
     expect(pickLanguage(['ca-ES', 'es-ES'])).toBe('ca');

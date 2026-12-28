@@ -99,6 +99,13 @@
       "when": 1798251842417,
       "tag": "0013_indices-cashback",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798403783459,
+      "tag": "0014_cashback-sin-envio",
+      "breakpoints": true
     }
   ]
 }

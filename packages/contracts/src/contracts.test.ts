@@ -1,6 +1,8 @@
 import {
   DisplayNameSchema,
   AddressInputSchema,
+  OrderIssueInputSchema,
+  OwnedRestaurantInputSchema,
   CommentCreateSchema,
   IllegalContentNoticeSchema,
   IsoDateTimeSchema,
@@ -154,6 +156,23 @@ describe('Dirección de entrega (ROB-12)', () => {
   });
 });
 
+describe('Textos de Comida (R2B-04, R2B-12)', () => {
+  test('una nota va seguida: con saltos de línea taparía los demás pedidos', () => {
+    const issue = { reason: 'no-llego', items: [], text: ` Llamé${'\n'.repeat(80)}y nada\u202e ` };
+    expect(OrderIssueInputSchema.parse(issue).text).toBe('Llamé y nada');
+  });
+
+  test.each([
+    ['LUMEN Oficial', false],
+    ['L U M E N', false],
+    ['Lυmεn', false],
+    ['Volumen', true],
+    ['La Lumbre', true],
+  ])('«%s» como nombre de un local: %s', (name, valid) => {
+    expect(OwnedRestaurantInputSchema.shape.name.safeParse(name).success).toBe(valid);
+  });
+});
+
 describe('Texto de un comentario (ROB-02, ROB-03)', () => {
   test('solo caracteres invisibles no es un comentario', () => {
     expect(CommentCreateSchema.safeParse({ body: '\u200b\u200b\ufeff' }).success).toBe(false);
@@ -202,6 +221,21 @@ describe('IBAN (BAN-10)', () => {
     });
     expect(parsed.success).toBe(valid);
     expect(isValidIban(iban.replace(/\s/g, '').toUpperCase())).toBe(valid);
+  });
+});
+
+describe('texto que no se ve (R4A-09)', () => {
+  test.each([
+    ['guion opcional', 'LU\u00ADMEN', 'LUMEN'],
+    ['marca árabe de sentido', 'LU\u061CMEN', 'LUMEN'],
+    ['ancho cero', 'LU\u200BMEN', 'LUMEN'],
+  ])('un nombre pierde el %s', (_case, text, clean) => {
+    expect(DisplayNameSchema.parse(text)).toBe(clean);
+  });
+
+  test('una explicación opcional hecha solo de eso queda vacía', () => {
+    const issue = { reason: 'no-llego', items: [], text: '\u00AD\u2800 ' };
+    expect(OrderIssueInputSchema.parse(issue).text).toBe('');
   });
 });
 

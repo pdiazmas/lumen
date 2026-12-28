@@ -8,9 +8,12 @@ import { useTranslation } from 'react-i18next';
  */
 export function CloseButton({
   to,
+  back = false,
   onClose,
 }: {
   to: Href;
+  /** Se ha llegado desde lo que se quiere compartir: cerrar vuelve ahí. */
+  back?: boolean;
   /** Lo que se deja a medias y hay que soltar. */ onClose?: () => void;
 }) {
   const { t } = useTranslation();
@@ -20,7 +23,8 @@ export function CloseButton({
       label={t('common.close')}
       onPress={() => {
         onClose?.();
-        router.dismissTo(to);
+        if (back && router.canGoBack()) router.back();
+        else router.dismissTo(to);
       }}
     />
   );

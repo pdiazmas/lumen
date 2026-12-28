@@ -11,6 +11,7 @@ const LABELS: Record<
     skills: string;
     languages: string;
     today: string;
+    remote: string;
     levels: Record<WorkProfile['languages'][number]['level'], string>;
   }
 > = {
@@ -21,6 +22,7 @@ const LABELS: Record<
     skills: 'Habilidades',
     languages: 'Idiomas',
     today: 'hoy',
+    remote: 'En remoto',
     levels: { basico: 'básico', intermedio: 'intermedio', avanzado: 'avanzado', nativo: 'nativo' },
   },
   ca: {
@@ -30,6 +32,7 @@ const LABELS: Record<
     skills: 'Habilitats',
     languages: 'Idiomes',
     today: 'avui',
+    remote: 'En remot',
     levels: { basico: 'bàsic', intermedio: 'intermedi', avanzado: 'avançat', nativo: 'natiu' },
   },
   en: {
@@ -39,6 +42,7 @@ const LABELS: Record<
     skills: 'Skills',
     languages: 'Languages',
     today: 'present',
+    remote: 'Remote',
     levels: { basico: 'basic', intermedio: 'intermediate', avanzado: 'advanced', nativo: 'native' },
   },
 };
@@ -71,7 +75,10 @@ export function cvPdf(profile: WorkProfile, lang: Locale): Uint8Array {
   return textPdf([
     { text: profile.name, size: 22, bold: true },
     { text: profile.headline, size: 13, gap: 2 },
-    { text: placeName(profile.province), size: BODY },
+    {
+      text: profile.province === 'remoto' ? labels.remote : placeName(profile.province),
+      size: BODY,
+    },
     ...section(labels.about, profile.about ? [{ text: profile.about, size: BODY }] : []),
     ...section(
       labels.experience,
@@ -97,6 +104,8 @@ export const cvFileName = (profile: WorkProfile) =>
   `cv-${
     profile.name
       .normalize('NFD')
+      // Las tildes van sueltas tras separar: se quitan antes, o «José» quedaría «jose-».
+      .replace(/\p{M}/gu, '')
       .replace(/[^a-zA-Z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
       .toLowerCase() || 'lumen'

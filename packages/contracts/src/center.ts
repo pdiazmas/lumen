@@ -51,20 +51,44 @@ export const NOTICE_KINDS = [
   'banco.newPayee',
   'banco.scheduled',
   'trabajo.status',
+  'trabajo.closed',
+  'trabajo.owner',
+  'trabajo.collect',
+  'trabajo.unpaid',
   'trabajo.contract',
   'trabajo.invite',
   'trabajo.applicants',
   'trabajo.signed',
+  'trabajo.voided',
+  'trabajo.hidden',
+  'trabajo.owed',
   'comida.table',
   'comida.denied',
   'comida.rejected',
   'comida.tableCancelled',
   'comida.order',
   'comida.booking',
+  'comida.bookingGone',
   'comida.claim',
+  'comida.verdict',
   'tienda.shipped',
   'tienda.order',
   'tienda.return',
+  'tienda.claim',
+  'tienda.disputed',
+  'tienda.cancelled',
+  'tienda.refunded',
+  'tienda.paid',
+  'tienda.delivered',
+  'tienda.verdict',
+  'tienda.review',
+  'tienda.returnReady',
+  'tienda.returnAsked',
+  'tienda.returnComing',
+  'tienda.returnEnding',
+  'tienda.returnLapsed',
+  'tienda.recalled',
+  'tienda.dispatch',
 ] as const;
 export const NoticeKindSchema = z.enum(NOTICE_KINDS);
 export type NoticeKind = z.infer<typeof NoticeKindSchema>;
@@ -166,6 +190,8 @@ const FIRST_APP_KINDS: ReadonlySet<NoticeKind> = new Set<NoticeKind>([
 export function noticeForOldApp(notice: Notice): Notice | null {
   // Que te paguen una petición es que te pagan: antes llegaba así.
   if (notice.kind === 'banco.requestPaid') return { ...notice, kind: 'banco.payment' };
+  // Que venga de vuelta llegaba con el mismo aviso que al pedirlo.
+  if (notice.kind === 'tienda.returnComing') return { ...notice, kind: 'tienda.return' };
   // Abriría la historia como si fuera una publicación.
   if (notice.detail === STORY_MENTION) return { ...notice, ref: null, detail: null };
   return FIRST_APP_KINDS.has(notice.kind) ? notice : null;

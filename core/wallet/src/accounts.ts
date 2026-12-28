@@ -98,6 +98,19 @@ export class AccountService {
     return row;
   }
 
+  /**
+   * La cuenta de quien paga algo que ya debe por un trabajo hecho. Una medida no le quita la deuda, y
+   * quien lo cobra no tiene culpa: solo se le pide la verificación.
+   */
+  async requireDebtor(ownerId: string): Promise<AccountRow> {
+    const [row, { verified }] = await Promise.all([
+      this.require(ownerId),
+      this.ctx.identity.standing(ownerId),
+    ]);
+    if (!verified) throw new LumenError('FORBIDDEN');
+    return row;
+  }
+
   /** Una cuenta del sistema, que se crea la primera vez que hace falta. */
   async system(name: SystemAccount): Promise<AccountRow> {
     // Una cuenta del sistema no cambia: se busca una vez, no en cada operación de dinero.

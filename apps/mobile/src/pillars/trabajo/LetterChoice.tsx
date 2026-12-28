@@ -1,7 +1,9 @@
 import { Chip, Text } from '@lumen/ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useResource } from '@/api/useResource';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { trabajoApi } from './api';
 
@@ -18,7 +20,10 @@ export function LetterChoice({
 }) {
   const { t } = useTranslation();
   const { data } = useResource(trabajoApi.letters);
+  const [replacing, setReplacing] = useState<string | null>(null);
   if (!data?.letters.length) return null;
+  // Lo escrito a mano no se pierde por un toque; otra carta guardada se cambia sin preguntar.
+  const written = current.trim() && !data.letters.some((letter) => letter.text === current);
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={t('trabajo.letters.pick')}>
       <Text variant="label">{t('trabajo.letters.pick')}</Text>
@@ -28,10 +33,22 @@ export function LetterChoice({
             key={letter.id}
             label={letter.title}
             selected={current === letter.text}
-            onPress={() => onPick(letter.text)}
+            onPress={() => (written ? setReplacing(letter.text) : onPick(letter.text))}
           />
         ))}
       </HorizontalRow>
+      {replacing === null ? null : (
+        <ConfirmSheet
+          title={t('trabajo.letters.replace')}
+          text={t('trabajo.letters.replaceText')}
+          confirmLabel={t('trabajo.letters.replaceAction')}
+          onConfirm={async () => {
+            onPick(replacing);
+            setReplacing(null);
+          }}
+          onClose={() => setReplacing(null)}
+        />
+      )}
     </View>
   );
 }

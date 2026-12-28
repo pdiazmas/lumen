@@ -48,7 +48,7 @@ describe('Topes y cuenta parada (SEG-72, BAN-32)', () => {
   });
 
   test('comprar y enviar comparten tope, y lo devuelto deja de contar', async () => {
-    wallet().ctx.limits = { dailyCents: 10_000, monthlyCents: 15_000 };
+    wallet().ctx.limits = { dailyCents: 10_000, monthlyCents: 15_000, payrollCents: 50_000 };
     await topup(MARTA, 50_000);
     const { id } = await buy(6000);
     await expect(pay(MARTA, LAIA, 4001)).rejects.toMatchObject(limit);
@@ -309,4 +309,28 @@ test('se encuentra un movimiento buscando su mismo texto, con ordinales, puntos 
   for (const concept of concepts) expect(await find(concept)).toEqual([concept]);
   expect(await find('fiesta...')).toEqual(['Fiesta… del sábado']);
   expect(await find('nunez')).toEqual(['BAR NÚÑEZ']);
+});
+
+describe('Cashback de la Tienda (BAN-21, TIE-04)', () => {
+  test('el envío no da cashback, ni lo quita al devolver un pedido de varios', async () => {
+    await topup(MARTA, 20_000);
+    const paid = await wallet().merchants.charge(
+      MARTA,
+      {
+        amountCents: 8_000,
+        rewardCents: 5_000,
+        merchant: 'LUMEN Tienda',
+        idempotencyKey: uuidv7(),
+      },
+      'tienda',
+    );
+    await wallet().merchants.refund(MARTA, {
+      ...{ movementId: paid.id, idempotencyKey: uuidv7() },
+      ...{ amountCents: 3_000, rewardCents: 2_000 },
+    });
+    later(60 * DAY);
+    expect((await wallet().cashback.summary(MARTA)).pendingCents).toBe(30);
+    await refund(paid.id, 5_000);
+    expect((await wallet().cashback.summary(MARTA)).pendingCents).toBe(0);
+  });
 });

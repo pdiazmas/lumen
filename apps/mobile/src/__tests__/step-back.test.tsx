@@ -26,12 +26,6 @@ test('Atrás vuelve al paso anterior, y desde el primero sale', async () => {
   expect(screen).toHavePathname('/ajustes');
 });
 
-test('cambiar de sección a medias sí sale', async () => {
-  await openCapture();
-  await fireEvent.press(screen.getByTestId('tab-comida'));
-  expect(screen).toHavePathname('/comida');
-});
-
 const STATUS = {
   verified: true,
   profile: {
@@ -80,6 +74,16 @@ test('en el perfil de Citas retrocede un paso sin perder lo escrito', async () =
   expect(screen.getByDisplayValue('Piloto')).toBeTruthy();
   await back();
   expect(screen).toHavePathname('/ajustes');
+});
+
+test('cambiar de sección a medias sí sale', async () => {
+  mockServer({ '/v1/citas/status': [STATUS, STATUS, STATUS, STATUS] });
+  await renderRouter(routes(), { initialUrl: '/ajustes' });
+  await act(async () => router.push('/citas/perfil'));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Continuar' }));
+  expect(screen.getByText('Paso 2 de 3')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('section-likes'));
+  expect(screen).toHavePathname('/citas/likes');
 });
 
 test('en una colección guardada vuelve a la lista de colecciones', async () => {

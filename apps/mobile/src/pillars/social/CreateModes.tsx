@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 const ROUTES = {
   post: '/social/crear',
   story: '/social/nueva-historia',
-  reel: '/social/camara',
+  reel: { pathname: '/social/camara', params: { modo: 'reel' } },
 } as const satisfies Record<string, Href>;
 
 type CreateMode = keyof typeof ROUTES;

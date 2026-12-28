@@ -7,7 +7,7 @@ import {
 } from '@lumen/contracts';
 import { LIKES_PER_DAY } from '../likes';
 import { likes, likeUses } from '../schema';
-import { createDatingProfile, PEOPLE, setupDaters } from '../testing';
+import { createDatingProfile, PEOPLE, setupDaters, noneHeld } from '../testing';
 
 const { marta, laia, jordi } = PEOPLE;
 const DAY_MS = 24 * 3600_000;
@@ -83,7 +83,7 @@ describe('irse y volver no sirve para volver a escribir a nadie (CIT-24)', () =>
     });
     // Un teléfono puede cambiar de manos: la que viene de otra cuenta caduca.
     env.clock.offsetMs += 366 * DAY_MS;
-    await env.citas.purgeExpired();
+    await env.citas.purgeExpired(noneHeld);
     expect((await env.citas.profiles.status(AGAIN)).removed).toBe(false);
   });
 
@@ -176,7 +176,7 @@ describe('irse y volver no sirve para volver a escribir a nadie (CIT-24)', () =>
     // Si no hay nada más que recordar, a la semana se olvida.
     await env.citas.purgeAccount(AGAIN);
     env.clock.offsetMs += 8 * DAY_MS;
-    await env.citas.purgeExpired();
+    await env.citas.purgeExpired(noneHeld);
     expect(await env.db.query.traces.findMany()).toEqual([]);
   });
 
@@ -234,7 +234,7 @@ describe('irse y volver no sirve para volver a escribir a nadie (CIT-24)', () =>
     await env.citas.purgeAccount(laia);
     expect(await env.db.query.traces.findMany()).toHaveLength(1);
     env.clock.offsetMs += 366 * DAY_MS;
-    await env.citas.purgeExpired();
+    await env.citas.purgeExpired(noneHeld);
     expect(await env.db.query.traces.findMany()).toEqual([]);
   });
 });
@@ -287,7 +287,7 @@ test('hay un tope de likes al día, que no cuenta para contestar', async () => {
   env.clock.offsetMs += DAY_MS + 1000;
   expect((await env.like(marta, laia)).match).toBe(false);
   // Lo de ayer ya no cuenta y se borra.
-  await env.citas.purgeExpired();
+  await env.citas.purgeExpired(noneHeld);
   expect(await env.db.select().from(likeUses)).toHaveLength(1);
 });
 

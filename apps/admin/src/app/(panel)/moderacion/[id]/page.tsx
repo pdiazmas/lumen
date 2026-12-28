@@ -38,6 +38,7 @@ import {
   VERIFICATION,
   accountName,
   formatDateTime,
+  formatEuros,
   reports,
 } from '@/lib/text';
 import { useAction, type RunAction } from '@/lib/useAction';
@@ -91,7 +92,7 @@ function Evidence({
 }: {
   detail: StaffCase;
 }) {
-  const { text, about, mediaIds, messages, recorded = [], told } = evidence;
+  const { text, about, mediaIds, messages, recorded = [], told, cancels } = evidence;
   const nothing = !text && !mediaIds.length && !messages.length && !recorded.length;
   const aboutAge = item.target === 'cuenta' && item.reason === 'menor';
   const byVerification = aboutAge && item.detection === 'automatica';
@@ -161,6 +162,15 @@ function Evidence({
               {words}
             </Quote>
           ))}
+          {cancels ? (
+            <Alert title="Retirarlo cancela pedidos">
+              {cancels.orders === 1
+                ? '1 pedido sin enviar'
+                : `${cancels.orders} pedidos sin enviar`}
+              : se devuelven {formatEuros(cancels.cents)} al momento, también si se cierra la
+              cuenta. No se puede deshacer.
+            </Alert>
+          ) : null}
         </section>
       )}
     </>

@@ -16,7 +16,8 @@ export interface Clock {
 /** Medidas sobre la cuenta entera: las aplica la identidad (regla global 2). */
 export interface AccountModeration {
   restrict(accountId: string): Promise<void>;
-  close(accountId: string): Promise<void>;
+  /** Con `fraud`, por un caso de estafa: su dinero lo mira antes soporte. */
+  close(accountId: string, fraud: boolean): Promise<void>;
   /** Deshace `restrict` o `close` si una reclamación revoca la decisión. */
   reinstate(accountId: string): Promise<void>;
 }

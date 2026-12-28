@@ -1,4 +1,5 @@
 import type { MerchantCharge, MerchantPayout, MerchantRefund } from '@lumen/contracts';
+import { sql } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
 
@@ -31,7 +32,21 @@ export interface ComidaContext {
   wallet: WalletPort;
   /** De estas cuentas, las que pueden atender un restaurante: ni congeladas ni con una medida. */
   activeAmong(accountIds: string[]): Promise<Set<string>>;
+  /** De estas cuentas, las que ha cerrado la moderación. */
+  closedAmong(accountIds: string[]): Promise<Set<string>>;
+  /** Las cerradas por estafa: no se les ingresa nada sin que soporte lo apruebe. */
+  fundsHeldAmong(accountIds: string[]): Promise<Set<string>>;
+  /** Si una de las dos cuentas ha bloqueado a la otra. */
+  isBlockedBetween(a: string, b: string): Promise<boolean>;
   /** Si la persona deja usar sus pedidos para recomendarle restaurantes (NUC-10). */
   mayUseOrders(accountId: string): Promise<boolean>;
   clock: Clock;
+}
+
+/**
+ * Pone en fila lo que hace a la vez una misma cuenta: los topes por persona se cuentan con lo que ya
+ * está guardado, no con lo que otra petición está a punto de guardar. Se suelta al acabar.
+ */
+export async function lockAccount(tx: ComidaTx, accountId: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${accountId}, 0))`);
 }

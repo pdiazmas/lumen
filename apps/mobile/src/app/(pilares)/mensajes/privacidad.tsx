@@ -9,6 +9,7 @@ import { MessagingGate } from '@/features/messaging/MessagingGate';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 
@@ -57,6 +58,27 @@ function ChangeCode({ runtime }: { runtime: MessagingRuntime }) {
   );
 }
 
+/** Quien no se acuerda del código no puede ver esos chats: solo borrarlos y empezar de nuevo. */
+function ForgotCode({ runtime }: { runtime: MessagingRuntime }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <ListItem title={t('messages.forgotCode')} chevron onPress={() => setOpen(true)} />
+      {open ? (
+        <ConfirmSheet
+          danger
+          title={t('messages.forgotCodeTitle')}
+          text={t('messages.forgotCodeText')}
+          confirmLabel={t('messages.forgotCodeConfirm')}
+          onClose={() => setOpen(false)}
+          onConfirm={() => runtime.forgetSecretCode()}
+        />
+      ) : null}
+    </>
+  );
+}
+
 const readPreferences = (r: MessagingRuntime) => r.preferences();
 
 /**
@@ -85,7 +107,12 @@ export default function PrivacidadMensajes() {
               value={preferences?.readReceipts ?? true}
               onChange={(v) => void runtime.setReadReceipts(v)}
             />
-            {preferences?.secretCode ? <ChangeCode runtime={runtime} /> : null}
+            {preferences?.secretCode ? (
+              <>
+                <ChangeCode runtime={runtime} />
+                <ForgotCode runtime={runtime} />
+              </>
+            ) : null}
             <ListItem
               title={t('messages.blocked')}
               chevron

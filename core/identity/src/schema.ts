@@ -70,6 +70,11 @@ export const accounts = identity.table(
       .notNull()
       .default('none'),
     moderatedAt: ts('moderated_at'),
+    /**
+     * Dinero de una cuenta cerrada por estafa: `retenido` hasta que soporte lo mira y `liberado`
+     * después, aunque la moderación vuelva a calcular la misma medida. Nulo en las demás.
+     */
+    funds: text('funds', { enum: ['retenido', 'liberado'] }),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('accounts_username_prefix_idx').on(t.username.op('text_pattern_ops'))],
@@ -137,6 +142,17 @@ export const previousUsernames = identity.table(
  */
 export const closedContacts = identity.table('closed_contacts', {
   digest: text('digest').primaryKey(),
+  deletedAt: ts('deleted_at').notNull(),
+});
+
+/**
+ * Huellas de los contactos de cuentas borradas que ya usaron el mes gratis o una invitación (NUC-21,
+ * TRV-13): se dan una vez por persona, no cada vez que alguien se borra y vuelve.
+ */
+export const usedPerks = identity.table('used_perks', {
+  digest: text('digest').primaryKey(),
+  trial: boolean('trial').notNull(),
+  invitation: boolean('invitation').notNull(),
   deletedAt: ts('deleted_at').notNull(),
 });
 

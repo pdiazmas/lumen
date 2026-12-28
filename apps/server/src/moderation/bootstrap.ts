@@ -43,11 +43,30 @@ interface Modules {
 const clock = { now: () => new Date() };
 
 /** Las medidas sobre una cuenta entera, con lo que cada una arrastra en los pilares. */
-export const accountMeasures = (identity: Identity, citas?: Citas) => ({
-  restrict: (id: string) => identity.staff.restrict(id),
-  reinstate: (id: string) => identity.staff.reinstate(id),
-  close: async (id: string) => {
-    await identity.staff.close(id);
+export const accountMeasures = (
+  identity: Identity,
+  citas?: Citas,
+  comida?: Comida,
+  tienda?: Tienda,
+) => ({
+  // Sus reseñas dejan de contar en la nota de restaurantes y productos mientras dure la medida.
+  restrict: async (id: string) => {
+    await identity.staff.restrict(id);
+    await comida?.reviews.setAuthorOut(id, true);
+    await tienda?.reviews.setAuthorOut(id, true);
+  },
+  reinstate: async (id: string) => {
+    await identity.staff.reinstate(id);
+    await comida?.reviews.setAuthorOut(id, false);
+    await tienda?.reviews.setAuthorOut(id, false);
+  },
+  close: async (id: string, fraud: boolean) => {
+    await identity.staff.close(id, fraud);
+    // Lo que tenía en marcha ya no lo puede atender ni recibir nadie: se anula y se devuelve.
+    await comida?.cancelAccount(id);
+    await tienda?.orders.cancelUnsent({ accountId: id });
+    await comida?.reviews.setAuthorOut(id, true);
+    await tienda?.reviews.setAuthorOut(id, true);
     // Sin poder entrar en Citas no puede dejar el plan que paga.
     await citas?.plans.change(id, { plan: 'gratis' });
   },
@@ -90,7 +109,7 @@ export async function bootstrapModeration(
     db: mod.db,
     clock,
     classifier: new RuleClassifier(),
-    accounts: accountMeasures(identity, citas),
+    accounts: accountMeasures(identity, citas, comida, tienda),
     accountByUsername: (username) => identity.staff.idByUsername(username),
     webHosts: config.corsOrigins.flatMap((origin) => URL.parse(origin)?.host ?? []),
     sender,

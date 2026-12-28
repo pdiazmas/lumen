@@ -1,6 +1,8 @@
 /** El cuerpo de cualquier pantalla: bajar hasta el final, recargar y cambiar lo que enseña. */
 import { Button, ThemeProvider } from '@lumen/ui';
-import { ScrollView } from 'react-native';
+import { useState } from 'react';
+import { Animated, ScrollView } from 'react-native';
+import { chromeScrollTracker } from '@/shell/chrome';
 import { Screen, useOnScreenEnd } from '@/shell/Screen';
 import '@/shell/i18n';
 import { act, fireEvent, renderRouter, screen } from '@/testing/render';
@@ -119,4 +121,32 @@ test('tocar en el menú la pantalla abierta la lleva arriba (TRV-01)', async () 
   const scrollTo = spyScroll();
   await fireEvent.press(screen.getByRole('button', { name: 'Ajustes' }));
   expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 0 }));
+});
+
+test('una pantalla que ocupa el sitio de otra empieza con los menús a la vista', async () => {
+  let next = () => undefined as void;
+  await show(function Two() {
+    const [second, setSecond] = useState(false);
+    next = () => setSecond(true);
+    return second ? (
+      <Screen key="b">
+        <Button label="Seguir" />
+      </Screen>
+    ) : (
+      <Screen key="a">{null}</Screen>
+    );
+  });
+  jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
+  const moves = jest.spyOn(Animated, 'timing');
+  const track = chromeScrollTracker();
+  [0, 100, 200, 300].forEach((y) => track(y, 600, 3_000));
+  expect(moves).toHaveBeenLastCalledWith(
+    expect.anything(),
+    expect.objectContaining({ toValue: 0 }),
+  );
+  await act(async () => next());
+  expect(moves).toHaveBeenLastCalledWith(
+    expect.anything(),
+    expect.objectContaining({ toValue: 1 }),
+  );
 });

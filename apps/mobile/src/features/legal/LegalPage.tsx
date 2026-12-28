@@ -1,5 +1,14 @@
 import {
+  ORDER_ACCEPT_MINUTES,
+  ISSUE_WINDOW_HOURS,
+  CLAIM_REVIEW_HOURS,
+  AUTO_REFUND_MAX_CENTS,
+  AD_ATTRIBUTION_DAYS,
   AD_COMMISSION_PERCENT,
+  CLAIM_AFTER_DAYS,
+  CLAIM_LIMIT_DAYS,
+  RETURN_DAYS,
+  SHIP_LIMIT_DAYS,
   SETTLEMENT_COMMISSION_PERCENT,
   SHOP_COMMISSION_PERCENT,
 } from '@lumen/contracts';
@@ -23,7 +32,8 @@ interface Section {
 /** Un documento legal, por apartados. */
 export default function LegalPage() {
   const { t } = useTranslation();
-  const { doc } = useLocalSearchParams<{ doc: string }>();
+  /** Desde un pilar, lo suyo va delante. */
+  const { doc, pilar } = useLocalSearchParams<{ doc: string; pilar?: string }>();
   if (!isLegalDocument(doc)) return <Redirect href="/legal" />;
   // Los textos nombran solo los pilares de esta versión (TRV-18).
   const sections = t(`legal.doc.${doc}.sections`, {
@@ -32,9 +42,20 @@ export default function LegalPage() {
     foodCommission: SETTLEMENT_COMMISSION_PERCENT,
     shopCommission: SHOP_COMMISSION_PERCENT,
     adCommission: AD_COMMISSION_PERCENT,
+    acceptMinutes: ORDER_ACCEPT_MINUTES,
+    claimHours: ISSUE_WINDOW_HOURS,
+    reviewHours: CLAIM_REVIEW_HOURS,
+    autoRefund: AUTO_REFUND_MAX_CENTS / 100,
+    shipDays: SHIP_LIMIT_DAYS,
+    missingDays: CLAIM_AFTER_DAYS,
+    answerDays: CLAIM_LIMIT_DAYS,
+    returnDays: RETURN_DAYS,
+    adDays: AD_ATTRIBUTION_DAYS,
   }) as Section[];
   const pillars: readonly string[] = compiledPillars();
-  const shown = sections.filter((s) => !s.pillar || pillars.includes(s.pillar));
+  const valid = sections.filter((s) => !s.pillar || pillars.includes(s.pillar));
+  const own = pilar ? valid.filter((s) => s.pillar === pilar) : [];
+  const shown = [...own, ...valid.filter((s) => !own.includes(s))];
   return (
     <Screen header={<ScreenHeader title={t(legalTitleKey(doc))} leading={<BackButton />} />}>
       <SecurityAlert tone="info" title={t('legal.draftTitle')} text={t('legal.draft')} />

@@ -1,81 +1,21 @@
-import { COMPANY_NAME_MAX, JOB_CATEGORIES, type JobCategory } from '@lumen/contracts';
-import {
-  Badge,
-  Button,
-  Chip,
-  EmptyState,
-  ListItem,
-  Sheet,
-  Text,
-  TextField,
-  space,
-} from '@lumen/ui';
+import { Badge, Button, Card, EmptyState, ListItem, Sheet, Text, announce, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { ApiError } from '@/api/client';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
-import { HorizontalRow } from '@/shell/HorizontalRow';
+import { CardHeading } from '@/shell/CardHeading';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { useNeedsVerification, VerifyScreen } from '@/shell/VerifyFirst';
+import { useNeedsVerification } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
-import { PasskeyNeeded } from './PasskeyNeeded';
-
-function NewCompany({ onSaved, onClose }: { onSaved: () => void; onClose: () => void }) {
-  const { t } = useTranslation();
-  const [name, setName] = useState('');
-  const [city, setCity] = useState('');
-  const [description, setDescription] = useState('');
-  const [sector, setSector] = useState<JobCategory>('hosteleria');
-  const save = useAction(async () => {
-    await trabajoApi.createCompany({ name, city, description, sector });
-    onSaved();
-  });
-  return (
-    <Sheet visible title={t('trabajo.newCompany')} onClose={onClose}>
-      <TextField
-        label={t('trabajo.companyName')}
-        value={name}
-        onChangeText={setName}
-        maxLength={COMPANY_NAME_MAX}
-      />
-      <TextField label={t('trabajo.city')} value={city} onChangeText={setCity} maxLength={60} />
-      <HorizontalRow>
-        {JOB_CATEGORIES.map((item) => (
-          <Chip
-            key={item}
-            label={t(`trabajo.category.${item}`)}
-            selected={sector === item}
-            onPress={() => setSector(item)}
-          />
-        ))}
-      </HorizontalRow>
-      <TextField
-        label={t('trabajo.companyAbout')}
-        value={description}
-        onChangeText={setDescription}
-        maxLength={600}
-        multiline
-      />
-      {save.errorCode === 'PASSKEY_REQUIRED' ? (
-        <PasskeyNeeded onGo={onClose} />
-      ) : save.error ? (
-        <Text tone="danger">
-          {save.errorCode === 'CONFLICT' ? t('trabajo.companyLimit') : save.error}
-        </Text>
-      ) : null}
-      <Button
-        label={t('trabajo.createCompany')}
-        block
-        loading={save.busy}
-        onPress={name.trim() && city.trim() ? () => void save.run() : undefined}
-      />
-    </Sheet>
-  );
-}
+import { CompanySheet } from './CompanySheet';
+import { NeedProfile } from './NeedProfile';
+import { VerifyWork } from './VerifyWork';
 
 /** Mis empresas (m-emp-cuentas; EMP-01): las que gestiono, con mi rol, y crear una nueva. */
 export default function MyCompanies() {
@@ -87,37 +27,49 @@ export default function MyCompanies() {
         // Si las invitaciones no cargan, las empresas propias se ven igual.
         trabajoApi.invitations().catch(() => null),
       ]);
-      return { companies, invitations: invited?.companies ?? [] };
+      return { companies, invitations: invited?.companies ?? null };
     }, []),
   );
+  const [sheet, setSheet] = useState<'company' | 'profile' | 'joining' | null>(null);
+  const close = () => setSheet(null);
   const answer = useAction(async (companyId: string, accept: boolean) => {
-    await trabajoApi.answerInvitation(companyId, accept);
-    await reload();
+    // Puede que ya no esté: con lista nueva se ve cómo ha quedado.
+    try {
+      await trabajoApi.answerInvitation(companyId, accept);
+    } catch (error) {
+      // En el equipo se figura con el nombre del perfil: sin él, primero se crea.
+      if (!(error instanceof ApiError) || error.code !== 'PROFILE_REQUIRED') throw error;
+      setSheet('joining');
+      return;
+    } finally {
+      void reload();
+    }
+    announce(t(accept ? 'trabajo.said.joined' : 'trabajo.said.declined'));
   });
-  const [adding, setAdding] = useState(false);
+  // La empresa la firma alguien con perfil: se mira antes de rellenar el formulario.
+  const start = useAction(async () =>
+    setSheet((await trabajoApi.hasProfile()) ? 'company' : 'profile'),
+  );
   /** Llegando desde el panel de un restaurante, tocar una empresa la enlaza con él (TRA-29). */
   const venue = useLocalSearchParams<{ restaurante?: string; nombre?: string }>();
   const link = useAction(async (companyId: string, linked: boolean) => {
     await trabajoApi.setRestaurant(companyId, linked ? null : venue.restaurante!);
     await reload();
   });
+  /** La empresa que ya está con otro local: enlazarla con este la quita de aquel. */
+  const [moving, setMoving] = useState<{ id: string; name: string } | null>(null);
   const companies = data?.companies ?? [];
   const invitations = data?.invitations ?? [];
+  const unknown = data?.invitations === null;
   const unverified = useNeedsVerification(missing);
   if (unverified) {
-    return (
-      <VerifyScreen
-        title={t('trabajo.myCompanies')}
-        leading={<BackButton />}
-        text={t('trabajo.verifyFirstText')}
-        back="/trabajo/empresas"
-      />
-    );
+    return <VerifyWork title={t('trabajo.myCompanies')} back="/trabajo/empresas" />;
   }
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && Boolean(data)}
       loading={!data && !failed}
       header={<ScreenHeader title={t('trabajo.myCompanies')} leading={<BackButton />} />}
       footer={
@@ -125,7 +77,8 @@ export default function MyCompanies() {
           label={t('trabajo.newCompany')}
           icon="anadir"
           block
-          onPress={() => setAdding(true)}
+          loading={start.busy}
+          onPress={() => void start.run()}
         />
       }
     >
@@ -139,38 +92,56 @@ export default function MyCompanies() {
         // Nadie entra en el equipo de una empresa sin decir que sí (SEG-36).
         <ListSection title={t('trabajo.invitations.title')}>
           {answer.error ? <Text tone="danger">{t('trabajo.invitations.failed')}</Text> : null}
-          {invitations.map((company, i) => (
-            <ListItem
-              key={company.id}
-              icon="trabajo"
-              title={company.name}
-              subtitle={`${t(`trabajo.role.${company.role}`)} · ${company.city}`}
-              trailing={
-                <View style={{ flexDirection: 'row', gap: space[2] }}>
-                  <Button
-                    label={t('trabajo.invitations.decline')}
-                    accessibilityLabel={t('trabajo.invitations.declineName', {
-                      name: company.name,
-                    })}
-                    variant="ghost"
-                    small
-                    onPress={() => void answer.run(company.id, false)}
+          <View style={{ gap: space[3] }}>
+            {invitations.map((company) => (
+              // Los botones van debajo: al lado, en un móvil estrecho no se leía quién invita.
+              <Card key={company.id}>
+                <View style={{ gap: space[2] }}>
+                  <CardHeading
+                    title={company.name}
+                    subtitle={`${t(`trabajo.role.${company.role}`)} · ${company.city}`}
                   />
-                  <Button
-                    label={t('trabajo.invitations.accept')}
-                    accessibilityLabel={t('trabajo.invitations.acceptName', { name: company.name })}
-                    variant="secondary"
-                    small
-                    onPress={() => void answer.run(company.id, true)}
-                  />
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+                    <Button
+                      label={t('trabajo.invitations.accept')}
+                      accessibilityLabel={t('trabajo.invitations.acceptName', {
+                        name: company.name,
+                      })}
+                      variant="secondary"
+                      small
+                      onPress={() => void answer.run(company.id, true)}
+                    />
+                    <Button
+                      label={t('trabajo.invitations.decline')}
+                      accessibilityLabel={t('trabajo.invitations.declineName', {
+                        name: company.name,
+                      })}
+                      variant="ghost"
+                      small
+                      onPress={() => void answer.run(company.id, false)}
+                    />
+                  </View>
                 </View>
-              }
-              last={i === invitations.length - 1}
-            />
-          ))}
+              </Card>
+            ))}
+          </View>
         </ListSection>
       ) : null}
-      {data && !companies.length && !invitations.length ? (
+      {unknown ? (
+        // Que no carguen no puede parecer que no hay ninguna.
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+          <Text tone="danger" style={{ flex: 1 }}>
+            {t('trabajo.invitations.notLoaded')}
+          </Text>
+          <Button
+            label={t('common.retry')}
+            variant="secondary"
+            small
+            onPress={() => void reload()}
+          />
+        </View>
+      ) : null}
+      {data && !unknown && !companies.length && !invitations.length ? (
         <EmptyState
           icon="trabajo"
           title={t('trabajo.noCompanies')}
@@ -180,7 +151,16 @@ export default function MyCompanies() {
       <View>
         {companies.map((company, i) => {
           const linked = Boolean(venue.restaurante) && company.restaurantId === venue.restaurante;
-          const place = `${t(`trabajo.role.${company.role}`)} · ${company.city}`;
+          const elsewhere = Boolean(venue.restaurante) && !linked && Boolean(company.restaurantId);
+          const { pending } = company;
+          const place = [
+            `${t(`trabajo.role.${company.role}`)} · ${company.city}`,
+            elsewhere ? t('trabajo.venue.elsewhere') : null,
+            pending?.unpaid ? t('trabajo.pendingUnpaid', { count: pending.unpaid }) : null,
+            pending?.applicants ? t('trabajo.pendingNew', { count: pending.applicants }) : null,
+          ]
+            .filter(Boolean)
+            .join(' · ');
           return (
             <ListItem
               key={company.id}
@@ -201,22 +181,57 @@ export default function MyCompanies() {
               chevron={!venue.restaurante}
               last={i === companies.length - 1}
               onPress={() =>
-                venue.restaurante
-                  ? void link.run(company.id, linked)
-                  : router.push({ pathname: '/trabajo/empresas/[id]', params: { id: company.id } })
+                elsewhere
+                  ? setMoving(company)
+                  : venue.restaurante
+                    ? void link.run(company.id, linked)
+                    : router.push({
+                        pathname: '/trabajo/empresas/[id]',
+                        params: { id: company.id },
+                      })
               }
             />
           );
         })}
       </View>
-      {adding ? (
-        <NewCompany
-          onClose={() => setAdding(false)}
+      {moving ? (
+        <ConfirmSheet
+          title={t('trabajo.venue.move')}
+          text={t('trabajo.venue.moveText', { company: moving.name, name: venue.nombre ?? '' })}
+          onConfirm={async () => {
+            setMoving(null);
+            await link.run(moving.id, false);
+          }}
+          onClose={() => setMoving(null)}
+        />
+      ) : null}
+      {data ? (
+        <CompanySheet
+          // Al crear una, la siguiente empieza en blanco.
+          key={data.companies.length}
+          visible={sheet === 'company'}
+          onClose={close}
           onSaved={() => {
-            setAdding(false);
+            close();
             void reload();
           }}
         />
+      ) : null}
+      {sheet === 'profile' || sheet === 'joining' ? (
+        <Sheet
+          visible
+          title={t(sheet === 'profile' ? 'trabajo.newCompany' : 'trabajo.invitations.title')}
+          onClose={close}
+        >
+          <NeedProfile
+            text={t(
+              sheet === 'profile'
+                ? 'trabajo.needProfileCompany'
+                : 'trabajo.invitations.needProfile',
+            )}
+            onGo={close}
+          />
+        </Sheet>
       ) : null}
     </Screen>
   );

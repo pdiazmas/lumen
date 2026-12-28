@@ -77,6 +77,8 @@ export const transfers = wallet.table(
       .references(() => accounts.id),
     /** Céntimos enteros de euro, siempre positivos. */
     amountCents: integer('amount_cents').notNull(),
+    /** De una compra o su devolución, lo que cuenta para el cashback si no es todo (BAN-21). */
+    rewardCents: integer('reward_cents'),
     concept: text('concept').notNull(),
     source: text('source').$type<TopupSource>(),
     /** Referencia de la operación en la entidad socia. */

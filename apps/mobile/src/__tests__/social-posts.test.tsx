@@ -1,8 +1,9 @@
 import type { Activity, Story } from '@lumen/contracts';
 import { AppState, type AppStateStatus } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { shareToSocial } from '@/shell/shareToSocial';
 import { usePreferences } from '@/state/preferences';
-import { mockServer, routes, signedIn } from '@/testing/router';
+import { mockServer, serverFailure, routes, signedIn } from '@/testing/router';
 import { JORDI, LAIA, page, photo, post, POST_ID } from '@/testing/socialFixtures';
 
 jest.mock('@/pillars/social/photos', () => ({
@@ -150,6 +151,15 @@ describe('Nueva publicación (SOC-04)', () => {
       }),
     );
     expect(await screen.findByRole('link', { name: 'Abrir Can Segre' })).toBeTruthy();
+  });
+
+  test('cerrar lo que se empezó desde otra pantalla vuelve a ella (R10B-02)', async () => {
+    mockServer({ '/v1/social/hashtags/FiraDeNadal/posts': [page([])] });
+    await renderRouter(routes(), { initialUrl: '/social/etiqueta/FiraDeNadal' });
+    await act(() => shareToSocial({ kind: 'restaurante', id: POST_ID }, 'Can Segre'));
+    expect(screen).toHavePathname('/social/crear');
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen).toHavePathname('/social/etiqueta/FiraDeNadal');
   });
 });
 
@@ -325,11 +335,7 @@ describe('Destacadas (SOC-09)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/social/destacada' });
     await fireEvent.changeText(await screen.findByLabelText('Nombre de la destacada'), 'Viajes');
-    await screen.findByLabelText('Nombre de la destacada');
-    const unselected = (await screen.findAllByRole('button')).filter(
-      (b) => b.props.accessibilityState?.selected === false,
-    );
-    await fireEvent.press(unselected[0]!);
+    await fireEvent.press(await screen.findByRole('button', { name: /^Historia del/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() =>
       expect(calls.find((c) => c.path === '/v1/social/highlights')?.body).toEqual({
@@ -470,5 +476,21 @@ describe('Reels y editor de vídeo (SOC-05, SOC-06, SOC-31)', () => {
       subtitles: [],
       overlay: 'Coca de recapte',
     });
+  });
+
+  test('si se corta al publicar, repetirlo no vuelve a subir ni a cambiar el vídeo', async () => {
+    const { setDraftVideo } = require('@/pillars/social/draft');
+    const { uploadVideo } = require('@/pillars/social/photos');
+    uploadVideo.mockClear();
+    setDraftVideo({ uri: 'file:///corte.mov', durationMs: 10_000 });
+    const calls = mockServer({ '/v1/social/posts': [serverFailure(500, 'INTERNAL'), reel] });
+    const sent = (end: string) => calls.filter((c) => c.path.endsWith(end)).length;
+    await renderRouter(routes(), { initialUrl: '/social/publicar' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Compartir' }));
+    await waitFor(() => expect(sent('/v1/social/posts')).toBe(1));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Compartir' }));
+    await waitFor(() => expect(sent('/v1/social/posts')).toBe(2));
+    expect(sent('/details')).toBe(1);
+    expect(uploadVideo).toHaveBeenCalledTimes(1);
   });
 });

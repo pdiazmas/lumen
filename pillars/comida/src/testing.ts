@@ -5,6 +5,8 @@ import {
   type MerchantCharge,
   type MerchantPayout,
   type MerchantRefund,
+  type DishInput,
+  type OwnedRestaurantInput,
 } from '@lumen/contracts';
 import { initCrypto, uuidv7 } from '@lumen/crypto';
 import { drizzle } from 'drizzle-orm/pglite';
@@ -70,16 +72,28 @@ export class FakeWallet implements WalletPort {
   }
 }
 
+/**
+ * La base ya migrada, una vez por archivo de pruebas: cada prueba parte de una copia, que tarda la
+ * quinta parte que crearla y migrarla de nuevo.
+ */
+let migrated: Promise<Blob | File> | undefined;
+async function migratedData() {
+  const client = new PGlite();
+  await migrate(drizzle({ client, schema }), { migrationsFolder: COMIDA_MIGRATIONS });
+  const data = await client.dumpDataDir('none');
+  await client.close();
+  return data;
+}
+
 /** Comida sobre PGlite con la cartera que se le pase (la real en las pruebas del servidor). */
 export async function createTestComida(
   wallet: WalletPort,
   /** Lo que la identidad sabe de cada cuenta: sin decir nada, todas activas y con permiso. */
-  people: Partial<Pick<ComidaContext, 'activeAmong' | 'mayUseOrders'>> = {},
+  people: Partial<Omit<ComidaContext, 'db' | 'wallet' | 'clock'>> = {},
 ) {
   await initCrypto();
-  const client = new PGlite();
+  const client = new PGlite({ loadDataDir: await (migrated ??= migratedData()) });
   const db = drizzle({ client, schema });
-  await migrate(db, { migrationsFolder: COMIDA_MIGRATIONS });
   // Mediodía en la hora local de los restaurantes: todos los de prueba están abiertos.
   const clock = {
     base: new Date('2026-12-21T13:00:00+01:00').getTime(),
@@ -90,6 +104,9 @@ export async function createTestComida(
     db: db as unknown as ComidaDb,
     wallet,
     activeAmong: async (ids) => new Set(ids),
+    closedAmong: async () => new Set(),
+    fundsHeldAmong: async () => new Set(),
+    isBlockedBetween: async () => false,
     mayUseOrders: async () => true,
     ...people,
     clock,
@@ -102,11 +119,53 @@ export async function setupComida() {
   const wallet = new FakeWallet();
   /** Cuentas con una medida de moderación. */
   const inactive = new Set<string>();
+  /** Cuentas cerradas por moderación y, de ellas, las cerradas por estafa. */
+  const closed = new Set<string>();
+  const held = new Set<string>();
   /** Cuentas que no dejan usar sus pedidos para recomendarles. */
   const discreet = new Set<string>();
+  /** Quién ha bloqueado a quién. */
+  const blocks: [string, string][] = [];
   const env = await createTestComida(wallet, {
     activeAmong: async (ids) => new Set(ids.filter((id) => !inactive.has(id))),
+    closedAmong: async (ids) => new Set(ids.filter((id) => closed.has(id))),
+    fundsHeldAmong: async (ids) => new Set(ids.filter((id) => held.has(id))),
+    isBlockedBetween: async (a, b) => blocks.some((pair) => pair.includes(a) && pair.includes(b)),
     mayUseOrders: async (id) => !discreet.has(id),
   });
-  return { ...env, wallet, inactive, discreet };
+  return { ...env, wallet, inactive, closed, held, discreet, blocks };
+}
+
+/** Casa Laia, abierta todo el día, con un fricandó a la venta. */
+export async function setupVenue(
+  ownerId: string,
+  { deliveryFeeCents, priceCents }: { deliveryFeeCents: number; priceCents: number },
+) {
+  const env = await setupComida();
+  const house: OwnedRestaurantInput = {
+    name: 'Casa Laia',
+    cuisine: 'catalana',
+    priceLevel: 2,
+    description: '',
+    address: 'Carrer de Baix 3',
+    prepMinutes: 20,
+    delivery: true,
+    pickup: true,
+    deliveryFeeCents,
+    opensAt: '00:00',
+    closesAt: '00:00',
+    seats: 60,
+  };
+  const stew: DishInput = {
+    section: 'Platos',
+    name: 'Fricandó',
+    description: '',
+    priceCents,
+    allergens: [],
+    traces: [],
+    diets: [],
+  };
+  const { id: venueId } = await env.comida.owners.create(ownerId, house);
+  const { id: stewId } = await env.comida.owners.addDish(ownerId, venueId, stew);
+  return { ...env, house, stew, venueId, stewId };
 }

@@ -1,9 +1,12 @@
 import {
   AVAILABILITIES,
+  COMPANY_NAME_MAX,
   JOB_PROVINCES,
   LANGUAGE_LEVELS,
   PROFILE_ITEMS_MAX,
   PROFILE_SKILLS_MAX,
+  SCHOOL_NAME_MAX,
+  type JobProvince,
   type Language,
   type WorkProfile,
 } from '@lumen/contracts';
@@ -12,14 +15,14 @@ import {
   Chip,
   IconButton,
   ListItem,
-  SecurityAlert,
   Sheet,
   Switch,
   Text,
   TextField,
+  announce,
   space,
 } from '@lumen/ui';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -30,15 +33,23 @@ import { EditScreen } from '@/shell/EditScreen';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection, SectionTitle } from '@/shell/ListSection';
+import { useUnsaved } from '@/shell/useUnsaved';
+import { useNeedsVerification } from '@/shell/VerifyFirst';
 import { trabajoApi } from './api';
+import { Lacking } from './Lacking';
+import { parseSkills, useSkillsError } from './texts';
 import { ProfileDocuments } from './ProfileDocuments';
 import { PeriodEntries } from './PeriodEntries';
+import { VerifyWork } from './VerifyWork';
 
-const EMPTY: WorkProfile = {
+/** Un perfil a medio escribir: la provincia la elige cada cual, no se da por supuesta. */
+type Draft = Omit<WorkProfile, 'province'> & { province: JobProvince | null };
+
+const EMPTY: Draft = {
   name: '',
   headline: '',
   about: '',
-  province: 'barcelona',
+  province: null,
   experience: [],
   education: [],
   skills: [],
@@ -47,18 +58,8 @@ const EMPTY: WorkProfile = {
   openToWork: true,
 };
 
-/** «sala, caja» → ['sala', 'caja']: sin repetidos ni huecos, en minúsculas como las guarda el servidor. */
-const parseSkills = (text: string) => [
-  ...new Set(
-    text
-      .split(',')
-      .map((skill) => skill.trim().toLowerCase())
-      .filter((skill) => skill.length >= 2),
-  ),
-];
-
 /** El formulario entero como texto: comparar dos dice si hay cambios sin guardar. */
-const snapshot = (profile: WorkProfile, skills: string) => JSON.stringify([profile, skills]);
+const snapshot = (profile: Draft, skills: string) => JSON.stringify([profile, skills]);
 
 function LanguageSheet({ onAdd, onClose }: { onAdd: (l: Language) => void; onClose: () => void }) {
   const { t } = useTranslation();
@@ -95,14 +96,16 @@ function LanguageSheet({ onAdd, onClose }: { onAdd: (l: Language) => void; onClo
  */
 export default function Profile() {
   const { t } = useTranslation();
+  const skillsError = useSkillsError();
+  const { oferta } = useLocalSearchParams<{ oferta?: string }>();
   const { data, failed, reload } = useFocusedResource(trabajoApi.profile);
-  const [profile, setProfile] = useState<WorkProfile>(EMPTY);
+  const [profile, setProfile] = useState<Draft>(EMPTY);
   const [skills, setSkills] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [addingLanguage, setAddingLanguage] = useState(false);
   const [savedOnce, setSavedOnce] = useState(false);
   // Lo último guardado (o cargado), para saber si hay cambios que guardar.
-  const [baseline, setBaseline] = useState('');
+  const [baseline, setBaseline] = useState(snapshot(EMPTY, ''));
   // Lo que venga del servidor rellena el formulario una sola vez: después manda lo que se escribe.
   useEffect(() => {
     if (!data || loaded) return;
@@ -113,18 +116,35 @@ export default function Profile() {
       setBaseline(snapshot(data.profile, data.profile.skills.join(', ')));
     }
   }, [data, loaded]);
-  const set = <K extends keyof WorkProfile>(key: K, value: WorkProfile[K]) =>
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setProfile((current) => ({ ...current, [key]: value }));
+  const exists = Boolean(data?.profile) || savedOnce;
   const save = useAction(async () => {
+    const { province } = profile;
+    if (!province) return;
     await trabajoApi.saveProfile({
       ...profile,
-      skills: parseSkills(skills).slice(0, PROFILE_SKILLS_MAX),
+      province,
+      skills: parseSkills(skills),
     });
     setSavedOnce(true);
     setBaseline(snapshot(profile, skills));
+    if (exists || !oferta) return;
+    // Venía de inscribirse: con el perfil hecho, lo siguiente es la oferta.
+    announce(t('trabajo.said.profileSaved'));
+    router.navigate({ pathname: '/trabajo/oferta/[id]', params: { id: oferta } });
   });
-  const exists = Boolean(data?.profile) || savedOnce;
-  const notVerified = save.errorCode === 'FORBIDDEN';
+  const changed = snapshot(profile, skills) !== baseline;
+  // Con el botón apagado, qué falta por rellenar.
+  const missing = [
+    profile.name.trim() ? null : t('trabajo.name'),
+    profile.headline.trim() ? null : t('trabajo.headline'),
+    profile.province ? null : t('trabajo.whereLabel'),
+  ].filter((field) => field !== null);
+  const unsaved = useUnsaved(loaded && changed);
+  // Se pide antes de rellenar nada: al guardar, el servidor no lo aceptaría.
+  const unverified = useNeedsVerification(loaded && !data?.profile);
+  if (unverified) return <VerifyWork title={t('trabajo.profile')} back="/trabajo/perfil" />;
   // Sin lo guardado no se pinta el formulario: vacío parecería un perfil nuevo y «Guardar» pisaría
   // el de verdad al volver la conexión.
   if (!loaded) {
@@ -143,8 +163,8 @@ export default function Profile() {
     <EditScreen
       title={t('trabajo.profile')}
       save={save}
-      canSave={Boolean(profile.name.trim() && profile.headline.trim())}
-      changed={snapshot(profile, skills) !== baseline}
+      canSave={Boolean(!missing.length && !skillsError(skills, PROFILE_SKILLS_MAX))}
+      changed={changed}
     >
       {/* Arriba del todo: al final del formulario quedaba junto al pie «Guardar» y no se llegaba. */}
       {exists ? (
@@ -159,16 +179,17 @@ export default function Profile() {
           />
         </ListSection>
       ) : null}
-      {notVerified ? (
-        <SecurityAlert
-          title={t('kyc.title')}
-          text={t('trabajo.verifyFirstText')}
-          actions={
-            <Button label={t('kyc.verify')} small onPress={() => router.push('/verificacion')} />
-          }
-        />
+      {data?.workRating ? (
+        <View style={{ gap: space[1] }}>
+          <SectionTitle>{t('trabajo.rate.mineTitle')}</SectionTitle>
+          <Text>{t('trabajo.rate.summary', data.workRating)}</Text>
+          <Text variant="bodySm" tone="inkMuted">
+            {t('trabajo.rate.mineText')}
+          </Text>
+        </View>
       ) : null}
-      {savedOnce && !save.error ? <Text tone="success">{t('trabajo.profileSaved')}</Text> : null}
+      {savedOnce && !changed ? <Text tone="success">{t('trabajo.profileSaved')}</Text> : null}
+      {unsaved.sheet}
       <Switch
         label={t('trabajo.openToWork')}
         description={t('trabajo.openToWorkText')}
@@ -226,6 +247,7 @@ export default function Profile() {
       <TextField
         label={t('trabajo.skills')}
         help={t('trabajo.skillsHelp')}
+        error={skillsError(skills, PROFILE_SKILLS_MAX)}
         value={skills}
         onChangeText={setSkills}
         autoCapitalize="none"
@@ -234,7 +256,11 @@ export default function Profile() {
       <PeriodEntries
         title={t('trabajo.experience')}
         addLabel={t('trabajo.addExperience')}
-        labels={{ what: t('trabajo.role.label'), where: t('trabajo.companyField') }}
+        labels={{
+          what: t('trabajo.role.label'),
+          where: t('trabajo.companyField'),
+          whereMax: COMPANY_NAME_MAX,
+        }}
         max={PROFILE_ITEMS_MAX}
         entries={profile.experience.map(({ role, company, ...years }) => ({
           what: role,
@@ -251,7 +277,11 @@ export default function Profile() {
       <PeriodEntries
         title={t('trabajo.education')}
         addLabel={t('trabajo.addEducation')}
-        labels={{ what: t('trabajo.degree'), where: t('trabajo.school') }}
+        labels={{
+          what: t('trabajo.degree'),
+          where: t('trabajo.school'),
+          whereMax: SCHOOL_NAME_MAX,
+        }}
         max={PROFILE_ITEMS_MAX}
         entries={profile.education.map(({ title, school, ...years }) => ({
           what: title,
@@ -271,6 +301,7 @@ export default function Profile() {
             key={`${index}:${language.name}`}
             title={language.name}
             subtitle={t(`trabajo.level.${language.level}`)}
+            last={index === profile.languages.length - 1}
             trailing={
               <IconButton
                 icon="papelera"
@@ -285,16 +316,21 @@ export default function Profile() {
             }
           />
         ))}
-        <Button
-          label={t('trabajo.addLanguage')}
-          variant="secondary"
-          icon="anadir"
-          small
-          onPress={
-            profile.languages.length < PROFILE_ITEMS_MAX ? () => setAddingLanguage(true) : undefined
-          }
-        />
+        <View style={{ marginTop: space[2] }}>
+          <Button
+            label={t('trabajo.addLanguage')}
+            variant="secondary"
+            icon="anadir"
+            small
+            onPress={
+              profile.languages.length < PROFILE_ITEMS_MAX
+                ? () => setAddingLanguage(true)
+                : undefined
+            }
+          />
+        </View>
       </ListSection>
+      <Lacking fields={missing} />
       {exists ? <ProfileDocuments /> : null}
       {addingLanguage ? (
         <LanguageSheet

@@ -1,5 +1,5 @@
 import { collectExport, type CopyCoverage } from '@lumen/contracts';
-import { and, eq, getTableName, isNotNull } from 'drizzle-orm';
+import { and, eq, getTableName, isNotNull, sql } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { TiendaContext } from './context';
 import * as s from './schema';
@@ -22,8 +22,8 @@ export const TIENDA_COPY: CopyCoverage = {
 
 /** Lo que las listas de la app no enseñan: devoluciones con su texto, denuncias y ventas. */
 export async function exportTiendaRows({ db }: TiendaContext, accountId: string) {
-  const { orders } = s;
-  const [returns, sales, rows] = await Promise.all([
+  const { orders, orderItems } = s;
+  const [returns, fromAds, sales, rows] = await Promise.all([
     db
       .select({
         orderId: orders.id,
@@ -33,6 +33,12 @@ export async function exportTiendaRows({ db }: TiendaContext, accountId: string)
       })
       .from(orders)
       .where(and(eq(orders.buyerId, accountId), isNotNull(orders.returnAskedAt))),
+    // Lo que se compró tras abrir un anuncio en Reels.
+    db
+      .select({ orderId: orders.id, name: orderItems.name, adId: orderItems.adId })
+      .from(orderItems)
+      .innerJoin(orders, eq(orders.id, orderItems.orderId))
+      .where(and(eq(orders.buyerId, accountId), isNotNull(orderItems.adId))),
     // De lo vendido, sin nada de quien compró: sus datos son suyos.
     db
       .select({
@@ -47,10 +53,23 @@ export async function exportTiendaRows({ db }: TiendaContext, accountId: string)
         deliveredAt: orders.deliveredAt,
         cancelledAt: orders.cancelledAt,
         returnedAt: orders.returnedAt,
+        cancelledBy: orders.cancelledBy,
+        returnedBy: orders.returnedBy,
+        decidedAt: orders.decidedAt,
+        /** Lo que contestó LUMEN a las dos partes. */
+        decisionText: orders.decisionText,
+        paidAt: sql<Date | null>`case when ${orders.payoutId} is not null then ${orders.settledAt} end`,
+        returnAddress: orders.returnAddress,
+        /** Lo que escribió esta persona al no estar de acuerdo. */
+        disputeText: orders.disputeText,
+        items: sql<{ name: string; variant: string; quantity: number; unitPriceCents: number }[]>`(
+          select json_agg(json_build_object('name', ${orderItems.name}, 'variant', ${orderItems.variantName},
+            'quantity', ${orderItems.quantity}, 'unitPriceCents', ${orderItems.unitPriceCents}))
+          from ${orderItems} where ${orderItems.orderId} = ${orders.id})`,
       })
       .from(orders)
       .where(eq(orders.sellerId, accountId)),
     collectExport(OWN, ([table, owner]) => db.select().from(table).where(eq(owner, accountId))),
   ]);
-  return { ...rows, returns, sales };
+  return { ...rows, returns, fromAds, sales };
 }

@@ -21,6 +21,14 @@ describe('los modos se cumplen en el servidor (NUC-09, NUC-10)', () => {
         .expect(200)
     ).body.id as string;
 
+  test('en Trabajo no hay seguidores: quien los elija desde una app antigua deja escribir a todos', async () => {
+    await start('', { social: true });
+    const marta = await user('martasoler');
+    expect(await modeOf(marta.auth, 'social')).toMatchObject({ messages: 'everyone' });
+    await setMode(marta.auth, 'work', { messages: 'followers' }).expect(200);
+    expect(await modeOf(marta.auth, 'work')).toMatchObject({ messages: 'everyone' });
+  });
+
   test('Social: «Privado» es la cuenta privada, y apagado nadie la ve ni se publica', async () => {
     await start('', { social: true });
     const marta = await user('martasoler');

@@ -71,8 +71,8 @@ describe('Anuncios en Reels (EMP-06)', () => {
   test('un anuncio visto descansa un día y uno oculto no vuelve', async () => {
     await advertise(LAIA, 10);
     const [ad] = (await adsFor(MARTA)).ads;
-    await social().ads.record(MARTA, ad!.id, 'visto');
-    await social().ads.record(MARTA, ad!.id, 'abierto');
+    for (const event of ['visto', 'visto', 'abierto', 'abierto'] as const)
+      await social().ads.record(MARTA, ad!.id, event);
     expect((await adsFor(MARTA)).ads).toEqual([]);
     expect((await adsFor(JORDI)).ads).toHaveLength(1);
     later(25 * HOUR);
@@ -93,7 +93,8 @@ describe('Anuncios en Reels (EMP-06)', () => {
     await social().saves.save(MARTA, taste.id, null);
     const { ads } = await adsFor(MARTA, { personalized: true });
     expect(ads.map((ad) => ad.post.id)).toEqual([liked.id, other.id]);
-    expect(ads.every((ad) => ad.personalized)).toBe(true);
+    // Solo se dice que es por sus gustos donde sus gustos han contado.
+    expect(ads.map((ad) => ad.personalized)).toEqual([true, false]);
     const before = (await adsFor(MARTA)).ads.map((ad) => ad.id);
     await social().recommendations.purge(MARTA);
     await social().interactions.unlike(MARTA, taste.id);
@@ -117,13 +118,14 @@ describe('Anuncios en Reels (EMP-06)', () => {
     const untagged = await reel(LAIA, '', false);
     const create = (owner: string, postId: string, n: number) =>
       social().ads.create(owner, venue(), { postId, productId: id(n) });
-    await expect(create(LAIA, post.id, 10)).rejects.toMatchObject({ code: 'CONFLICT' });
+    // Repetir el alta no la duplica.
+    await create(LAIA, post.id, 10);
     await expect(create(LAIA, untagged.id, 10)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(create(MARTA, post.id, 11)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     const panel = await mine(LAIA, [product(11)]);
     expect(panel.reels.map((r) => r.id)).toEqual([post.id]);
     // El plato ya no se vende: el anuncio sigue en la lista, sin producto.
-    expect(panel.ads).toMatchObject([{ product: null, active: true }]);
+    expect(panel.ads).toMatchObject([{ product: null, active: true, state: 'sin-producto' }]);
     const adId = panel.ads[0]!.id;
     await expect(social().ads.setActive(MARTA, adId, false)).rejects.toMatchObject({
       code: 'NOT_FOUND',
@@ -144,21 +146,124 @@ describe('Anuncios en Reels (EMP-06)', () => {
     await social().ads.create(LAIA, shop, ad);
     const adId = (await adsFor(MARTA)).ads[0]!.id;
     await social().ads.record(MARTA, adId, 'visto');
-    expect((await social().ads.openedBy(MARTA, [adId])).size).toBe(0);
+    const opened = (who: string) => social().ads.openedFor(who, [id(10)]);
+    expect((await opened(MARTA)).size).toBe(0);
     await social().ads.record(MARTA, adId, 'abierto');
-    expect(await social().ads.openedBy(MARTA, [adId])).toEqual(new Map([[adId, id(10)]]));
-    expect((await social().ads.openedBy(JORDI, [adId])).size).toBe(0);
+    expect((await opened(JORDI)).size).toBe(0);
+    // Quitar el anuncio, o el reel, no evita la comisión de lo que ya trajo.
+    await social().ads.remove(LAIA, adId);
+    expect(await opened(MARTA)).toEqual(new Map([[id(10), adId]]));
+    await social().posts.remove(LAIA, post.id);
+    expect(await opened(MARTA)).toEqual(new Map([[id(10), adId]]));
+    later(8 * 24 * HOUR);
+    expect((await opened(MARTA)).size).toBe(0);
   });
 
-  test('lo visto se olvida a los 90 días y todo se va con la cuenta', async () => {
+  test('solo cuenta abrir lo que se enseña, y las cifras no bajan con el tiempo', async () => {
+    await advertise(LAIA, 10);
+    const adId = (await adsFor(MARTA)).ads[0]!.id;
+    const count = async () => {
+      const [ad] = (await mine(LAIA)).ads;
+      return [ad!.views, ad!.opens];
+    };
+    await social().ads.record(MARTA, adId, 'abierto');
+    expect(await count()).toEqual([0, 0]);
+    await social().ads.record(MARTA, adId, 'visto');
+    await social().ads.record(MARTA, adId, 'abierto');
+    await social().ads.setActive(LAIA, adId, false);
+    await social().ads.record(JORDI, adId, 'visto');
+    await social().ads.record(JORDI, adId, 'abierto');
+    expect(await count()).toEqual([2, 1]);
+    later(91 * 24 * HOUR);
+    await social().ads.purgeExpired();
+    expect(await count()).toEqual([2, 1]);
+    // Tampoco cuando alguien borra su cuenta.
+    await social().ads.setActive(LAIA, adId, true);
+    await social().ads.record(MARTA, adId, 'visto');
+    await social().ads.purge(MARTA);
+    expect(await count()).toEqual([3, 1]);
+  });
+
+  test('ocultar vale para el reel entero y para siempre, aunque se vuelva a anunciar', async () => {
+    const post = await advertise(LAIA, 10);
+    const [ad] = (await adsFor(MARTA)).ads;
+    await social().ads.record(MARTA, ad!.id, 'oculto');
+    await social().ads.remove(LAIA, ad!.id);
+    for (const n of [10, 11])
+      await social().ads.create(LAIA, venue(), { postId: post.id, productId: id(n) });
+    expect((await mine(LAIA)).ads).toHaveLength(2);
+    later(91 * 24 * HOUR);
+    await social().ads.purgeExpired();
+    expect((await adsFor(MARTA)).ads).toEqual([]);
+    // Queda que lo ocultó, no cuándo lo vio (R3A-13).
+    expect(await social().exportAccount(MARTA)).toMatchObject({
+      adViews: [{ hidden: true, seenAt: null, openedAt: null }],
+    });
+    // El mismo reel no sale dos veces, aunque anuncie dos productos.
+    expect((await adsFor(JORDI)).ads).toHaveLength(1);
+  });
+
+  test('un negocio con muchos anuncios no tapa a los demás', async () => {
+    for (const n of [10, 11, 12]) await advertise(LAIA, n);
+    const other = await reel(JORDI);
+    await social().ads.create(JORDI, venue(), { postId: other.id, productId: id(10) });
+    const authors = (await adsFor(MARTA)).ads.map((ad) => ad.post.author.accountId);
+    expect(authors.filter((author) => author === LAIA)).toHaveLength(2);
+    expect(authors).toContain(JORDI);
+  });
+
+  test('los temas delicados no eligen anuncios', async () => {
+    await advertise(LAIA, 10, 'Menú #ramadan');
+    const taste = await reel(JORDI, 'Hoy empieza #ramadan', false);
+    await social().saves.save(MARTA, taste.id, null);
+    const { ads } = await adsFor(MARTA, { personalized: true });
+    expect(ads).toMatchObject([{ personalized: false }]);
+  });
+
+  test('las ventas de cada anuncio y por qué no sale', async () => {
+    const post = await advertise(LAIA, 10);
+    const [ad] = (await mine(LAIA)).ads;
+    const sold = { sales: 2, salesCents: 1_780, commissionCents: 89 };
+    const panel = await social().ads.ofVenue(LAIA, {
+      ...venue(),
+      salesOf: async ([adId]) => new Map([[adId!, sold]]),
+    });
+    expect(panel.ads).toMatchObject([{ ...sold, state: 'activo' }]);
+    await social().ads.setActive(LAIA, ad!.id, false);
+    expect((await mine(LAIA)).ads).toMatchObject([{ id: ad!.id, state: 'pausado', sales: 0 }]);
+    await social().ads.setActive(LAIA, ad!.id, true);
+    await social().posts.setArchived(LAIA, post.id, true);
+    expect((await mine(LAIA)).ads).toMatchObject([{ state: 'sin-reel' }]);
+  });
+
+  test('lo que no se vende conserva su nombre y su motivo, y lo quitado se ve una semana', async () => {
+    await advertise(LAIA, 10);
+    const [, ...rest] = MENU;
+    const offSale = [{ product: product(10), why: 'vacaciones' as const }];
+    const paused = await social().ads.ofVenue(LAIA, { ...venue(rest), offSale });
+    expect(paused.ads).toMatchObject([{ state: 'vacaciones', product: { name: 'Plato 10' } }]);
+    await social().ads.remove(LAIA, paused.ads[0]!.id);
+    expect(await mine(LAIA)).toMatchObject({ ads: [], stopped: [{ id: paused.ads[0]!.id }] });
+    later(8 * 24 * HOUR);
+    expect((await mine(LAIA)).stopped).toEqual([]);
+  });
+
+  test('al borrar el reel, el anuncio pasa a los de antes con sus cifras (R5A-04)', async () => {
+    const post = await advertise(LAIA, 10);
+    const [ad] = (await adsFor(MARTA)).ads;
+    await social().ads.record(MARTA, ad!.id, 'visto');
+    await social().ads.record(MARTA, ad!.id, 'abierto');
+    await social().posts.remove(LAIA, post.id);
+    expect(await mine(LAIA)).toMatchObject({ ads: [], stopped: [{ id: ad!.id, opens: 1 }] });
+  });
+
+  test('todo se va con la cuenta', async () => {
     await advertise(LAIA, 10);
     const [ad] = (await adsFor(MARTA)).ads;
     await social().ads.record(MARTA, ad!.id, 'oculto');
     expect(await social().exportAccount(MARTA)).toMatchObject({ adViews: [{ hidden: true }] });
-    later(91 * 24 * HOUR);
-    await social().ads.purgeExpired();
-    expect((await adsFor(MARTA)).ads).toHaveLength(1);
+    expect((await adsFor(JORDI)).ads).toHaveLength(1);
     await social().purgeAccount(LAIA);
-    expect((await adsFor(MARTA)).ads).toEqual([]);
+    expect((await adsFor(JORDI)).ads).toEqual([]);
   });
 });

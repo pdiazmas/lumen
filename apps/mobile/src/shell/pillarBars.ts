@@ -9,7 +9,7 @@ export interface BarLink {
 }
 
 /**
- * Las secciones de cada pilar (TRV-01): pestañas arriba en el móvil (`SectionPager`) y enlaces bajo
+ * Las secciones de cada pilar (TRV-01): pestañas abajo en el móvil (`SectionPager`) y enlaces bajo
  * su pilar en la barra lateral de ordenador.
  */
 export const PILLAR_BARS: Partial<Record<AppPillar, BarLink[]>> = {

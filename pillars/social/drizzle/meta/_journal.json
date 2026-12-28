@@ -127,6 +127,34 @@
       "when": 1798313828615,
       "tag": "0017_invitado-en",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798400374055,
+      "tag": "0018_anuncios-auditoria",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798403782458,
+      "tag": "0019_totales-anuncios",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798415612548,
+      "tag": "0020_anuncios-sin-reel",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798456151304,
+      "tag": "0021_pruebas_denuncias",
+      "breakpoints": true
     }
   ]
 }

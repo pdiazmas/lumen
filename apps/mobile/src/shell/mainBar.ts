@@ -1,5 +1,5 @@
 /**
- * La barra inferior enseña cuatro pilares, dos a cada lado del botón central (Pau, 24-12): con
+ * La barra de pilares enseña cuatro pilares, dos a cada lado del botón central (Pau, 24-12): con
  * tantos pilares ya no caben todos. El resto se abre desde ese botón.
  */
 

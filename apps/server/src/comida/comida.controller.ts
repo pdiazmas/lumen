@@ -2,8 +2,10 @@ import type { Comida } from '@lumen/comida';
 import {
   AddressInputSchema,
   AvailabilityQuerySchema,
+  OrderCancelSchema,
   OrderCreateSchema,
   OrderIssueInputSchema,
+  OrderListQuerySchema,
   FoodListInputSchema,
   FoodListSharingSchema,
   ReservationCreateSchema,
@@ -11,6 +13,7 @@ import {
   WaitlistJoinSchema,
   RestaurantQuerySchema,
   ReviewInputSchema,
+  ReviewListQuerySchema,
   ReviewReportSchema,
   type Availability,
   type AvailabilityQuery,
@@ -27,13 +30,16 @@ import {
   type WaitlistJoin,
   type ReviewInput,
   type ReviewList,
+  type ReviewListQuery,
   type ReviewReport,
   type Address,
   type AddressInput,
   type AddressList,
   type Order,
+  type OrderCancel,
   type OrderCreate,
   type OrderList,
+  type OrderListQuery,
   type Restaurant,
   type RestaurantList,
   type RestaurantQuery,
@@ -52,6 +58,7 @@ import {
   perHour,
   type Principal,
 } from '../http/pillar';
+import { WhilePaused } from '../security/decorators';
 import { ReportForwarder } from '../moderation/forwarder';
 import { COMIDA } from './tokens';
 
@@ -66,12 +73,26 @@ const REVIEW_THROTTLE = perHour(20);
 const REPORT_THROTTLE = perHour(20);
 /** Reclamar devuelve dinero: pocas por hora. */
 const ISSUE_THROTTLE = perHour(10);
+/** Lo que la primera app no conoce de un pedido. */
+const ORDER_LATER = [
+  'answer',
+  'cuisine',
+  'allergens',
+  'traces',
+  'venueAddress',
+  'venueListed',
+  'reviewed',
+];
+/** Lo que la primera app no conoce de las reseñas. */
+const REVIEW_LATER = ['from', 'next'];
 
 /**
  * Restaurantes, carta, direcciones, pedidos, incidencias, favoritos, reseñas y reservas (COM-02, 04,
- * 06, 07, 10 a 12, 18, 23, 24, 26, 31 a 33, 38).
+ * 06, 07, 10 a 12, 18, 23, 24, 26, 31 a 33, 38). Con Comida en pausa no se pide ni se reserva, pero lo
+ * que ya se ha pagado o reservado se sigue viendo, cancelando y reclamando (D-233).
  */
 @Controller('v1/comida')
+@LaterFields('opensAt', 'where')
 @PillarRoute('comida')
 export class ComidaController {
   constructor(
@@ -94,6 +115,7 @@ export class ComidaController {
   }
 
   @Get('restaurants/:id')
+  @LaterFields('mine')
   restaurant(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Restaurant> {
     return this.comida.restaurants.get(id, me.accountId);
   }
@@ -111,18 +133,35 @@ export class ComidaController {
   }
 
   @Get('restaurants/:id/reviews')
-  reviews(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ReviewList> {
-    return this.comida.reviews.list(id, me.accountId);
+  @LaterFields(...REVIEW_LATER)
+  reviews(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodQuery(ReviewListQuerySchema) query: ReviewListQuery,
+  ): Promise<ReviewList> {
+    return this.comida.reviews.list(id, me.accountId, query);
   }
 
   @Put('restaurants/:id/review')
+  @LaterFields(...REVIEW_LATER)
   @Throttle(REVIEW_THROTTLE)
   review(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(ReviewInputSchema) body: ReviewInput,
   ): Promise<ReviewList> {
-    return this.comida.reviews.save(me.accountId, id, body);
+    return this.saveReview(me.accountId, id, body);
+  }
+
+  /** Guarda y pasa el texto por la revisión automática, que solo abre caso (TRV-07). */
+  private async saveReview(accountId: string, id: string, body: ReviewInput): Promise<ReviewList> {
+    const saved = await this.comida.reviews.save(accountId, id, body);
+    const targetId = saved.reviews.find((review) => review.mine)!.id;
+    await this.reports.screen(
+      { origin: 'comida', target: 'resena', targetId, accountId },
+      body.text,
+    );
+    return saved;
   }
 
   @Delete('restaurants/:id/review')
@@ -140,19 +179,70 @@ export class ComidaController {
     @IdParam('id') id: string,
     @ZodBody(ReviewReportSchema) body: ReviewReport,
   ): Promise<void> {
-    const reviews = this.comida.moderation;
-    return this.reports.reportReview({ origin: 'comida', id, reviews }, me.accountId, body);
+    return this.report('resena', me, id, body);
+  }
+
+  /** La respuesta del restaurante es de otra persona que la reseña: se denuncia y se retira sola. */
+  @Post('reviews/:id/reply/report')
+  @HttpCode(204)
+  @Throttle(REPORT_THROTTLE)
+  reportReply(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ReviewReportSchema) body: ReviewReport,
+  ): Promise<void> {
+    return this.report('respuesta', me, id, body);
+  }
+
+  /** Un restaurante entero, con su carta: el caso va sobre la cuenta de quien lo lleva. */
+  @Post('restaurants/:id/report')
+  @HttpCode(204)
+  @Throttle(REPORT_THROTTLE)
+  reportVenue(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ReviewReportSchema) body: ReviewReport,
+  ): Promise<void> {
+    return this.report('local', me, id, body);
+  }
+
+  /** Una lista que ha compartido otra persona. */
+  @Post('lists/:id/report')
+  @HttpCode(204)
+  @Throttle(REPORT_THROTTLE)
+  reportList(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ReviewReportSchema) body: ReviewReport,
+  ): Promise<void> {
+    return this.report('lista', me, id, body);
+  }
+
+  private async report(
+    target: 'resena' | 'respuesta' | 'local' | 'lista',
+    { accountId }: Principal,
+    targetId: string,
+    body: ReviewReport,
+  ): Promise<void> {
+    const said = await this.comida.moderation.reported(target, accountId, targetId);
+    await this.reports.reportSaid({ origin: 'comida', target, targetId }, said, accountId, body);
   }
 
   @Get('restaurants/:id/availability')
+  @LaterFields('seats', 'restaurantName')
   availability(
+    @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodQuery(AvailabilityQuerySchema) query: AvailabilityQuery,
   ): Promise<Availability> {
-    return this.comida.reservations.availability(id, query.date, query.party);
+    // Al cambiar una reserva, su propia mesa cuenta como libre.
+    const own = query.reservation && { ownerId: me.accountId, reservationId: query.reservation };
+    return this.comida.reservations.availability(id, query.date, query.party, own || undefined);
   }
 
   @Get('reservations')
+  @WhilePaused()
+  @LaterFields('byVenue')
   async reservations(@CurrentPrincipal() me: Principal): Promise<ReservationList> {
     return { reservations: await this.comida.reservations.list(me.accountId) };
   }
@@ -177,6 +267,8 @@ export class ComidaController {
   }
 
   @Post('reservations/:id/cancellation')
+  @WhilePaused()
+  @LaterFields('byVenue')
   @HttpCode(200)
   @Throttle(RESERVATION_THROTTLE)
   cancelReservation(
@@ -217,12 +309,16 @@ export class ComidaController {
   @Put('lists/:id/sharing')
   @HttpCode(204)
   @Throttle(LIST_THROTTLE)
-  shareList(
+  async shareList(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(FoodListSharingSchema) body: FoodListSharing,
   ): Promise<void> {
-    return this.comida.lists.setShared(me.accountId, id, body.shared);
+    const { accountId } = me;
+    await this.comida.lists.setShared(accountId, id, body.shared);
+    if (!body.shared) return;
+    const { name } = await this.comida.lists.get(accountId, id);
+    await this.reports.screen({ origin: 'comida', target: 'lista', targetId: id, accountId }, name);
   }
 
   @Put('lists/:id/restaurants/:restaurantId')
@@ -289,12 +385,17 @@ export class ComidaController {
   }
 
   @Get('orders')
-  @LaterFields('answer')
-  async orders(@CurrentPrincipal() me: Principal): Promise<OrderList> {
-    return { orders: await this.comida.orders.list(me.accountId) };
+  @WhilePaused()
+  @LaterFields(...ORDER_LATER)
+  async orders(
+    @CurrentPrincipal() me: Principal,
+    @ZodQuery(OrderListQuerySchema) { limit, before }: OrderListQuery,
+  ): Promise<OrderList> {
+    return { orders: await this.comida.orders.list(me.accountId, limit, before) };
   }
 
   @Post('orders')
+  @LaterFields(...ORDER_LATER)
   @NeedsPillar('banco')
   @Throttle(ORDER_THROTTLE)
   order(
@@ -306,6 +407,7 @@ export class ComidaController {
 
   /** Lo que se hizo con la clave de una compra que se quedó sin respuesta (R9B-01). */
   @Get('purchases/:key')
+  @WhilePaused()
   async placed(
     @CurrentPrincipal() me: Principal,
     @IdParam('key') key: string,
@@ -314,26 +416,35 @@ export class ComidaController {
   }
 
   @Get('orders/:id')
-  @LaterFields('answer')
+  @WhilePaused()
+  @LaterFields(...ORDER_LATER)
   getOrder(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Order> {
     return this.comida.orders.get(me.accountId, id);
   }
 
   @Post('orders/:id/cancellation')
+  @WhilePaused()
+  @LaterFields(...ORDER_LATER)
   @HttpCode(200)
   @Throttle(ORDER_THROTTLE)
-  cancel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Order> {
-    return this.comida.orders.cancel(me.accountId, id);
+  cancel(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(OrderCancelSchema.default({})) body: OrderCancel,
+  ): Promise<Order> {
+    return this.comida.orders.cancel(me.accountId, id, body.expectedRefundCents);
   }
 
   @Post('orders/:id/issue')
+  @WhilePaused()
+  @LaterFields(...ORDER_LATER)
   @HttpCode(200)
   @Throttle(ISSUE_THROTTLE)
-  report(
+  claim(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(OrderIssueInputSchema) body: OrderIssueInput,
   ): Promise<Order> {
-    return this.comida.orders.report(me.accountId, id, body);
+    return this.comida.claims.report(me.accountId, id, body);
   }
 }

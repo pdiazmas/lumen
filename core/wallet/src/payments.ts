@@ -78,7 +78,9 @@ export class PaymentService {
   ): Promise<{ from: AccountRow; to: AccountRow }> {
     if (payerId === payeeId) throw new LumenError('VALIDATION_FAILED');
     const [from, to, open, blocked] = await Promise.all([
-      this.accounts.requireVerified(payerId),
+      rule === 'debido'
+        ? this.accounts.requireDebtor(payerId)
+        : this.accounts.requireVerified(payerId),
       this.accounts.find(payeeId),
       this.canReceive(payeeId, rule),
       rule === 'debido' ? false : this.ctx.identity.isBlockedBetween(payerId, payeeId),

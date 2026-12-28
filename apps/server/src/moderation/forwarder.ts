@@ -15,16 +15,19 @@ export class ReportForwarder {
     await this.moderation?.intake.report(input);
   }
 
-  /** Una reseña de un restaurante o de un producto: van sin nombre, así que se denuncian por su id. */
-  async reportReview(
-    { origin, id, reviews }: ReviewTarget,
+  /**
+   * Algo de Comida o de la Tienda que se enseña sin decir de qué cuenta es, como una reseña: `said` es
+   * lo que ese pilar sabe de ello.
+   */
+  async reportSaid(
+    target: Omit<ReportedTarget, 'accountId'>,
+    said: { accountId: string | null; text: string; sourceId?: string | null },
     reporterId: string,
     { reason }: ReviewReport,
   ): Promise<void> {
-    const { accountId, text } = await reviews.reportedReview(reporterId, id);
     await this.report({
-      ...{ origin, target: 'resena', targetId: id, accountId },
-      ...{ reporterId, reason: FROM_REPORT_REASON[reason], sourceId: null, text },
+      ...{ ...target, ...said, sourceId: said.sourceId ?? null },
+      ...{ reporterId, reason: FROM_REPORT_REASON[reason] },
     });
   }
 
@@ -32,15 +35,11 @@ export class ReportForwarder {
   async screen(target: ReportedTarget, text: string): Promise<boolean> {
     return !!text.trim() && !!(await this.moderation?.intake.screen(target, text));
   }
-}
 
-interface ReviewTarget {
-  origin: 'comida' | 'tienda';
-  id: string;
-  /** La moderación de ese pilar: sabe de quién es la reseña y qué dice. */
-  reviews: {
-    reportedReview(reporterId: string, id: string): Promise<{ accountId: string; text: string }>;
-  };
+  /** Un pilar ha visto por su cuenta algo que tiene que mirar una persona. */
+  async flag(target: ReportedTarget, reason: ModerationReason): Promise<void> {
+    await this.moderation?.intake.flag(target, reason);
+  }
 }
 
 /** Datos comunes de una denuncia hecha por alguien desde un pilar. */

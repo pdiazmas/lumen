@@ -1,11 +1,14 @@
-import { Button, EmptyState, Switch, space } from '@lumen/ui';
+import { Button, EmptyState, IconButton, StatusText, Switch, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, View } from 'react-native';
+import { unlessGone } from '@/api/unlessGone';
+import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { ReportSheet } from '@/shell/ReportSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
 import { useCart } from './cartStore';
@@ -25,13 +28,32 @@ export default function FoodList() {
   const { data, failed, missing, reload } = useFocusedResource(
     useCallback(() => comidaApi.list(id), [id]),
   );
+  const share = useAction(async (shared: boolean) => {
+    await comidaApi.shareList(id, shared);
+    await reload();
+  });
   const [removing, setRemoving] = useState(false);
+  const [reporting, setReporting] = useState(false);
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !missing && !data}
       loading={!data && !failed}
-      header={<ScreenHeader title={data?.name ?? ''} leading={<BackButton />} />}
+      header={
+        <ScreenHeader
+          title={data?.name ?? ''}
+          leading={<BackButton />}
+          actions={
+            data && !data.mine ? (
+              <IconButton
+                icon="escudo-alerta"
+                label={t('moderation.reportList')}
+                onPress={() => setReporting(true)}
+              />
+            ) : undefined
+          }
+        />
+      }
     >
       {missing && !data ? (
         <EmptyState
@@ -47,11 +69,10 @@ export default function FoodList() {
             description={t('comida.lists.shareText')}
             value={data.shared}
             last
-            onChange={async (shared) => {
-              await comidaApi.shareList(id, shared);
-              await reload();
-            }}
+            disabled={share.busy}
+            onChange={(shared) => void share.run(shared)}
           />
+          <StatusText message={share.error} />
           {data.shared ? (
             <Button
               label={t('comida.lists.send')}
@@ -87,13 +108,20 @@ export default function FoodList() {
           onPress={() => setRemoving(true)}
         />
       ) : null}
+      {reporting ? (
+        <ReportSheet
+          title={t('moderation.reportList')}
+          onSend={(reason) => comidaApi.reportList(id, { reason })}
+          onClose={() => setReporting(false)}
+        />
+      ) : null}
       {removing && data ? (
         <ConfirmSheet
           title={t('comida.lists.remove')}
           text={t('comida.lists.removeText', { name: data.name })}
           danger
           onConfirm={async () => {
-            await comidaApi.removeList(id);
+            await unlessGone(comidaApi.removeList(id));
             router.back();
           }}
           onClose={() => setRemoving(false)}

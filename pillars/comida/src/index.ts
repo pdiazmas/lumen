@@ -1,24 +1,27 @@
-import { isEmptyCopy, WHOLE_COPY } from '@lumen/contracts';
+import { isEmptyCopy, LumenError, WHOLE_COPY } from '@lumen/contracts';
 import { AddressService } from './addresses';
 import type { ComidaContext } from './context';
 import { exportComidaRows } from './export';
 import { GroupOrderService } from './groups';
 import { HomeService } from './home';
 import { ComidaModeration } from './moderation';
+import { ClaimService } from './claims';
 import { OrderService } from './orders';
+import { PanelService } from './panel';
+import { RefundService } from './refunds';
 import { OwnerService } from './owners';
 import { SettlementService } from './settlements';
 import { ReservationService } from './reservations';
 import { RestaurantService } from './restaurants';
 import { ReviewService } from './reviews';
 import { demoVenueId, seedDemo } from './seed';
+import { FoodListService } from './lists';
+import { WaitlistService } from './waitlist';
+import { comidaCenterSource } from './center';
 
 export * from './context';
 export { COMIDA_COPY } from './export';
 export * as comidaSchema from './schema';
-import { FoodListService } from './lists';
-import { WaitlistService } from './waitlist';
-import { comidaCenterSource } from './center';
 
 /** Carpeta con las migraciones SQL del esquema `comida`. */
 export const COMIDA_MIGRATIONS = `${__dirname}/../drizzle`;
@@ -29,12 +32,15 @@ export function createComida(ctx: ComidaContext) {
   const restaurants = new RestaurantService(ctx, reviews);
   const home = new HomeService(ctx, restaurants);
   const reservations = new ReservationService(ctx, restaurants);
-  const waiting = new WaitlistService(ctx, reservations);
+  const waiting = new WaitlistService(ctx, reservations, restaurants);
   const lists = new FoodListService(ctx, restaurants);
   const groups = new GroupOrderService(ctx, restaurants);
-  const orders = new OrderService(ctx, restaurants, groups);
+  const refunds = new RefundService(ctx);
+  const orders = new OrderService(ctx, restaurants, groups, refunds);
+  const claims = new ClaimService(ctx, orders, groups, refunds);
   const addresses = new AddressService(ctx);
-  const owners = new OwnerService(ctx, reviews, orders);
+  const owners = new OwnerService(ctx, reviews, orders, claims, reservations);
+  const panel = new PanelService(ctx, owners, claims);
   const settlements = new SettlementService(ctx, owners, groups);
   return {
     ctx,
@@ -42,40 +48,63 @@ export function createComida(ctx: ComidaContext) {
     home,
     groups,
     orders,
+    claims,
     addresses,
     reviews,
     moderation: new ComidaModeration(ctx),
     reservations,
     waitlist: waiting,
     /** Avisos para el centro del Núcleo, a quien pide y a quien lleva un restaurante. */
-    center: comidaCenterSource(ctx, waiting, orders),
+    center: comidaCenterSource(ctx, waiting, claims),
     lists,
     owners,
+    panel,
     settlements,
     /** Restaurantes inventados para desarrollo y pruebas; no se llama en producción. */
     seedDemo: () => seedDemo(ctx),
     demoVenueId: (name: string) => demoVenueId(ctx, name),
     /** Reintenta las devoluciones pendientes. Se llama cada hora desde el servidor. */
-    settleRefunds: () => orders.settleRefunds(),
+    settleRefunds: () => refunds.settle(),
     settleIntents: () => orders.settleIntents(),
     settlePayouts: () => settlements.settlePayouts(),
-    /** Lo que impide la baja: un «no llegó» sin resolver o una devolución por hacer. */
+    /** Ingresa lo ya vendido a quien tiene la cuenta cerrada y no puede entrar a cobrarlo. */
+    settleClosed: () => settlements.settleClosed(),
+    /** Moderación ha cerrado la cuenta: se anula lo que tenía en marcha, como cliente y como local. */
+    async cancelAccount(accountId: string): Promise<void> {
+      await orders.cancelUnstarted(accountId);
+      await reservations.cancelByLumen(accountId);
+      await waiting.purge(accountId);
+      await owners.cancelUnserved(accountId);
+    },
+    /** Lo que impide la baja: una incidencia sin resolver, una devolución por hacer o ventas por cobrar. */
     async assertSettled(accountId: string): Promise<void> {
       await orders.assertSettled(accountId);
       await settlements.cashOut(accountId);
     },
-    /** Las reseñas que borró su autora, pasado el plazo en que pueden hacer falta como prueba. */
-    purgeReviews: () => reviews.purgeDeleted(),
-    /** Los «no llegó» que el restaurante no contesta a tiempo pasan a soporte (SEG-28). */
-    escalateClaims: () => orders.escalateClaims(),
+    /** Lo que pasa su plazo (docs/RETENCION.md): reseñas borradas, notas, direcciones y esperas. */
+    async purgeExpired(): Promise<void> {
+      await reviews.purgeDeleted();
+      await reservations.purgeNotes();
+      await waiting.purgePast();
+      await orders.purgeDetails();
+      await groups.purgeAddresses();
+    },
+    /** Las incidencias que el restaurante no contesta a tiempo pasan a soporte (SEG-28). */
+    escalateClaims: () => claims.escalate(),
 
-    /** Copia de los datos de Comida de una cuenta (NUC-13). */
+    /** Cerrar un local propio, solo cuando ya no queda nada por cobrar de él (COM-28). */
+    async closeVenue(ownerId: string, restaurantId: string): Promise<void> {
+      await owners.close(ownerId, restaurantId, async (tx) => {
+        if (await settlements.owes(restaurantId, tx)) throw new LumenError('ORDERS_OPEN');
+      });
+    },
+
+    /** Copia de los datos de Comida de una cuenta (NUC-13): todo, no solo lo último. */
     async exportAccount(accountId: string) {
-      const [saved, history, booked, liked, own, { listed, ...rows }] = await Promise.all([
+      const [saved, history, booked, own, { listed, ...rows }] = await Promise.all([
         addresses.list(accountId),
         orders.list(accountId, WHOLE_COPY),
         reservations.list(accountId, WHOLE_COPY),
-        restaurants.favorites(accountId),
         lists.list(accountId),
         exportComidaRows(ctx, accountId),
       ]);
@@ -84,7 +113,6 @@ export function createComida(ctx: ComidaContext) {
         addresses: saved,
         orders: history,
         reservations: booked,
-        favorites: liked.map((restaurant) => restaurant.name),
         lists: own.map(({ id, name, shared }) => ({
           name,
           shared,
@@ -95,7 +123,7 @@ export function createComida(ctx: ComidaContext) {
     },
 
     /**
-     * Baja de la cuenta (NUC-14): fuera direcciones, favoritos y reseñas; los pedidos y las reservas
+     * Baja de la cuenta (NUC-14): fuera direcciones, favoritos, reseñas y reservas; los pedidos
      * quedan sin datos de entrega ni notas.
      */
     async purgeAccount(accountId: string): Promise<void> {

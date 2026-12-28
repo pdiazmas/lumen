@@ -7,9 +7,10 @@ const PATHS: readonly [RegExp, ModerationOrigin, ModerationTarget][] = [
   [/^\/(?:p|social\/publicacion)\/([^/]+)$/, 'social', 'publicacion'],
   [/^\/(?:u|social\/perfil)\/([^/]+)$/, 'nucleo', 'cuenta'],
   [/^\/tienda\/producto\/([^/]+)$/, 'tienda', 'producto'],
-  // Un restaurante, una tienda o una empresa no se retiran: responde la cuenta de quien los lleva.
-  [/^\/comida\/(?:restaurante|resenas|plato|reservar)\/([^/]+)$/, 'comida', 'cuenta'],
-  [/^\/tienda\/tiendas\/([^/]+)$/, 'tienda', 'cuenta'],
+  [/^\/comida\/(?:restaurante|resenas|plato|reservar)\/([^/]+)$/, 'comida', 'local'],
+  [/^\/comida\/lista\/([^/]+)$/, 'comida', 'lista'],
+  // Una tienda o una empresa no se retiran: responde quien las lleva.
+  [/^\/tienda\/tiendas\/([^/]+)$/, 'tienda', 'tienda'],
   [/^\/trabajo\/empresa\/([^/]+)$/, 'trabajo', 'cuenta'],
   [/^\/trabajo\/oferta\/([^/]+)$/, 'trabajo', 'oferta'],
 ];

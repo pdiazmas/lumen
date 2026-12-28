@@ -12,6 +12,7 @@ import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { comidaApi } from './api';
+import { useOpening } from './texts';
 import { firstName } from './HomeModules';
 
 const DAYS_AHEAD = 7;
@@ -40,9 +41,10 @@ interface Option {
  */
 export default function DatePlan() {
   const { t } = useTranslation();
+  const opening = useOpening();
   const peer = IdSchema.safeParse(useLocalSearchParams<{ con?: string }>().con);
   const { data, failed, reload } = useFocusedResource(comidaApi.home);
-  const weekday = useFormatDate({ weekday: 'long', day: 'numeric' });
+  const weekday = useFormatDate({ weekday: 'long', day: 'numeric', month: 'short' });
   const [picked, setPicked] = useState<string | null>(null);
   const [day, setDay] = useState(1);
   const [time, setTime] = useState<Time | null>(null);
@@ -63,9 +65,13 @@ export default function DatePlan() {
       count: others,
     }),
   }));
-  const fallback: Option[] = [...(data?.again ?? []), ...(data?.forYou ?? [])].map(
-    (restaurant) => ({ restaurant, note: t(`comida.cuisine.${restaurant.cuisine}`) }),
-  );
+  // Donde ya se ha pedido puede salir también en «para ti»: una vez basta.
+  const again = data?.again ?? [];
+  const others = (data?.forYou ?? []).filter(({ id }) => !again.some((place) => place.id === id));
+  const fallback: Option[] = [...again, ...others].map((restaurant) => ({
+    restaurant,
+    note: t(`comida.cuisine.${restaurant.cuisine}`),
+  }));
   const options = byFriends.length ? byFriends : fallback;
   const chosen = options.find(({ restaurant }) => restaurant.id === picked)?.restaurant;
 
@@ -80,19 +86,33 @@ export default function DatePlan() {
     );
     router.back();
   };
+  const header = <ScreenHeader title={t('comida.plan.title')} leading={<BackButton />} />;
+  // El mensaje se deja en un chat: sin saber cuál no hay nada que proponer.
+  if (!peer.success) {
+    return (
+      <Screen header={header}>
+        <EmptyState
+          icon="chat"
+          title={t('comida.plan.noChat')}
+          text={t('comida.plan.noChatText')}
+          action={<Button label={t('nav.mensajes')} onPress={() => router.replace('/mensajes')} />}
+        />
+      </Screen>
+    );
+  }
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
       loading={!data && !failed}
-      header={<ScreenHeader title={t('comida.plan.title')} leading={<BackButton />} />}
+      header={header}
       footer={
         options.length ? (
           <Button
-            label={t('comida.plan.propose')}
+            label={t(!chosen ? 'comida.plan.pick' : at ? 'comida.plan.propose' : 'comida.pickTime')}
             variant="primary"
             block
-            onPress={chosen && peer.success && at ? propose : undefined}
+            onPress={chosen && at ? propose : undefined}
           />
         ) : undefined
       }
@@ -102,7 +122,9 @@ export default function DatePlan() {
           icon="comida"
           title={t('comida.plan.empty')}
           text={t('comida.plan.emptyText')}
-          action={<Button label={t('comida.plan.browse')} onPress={() => router.push('/comida')} />}
+          action={
+            <Button label={t('comida.seeRestaurants')} onPress={() => router.push('/comida')} />
+          }
         />
       ) : null}
       {options.length ? (
@@ -116,11 +138,9 @@ export default function DatePlan() {
                 key={restaurant.id}
                 icon="comida"
                 title={restaurant.name}
-                subtitle={
-                  day === 0
-                    ? `${note} · ${t('comida.plan.closes', { time: restaurant.closesAt })}`
-                    : note
-                }
+                subtitle={[note, restaurant.where, day === 0 && opening(restaurant)]
+                  .filter(Boolean)
+                  .join(' · ')}
                 selected={picked === restaurant.id}
                 last={i === options.length - 1}
                 onPress={() => setPicked(restaurant.id)}

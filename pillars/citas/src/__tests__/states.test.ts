@@ -1,4 +1,4 @@
-import { buyPlan, createDatingProfile, PEOPLE, setupDaters } from '../testing';
+import { buyPlan, createDatingProfile, PEOPLE, setupDaters, noneHeld } from '../testing';
 
 const { marta, laia, jordi, aina } = PEOPLE;
 const DAY_MS = 24 * 3600_000;
@@ -139,7 +139,7 @@ describe('planes con una medida, y al dejarlos (CIT-30)', () => {
     });
     expect(await env.citas.profiles.status(marta)).toMatchObject({ plan: 'gratis' });
     env.clock.offsetMs += 366 * DAY_MS;
-    await env.citas.purgeExpired();
+    await env.citas.purgeExpired(noneHeld);
     expect((await env.citas.profiles.forStaff(marta)).plan).toBeNull();
   });
 });

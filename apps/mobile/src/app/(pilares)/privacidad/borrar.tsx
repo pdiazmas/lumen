@@ -6,6 +6,7 @@ import { ApiError } from '@/api/client';
 import { privacyApi } from '@/api/privacy';
 import { useMessaging } from '@/messaging/state';
 import { compiledPillars } from '@/pillars/registry';
+import TrabajoBeforeLeaving from '@/pillars/trabajo/BeforeLeaving';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -24,6 +25,7 @@ export default function BorrarCuenta() {
   /** Se ha pedido ya y no se sabe si llegó. */
   const unanswered = useRef(false);
   const closed = useSession((s) => s.account?.status === 'closed');
+  const verified = useSession((s) => s.account?.verified);
   const { run, busy, error, sheet } = useConfirmedAction(
     async () => {
       // Si la baja no sale, solo hay una persona más que administra.
@@ -81,6 +83,8 @@ export default function BorrarCuenta() {
           text={t('closed.deleteText')}
         />
       ) : null}
+      {kept.includes('trabajo') && verified ? <TrabajoBeforeLeaving /> : null}
+      {kept.includes('tienda') ? <Text tone="inkMuted">{t('privacy.openPurchases')}</Text> : null}
       {kept.includes('banco') ? (
         <ListItem
           icon="banco"

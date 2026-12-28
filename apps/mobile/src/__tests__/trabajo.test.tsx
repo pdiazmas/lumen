@@ -8,7 +8,7 @@ import type {
 } from '@lumen/contracts';
 import * as Sharing from 'expo-sharing';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
-import { dayFromToday } from '@/shell/calendarDay';
+import { workToday } from '@/pillars/trabajo/today';
 import { withSearch } from '@/pillars/trabajo/recentSearches';
 import { confirmationReplies, mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 import { useSession } from '@/state/session';
@@ -42,6 +42,7 @@ const CARD: JobCard = {
   applied: null,
   open: true,
 };
+const TODAY = workToday(0);
 const SHIFT: JobCard = {
   ...CARD,
   id: id('005b2'),
@@ -94,7 +95,7 @@ const contract = (change: Partial<WorkContract> = {}): WorkContract => ({
   agreement: 'Convenio de hostelería de Cataluña',
   hours: 5,
   totalCents: 5500,
-  startsOn: '2027-01-09',
+  startsOn: TODAY,
   terms: 'De 20:00 a 01:00.',
   companySignedAt: '2026-12-21T10:00:00.000Z',
   workerSignedAt: null,
@@ -115,7 +116,8 @@ describe('Portada de Trabajo (TRA-05, TRA-07, TRA-13, TRA-33)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/trabajo' });
     expect(await screen.findByText('Recomendadas para ti')).toBeTruthy();
-    expect(screen.getByText('2 ofertas recientes')).toBeTruthy();
+    // La recomendada no se repite debajo.
+    expect(screen.getByText('1 oferta reciente')).toBeTruthy();
     expect(screen.getAllByText(/19\.500\s€ – 21\.500\s€ brutos al año/).length).toBeGreaterThan(0);
     expect(screen.getByText(/^11\s€ brutos por hora$/)).toBeTruthy();
     expect(screen.getAllByText('4 personas inscritas').length).toBeGreaterThan(0);
@@ -134,7 +136,7 @@ describe('Portada de Trabajo (TRA-05, TRA-07, TRA-13, TRA-33)', () => {
   });
 
   test('los turnos por horas se buscan por día y la tarjeta dice cuándo son (TRA-24)', async () => {
-    const tomorrow = dayFromToday(1);
+    const tomorrow = workToday(1);
     const calls = mockServer({
       '/v1/trabajo/jobs': [
         { jobs: [CARD, SHIFT] },
@@ -288,7 +290,7 @@ describe('Candidaturas y alertas (TRA-12, TRA-13)', () => {
       parent = parent.parent;
     }
     await fireEvent.press(screen.getByRole('button', { name: withdraw }));
-    await fireEvent.press(screen.getAllByRole('button', { name: withdraw }).at(-1)!);
+    await fireEvent.press(screen.getByRole('button', { name: 'Retirar' }));
     expect(await screen.findByText('Aún no te has inscrito')).toBeTruthy();
     expect(calls.some((c) => c.path === `/v1/trabajo/applications/${application().id}`)).toBe(true);
   });
@@ -298,9 +300,17 @@ describe('Candidaturas y alertas (TRA-12, TRA-13)', () => {
       '/v1/trabajo/applications': [{ applications: [application({ hired: true })] }],
     });
     await renderRouter(routes(), { initialUrl: '/trabajo/candidaturas' });
-    expect(await screen.findByText('Contratado')).toBeTruthy();
+    // Ya está arriba, entre los contratos: aquí queda plegada.
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Ver las que acabaron en contrato' }),
+    );
+    expect(await screen.findByText('Con contrato')).toBeTruthy();
     expect(screen.queryByText('En proceso')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Retirar/ })).toBeNull();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Ocultar las que acabaron en contrato' }),
+    );
+    expect(screen.queryByText('Con contrato')).toBeNull();
   });
 
   test('las alertas dicen cuántas ofertas nuevas tienen', async () => {
@@ -340,18 +350,18 @@ describe('Contrato y valoración (TRA-26, TRA-28)', () => {
     expect(await screen.findByText('Pendiente de firma')).toBeTruthy();
     expect(screen.getByText(/^5 horas · 55,00\s€ brutos$/)).toBeTruthy();
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Revisar y firmar el contrato de Refuerzo de sala' }),
+      screen.getByRole('button', { name: /^Revisar y firmar el contrato de Refuerzo de sala, / }),
     );
     expect(await screen.findByText('De 20:00 a 01:00.')).toBeTruthy();
     expect(screen.getByText('Convenio de hostelería de Cataluña')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Firmar contrato' }));
     expect(await screen.findByText('Firmado')).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Valorar a Can Segre' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Valorar a Can Segre por / }));
     await fireEvent.press(screen.getByRole('button', { name: '4 estrellas' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar valoración' }));
     expect(await screen.findByText('Tu valoración: 4 estrellas')).toBeTruthy();
-    expect(calls.find((c) => c.path.endsWith('/ratings'))?.body).toEqual({ stars: 4, comment: '' });
+    expect(calls.find((c) => c.path.endsWith('/ratings'))?.body).toEqual({ stars: 4 });
   });
 });
 
@@ -371,6 +381,9 @@ describe('Perfil profesional (TRA-01, TRA-03, NUC-06)', () => {
     expect(await screen.findByText('Institut Torre Vicens · 2018 – 2020')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText('Perfil guardado')).toBeTruthy();
+    // Con otro cambio sin guardar, dejar puesto «Perfil guardado» engañaría.
+    await fireEvent.changeText(screen.getByLabelText('Titular'), 'Jefa de sala');
+    expect(screen.queryByText('Perfil guardado')).toBeNull();
     const saved = calls.find((c) => c.path === '/v1/trabajo/profile' && c.body)?.body;
     expect(saved).toMatchObject({
       name: 'Marta Soler',
@@ -387,17 +400,17 @@ describe('Perfil profesional (TRA-01, TRA-03, NUC-06)', () => {
     expect(screen.getByText('Mis empresas')).toBeTruthy();
   });
 
-  test('sin identidad verificada explica cómo verificarse', async () => {
-    mockServer({
-      '/v1/trabajo/profile': [{ profile: null }, serverFailure(403, 'FORBIDDEN')],
-    });
+  test('sin identidad verificada se pide antes de rellenar nada', async () => {
+    mockServer({ '/v1/trabajo/profile': [{ profile: null }] });
     await renderRouter(routes(), { initialUrl: '/trabajo/perfil' });
-    await fireEvent.changeText(await screen.findByLabelText('Nombre y apellidos'), 'Pol');
-    await fireEvent.changeText(screen.getByLabelText('Titular'), 'Mozo de almacén');
-    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText('Verifica tu identidad')).toBeTruthy();
-    expect(screen.queryByText('Mis empresas')).toBeNull();
+    expect(screen.queryByLabelText('Nombre y apellidos')).toBeNull();
   });
+});
+
+/** Mis empresas, con el rol que se pida en Can Segre. */
+const mine = (role: 'propietario' | 'gestor' | 'empleado') => ({
+  companies: [{ ...COMPANY, description: '', restaurantId: null, role }],
 });
 
 describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
@@ -405,8 +418,8 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
 
   test('publicar exige salario y convenio, y los envía en céntimos', async () => {
     const calls = mockServer({
-      [`${PANEL}/jobs`]: [{ jobs: [] }, JOB],
-      [`${PANEL}/activity`]: [{ activity: [] }],
+      '/v1/trabajo/employer/companies': [mine('gestor')],
+      [`${PANEL}/jobs`]: [JOB],
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/publicar` });
     await fireEvent.changeText(await screen.findByLabelText('Puesto'), 'Ayudante de cocina');
@@ -414,7 +427,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     // Sin salario ni convenio no se envía nada.
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar oferta' }));
     expect(calls.some((c) => c.body)).toBe(false);
-    await fireEvent.changeText(screen.getByLabelText('Salario bruto al año (€)'), '18.000');
+    await fireEvent.changeText(screen.getByLabelText('Sueldo bruto al año (€)'), '18.000');
     await fireEvent.changeText(screen.getByLabelText('Hasta (€)'), '19.500,50');
     await fireEvent.changeText(
       screen.getByLabelText('Convenio aplicable'),
@@ -424,10 +437,14 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
       screen.getByLabelText('Preguntas para quien se inscribe'),
       '¿Tienes carné de manipulador?\n\n¿Puedes empezar en enero?',
     );
+    // La provincia no viene puesta: sin elegirla se publicaba en Barcelona.
+    expect(screen.getByText('Te falta: Dónde')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Girona' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar oferta' }));
     await waitFor(() => expect(calls.some((c) => c.body)).toBe(true));
     expect(calls.find((c) => c.body)?.body).toMatchObject({
       title: 'Ayudante de cocina',
+      province: 'girona',
       questions: [
         { text: '¿Tienes carné de manipulador?', options: null },
         { text: '¿Puedes empezar en enero?', options: null },
@@ -463,14 +480,14 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     expect(calls.find((c) => c.body)?.body).toEqual({ username: 'polvidal', role: 'empleado' });
     await fireEvent.press(screen.getByRole('button', { name: 'Quitar a Pol Vidal del equipo' }));
     // Quitar pide confirmación.
-    const confirm = await screen.findAllByRole('button', { name: 'Quitar a Pol Vidal del equipo' });
-    await fireEvent.press(confirm.at(-1)!);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Quitar' }));
     await waitFor(() => expect(screen.queryByText('Pol Vidal')).toBeNull());
     expect(calls.some((c) => c.path === `${TEAM}/${pol.accountId}`)).toBe(true);
   });
 
   test('el panel enseña ofertas con inscritos y el registro de actividad', async () => {
     mockServer({
+      '/v1/trabajo/employer/companies': [mine('propietario')],
       [`${PANEL}/jobs`]: [{ jobs: [CARD, { ...SHIFT, open: false }] }],
       [`${PANEL}/stats`]: [
         { openJobs: 1, applications: 4, contractsSigned: 1, paidCents: 5500, rating: null },
@@ -549,7 +566,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
         { applicants: [finalist] },
         { applicants: [{ ...finalist, contracted: true }] },
       ],
-      [`/v1/trabajo/jobs/${SHIFT.id}`]: [{ ...JOB, ...SHIFT }],
+      [`/v1/trabajo/jobs/${SHIFT.id}`]: [{ ...JOB, ...SHIFT, shiftDate: TODAY }],
       [`/v1/trabajo/employer/applications/${finalist.id}/contract`]: [
         contract({ side: 'empresa' }),
       ],
@@ -560,16 +577,19 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Enviar contrato a Marta Soler' }),
     );
-    await fireEvent.changeText(screen.getByLabelText('Empieza'), '09012027');
+    // El día es el de la oferta: no se pregunta.
+    expect(screen.getByText('Día del turno: Hoy')).toBeTruthy();
+    expect(screen.queryByLabelText('Empieza')).toBeNull();
     const send = () => screen.getByRole('button', { name: 'Enviar contrato' });
     // Sin las horas del turno no se envía.
     await fireEvent.press(send());
     expect(calls.some((c) => c.body)).toBe(false);
     await fireEvent.changeText(await screen.findByLabelText('Horas'), '5');
+    expect(screen.getByText(/^5 horas · 55,00\s€ brutos$/)).toBeTruthy();
     await fireEvent.press(send());
     expect(await screen.findByText('Contrato enviado')).toBeTruthy();
     expect(calls.find((c) => c.body)?.body).toEqual({
-      startsOn: '2027-01-09',
+      startsOn: TODAY,
       hours: 5,
       terms: '',
     });
@@ -578,6 +598,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
   test('pagar el turno pasa por la hoja de pago con el importe y a quién va', async () => {
     const signed = contract({ side: 'empresa', workerSignedAt: '2026-12-22T10:00:00.000Z' });
     const calls = mockServer({
+      '/v1/trabajo/employer/companies': [mine('gestor')],
       [`${PANEL}/jobs`]: [{ jobs: [] }, { jobs: [] }],
       [`${PANEL}/activity`]: [{ activity: [] }, { activity: [] }],
       [`${PANEL}/contracts`]: [
@@ -591,14 +612,20 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
       ...confirmationReplies(),
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}` });
-    await fireEvent.press(await screen.findByRole('button', { name: /^Pagar turno · 55,00\s€$/ }));
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: /^Pagar 55,00\s€ a Marta Soler por Refuerzo de sala, /,
+      }),
+    );
     expect(await screen.findByText('Pagar el turno')).toBeTruthy();
     expect(screen.getByText(/^5 horas a 11,00\s€$/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Pagar' }));
     // El servidor pide confirmar la identidad antes de pagar (R7A-05): después se paga solo.
     await fireEvent.changeText(await screen.findByLabelText('Código de verificación'), '123456');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+    // Pagado y sin valorar sigue a la vista: plegado, no se valoraba nunca.
     expect(await screen.findByText('Pagado')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Valorar a Marta Soler por / })).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/payment'))?.body).toEqual({
       idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
     });
@@ -620,6 +647,28 @@ describe('Empleo en restaurantes (TRA-29)', () => {
     });
     expect(await screen.findByText(/Toca la empresa que es «Can Segre»/)).toBeTruthy();
     await fireEvent.press(await screen.findByRole('button', { name: /Can Segre/ }));
+    expect(await screen.findByText('Enlazada')).toBeTruthy();
+    expect(calls.find((c) => c.path.endsWith('/restaurant'))?.body).toEqual({
+      restaurantId: place,
+    });
+  });
+
+  test('una empresa enlazada con otro local no se cambia sin confirmarlo (R4B-07)', async () => {
+    const place = id('004a1');
+    const mine = (restaurantId: string) => ({
+      companies: [{ ...COMPANY, description: '', role: 'propietario', restaurantId }],
+    });
+    const calls = mockServer({
+      '/v1/trabajo/employer/companies': [mine(id('004a2')), mine(place)],
+      [`/v1/trabajo/employer/companies/${COMPANY.id}/restaurant`]: [null],
+    });
+    await renderRouter(routes(), {
+      initialUrl: `/trabajo/empresas?restaurante=${place}&nombre=Can%20Segre`,
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: /Can Segre/ }));
+    expect(await screen.findByText(/está enlazada con otro restaurante/)).toBeTruthy();
+    expect(calls.some((c) => c.path.endsWith('/restaurant'))).toBe(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Cambiar de restaurante' }));
     expect(await screen.findByText('Enlazada')).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/restaurant'))?.body).toEqual({
       restaurantId: place,
@@ -669,9 +718,7 @@ describe('CV en PDF y cartas de presentación (TRA-02)', () => {
       text: 'Llevo cinco años en sala.',
     });
     await fireEvent.press(screen.getByRole('button', { name: 'Borrar la carta Hostelería' }));
-    await fireEvent.press(
-      (await screen.findAllByRole('button', { name: 'Borrar la carta Hostelería' })).at(-1)!,
-    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Eliminar' }));
     await waitFor(() =>
       expect(calls.some((c) => c.path === `/v1/trabajo/letters/${LETTER.id}`)).toBe(true),
     );
@@ -716,6 +763,7 @@ describe('Acceso seguro de empresa (EMP-09)', () => {
   test('sin passkey, crear una empresa explica que hace falta y lleva a crearla', async () => {
     mockServer({
       '/v1/trabajo/employer/companies': [{ companies: [] }, serverFailure(403, 'PASSKEY_REQUIRED')],
+      '/v1/trabajo/profile': [{ profile: PROFILE }],
     });
     await renderRouter(routes(), { initialUrl: '/trabajo/empresas' });
     await fireEvent.press(

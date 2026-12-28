@@ -1,5 +1,14 @@
 import type { DatingProfile, Match as MatchView } from '@lumen/contracts';
-import { Button, Card, IconButton, Text, TextField, space, StatusText } from '@lumen/ui';
+import {
+  Button,
+  Card,
+  IconButton,
+  Text,
+  TextField,
+  space,
+  StatusText,
+  SheetGroup,
+} from '@lumen/ui';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -138,14 +147,16 @@ function Found({ match, me }: { match: MatchView; me: DatingProfile }) {
           multiline
         />
       ) : null}
-      {options ? (
-        <MatchOptions
-          target={profile}
-          talking={!!talking}
-          onClose={() => setOptions(false)}
-          onDone={leave}
-        />
-      ) : null}
+      <SheetGroup>
+        {options ? (
+          <MatchOptions
+            target={profile}
+            talking={!!talking}
+            onClose={() => setOptions(false)}
+            onDone={leave}
+          />
+        ) : null}
+      </SheetGroup>
     </Screen>
   );
 }

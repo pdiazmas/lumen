@@ -3,6 +3,7 @@ import {
   EmptyState,
   StatusText,
   Text,
+  DISMISS_KEYBOARD,
   columnWidth,
   displayFont,
   size,
@@ -36,14 +37,14 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LoadError } from './LoadError';
 import { Loading } from './Loading';
-import { useSystemAccessibility } from '@/state/systemAccessibility';
 import { useKeyboardVisible } from './useKeyboardVisible';
 import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
 import { BackButton } from './BackButton';
-import { chromeScrollTracker, sliding } from './chrome';
+import { chromeScrollTracker, showChrome, sliding } from './chrome';
 import { useReselect } from './reselect';
 import { useSectionPage } from './SectionContext';
+import { useFloatingBar } from './TopBar';
 import { Wordmark } from './Wordmark';
 import { useIsSectionRoot, useOpenedFromElsewhere } from './useIsSectionRoot';
 
@@ -268,10 +269,7 @@ export function Screen({
   const { t } = useTranslation();
   const { colors, skin, reduceMotion } = useTheme();
   const desktop = useIsDesktop();
-  // Dentro del paginador de secciones, el margen de arriba ya lo ha puesto él.
   const section = useSectionPage();
-  const tabs = section?.inset ?? null;
-  const paged = tabs !== null;
   const margin = useScreenMargin();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -280,16 +278,19 @@ export function Screen({
   const reveal = useRevealFocusedInput(scroll);
   const [track] = useState(chromeScrollTracker);
   const [headerHeight, setHeaderHeight] = useState(HEADER_MIN_HEIGHT);
-  // En una sección, las pestañas y el título van sobre el cuerpo, que empieza debajo de ellos. Con
-  // lector de pantalla van antes: lo superpuesto se leería mezclado con el cuerpo.
-  const listening = useSystemAccessibility((s) => s.screenReader);
-  const floating = paged && !listening;
-  const overlay = floating ? tabs + (header ? headerHeight : 0) : 0;
+  // Con la barra de pilares superpuesta, el título también va sobre el cuerpo, que empieza debajo
+  // de los dos: al esconderse los menús nada cambia de sitio.
+  const barHeight = useFloatingBar();
+  const floating = barHeight > 0;
+  const overlay = floating ? insets.top + (header ? headerHeight : 0) : 0;
   const atEnd = useRef(true);
   const lastY = useRef(0);
   const onEnd = useRef<EndHandler>(null);
   const endFired = useRef(false);
   const frame = useRef(0);
+  const contentHeight = useRef(0);
+  // Una pantalla puede ocupar el sitio de otra sin cambiar la dirección: empieza con los menús.
+  useEffect(showChrome, []);
   const [refreshing, setRefreshing] = useState(false);
   useEffect(() => {
     // El aviso de que ya está arriba llega tarde: si antes cambia el alto, contaría como estar abajo.
@@ -330,8 +331,7 @@ export function Screen({
       style={{
         flex: 1,
         backgroundColor: colors.surface0,
-        paddingTop: paged ? 0 : insets.top,
-        overflow: paged ? 'hidden' : undefined,
+        paddingTop: floating ? 0 : insets.top,
       }}
     >
       {/* Tocar la cabecera cierra el teclado (el numérico no tiene tecla para cerrarlo). */}
@@ -345,16 +345,17 @@ export function Screen({
             borderBottomWidth: skin ? 0 : 1,
             borderBottomColor: scrolled && header ? colors.border : 'transparent',
           },
-          // En una sección, el título se esconde con las pestañas al bajar, sin mover el cuerpo.
+          // Al bajar, el título de una sección se esconde con la barra; la cabecera de un detalle
+          // sube a ocupar su sitio, para no perder la flecha de volver.
           floating && header
             ? {
                 position: 'absolute',
-                top: tabs,
+                top: insets.top,
                 left: 0,
                 right: 0,
                 zIndex: 1,
                 backgroundColor: colors.surface0,
-                ...sliding(overlay),
+                ...(section ? sliding(barHeight + headerHeight) : sliding(barHeight, false)),
               }
             : null,
         ]}
@@ -370,8 +371,7 @@ export function Screen({
             style={{ flex: 1 }}
             keyboardShouldPersistTaps="handled"
             onFocus={reveal.onFocusChange}
-            // En iOS, arrastrar desplaza el formulario y el teclado baja solo si se arrastra hasta él.
-            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            keyboardDismissMode={DISMISS_KEYBOARD}
             scrollEventThrottle={32}
             // Al cargar mensajes anteriores se sigue viendo el mismo sitio: los dos primeros bloques
             // de un chat (el aviso de cifrado y el botón de cargar) no cuentan.
@@ -387,7 +387,7 @@ export function Screen({
                 />
               ) : undefined
             }
-            // Si el pie crece (campo de texto de varias líneas) o la barra de abajo reaparece, la lista
+            // Si el pie crece (campo de texto de varias líneas) o las pestañas de abajo reaparecen, la lista
             // se acorta: quien estaba al final sigue viendo la última fila. Escribiendo en un campo no:
             // manda el campo.
             onLayout={(e) => {
@@ -404,6 +404,9 @@ export function Screen({
             }}
             onContentSizeChange={(_w, h) => {
               reveal.onContentHeight(h);
+              // Si lo nuevo cabe entero no hay cómo desplazarse para recuperar los menús.
+              if (contentHeight.current > frame.current && h <= frame.current) showChrome();
+              contentHeight.current = h;
               if (followEnd && atEnd.current) scroll.current?.scrollToEnd({ animated: false });
             }}
             onScrollEndDrag={(e) => {
@@ -435,7 +438,8 @@ export function Screen({
             contentContainerStyle={{
               paddingHorizontal: margin,
               paddingTop: overlay + (tight ? 0 : space[4]),
-              paddingBottom: tight && !followEnd ? 0 : space[4],
+              paddingBottom:
+                (tight && !followEnd ? 0 : space[4]) + (footer && !missing ? 0 : insets.bottom),
               gap: tight ? 0 : skin ? space[4] : space[6],
               maxWidth: desktop ? columnWidth + 2 * space[8] : undefined,
               width: '100%',

@@ -1,15 +1,18 @@
-import type {
-  AnalyticsEventName,
-  DecisionAction,
-  DecisionGround,
-  Detection,
-  ModerationOrigin,
-  ModerationReason,
-  ModerationTarget,
-  QueueName,
-  StaffAccount,
-  StaffRole,
-  VerificationState,
+import {
+  CLAIM_HISTORY_DAYS,
+  type AnalyticsEventName,
+  type DecisionAction,
+  type DecisionGround,
+  type Detection,
+  type IssueReason,
+  type ModerationOrigin,
+  type ModerationReason,
+  type ModerationTarget,
+  type QueueName,
+  type StaffAccount,
+  type StaffOrderClaim,
+  type StaffRole,
+  type VerificationState,
 } from '@lumen/contracts';
 
 /** Textos del panel interno. Solo en español: lo usa el equipo de operaciones (D-99). */
@@ -39,12 +42,20 @@ export const USAGE_EVENT: Record<AnalyticsEventName, string> = {
   'app.arranque-lento': 'Arranque de 2 s o más',
 };
 
+/** Qué dice el cliente que pasó con su pedido de Comida. */
+export const CLAIM_REASON: Record<IssueReason, string> = {
+  'no-llego': 'No llegó',
+  'falta-algo': 'Falta algo',
+  'llego-mal': 'Llegó mal',
+};
+
 export const REASON: Record<ModerationReason, string> = {
   acoso: 'Acoso o amenazas',
   suplantacion: 'Suplantación',
   fraude: 'Fraude o estafa',
   sexual: 'Contenido sexual no deseado',
   odio: 'Violencia u odio',
+  discriminacion: 'Discriminación',
   menor: 'Menor de edad',
   ilegal: 'Contenido ilegal',
   spam: 'Spam',
@@ -57,10 +68,14 @@ export const TARGET: Record<ModerationTarget, string> = {
   publicacion: 'Publicación',
   comentario: 'Comentario',
   historia: 'Historia',
+  tienda: 'Tienda',
   evento: 'Evento',
   producto: 'Producto',
   oferta: 'Oferta de trabajo',
   resena: 'Reseña',
+  respuesta: 'Respuesta a una reseña',
+  local: 'Restaurante',
+  lista: 'Lista de restaurantes',
   mensajes: 'Mensajes',
   enlace: 'Enlace',
 };
@@ -126,6 +141,12 @@ export const VERIFICATION_RESULT: Record<string, string> = {
 
 export const reports = (count: number) => (count === 1 ? '1 denuncia' : `${count} denuncias`);
 
+/** Si una cuenta tiene una medida en vigor y, para moderación, cuántas denuncias. */
+export const standing = ({ measured, reports: count }: StaffAccount) =>
+  [measured ? 'Con una medida activa' : 'Sin medidas', count ? reports(count) : null]
+    .filter(Boolean)
+    .join(' · ');
+
 /** Cómo se nombra a una persona en el panel. */
 export const personName = (username: string | null, id: string | null) =>
   username ? `@${username}` : (id ?? 'Sin identificar');
@@ -144,6 +165,10 @@ const timeFormat = new Intl.DateTimeFormat('es-ES', { hour: 'numeric', minute: '
 export const formatDate = (iso: string) => dateFormat.format(new Date(iso));
 export const formatDateTime = (iso: string) =>
   `${dateFormat.format(new Date(iso))}, ${timeFormat.format(new Date(iso))}`;
+
+/** Cuánto reclama una persona, o cuánto le reclaman a un local o a una tienda, frente a lo que pide. */
+export const claimsOf = ({ orders, claims }: StaffOrderClaim['venueHistory']) =>
+  `${claims} de ${orders} pedidos con incidencia en ${CLAIM_HISTORY_DAYS} días`;
 
 const euroFormat = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 /** Importe en céntimos como «30,90 €». */

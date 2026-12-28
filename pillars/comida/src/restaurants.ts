@@ -2,13 +2,16 @@ import {
   CUISINES,
   DIETS,
   LumenError,
+  RESTAURANTS_SHOWN,
   type AdProduct,
+  type Diet,
   type Dish,
+  type OffSale,
   type Restaurant,
   type RestaurantCard,
   type RestaurantQuery,
 } from '@lumen/contracts';
-import { containsWords, everyWord } from '@lumen/search';
+import { everyWord, plainContains } from '@lumen/search';
 import {
   and,
   arrayContains,
@@ -22,21 +25,44 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import type { ComidaContext } from './context';
-import { clockText, localNow } from './localtime';
+import { clockText, localNow, type LocalNow } from './localtime';
 import type { ReviewService } from './reviews';
-import { dishes, favorites, recommendations, restaurants } from './schema';
+import { LISTED, OFFERS, dishes, favorites, recommendations, restaurants } from './schema';
 
 export type RestaurantRow = typeof restaurants.$inferSelect;
 export type DishRow = typeof dishes.$inferSelect;
 
-/** `true` si está dentro del horario; abrir y cerrar a la misma hora es no cerrar nunca. */
-export function isOpen(row: Pick<RestaurantRow, 'opensAt' | 'closesAt'>, now: Date): boolean {
+/** Un plato como lo enseña un anuncio. */
+const advertised = (dish: DishRow, venue: RestaurantRow): AdProduct => ({
+  kind: 'plato',
+  id: dish.id,
+  name: dish.name,
+  priceCents: dish.priceCents,
+  venueId: venue.id,
+  venueName: venue.name,
+});
+
+/**
+ * `true` si está dentro del horario; abrir y cerrar a la misma hora es no cerrar nunca. La hora llega
+ * ya calculada: con miles de locales, sacarla para cada uno era la mitad de lo que tarda la lista.
+ */
+export function isOpen(
+  row: Pick<RestaurantRow, 'opensAt' | 'closesAt'>,
+  { minutes }: Pick<LocalNow, 'minutes'>,
+): boolean {
   if (row.opensAt === row.closesAt) return true;
-  const { minutes } = localNow(now);
   return row.opensAt < row.closesAt
     ? minutes >= row.opensAt && minutes < row.closesAt
     : minutes >= row.opensAt || minutes < row.closesAt;
 }
+
+/** Acepta pedidos ahora: dentro de su horario y sin la pausa puesta. */
+export const takesOrders = (
+  row: Pick<RestaurantRow, 'opensAt' | 'closesAt' | 'paused'>,
+  now: Pick<LocalNow, 'minutes'>,
+): boolean => !row.paused && isOpen(row, now);
+
+const bare = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 
 const dishView = (row: DishRow): Dish => ({
   id: row.id,
@@ -82,7 +108,10 @@ export class RestaurantService {
       marked(favorites),
       marked(recommendations),
     ]);
-    const now = this.ctx.clock.now();
+    const now = localNow(this.ctx.clock.now());
+    const names = rows.map((row) => bare(row.name));
+    const isRepeated = (name: string) =>
+      names.indexOf(bare(name)) !== names.lastIndexOf(bare(name));
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
@@ -92,17 +121,22 @@ export class RestaurantService {
       deliveryFeeCents: row.deliveryFeeCents,
       delivery: row.delivery,
       pickup: row.pickup,
-      open: isOpen(row, now),
+      open: takesOrders(row, now),
       closesAt: clockText(row.closesAt),
+      ...(row.paused ? {} : { opensAt: clockText(row.opensAt) }),
       rating: ratings.get(row.id) ?? null,
       favorite: mine.has(row.id),
       reservable: row.seats > 0,
       bookingDiscountPercent: row.seats > 0 ? row.bookingDiscount : 0,
       recommended: praised.has(row.id),
+      ...(isRepeated(row.name) ? { where: row.address } : {}),
     }));
   }
 
-  /** Los abiertos primero. La búsqueda mira el restaurante y sus platos: «pizza» encuentra la sección Pizzas. */
+  /**
+   * Los abiertos primero. Cada palabra buscada tiene que estar en el restaurante, su cocina o sus
+   * platos: «pizza» encuentra la sección Pizzas.
+   */
   async list(query: RestaurantQuery, viewerId: string): Promise<RestaurantCard[]> {
     const dishOf = (condition: SQL | undefined) =>
       exists(
@@ -111,21 +145,22 @@ export class RestaurantService {
           .from(dishes)
           .where(and(eq(dishes.restaurantId, restaurants.id), dishes.available, condition)),
       );
-    const { q } = query;
+    const q = query.q?.trim();
     // «vegan» también encuentra los locales con platos de la dieta «vegano», y «japonés», los de
     // cocina «japonesa».
     const starting = <T extends string>(options: readonly T[], word: string) => {
-      const wanted = word.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+      const wanted = bare(word);
       return wanted.length >= 3 ? options.filter((option) => option.startsWith(wanted)) : [];
     };
+    const onDiet = (diets: Diet[]) =>
+      diets.length ? dishOf(arrayOverlaps(dishes.diets, diets)) : undefined;
     // Cada palabra, donde sea: «forno margarita» es el local y uno de sus platos.
     const mentions = (word: string) => {
-      const diets = starting(DIETS, word);
       const cuisines = starting(CUISINES, word);
       return or(
-        containsWords([restaurants.name, restaurants.description], word),
-        dishOf(containsWords([dishes.name, dishes.section], word)),
-        diets.length ? dishOf(arrayOverlaps(dishes.diets, diets)) : undefined,
+        plainContains(restaurants.plain, word),
+        dishOf(plainContains(dishes.plain, word)),
+        onDiet(starting(DIETS, word)),
         cuisines.length ? inArray(restaurants.cuisine, cuisines) : undefined,
       );
     };
@@ -134,17 +169,39 @@ export class RestaurantService {
       .from(restaurants)
       .where(
         and(
-          restaurants.active,
+          LISTED,
+          OFFERS,
           query.cuisine ? eq(restaurants.cuisine, query.cuisine) : undefined,
           query.mode === 'domicilio' ? restaurants.delivery : undefined,
           query.mode === 'recoger' ? restaurants.pickup : undefined,
           query.diet ? dishOf(arrayContains(dishes.diets, [query.diet])) : undefined,
-          q ? everyWord(q, mentions) : undefined,
+          // «Sin gluten» es una dieta de dos palabras, no «sin» y «gluten» por separado.
+          q
+            ? or(everyWord(q, mentions), onDiet(starting(DIETS, q.replace(/\s+/g, '-'))))
+            : undefined,
         ),
       )
       .orderBy(asc(restaurants.position));
-    const cards = await this.cards(rows, viewerId);
-    return [...cards.filter((c) => c.open), ...cards.filter((c) => !c.open)];
+    const now = localNow(this.ctx.clock.now());
+    const ranked = await this.ranked(rows, query.sort);
+    const shown = [
+      ...ranked.filter((row) => takesOrders(row, now)),
+      ...ranked.filter((row) => !takesOrders(row, now)),
+    ].slice(0, RESTAURANTS_SHOWN);
+    return this.cards(shown, viewerId);
+  }
+
+  /** Se ordena todo lo encontrado antes de cortar: el primero es de verdad el mejor o el más barato. */
+  private async ranked(rows: RestaurantRow[], sort: RestaurantQuery['sort']) {
+    if (sort === 'precio') return rows.sort((a, b) => a.priceLevel - b.priceLevel);
+    if (sort === 'rapidez') return rows.sort((a, b) => a.prepMinutes - b.prepMinutes);
+    if (sort !== 'valoracion') return rows;
+    const ratings = await this.reviews.summaries(rows.map((row) => row.id));
+    // Sin reseñas, al final; con la misma media, primero el que tiene más.
+    const score = ({ id }: RestaurantRow) => ratings.get(id) ?? { average: 0, count: 0 };
+    return rows.sort(
+      (a, b) => score(b).average - score(a).average || score(b).count - score(a).count,
+    );
   }
 
   /** Mis restaurantes guardados, el último primero (COM-07). */
@@ -153,8 +210,9 @@ export class RestaurantService {
       .select({ restaurant: restaurants })
       .from(favorites)
       .innerJoin(restaurants, eq(restaurants.id, favorites.restaurantId))
-      .where(and(eq(favorites.ownerId, viewerId), restaurants.active))
-      .orderBy(desc(favorites.createdAt));
+      .where(and(eq(favorites.ownerId, viewerId), LISTED))
+      .orderBy(desc(favorites.createdAt))
+      .limit(RESTAURANTS_SHOWN);
     return this.cards(
       rows.map((row) => row.restaurant),
       viewerId,
@@ -201,7 +259,7 @@ export class RestaurantService {
     const [row] = await this.ctx.db
       .select()
       .from(restaurants)
-      .where(and(eq(restaurants.id, id), restaurants.active));
+      .where(and(eq(restaurants.id, id), LISTED));
     if (!row) throw new LumenError('NOT_FOUND');
     return row;
   }
@@ -240,19 +298,31 @@ export class RestaurantService {
       .select({ dish: dishes, venue: restaurants, ownerId: restaurants.ownerId })
       .from(dishes)
       .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
-      .where(and(which, dishes.available, restaurants.active))
+      .where(and(which, dishes.available, LISTED))
       .orderBy(asc(dishes.position));
-    const now = this.ctx.clock.now();
+    const now = localNow(this.ctx.clock.now());
     return (await this.attended(rows))
-      .filter(({ venue }) => !onlyOpen || isOpen(venue, now))
-      .map(({ dish, venue }) => ({
-        kind: 'plato' as const,
-        id: dish.id,
-        name: dish.name,
-        priceCents: dish.priceCents,
-        venueId: venue.id,
-        venueName: venue.name,
-      }));
+      .filter(({ venue }) => !onlyOpen || takesOrders(venue, now))
+      .map(({ dish, venue }) => advertised(dish, venue));
+  }
+
+  /** Lo suyo que ahora no se puede pedir, y por qué: el plato está agotado o el local, en pausa. */
+  async unsold(restaurantId: string): Promise<OffSale[]> {
+    const rows = await this.ctx.db
+      .select({ dish: dishes, venue: restaurants })
+      .from(dishes)
+      .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+      .where(
+        and(
+          eq(dishes.restaurantId, restaurantId),
+          LISTED,
+          or(eq(dishes.available, false), restaurants.paused),
+        ),
+      );
+    return rows.map(({ dish, venue }) => ({
+      product: advertised(dish, venue),
+      why: dish.available ? 'vacaciones' : 'agotado',
+    }));
   }
 
   /** Ficha con la carta agrupada por secciones, en el orden que puso el restaurante. */
@@ -272,6 +342,7 @@ export class RestaurantService {
       description: row.description,
       address: row.address,
       sections: [...sections].map(([name, list]) => ({ name, dishes: list })),
+      ...(row.ownerId === viewerId ? { mine: true as const } : {}),
     };
   }
 }

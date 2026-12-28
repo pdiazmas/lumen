@@ -83,7 +83,7 @@ describe('centro de avisos (TRV-04)', () => {
     expect((await center.notices(viewer)).unread).toBe(2);
   });
 
-  test('respeta los pilares apagados, pero los avisos de seguridad llegan siempre', async () => {
+  test('respeta los pilares apagados, que siguen en Inicio, y seguridad llega siempre', async () => {
     const topics: Record<NotificationTopic, boolean> = {
       ...NOTIFICATION_DEFAULTS.topics,
       social: false,
@@ -93,7 +93,9 @@ describe('centro de avisos (TRV-04)', () => {
     expect((await center.notices(viewer)).notices.map((n) => n.kind)).toEqual([
       'seguridad.session',
     ]);
-    expect((await center.home(viewer)).items).toEqual([]);
+    const home = await center.home(viewer);
+    expect(home.items.map((i) => i.kind)).toEqual(['citas.matches', 'social.posts']);
+    expect(home.unread).toBe(1);
   });
 
   test('si una fuente falla, las demás se siguen enseñando', async () => {

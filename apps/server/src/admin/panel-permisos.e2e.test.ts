@@ -37,6 +37,14 @@ const ROUTES: [StaffPermission, 'get' | 'post' | 'delete', string][] = [
   ['support', 'post', `support/cases/${ID}/dating-removal/lift`],
   ['support', 'get', 'support/order-claims'],
   ['support', 'post', `support/order-claims/${ID}`],
+  ['support', 'get', 'support/order-claims/denied'],
+  ['support', 'post', `support/order-claims/${ID}/reopen`],
+  ['support', 'get', 'support/shop-disputes'],
+  ['support', 'post', `support/shop-disputes/${ID}`],
+  ['support', 'get', 'support/shop-disputes/decided'],
+  ['support', 'post', `support/shop-disputes/${ID}/reopen`],
+  ['support', 'get', 'support/shop-orders'],
+  ['support', 'post', `support/shop-orders/${ID}/review`],
   ['audit', 'get', 'platform/audit'],
   ['staff', 'get', 'staff'],
   ['staff', 'post', 'invites'],
@@ -67,6 +75,7 @@ const OPEN = [
   'get people/accounts/:id',
   'post people/accounts/:id/sessions/close',
   'post people/accounts/:id/recovery/stop',
+  'post people/accounts/:id/funds/release',
   'post people/accounts/:id/verification/reset',
 ];
 

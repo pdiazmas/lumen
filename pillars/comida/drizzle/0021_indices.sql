@@ -1,0 +1,3 @@
+CREATE INDEX "issues_open_idx" ON "comida"."issues" USING btree ("status") WHERE "comida"."issues"."status" in ('revision', 'soporte');--> statement-breakpoint
+CREATE INDEX "orders_fee_pending_idx" ON "comida"."orders" USING btree ("id") WHERE "comida"."orders"."fee_refund_key" is not null and "comida"."orders"."fee_refund_id" is null;--> statement-breakpoint
+CREATE INDEX "orders_settlement_idx" ON "comida"."orders" USING btree ("settlement_id") WHERE "comida"."orders"."settlement_id" is not null;

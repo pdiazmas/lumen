@@ -2,7 +2,9 @@ import { useTranslation } from 'react-i18next';
 import { useFreshResource } from '@/center/fresh';
 import { SummaryCard, SummaryLines } from '@/center/SummaryCard';
 import { tiendaApi } from './api';
-import { isOngoing, itemTitle } from './texts';
+import { isOngoing, itemTitle, stageOf } from './texts';
+
+const loadOrders = () => tiendaApi.orders();
 
 /**
  * La Tienda en Inicio (TRV-02): el pedido que está en camino o, sin ninguno, una invitación a
@@ -10,11 +12,21 @@ import { isOngoing, itemTitle } from './texts';
  */
 export default function TiendaHomeSummary() {
   const { t } = useTranslation();
-  const { data } = useFreshResource(tiendaApi.orders);
+  const { data } = useFreshResource(loadOrders);
   if (!data) return null;
-  const order = data.orders.find(isOngoing);
-  const title = order ? t(`tienda.status.${order.status}`) : t('tienda.homeTitle');
-  const text = order ? order.items.map(itemTitle).join(', ') : t('tienda.homeText');
+  const ongoing = data.orders.filter(isOngoing);
+  // Primero lo que está a punto de llegar.
+  const order = ongoing.find(({ status }) => status === 'enviado') ?? ongoing[0];
+  const title = order ? t(`tienda.status.${stageOf(order)}`) : t('tienda.homeTitle');
+  const others = ongoing.length - 1;
+  const text = order
+    ? [
+        order.items.map(itemTitle).join(', '),
+        others > 0 && t('tienda.moreOrders', { count: others }),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : t('tienda.homeText');
   return (
     <SummaryCard
       icon="tienda"

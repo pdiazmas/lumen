@@ -7,9 +7,9 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
-import type { ComidaContext } from './context';
+import { lockAccount, type ComidaContext } from './context';
 import type { RestaurantService } from './restaurants';
-import { foodListItems, foodLists, restaurants } from './schema';
+import { LISTED, foodListItems, foodLists, restaurants } from './schema';
 
 type ListRow = typeof foodLists.$inferSelect;
 
@@ -58,11 +58,17 @@ export class FoodListService {
   }
 
   async create(ownerId: string, name: string): Promise<FoodList[]> {
-    if ((await this.list(ownerId)).length >= FOOD_LISTS_MAX) throw new LumenError('CONFLICT');
     const createdAt = this.ctx.clock.now();
-    await this.ctx.db
-      .insert(foodLists)
-      .values({ id: uuidv7(createdAt.getTime()), ownerId, name, shared: false, createdAt });
+    await this.ctx.db.transaction(async (tx) => {
+      await lockAccount(tx, ownerId);
+      const mine = eq(foodLists.ownerId, ownerId);
+      // Con el mismo nombre es la misma lista: un reintento no la repite.
+      if (await tx.$count(foodLists, and(mine, eq(foodLists.name, name)))) return;
+      if ((await tx.$count(foodLists, mine)) >= FOOD_LISTS_MAX) throw new LumenError('CONFLICT');
+      await tx
+        .insert(foodLists)
+        .values({ id: uuidv7(createdAt.getTime()), ownerId, name, shared: false, createdAt });
+    });
     return this.list(ownerId);
   }
 
@@ -72,7 +78,9 @@ export class FoodListService {
   }
 
   async setShared(ownerId: string, id: string, shared: boolean): Promise<void> {
-    await this.owned(ownerId, id);
+    const list = await this.owned(ownerId, id);
+    // Moderación la retiró: se queda para quien la hizo.
+    if (shared && list.removedAt) throw new LumenError('FORBIDDEN');
     await this.ctx.db.update(foodLists).set({ shared }).where(eq(foodLists.id, id));
   }
 
@@ -85,27 +93,36 @@ export class FoodListService {
       return;
     }
     await this.restaurantService.venue(restaurantId, ownerId);
-    const current = await this.ctx.db
-      .select({ restaurantId: foodListItems.restaurantId })
-      .from(foodListItems)
-      .where(eq(foodListItems.listId, id));
-    if (current.length >= FOOD_LIST_ITEMS_MAX) throw new LumenError('CONFLICT');
-    await this.ctx.db
-      .insert(foodListItems)
-      .values({ listId: id, restaurantId, createdAt: this.ctx.clock.now() })
-      .onConflictDoNothing();
+    await this.ctx.db.transaction(async (tx) => {
+      // Bloqueada: si se borra a la vez, lo dice; y el tope vale aunque se añadan varios juntos.
+      const [list] = await tx
+        .select({ id: foodLists.id })
+        .from(foodLists)
+        .where(eq(foodLists.id, id))
+        .for('update');
+      if (!list) throw new LumenError('NOT_FOUND');
+      const count = await tx.$count(foodListItems, eq(foodListItems.listId, id));
+      if (count >= FOOD_LIST_ITEMS_MAX) throw new LumenError('CONFLICT');
+      await tx
+        .insert(foodListItems)
+        .values({ listId: id, restaurantId, createdAt: this.ctx.clock.now() })
+        .onConflictDoNothing();
+    });
   }
 
   /** La lista con sus locales: para quien la creó o, si está compartida, para quien tenga el enlace. */
   async get(viewerId: string, id: string): Promise<FoodListDetail> {
     const [row] = await this.ctx.db.select().from(foodLists).where(eq(foodLists.id, id));
     const mine = row?.ownerId === viewerId;
-    if (!row || !(mine || row.shared)) throw new LumenError('NOT_FOUND');
+    if (!row || !(mine || (row.shared && !row.removedAt))) throw new LumenError('NOT_FOUND');
+    // Lo de una cuenta con una medida no lo ve nadie más (D-188).
+    if (!mine && !(await this.ctx.activeAmong([row.ownerId])).has(row.ownerId))
+      throw new LumenError('NOT_FOUND');
     const rows = await this.ctx.db
       .select({ restaurant: restaurants })
       .from(foodListItems)
       .innerJoin(restaurants, eq(restaurants.id, foodListItems.restaurantId))
-      .where(and(eq(foodListItems.listId, id), restaurants.active))
+      .where(and(eq(foodListItems.listId, id), LISTED))
       .orderBy(desc(foodListItems.createdAt));
     return {
       id: row.id,

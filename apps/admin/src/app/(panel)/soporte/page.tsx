@@ -1,30 +1,33 @@
 'use client';
 import {
-  CLAIM_ANSWER_MAX,
-  StaffClaimAnswerSchema,
   type StaffClaimAnswer,
   type StaffOrderClaim,
+  type StaffShopOrder,
   type StaffSupportCase,
   type StaffSupportQueue,
 } from '@lumen/contracts';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { CaseLookup, Reopen } from '@/components/CaseLookup';
+import { Explain } from '@/components/Explain';
+import { DecidedDisputes, ShopDisputes, ShopOrderLookup } from '@/components/ShopOrders';
 import {
   Badge,
   Button,
   Chips,
   ConfirmButton,
-  Field,
   Loaded,
   Page,
   Quote,
   Result,
   Table,
 } from '@/components/ui';
-import { api, isValid } from '@/lib/api';
+import { api } from '@/lib/api';
 import {
+  CLAIM_REASON,
   ORIGIN,
+  claimsOf,
   counted,
   formatDateTime,
   formatEuros,
@@ -32,63 +35,20 @@ import {
   personName,
 } from '@/lib/text';
 import { useAction } from '@/lib/useAction';
-import { useDraft } from '@/lib/useDraft';
 import { useResource, type Resource } from '@/lib/useResource';
 
-const MODE: Record<StaffOrderClaim['mode'], string> = {
+const MODE: Record<StaffOrderClaim['orderedMode'], string> = {
   domicilio: 'A domicilio',
   recoger: 'Para recoger',
 };
 
-/** Denegar se explica: quien reclamó lo lee en su pedido (JOR-04). */
-function Denial({
-  claim,
-  onDeny,
-  onCancel,
-}: {
-  claim: StaffOrderClaim;
-  onDeny: (body: StaffClaimAnswer) => Promise<boolean>;
-  onCancel: () => void;
-}) {
-  const { text, write, sent } = useDraft(`pedido.${claim.orderId}`);
-  const [issue, setIssue] = useState<string | null>(null);
-  const deny = async () => {
-    const body: StaffClaimAnswer = { refund: false, answer: text.trim() };
-    if (!isValid(StaffClaimAnswerSchema, body))
-      return setIssue('Explica por qué no se devuelve (10 caracteres o más).');
-    setIssue(null);
-    if (await onDeny(body)) sent(text);
-  };
-  return (
-    <section className="card" aria-label="Denegar la devolución">
-      <h2>
-        Denegar la devolución de {formatEuros(claim.totalCents)} de {claim.restaurantName}
-      </h2>
-      <Field label="Por qué no se devuelve" hint="Lo lee quien reclamó." error={issue}>
-        {(control) => (
-          <textarea
-            {...control}
-            maxLength={CLAIM_ANSWER_MAX}
-            value={text}
-            onChange={(e) => write(e.target.value)}
-          />
-        )}
-      </Field>
-      <div className="row">
-        <Button small variant="solid" onClick={deny}>
-          Denegar
-        </Button>
-        <Button small variant="secondary" onClick={onCancel}>
-          Cancelar
-        </Button>
-      </div>
-    </section>
-  );
-}
+/** De quién es, para no confundir los botones de una fila con los de otra. */
+const claimName = ({ username, restaurantName }: StaffOrderClaim) =>
+  `${username ? `@${username}` : 'sin nombre'}, ${restaurantName}`;
 
 /**
- * Pedidos de Comida que el cliente dice que no llegaron y el restaurante no ha aceptado o no ha
- * contestado (SEG-28). Soporte devuelve el pedido entero o deniega; queda en el registro.
+ * Incidencias de Comida que el restaurante no ha aceptado o no ha contestado (SEG-28). Soporte
+ * devuelve lo reclamado o lo deniega; queda en el registro.
  */
 function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
   const { result, run } = useAction(claims.reload);
@@ -96,7 +56,7 @@ function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
   const decide = async (orderId: string, body: StaffClaimAnswer) => {
     const saved = await run(
       () => api('POST', `support/order-claims/${orderId}`, body),
-      body.refund ? 'Pedido devuelto.' : 'Devolución denegada.',
+      body.refund ? 'Dinero devuelto.' : 'Devolución denegada.',
     );
     if (saved) setDenying(null);
     return saved;
@@ -107,31 +67,39 @@ function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
         {(list) => {
           const denied = list.find((claim) => claim.orderId === denying);
           return (
-            <section aria-label="Pedidos que no llegaron">
+            <section aria-label="Incidencias de pedidos">
               <Table
-                label="Pedidos que no llegaron"
-                empty="No hay pedidos por revisar."
-                head={['Persona', 'Restaurante', 'Pedido', 'Importe', 'Reclamado', 'Decisión']}
+                label="Incidencias de pedidos"
+                empty="No hay incidencias por revisar."
+                head={['Persona', 'Restaurante', 'Pedido', 'A devolver', 'Reclamado', 'Decisión']}
               >
                 {list.map((claim) => (
                   <tr key={claim.orderId}>
-                    <td>{claim.username ? `@${claim.username}` : '—'}</td>
+                    <td>
+                      {claim.username ? `@${claim.username}` : '—'}
+                      <p className="mut">{claimsOf(claim.customerHistory)}</p>
+                    </td>
                     <td className="free">
                       {claim.restaurantName}
                       <p className="mut">
                         {claim.rejectedAt
-                          ? `Dice que sí llegó, ${formatDateTime(claim.rejectedAt)}`
-                          : 'No contestó a tiempo'}
+                          ? `No está de acuerdo, ${formatDateTime(claim.rejectedAt)}`
+                          : 'No contestó a tiempo o ya lo había cobrado'}
                       </p>
+                      {claim.venueAnswer ? <Quote>{claim.venueAnswer}</Quote> : null}
+                      <p className="mut">{claimsOf(claim.venueHistory)}</p>
                     </td>
                     <td className="free">
+                      <Badge>{CLAIM_REASON[claim.reason]}</Badge>{' '}
                       {claim.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}
                       <p className="mut">
-                        {MODE[claim.mode]}, {formatDateTime(claim.orderedAt)}
+                        {MODE[claim.orderedMode]}, {formatDateTime(claim.orderedAt)}
                       </p>
                       {claim.text ? <Quote>{claim.text}</Quote> : null}
                     </td>
-                    <td className="fix">{formatEuros(claim.totalCents)}</td>
+                    <td className="fix">
+                      {formatEuros(claim.refundCents)} de {formatEuros(claim.totalCents)}
+                    </td>
                     <td className="fix">{formatDateTime(claim.createdAt)}</td>
                     <td>
                       <div className="row">
@@ -139,10 +107,16 @@ function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
                           small
                           variant="solid"
                           label="Devolver"
-                          confirm={`Devolver ${formatEuros(claim.totalCents)}`}
+                          about={claimName(claim)}
+                          confirm={`Devolver ${formatEuros(claim.refundCents)}`}
                           onConfirm={() => decide(claim.orderId, { refund: true })}
                         />
-                        <Button small variant="secondary" onClick={() => setDenying(claim.orderId)}>
+                        <Button
+                          small
+                          variant="secondary"
+                          aria-label={`No devolver: ${claimName(claim)}`}
+                          onClick={() => setDenying(claim.orderId)}
+                        >
                           No devolver
                         </Button>
                       </div>
@@ -151,10 +125,14 @@ function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
                 ))}
               </Table>
               {denied ? (
-                <Denial
+                <Explain
                   key={denied.orderId}
-                  claim={denied}
-                  onDeny={(body) => decide(denied.orderId, body)}
+                  title="Denegar la devolución"
+                  about={`${formatEuros(denied.refundCents)} de ${denied.restaurantName}`}
+                  draft={`pedido.${denied.orderId}`}
+                  label="Por qué no se devuelve"
+                  hint="Lo lee quien reclamó."
+                  onSend={(answer) => decide(denied.orderId, { refund: false, answer })}
                   onCancel={() => setDenying(null)}
                 />
               ) : null}
@@ -232,12 +210,53 @@ function Open() {
   );
 }
 
+/** Incidencias de pedidos denegadas hace poco: se corrigen mientras el restaurante no las cobre. */
+function DeniedClaims() {
+  const path = 'support/order-claims';
+  const list = useResource(() => api<StaffOrderClaim[]>('GET', `${path}/denied`), []);
+  const { result, run } = useAction(list.reload);
+  return (
+    <>
+      <Loaded resource={list}>
+        {(claims) =>
+          claims.length ? (
+            <Table
+              label="Incidencias de pedidos denegadas"
+              head={['Persona', 'Restaurante', 'Importe', 'Motivo del no', 'Acción']}
+              empty=""
+            >
+              {claims.map((claim) => (
+                <tr key={claim.orderId}>
+                  <td className="free">{claim.username ? `@${claim.username}` : '—'}</td>
+                  <td className="free">{claim.restaurantName}</td>
+                  <td>{formatEuros(claim.refundCents)}</td>
+                  <td className="free">{claim.answer}</td>
+                  <td>
+                    <Reopen
+                      path={`${path}/${claim.orderId}`}
+                      label={`la incidencia de ${claim.restaurantName}`}
+                      run={run}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          ) : null
+        }
+      </Loaded>
+      <Result value={result} />
+    </>
+  );
+}
+
 /** Verlos pide un acceso que acabó al cerrarlos; reabrir uno cerrado por error, no. */
-function Resolved() {
+function Resolved({ onReopen }: { onReopen: () => void }) {
   const list = useResource(() => api<StaffSupportCase[]>('GET', 'support/cases/resolved'), []);
   const { result, run } = useAction(list.reload);
   return (
     <>
+      <DeniedClaims />
+      <DecidedDisputes onReopen={onReopen} />
       <Loaded resource={list}>
         {(cases) => (
           <Cases
@@ -254,17 +273,20 @@ function Resolved() {
 
 const VIEWS = [
   ['abiertos', 'Abiertos'],
-  ['pedidos', 'Pedidos que no llegaron'],
+  ['pedidos', 'Incidencias de pedidos'],
+  ['tienda', 'Desacuerdos de la Tienda'],
   ['resueltos', 'Últimos resueltos'],
 ] as const;
 
 /** Cola de soporte (d-adm-soporte): primero lo que más lleva esperando. */
 export default function SupportPage() {
-  const [view, setView] = useState<(typeof VIEWS)[number][0]>('abiertos');
+  /** Un caso que habla de un pedido trae aquí su número. */
+  const asked = useSearchParams().get('pedido') ?? '';
+  const [view, setView] = useState<(typeof VIEWS)[number][0]>(asked ? 'tienda' : 'abiertos');
   const claims = useResource(() => api<StaffOrderClaim[]>('GET', 'support/order-claims'), []);
-  const options = VIEWS.map(
-    ([key, name]) => [key, key === 'pedidos' ? counted(name, claims.data) : name] as const,
-  );
+  const disputes = useResource(() => api<StaffShopOrder[]>('GET', 'support/shop-disputes'), []);
+  const waiting = { abiertos: null, pedidos: claims.data, tienda: disputes.data, resueltos: null };
+  const options = VIEWS.map(([key, name]) => [key, counted(name, waiting[key])] as const);
   return (
     <Page title="Soporte">
       <CaseLookup letter="S" api="support" page="/soporte" />
@@ -273,8 +295,13 @@ export default function SupportPage() {
         <Open />
       ) : view === 'pedidos' ? (
         <OrderClaims claims={claims} />
+      ) : view === 'tienda' ? (
+        <>
+          <ShopOrderLookup initial={asked} onReview={disputes.reload} />
+          <ShopDisputes disputes={disputes} />
+        </>
       ) : (
-        <Resolved />
+        <Resolved onReopen={disputes.reload} />
       )}
     </Page>
   );

@@ -3,15 +3,19 @@ import type {
   ContractSide,
   CompanyRole,
   JobCategory,
+  JobChange,
   JobContract,
   JobProvince,
   JobQuery,
   JobQuestion,
+  JobReportReason,
   JobSchedule,
   SalaryPeriod,
+  ShiftPlan,
   WorkProfile,
 } from '@lumen/contracts';
-import { sql } from 'drizzle-orm';
+import { plain } from '@lumen/search';
+import { sql, type SQL } from 'drizzle-orm';
 import {
   boolean,
   check,
@@ -44,12 +48,20 @@ export const companies = trabajo.table('companies', {
   sector: text('sector').$type<JobCategory>().notNull(),
   city: text('city').notNull(),
   description: text('description').notNull(),
+  /** El nombre como se busca, ya sin tildes ni mayúsculas. */
+  searchName: text('search_name')
+    .notNull()
+    .generatedAlwaysAs((): SQL => plain(companies.name)),
   /** Insignia de reclutador verificado: la pone LUMEN, nunca la empresa (TRA-20). */
   verified: boolean('verified').notNull().default(false),
   responseHours: integer('response_hours'),
+  /** Cuándo contestó por última vez a alguien: lo de hace meses ya no dice lo que tarda. */
+  answeredAt: at('answered_at'),
   /** Restaurante de Comida que es esta empresa (TRA-29); el servidor comprueba que es suyo. */
   restaurantId: uuid('restaurant_id'),
   createdAt: at('created_at').notNull(),
+  /** Quien respondía de ella borró su cuenta y nadie la heredó: ya no se ve. */
+  closedAt: at('closed_at'),
 });
 
 /** Quién puede actuar por la empresa y con qué rol (EMP-01). */
@@ -63,6 +75,8 @@ export const members = trabajo.table(
     role: text('role').$type<CompanyRole>().notNull(),
     /** Invitación sin aceptar: hasta que la persona dice que sí no forma parte del equipo (SEG-36). */
     pending: boolean('pending').notNull().default(false),
+    /** El usuario que se escribió al invitar: es lo que ve la empresa hasta que la persona acepta. */
+    username: text('username'),
   },
   (t) => [
     primaryKey({ columns: [t.companyId, t.accountId] }),
@@ -85,6 +99,8 @@ export const jobs = trabajo.table(
     contract: text('contract').$type<JobContract>().notNull(),
     /** Día del turno suelto, `AAAA-MM-DD` (TRA-24). */
     shiftDay: text('shift_day'),
+    /** Hora de inicio, duración y lugar del turno; los antiguos no los llevan. */
+    shiftPlan: jsonb('shift_plan').$type<ShiftPlan>(),
     salaryMinCents: integer('salary_min_cents').notNull(),
     salaryMaxCents: integer('salary_max_cents').notNull(),
     salaryPeriod: text('salary_period').$type<SalaryPeriod>().notNull(),
@@ -92,15 +108,29 @@ export const jobs = trabajo.table(
     skills: text('skills').array().notNull(),
     questions: jsonb('questions').$type<JobQuestion[]>().notNull(),
     publishedAt: at('published_at').notNull(),
+    /** Cuándo se reabrió por última vez: vuelve a contar el plazo en que se ve. */
+    renewedAt: at('renewed_at'),
     closedAt: at('closed_at'),
     /** Retirada por denuncias hasta que la revise una persona (TRA-36). */
     hiddenAt: at('hidden_at'),
     /** Cuándo la dio por buena una persona de LUMEN: ya no la retiran solas las denuncias. */
     reviewedAt: at('reviewed_at'),
+    /** Cuándo la retiró una persona de LUMEN, y no las denuncias solas. */
+    removedAt: at('removed_at'),
+    /** Lo que mira la búsqueda, ya sin tildes ni mayúsculas. */
+    searchText: text('search_text')
+      .notNull()
+      .generatedAlwaysAs((): SQL =>
+        plain(sql`${jobs.title} || ' ' || ${jobs.description} || ' ' || ${jobs.province}`),
+      ),
   },
   (t) => [
     index('jobs_company_idx').on(t.companyId, t.id),
     index('jobs_published_idx').on(t.publishedAt),
+    // Lo que enseña la página de una empresa, sin recorrer las ofertas de las demás.
+    index('jobs_company_open_idx')
+      .on(t.companyId, t.publishedAt.desc(), t.id.desc())
+      .where(sql`${t.closedAt} is null and ${t.hiddenAt} is null`),
     // Una oferta sin salario no se publica (TRA-33): también lo impide la base de datos.
     check('jobs_salary_positive', sql`${t.salaryMinCents} > 0`),
     check('jobs_salary_band', sql`${t.salaryMaxCents} >= ${t.salaryMinCents}`),
@@ -121,10 +151,23 @@ export const applications = trabajo.table(
     answers: jsonb('answers').$type<{ questionId: string; answer: string }[]>().notNull(),
     createdAt: at('created_at').notNull(),
     updatedAt: at('updated_at').notNull(),
+    /** Cuándo la empresa decidió algo por primera vez; abrirla no cuenta como respuesta (TRA-20). */
+    respondedAt: at('responded_at'),
+    /** Lo que se veía de la persona al descartarla: lo que cambie después ya no le llega a la empresa. */
+    discardedAs: jsonb('discarded_as').$type<{ name: string; headline: string }>(),
+    /**
+     * Retirada después de descartada: se borra lo que mandó, pero queda que se descartó, para que
+     * volver a inscribirse no la devuelva como nueva.
+     */
+    withdrawnAt: at('withdrawn_at'),
   },
   (t) => [
     uniqueIndex('applications_once_idx').on(t.jobId, t.candidateId),
     index('applications_candidate_idx').on(t.candidateId, t.id),
+    // Las que nadie ha abierto son pocas: el panel y los avisos las cuentan sin leer las demás.
+    index('applications_new_idx')
+      .on(t.jobId, t.createdAt)
+      .where(sql`${t.status} = 'enviada'`),
   ],
 );
 
@@ -148,13 +191,18 @@ export const reports = trabajo.table(
       .notNull()
       .references(() => jobs.id),
     reporterId: uuid('reporter_id').notNull(),
-    reason: text('reason').notNull(),
+    reason: text('reason').$type<JobReportReason>().notNull(),
     at: at('at').notNull(),
+    /** Una persona de LUMEN ya la miró y dio la oferta por buena: no vuelve a contar. */
+    settled: boolean('settled').notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.jobId, t.reporterId] })],
 );
 
-/** Registro de actividad de la empresa (EMP-08): solo se añade, nunca se edita. */
+/**
+ * Registro de actividad de la empresa (EMP-08): solo se añade. Lo único que se borra de un apunte es
+ * el nombre de quien se da de baja o no llegó a entrar en el equipo.
+ */
 export const activity = trabajo.table(
   'activity',
   {
@@ -168,6 +216,8 @@ export const activity = trabajo.table(
     subject: text('subject').notNull(),
     /** La persona que nombra `subject`, si nombra a una: al darse de baja se borra (PRO-04). */
     subjectId: uuid('subject_id'),
+    /** Qué partes de la oferta cambiaron, en una corrección. */
+    changed: jsonb('changed').$type<JobChange[]>(),
     at: at('at').notNull(),
   },
   (t) => [index('activity_company_idx').on(t.companyId, t.id)],
@@ -188,6 +238,8 @@ export const contracts = trabajo.table(
     companyId: uuid('company_id')
       .notNull()
       .references(() => companies.id),
+    /** Como se llamaba al enviarlo: cambiarle el nombre después no cambia lo firmado. */
+    companyName: text('company_name').notNull(),
     workerId: uuid('worker_id').notNull(),
     workerName: text('worker_name').notNull(),
     jobTitle: text('job_title').notNull(),
@@ -195,17 +247,32 @@ export const contracts = trabajo.table(
     period: text('period').$type<SalaryPeriod>().notNull(),
     agreement: text('agreement').notNull(),
     hours: integer('hours'),
+    shiftPlan: jsonb('shift_plan').$type<ShiftPlan>(),
     startsOn: text('starts_on').notNull(),
+    /** Los contratos anteriores a la ronda 4 no dicen de qué tipo era la oferta. */
+    jobContract: text('job_contract').$type<JobContract>(),
+    endsOn: text('ends_on'),
     terms: text('terms').notNull(),
     companySignedBy: uuid('company_signed_by'),
     companySignedAt: at('company_signed_at').notNull(),
     workerSignedAt: at('worker_signed_at'),
+    /** Se está pagando: hasta que la Cartera conteste no se puede dejar sin efecto. */
+    payingAt: at('paying_at'),
     paidAt: at('paid_at'),
     /** Movimiento de la Cartera con el que se pagó el turno (TRA-27). */
     paymentId: uuid('payment_id'),
+    /** Cuándo pidió la empresa dejarlo sin efecto ya firmado: lo decide la persona. */
+    releaseAskedAt: at('release_asked_at'),
+    /** Rechazado o anulado sin firmar o, ya firmado, por la persona. */
+    cancelledAt: at('cancelled_at'),
+    cancelledBy: text('cancelled_by').$type<ContractSide>(),
   },
   (t) => [
-    uniqueIndex('contracts_application_idx').on(t.applicationId),
+    // Un contrato vivo por candidatura; si se anula, se puede enviar otro.
+    uniqueIndex('contracts_application_live_idx')
+      .on(t.applicationId)
+      .where(sql`${t.cancelledAt} is null`),
+    index('contracts_job_idx').on(t.jobId, t.workerId),
     index('contracts_worker_idx').on(t.workerId, t.id),
     index('contracts_company_idx').on(t.companyId, t.id),
     check('contracts_pay_positive', sql`${t.payCents} > 0`),
@@ -221,7 +288,8 @@ export const ratings = trabajo.table(
       .references(() => contracts.id),
     side: text('side').$type<ContractSide>().notNull(),
     stars: integer('stars').notNull(),
-    comment: text('comment').notNull(),
+    /** Ya no se pide: nadie lo leía. Queda lo escrito antes, hasta que su autor o su dueño se van. */
+    comment: text('comment').notNull().default(''),
     at: at('at').notNull(),
   },
   (t) => [

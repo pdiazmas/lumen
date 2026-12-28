@@ -28,5 +28,6 @@ export function euroCents(text: string): number | null {
 export function euroText(cents: number): string {
   const euros = Math.trunc(cents / 100);
   const rest = cents % 100;
-  return rest ? `${euros},${String(rest).padStart(2, '0')}` : String(euros);
+  const mark = i18n.language?.startsWith('en') ? '.' : ',';
+  return rest ? `${euros}${mark}${String(rest).padStart(2, '0')}` : String(euros);
 }

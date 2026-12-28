@@ -1,19 +1,19 @@
 import { Badge, Button, EmptyState, KeyValue, ListItem, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, View } from 'react-native';
-import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
-import { joinGroup } from './cartStore';
+import { joinGroup, useCart } from './cartStore';
 
 /** Enlace que abre este pedido de grupo en la app de quien lo recibe. */
-const groupLink = (id: string) => `lumen://comida/grupo/${id}`;
+const groupLink = (id: string) => `https://lumen.app/comida/grupo/${id}`;
 
 /**
  * Pedido de grupo (COM-14): quien lo abre comparte el enlace; cada persona añade su parte y la paga
@@ -26,10 +26,10 @@ export default function GroupOrderScreen() {
   const { data, failed, missing, reload } = useFocusedResource(
     useCallback(() => comidaApi.group(id), [id]),
   );
-  const close = useAction(async () => {
-    await comidaApi.closeGroup(id);
-    await reload();
-  });
+  /** Su parte ya está en el carrito: lo que falta es pagarla. */
+  const inCart = useCart((cart) => cart.groupId === id && cart.lines.length > 0);
+  const [closing, setClosing] = useState(false);
+  const [replacing, setReplacing] = useState(false);
   const header = <ScreenHeader title={t('comida.group.title')} leading={<BackButton />} />;
   if (!data) {
     return (
@@ -44,22 +44,35 @@ export default function GroupOrderScreen() {
       </Screen>
     );
   }
+  const delivery = data.mode === 'domicilio';
   const mine = data.parts.some((part) => part.mine);
   const add = () => {
     joinGroup(data);
     router.push({ pathname: '/comida/restaurante/[id]', params: { id: data.restaurantId } });
   };
+  const ask = () => {
+    const { lines, restaurantId } = useCart.getState();
+    if (lines.length && restaurantId !== data.restaurantId) setReplacing(true);
+    else add();
+  };
   return (
     <Screen
       header={header}
       onRefresh={reload}
+      stale={failed}
       footer={
         data.open ? (
           <Button
-            label={t(mine ? 'comida.group.addMore' : 'comida.group.addMine')}
-            icon="anadir"
+            label={t(
+              inCart
+                ? 'comida.group.seeCart'
+                : mine
+                  ? 'comida.group.addMore'
+                  : 'comida.group.addMine',
+            )}
+            icon={inCart ? 'carrito' : 'anadir'}
             block
-            onPress={add}
+            onPress={inCart ? () => router.push('/comida/carrito') : ask}
           />
         ) : undefined
       }
@@ -78,14 +91,23 @@ export default function GroupOrderScreen() {
       </View>
       <View>
         <KeyValue
-          label={t(data.mode === 'domicilio' ? 'comida.delivery' : 'comida.group.pickup')}
-          value={data.mode === 'domicilio' ? data.address : data.restaurantName}
+          label={t(delivery ? 'comida.delivery' : 'comida.group.pickup')}
+          value={delivery ? data.address : data.restaurantName}
+          last={!delivery}
         />
-        <KeyValue
-          label={t('comida.shipping')}
-          value={t(data.feePending ? 'comida.group.feePending' : 'comida.group.feePaid')}
-          last
-        />
+        {delivery ? (
+          <KeyValue
+            label={t('comida.shipping')}
+            value={t(
+              data.freeDelivery
+                ? 'comida.freeDelivery'
+                : data.feePending
+                  ? 'comida.group.feePending'
+                  : 'comida.group.feePaid',
+            )}
+            last
+          />
+        ) : null}
       </View>
       <ListSection title={t('comida.group.parts')}>
         {data.parts.length ? (
@@ -131,11 +153,32 @@ export default function GroupOrderScreen() {
           label={t('comida.group.close')}
           variant="ghost"
           block
-          loading={close.busy}
-          onPress={() => void close.run()}
+          onPress={() => setClosing(true)}
         />
       ) : null}
-      {close.error ? <Text tone="danger">{close.error}</Text> : null}
+      {closing ? (
+        <ConfirmSheet
+          title={t('comida.group.close')}
+          text={t('comida.group.closeText')}
+          onConfirm={async () => {
+            await comidaApi.closeGroup(id);
+            setClosing(false);
+            await reload();
+          }}
+          onClose={() => setClosing(false)}
+        />
+      ) : null}
+      {replacing ? (
+        <ConfirmSheet
+          title={t('comida.replaceCart')}
+          text={t('comida.group.replaceText')}
+          onConfirm={async () => {
+            setReplacing(false);
+            add();
+          }}
+          onClose={() => setReplacing(false)}
+        />
+      ) : null}
     </Screen>
   );
 }

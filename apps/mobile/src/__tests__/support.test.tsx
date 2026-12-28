@@ -254,10 +254,22 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
     expect(screen.getByText('Tus derechos')).toBeTruthy();
   });
 
+  test('las condiciones de Comida llevan sus cifras (R5A-08)', async () => {
+    await renderRouter(routes(), { initialUrl: '/legal/terminos' });
+    expect(await screen.findByText(/durante los primeros 2 minutos.*tienes 24 horas/)).toBeTruthy();
+    expect(screen.getByText(/hasta 20 € se puede devolver al momento/)).toBeTruthy();
+  });
+
   test('las comisiones son las que se cobran, y no se promete garantía sobre dinero de prueba (USO-22)', async () => {
     await renderRouter(routes(), { initialUrl: '/legal/comisiones' });
-    expect(await screen.findByText(/paga a LUMEN el 10 % de cada pedido/)).toBeTruthy();
-    expect(screen.getByText(/el 10 % de cada venta .* un 5 % más/)).toBeTruthy();
+    expect(
+      await screen.findByText(
+        /paga a LUMEN el 10 % de los platos vendidos\. El precio del envío .* es para LUMEN/,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/el 10 % del precio de los productos, sin contar el envío.* un 5 % más/),
+    ).toBeTruthy();
     expect(screen.getByText(/el dinero de Banco es inventado/)).toBeTruthy();
   });
 

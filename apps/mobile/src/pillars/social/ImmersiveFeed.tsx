@@ -1,8 +1,23 @@
 import type { Post, PostPage, ReelAds } from '@lumen/contracts';
-import { Button, EmptyState, StatusText, colors as palette, onMedia, space } from '@lumen/ui';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  announce,
+  Button,
+  EmptyState,
+  StatusText,
+  colors as palette,
+  onMedia,
+  space,
+} from '@lumen/ui';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, RefreshControl, useWindowDimensions, View } from 'react-native';
+import {
+  FlatList,
+  Platform,
+  RefreshControl,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePaged } from '@/api/usePaged';
 import { Loading } from '@/shell/Loading';
@@ -17,6 +32,8 @@ import { useViewTracker } from './useViewTracker';
 
 /** Publicaciones que quedan por ver cuando se pide la página siguiente. */
 const NEAR_END = 2;
+/** Lo que se espera a los anuncios antes de empezar sin ellos. */
+const ADS_WAIT_MS = 1500;
 const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
 
 /** Fondo oscuro que mide el hueco de cada publicación. */
@@ -69,10 +86,16 @@ export function ImmersiveFeed({
   const [kept] = useState(() => new Map<string, Post>());
   const fetchPage = useCallback(
     async (cursor: string | null) => {
-      // Llegan con la primera página: si entraran después, moverían lo que ya se está viendo.
+      // Llegan con la primera página: si entraran después, moverían lo que ya se está viendo. Si
+      // tardan, el feed empieza sin ellos.
       const [page, fresh] = await Promise.all([
         load(cursor),
-        cursor ? null : loadAds?.().catch(() => NO_ADS),
+        cursor || !loadAds
+          ? null
+          : Promise.race([
+              loadAds().catch(() => NO_ADS),
+              new Promise<ReelAds>((resolve) => setTimeout(() => resolve(NO_ADS), ADS_WAIT_MS)),
+            ]),
       ]);
       if (fresh) setAds(fresh);
       // Recién pedidas, mandan las del servidor.
@@ -88,14 +111,28 @@ export function ImmersiveFeed({
   const items = useMemo(() => all.filter((post) => !deleted.has(post.id)), [all, deleted]);
   // Hasta que se mide el hueco se usa la ventana: la primera publicación no espera a la medida.
   const window = useWindowDimensions();
-  const [frame, setFrame] = useState({ width: window.width, height: window.height });
+  const [frame, setFrame] = useState({ width: window.width, height: window.height, start: 0 });
+  const seen = useRef(0);
+  // Tapada por otra pantalla mide cero: con eso la lista volvería al principio. Y con el teclado
+  // abierto encoge solo un rato: empezar de nuevo cerraría la hoja en la que se escribe.
+  const measure = useCallback(({ width, height }: { width: number; height: number }) => {
+    // En la web no hay teclado que la encoja, ni forma de preguntarlo.
+    const typing = Platform.OS !== 'web' && TextInput.State.currentlyFocusedInput();
+    if (!height || typing) return;
+    // Al volver de otra pantalla mide lo mismo: cambiar el principio la haría saltar.
+    setFrame((now) =>
+      now.width === width && now.height === height ? now : { width, height, start: seen.current },
+    );
+  }, []);
   const [active, setActive] = useState(0);
   const tracker = useViewTracker();
   const { show } = tracker;
   const onViewable = useCallback(
     ({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
       const first = viewableItems[0];
-      if (first?.index != null) setActive(first.index);
+      if (first?.index == null) return;
+      seen.current = first.index;
+      setActive(first.index);
     },
     [],
   );
@@ -114,15 +151,18 @@ export function ImmersiveFeed({
     if (activeKey) show(activePost);
   }, [activeKey, activePost, show]);
   const hideAd = useCallback(
-    (adId: string) => setHiddenAds((hidden) => new Set(hidden).add(adId)),
-    [],
+    (adId: string) => {
+      setHiddenAds((hidden) => new Set(hidden).add(adId));
+      announce(t('social.ads.hidden'));
+    },
+    [t],
   );
   const removed = useCallback(
     (postId: string) => setItems((current) => current.filter((p) => p.id !== postId)),
     [setItems],
   );
   return (
-    <Backdrop onLayout={setFrame}>
+    <Backdrop onLayout={measure}>
       {/* Sin publicaciones, el aviso va debajo de la cabecera, no encima. */}
       {items.length ? null : (
         <View
@@ -146,6 +186,10 @@ export function ImmersiveFeed({
       {loaded && !items.length ? <EmptyState icon="video" {...empty} /> : null}
       {items.length ? (
         <FlatList
+          // Al girar o cambiar el tamaño de la ventana empieza de nuevo en la misma publicación:
+          // recolocada, la lista se quedaba entre dos.
+          key={`${frame.width}x${frame.height}`}
+          initialScrollIndex={frame.start}
           data={entries}
           keyExtractor={(entry) => entry.key}
           pagingEnabled

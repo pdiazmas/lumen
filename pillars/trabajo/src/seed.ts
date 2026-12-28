@@ -185,8 +185,16 @@ const HOUR_MS = 3_600_000;
 /** Siembra las empresas de prueba una sola vez; las ofertas salen escalonadas en el tiempo. */
 export async function seedDemo(ctx: TrabajoContext): Promise<void> {
   const [existing] = await ctx.db.select({ id: companies.id }).from(companies).limit(1);
-  if (existing) return;
   const now = ctx.clock.now();
+  if (existing) {
+    // Las de prueba no tienen a nadie que las renueve: se renuevan solas al arrancar.
+    const withTeam = ctx.db.select({ id: members.companyId }).from(members);
+    await ctx.db
+      .update(jobs)
+      .set({ renewedAt: now })
+      .where(and(isNull(jobs.shiftDay), notInArray(jobs.companyId, withTeam)));
+    return;
+  }
   let age = 0;
   for (const { jobs: openings, ...company } of DEMO) {
     const companyId = uuidv7();
@@ -208,6 +216,7 @@ export async function seedDemo(ctx: TrabajoContext): Promise<void> {
             job.contract === 'turno'
               ? new Date(now.getTime() + 48 * HOUR_MS).toISOString().slice(0, 10)
               : null,
+          shiftPlan: job.contract === 'turno' ? { startsAt: '19:00', hours: 5, place: '' } : null,
           publishedAt: new Date(now.getTime() - age * 5 * HOUR_MS),
         };
       }),

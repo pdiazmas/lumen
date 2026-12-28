@@ -20,6 +20,10 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   /** Centrado bajo un contenido centrado (avatar, estado vacío); por defecto, a la izquierda. */
   centered?: boolean;
   loading?: boolean;
+  /** Un desplegable: si lo que abre está a la vista. */
+  expanded?: boolean;
+  /** Enlace solo en su línea: su texto, no su zona de toque, empieza donde el resto. */
+  flush?: boolean;
 }
 
 /** Cuánto encoge un control mientras se pulsa. */
@@ -35,6 +39,8 @@ export function Button({
   block,
   centered,
   loading,
+  expanded,
+  flush,
   disabled,
   ...rest
 }: ButtonProps) {
@@ -63,7 +69,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: !!off, busy: !!loading }}
+      accessibilityState={{ disabled: !!off, busy: !!loading, expanded }}
       disabled={off}
       hitSlop={small ? (size.touch - height) / 2 : undefined}
       {...focusProps}
@@ -74,6 +80,7 @@ export function Button({
           // Un botón pequeño que llena su hueco (tres en fila) no necesita margen: cortaba palabras.
           paddingHorizontal:
             variant === 'ghost' || (small && block) ? space[2] : small ? space[4] : space[6],
+          marginLeft: flush ? -space[2] - 1 : undefined,
           borderRadius: corner,
           borderWidth: 1,
           // En alto contraste el texto apagado no baja de tono: lo dice el borde.

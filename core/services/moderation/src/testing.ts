@@ -20,7 +20,10 @@ export class FakeAccounts implements AccountModeration {
   async restrict(accountId: string) {
     this.state.set(accountId, 'restringida');
   }
-  async close(accountId: string) {
+  /** Cerradas por un caso de estafa. */
+  readonly fraud = new Set<string>();
+  async close(accountId: string, fraud: boolean) {
+    if (fraud) this.fraud.add(accountId);
     this.state.set(accountId, 'cerrada');
   }
   async reinstate(accountId: string) {

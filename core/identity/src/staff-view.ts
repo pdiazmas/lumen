@@ -26,6 +26,7 @@ import {
 } from 'drizzle-orm';
 import { accountContacts, findAccount, tellOwner, type AccountRow } from './accounts';
 import type { IdentityContext } from './context';
+import { limited } from './directory';
 import type { PlusService } from './plus';
 import type { RecoveryService } from './recovery';
 import { accounts, recoveries, verifications } from './schema';
@@ -33,12 +34,12 @@ import type { SessionService } from './sessions';
 import { dropUndecided } from './verification';
 
 /** Cuenta para el panel interno, sin el recuento de denuncias (lo pone la moderación). */
-export type StaffAccountView = Omit<StaffAccount, 'reports'>;
+export type StaffAccountView = Omit<StaffAccount, 'reports' | 'measured'>;
 
 const FILTERS: Record<AccountFilter, SQL | undefined> = {
   todos: undefined,
   verificados: eq(accounts.verification, 'approved'),
-  restringidos: or(eq(accounts.moderation, 'restringida'), eq(accounts.moderation, 'cerrada')),
+  restringidos: limited,
 };
 /** Cuentas que aún no tienen un resultado que una revisión antigua no pueda cambiar. */
 const UNDECIDED = notInArray(accounts.verification, ['approved', 'underage']);
@@ -63,7 +64,7 @@ function toView(row: AccountRow): StaffAccountView {
   const status =
     row.moderation === 'cerrada'
       ? 'cerrada'
-      : row.moderation === 'restringida'
+      : row.moderation === 'restringida' || row.verification === 'underage'
         ? 'restringida'
         : row.status === 'frozen'
           ? 'congelada'
@@ -213,15 +214,18 @@ export class StaffViewService {
   // Medidas de moderación (AccountModeration de @lumen/moderation).
 
   async restrict(accountId: string): Promise<void> {
+    await this.setFunds(accountId, null);
     await this.setModeration(accountId, 'restringida');
   }
 
   /**
    * Cierra la cuenta y todas sus sesiones al momento, o ninguna de las dos cosas, y se lo dice: al
    * entrar verá el motivo. La moderación lo repite cada vez que recalcula: solo se avisa al cerrar.
+   * Por estafa, su dinero espera a soporte; lo que soporte ya liberó sigue liberado.
    */
-  async close(accountId: string): Promise<void> {
-    const { moderation } = await findAccount(this.ctx, accountId);
+  async close(accountId: string, fraud = false): Promise<void> {
+    const { moderation, funds } = await findAccount(this.ctx, accountId);
+    await this.setFunds(accountId, fraud ? (funds ?? 'retenido') : null);
     if (moderation === 'cerrada') return;
     await this.sessions.closeAll(accountId, (tx) => this.setModeration(accountId, 'cerrada', tx));
     // Sin poder entrar no puede cancelar lo que paga.
@@ -248,7 +252,23 @@ export class StaffViewService {
     await tellOwner(this.ctx, accountId, 'sessions_closed').catch(() => {});
   }
 
+  /** Si el dinero de la cuenta espera a que soporte apruebe que lo saque. */
+  async fundsHeld(accountId: string): Promise<boolean> {
+    return (await findAccount(this.ctx, accountId)).funds === 'retenido';
+  }
+
+  /** Soporte aprueba que saque su dinero quien tiene la cuenta cerrada por estafa. */
+  async releaseFunds(accountId: string): Promise<void> {
+    if (!(await this.fundsHeld(accountId))) throw new LumenError('CONFLICT');
+    await this.setFunds(accountId, 'liberado');
+  }
+
+  private async setFunds(accountId: string, funds: AccountRow['funds']): Promise<void> {
+    await this.ctx.db.update(accounts).set({ funds }).where(eq(accounts.id, accountId));
+  }
+
   async reinstate(accountId: string): Promise<void> {
+    await this.setFunds(accountId, null);
     await this.setModeration(accountId, 'none');
   }
 

@@ -1,4 +1,4 @@
-import type { ByteRange, DatingPreferences, LocationUpdate } from '@lumen/contracts';
+import type { ByteRange, DatingPreferences, EvidenceHold, LocationUpdate } from '@lumen/contracts';
 import type { CitasContext } from './context';
 import { citasCenterSource } from './center';
 import { DiscoveryService } from './discovery';
@@ -68,7 +68,8 @@ export function createCitas(ctx: CitasContext) {
      * Borra lo que ha pasado su plazo: likes destacados que ya no cuentan, matches terminados y lo que
      * se recuerda de quien se fue. Se llama cada hora desde el servidor, como `purgeOrphans`.
      */
-    async purgeExpired(): Promise<void> {
+    async purgeExpired(holding: EvidenceHold): Promise<void> {
+      await evidence.purgeExpired(holding);
       await likes.purgeExpired();
       await traces.purgeExpired();
       await removals.purgeExpired();

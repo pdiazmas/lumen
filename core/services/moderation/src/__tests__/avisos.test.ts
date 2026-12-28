@@ -38,8 +38,9 @@ describe('avisos de contenido ilegal (USO-06, DSA art. 16)', () => {
     ['https://lumen.app/u/@Marta', 'cuenta', 'marta'],
     [`https://lumen.app/trabajo/oferta/${POST}`, 'oferta', POST],
     [`https://lumen.app/tienda/producto/${POST}`, 'producto', POST],
-    [`https://lumen.app/tienda/tiendas/${POST}`, 'cuenta', POST],
-    [`https://lumen.app/comida/restaurante/${POST}`, 'cuenta', POST],
+    [`https://lumen.app/tienda/tiendas/${POST}`, 'tienda', POST],
+    [`https://lumen.app/comida/restaurante/${POST}`, 'local', POST],
+    [`https://lumen.app/comida/lista/${POST}`, 'lista', POST],
     [`https://lumen.app/trabajo/empresa/${POST}`, 'cuenta', POST],
   ])('%s lleva a su contenido', (url, target, ref) => {
     expect(contentAt(url)).toMatchObject({ target, ref });

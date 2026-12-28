@@ -134,6 +134,55 @@
       "when": 1798288136339,
       "tag": "0018_reserva-local-cerrado",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798375657551,
+      "tag": "0019_auditoria",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798377567657,
+      "tag": "0020_platos_e_incidencias",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798379671224,
+      "tag": "0021_indices",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798381542615,
+      "tag": "0022_respuestas",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798386060423,
+      "tag": "0023_retiradas",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798394755486,
+      "tag": "0024_escalada",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798455048085,
+      "tag": "0025_reserva_anulada_por_lumen",
+      "breakpoints": true
     }
   ]
 }

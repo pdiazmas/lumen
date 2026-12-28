@@ -9,6 +9,7 @@ import { IDENTITY } from '../identity/tokens';
 import { MODERATION } from '../moderation/tokens';
 import { citasAppHarness } from '../testing/citas-app';
 import { PIXEL } from '../testing/e2e';
+import { JOB_PROFILE } from '../testing/trabajo';
 
 const REMOVAL = {
   action: 'retirar',
@@ -143,6 +144,47 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     expect(mine.body.reports).toMatchObject([
       { target: 'oferta', decision: { action: 'sin-infraccion' } },
     ]);
+  });
+
+  test('una oferta que excluye y una empresa denunciada llegan a la cola con su motivo (D-242)', async () => {
+    const { people } = await openJob();
+    const [marta, laia] = [people[0]!, people[1]!];
+    await http().put('/v1/trabajo/profile').set(laia.auth).send(JOB_PROFILE).expect(200);
+    const { body: company } = await http()
+      .post('/v1/trabajo/employer/companies')
+      .set(laia.auth)
+      .send({ name: 'Taverna Laia', sector: 'hosteleria', city: 'Lleida', description: 'Tapas.' })
+      .expect(201);
+    await http()
+      .post(`/v1/trabajo/employer/companies/${company.id}/jobs`)
+      .set(laia.auth)
+      .send({
+        title: 'Sala',
+        description: 'Chica joven para servir mesas.',
+        category: 'hosteleria',
+        province: 'lleida',
+        schedule: 'completa',
+        contract: 'indefinido',
+        salary: { minCents: 1_900_000, maxCents: 1_900_000, period: 'anual', agreement: 'Sala' },
+        skills: [],
+        questions: [],
+      })
+      .expect(201);
+    await http()
+      .post(`/v1/trabajo/companies/${company.id}/reports`)
+      .set(marta.auth)
+      .send({ reason: 'falsa' })
+      .expect(204);
+    const { modAuth } = await team();
+    const { cases } = (await http().get('/v1/admin/moderation/cases').set(modAuth).expect(200))
+      .body;
+    expect(cases).toHaveLength(2);
+    expect(cases).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ target: 'oferta', reason: 'discriminacion' }),
+        expect.objectContaining({ target: 'cuenta', origin: 'trabajo' }),
+      ]),
+    );
   });
 
   test('un aviso sin cuenta: se busca el contenido, se retira y se contesta por correo (USO-06)', async () => {
@@ -333,6 +375,37 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     await likes().expect(before);
   });
 
+  test('fuera de moderación solo se sabe si hay una medida activa (D-273)', async () => {
+    await start('', { moderation: true, support: true });
+    const [marta, laia] = [await user('martasoler'), await user('laiagiro')];
+    const report = { accountId: laia.accountId, reason: 'acoso', block: false };
+    await http().post('/v1/reports').set(marta.auth).send(report).expect(201);
+    const ask = await http().post('/v1/support/cases').set(laia.auth).send(ASK).expect(201);
+    const [mod, agent] = [await staffAuth('moderacion'), await staffAuth('soporte')];
+    const found = async (auth: Record<string, string>) =>
+      (await http().get('/v1/admin/people/accounts?q=laia').set(auth).expect(200)).body[0];
+    expect(await found(mod)).toMatchObject({ reports: 1, measured: false });
+    expect(await found(agent)).toMatchObject({ reports: null, measured: false });
+    const [item] = (await http().get('/v1/admin/moderation/cases').set(mod)).body.cases;
+    const path = `/v1/admin/moderation/cases/${item.id}`;
+    await http().get(path).set(mod).expect(200);
+    await http()
+      .post(`${path}/decision`)
+      .set(mod)
+      .send({ ...REMOVAL, action: 'avisar' })
+      .expect(204);
+    await http().get(`/v1/admin/support/cases/${ask.body.id}`).set(agent).expect(200);
+    const file = await http()
+      .get(`/v1/admin/people/accounts/${laia.accountId}`)
+      .set(agent)
+      .expect(200);
+    expect(file.body).toMatchObject({
+      account: { reports: null, measured: true },
+      events: [],
+      openCases: [],
+    });
+  });
+
   test('la ficha exige acceso; el contacto, la aprobación de seguridad', async () => {
     const { laia } = await reportedCase();
     const { modAuth, bossAuth } = await team();
@@ -499,10 +572,12 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     const [review] = await service<Identity>(IDENTITY).staff.kycQueue();
     // La suya no le sale en la cola: no la podría abrir.
     expect((await http().get('/v1/admin/people/kyc').set(ops).expect(200)).body).toEqual([]);
-    const order = randomUUID();
-    jest
-      .spyOn(service<Comida>(COMIDA).orders, 'claims')
-      .mockResolvedValue([{ orderId: order, customerId: ana.accountId }] as never);
+    // Un pedido suyo y otro hecho en su restaurante.
+    const [order, hers] = [randomUUID(), randomUUID()];
+    jest.spyOn(service<Comida>(COMIDA).claims, 'list').mockResolvedValue([
+      { orderId: order, customerId: ana.accountId, venueOwnerId: randomUUID() },
+      { orderId: hers, customerId: randomUUID(), venueOwnerId: ana.accountId },
+    ] as never);
 
     const attempts: [typeof boss, 'get' | 'post', string, object?][] = [
       [ops, 'get', `people/accounts/${ana.accountId}`],
@@ -512,11 +587,14 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       [ops, 'get', `support/cases/${help}`],
       [ops, 'post', `support/cases/${help}/reopen`],
       [ops, 'post', `support/order-claims/${order}`, { refund: true }],
+      [ops, 'post', `support/order-claims/${hers}`, { refund: true }],
     ];
     for (const [auth, method, path, body] of attempts) {
       const res = await http()[method](`/v1/admin/${path}`).set(auth).send(body);
       expect([path, res.status, res.body.error?.code]).toEqual([path, 403, 'OWN_ACCOUNT']);
     }
+    const claims = await http().get('/v1/admin/support/order-claims').set(ops).expect(200);
+    expect(claims.body).toEqual([]);
     const queue = await http().get('/v1/admin/support/cases').set(ops).expect(200);
     expect(queue.body).toEqual({ cases: [], total: 0 });
     await http()

@@ -1,5 +1,6 @@
 import { Button, Sheet, StatusText, Text, space } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useAction, type ErrorMessages } from '@/api/useAction';
 
@@ -11,6 +12,7 @@ export function ConfirmSheet({
   cancelLabel,
   danger,
   messages,
+  children,
   onConfirm,
   onClose,
 }: {
@@ -24,6 +26,8 @@ export function ConfirmSheet({
   danger?: boolean;
   /** Qué decir si falla por algo concreto de esta pantalla. */
   messages?: ErrorMessages;
+  /** Lo que haya que rellenar antes de confirmar. */
+  children?: ReactNode;
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }) {
@@ -33,6 +37,7 @@ export function ConfirmSheet({
     <Sheet visible title={title} onClose={onClose} busy={action.busy}>
       <View style={{ gap: space[3] }}>
         <Text tone="inkMuted">{text}</Text>
+        {children}
         <StatusText message={action.error} />
         <Button
           label={confirmLabel}

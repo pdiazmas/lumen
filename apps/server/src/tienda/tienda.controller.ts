@@ -1,29 +1,34 @@
 import {
   CartQuerySchema,
+  OrderPageQuerySchema,
   ProductQuerySchema,
   ProductReportSchema,
   ProductReviewInputSchema,
+  ProductReviewQuerySchema,
   PurchaseCreateSchema,
   ReturnRequestSchema,
+  ShipmentSchema,
   type CartItems,
   type CartQuery,
+  type OrderPageQuery,
   type Product,
   type ProductList,
   type ProductQuery,
   type ProductReport,
   type ProductReviewInput,
+  type ProductReviewQuery,
   type ProductReviews,
   type PurchaseCreate,
   type ReturnRequest,
+  type Shipment,
   type Shop,
   type ShopOrder,
+  type ShopOrderPage,
   type ShopOrders,
-  ReviewReportSchema,
-  type ReviewReport,
   type PlacedPurchase,
 } from '@lumen/contracts';
 import type { Social } from '@lumen/social';
-import type { Tienda } from '@lumen/tienda';
+import type { ReportedKind, Tienda } from '@lumen/tienda';
 import {
   Controller,
   Delete,
@@ -31,13 +36,16 @@ import {
   Header,
   HttpCode,
   Inject,
+  Logger,
   Optional,
   Post,
   Put,
+  Query,
   Res,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
+import { LaterFields } from '../http/later-fields';
 import { MEDIA_CACHE, sendMedia } from '../http/media';
 import {
   CurrentPrincipal,
@@ -49,8 +57,10 @@ import {
   perHour,
   type Principal,
 } from '../http/pillar';
+import { AllowClosed, WhilePaused } from '../security/decorators';
 import { ReportForwarder, reportFrom } from '../moderation/forwarder';
 import { SOCIAL } from '../social/tokens';
+import { LATER_ORDER_FIELDS } from './later-order-fields';
 import { TIENDA } from './tokens';
 
 /** De sobra para una persona, corto para quien rastrea el catálogo. */
@@ -66,12 +76,15 @@ const REPORT_THROTTLE = perHour(20);
 @Controller('v1/tienda')
 @PillarRoute('tienda')
 export class TiendaController {
+  private readonly log = new Logger(TiendaController.name);
+
   constructor(
     @Inject(TIENDA) private readonly tienda: Tienda,
     private readonly reports: ReportForwarder,
     @Optional() @Inject(SOCIAL) private readonly social?: Social,
   ) {}
 
+  @LaterFields('shippingCents', 'taste', 'paused')
   @Get('products')
   @Throttle(BROWSE_THROTTLE)
   products(
@@ -81,6 +94,7 @@ export class TiendaController {
     return this.tienda.catalog.list(me.accountId, query);
   }
 
+  @LaterFields('problemPercent', 'paused')
   @Get('products/:id')
   @Throttle(BROWSE_THROTTLE)
   product(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Product> {
@@ -99,11 +113,17 @@ export class TiendaController {
     return this.tienda.catalog.setSaved(me.accountId, id, false);
   }
 
+  @LaterFields('returned', 'counts', 'nextPage')
   @Get('products/:id/reviews')
-  reviews(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ProductReviews> {
-    return this.tienda.reviews.list(me.accountId, id);
+  reviews(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodQuery(ProductReviewQuerySchema) query: ProductReviewQuery,
+  ): Promise<ProductReviews> {
+    return this.tienda.reviews.list(me.accountId, id, query);
   }
 
+  @LaterFields('returned', 'counts', 'nextPage')
   @Put('products/:id/review')
   @Throttle(REVIEW_THROTTLE)
   async review(
@@ -111,7 +131,22 @@ export class TiendaController {
     @IdParam('id') id: string,
     @ZodBody(ProductReviewInputSchema) body: ProductReviewInput,
   ): Promise<ProductReviews> {
-    await this.tienda.reviews.save(me.accountId, id, body);
+    const reviewId = await this.tienda.reviews.save(me.accountId, id, body);
+    await this.reports.screen(
+      { origin: 'tienda', target: 'resena', targetId: reviewId, accountId: me.accountId },
+      body.text,
+    );
+    return this.tienda.reviews.list(me.accountId, id);
+  }
+
+  @LaterFields('returned', 'counts', 'nextPage')
+  @Delete('products/:id/review')
+  @Throttle(REVIEW_THROTTLE)
+  async removeReview(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<ProductReviews> {
+    await this.tienda.reviews.remove(me.accountId, id);
     return this.tienda.reviews.list(me.accountId, id);
   }
 
@@ -119,36 +154,55 @@ export class TiendaController {
   @Post('products/:id/report')
   @HttpCode(204)
   @Throttle(REPORT_THROTTLE)
-  async report(
+  report(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(ProductReportSchema) body: ProductReport,
   ): Promise<void> {
-    const report = await this.tienda.moderation.report(me.accountId, id, body);
-    const target = {
-      origin: 'tienda',
-      target: 'producto',
-      targetId: id,
-      accountId: report.sellerId,
-    } as const;
-    await this.reports.report(
-      reportFrom(me.accountId, target, body.reason, report.id, body.text || null),
-    );
+    return this.file(me.accountId, 'producto', id, body);
   }
 
-  /** Denuncia de una opinión, igual que la de un producto (MED-07). */
   @Post('reviews/:id/report')
   @HttpCode(204)
   @Throttle(REPORT_THROTTLE)
   reportReview(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
-    @ZodBody(ReviewReportSchema) body: ReviewReport,
+    @ZodBody(ProductReportSchema) body: ProductReport,
   ): Promise<void> {
-    const reviews = this.tienda.moderation;
-    return this.reports.reportReview({ origin: 'tienda', id, reviews }, me.accountId, body);
+    return this.file(me.accountId, 'resena', id, body);
   }
 
+  @Post('shops/:id/report')
+  @HttpCode(204)
+  @Throttle(REPORT_THROTTLE)
+  reportShop(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ProductReportSchema) body: ProductReport,
+  ): Promise<void> {
+    return this.file(me.accountId, 'tienda', id, body);
+  }
+
+  private async file(
+    reporterId: string,
+    kind: ReportedKind,
+    targetId: string,
+    body: ProductReport,
+  ): Promise<void> {
+    const report = await this.tienda.moderation.report(reporterId, kind, targetId, body);
+    const target = {
+      origin: 'tienda',
+      target: kind,
+      targetId,
+      accountId: report.accountId,
+    } as const;
+    await this.reports.report(
+      reportFrom(reporterId, target, body.reason, report.id, body.text || null),
+    );
+  }
+
+  @LaterFields('problemPercent', 'paused', 'rating', 'sold')
   @Get('shops/:id')
   shop(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Shop> {
     return this.tienda.catalog.shop(me.accountId, id);
@@ -161,11 +215,14 @@ export class TiendaController {
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @Res({ passthrough: true }) res: Response,
+    /** `pequena` pide la versión para listas; cualquier otra cosa, la entera. */
+    @Query('v') version?: string,
   ) {
-    return sendMedia(await this.tienda.photos.open(me.accountId, id), res);
+    return sendMedia(await this.tienda.photos.open(me.accountId, id, version === 'pequena'), res);
   }
 
   /** El carrito vive en el móvil: esto le dice qué cuesta y qué queda ahora. */
+  @LaterFields('problemPercent', 'paused')
   @Post('cart')
   @HttpCode(200)
   @Throttle(BROWSE_THROTTLE)
@@ -176,6 +233,7 @@ export class TiendaController {
     return { items: await this.tienda.catalog.cart(me.accountId, body.variantIds) };
   }
 
+  @LaterFields(...LATER_ORDER_FIELDS, 'returnText')
   @Post('purchases')
   @NeedsPillar('banco')
   @Throttle(PURCHASE_THROTTLE)
@@ -183,13 +241,27 @@ export class TiendaController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(PurchaseCreateSchema) body: PurchaseCreate,
   ): Promise<ShopOrders> {
-    const adIds = body.lines.flatMap((line) => line.adId ?? []);
-    const ads = await this.social?.ads.openedBy(me.accountId, adIds);
-    return { orders: await this.tienda.orders.purchase(me.accountId, body, ads ?? new Map()) };
+    const orders = await this.tienda.orders.purchase(me.accountId, body, (productIds) =>
+      this.adsOf(me.accountId, productIds),
+    );
+    return { orders };
+  }
+
+  /** Si Social no contesta se pierde la comisión del anuncio, no la venta (R2A-12). */
+  private async adsOf(accountId: string, productIds: string[]): Promise<Map<string, string>> {
+    if (!this.social) return new Map();
+    try {
+      return await this.social.ads.openedFor(accountId, productIds);
+    } catch (error) {
+      this.log.error(`No se sabe de qué anuncio viene una compra: ${error}`);
+      return new Map();
+    }
   }
 
   /** Lo que se hizo con la clave de una compra que se quedó sin respuesta (R9B-01). */
   @Get('purchases/:key')
+  @WhilePaused()
+  @AllowClosed()
   async placed(
     @CurrentPrincipal() me: Principal,
     @IdParam('key') key: string,
@@ -197,31 +269,49 @@ export class TiendaController {
     return { orderIds: await this.tienda.orders.placedWith(me.accountId, key) };
   }
 
+  @LaterFields(...LATER_ORDER_FIELDS, 'returnText', 'nextPage')
   @Get('orders')
-  async orders(@CurrentPrincipal() me: Principal): Promise<ShopOrders> {
-    return { orders: await this.tienda.orders.list(me.accountId) };
+  @WhilePaused()
+  @AllowClosed()
+  orders(
+    @CurrentPrincipal() me: Principal,
+    @ZodQuery(OrderPageQuerySchema) { page }: OrderPageQuery,
+  ): Promise<ShopOrderPage> {
+    return this.tienda.orders.list(me.accountId, page);
   }
 
+  @LaterFields(...LATER_ORDER_FIELDS, 'returnText')
   @Get('orders/:id')
+  @WhilePaused()
+  @AllowClosed()
   order(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ShopOrder> {
     return this.tienda.orders.get(me.accountId, id);
   }
 
+  @LaterFields(...LATER_ORDER_FIELDS, 'returnText')
   @Post('orders/:id/cancellation')
+  @WhilePaused()
+  @AllowClosed()
   @HttpCode(200)
   @Throttle(ORDER_THROTTLE)
   cancel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ShopOrder> {
     return this.tienda.orders.cancel(me.accountId, id);
   }
 
+  @LaterFields(...LATER_ORDER_FIELDS, 'returnText')
   @Post('orders/:id/reception')
+  @WhilePaused()
+  @AllowClosed()
   @HttpCode(200)
   @Throttle(ORDER_THROTTLE)
   receive(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ShopOrder> {
     return this.tienda.orders.receive(me.accountId, id);
   }
 
+  @LaterFields(...LATER_ORDER_FIELDS, 'returnText')
   @Post('orders/:id/return')
+  @WhilePaused()
+  @AllowClosed()
   @HttpCode(200)
   @Throttle(ORDER_THROTTLE)
   askReturn(
@@ -230,5 +320,42 @@ export class TiendaController {
     @ZodBody(ReturnRequestSchema) body: ReturnRequest,
   ): Promise<ShopOrder> {
     return this.tienda.orders.askReturn(me.accountId, id, body.text);
+  }
+
+  /** «No me ha llegado»: para el cobro de la tienda hasta que se aclare. */
+  @Post('orders/:id/claim')
+  @WhilePaused()
+  @AllowClosed()
+  @HttpCode(200)
+  @Throttle(ORDER_THROTTLE)
+  claim(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ReturnRequestSchema) body: ReturnRequest,
+  ): Promise<ShopOrder> {
+    return this.tienda.orders.claim(me.accountId, id, body.text);
+  }
+
+  /** Ya lo ha mandado de vuelta. */
+  @Post('orders/:id/return/shipment')
+  @WhilePaused()
+  @AllowClosed()
+  @HttpCode(200)
+  @Throttle(ORDER_THROTTLE)
+  sendReturn(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ShipmentSchema) body: Shipment,
+  ): Promise<ShopOrder> {
+    return this.tienda.orders.sendReturn(me.accountId, id, body.tracking);
+  }
+
+  /** Al final se lo queda. */
+  @Delete('orders/:id/return')
+  @WhilePaused()
+  @AllowClosed()
+  @Throttle(ORDER_THROTTLE)
+  keep(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ShopOrder> {
+    return this.tienda.orders.keep(me.accountId, id);
   }
 }

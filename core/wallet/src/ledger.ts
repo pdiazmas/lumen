@@ -21,6 +21,8 @@ export interface Posting {
   debit: AccountRow;
   credit: AccountRow;
   amountCents: number;
+  /** Lo que cuenta para el cashback, si no es todo. */
+  rewardCents?: number;
   concept: string;
   /** De qué sale la operación, puesto por el servidor (ver `transfers.origin`). */
   origin?: string;
@@ -48,6 +50,8 @@ export interface Refund {
   unclaimed?: AccountRow;
   /** Sin importe se devuelve el cargo entero. */
   amountCents?: number;
+  /** Lo que deja de contar para el cashback; sin él, lo que contó el cargo. */
+  rewardCents?: number;
 }
 
 /** Interbloqueo o choque entre transacciones: la base deshace una, que se puede repetir. */
@@ -119,6 +123,26 @@ export class Ledger {
   private async assertWithinLimits(tx: WalletTx, posting: Posting): Promise<void> {
     const { leftCents } = await this.allowance(posting.debit.id, tx);
     if (posting.amountCents > leftCents) throw new LumenError('SPENDING_LIMIT');
+  }
+
+  /**
+   * Las nóminas tienen su propio tope en 24 horas: sin él, una sesión robada vaciaría la cuenta de
+   * una empresa pagando turnos a un cómplice.
+   */
+  private async assertPayroll(tx: WalletTx, { debit, amountCents }: Posting): Promise<void> {
+    const { payrollCents } = this.ctx.limits ?? SPENDING_LIMITS;
+    const dayStart = idFrom(new Date(this.ctx.clock.now().getTime() - DAY_MS));
+    const [paid] = await tx
+      .select({ total: sql<string>`coalesce(sum(${transfers.amountCents}), 0)` })
+      .from(transfers)
+      .where(
+        and(
+          eq(transfers.debitAccountId, debit.id),
+          eq(transfers.kind, 'nomina'),
+          gte(transfers.id, dayStart),
+        ),
+      );
+    if (Number(paid!.total) + amountCents > payrollCents) throw new LumenError('PAYROLL_LIMIT');
   }
 
   /**
@@ -198,7 +222,9 @@ export class Ledger {
     } else {
       await this.fraud.screen(tx, { ownerId, accountId: debit.id, payee: iban ?? credit.id });
     }
-    if (kind !== 'nomina') await this.assertWithinLimits(tx, posting);
+    await (kind === 'nomina'
+      ? this.assertPayroll(tx, posting)
+      : this.assertWithinLimits(tx, posting));
   }
 
   /** El asiento que una persona ya escribió con esa clave de operación, si lo hay. */
@@ -291,6 +317,9 @@ export class Ledger {
       debit: from,
       credit: open || !unclaimed ? account : unclaimed,
       amountCents,
+      // Un cobro que contó entero se devuelve entero.
+      rewardCents:
+        charge.rewardCents === null ? undefined : (refund.rewardCents ?? charge.rewardCents),
       concept: charge.concept,
       refundOf: charge.id,
     });
@@ -352,6 +381,7 @@ export class Ledger {
         debitAccountId: posting.debit.id,
         creditAccountId: posting.credit.id,
         amountCents: posting.amountCents,
+        rewardCents: posting.rewardCents ?? null,
         concept: posting.concept,
         source: posting.source ?? null,
         cardId: posting.cardId ?? null,

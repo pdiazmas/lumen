@@ -6,7 +6,7 @@ import { refreshAccount } from '@/api/refreshAccount';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
+import { verifiedUses } from '@/pillars/names';
 import { verificationExit } from '@/features/kyc/exit';
 import { useSession } from '@/state/session';
 
@@ -37,11 +37,10 @@ export default function VerificacionEstado() {
           label={t(retry ? 'kyc.retry' : 'common.continue')}
           block
           onPress={() =>
-            router.replace(
-              retry
-                ? { pathname: '/verificacion', params: { volver: params.volver } }
-                : verificationExit(params.volver),
-            )
+            retry
+              ? router.replace({ pathname: '/verificacion', params: { volver: params.volver } })
+              : // A la pantalla que lo pidió, que sigue debajo: «Atrás» no vuelve a la verificación.
+                router.dismissTo(verificationExit(params.volver))
           }
         />
       }
@@ -49,7 +48,7 @@ export default function VerificacionEstado() {
       <EmptyState
         icon={ICONS[state]}
         title={t(`kyc.${state}`)}
-        text={t(`kyc.${state}Text`, { pillars: pillarList(t, VERIFIED_PILLARS) })}
+        text={t(`kyc.${state}Text`, { pillars: verifiedUses(t) })}
         action={
           state === 'underage' ? (
             <Button

@@ -153,7 +153,9 @@ export default function VideoEditor() {
               label={t('social.camera')}
               icon="camara"
               variant="secondary"
-              onPress={() => router.replace('/social/camara')}
+              onPress={() =>
+                router.replace({ pathname: '/social/camara', params: { modo: 'reel' } })
+              }
             />
           }
         />

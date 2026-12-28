@@ -26,6 +26,9 @@ export const AdProductSchema = z
     priceCents: z.number().int(),
     venueId: IdSchema,
     venueName: z.string(),
+    /** Solo de la Tienda: su foto y lo que cuesta enviarlo. */
+    photoId: IdSchema.optional(),
+    shippingCents: z.number().int().optional(),
   })
   .strict();
 export type AdProduct = z.infer<typeof AdProductSchema>;
@@ -37,6 +40,8 @@ export const ReelAdSchema = z
     product: AdProductSchema,
     /** Elegido por los gustos de quien mira (solo con su permiso, NUC-24) o igual para todos. */
     personalized: z.boolean(),
+    /** Quien mira acepta la publicidad personalizada, aunque este no se eligiera por sus gustos. */
+    consented: z.boolean().default(false),
   })
   .strict();
 export type ReelAd = z.infer<typeof ReelAdSchema>;
@@ -60,24 +65,51 @@ export type AdCreate = z.infer<typeof AdCreateSchema>;
 export const AdUpdateSchema = z.object({ active: z.boolean() }).strict();
 export type AdUpdate = z.infer<typeof AdUpdateSchema>;
 
+/** Días desde que alguien abre el producto de un anuncio en los que comprarlo cuenta como venta suya. */
+export const AD_ATTRIBUTION_DAYS = 7;
+
+/** Por qué no se puede comprar un producto: lo apagó o se retiró, no quedan o la tienda descansa. */
+export const OFF_SALE_REASONS = ['sin-producto', 'agotado', 'vacaciones'] as const;
+/** Un producto que se anuncia y ahora no se vende. */
+export interface OffSale {
+  product: AdProduct;
+  why: (typeof OFF_SALE_REASONS)[number];
+}
+
+/** Si sale o por qué no: en pausa, sin nada que comprar o con el reel archivado o retirado. */
+export const VENUE_AD_STATES = ['activo', 'pausado', 'sin-reel', ...OFF_SALE_REASONS] as const;
+export const VenueAdStateSchema = z.enum(VENUE_AD_STATES);
+export type VenueAdState = z.infer<typeof VenueAdStateSchema>;
+
 /** Un anuncio visto por el negocio: solo recuentos, nunca quién lo ha visto. */
 export const VenueAdSchema = z
   .object({
     id: IdSchema,
     post: PostSchema,
-    /** Nulo si el producto ya no está a la venta: el anuncio no sale hasta que vuelva. */
+    /** Lo que se anuncia, aunque ahora no se venda; nulo si ya no se sabe qué era. */
     product: AdProductSchema.nullable(),
     active: z.boolean(),
+    state: VenueAdStateSchema.default('activo'),
     views: z.number().int(),
     opens: z.number().int(),
+    /** Unidades vendidas por el anuncio, lo cobrado por ellas y lo que se queda LUMEN; solo Tienda. */
+    sales: z.number().int().default(0),
+    salesCents: z.number().int().default(0),
+    commissionCents: z.number().int().default(0),
   })
   .strict();
 export type VenueAd = z.infer<typeof VenueAdSchema>;
+
+/** Un anuncio que ya no sale, porque se quitó o se borró su reel, y lo que aún vende. */
+export const StoppedAdSchema = VenueAdSchema.omit({ post: true, active: true, state: true });
+export type StoppedAd = z.infer<typeof StoppedAdSchema>;
 
 /** Pantalla «Anuncios en reels» de un restaurante: los suyos y con qué puede hacer otro. */
 export const VenueAdsSchema = z
   .object({
     ads: z.array(VenueAdSchema),
+    /** Los que se quitaron hace poco: quien los abrió aún puede comprar y cuenta como venta suya. */
+    stopped: z.array(StoppedAdSchema).default([]),
     /** Reels propios que etiquetan el restaurante. */
     reels: z.array(PostSchema),
     products: z.array(AdProductSchema),

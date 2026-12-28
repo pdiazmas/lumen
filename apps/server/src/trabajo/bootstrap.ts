@@ -22,20 +22,32 @@ import { isVerified } from '../http/ports';
 export const trabajoIdentityPort = (identity: Identity, requirePasskey = false): IdentityPort => ({
   isVerified: isVerified(identity),
   activeAmong: (ids) => identity.directory.activeAmong(ids),
+  restrictedAmong: (ids) => identity.directory.restrictedAmong(ids),
   hasPasskey: async (accountId) =>
     !requirePasskey || (await identity.passkeys.list(accountId)).length > 0,
   accountByUsername: async (username) =>
     (await identity.directory.byUsername(username))?.accountId ?? null,
+  isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
+  blockedAmong: async (accountId, others) => {
+    const blocked = new Set(await identity.blocks.blockedIds(accountId));
+    return new Set(others.filter((id) => blocked.has(id)));
+  },
 });
 
 /**
  * La Cartera vista desde Trabajo: solo pagar un turno de una persona a otra (reglas de Banco). En
- * la cuenta de quien cobra consta como nómina (BAN-18).
+ * el libro es una nómina (BAN-18); quien cobra lo lee como «Pago de turno».
  */
 export const trabajoWalletPort = (wallet: Wallet): WalletPort => ({
   // La clave es el identificador del contrato (EST-58): consta en el asiento como su origen.
   pay: (payerId, payment) =>
     wallet.payments.payroll(payerId, payment, `contrato:${payment.idempotencyKey}`),
+  canReceive: async (ids) => {
+    const accounts = await wallet.accounts.byOwners(ids);
+    return new Set(accounts.flatMap(({ ownerId }) => ownerId ?? []));
+  },
+  balance: async (accountId) =>
+    (await wallet.accounts.status(accountId)).account?.balanceCents ?? 0,
 });
 
 /** Restaurantes de prueba que son también empresas de prueba: comparten nombre (TRA-29). */

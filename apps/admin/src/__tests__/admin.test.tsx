@@ -1,4 +1,9 @@
-import type { ModerationCase, QueueStats, StaffRole } from '@lumen/contracts';
+import {
+  shopOrderNumber,
+  type ModerationCase,
+  type QueueStats,
+  type StaffRole,
+} from '@lumen/contracts';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import AccessLog from '@/app/(panel)/accesos/page';
@@ -838,37 +843,129 @@ describe('cola de soporte (TRV-08)', () => {
       restaurantName: 'Can Segre',
       items: [{ name: 'Arroz de montaña', quantity: 2 }],
       totalCents: 3090,
+      refundCents: 1545,
+      reason: 'falta-algo',
       text: 'No vino nadie.',
       createdAt: NOW,
       username: 'marta',
-      mode: 'domicilio',
+      orderedMode: 'domicilio',
       orderedAt: NOW,
       rejectedAt: null,
+      venueAnswer: 'Salió completo de cocina.',
+      customerHistory: { orders: 6, claims: 4 },
+      venueHistory: { orders: 80, claims: 1 },
     };
     const calls = mockApi({
       'GET admin/support/order-claims': [{ body: [claim] }, { body: [] }],
+      'GET admin/support/shop-disputes': { body: [] },
       'GET admin/support/cases': { body: { cases: [supportCase], total: 1 } },
       [`POST admin/support/order-claims/${ID}`]: DONE,
     });
     render(<SupportPage />);
-    fireEvent.click(await screen.findByText('Pedidos que no llegaron (1)'));
+    fireEvent.click(await screen.findByText('Incidencias de pedidos (1)'));
     expect(await screen.findByText('Can Segre')).toBeTruthy();
     expect(screen.getByText('@marta')).toBeTruthy();
-    expect(screen.getByText('No contestó a tiempo')).toBeTruthy();
+    expect(screen.getByText(/No contestó a tiempo/)).toBeTruthy();
+    expect(screen.getByText(/Salió completo de cocina/)).toBeTruthy();
+    expect(screen.getByText('4 de 6 pedidos con incidencia en 90 días')).toBeTruthy();
     // Sin un motivo que se pueda leer no se deniega (JOR-04).
-    click('No devolver');
-    click('Denegar');
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Explica por qué/);
+    click('No devolver: @marta, Can Segre');
+    click('Denegar la devolución');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/explícalo/);
     click('Cancelar');
     expect(screen.getByText(/2 × Arroz de montaña/)).toBeTruthy();
-    click('Devolver');
-    expect(calls).toHaveLength(2);
-    fireEvent.click(await screen.findByText(/Devolver 30,90/));
+    expect(screen.getByText(/15,45.*de.*30,90/)).toBeTruthy();
+    expect(screen.getByText('Falta algo')).toBeTruthy();
+    click('Devolver: @marta, Can Segre');
+    expect(calls).toHaveLength(3);
+    fireEvent.click(await screen.findByText(/Devolver 15,45/));
     // La fila desaparece y el foco pasa al resultado, no al principio de la página.
-    const result = await screen.findByText('Pedido devuelto.');
+    const result = await screen.findByText('Dinero devuelto.');
     await waitFor(() => expect(screen.queryByText('Can Segre')).toBeNull());
     expect(document.activeElement).toBe(result.parentElement);
-    expect(calls[2]).toMatchObject({ body: { refund: true } });
+    expect(calls[3]).toMatchObject({ body: { refund: true } });
+  });
+
+  test('un desacuerdo de la Tienda enseña las dos versiones y se decide (TIE-06)', async () => {
+    const dispute = {
+      orderId: ID,
+      status: 'incidencia',
+      shopName: 'Taller Nou',
+      ...{ buyer: 'marta', seller: null },
+      items: [{ name: 'Taza de gres', quantity: 1 }],
+      totalCents: 2150,
+      kind: 'incidencia',
+      buyerText: 'No está en el buzón.',
+      shopText: 'Consta como entregado.',
+      tracking: 'AB123',
+      returnTracking: '',
+      customerHistory: { orders: 6, claims: 4 },
+      shopHistory: { orders: 80, claims: 1 },
+      ...{ createdAt: NOW, shippedAt: NOW, deliveredAt: null, claimedAt: NOW, disputedAt: NOW },
+      ...{ returnAskedAt: null, returnSentAt: null, decidedAt: null, decisionText: '' },
+      ...{ deliveryAssumed: false, canReview: false, canReopen: false },
+    };
+    const number = shopOrderNumber(ID);
+    const decide = `POST admin/support/shop-disputes/${ID}`;
+    const calls = mockApi({
+      'GET admin/support/order-claims': { body: [] },
+      'GET admin/support/cases': { body: { cases: [], total: 0 } },
+      'GET admin/support/shop-disputes': [{ body: [dispute] }, { body: [] }],
+      [`GET admin/support/shop-orders?n=${number.toLowerCase()}`]: {
+        body: [{ ...dispute, canReview: true }],
+      },
+      [`POST admin/support/shop-orders/${ID}/review`]: DONE,
+      [decide]: DONE,
+    });
+    render(<SupportPage />);
+    fireEvent.click(await screen.findByText('Desacuerdos de la Tienda (1)'));
+    expect(screen.getByText('No está en el buzón.')).toBeTruthy();
+    expect(screen.getByText('Consta como entregado.')).toBeTruthy();
+    expect(screen.getByText('4 de 6 pedidos con incidencia en 90 días')).toBeTruthy();
+    expect(screen.getByText('@marta')).toBeTruthy();
+    expect(screen.getByText(/^Enviado:/)).toBeTruthy();
+    // Lo escrito para una salida no se cuela en la contraria (R4A-04).
+    click(`Devolver el dinero: Taller Nou, ${number}`);
+    fireEvent.change(screen.getByLabelText(/Por qué se decide así/), {
+      target: { value: 'Te devolvemos el dinero.' },
+    });
+    click(`Dar la razón a la tienda: Taller Nou, ${number}`);
+    expect(screen.getByLabelText<HTMLTextAreaElement>(/Por qué se decide así/).value).toBe('');
+    // Quien compró lee por qué: sin explicarlo no se decide.
+    click('Dar la razón a la tienda');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/explícalo/);
+    expect(calls.some((call) => call.route === decide)).toBe(false);
+    fireEvent.change(screen.getByLabelText(/Por qué se decide así/), {
+      target: { value: 'El transportista lo entregó.' },
+    });
+    click('Dar la razón a la tienda');
+    expect(await screen.findByText('Decidido a favor de la tienda.')).toBeTruthy();
+    expect(calls.find((call) => call.route === decide)).toMatchObject({
+      body: { refund: false, answer: 'El transportista lo entregó.' },
+    });
+    // Quien escribe a soporte da el número que ve en su app (R3A-07).
+    expect(screen.queryByText(number)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Número de pedido de la Tienda'), {
+      target: { value: number },
+    });
+    fireEvent.submit(screen.getByLabelText('Número de pedido de la Tienda').closest('form')!);
+    expect(await screen.findByText(number)).toBeTruthy();
+    // Mandó de vuelta el producto sin decirlo: pasa a revisión (R4A-02).
+    click(`Pasar a revisión: Taller Nou, ${number}`);
+    fireEvent.click(await screen.findByText(/Consta que lo mandó/));
+    expect(await screen.findByText('En revisión: decídelo abajo.')).toBeTruthy();
+  });
+
+  test('desde el caso de ayuda se llega al pedido del que habla (R4A-18)', async () => {
+    mockQuery = 'pedido=0A1B2C3D';
+    mockApi({
+      'GET admin/support/order-claims': { body: [] },
+      'GET admin/support/shop-disputes': { body: [] },
+      'GET admin/support/shop-orders?n=0a1b2c3d': { body: [] },
+    });
+    render(<SupportPage />);
+    expect(await screen.findByText('No hay ningún pedido con ese número.')).toBeTruthy();
+    mockQuery = '';
   });
 });
 
