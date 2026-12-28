@@ -2,6 +2,7 @@ import { LumenError, type EnableSecondFactorRequest } from '@lumen/contracts';
 import { hashServerPassword, isOutdated, verifyServerPassword } from '@lumen/crypto/password';
 import { and, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import { assertActive, tellAccessChanged, tellOwner } from './accounts';
+import { isCommonPassword } from './common-passwords';
 import type { IdentityContext } from './context';
 import { lockAccount } from './db';
 import { pendingLogins, secondFactors } from './schema';
@@ -26,6 +27,10 @@ export class SecondFactorService {
     req: EnableSecondFactorRequest,
     sessionId?: string,
   ): Promise<void> {
+    if (isCommonPassword(req.password))
+      throw new LumenError('VALIDATION_FAILED', undefined, [
+        { path: 'password', message: 'Esa contraseña es de las más usadas. Elige otra.' },
+      ]);
     const values = {
       passwordHash: await hashServerPassword(req.password),
       sealedHint: req.hint ? seal(this.ctx.keys, `hint:${accountId}`, req.hint) : null,

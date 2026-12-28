@@ -1,7 +1,13 @@
-import { LumenError, type Account, type Locale } from '@lumen/contracts';
-import { and, count, eq } from 'drizzle-orm';
+import {
+  CURRENT_TERMS_VERSION,
+  LumenError,
+  TERMS_REQUIRED_SINCE,
+  type Account,
+  type Locale,
+} from '@lumen/contracts';
+import { and, count, eq, ne } from 'drizzle-orm';
 import type { IdentityContext } from './context';
-import { accounts, contacts, passkeys, secondFactors } from './schema';
+import { accounts, consents, contacts, passkeys, secondFactors } from './schema';
 import { unseal } from './sealing';
 
 export type AccountRow = typeof accounts.$inferSelect;
@@ -33,7 +39,33 @@ export async function describeAccount(ctx: IdentityContext, accountId: string): 
     verification: row.verification,
     secondFactor: Boolean(factor),
     passkeys: passkeyCount,
+    ...(row.termsVersion < TERMS_REQUIRED_SINCE ? { termsPending: true as const } : {}),
   };
+}
+
+/** Acepta los Términos vigentes tras un cambio importante; queda en el historial (NUC-23). */
+export async function acceptTerms(
+  ctx: IdentityContext,
+  accountId: string,
+  version: string,
+): Promise<void> {
+  // La app enseña las condiciones que lleva dentro: si son otras, no puede aceptar las de hoy.
+  if (version !== CURRENT_TERMS_VERSION) throw new LumenError('APP_OUTDATED');
+  await ctx.db.transaction(async (tx) => {
+    const [changed] = await tx
+      .update(accounts)
+      .set({ termsVersion: version })
+      .where(and(eq(accounts.id, accountId), ne(accounts.termsVersion, version)))
+      .returning({ id: accounts.id });
+    if (!changed) return;
+    await tx.insert(consents).values({
+      accountId,
+      purpose: 'terms',
+      granted: true,
+      version,
+      decidedAt: ctx.clock.now(),
+    });
+  });
 }
 
 export function assertActive(account: AccountRow) {

@@ -54,6 +54,7 @@ test('los límites publicados no cambian sin querer (SEC-09, SEC-12, SEC-32)', (
       removedContacts: 40,
       previousUsernames: 30,
       closedContacts: 365,
+      usedPerks: 365,
       verifications: 365,
     },
   });

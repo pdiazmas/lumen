@@ -233,7 +233,8 @@
     "secondFactorTitle": "Verificación en dos pasos",
     "secondFactorIntro": "Una contraseña que solo sabes tú. Se pedirá cada vez que entres con un código.",
     "password": "Contraseña",
-    "passwordHelp": "Mínimo 12 caracteres, con letras y números.",
+    "passwordHelp": "Mínimo 12 caracteres. Una frase fácil de recordar sirve.",
+    "passwordCommon": "Esa contraseña es de las más usadas y se adivina enseguida. Elige otra.",
     "passwordRepeat": "Repite la contraseña",
     "passwordMismatch": "Las contraseñas no coinciden.",
     "hint": "Pista (opcional)",
@@ -356,7 +357,7 @@
     "rejected": "No hemos podido verificarte",
     "rejectedText": "Repite las fotos con mejor luz.",
     "underage": "Menor de 18 años",
-    "underageText": "LUMEN es solo para adultos.",
+    "underageText": "LUMEN es solo para adultos. Hemos limitado tu cuenta: nadie más la ve. Una persona del equipo la revisará y, si se confirma, la cerraremos. Si es un error, escribe a Ayuda.",
     "retry": "Repetir",
     "verified": "Identidad verificada",
     "verify": "Verificar",
@@ -2640,7 +2641,7 @@
           },
           {
             "heading": "Cuánto los guardamos",
-            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas, los contratos y las decisiones de moderación quedan sin tus datos de contacto, aunque los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir. Lo que escribes a soporte sin entrar en tu cuenta se borra 90 días después de resolverlo, o a los seis meses si queda sin respuesta; puedes pedirnos que lo borremos antes. De una cuenta cerrada por incumplir las normas guardamos un año una huella de su contacto, que no permite leerlo, para que no se abra otra con él. En Citas, si hubo una denuncia, un bloqueo, un match deshecho o la retirada de tu perfil, guardamos un año, cifrado, con quién y las huellas de los contactos, para que siga valiendo si alguien vuelve con otra cuenta. En Comida, la dirección y las notas de cada pedido o reserva se borran a los 30 días, y lo que escribes en una incidencia, 90 días después de decidirla; si la incidencia sigue abierta, se espera a que se decida. Al borrar la cuenta se borran también tus reservas. En la Tienda, la dirección y lo que se cuenta en una reclamación o una devolución se borran 90 días después de cerrarse el pedido."
+            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas, los contratos y las decisiones de moderación quedan sin tus datos de contacto, aunque los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir. Lo que escribes a soporte sin entrar en tu cuenta se borra 90 días después de resolverlo, o a los seis meses si queda sin respuesta; puedes pedirnos que lo borremos antes. De una cuenta cerrada por incumplir las normas guardamos un año una huella de su contacto, que no permite leerlo, para que no se abra otra con él. Si usaste el mes gratis de Plus o una invitación, guardamos un año la misma huella para no darlos dos veces. En Citas, si hubo una denuncia, un bloqueo, un match deshecho o la retirada de tu perfil, guardamos un año, cifrado, con quién y las huellas de los contactos, para que siga valiendo si alguien vuelve con otra cuenta. En Comida, la dirección y las notas de cada pedido o reserva se borran a los 30 días, y lo que escribes en una incidencia, 90 días después de decidirla; si la incidencia sigue abierta, se espera a que se decida. Al borrar la cuenta se borran también tus reservas. En la Tienda, la dirección y lo que se cuenta en una reclamación o una devolución se borran 90 días después de cerrarse el pedido."
           },
           {
             "heading": "Tus derechos",
@@ -5094,5 +5095,13 @@
     "error": "Esta cuenta está cerrada.",
     "deleteTitle": "Perderás la reclamación",
     "deleteText": "Si la borras, dejamos de revisar lo que hayas reclamado. Durante un año no podrás abrir otra cuenta con este correo o teléfono."
+  },
+  "terms": {
+    "title": "Términos actualizados",
+    "text": "Hemos cambiado algo importante en los Términos y la Política de privacidad. Léelos y acéptalos para seguir usando LUMEN.",
+    "accept": "Aceptar y seguir",
+    "decline": "Si no los aceptas",
+    "signOut": "Al volver a entrar te los enseñaremos otra vez.",
+    "read": "Antes de aceptar"
   }
 }

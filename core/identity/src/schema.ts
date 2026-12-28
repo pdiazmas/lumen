@@ -141,6 +141,17 @@ export const closedContacts = identity.table('closed_contacts', {
 });
 
 /**
+ * Huellas de los contactos de cuentas borradas que ya usaron el mes gratis o una invitación (NUC-21,
+ * TRV-13): se dan una vez por persona, no cada vez que alguien se borra y vuelve.
+ */
+export const usedPerks = identity.table('used_perks', {
+  digest: text('digest').primaryKey(),
+  trial: boolean('trial').notNull(),
+  invitation: boolean('invitation').notNull(),
+  deletedAt: ts('deleted_at').notNull(),
+});
+
+/**
  * Contactos quitados hace poco. Quien roba una sesión cambia el correo por el suyo: al recuperar la
  * cuenta vuelve el que había antes (NUC-14).
  */

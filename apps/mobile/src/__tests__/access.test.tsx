@@ -310,13 +310,15 @@ describe('Seguridad (NUC-04, NUC-13)', () => {
     expect(calls.map((c) => c.path)).toContain('/v1/account/sessions');
   });
 
-  test('la contraseña de dos pasos exige 12 caracteres con letras y números y que coincidan', async () => {
+  test('la contraseña de dos pasos exige 12 caracteres y que coincidan', async () => {
     await renderRouter(routes(), { initialUrl: '/seguridad/dos-pasos' });
     await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'corta1');
     // El botón se puede tocar y dice qué falta; no manda nada.
     const calls = mockServer({});
     await fireEvent.press(screen.getByRole('button', { name: 'Activar' }));
-    expect(screen.getByText('Mínimo 12 caracteres, con letras y números.')).toBeTruthy();
+    expect(
+      screen.getByText('Mínimo 12 caracteres. Una frase fácil de recordar sirve.'),
+    ).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'castillo-gardeny-1');
     await fireEvent.changeText(screen.getByLabelText('Repite la contraseña'), 'castillo-gardeny-2');
     expect(screen.getByText('Las contraseñas no coinciden.')).toBeTruthy();

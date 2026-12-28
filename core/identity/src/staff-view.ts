@@ -26,6 +26,7 @@ import {
 } from 'drizzle-orm';
 import { accountContacts, findAccount, tellOwner, type AccountRow } from './accounts';
 import type { IdentityContext } from './context';
+import { limited } from './directory';
 import type { PlusService } from './plus';
 import type { RecoveryService } from './recovery';
 import { accounts, recoveries, verifications } from './schema';
@@ -38,7 +39,7 @@ export type StaffAccountView = Omit<StaffAccount, 'reports'>;
 const FILTERS: Record<AccountFilter, SQL | undefined> = {
   todos: undefined,
   verificados: eq(accounts.verification, 'approved'),
-  restringidos: or(eq(accounts.moderation, 'restringida'), eq(accounts.moderation, 'cerrada')),
+  restringidos: limited,
 };
 /** Cuentas que aún no tienen un resultado que una revisión antigua no pueda cambiar. */
 const UNDECIDED = notInArray(accounts.verification, ['approved', 'underage']);
@@ -63,7 +64,7 @@ function toView(row: AccountRow): StaffAccountView {
   const status =
     row.moderation === 'cerrada'
       ? 'cerrada'
-      : row.moderation === 'restringida'
+      : row.moderation === 'restringida' || row.verification === 'underage'
         ? 'restringida'
         : row.status === 'frozen'
           ? 'congelada'

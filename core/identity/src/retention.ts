@@ -11,6 +11,7 @@ import {
   sessions,
   sessionTokens,
   verifications,
+  usedPerks,
   webauthnChallenges,
 } from './schema';
 
@@ -35,6 +36,8 @@ export const IDENTITY_RETENTION_DAYS = {
   previousUsernames: 30,
   /** Huellas de los contactos de cuentas cerradas y borradas. */
   closedContacts: 365,
+  /** Huellas de quien ya usó el mes gratis o una invitación y borró la cuenta. */
+  usedPerks: 365,
   /** Comprobaciones de identidad ya decididas; el resultado queda en la cuenta. */
   verifications: 365,
 } as const;
@@ -108,6 +111,9 @@ export class RetentionService {
     await db
       .delete(closedContacts)
       .where(lt(closedContacts.deletedAt, before(IDENTITY_RETENTION_DAYS.closedContacts)));
+    await db
+      .delete(usedPerks)
+      .where(lt(usedPerks.deletedAt, before(IDENTITY_RETENTION_DAYS.usedPerks)));
     // Las que esperan revisión manual no se tocan: aún hay que decidirlas.
     await db
       .delete(verifications)

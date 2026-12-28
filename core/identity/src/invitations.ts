@@ -10,6 +10,7 @@ import { findAccount } from './accounts';
 import type { BlockService } from './blocks';
 import { addSeconds, type IdentityContext } from './context';
 import type { DirectoryService } from './directory';
+import { perkUsed } from './perks';
 import { accounts, invitations } from './schema';
 import { formerOwner } from './usernames';
 
@@ -37,6 +38,7 @@ export class InvitationService {
       inviter &&
       wasHere &&
       !late &&
+      !(await perkUsed(this.ctx, inviteeId, 'invitation')) &&
       !(await this.blocks.isBlockedBetween(inviteeId, inviter.accountId));
     if (!valid) throw this.refused();
     const inserted = await this.ctx.db

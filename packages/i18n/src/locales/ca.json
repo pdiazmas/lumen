@@ -233,7 +233,8 @@
     "secondFactorTitle": "Verificació en dos passos",
     "secondFactorIntro": "Una contrasenya que només saps tu. Es demanarà cada cop que entris amb un codi.",
     "password": "Contrasenya",
-    "passwordHelp": "Mínim 12 caràcters, amb lletres i números.",
+    "passwordHelp": "Mínim 12 caràcters. Una frase fàcil de recordar serveix.",
+    "passwordCommon": "Aquesta contrasenya és de les més usades i s’endevina de seguida. Tria’n una altra.",
     "passwordRepeat": "Repeteix la contrasenya",
     "passwordMismatch": "Les contrasenyes no coincideixen.",
     "hint": "Pista (opcional)",
@@ -356,7 +357,7 @@
     "rejected": "No t’hem pogut verificar",
     "rejectedText": "Repeteix les fotos amb més llum.",
     "underage": "Menor de 18 anys",
-    "underageText": "LUMEN és només per a adults.",
+    "underageText": "LUMEN és només per a adults. Hem limitat el teu compte: ningú més el veu. Una persona de l’equip el revisarà i, si es confirma, el tancarem. Si és un error, escriu a Ajuda.",
     "retry": "Repeteix",
     "verified": "Identitat verificada",
     "verify": "Verifica",
@@ -2640,7 +2641,7 @@
           },
           {
             "heading": "Quant de temps les desem",
-            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes, els contractes i les decisions de moderació queden sense les teves dades de contacte, tot i que els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir. El que escrius a suport sense entrar al teu compte s’esborra 90 dies després de resoldre-ho, o al cap de sis mesos si queda sense resposta; ens pots demanar que ho esborrem abans. D’un compte tancat per incomplir les normes desem un any una empremta del contacte, que no permet llegir-lo, perquè no se n’obri un altre amb ell. A Cites, si hi va haver una denúncia, un bloqueig, un match desfet o la retirada del teu perfil, desem un any, xifrat, amb qui i les empremtes dels contactes, perquè continuï valent si algú torna amb un altre compte. A Menjar, l’adreça i les notes de cada comanda o reserva s’esborren al cap de 30 dies, i el que escrius en una incidència, 90 dies després de decidir-la; si la incidència continua oberta, s’espera que es decideixi. En esborrar el compte s’esborren també les teves reserves. A la Botiga, l’adreça i el que s’explica en una reclamació o una devolució s’esborren 90 dies després de tancar-se la comanda."
+            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes, els contractes i les decisions de moderació queden sense les teves dades de contacte, tot i que els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir. El que escrius a suport sense entrar al teu compte s’esborra 90 dies després de resoldre-ho, o al cap de sis mesos si queda sense resposta; ens pots demanar que ho esborrem abans. D’un compte tancat per incomplir les normes desem un any una empremta del contacte, que no permet llegir-lo, perquè no se n’obri un altre amb ell. Si vas fer servir el mes gratuït de Plus o una invitació, desem un any la mateixa empremta per no donar-los dues vegades. A Cites, si hi va haver una denúncia, un bloqueig, un match desfet o la retirada del teu perfil, desem un any, xifrat, amb qui i les empremtes dels contactes, perquè continuï valent si algú torna amb un altre compte. A Menjar, l’adreça i les notes de cada comanda o reserva s’esborren al cap de 30 dies, i el que escrius en una incidència, 90 dies després de decidir-la; si la incidència continua oberta, s’espera que es decideixi. En esborrar el compte s’esborren també les teves reserves. A la Botiga, l’adreça i el que s’explica en una reclamació o una devolució s’esborren 90 dies després de tancar-se la comanda."
           },
           {
             "heading": "Els teus drets",
@@ -5094,5 +5095,13 @@
     "error": "Aquest compte està tancat.",
     "deleteTitle": "Perdràs la reclamació",
     "deleteText": "Si l’esborres, deixem de revisar el que hagis reclamat. Durant un any no podràs obrir un altre compte amb aquest correu o telèfon."
+  },
+  "terms": {
+    "title": "Termes actualitzats",
+    "text": "Hem canviat alguna cosa important als Termes i a la Política de privacitat. Llegeix-los i accepta’ls per continuar fent servir LUMEN.",
+    "accept": "Accepta i continua",
+    "decline": "Si no els acceptes",
+    "signOut": "Quan tornis a entrar te’ls tornarem a mostrar.",
+    "read": "Abans d’acceptar"
   }
 }

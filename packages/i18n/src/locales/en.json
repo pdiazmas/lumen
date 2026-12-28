@@ -233,7 +233,8 @@
     "secondFactorTitle": "Two-step verification",
     "secondFactorIntro": "A password only you know. You’ll be asked for it every time you sign in with a code.",
     "password": "Password",
-    "passwordHelp": "At least 12 characters, with letters and numbers.",
+    "passwordHelp": "At least 12 characters. A phrase you can easily remember works.",
+    "passwordCommon": "That password is one of the most used and easy to guess. Choose another one.",
     "passwordRepeat": "Repeat password",
     "passwordMismatch": "Passwords don’t match.",
     "hint": "Hint (optional)",
@@ -356,7 +357,7 @@
     "rejected": "We couldn’t verify you",
     "rejectedText": "Retake the photos with better light.",
     "underage": "Under 18",
-    "underageText": "LUMEN is for adults only.",
+    "underageText": "LUMEN is for adults only. We’ve limited your account: nobody else can see it. Someone on our team will review it and, if confirmed, we’ll close it. If this is a mistake, write to Help.",
     "retry": "Try again",
     "verified": "ID verified",
     "verify": "Verify",
@@ -2640,7 +2641,7 @@
           },
           {
             "heading": "How long we keep it",
-            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales, contracts and moderation decisions remain without your contact details, although notes you wrote on payments and your business name may still be there. The name and email of anyone who reports illegal content are erased six months after the decision. What you write to support without signing in is erased 90 days after it is resolved, or after six months if it goes unanswered; you can ask us to erase it sooner. For an account closed for breaking the rules we keep a fingerprint of its contact for one year, which cannot be read back, so that another one is not opened with it. In Dating, if there was a report, a block, an unmatch or your profile was taken down, we keep for a year, encrypted, who it was with and fingerprints of the contacts, so it still applies if someone comes back with another account. In Food, the address and notes of each order or booking are erased after 30 days, and what you write in an issue, 90 days after it is decided; if the issue is still open, we wait until it is decided. When you delete your account, your bookings are erased too. In the Shop, the address and what is written in a claim or a return are deleted 90 days after the order closes."
+            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales, contracts and moderation decisions remain without your contact details, although notes you wrote on payments and your business name may still be there. The name and email of anyone who reports illegal content are erased six months after the decision. What you write to support without signing in is erased 90 days after it is resolved, or after six months if it goes unanswered; you can ask us to erase it sooner. For an account closed for breaking the rules we keep a fingerprint of its contact for one year, which cannot be read back, so that another one is not opened with it. If you used the free month of Plus or an invitation, we keep the same fingerprint for one year so they aren’t given twice. In Dating, if there was a report, a block, an unmatch or your profile was taken down, we keep for a year, encrypted, who it was with and fingerprints of the contacts, so it still applies if someone comes back with another account. In Food, the address and notes of each order or booking are erased after 30 days, and what you write in an issue, 90 days after it is decided; if the issue is still open, we wait until it is decided. When you delete your account, your bookings are erased too. In the Shop, the address and what is written in a claim or a return are deleted 90 days after the order closes."
           },
           {
             "heading": "Your rights",
@@ -5094,5 +5095,13 @@
     "error": "This account is closed.",
     "deleteTitle": "You’ll lose your appeal",
     "deleteText": "If you delete it, we stop reviewing any appeal. For a year you won’t be able to open another account with this email or phone."
+  },
+  "terms": {
+    "title": "Updated terms",
+    "text": "We’ve changed something important in the Terms and the Privacy policy. Read and accept them to keep using LUMEN.",
+    "accept": "Accept and continue",
+    "decline": "If you don’t accept them",
+    "signOut": "We’ll show them to you again when you sign back in.",
+    "read": "Before you accept"
   }
 }

@@ -64,6 +64,7 @@ import {
   PeoplePageSchema,
   SocialProfileSchema,
   SocialProfileUpdateSchema,
+  AcceptTermsRequestSchema,
   AccountSchema,
   PillarPauseSchema,
   PillarStatusSchema,
@@ -286,6 +287,13 @@ const IDENTITY_ROUTES: Route[] = [
     response: SessionTokensSchema,
   },
   { method: 'get', path: '/v1/account', summary: 'Mi cuenta', response: AccountSchema, auth: true },
+  {
+    method: 'put',
+    path: '/v1/account/terms',
+    summary: 'Aceptar los Términos vigentes tras un cambio importante',
+    body: AcceptTermsRequestSchema,
+    auth: true,
+  },
   {
     method: 'get',
     path: '/v1/account/username-availability/{username}',
