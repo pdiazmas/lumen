@@ -1,0 +1,19 @@
+{
+  "name": "@lumen/center",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Centro transversal del Núcleo: avisos de todos los pilares e Inicio unificado (TRV-02, TRV-04)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@lumen/contracts": "workspace:*"
+  },
+  "files": [
+    "dist"
+  ]
+}

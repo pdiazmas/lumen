@@ -8,7 +8,10 @@ import {
 } from '@lumen/contracts';
 import { asc, eq } from 'drizzle-orm';
 import type { IdentityContext } from './context';
+import { lockAccount } from './db';
 import { consents } from './schema';
+
+type Reader = Pick<IdentityContext['db'], 'select'>;
 
 /**
  * Consentimientos versionados (NUC-23, NUC-24) y permisos de cruce entre modos (NUC-10).
@@ -17,8 +20,8 @@ import { consents } from './schema';
 export class ConsentService {
   constructor(private readonly ctx: IdentityContext) {}
 
-  async current(accountId: string): Promise<Consent[]> {
-    const history = await this.history(accountId);
+  async current(accountId: string, db: Reader = this.ctx.db): Promise<Consent[]> {
+    const history = await this.history(accountId, db);
     return CONSENT_PURPOSES.map((purpose) => {
       const version = CONSENT_VERSIONS[purpose];
       const last = history.findLast((h) => h.purpose === purpose && h.version === version);
@@ -33,22 +36,21 @@ export class ConsentService {
 
   /** Guarda solo las respuestas que cambian algo; cada una queda con su fecha y versión. */
   async decide(accountId: string, req: UpdateConsentsRequest): Promise<Consent[]> {
-    const before = await this.current(accountId);
+    // Si una finalidad viene repetida, vale lo último que dice.
+    const decisions = new Map(req.decisions.map((d) => [d.purpose, d.granted]));
     const decidedAt = this.ctx.clock.now();
-    const rows = req.decisions
-      .filter((d) => {
-        const prev = before.find((c) => c.purpose === d.purpose)!;
-        return prev.decidedAt === null || prev.granted !== d.granted;
-      })
-      .map((d) => ({
-        accountId,
-        purpose: d.purpose,
-        granted: d.granted,
-        version: CONSENT_VERSIONS[d.purpose],
-        decidedAt,
-      }));
-    if (rows.length) await this.ctx.db.insert(consents).values(rows);
-    return this.current(accountId);
+    return this.ctx.db.transaction(async (tx) => {
+      await lockAccount(tx, accountId);
+      const rows = (await this.current(accountId, tx)).flatMap((prev) => {
+        const granted = decisions.get(prev.purpose);
+        if (granted === undefined || (prev.decidedAt !== null && prev.granted === granted))
+          return [];
+        const { purpose } = prev;
+        return [{ accountId, purpose, granted, version: CONSENT_VERSIONS[purpose], decidedAt }];
+      });
+      if (rows.length) await tx.insert(consents).values(rows);
+      return this.current(accountId, tx);
+    });
   }
 
   async isGranted(accountId: string, purpose: ConsentPurpose): Promise<boolean> {
@@ -57,8 +59,8 @@ export class ConsentService {
   }
 
   /** Todas las respuestas, de la más antigua a la más reciente. */
-  async history(accountId: string): Promise<ConsentRecord[]> {
-    const rows = await this.ctx.db
+  async history(accountId: string, db: Reader = this.ctx.db): Promise<ConsentRecord[]> {
+    const rows = await db
       .select()
       .from(consents)
       .where(eq(consents.accountId, accountId))

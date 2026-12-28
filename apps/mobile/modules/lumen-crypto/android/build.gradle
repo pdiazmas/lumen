@@ -1,0 +1,32 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.lumen.crypto'
+version = '0.1.0'
+
+// El núcleo en Rust de @lumen/crypto se compila aquí con sus enlaces Kotlin de UniFFI. Hace falta
+// rustup, cargo-ndk y el NDK de Android; solo vuelve a compilar si el núcleo ha cambiado.
+def coreOut = layout.buildDirectory.dir('lumen-crypto').get().asFile
+def buildCore = tasks.register('buildLumenCryptoCore', Exec) {
+  commandLine 'node', file('../../../../../packages/crypto/scripts/build-native.mjs').absolutePath,
+    'android', coreOut.absolutePath
+}
+
+android {
+  namespace 'app.lumen.crypto'
+  sourceSets {
+    main {
+      java.srcDirs += "${coreOut}/generated"
+      jniLibs.srcDirs += "${coreOut}/jniLibs"
+    }
+  }
+}
+
+preBuild.dependsOn buildCore
+
+dependencies {
+  // UniFFI llama a la biblioteca nativa con JNA.
+  implementation 'net.java.dev.jna:jna:5.19.1@aar'
+}

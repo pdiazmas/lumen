@@ -1,0 +1,1 @@
+ALTER TABLE "comida"."waitlist" ADD COLUMN "free_since" timestamp with time zone;

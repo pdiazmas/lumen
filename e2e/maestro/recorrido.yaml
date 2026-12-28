@@ -1,0 +1,32 @@
+# Recorrido por los pilares públicos con la sesión de alta.yaml. Cada paso es opcional para que
+# una pantalla que falle no tape las demás: el informe son las capturas y el log de Maestro.
+appId: app.lumen.dev
+---
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 10-inicio
+- tapOn:
+    text: 'Social'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 11-social
+- tapOn:
+    text: 'Citas'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 12-citas
+- tapOn:
+    text: 'Mensajes'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 13-mensajes
+- tapOn:
+    text: 'Ajustes'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 14-ajustes

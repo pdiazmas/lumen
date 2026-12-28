@@ -1,6 +1,11 @@
 /** Utilidades de prueba: identidad sobre PGlite en memoria, buzón y reloj falsos. Nunca en producción. */
 import { PGlite } from '@electric-sql/pglite';
-import { CURRENT_TERMS_VERSION, type DeviceInfo, type MessageSender } from '@lumen/contracts';
+import {
+  CURRENT_TERMS_VERSION,
+  FakeStoreBilling,
+  type DeviceInfo,
+  type MessageSender,
+} from '@lumen/contracts';
 import { generateKey, initCrypto } from '@lumen/crypto';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
@@ -15,6 +20,7 @@ import * as schema from './schema';
 
 /** Buzón falso: guarda los mensajes en memoria para leer los códigos en las pruebas. */
 export class MemorySender implements MessageSender {
+  readonly channels = ['sms', 'email'] as const;
   readonly sent: { address: string; template: string; vars: Record<string, string> }[] = [];
   async send(to: { address: string }, template: string, vars: Record<string, string>) {
     this.sent.push({ address: to.address, template, vars });
@@ -47,6 +53,7 @@ export async function setupIdentity() {
     sender,
     verifier,
     webauthn: { rpId: 'localhost', rpName: 'LUMEN', origins: ['http://localhost:8081'] },
+    billing: new FakeStoreBilling(),
   });
   return { identity, sender, clock, verifier, close: () => client.close() };
 }

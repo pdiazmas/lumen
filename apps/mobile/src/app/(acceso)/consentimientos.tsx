@@ -1,7 +1,7 @@
-import { Button } from '@lumen/ui';
-import { router } from 'expo-router';
+import { Button, StatusText } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
+import { endOnboarding, ONBOARDING_STEPS } from '@/features/access/onboarding';
 import { ConsentChoices, useConsentChoices } from '@/features/privacy/ConsentChoices';
 import { AuthScreen } from '@/shell/AuthScreen';
 
@@ -11,7 +11,7 @@ export default function Consentimientos() {
   const consent = useConsentChoices();
   const finish = (save: () => Promise<unknown>) => async () => {
     await save();
-    router.replace('/inicio');
+    await endOnboarding();
   };
   const accept = useAction(finish(() => consent.save()));
   const reject = useAction(finish(consent.saveNone));
@@ -20,6 +20,7 @@ export default function Consentimientos() {
     <AuthScreen
       root
       title={t('privacy.consentsTitle')}
+      step={{ current: 4, total: ONBOARDING_STEPS }}
       footer={
         <>
           <Button
@@ -38,7 +39,8 @@ export default function Consentimientos() {
         </>
       }
     >
-      <ConsentChoices choices={consent.choices} set={consent.set} />
+      <ConsentChoices choices={consent.choices} set={consent.set} onboarding />
+      <StatusText variant="bodySm" message={accept.error ?? reject.error} />
     </AuthScreen>
   );
 }

@@ -1,0 +1,3 @@
+ALTER TABLE "trabajo"."companies" ADD COLUMN "search_name" text GENERATED ALWAYS AS (translate(lower("trabajo"."companies"."name"), 'áàâäãåéèêëíìîïóòôöõúùûüñç’', 'aaaaaaeeeeiiiiooooouuuunc''')) STORED NOT NULL;--> statement-breakpoint
+CREATE INDEX "applications_new_idx" ON "trabajo"."applications" USING btree ("job_id","created_at") WHERE "trabajo"."applications"."status" = 'enviada';--> statement-breakpoint
+CREATE INDEX "jobs_company_open_idx" ON "trabajo"."jobs" USING btree ("company_id","published_at" DESC NULLS LAST,"id" DESC NULLS LAST) WHERE "trabajo"."jobs"."closed_at" is null and "trabajo"."jobs"."hidden_at" is null;

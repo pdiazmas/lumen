@@ -1,0 +1,1 @@
+ALTER TABLE "citas"."profiles" ADD COLUMN "removed_at" timestamp with time zone;

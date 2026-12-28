@@ -1,0 +1,104 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797809051963,
+      "tag": "0000_perfil_citas",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797810224153,
+      "tag": "0001_descubrir",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797811085094,
+      "tag": "0002_primer_mensaje",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797812006515,
+      "tag": "0003_denuncias",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797813057101,
+      "tag": "0004_visibilidad_y_planes",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797815263778,
+      "tag": "0005_campos_cifrados",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797818440391,
+      "tag": "0006_perfiles_retirados",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798139401874,
+      "tag": "0007_separacion_y_retiradas",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798329393062,
+      "tag": "0008_ubicacion_y_salidas",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798333451428,
+      "tag": "0009_retirada_caduca",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798336065183,
+      "tag": "0010_ultimo_dia_y_baja_del_plan",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798338876619,
+      "tag": "0011_borrado_de_fotos",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798347014276,
+      "tag": "0012_topes_de_likes",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798456150304,
+      "tag": "0013_pruebas_denuncias",
+      "breakpoints": true
+    }
+  ]
+}

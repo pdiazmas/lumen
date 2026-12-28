@@ -55,4 +55,13 @@ export class BlockService {
       .limit(1);
     return row !== undefined;
   }
+
+  /** Cuentas con bloqueo en cualquiera de los dos sentidos: para filtrar listas en los pilares. */
+  async blockedIds(accountId: string): Promise<string[]> {
+    const rows = await this.ctx.db
+      .select({ blockerId: blocks.blockerId, blockedId: blocks.blockedId })
+      .from(blocks)
+      .where(or(eq(blocks.blockerId, accountId), eq(blocks.blockedId, accountId)));
+    return rows.map((r) => (r.blockerId === accountId ? r.blockedId : r.blockerId));
+  }
 }

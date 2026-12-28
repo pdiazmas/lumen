@@ -1,22 +1,17 @@
 import type { Identity } from '@lumen/identity';
 import {
   createMessaging,
-  MemoryBlobStore,
   MESSAGING_MIGRATIONS,
   messagingSchema,
-  type BlobStore,
   type CallMedia,
   type IdentityPort,
   type Messaging,
-  type MessagingDb,
 } from '@lumen/messaging';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import { Pool } from 'pg';
 import type { AppConfig } from '../config';
+import { openDatabase } from '../database';
+import { blobStore } from '../storage';
 import { DeliveryHub } from './delivery-hub';
 import { LiveKitMedia, noCallMedia } from './livekit';
-import { S3BlobStore } from './s3-blobs';
 
 export interface MessagingRuntime {
   messaging?: Messaging;
@@ -31,17 +26,17 @@ export const identityPort = (identity: Identity): IdentityPort => ({
   openSessionIds: (id) => identity.sessions.openIds(id),
 });
 
-/** Sin S3 configurado solo arranca en desarrollo, con almacén en memoria. */
-function blobStore(config: AppConfig): BlobStore {
-  if (config.s3) return new S3BlobStore(config.s3);
-  if (config.env !== 'development') throw new Error('Falta el almacenamiento S3 de la mensajería.');
-  return new MemoryBlobStore();
+/** El canal de avisos: al cerrar las sesiones de una cuenta se cortan sus canales (MED-11). */
+export function openHub(identity: Identity): DeliveryHub {
+  const hub = new DeliveryHub();
+  identity.sessions.onClosed = (accountId) => hub.drop(accountId);
+  return hub;
 }
 
-/** Sin LiveKit configurado solo arranca en desarrollo, sin llamadas. */
+/** Sin LiveKit solo arrancan, y sin llamadas, el desarrollo y la versión de prueba alojada. */
 function callMedia(config: AppConfig): CallMedia {
   if (config.livekit) return new LiveKitMedia(config.livekit);
-  if (config.env !== 'development') throw new Error('Falta el servidor de llamadas LiveKit.');
+  if (!config.devOutbox) throw new Error('Falta el servidor de llamadas LiveKit.');
   return noCallMedia;
 }
 
@@ -50,17 +45,19 @@ export async function bootstrapMessaging(
   identity?: Identity,
 ): Promise<MessagingRuntime> {
   if (!config.messaging || !identity) return {};
-  const pool = new Pool({ connectionString: config.messaging.databaseUrl, max: 10 });
-  const db = drizzle({ client: pool, schema: messagingSchema });
-  await migrate(db, { migrationsFolder: MESSAGING_MIGRATIONS });
-  const hub = new DeliveryHub();
+  const { db, close } = await openDatabase(
+    config.messaging.databaseUrl,
+    messagingSchema,
+    MESSAGING_MIGRATIONS,
+  );
+  const hub = openHub(identity);
   const messaging = createMessaging({
-    db: db as unknown as MessagingDb,
+    db,
     identity: identityPort(identity),
     notifier: hub,
     blobs: blobStore(config),
     media: callMedia(config),
     clock: { now: () => new Date() },
   });
-  return { messaging, hub, close: () => pool.end() };
+  return { messaging, hub, close };
 }

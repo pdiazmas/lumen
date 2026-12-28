@@ -1,5 +1,5 @@
+import type { BlobStore } from '@lumen/contracts';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
-import type { Readable } from 'node:stream';
 import * as schema from './schema';
 
 export type MessagingDb = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -19,12 +19,7 @@ export interface DeliveryNotifier {
   notify(accountId: string, deviceId: number): void;
 }
 
-/** Almacén de objetos (S3 portable). Solo guarda bytes ya cifrados en el dispositivo. */
-export interface BlobStore {
-  put(key: string, body: Readable, maxBytes: number): Promise<number>;
-  get(key: string): Promise<Readable>;
-  delete(key: string): Promise<void>;
-}
+export type { BlobStore, ByteRange } from '@lumen/contracts';
 
 /**
  * Servidor de llamadas (LiveKit autoalojado, MSG-17). Solo reenvía audio y vídeo cifrados en los

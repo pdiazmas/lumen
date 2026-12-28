@@ -40,6 +40,7 @@ export class FakeCallServer {
         setMicrophone: async () => undefined,
         setCamera: async () => undefined,
         switchCamera: async () => undefined,
+        setSpeaker: async () => undefined,
         setKey: async (key) => {
           member.key = key;
         },

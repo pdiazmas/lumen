@@ -1,6 +1,6 @@
 import { LumenError } from '@lumen/contracts';
 import { Readable } from 'node:stream';
-import type { BlobStore } from './context';
+import type { BlobStore, ByteRange } from './context';
 
 /** Almacén de objetos en memoria para pruebas y desarrollo sin S3. */
 export class MemoryBlobStore implements BlobStore {
@@ -18,10 +18,10 @@ export class MemoryBlobStore implements BlobStore {
     return size;
   }
 
-  async get(key: string): Promise<Readable> {
+  async get(key: string, range?: ByteRange): Promise<Readable> {
     const object = this.objects.get(key);
     if (!object) throw new LumenError('NOT_FOUND');
-    return Readable.from([object]);
+    return Readable.from([range ? object.subarray(range.start, range.end + 1) : object]);
   }
 
   async delete(key: string): Promise<void> {

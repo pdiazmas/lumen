@@ -17,7 +17,7 @@ const SECTIONS: { title: string; entries: Entry[] }[] = [
     title: 'privacy.yourData',
     entries: [
       {
-        icon: 'anadir',
+        icon: 'descargar',
         title: 'privacy.download',
         subtitle: 'privacy.downloadSub',
         href: '/privacidad/descargar',

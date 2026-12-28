@@ -5,37 +5,45 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-const PILLARS = ['social', 'banco', 'trabajo', 'citas', 'comida', 'empresas'];
+const PILLARS = ['social', 'banco', 'trabajo', 'citas', 'comida', 'tienda', 'empresas'];
 
 const CRYPTO_PATHS = [
   { name: 'libsodium-wrappers-sumo', message: 'Usa @lumen/crypto.' },
   { name: 'libsodium-wrappers', message: 'Usa @lumen/crypto.' },
-  { name: '@signalapp/libsignal-client', message: 'Usa @lumen/crypto/signal.' },
+  { name: 'vodozemac', message: 'Usa @lumen/crypto/engine.' },
   { name: 'crypto-js', message: 'Prohibido: usa @lumen/crypto.' },
   { name: 'md5', message: 'Prohibido.' },
 ];
 
-const pillarBoundaries = PILLARS.map((p) => ({
-  files: [`pillars/${p}/**/*.{ts,tsx}`, `apps/mobile/src/pillars/${p}/**/*.{ts,tsx}`],
-  rules: {
-    'no-restricted-imports': [
-      'error',
-      {
-        paths: CRYPTO_PATHS,
-        patterns: PILLARS.filter((o) => o !== p).flatMap((o) => [
-          {
-            group: [`@lumen/pillar-${o}`, `@lumen/pillar-${o}/*`],
-            message: 'Un pilar no importa de otro pilar: usa packages/contracts.',
-          },
-          {
-            group: [`**/pillars/${o}`, `**/pillars/${o}/**`, `@/pillars/${o}`, `@/pillars/${o}/**`],
-            message: 'Un pilar no importa de otro pilar: usa packages/contracts.',
-          },
-        ]),
-      },
-    ],
+/** Rutas a esos pilares: por su paquete, por el alias de la app o subiendo carpetas. */
+const noImportsFrom = (pillars, message) => ({
+  'no-restricted-imports': [
+    'error',
+    {
+      paths: CRYPTO_PATHS,
+      patterns: [
+        {
+          regex: `^(@lumen/|@/pillars/|(\\.\\./)+(pillars/)?)(${pillars.join('|')})(/|$)`,
+          message,
+        },
+      ],
+    },
+  ],
+});
+
+const pillarBoundaries = [
+  ...PILLARS.map((p) => ({
+    files: [`pillars/${p}/**/*.{ts,tsx}`, `apps/mobile/src/pillars/${p}/**/*.{ts,tsx}`],
+    rules: noImportsFrom(
+      PILLARS.filter((o) => o !== p),
+      'Un pilar no importa de otro pilar: usa packages/contracts.',
+    ),
+  })),
+  {
+    files: ['core/**/*.ts'],
+    rules: noImportsFrom(PILLARS, 'El Núcleo no importa de los pilares.'),
   },
-}));
+];
 
 export default tseslint.config(
   {
@@ -47,8 +55,12 @@ export default tseslint.config(
       '**/.expo/**',
       '**/web-build/**',
       '**/*.generated.ts',
+      'packages/crypto/wasm/**',
+      'packages/crypto/rust/target/**',
       'apps/mobile/expo-env.d.ts',
       '**/.turbo/**',
+      '**/.next/**',
+      'apps/admin/next-env.d.ts',
     ],
   },
   js.configs.recommended,
@@ -68,7 +80,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/mobile/**/*.{ts,tsx}', 'packages/ui/**/*.{ts,tsx}'],
+    files: ['apps/mobile/**/*.{ts,tsx}', 'apps/admin/**/*.{ts,tsx}', 'packages/ui/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'error' },
   },

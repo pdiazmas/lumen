@@ -1,17 +1,13 @@
 import { LumenError, type Passkey } from '@lumen/contracts';
 import { randomToken } from '@lumen/crypto';
-import {
-  generateAuthenticationOptions,
-  generateRegistrationOptions,
-  verifyAuthenticationResponse,
-  verifyRegistrationResponse,
-  type AuthenticationResponseJSON,
-  type RegistrationResponseJSON,
-} from '@simplewebauthn/server';
+import { assertionCredentialId, verifyAssertion, verifyRegistration } from '@lumen/crypto/webauthn';
+import { generateAuthenticationOptions, generateRegistrationOptions } from '@simplewebauthn/server';
 import { and, eq, gt } from 'drizzle-orm';
-import { findAccount } from './accounts';
+import { assertActive, findAccount, tellAccessChanged } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
+import { isUniqueViolation, lockAccount } from './db';
 import { passkeys, webauthnChallenges } from './schema';
+import { assertOpen } from './sessions';
 
 const CHALLENGE_TTL_SECONDS = 300;
 const encoder = new TextEncoder();
@@ -44,20 +40,16 @@ export class PasskeyService {
     challengeId: string,
     name: string,
     response: unknown,
+    /** La sesión que la da de alta, que tiene que seguir abierta al guardarla. */
+    sessionId?: string,
   ): Promise<Passkey> {
     const challenge = await this.takeChallenge(challengeId, 'register', accountId);
-    const result = await verifyRegistrationResponse({
-      response: response as RegistrationResponseJSON,
-      expectedChallenge: challenge,
-      expectedOrigin: this.ctx.webauthn.origins,
-      expectedRPID: this.ctx.webauthn.rpId,
-      requireUserVerification: true,
-    }).catch(() => ({ verified: false as const, registrationInfo: undefined }));
-    if (!result.verified || !result.registrationInfo) throw new LumenError('INVALID_CREDENTIALS');
+    const info = await verifyRegistration(this.ctx.webauthn, challenge, response);
+    if (!info) throw new LumenError('INVALID_CREDENTIALS');
 
-    const { credential } = result.registrationInfo;
+    const { credential } = info;
     const now = this.ctx.clock.now();
-    await this.ctx.db.insert(passkeys).values({
+    const row = {
       id: credential.id,
       accountId,
       name,
@@ -65,7 +57,18 @@ export class PasskeyService {
       counter: credential.counter,
       transports: credential.transports ?? [],
       createdAt: now,
-    });
+    };
+    try {
+      await this.ctx.db.transaction(async (tx) => {
+        await lockAccount(tx, accountId);
+        if (sessionId) await assertOpen(tx, sessionId);
+        await tx.insert(passkeys).values(row);
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) throw new LumenError('CONFLICT');
+      throw error;
+    }
+    await tellAccessChanged(this.ctx, accountId);
     return { id: credential.id, name, createdAt: now.toISOString(), lastUsedAt: null };
   }
 
@@ -79,35 +82,25 @@ export class PasskeyService {
   }
 
   /** Comprueba la firma y devuelve la cuenta dueña de la passkey. */
-  async authenticate(challengeId: string, response: unknown): Promise<string> {
+  async authenticate(
+    challengeId: string,
+    response: unknown,
+  ): Promise<{ accountId: string; passkeyId: string }> {
     const challenge = await this.takeChallenge(challengeId, 'login', null);
-    const assertion = response as AuthenticationResponseJSON;
     const [stored] = await this.ctx.db
       .select()
       .from(passkeys)
-      .where(eq(passkeys.id, String(assertion?.id)));
+      .where(eq(passkeys.id, assertionCredentialId(response)));
     if (!stored) throw new LumenError('INVALID_CREDENTIALS');
 
-    const result = await verifyAuthenticationResponse({
-      response: assertion,
-      expectedChallenge: challenge,
-      expectedOrigin: this.ctx.webauthn.origins,
-      expectedRPID: this.ctx.webauthn.rpId,
-      credential: {
-        id: stored.id,
-        publicKey: stored.publicKey,
-        counter: stored.counter,
-        transports: stored.transports,
-      },
-      requireUserVerification: true,
-    }).catch(() => ({ verified: false as const, authenticationInfo: undefined }));
-    if (!result.verified || !result.authenticationInfo) throw new LumenError('INVALID_CREDENTIALS');
+    const counter = await verifyAssertion(this.ctx.webauthn, challenge, response, stored);
+    if (counter === null) throw new LumenError('INVALID_CREDENTIALS');
 
     await this.ctx.db
       .update(passkeys)
-      .set({ counter: result.authenticationInfo.newCounter, lastUsedAt: this.ctx.clock.now() })
+      .set({ counter, lastUsedAt: this.ctx.clock.now() })
       .where(eq(passkeys.id, stored.id));
-    return stored.accountId;
+    return { accountId: stored.accountId, passkeyId: stored.id };
   }
 
   async list(accountId: string): Promise<Passkey[]> {
@@ -120,12 +113,18 @@ export class PasskeyService {
     }));
   }
 
-  async remove(accountId: string, passkeyId: string): Promise<void> {
-    const removed = await this.ctx.db
-      .delete(passkeys)
-      .where(and(eq(passkeys.id, passkeyId), eq(passkeys.accountId, accountId)))
-      .returning({ id: passkeys.id });
-    if (removed.length === 0) throw new LumenError('NOT_FOUND');
+  /** Con la cuenta congelada no se quita: es una de las dos pruebas que la reactivan (NUC-25). */
+  async remove(accountId: string, passkeyId: string, sessionId?: string): Promise<void> {
+    await this.ctx.db.transaction(async (tx) => {
+      assertActive(await lockAccount(tx, accountId));
+      if (sessionId) await assertOpen(tx, sessionId);
+      const removed = await tx
+        .delete(passkeys)
+        .where(and(eq(passkeys.id, passkeyId), eq(passkeys.accountId, accountId)))
+        .returning({ id: passkeys.id });
+      if (removed.length === 0) throw new LumenError('NOT_FOUND');
+    });
+    await tellAccessChanged(this.ctx, accountId);
   }
 
   private async saveChallenge(kind: ChallengeKind, challenge: string, accountId: string | null) {

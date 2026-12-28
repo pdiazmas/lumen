@@ -1,0 +1,9 @@
+[Unit]
+Description=LUMEN: trae y despliega los cambios de la rama
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock /run/lumen.lock /usr/local/sbin/lumen actualizar
