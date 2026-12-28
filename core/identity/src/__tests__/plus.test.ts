@@ -1,18 +1,9 @@
-import { PLUS_PRODUCTS, simulatedReceipt } from '@lumen/contracts';
-import { DEVICE, setupIdentity, signUp } from '../testing';
+import { signUp } from '../testing';
+import { buy, freshIdentity, minor, namedAccount } from './env';
 
 const DAY = 86_400;
-const buy = (tier: 'plus' | 'total') => ({
-  tier,
-  purchase: { platform: 'ios' as const, receipt: simulatedReceipt(PLUS_PRODUCTS[tier]) },
-});
-
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
+const person = (username: string, phone: string) => namedAccount(env, username, phone);
 
 describe('LUMEN Plus (NUC-21)', () => {
   test('el primer mes es gratis una sola vez y la tienda confirma cada compra', async () => {
@@ -44,6 +35,13 @@ describe('LUMEN Plus (NUC-21)', () => {
     expect(again).toMatchObject({ tier: 'total', trial: false });
   });
 
+  test('un menor no puede suscribirse, porque todo lo que da es de Citas', async () => {
+    const account = await minor(env);
+    await expect(env.identity.plus.subscribe(account.id, buy('plus'))).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+  });
+
   test('sin cancelar se renueva cada 30 días y cambiar de nivel mantiene la fecha', async () => {
     const { account } = await signUp(env);
     const first = await env.identity.plus.subscribe(account.id, buy('plus'));
@@ -58,11 +56,29 @@ describe('LUMEN Plus (NUC-21)', () => {
 });
 
 describe('invitaciones (TRV-13)', () => {
-  async function person(username: string, phone: string) {
-    const { account } = await signUp(env, DEVICE, phone);
-    await env.identity.usernames.set(account.id, { username, displayName: username });
-    return account.id;
-  }
+  test('nadie cuenta como invitado de quien llegó después, ni en círculo (NEG7-05)', async () => {
+    const marta = await person('marta', '+34600000101');
+    const jordi = await person('jordi', '+34600000102');
+    const aina = await person('aina', '+34600000103');
+    const { accept, mine } = {
+      accept: (id: string, code: string) => env.identity.invitations.accept(id, code),
+      mine: async (id: string) => (await env.identity.invitations.mine(id)).invitations,
+    };
+    await accept(jordi, 'marta');
+    await accept(aina, 'jordi');
+    for (const newer of ['aina', 'jordi'])
+      await expect(accept(marta, newer)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    expect(await mine(marta)).toHaveLength(1);
+    expect(await mine(aina)).toEqual([]);
+  });
+
+  test('el enlace enviado vale tras cambiar de @usuario', async () => {
+    const marta = await person('marta', '+34600000401');
+    const jordi = await person('jordi', '+34600000402');
+    await env.identity.usernames.set(marta, { username: 'martavila', displayName: 'Marta' });
+    await env.identity.invitations.accept(jordi, 'marta');
+    expect((await env.identity.invitations.mine(marta)).invitations).toHaveLength(1);
+  });
 
   test('cuenta a quien se registra con tu código y paga al verificarse', async () => {
     const marta = await person('marta', '+34600000101');

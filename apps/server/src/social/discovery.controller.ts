@@ -6,6 +6,7 @@ import {
   ExploreSearchQuerySchema,
   PageQuerySchema,
   PlaceQuerySchema,
+  TaggedQuerySchema,
   RepostCreateSchema,
   type ArchiveRequest,
   type CollaborationAnswer,
@@ -15,6 +16,7 @@ import {
   type ExploreSearchQuery,
   type PageQuery,
   type PlaceQuery,
+  type TaggedQuery,
   type Post as PostView,
   type PostPage,
   type RepostCreate,
@@ -26,6 +28,7 @@ import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { ZodBody, ZodQuery } from '../security/validation';
 import { IdParam, perHour } from '../http/routes';
+import { LaterFields } from '../http/later-fields';
 import { SocialRoutes } from './routes';
 import { SOCIAL } from './tokens';
 import { ProfileReads } from '../security/throttling';
@@ -35,6 +38,7 @@ const CHANGE_THROTTLE = perHour(200);
 
 /** Explorar, lugares, reposts, colaboraciones y archivo (SOC-12, 14, 16, 33). */
 @SocialRoutes()
+@LaterFields('alt')
 export class SocialDiscoveryController {
   constructor(@Inject(SOCIAL) private readonly social: Social) {}
 
@@ -62,6 +66,14 @@ export class SocialDiscoveryController {
     @ZodQuery(PlaceQuerySchema) query: PlaceQuery,
   ): Promise<PostPage> {
     return this.social.feed.place(me.accountId, query.name, query.cursor);
+  }
+
+  @Get('lumen-tagged')
+  lumenTagged(
+    @CurrentPrincipal() me: Principal,
+    @ZodQuery(TaggedQuerySchema) query: TaggedQuery,
+  ): Promise<PostPage> {
+    return this.social.feed.lumenTagged(me.accountId, query, query.cursor);
   }
 
   @Put('posts/:id/repost')
@@ -100,6 +112,7 @@ export class SocialDiscoveryController {
   }
 
   @Put('posts/:id/collaborators')
+  @LaterFields('removed')
   @Throttle(CHANGE_THROTTLE)
   async collaborators(
     @CurrentPrincipal() me: Principal,
@@ -131,7 +144,15 @@ export class SocialDiscoveryController {
     return this.social.posts.setArchived(me.accountId, id, body.archived);
   }
 
+  /** Quitar mi etiqueta de la publicación de otra persona. */
+  @Delete('posts/:id/tag')
+  @HttpCode(204)
+  untag(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.social.posts.untag(me.accountId, id);
+  }
+
   @Get('archive/posts')
+  @LaterFields('removed')
   archived(
     @CurrentPrincipal() me: Principal,
     @ZodQuery(PageQuerySchema) query: PageQuery,

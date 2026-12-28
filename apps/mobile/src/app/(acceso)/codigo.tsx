@@ -1,42 +1,56 @@
-import { Button, OtpField, SecurityAlert, Text } from '@lumen/ui';
-import { Redirect } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Button, OtpField, SecurityAlert, StatusText, Text } from '@lumen/ui';
+import { Redirect, router } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { completeSignIn } from '@/api/completeSignIn';
+import { ApiError } from '@/api/client';
 import { authApi } from '@/api/identity';
 import { useAction } from '@/api/useAction';
+import { ResendCode } from '@/features/access/ResendCode';
 import { AuthScreen } from '@/shell/AuthScreen';
 import { useAccessFlow } from '@/state/accessFlow';
 
-function useCountdown(seconds: number) {
-  const [left, setLeft] = useState(seconds);
-  useEffect(() => {
-    setLeft(seconds);
-    const timer = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
-    return () => clearInterval(timer);
-  }, [seconds]);
-  return left;
-}
+const CODE_LENGTH = 6;
 
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-
-/** Introduce el código (m-nuc-codigo). */
+/** Introduce el código (m-nuc-codigo). Al completar las seis cifras se comprueba solo. */
 export default function Codigo() {
   const { t } = useTranslation();
-  const { contact, challengeId, resendAfterSeconds, setChallenge } = useAccessFlow();
+  const { request, challengeId, resendAfterSeconds, setChallenge } = useAccessFlow();
   const [code, setCode] = useState('');
-  const left = useCountdown(resendAfterSeconds);
+  /** Solo se enseña el resultado de lo último que se ha hecho. */
+  const [last, setLast] = useState<'verify' | 'resend'>('verify');
 
-  const verify = useAction(async () =>
-    completeSignIn(await authApi.verifyCode(challengeId!, code)),
-  );
+  const verify = useAction(async (typed: string) => {
+    setLast('verify');
+    try {
+      await completeSignIn(await authApi.verifyCode(challengeId ?? '', typed));
+    } catch (error) {
+      // Si el servidor no ha llegado a mirarlo (sin red, caído), el código sigue valiendo.
+      const unread =
+        error instanceof ApiError &&
+        (error.code === 'NETWORK' || error.code === 'RATE_LIMITED' || error.status >= 500);
+      if (!unread) setCode('');
+      throw error;
+    }
+  });
   const resend = useAction(async () => {
-    const res = await authApi.startCode({ contact: contact! });
-    setChallenge(contact!, res.challengeId, res.resendAfterSeconds);
+    setLast('resend');
+    if (!request) return;
+    const res = await authApi.startCode(request);
+    // Ha vuelto a cambiar el contacto: el código que espera ya es de otro (ESP9-06).
+    if (useAccessFlow.getState().request !== request) return;
+    setChallenge(request, res.challengeId, res.resendAfterSeconds);
     setCode('');
   });
+  const type = (typed: string) => {
+    setCode(typed);
+    if (typed.length === CODE_LENGTH && typed !== code) void verify.run(typed);
+  };
 
-  if (!contact || !challengeId) return <Redirect href="/" />;
+  if (!request || !challengeId) return <Redirect href="/" />;
+  const { channel, destination } = request.contact;
+  const { error, busy } = last === 'resend' ? resend : verify;
+  const notice = last === 'resend' && !busy ? t('auth.codeResent') : null;
   return (
     <AuthScreen
       title={t('auth.codeTitle')}
@@ -44,32 +58,48 @@ export default function Codigo() {
         <Button
           label={t('auth.verify')}
           block
-          disabled={code.length !== 6}
+          disabled={code.length !== CODE_LENGTH}
           loading={verify.busy}
-          onPress={() => void verify.run()}
+          onPress={() => void verify.run(code)}
         />
       }
     >
-      <Text tone="inkMuted">{t('auth.codeSent', { destination: contact.destination })}</Text>
-      <OtpField label={t('auth.codeLabel')} value={code} onChange={setCode} />
-      {verify.error || resend.error ? (
-        <Text variant="bodySm" tone="danger" accessibilityLiveRegion="polite">
-          {verify.error ?? resend.error}
-        </Text>
-      ) : null}
-      {left > 0 ? (
-        <Text variant="bodySm" tone="inkMuted">
-          {t('auth.resendIn', { time: mmss(left) })}
-        </Text>
-      ) : (
+      <Text tone="inkMuted">
+        {t(channel === 'email' ? 'auth.codeSentEmail' : 'auth.codeSent', { destination })}
+      </Text>
+      <OtpField
+        label={t('auth.codeLabel')}
+        length={CODE_LENGTH}
+        value={code}
+        onChange={type}
+        autoFocus
+        error={error}
+      />
+      <StatusText variant="bodySm" tone="inkMuted" message={error ? null : notice} />
+      {last === 'verify' && verify.errorCode === 'ACCOUNT_NOT_FOUND' ? (
         <Button
-          label={t('auth.resend')}
-          variant="ghost"
-          small
-          loading={resend.busy}
-          onPress={() => void resend.run()}
+          label={t('welcome.createAccount')}
+          variant="secondary"
+          onPress={() => router.replace('/registro')}
         />
-      )}
+      ) : null}
+      <ResendCode
+        sent={{ challengeId: challengeId ?? '', resendAfterSeconds }}
+        busy={resend.busy}
+        onPress={() => void resend.run()}
+      />
+      <Button
+        label={t(channel === 'email' ? 'auth.changeEmail' : 'auth.changePhone')}
+        variant="ghost"
+        small
+        onPress={() => router.back()}
+      />
+      <Button
+        label={t('auth.cantSignIn')}
+        variant="ghost"
+        small
+        onPress={() => router.push('/recuperar')}
+      />
       <SecurityAlert
         tone="info"
         icon="candado"

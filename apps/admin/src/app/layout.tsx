@@ -6,8 +6,8 @@ import type { ReactNode } from 'react';
 import { themeCss } from '@/lib/theme';
 import './globals.css';
 
+/** El título lo pone cada pantalla. */
 export const metadata: Metadata = {
-  title: 'LUMEN · Administración interna',
   robots: { index: false, follow: false },
 };
 

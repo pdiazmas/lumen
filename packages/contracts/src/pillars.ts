@@ -1,12 +1,19 @@
 import { z } from 'zod';
 
-/** Los cinco pilares más el Panel de empresas. El orden es el de la barra inferior (TRV-01). */
-export const PILLARS = ['social', 'banco', 'trabajo', 'citas', 'comida', 'empresas'] as const;
+/** Los seis pilares más el Panel de empresas. El orden es el de la barra inferior (TRV-01). */
+export const PILLARS = [
+  'social',
+  'banco',
+  'trabajo',
+  'citas',
+  'comida',
+  'tienda',
+  'empresas',
+] as const;
 export const PillarSchema = z.enum(PILLARS);
 export type Pillar = z.infer<typeof PillarSchema>;
-
-/** Pilares de la primera versión pública (sección 12 de AGENTS.md). */
-export const PUBLIC_PILLARS: readonly Pillar[] = ['social', 'citas'];
+/** Los que se pueden poner en pausa: Empresas no tiene rutas propias, va en Trabajo, Comida y Tienda. */
+export const PausablePillarSchema = PillarSchema.exclude(['empresas']);
 
 /**
  * Lee LUMEN_PILLARS ("social,citas", "all" o vacío = todos). Rechaza nombres desconocidos

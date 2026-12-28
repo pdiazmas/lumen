@@ -1,44 +1,96 @@
-import type { SignalEngine } from '@lumen/crypto/engine';
+import type { OlmEngine } from '@lumen/crypto/engine';
+import { AppState } from 'react-native';
 import { callsApi } from '@/calls/api';
 import { liveKitEngine } from '@/calls/livekit';
 import { CallManager } from '@/calls/manager';
 import { pillarChatRules } from '@/pillars/chatRules';
 import { useSession } from '@/state/session';
+import { cancelEventReminders } from './reminders';
 import { directoryApi, messagingApi } from './api';
-import { nativeAttachmentFiles } from './attachments';
+import { nativeAttachmentFiles, wipeAttachmentFiles } from './attachments';
 import { backupIfDue } from './backup';
+import { isPicking } from './media';
+import { withModeSettings } from './modeRules';
 import { MessagingRuntime } from './runtime';
 import { openMessagingStore } from './sqliteStore';
 import { connectStream } from './stream';
 
 /** Cada cuánto se borran los mensajes temporales caducados (MSG-06). */
 const PURGE_MS = 60_000;
+/** Cada cuánto se reintenta lo que está por salir: un corte breve no llega a cerrar el canal (ROB-12). */
+const OUTBOX_RETRY_MS = 15_000;
+/** Cada cuánto se mira, como mucho, si toca hacer la copia diaria. */
+const BACKUP_RETRY_MS = 3600_000;
+/** Cuánto se espera al canal de tiempo real antes de descargar sin él. */
+const FIRST_SYNC_WAIT_MS = 2_000;
 
 /**
  * Mensajería cifrada en marcha: base local, alta del dispositivo, llamadas, copia, purga de
  * temporales y aviso de mensajes nuevos. `state.ts` lo carga solo cuando hay módulo nativo.
  */
-export async function startEncryptedMessaging(accountId: string, engine: SignalEngine) {
+export async function startEncryptedMessaging(accountId: string, engine: OlmEngine) {
+  const store = await openMessagingStore(accountId, { onOther: wipeAttachmentFiles });
   const runtime = new MessagingRuntime({
     accountId,
     engine,
     api: messagingApi,
-    store: await openMessagingStore(),
+    store,
     files: nativeAttachmentFiles,
-    profiles: directoryApi.profile,
-    rules: pillarChatRules(),
+    profiles: directoryApi.profiles,
+    rules: withModeSettings(pillarChatRules()),
+    dropReminders: cancelEventReminders,
   });
-  await runtime.start();
+  // La primera descarga la pide el canal al conectar: así no se pierde nada de lo que llegue entre
+  // medias ni se descarga dos veces. Si el canal tarda, se descarga igual pasado un momento.
+  let started = false;
+  let synced = false;
+  const sync = () => {
+    if (!started) return;
+    synced = true;
+    void runtime.sync().catch(() => undefined);
+  };
+  const stream = connectStream(() => useSession.getState().tokens?.accessToken ?? null, sync);
+  try {
+    await runtime.start({ sync: false });
+  } catch (error) {
+    stream.close();
+    await store.close();
+    throw error;
+  }
+  started = true;
+  // Lo caducado con la app cerrada no se llega a ver (PRI-20).
+  await runtime.purgeExpired().catch(() => undefined);
+  const fallback = setTimeout(() => {
+    if (!synced) sync();
+  }, FIRST_SYNC_WAIT_MS);
   const calls = new CallManager({ runtime, api: callsApi, engine: liveKitEngine });
-  void backupIfDue(runtime).catch(() => undefined);
+  // También al volver a la app: quien no la cierra nunca estaría días sin copia (R8A-04).
+  let backedUp = 0;
+  const backup = () => {
+    if (Date.now() - backedUp < BACKUP_RETRY_MS) return;
+    backedUp = Date.now();
+    void backupIfDue(runtime).catch(() => undefined);
+  };
+  backup();
   const purge = setInterval(() => void runtime.purgeExpired().catch(() => undefined), PURGE_MS);
-  const disconnect = connectStream(
-    () => useSession.getState().tokens?.accessToken ?? null,
-    () => void runtime.sync().catch(() => undefined),
-  );
+  const outbox = setInterval(() => void runtime.flushPending(), OUTBOX_RETRY_MS);
+  // Al volver a primer plano: descargar lo pendiente y rehacer la conexión si el sistema la cortó.
+  const foreground = AppState.addEventListener('change', (state) => {
+    if (state === 'active') {
+      void runtime.purgeExpired().catch(() => undefined);
+      stream.wake();
+      backup();
+    }
+    // Los chats ocultos no se quedan a la vista al dejar el móvil (MSG-07).
+    if (state === 'background' && !isPicking()) runtime.hideAgain();
+  });
   const stop = () => {
     clearInterval(purge);
-    disconnect();
+    clearInterval(outbox);
+    clearTimeout(fallback);
+    foreground.remove();
+    stream.close();
+    void calls.dispose().catch(() => undefined);
   };
   return { runtime, calls, stop };
 }

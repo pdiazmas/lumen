@@ -1,5 +1,6 @@
 import { LumenError, type BestFriends } from '@lumen/contracts';
 import { asc, eq } from 'drizzle-orm';
+import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
 import { bestFriends } from './schema';
@@ -18,7 +19,7 @@ export class BestFriendsService {
     const listed = new Set(ids);
     const candidates = await this.follows.followingIds(ownerId, SUGGESTIONS + ids.length);
     const suggestionIds = candidates.filter((id) => !listed.has(id)).slice(0, SUGGESTIONS);
-    const found = await this.ctx.identity.profiles([...ids, ...suggestionIds]);
+    const found = await socialCards(this.ctx, [...ids, ...suggestionIds]);
     const byId = new Map(found.map((p) => [p.accountId, p]));
     const pick = (list: string[]) => list.flatMap((id) => byId.get(id) ?? []);
     return { friends: pick(ids), suggestions: pick(suggestionIds) };
@@ -35,7 +36,9 @@ export class BestFriendsService {
       if (unique.length) {
         await tx
           .insert(bestFriends)
-          .values(unique.map((friendId) => ({ ownerId, friendId, createdAt: now })));
+          .values(unique.map((friendId) => ({ ownerId, friendId, createdAt: now })))
+          // Dos guardados a la vez no chocan: quedan las de los dos.
+          .onConflictDoNothing();
       }
     });
     return this.get(ownerId);
@@ -46,7 +49,7 @@ export class BestFriendsService {
       .select({ id: bestFriends.friendId })
       .from(bestFriends)
       .where(eq(bestFriends.ownerId, ownerId))
-      .orderBy(asc(bestFriends.createdAt));
+      .orderBy(asc(bestFriends.createdAt), asc(bestFriends.friendId));
     return rows.map((r) => r.id);
   }
 

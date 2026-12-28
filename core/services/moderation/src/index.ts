@@ -3,6 +3,8 @@ import type { ModerationContext } from './context';
 import { DecisionService } from './decisions';
 import { IntakeService } from './intake';
 import { MineService } from './mine';
+import { ReplyService } from './replies';
+import { RetentionService } from './retention';
 import { TransparencyService } from './transparency';
 
 export * from './context';
@@ -16,11 +18,13 @@ export const MODERATION_MIGRATIONS = `${__dirname}/../drizzle`;
 export function createModeration(ctx: ModerationContext) {
   const cases = new CaseService(ctx);
   const mine = new MineService(ctx);
+  const replies = new ReplyService(ctx);
   return {
-    intake: new IntakeService(ctx),
+    intake: new IntakeService(ctx, replies),
     cases,
-    decisions: new DecisionService(ctx, cases),
+    decisions: new DecisionService(ctx, cases, replies),
     mine,
+    retention: new RetentionService(ctx, replies),
     transparency: new TransparencyService(ctx),
     center: mine.center(),
   };

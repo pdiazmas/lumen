@@ -5,7 +5,17 @@ import { View } from 'react-native';
 export function ProgressBar({ value, tone }: { value: number; tone: ColorToken }) {
   const { colors } = useTheme();
   return (
-    <View style={{ height: 3, borderRadius: radius.full, backgroundColor: colors.border }}>
+    <View style={{ height: 3, borderRadius: radius.full, overflow: 'hidden' }}>
+      {/* La pista es del mismo tono, más floja: se distingue también dentro de una burbuja. */}
+      <View
+        style={{
+          position: 'absolute',
+          width: '100%',
+          height: 3,
+          backgroundColor: colors[tone],
+          opacity: 0.25,
+        }}
+      />
       <View
         style={{
           width: `${Math.min(100, Math.max(0, value * 100))}%`,

@@ -1,5 +1,7 @@
 import {
   ActivitySchema,
+  ReelAdsSchema,
+  VenueAdsSchema,
   ExploreSearchSchema,
   RepostPageSchema,
   RestrictedListSchema,
@@ -23,9 +25,12 @@ import {
   StoryListSchema,
   StorySchema,
   StoryTraySchema,
+  type AdCreate,
+  type AdEvent,
   type FeedMode,
+  type ReelsScope,
   type Interest,
-  type SafetySettings,
+  type SafetyUpdate,
   type SocialReport,
   type Filter,
   type VideoDetails,
@@ -33,9 +38,11 @@ import {
   type HighlightSave,
   type StoryCreate,
   type HashtagQuery,
+  type LumenTagRef,
   type PostCreate,
   type PostUpdate,
   type SocialProfileUpdate,
+  type PostView,
 } from '@lumen/contracts';
 import { authedRequest } from '@/state/session';
 import { counted } from '@/analytics/track';
@@ -56,13 +63,13 @@ export const socialApi = {
     authedRequest(`${BASE}/profile`, { method: 'PUT', body, schema: SocialProfileSchema }),
   profile: (username: string) =>
     authedRequest(`${BASE}/profiles/${id(username)}`, { schema: SocialProfileSchema }),
-  people: (accountId: string, list: PeopleList, cursor?: string | null) => {
+  people: (accountId: string, list: PeopleList, cursor?: string | null, q?: string) => {
     const path = {
       seguidores: `${BASE}/profiles/${id(accountId)}/followers`,
       seguidos: `${BASE}/profiles/${id(accountId)}/following`,
       solicitudes: `${BASE}/follow-requests`,
     }[list];
-    return authedRequest(`${path}${query({ cursor })}`, {
+    return authedRequest(`${path}${query({ cursor, q })}`, {
       schema: PeoplePageSchema,
     });
   },
@@ -115,8 +122,11 @@ export const postsApi = {
       body,
       schema: MediaSchema,
     }),
-  reels: (cursor?: string | null) =>
-    authedRequest(`${BASE}/reels${query({ cursor })}`, { schema: PostPageSchema }),
+  /** Lo mirado en el feed, para las recomendaciones de quien lo manda (SOC-11). */
+  views: (views: PostView[]) => authedRequest(`${BASE}/views`, { method: 'POST', body: { views } }),
+  resetViews: () => authedRequest(`${BASE}/views`, { method: 'DELETE' }),
+  reels: (scope: ReelsScope, cursor?: string | null) =>
+    authedRequest(`${BASE}/reels${query({ scope, cursor })}`, { schema: PostPageSchema }),
   reelsOf: (accountId: string, cursor?: string | null) =>
     authedRequest(`${BASE}/profiles/${id(accountId)}/reels${query({ cursor })}`, {
       schema: PostPageSchema,
@@ -140,6 +150,13 @@ export const postsApi = {
       method: liked ? 'POST' : 'DELETE',
       schema: LikeResponseSchema,
     }),
+  likers: (postId: string, cursor?: string | null) =>
+    authedRequest(`${BASE}/posts/${id(postId)}/likes${query({ cursor })}`, {
+      schema: PeoplePageSchema,
+    }),
+  /** «No me interesa»: no se vuelve a recomendar. */
+  notInterested: (postId: string) =>
+    authedRequest(`${BASE}/posts/${id(postId)}/not-interested`, { method: 'PUT' }),
   comments: (postId: string, cursor?: string | null) =>
     authedRequest(`${BASE}/posts/${id(postId)}/comments${query({ cursor })}`, {
       schema: CommentPageSchema,
@@ -171,6 +188,8 @@ export const postsApi = {
       body: { name },
       schema: CollectionSchema,
     }),
+  renameCollection: (collectionId: string, name: string) =>
+    authedRequest(`${BASE}/collections/${id(collectionId)}`, { method: 'PUT', body: { name } }),
   deleteCollection: (collectionId: string) =>
     authedRequest(`${BASE}/collections/${id(collectionId)}`, { method: 'DELETE' }),
   hashtag: (tag: string) =>
@@ -225,6 +244,23 @@ export const storiesApi = {
     authedRequest(`${BASE}/highlights/${id(highlightId)}`, { method: 'DELETE' }),
 };
 
+/** Anuncios en Reels (EMP-06). */
+export const adsApi = {
+  forReels: () => authedRequest(`${BASE}/reels/ads`, { schema: ReelAdsSchema }),
+  /** Si no llega no pasa nada: solo se pierde el apunte. */
+  record: (adId: string, event: AdEvent['event']) =>
+    void authedRequest(`${BASE}/ads/${id(adId)}/events`, { method: 'POST', body: { event } }).catch(
+      () => undefined,
+    ),
+  ofVenue: (venueId: string) =>
+    authedRequest(`${BASE}/venues/${id(venueId)}/ads`, { schema: VenueAdsSchema }),
+  create: (venueId: string, body: AdCreate) =>
+    authedRequest(`${BASE}/venues/${id(venueId)}/ads`, { method: 'POST', body }),
+  setActive: (adId: string, active: boolean) =>
+    authedRequest(`${BASE}/ads/${id(adId)}`, { method: 'PUT', body: { active } }),
+  remove: (adId: string) => authedRequest(`${BASE}/ads/${id(adId)}`, { method: 'DELETE' }),
+};
+
 /** Explorar, lugares, reposts, coautorías y archivo (SOC-12, 14, 16, 33). */
 export const discoveryApi = {
   explore: (interest?: Interest | null, cursor?: string | null) =>
@@ -233,6 +269,8 @@ export const discoveryApi = {
     authedRequest(`${BASE}/explore/search${query({ q })}`, { schema: ExploreSearchSchema }),
   place: (name: string, cursor?: string | null) =>
     authedRequest(`${BASE}/places${query({ name, cursor })}`, { schema: PostPageSchema }),
+  lumenTagged: (tag: LumenTagRef, cursor?: string | null) =>
+    authedRequest(`${BASE}/lumen-tagged${query({ ...tag, cursor })}`, { schema: PostPageSchema }),
   repost: (postId: string, note: string | null) =>
     authedRequest(`${BASE}/posts/${id(postId)}/repost`, { method: 'PUT', body: { note } }),
   unrepost: (postId: string) =>
@@ -256,6 +294,7 @@ export const discoveryApi = {
       method: 'PUT',
       body: { accept },
     }),
+  untag: (postId: string) => authedRequest(`${BASE}/posts/${id(postId)}/tag`, { method: 'DELETE' }),
   archive: (postId: string, archived: boolean) =>
     authedRequest(`${BASE}/posts/${id(postId)}/archive`, {
       method: 'PUT',
@@ -269,7 +308,8 @@ export const discoveryApi = {
 /** Controles de seguridad, restringidos y denuncias (SOC-24, SOC-36). */
 export const controlsApi = {
   overview: () => authedRequest(`${BASE}/safety`, { schema: SafetyOverviewSchema }),
-  update: (body: SafetySettings) =>
+  /** Solo lo que cambia: así dos cambios seguidos no se deshacen entre sí. */
+  update: (body: SafetyUpdate) =>
     authedRequest(`${BASE}/safety`, { method: 'PUT', body, schema: SafetyOverviewSchema }),
   limit: (days: number | null) =>
     authedRequest(`${BASE}/safety/limit`, {
@@ -282,5 +322,8 @@ export const controlsApi = {
     on
       ? authedRequest(`${BASE}/restricted`, { method: 'POST', body: { accountId } })
       : authedRequest(`${BASE}/restricted/${id(accountId)}`, { method: 'DELETE' }),
+  muted: () => authedRequest(`${BASE}/muted`, { schema: RestrictedListSchema }),
+  mute: (accountId: string, on: boolean) =>
+    authedRequest(`${BASE}/muted/${id(accountId)}`, { method: on ? 'PUT' : 'DELETE' }),
   report: (body: SocialReport) => authedRequest(`${BASE}/reports`, { method: 'POST', body }),
 };

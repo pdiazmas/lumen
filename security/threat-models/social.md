@@ -39,3 +39,11 @@ Alcance: perfil social, seguir, cuentas privadas, solicitudes, mejores amigos, p
 | Denegación de servicio   | Denuncias en masa para ocultar a alguien                    | Una denuncia por cuenta y contenido, 30 por hora, y solo de lo que se puede ver; con «Estándar» hacen falta 3 cuentas.                                                                   |
 
 Pendiente: moderación de imágenes (D-69), cola de moderación (TRV-22) y seguidores inactivos (SOC-27).
+| Suplantación | Publicar una etiqueta con el nombre de un sitio y el enlace de otro | Quien publica solo envía el tipo y el id; el nombre lo resuelve el servidor en su pilar y lo que no existe responde «no encontrado». |
+| Denegación de servicio | Invitar en masa a desconocidos a eventos | Solo se invita a quien te sigue, 50 invitados por evento, 20 eventos abiertos y 10 creaciones por hora. |
+| Divulgación | Ver un evento o su lista de invitados sin estar invitado | El evento solo existe para quien organiza y sus invitados; para el resto responde 404. Un bloqueo quita la invitación. |
+| Manipulación | Inflar el bote o cobrar dos veces una aportación | El importe anotado es el del pago hecho por la Cartera con clave de idempotencia; la anotación tiene el id del pago como clave y repetirla no suma. |
+| Suplantación | Aportar al bote en nombre de otra persona o desviar el dinero | El pagador es siempre quien llama y el destino lo decide el servidor (quien organiza); el pago se confirma en la hoja de pago y pasa por las reglas de fraude de Banco. |
+| Divulgación | Usar los gustos de alguien para anuncios sin su permiso | Solo con el consentimiento de publicidad personalizada (NUC-24), leído en cada petición; sin él la selección es igual para todos. Al negocio solo le llegan recuentos, nunca quién lo ha visto. |
+| Suplantación | Anunciar el reel o el plato de otro, o con otro precio | Solo se crea con un reel propio (el de un restaurante tiene que etiquetarlo) y algo que venda ese restaurante o esa tienda; nombre y precio los pone el servidor con lo de ahora. |
+| Manipulación | Inflar las vistas de un anuncio | Una vista por persona y anuncio cada 24 horas, y límite por hora. Por verlo no se cobra; en la Tienda, una compra tras abrirlo cuesta un 5 % más a quien vende (ver `tienda.md`). |

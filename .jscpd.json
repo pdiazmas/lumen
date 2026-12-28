@@ -8,6 +8,8 @@
     "**/node_modules/**",
     "**/dist/**",
     "**/.next/**",
+    "**/rust/target/**",
+    "packages/crypto/wasm/**",
     "**/dist-test/**",
     "**/*.generated.ts",
     "**/design/**",

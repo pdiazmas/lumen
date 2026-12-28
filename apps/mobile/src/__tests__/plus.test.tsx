@@ -1,6 +1,6 @@
 import type { Invitations, PlusStatus } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { usePendingInvite } from '@/features/plus/invite';
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { usePendingInvite } from '@/features/plus/pendingInvite';
 import { mockServer, routes, signedIn, signedOut } from '@/testing/router';
 
 const free: PlusStatus = {
@@ -42,14 +42,25 @@ describe('LUMEN Plus (NUC-21)', () => {
     expect(await screen.findByRole('button', { name: 'Cancelar suscripción' })).toBeTruthy();
   });
 
+  test('cambiar de nivel con un plan en marcha no cobra nada hoy', async () => {
+    mockServer({ '/v1/plus': [subscribed] });
+    await renderRouter(routes(), { initialUrl: '/ajustes/plus' });
+    await screen.findByRole('button', { name: 'Cancelar suscripción' });
+    await fireEvent.press(screen.getByText('Plus Total'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Suscribirme' }));
+    expect(screen.getAllByText('0,00 €').length).toBeGreaterThan(0);
+  });
+
   test('cancelar mantiene las ventajas hasta el final del periodo', async () => {
     const cancelled = { ...subscribed, renewsAt: null, endsAt: inAMonth };
     const calls = mockServer({
-      '/v1/plus': [subscribed, subscribed, cancelled],
+      '/v1/plus': [subscribed, cancelled],
       '/v1/plus/cancel': [cancelled],
     });
     await renderRouter(routes(), { initialUrl: '/ajustes/plus' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar suscripción' }));
+    expect(calls.some((c) => c.path === '/v1/plus/cancel')).toBe(false);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Cancelar suscripción' })[0]!);
     expect(await screen.findByText('Suscripción cancelada')).toBeTruthy();
     expect(calls.some((c) => c.path === '/v1/plus/cancel')).toBe(true);
   });
@@ -101,5 +112,13 @@ describe('Invitaciones (TRV-13)', () => {
     await renderRouter(routes(), { initialUrl: '/i/martasoler' });
     await waitFor(() => expect(screen).toHavePathname('/registro'));
     expect(usePendingInvite.getState().code).toBe('martasoler');
+  });
+
+  test('con una cuenta ya abierta, el enlace de invitación no se usa', async () => {
+    signedIn();
+    usePendingInvite.setState({ code: null });
+    await renderRouter(routes(), { initialUrl: '/i/martasoler' });
+    await waitFor(() => expect(screen).toHavePathname('/inicio'));
+    expect(usePendingInvite.getState().code).toBeNull();
   });
 });

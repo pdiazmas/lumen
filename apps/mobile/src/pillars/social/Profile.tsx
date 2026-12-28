@@ -1,4 +1,4 @@
-import { Button, EmptyState, IconButton, ListItem, Sheet, space } from '@lumen/ui';
+import { Button, IconButton, ListItem, Sheet } from '@lumen/ui';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -8,10 +8,10 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { socialApi } from './api';
 import { Highlights } from './Highlights';
-import { ProfileHeader, ProfileTabs } from './ProfileHeader';
+import { ProfileHeader, ProfileTabs, useProfileRefresh } from './ProfileHeader';
 import { useFocusedResource } from '@/api/useFocusedResource';
 
-export const profileLink = (username: string) => Linking.createURL(`social/perfil/${username}`);
+const profileLink = (username: string) => Linking.createURL(`social/perfil/${username}`);
 
 /** Ajustes de Social: guardados, archivo, mejores amigos, seguridad y los de la cuenta. */
 function SettingsSheet({ onClose }: { onClose: () => void }) {
@@ -21,6 +21,7 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
       | '/social/guardados'
       | '/social/archivo'
       | '/social/mejores-amigos'
+      | '/social/eventos'
       | '/social/seguridad'
       | '/ajustes',
   ) => {
@@ -37,16 +38,22 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
           onPress={() => go('/social/guardados')}
         />
         <ListItem
-          icon="ocultar"
+          icon="clock"
           title={t('social.archiveTitle')}
           chevron
           onPress={() => go('/social/archivo')}
         />
         <ListItem
-          icon="social"
+          icon="users"
           title={t('social.bestFriends')}
           chevron
           onPress={() => go('/social/mejores-amigos')}
+        />
+        <ListItem
+          icon="calendario"
+          title={t('social.events.title')}
+          chevron
+          onPress={() => go('/social/eventos')}
         />
         <ListItem
           icon="escudo-alerta"
@@ -70,30 +77,47 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
 export default function OwnProfile() {
   const { t } = useTranslation();
   const { data: profile, failed } = useFocusedResource(socialApi.own);
+  const { round, refresh } = useProfileRefresh();
   const [settings, setSettings] = useState(false);
   return (
     <Screen
+      onRefresh={refresh}
+      failed={failed && !profile}
+      loading={!profile && !failed}
       header={
         <ScreenHeader
           title={profile?.username ?? t('nav.social')}
+          plain
           leading={<BackButton />}
           actions={
-            <IconButton
-              icon="ajustes"
-              label={t('social.settings')}
-              onPress={() => setSettings(true)}
-            />
+            <>
+              <IconButton
+                icon="guardar"
+                size={23}
+                label={t('social.saved')}
+                onPress={() => router.push('/social/guardados')}
+              />
+              <IconButton
+                icon="plusSquare"
+                size={25}
+                label={t('social.newPost')}
+                onPress={() => router.push('/social/crear')}
+              />
+              <IconButton
+                icon="menu"
+                size={25}
+                label={t('social.settings')}
+                onPress={() => setSettings(true)}
+              />
+            </>
           }
         />
       }
     >
-      {failed && !profile ? (
-        <EmptyState icon="sin-conexion" title={t('social.loadFailed')} />
-      ) : null}
       {profile ? (
         <>
           <ProfileHeader profile={profile}>
-            <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
               <View style={{ flex: 1 }}>
                 <Button
                   label={t('social.editProfile')}
@@ -105,17 +129,30 @@ export default function OwnProfile() {
               </View>
               <View style={{ flex: 1 }}>
                 <Button
-                  label={t('social.shareProfile')}
+                  label={t('social.share')}
                   variant="secondary"
                   small
                   block
-                  onPress={() => void Share.share({ message: profileLink(profile.username) })}
+                  onPress={() =>
+                    void Share.share({ message: profileLink(profile.username) }).catch(
+                      () => undefined,
+                    )
+                  }
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={t('social.messages')}
+                  variant="secondary"
+                  small
+                  block
+                  onPress={() => router.push('/mensajes')}
                 />
               </View>
             </View>
           </ProfileHeader>
           <Highlights accountId={profile.accountId} own />
-          <ProfileTabs profile={profile} />
+          <ProfileTabs profile={profile} round={round} />
         </>
       ) : null}
       {settings ? <SettingsSheet onClose={() => setSettings(false)} /> : null}

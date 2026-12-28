@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["LumenCryptoModule"] },
+  "android": { "modules": ["app.lumen.crypto.LumenCryptoModule"] }
+}

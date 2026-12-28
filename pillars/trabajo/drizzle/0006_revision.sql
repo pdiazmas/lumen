@@ -1,0 +1,1 @@
+ALTER TABLE "trabajo"."jobs" ADD COLUMN "reviewed_at" timestamp with time zone;

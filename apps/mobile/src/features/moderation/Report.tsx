@@ -1,5 +1,5 @@
 import type { ModerationReason } from '@lumen/contracts';
-import { Button, Checkbox, Text } from '@lumen/ui';
+import { Button, Checkbox, StatusText, Text } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -60,7 +60,7 @@ export default function Report() {
             label={(r) => t(`moderation.reason.${r}`)}
           />
           <Checkbox label={t('moderation.alsoBlock')} value={block} onChange={setBlock} />
-          {send.error ? <Text tone="danger">{send.error}</Text> : null}
+          <StatusText message={send.error} />
         </>
       )}
     </Screen>

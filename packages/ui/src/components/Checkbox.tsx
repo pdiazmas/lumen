@@ -1,4 +1,5 @@
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
+import { useUiLabels } from '../labels';
 import { useTheme } from '../theme';
 import { radius, size, space } from '../tokens';
 import { useFocusRing } from './focus';
@@ -14,13 +15,16 @@ export interface CheckboxProps {
 /** Casilla con texto (aceptar términos, confirmar edad). Toda la fila es la zona táctil. */
 export function Checkbox({ label, value, onChange }: CheckboxProps) {
   const { colors } = useTheme();
+  const labels = useUiLabels();
   const { focusProps, focusStyle } = useFocusRing();
   return (
     <Pressable
-      accessibilityRole="checkbox"
+      // Como botón con el estado en texto: con el papel de casilla iOS lo dice además en inglés.
+      accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ checked: value }}
-      aria-checked={value}
+      accessibilityValue={{ text: value ? labels.checked : labels.unchecked }}
+      // La web no lee ese texto: allí sí es una casilla con su estado.
+      {...(Platform.OS === 'web' ? { role: 'checkbox' as const, 'aria-checked': value } : null)}
       onPress={() => onChange(!value)}
       {...focusProps}
       style={[

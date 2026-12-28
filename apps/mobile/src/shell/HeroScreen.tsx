@@ -1,11 +1,20 @@
 import { space, useTheme } from '@lumen/ui';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsDesktop } from './useLayout';
 
 /** Pantalla de presentación: contenido centrado y acciones al pie (Bienvenida, Entrar). */
-export function HeroScreen({ children, actions }: { children: ReactNode; actions: ReactNode }) {
+export function HeroScreen({
+  children,
+  actions,
+  leading,
+}: {
+  children: ReactNode;
+  actions: ReactNode;
+  /** Arriba a la izquierda, p. ej. el botón de volver. */
+  leading?: ReactNode;
+}) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const desktop = useIsDesktop();
@@ -19,17 +28,32 @@ export function HeroScreen({ children, actions }: { children: ReactNode; actions
         paddingBottom: insets.bottom + space[4],
       }}
     >
-      <View
-        style={{
-          flex: 1,
+      {leading ? (
+        <View
+          style={{
+            alignSelf: 'stretch',
+            paddingHorizontal: space[3],
+            minHeight: 56,
+            justifyContent: 'center',
+          }}
+        >
+          {leading}
+        </View>
+      ) : null}
+      {/* Con letra grande o zoom no cabe entero: se desplaza en vez de cortarse. */}
+      <ScrollView
+        style={{ flex: 1, alignSelf: 'stretch' }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          alignSelf: 'center',
           width: '100%',
           maxWidth: desktop ? 440 : undefined,
           paddingHorizontal: space[5],
         }}
       >
-        <View style={{ flex: 1, justifyContent: 'center', gap: space[4] }}>{children}</View>
-        <View style={{ gap: space[3] }}>{actions}</View>
-      </View>
+        <View style={{ flexGrow: 1, justifyContent: 'center', gap: space[4] }}>{children}</View>
+        <View style={{ gap: space[3], paddingTop: space[4] }}>{actions}</View>
+      </ScrollView>
     </View>
   );
 }

@@ -9,7 +9,9 @@ export function contentSecurityPolicy(nonce: string, dev = false): string {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ''}`,
     `style-src 'self' 'nonce-${nonce}'`,
-    "img-src 'self' data:",
+    // `blob:`: las fotos y los vídeos denunciados se piden con la sesión y se pintan desde memoria.
+    "img-src 'self' data: blob:",
+    'media-src blob:',
     "font-src 'self'",
     `connect-src 'self' ${API_URL}`,
     "object-src 'none'",

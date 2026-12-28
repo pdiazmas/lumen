@@ -1,3 +1,4 @@
+import { APP_CONTRACT, APP_CONTRACT_HEADER } from '@lumen/contracts';
 import { setupIdentity } from '@lumen/identity/testing';
 import { createTestSocial, syntheticVideo } from '@lumen/social/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -5,10 +6,12 @@ import request from 'supertest';
 import { loadConfig } from '../config';
 import { createApp } from '../create-app';
 import { PIXEL, signUpUser } from '../testing/e2e';
+import { watchContract } from '../testing/contract';
 import { socialIdentityPort } from './bootstrap';
 
 describe('rutas de Social (SOC-01 a SOC-17, SOC-24, SOC-30, SOC-33, SOC-36)', () => {
   let app: NestExpressApplication;
+  let mismatches: ReadonlySet<string>;
   let identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
   let socialEnv: Awaited<ReturnType<typeof createTestSocial>>;
 
@@ -22,14 +25,17 @@ describe('rutas de Social (SOC-01 a SOC-17, SOC-24, SOC-30, SOC-33, SOC-36)', ()
       LUMEN_PILLARS: pillars,
     });
     app = await createApp({ config, identity: identityEnv.identity, social: socialEnv.social });
+    mismatches = watchContract(app);
   };
   afterEach(async () => {
     await app.close();
     await socialEnv.close();
     await identityEnv.close();
+    expect([...mismatches]).toEqual([]);
   });
 
-  const http = () => request(app.getHttpServer());
+  const http = () =>
+    request.agent(app.getHttpServer()).set(APP_CONTRACT_HEADER, String(APP_CONTRACT));
   const user = (username: string) => signUpUser(app, identityEnv, username);
   const upload = (auth: Record<string, string>) =>
     http()
@@ -120,6 +126,17 @@ describe('rutas de Social (SOC-01 a SOC-17, SOC-24, SOC-30, SOC-33, SOC-36)', ()
 
     const feed = await http().get('/v1/social/feed?mode=para-ti').set(laia.auth).expect(200);
     expect(feed.body.posts.map((p: { id: string }) => p.id)).toEqual([post.body.id]);
+
+    // Lo mirado se apunta sin respuesta, con datos estrictos, y se puede reiniciar (SOC-11).
+    const views = { views: [{ postId: post.body.id, dwellMs: 9000, completed: true }] };
+    await http().post('/v1/social/views').set(laia.auth).send(views).expect(204);
+    await http()
+      .post('/v1/social/views')
+      .set(laia.auth)
+      .send({ views: [{ ...views.views[0], dwellMs: -1 }] })
+      .expect(400);
+    await http().post('/v1/social/views').send(views).expect(401);
+    await http().delete('/v1/social/views').set(laia.auth).expect(204);
     const liked = await http()
       .post(`/v1/social/posts/${post.body.id}/like`)
       .set(laia.auth)
@@ -147,6 +164,18 @@ describe('rutas de Social (SOC-01 a SOC-17, SOC-24, SOC-30, SOC-33, SOC-36)', ()
     ]);
     const mentioned = await http().get('/v1/social/activity').set(laia.auth).expect(200);
     expect(mentioned.body.items).toEqual([expect.objectContaining({ kind: 'mention' })]);
+
+    // La copia de datos lleva lo de Social: lo publicado y lo que se ha hecho con lo de otros.
+    const copy = await http()
+      .post('/v1/privacy/export')
+      .set(laia.auth)
+      .send({ sections: ['posts'] })
+      .expect(200);
+    expect(copy.body.sections.posts.comments).toEqual([
+      expect.objectContaining({ body: '¡Qué luz!' }),
+    ]);
+    expect(copy.body.sections.posts.likes).toHaveLength(1);
+    expect(copy.body.sections.posts.saves).toHaveLength(1);
   });
 
   test('historia con encuesta, vistas, respuestas y destacada', async () => {

@@ -1,7 +1,10 @@
 import type { Activity, Story } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { AppState, type AppStateStatus } from 'react-native';
+import { compileWith } from '@/testing/pillars';
+import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { shareToSocial } from '@/shell/shareToSocial';
 import { usePreferences } from '@/state/preferences';
-import { mockServer, routes, signedIn } from '@/testing/router';
+import { mockServer, serverFailure, routes, signedIn } from '@/testing/router';
 import { JORDI, LAIA, page, photo, post, POST_ID } from '@/testing/socialFixtures';
 
 jest.mock('@/pillars/social/photos', () => ({
@@ -36,8 +39,10 @@ describe('Feed (SOC-11)', () => {
       [`/v1/social/posts/${POST_ID}/like`]: [{ liked: true, likes: 129 }],
     });
     await renderRouter(routes(), { initialUrl: '/social' });
-    expect(await screen.findByText('Jordi Mas')).toBeTruthy();
-    expect(screen.getByText('Seu Vella, Lleida · hace 12 min')).toBeTruthy();
+    expect((await screen.findAllByText('jordimas')).length).toBeGreaterThan(0);
+    // El lugar es un enlace a lo publicado allí; el resto de la línea sigue al lado.
+    expect(screen.getByRole('link', { name: 'Publicaciones en Seu Vella, Lleida' })).toBeTruthy();
+    expect(screen.getByText('hace 12 min')).toBeTruthy();
     expect(screen.getByText('#SeuVella')).toBeTruthy();
     expect(screen.getByText('@laiagiro')).toBeTruthy();
 
@@ -45,7 +50,7 @@ describe('Feed (SOC-11)', () => {
     expect(await screen.findByText(/129 me gusta/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Me gusta', selected: true })).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Siguiendo' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Siguiendo' }));
     expect(await screen.findByText('Aún no hay nada por aquí')).toBeTruthy();
     expect(calls.filter((c) => c.path === '/v1/social/feed')).toHaveLength(2);
   });
@@ -81,7 +86,7 @@ describe('Publicación y comentarios (SOC-17)', () => {
     });
     await renderRouter(routes(), { initialUrl: `/social/publicacion/${POST_ID}` });
     await fireEvent.changeText(await screen.findByLabelText('Añade un comentario'), 'Qué luz');
-    await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
     expect(await screen.findByText('Qué luz')).toBeTruthy();
     expect(calls.find((c) => c.body)?.body).toEqual({ body: 'Qué luz' });
 
@@ -113,13 +118,50 @@ describe('Nueva publicación (SOC-04)', () => {
     await waitFor(() =>
       expect(calls.find((c) => c.path === '/v1/social/posts')?.body).toEqual({
         mediaIds: ['01900000-0000-7000-8000-0000000000a2', '01900000-0000-7000-8000-0000000000a1'],
+        alts: {},
         caption: 'Lleida #Nadal',
         location: 'Seu Vella',
         hideLikes: false,
         aiGenerated: true,
         music: null,
+        lumenTag: null,
       }),
     );
+  });
+
+  test('desde la ficha de un restaurante se publica con su etiqueta, que se puede quitar (SOC-21)', async () => {
+    compileWith();
+    const tag = { kind: 'restaurante' as const, id: '01900000-0000-7000-8000-0000000004c1' };
+    const calls = mockServer({
+      '/v1/social/posts': [post({ own: true, lumenTag: { ...tag, label: 'Can Segre' } })],
+      [`/v1/social/posts/${POST_ID}`]: [
+        post({ own: true, lumenTag: { ...tag, label: 'Can Segre' } }),
+      ],
+      [`/v1/social/posts/${POST_ID}/comments`]: [{ comments: [], next: null }],
+    });
+    await renderRouter(routes(), {
+      initialUrl: `/social/crear?etiqueta=restaurante&etiquetaId=${tag.id}&etiquetaNombre=Can%20Segre`,
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir fotos' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Siguiente' }));
+    expect(await screen.findByText('Can Segre')).toBeTruthy();
+    expect(screen.getByText('Restaurante')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Compartir' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === '/v1/social/posts')?.body).toMatchObject({
+        lumenTag: tag,
+      }),
+    );
+    expect(await screen.findByRole('link', { name: 'Abrir Can Segre' })).toBeTruthy();
+  });
+
+  test('cerrar lo que se empezó desde otra pantalla vuelve a ella (R10B-02)', async () => {
+    mockServer({ '/v1/social/hashtags/FiraDeNadal/posts': [page([])] });
+    await renderRouter(routes(), { initialUrl: '/social/etiqueta/FiraDeNadal' });
+    await act(() => shareToSocial({ kind: 'restaurante', id: POST_ID }, 'Can Segre'));
+    expect(screen).toHavePathname('/social/crear');
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen).toHavePathname('/social/etiqueta/FiraDeNadal');
   });
 });
 
@@ -142,7 +184,7 @@ describe('Etiquetas y actividad (SOC-30)', () => {
   test('la actividad agrupa me gusta, menciones y solicitudes', async () => {
     const now = new Date().toISOString();
     const activity: Activity = {
-      requests: [{ ...LAIA, following: 'none' }],
+      requests: [{ ...LAIA, following: 'none', private: false }],
       items: [
         { kind: 'like', postId: POST_ID, cover: null, actors: [LAIA], others: 12, at: now },
         {
@@ -156,15 +198,19 @@ describe('Etiquetas y actividad (SOC-30)', () => {
       ],
     };
     const calls = mockServer({
-      // Se carga al abrir y al enfocar la pantalla, y otra vez tras aceptar.
-      '/v1/social/activity': [activity, activity, { requests: [], items: activity.items }],
+      // Se carga al abrir la pantalla y otra vez tras aceptar.
+      '/v1/social/activity': [activity, { requests: [], items: activity.items }],
     });
     await renderRouter(routes(), { initialUrl: '/social/actividad' });
-    expect(await screen.findByText('A Laia Giró y 12 más les gusta tu foto')).toBeTruthy();
+    expect(await screen.findByText('A Laia Giró y 12 más les gusta tu publicación')).toBeTruthy();
     expect(screen.getByText('Jordi Mas te ha mencionado')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Aceptar' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Aceptar, / }));
     await waitFor(() => expect(screen.queryByText('Solicitudes de seguimiento')).toBeNull());
     expect(calls.some((c) => c.path === `/v1/social/follow-requests/${LAIA.accountId}`)).toBe(true);
+    // El filtro por tipo deja solo lo de ese tipo.
+    await fireEvent.press(screen.getByRole('button', { name: 'Menciones' }));
+    expect(screen.queryByText('A Laia Giró y 12 más les gusta tu publicación')).toBeNull();
+    expect(screen.getByText('Jordi Mas te ha mencionado')).toBeTruthy();
   });
 });
 
@@ -173,6 +219,7 @@ const ME = {
   username: 'martasoler',
   displayName: null,
   verified: false,
+  photo: null,
 };
 const ID = (n: number) => `01900000-0000-7000-8000-0000000001${String(n).padStart(2, '0')}`;
 
@@ -211,10 +258,12 @@ describe('Historias (SOC-08)', () => {
       ],
     });
     await renderRouter(routes(), { initialUrl: '/social' });
-    expect(await screen.findByRole('button', { name: 'Tu historia' })).toBeTruthy();
-    await fireEvent.press(await screen.findByRole('button', { name: 'Laia' }));
+    expect(await screen.findByRole('button', { name: 'Tu historia, añadir' })).toBeTruthy();
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Historia de Laia Giró, sin ver' }),
+    );
 
-    expect(await screen.findByText('Historia de Laia Giró')).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Historia de Laia Giró' })).toBeTruthy();
     expect(screen.getByLabelText('Paso 1 de 2')).toBeTruthy();
     expect(screen.getByText('hace 3 h · Mejores amigos')).toBeTruthy();
     await waitFor(() =>
@@ -228,10 +277,28 @@ describe('Historias (SOC-08)', () => {
     expect(screen.getByLabelText('Paso 2 de 2')).toBeTruthy();
   });
 
+  test('tras la última historia de una cuenta siguen las de la siguiente, y al final se sale', async () => {
+    const rings = [
+      { author: LAIA, stories: [story(1)], seen: false },
+      { author: JORDI, stories: [story(2, { author: JORDI })], seen: false },
+    ];
+    mockServer({
+      '/v1/social/stories/tray': [{ rings }, { rings }],
+      [`/v1/social/profiles/${LAIA.accountId}/stories`]: [{ stories: rings[0]!.stories }],
+      [`/v1/social/profiles/${JORDI.accountId}/stories`]: [{ stories: rings[1]!.stories }],
+    });
+    await renderRouter(routes(), { initialUrl: `/social/historias?autor=${LAIA.accountId}` });
+    expect(await screen.findByRole('header', { name: 'Historia de Laia Giró' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Historia siguiente' }));
+    expect(await screen.findByRole('header', { name: 'Historia de Jordi Mas' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Historia siguiente' }));
+    await waitFor(() => expect(screen).toHavePathname('/social'));
+  });
+
   test('nueva historia con encuesta solo para mejores amigos', async () => {
     const calls = mockServer({ '/v1/social/stories': [story(3, { author: ME, own: true })] });
     await renderRouter(routes(), { initialUrl: '/social/nueva-historia' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir fotos' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir foto' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Encuesta' }));
     await fireEvent.changeText(screen.getByLabelText('Pregunta de la encuesta'), '¿Sushi o pizza?');
     await fireEvent.changeText(screen.getByLabelText('Opción 1'), 'Sushi');
@@ -251,7 +318,7 @@ describe('Historias (SOC-08)', () => {
   test('un enlace que no es https no se puede añadir', async () => {
     mockServer({});
     await renderRouter(routes(), { initialUrl: '/social/nueva-historia' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir fotos' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir foto' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Enlace' }));
     await fireEvent.changeText(screen.getByLabelText('Enlace (https://…)'), 'http://x.test');
     await fireEvent.press(screen.getByRole('button', { name: 'Añadir' }));
@@ -270,7 +337,7 @@ describe('Destacadas (SOC-09)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/social/destacada' });
     await fireEvent.changeText(await screen.findByLabelText('Nombre de la destacada'), 'Viajes');
-    await fireEvent.press(await screen.findByRole('checkbox'));
+    await fireEvent.press(await screen.findByRole('button', { name: /^Historia del/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() =>
       expect(calls.find((c) => c.path === '/v1/social/highlights')?.body).toEqual({
@@ -312,6 +379,20 @@ describe('Reels y editor de vídeo (SOC-05, SOC-06, SOC-31)', () => {
     );
   });
 
+  test('arriba se cambia de «Para ti» a los reels de quien sigo', async () => {
+    const calls = mockServer({ '/v1/social/reels': [page([reel]), page([])] });
+    await renderRouter(routes(), { initialUrl: '/social/reels' });
+    expect(await screen.findByText('Sonido original · Jordi Mas')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Siguiendo' }));
+    await waitFor(() =>
+      expect(calls.filter((c) => c.path === '/v1/social/reels').map((c) => c.query)).toEqual([
+        '?scope=para-ti',
+        '?scope=siguiendo',
+      ]),
+    );
+    expect(screen.getByRole('tab', { name: 'Siguiendo', selected: true })).toBeTruthy();
+  });
+
   test('con ahorro de datos el vídeo no se carga hasta pulsar reproducir (NFR-18)', async () => {
     const { useVideoPlayer } = require('expo-video');
     useVideoPlayer.mockClear();
@@ -323,6 +404,41 @@ describe('Reels y editor de vídeo (SOC-05, SOC-06, SOC-31)', () => {
     await fireEvent.press(play);
     expect(await screen.findByText('Hola a todos')).toBeTruthy();
     expect(useVideoPlayer).toHaveBeenCalled();
+  });
+
+  test('un vídeo se para y se sigue con un botón, no solo tocándolo (NFR-13)', async () => {
+    const { useVideoPlayer } = require('expo-video');
+    const player = { play: jest.fn(), pause: jest.fn(), addListener: () => ({ remove() {} }) };
+    useVideoPlayer.mockReturnValue(player);
+    mockServer({ '/v1/social/reels': [page([reel])] });
+    await renderRouter(routes(), { initialUrl: '/social/reels' });
+    await waitFor(() => expect(player.play).toHaveBeenCalled());
+    player.pause.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pausar' }));
+    expect(player.pause).toHaveBeenCalled();
+    player.play.mockClear();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Reproducir' })[0]!);
+    expect(player.play).toHaveBeenCalled();
+  });
+
+  test('al volver a la app, el vídeo que el sistema paró sigue solo', async () => {
+    const { useVideoPlayer } = require('expo-video');
+    const player = { play: jest.fn(), pause: jest.fn(), addListener: () => ({ remove() {} }) };
+    useVideoPlayer.mockReturnValue(player);
+    const listen = jest.spyOn(AppState, 'addEventListener');
+    const go = (state: AppStateStatus) =>
+      act(async () => {
+        AppState.currentState = state;
+        for (const [, tell] of listen.mock.calls) tell(state);
+      });
+    AppState.currentState = 'active';
+    mockServer({ '/v1/social/reels': [page([reel])] });
+    await renderRouter(routes(), { initialUrl: '/social/reels' });
+    await waitFor(() => expect(player.play).toHaveBeenCalled());
+    await go('background');
+    player.play.mockClear();
+    await go('active');
+    expect(player.play).toHaveBeenCalled();
   });
 
   test('recortar, texto, música y filtro, y publicar el reel', async () => {
@@ -362,5 +478,21 @@ describe('Reels y editor de vídeo (SOC-05, SOC-06, SOC-31)', () => {
       subtitles: [],
       overlay: 'Coca de recapte',
     });
+  });
+
+  test('si se corta al publicar, repetirlo no vuelve a subir ni a cambiar el vídeo', async () => {
+    const { setDraftVideo } = require('@/pillars/social/draft');
+    const { uploadVideo } = require('@/pillars/social/photos');
+    uploadVideo.mockClear();
+    setDraftVideo({ uri: 'file:///corte.mov', durationMs: 10_000 });
+    const calls = mockServer({ '/v1/social/posts': [serverFailure(500, 'INTERNAL'), reel] });
+    const sent = (end: string) => calls.filter((c) => c.path.endsWith(end)).length;
+    await renderRouter(routes(), { initialUrl: '/social/publicar' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Compartir' }));
+    await waitFor(() => expect(sent('/v1/social/posts')).toBe(1));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Compartir' }));
+    await waitFor(() => expect(sent('/v1/social/posts')).toBe(2));
+    expect(sent('/details')).toBe(1);
+    expect(uploadVideo).toHaveBeenCalledTimes(1);
   });
 });

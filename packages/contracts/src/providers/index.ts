@@ -1,3 +1,4 @@
+import type { Locale } from '../common';
 import type { ModerationReason } from '../moderation';
 
 /**
@@ -25,17 +26,12 @@ export interface VerificationChecks {
 }
 
 export interface MessageSender {
+  /** Canales que llegan de verdad a su destinatario. */
+  readonly channels: readonly ('sms' | 'email')[];
   send(
-    to: { channel: 'sms' | 'email'; address: string },
+    to: { channel: 'sms' | 'email'; address: string; language?: Locale },
     template: string,
     vars: Record<string, string>,
-  ): Promise<void>;
-}
-
-export interface PushSender {
-  send(
-    deviceToken: string,
-    payload: { title: string; body: string; data?: Record<string, string> },
   ): Promise<void>;
 }
 
@@ -53,20 +49,21 @@ export interface ContentClassifier {
   classifyText(text: string): Promise<Classification>;
 }
 
-export interface GeoProvider {
-  geocode(address: string): Promise<{ lat: number; lng: number } | null>;
-  /** Distancia aproximada en km, redondeada (CIT: nunca la ubicación exacta). */
-  approxDistanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number;
-}
-
 export interface BankingProvider {
-  openAccount(userRef: string): Promise<{ accountRef: string }>;
+  /** `true` en el banco simulado: no hay dinero real y se pueden simular compras. */
+  readonly sandbox: boolean;
+  /** Abre la cuenta en la entidad socia, que es quien asigna el IBAN. */
+  openAccount(userRef: string): Promise<{ accountRef: string; iban: string }>;
   transfer(input: {
     fromRef: string;
     toRef: string;
     amountCents: number;
     idempotencyKey: string;
   }): Promise<{ transferRef: string }>;
+  /** Emite una tarjeta sobre la cuenta. El número completo se queda en la entidad. */
+  issueCard(accountRef: string): Promise<{ cardRef: string; last4: string }>;
+  /** Número completo y código de seguridad, para enseñarlos a su titular y no guardarlos. */
+  cardSecrets(cardRef: string): Promise<{ pan: string; cvv: string }>;
 }
 
 /** Confirma en el servidor una compra hecha en la tienda (NUC-21, CIT-30). */

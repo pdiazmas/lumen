@@ -2,13 +2,13 @@ import {
   FROM_REPORT_REASON,
   LimitRequestSchema,
   RestrictRequestSchema,
-  SafetySettingsSchema,
+  SafetyUpdateSchema,
   SocialReportSchema,
   type RestrictRequest,
   type LimitRequest,
   type RestrictedList,
   type SafetyOverview,
-  type SafetySettings,
+  type SafetyUpdate,
   type SocialReport,
 } from '@lumen/contracts';
 import type { Social } from '@lumen/social';
@@ -41,7 +41,7 @@ export class SocialSafetyController {
   @Throttle(SETTINGS_THROTTLE)
   update(
     @CurrentPrincipal() me: Principal,
-    @ZodBody(SafetySettingsSchema) body: SafetySettings,
+    @ZodBody(SafetyUpdateSchema) body: SafetyUpdate,
   ): Promise<SafetyOverview> {
     return this.social.safety.update(me.accountId, body);
   }
@@ -77,6 +77,28 @@ export class SocialSafetyController {
     @IdParam('accountId') accountId: string,
   ): Promise<void> {
     return this.social.safety.restrict(me.accountId, accountId, false);
+  }
+
+  @Get('muted')
+  muted(@CurrentPrincipal() me: Principal): Promise<RestrictedList> {
+    return this.social.safety.mutes.list(me.accountId);
+  }
+
+  /** Silenciar: se sigue a la cuenta sin que lo suyo salga en el feed ni en las historias. */
+  @Put('muted/:accountId')
+  @Throttle(SETTINGS_THROTTLE)
+  @HttpCode(204)
+  mute(@CurrentPrincipal() me: Principal, @IdParam('accountId') accountId: string): Promise<void> {
+    return this.social.safety.mutes.set(me.accountId, accountId, true);
+  }
+
+  @Delete('muted/:accountId')
+  @HttpCode(204)
+  unmute(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('accountId') accountId: string,
+  ): Promise<void> {
+    return this.social.safety.mutes.set(me.accountId, accountId, false);
   }
 
   @Post('reports')

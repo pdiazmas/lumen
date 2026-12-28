@@ -1,5 +1,5 @@
 import { COLLABORATORS_MAX, type Music } from '@lumen/contracts';
-import { Button, ListItem, Sheet, Text, space } from '@lumen/ui';
+import { Button, ListItem, Sheet, Text, space, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,8 +7,17 @@ import { Image, ScrollView, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useStillOpen } from '@/shell/useStillOpen';
 import { discoveryApi, postsApi } from './api';
-import { setDraftPhotos, setDraftVideo, usePostDraft, type VideoEdit } from './draft';
+import {
+  clearDraft,
+  forgetIfGone,
+  setDraftTag,
+  uploadOnce,
+  usePostDraft,
+  type VideoEdit,
+} from './draft';
+import { TAG_TARGETS } from './LumenTagLink';
 import { uploadPhoto, uploadVideo, type LocalVideo } from './photos';
 import { PeoplePicker } from './PeoplePicker';
 import { emptyFields, PostForm, toBody } from './PostForm';
@@ -16,15 +25,15 @@ import { shiftCues } from './subtitles';
 
 /** Sube el reel con su recorte, filtro, subtítulos y texto, y devuelve el id del vídeo. */
 async function uploadReel(video: LocalVideo, edit: VideoEdit): Promise<string> {
-  const media = await uploadVideo(video, {
-    filtro: edit.filter,
-    inicio: edit.start,
-    fin: edit.end,
-  });
+  const trim = { filtro: edit.filter, inicio: edit.start, fin: edit.end };
+  const id = await uploadOnce({ uri: video.uri, ...trim }, () => uploadVideo(video, trim));
   const subtitles = shiftCues(edit.subtitles, edit.start * 1000, edit.end * 1000);
   const overlay = edit.overlay.trim() || null;
-  if (subtitles.length || overlay) await postsApi.videoDetails(media.id, { subtitles, overlay });
-  return media.id;
+  // Una sola vez: si el corte llegó al publicar, el vídeo ya está en su publicación y no se cambia.
+  return uploadOnce({ id, subtitles, overlay }, async () => {
+    await postsApi.videoDetails(id, { subtitles, overlay });
+    return { id };
+  });
 }
 
 /** Solo se guarda la música con título y artista. */
@@ -39,44 +48,72 @@ const validMusic = (music: Music | null) =>
  */
 export default function Publish() {
   const { t } = useTranslation();
-  const { photos, video, edit } = usePostDraft();
+  const { photos, video, edit, tag, ad } = usePostDraft();
   const [fields, setFields] = useState(emptyFields);
   const [progress, setProgress] = useState<string | null>(null);
   const [collaborators, setCollaborators] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const reel = video && edit;
+  const described = reel
+    ? [{ key: video.uri }]
+    : photos.map(({ uri }) => ({
+        key: uri,
+        preview: <Image source={{ uri }} style={{ flex: 1 }} />,
+      }));
+  // Si se vuelve atrás mientras sube, no se publica a espaldas de quien lo ha dejado.
+  const open = useStillOpen();
   const publish = useAction(async () => {
-    const mediaIds = [];
+    const mediaIds: string[] = [];
+    const alts: Record<string, string> = {};
+    const add = (id: string, uri: string) => {
+      mediaIds.push(id);
+      if (fields.alts[uri]?.trim()) alts[id] = fields.alts[uri];
+    };
     if (reel) {
       setProgress(t('social.processingVideo'));
-      mediaIds.push(await uploadReel(video, edit));
+      add(await uploadReel(video, edit).catch(forgetIfGone), video.uri);
     }
-    for (const [i, photo] of (reel ? [] : photos).entries()) {
+    for (const [i, photo] of photos.entries()) {
+      if (!open.current) return;
       setProgress(t('social.uploading', { index: i + 1, total: photos.length }));
-      mediaIds.push((await uploadPhoto(photo)).id);
+      add(await uploadOnce(photo, () => uploadPhoto(photo)), photo.uri);
     }
-    const post = await postsApi.create({
-      mediaIds,
-      ...toBody({ ...fields, music: reel ? validMusic(edit.music) : null }),
-      aiGenerated: fields.aiGenerated,
-    });
-    if (collaborators.length) await discoveryApi.setCollaborators(post.id, collaborators);
-    setDraftPhotos([]);
-    setDraftVideo(null);
+    if (!open.current) return;
+    setProgress(t('social.publishing'));
+    const post = await postsApi
+      .create({
+        mediaIds,
+        alts,
+        ...toBody({ ...fields, music: reel ? validMusic(edit.music) : null }),
+        aiGenerated: fields.aiGenerated,
+        lumenTag: tag && { kind: tag.kind, id: tag.id },
+      })
+      .catch(forgetIfGone);
+    clearDraft();
+    // Ya está publicada: si falla invitar, se dice en la publicación en vez de ofrecer repetirla.
+    const invited = collaborators.length
+      ? await discoveryApi.setCollaborators(post.id, collaborators).then(
+          () => true,
+          () => false,
+        )
+      : true;
+    if (reel && ad) {
+      router.dismissTo({ pathname: '/social/anuncios/[id]', params: { ...ad, reel: post.id } });
+      return;
+    }
     router.dismissTo('/social');
-    router.push({ pathname: '/social/publicacion/[id]', params: { id: post.id } });
+    router.push({
+      pathname: '/social/publicacion/[id]',
+      params: invited ? { id: post.id } : { id: post.id, sinInvitar: '1' },
+    });
   });
   return (
     <Screen
       header={<ScreenHeader title={t('social.publish')} leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>
-          {publish.error ? <Text tone="danger">{t('social.publishFailed')}</Text> : null}
-          {publish.busy && progress ? (
-            <Text tone="inkMuted" accessibilityLiveRegion="polite">
-              {progress}
-            </Text>
-          ) : null}
+          <StatusText message={publish.error ? t('social.publishFailed') : null} />
+          <StatusText tone="inkMuted" message={publish.busy ? progress : null} />
           <Button
             label={t('social.share')}
             block
@@ -87,7 +124,11 @@ export default function Publish() {
         </View>
       }
     >
-      <ScrollView horizontal contentContainerStyle={{ gap: space[2] }}>
+      <ScrollView
+        horizontal
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: space[2] }}
+      >
         {photos.map((p) => (
           <Image
             key={p.uri}
@@ -96,9 +137,24 @@ export default function Publish() {
           />
         ))}
       </ScrollView>
-      <PostForm fields={fields} onChange={setFields} />
+      <PostForm fields={fields} onChange={setFields} media={described} />
+      {tag ? (
+        <ListItem
+          icon={TAG_TARGETS[tag.kind].icon}
+          title={tag.label}
+          subtitle={t(`social.lumenTag.${tag.kind}`)}
+          trailing={
+            <Button
+              label={t('social.lumenTag.remove')}
+              variant="ghost"
+              small
+              onPress={() => setDraftTag(null)}
+            />
+          }
+        />
+      ) : null}
       <ListItem
-        icon="social"
+        icon="perfil"
         title={t('social.collaborators')}
         subtitle={t('social.collaboratorsHelp')}
         trailing={

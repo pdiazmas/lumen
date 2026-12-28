@@ -1,15 +1,23 @@
-import { DATING_PRODUCTS, DatingPlanSchema, PLAN_PERKS, type DatingPlan } from '@lumen/contracts';
+import {
+  DATING_PRODUCTS,
+  DatingPlanSchema,
+  PLAN_PERKS,
+  type DatingPlan,
+  type DatingStatus,
+} from '@lumen/contracts';
 import { Badge, Button, Card, SecurityAlert, Text, space } from '@lumen/ui';
+import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { PurchaseSheet } from '@/purchases/PurchaseSheet';
 import { useEuros } from '@/purchases/useEuros';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { safetyApi } from '@/api/safety';
 import { citasApi } from './api';
 
 /** Ventajas de cada plan, en el orden en que se enseñan. */
@@ -29,13 +37,14 @@ function usePerks() {
 function PlanCard({
   plan,
   current,
+  covered,
   onChoose,
-  busy,
 }: {
   plan: DatingPlan;
   current: boolean;
+  /** Ya lo da LUMEN Plus: comprarlo aparte sería pagar dos veces. */
+  covered: boolean;
   onChoose: () => void;
-  busy: boolean;
 }) {
   const { t } = useTranslation();
   const perks = usePerks();
@@ -52,12 +61,11 @@ function PlanCard({
         ))}
         {current ? (
           <Badge label={t('citas.currentPlan')} tone="success" />
-        ) : (
+        ) : covered ? null : (
           <Button
             label={t('citas.choosePlan', { plan: name })}
             variant={plan === 'gratis' ? 'secondary' : 'solid'}
             small
-            loading={busy}
             onPress={onChoose}
           />
         )}
@@ -65,6 +73,10 @@ function PlanCard({
     </Card>
   );
 }
+
+/** Un plan solo sirve si se puede ver y ser visto. */
+const canUse = (status: DatingStatus | null) =>
+  !!status?.profile && status.verified && !status.removed && !status.restricted;
 
 const inAMonth = () => new Date(Date.now() + 30 * 86_400_000).toISOString();
 
@@ -75,15 +87,20 @@ const inAMonth = () => new Date(Date.now() + 30 * 86_400_000).toISOString();
 export default function Plans() {
   const { t } = useTranslation();
   const date = useFormatDate({ day: 'numeric', month: 'short', year: 'numeric' });
-  const { data, reload } = useFocusedResource(citasApi.status);
+  const { data, failed, reload } = useFocusedResource(citasApi.status);
   const [buying, setBuying] = useState<Exclude<DatingPlan, 'gratis'> | null>(null);
-  const choose = useAction(async (plan: DatingPlan) => {
-    if (plan !== 'gratis') return setBuying(plan);
-    await citasApi.setPlan({ plan });
-    await reload();
-  });
+  const [leaving, setLeaving] = useState(false);
+  const paying = !!data?.ownPlan && data.ownPlan !== 'gratis';
+  // Sin perfil, retirado o con una medida del equipo, no se compra nada, pero lo que se paga se puede dejar.
+  const usable = canUse(data);
+  if (data && !usable && !paying) return <Redirect href="/citas" />;
   return (
-    <Screen header={<ScreenHeader title={t('citas.plans')} leading={<BackButton />} />}>
+    <Screen
+      failed={failed && !data}
+      loading={!data && !failed}
+      onRefresh={reload}
+      header={<ScreenHeader title={t('citas.plans')} leading={<BackButton />} />}
+    >
       <View style={{ gap: space[4] }}>
         <SecurityAlert
           tone="info"
@@ -97,19 +114,54 @@ export default function Plans() {
             text={t('citas.planFromPlus', { plan: t(`citas.planNames.${data.plan}`) })}
           />
         ) : null}
-        {choose.error ? <Text tone="danger">{choose.error}</Text> : null}
-        {data
+        {data && paying && (data.planFromPlus || !usable) ? (
+          <SecurityAlert
+            title={t('citas.planStillOn', { plan: t(`citas.planNames.${data.ownPlan}`) })}
+            text={t(data.planFromPlus ? 'citas.planTwice' : 'citas.planStillOnText')}
+            actions={
+              <Button
+                label={t('citas.planLeave')}
+                variant="solid"
+                small
+                onPress={() => setLeaving(true)}
+              />
+            }
+          />
+        ) : null}
+        {data && usable
           ? DatingPlanSchema.options.map((plan) => (
               <PlanCard
                 key={plan}
                 plan={plan}
                 current={data.plan === plan}
-                busy={choose.busy}
-                onChoose={() => void choose.run(plan)}
+                covered={
+                  !!data.planFromPlus &&
+                  DatingPlanSchema.options.indexOf(plan) <
+                    DatingPlanSchema.options.indexOf(data.plan)
+                }
+                onChoose={() => (plan === 'gratis' ? setLeaving(true) : setBuying(plan))}
               />
             ))
           : null}
       </View>
+      {leaving ? (
+        <ConfirmSheet
+          title={t(data?.planFromPlus || !usable ? 'citas.planLeave' : 'citas.downgradeTitle')}
+          text={t(
+            data?.planFromPlus
+              ? 'citas.planTwice'
+              : data?.plan === 'premium'
+                ? 'citas.downgradePremiumText'
+                : 'citas.downgradeText',
+          )}
+          onConfirm={async () => {
+            await safetyApi.leaveDatingPlan();
+            await reload();
+            setLeaving(false);
+          }}
+          onClose={() => setLeaving(false)}
+        />
+      ) : null}
       {buying ? (
         <PurchaseSheet
           title={t('purchase.title')}
@@ -118,6 +170,12 @@ export default function Plans() {
           todayCents={PLAN_PERKS[buying].priceCents}
           monthlyCents={PLAN_PERKS[buying].priceCents}
           renewal={date(inAMonth())}
+          isStillWanted={async () => {
+            const now = await citasApi.status();
+            const wanted = canUse(now) && now.ownPlan !== buying;
+            if (!wanted) await reload();
+            return wanted;
+          }}
           onBought={async (purchase) => {
             await citasApi.setPlan({ plan: buying, purchase });
             await reload();

@@ -1,0 +1,5 @@
+# Los genera packages/crypto/scripts/build-native.mjs al compilar la app.
+ios/LumenCryptoFFI.xcframework/
+ios/generated/
+ios/.lumen-crypto-stamp
+android/build/

@@ -1,0 +1,43 @@
+[package]
+name = "lumen-crypto"
+version = "0.1.0"
+edition = "2024"
+license = "UNLICENSED"
+publish = false
+description = "Núcleo criptográfico de LUMEN: Olm (vodozemac) y primitivas compatibles con libsodium (dryoc)"
+
+[lib]
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[features]
+# Enlaces para el módulo nativo de iOS y Android.
+ffi = ["dep:uniffi"]
+# Generador de los enlaces Swift y Kotlin (`cargo run --features bindgen --bin uniffi-bindgen`).
+bindgen = ["ffi", "uniffi/cli"]
+# Enlaces para Node y la web.
+wasm = ["dep:wasm-bindgen", "vodozemac/wasm_js", "getrandom/wasm_js"]
+
+[dependencies]
+base64 = "=0.23.1"
+dryoc = { version = "=2.1.1", default-features = false, features = ["std", "base64"] }
+getrandom = "=0.4.4"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+sha2 = "=0.11.3"
+subtle = "=2.6.1"
+thiserror = "=2.0.21"
+uniffi = { version = "=0.33.0", optional = true }
+vodozemac = { version = "=0.12.0", default-features = false }
+wasm-bindgen = { version = "=0.2.130", optional = true }
+zeroize = "=1.9.2"
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
+# Sin `panic = "abort"`: UniFFI convierte un pánico en un error en vez de cerrar la app.
+[profile.release]
+lto = true
+opt-level = "s"
+codegen-units = 1

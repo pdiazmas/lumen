@@ -1,5 +1,6 @@
 import { POST_MEDIA_MAX, type Media, type VideoUploadQuery } from '@lumen/contracts';
 import * as ImagePicker from 'expo-image-picker';
+import { videoMs } from '@/media/videoMs';
 import { encodePhoto, pickPhotos as pickLocalPhotos, type LocalPhoto } from '@/media/photos';
 import { postsApi } from './api';
 
@@ -18,14 +19,12 @@ export interface LocalVideo {
   durationMs: number;
 }
 
-/** Elige un vídeo de la galería. Sin permiso devuelve null; si se cancela, undefined. */
-export async function pickVideo(): Promise<LocalVideo | null | undefined> {
-  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) return null;
+/** Elige un vídeo con el selector del sistema, sin pedir acceso a la fototeca. Si se cancela, undefined. */
+export async function pickVideo(): Promise<LocalVideo | undefined> {
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], quality: 1 });
   const asset = result.assets?.[0];
   if (result.canceled || !asset) return undefined;
-  return { uri: asset.uri, durationMs: asset.duration ?? 0 };
+  return { uri: asset.uri, durationMs: videoMs(asset) };
 }
 
 /** Sube el vídeo tal cual: el servidor lo recorta, aplica el filtro y quita los metadatos. */

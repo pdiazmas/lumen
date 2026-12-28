@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
-import { StyleSheet } from 'react-native';
+import { useState, type ReactElement } from 'react';
+import { StyleSheet, type ViewStyle } from 'react-native';
 import {
   Avatar,
   Badge,
@@ -20,6 +20,7 @@ import {
   OtpField,
   PaymentSheet,
   SecurityAlert,
+  Sheet,
   Switch,
   Checkbox,
   TabBar,
@@ -29,6 +30,7 @@ import {
   colors,
   IconButton,
 } from './index';
+import { splitLinks } from './components/ChatBubble';
 
 const wrap = (ui: ReactElement, preference: 'dark' | 'light' = 'dark') =>
   render(<ThemeProvider preference={preference}>{ui}</ThemeProvider>);
@@ -51,13 +53,23 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
   test('Button: variantes secundarias sin ámbar y desactivado anunciado', async () => {
     await wrap(
       <>
-        <Button label="Uno" variant="solid" />
+        <Button label="Uno" variant="solid" onPress={() => {}} />
         <Button label="Dos" variant="secondary" disabled />
       </>,
     );
     expect(flat(screen.getByRole('button', { name: 'Uno' })).backgroundColor).toBe(colors.dark.ink);
     const d = screen.getByRole('button', { name: 'Dos' });
     expect(d.props.accessibilityState.disabled).toBe(true);
+  });
+
+  test('un control relleno dentro de una tarjeta se distingue de ella', async () => {
+    await wrap(
+      <Card>
+        <IconButton icon="cerrar" label="Quitar" filled onPress={() => {}} />
+      </Card>,
+    );
+    const { backgroundColor } = flat(screen.getByRole('button', { name: 'Quitar' }));
+    expect(backgroundColor).toBe(colors.dark.surface2);
   });
 
   test('Button pequeño mantiene 44 px de zona táctil', async () => {
@@ -113,6 +125,7 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
       <TabBar
         active="inicio"
         onSelect={onSelect}
+        label="Pilares"
         items={[
           { key: 'inicio', label: 'Inicio', icon: 'inicio' },
           { key: 'social', label: 'Social', icon: 'social' },
@@ -124,8 +137,30 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
       true,
     );
     expect(flat(tab).minWidth).toBeGreaterThanOrEqual(44);
+    // iOS no dice que es una pestaña si no se le da escrito.
+    expect(tab.props.accessibilityValue).toMatchObject({ text: 'pestaña 2 de 2' });
     await fireEvent.press(tab);
     expect(onSelect).toHaveBeenCalledWith('social');
+  });
+
+  test('TabBar: el botón del centro ocupa un hueco igual que las pestañas', async () => {
+    await wrap(
+      <TabBar
+        active="inicio"
+        onSelect={jest.fn()}
+        label="Pilares"
+        center={{ label: 'Más', onPress: jest.fn() }}
+        items={[
+          { key: 'inicio', label: 'Inicio', icon: 'inicio' },
+          { key: 'social', label: 'Social', icon: 'social' },
+        ]}
+      />,
+    );
+    // Con un ancho mínimo distinto, el móvil no reparte por igual y el resalte se descentra.
+    const slot = ({ flex, minWidth }: ViewStyle) => ({ flex, minWidth });
+    expect(slot(flat(screen.getByRole('button', { name: 'Más' })))).toEqual(
+      slot(flat(screen.getByRole('tab', { name: 'Social' }))),
+    );
   });
 
   test('Checkbox anuncia su estado y cambia al tocar', async () => {
@@ -133,11 +168,29 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     await wrap(
       <Checkbox label="Confirmo que tengo 18 años o más." value={false} onChange={onChange} />,
     );
-    const box = screen.getByRole('checkbox', { name: 'Confirmo que tengo 18 años o más.' });
-    expect(box.props.accessibilityState.checked).toBe(false);
+    const box = screen.getByRole('button', { name: 'Confirmo que tengo 18 años o más.' });
+    expect(box.props.accessibilityValue.text).toBe('sin marcar');
     expect(flat(box).minHeight).toBeGreaterThanOrEqual(44);
     await fireEvent.press(box);
     expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  test('ListItem con un botón a la derecha deja llegar a la fila y al botón', async () => {
+    const open = jest.fn();
+    const close = jest.fn();
+    await wrap(
+      <ListItem
+        title="Camarera"
+        subtitle="3 candidaturas"
+        onPress={open}
+        trailingControl
+        trailing={<Button label="Cerrar" small onPress={close} />}
+      />,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Camarera. 3 candidaturas' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(1);
   });
 
   test('ModeSwitcher y Chip anuncian la selección', async () => {
@@ -153,7 +206,8 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
           ]}
           note="Cada modo tiene su perfil"
         />
-        <Chip label="Cerca" selected />
+        <Chip label="Cerca" selected onPress={() => undefined} />
+        <Chip label="Lleida" />
       </>,
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Citas' }));
@@ -161,6 +215,9 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(screen.getByRole('button', { name: 'Cerca' }).props.accessibilityState.selected).toBe(
       true,
     );
+    // Sin nada que pulsar es un dato: el lector no lo anuncia como botón.
+    expect(screen.queryByRole('button', { name: 'Lleida' })).toBeNull();
+    expect(screen.getByLabelText('Lleida')).toBeOnTheScreen();
   });
 
   test('ChatBubble y aviso de cifrado', async () => {
@@ -168,9 +225,16 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     await wrap(
       <>
         <E2eNotice />
-        <ChatBubble text="¿Cenamos el viernes?" time="20:14" mine />
-        <ChatBubble amount="12,50 €" text="Pizza" time="20:15" />
-        <ChatBubble text="Hola" time="20:16" label="Reenviado" onLongPress={onLongPress} />
+        <ChatBubble speaker="Tú" text="¿Cenamos el viernes?" time="20:14" mine />
+        <ChatBubble speaker="Mensaje" amount="12,50 €" text="Pizza" time="20:15" />
+        <ChatBubble
+          speaker="Mensaje"
+          actionsLabel="Acciones"
+          text="Hola"
+          time="20:16"
+          label="Reenviado"
+          onLongPress={onLongPress}
+        />
       </>,
     );
     await fireEvent(screen.getByLabelText('Mensaje: Reenviado. Hola, 20:16'), 'longPress');
@@ -180,8 +244,33 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(screen.getByText('12,50 €')).toBeTruthy();
   });
 
+  test('una dirección se corta donde acaba, con sus paréntesis (R8B-05)', () => {
+    const wiki = 'https://es.wikipedia.org/wiki/Mercurio_(planeta)';
+    expect(splitLinks(`Mira ${wiki}, vale`)).toEqual(['Mira ', wiki, ', vale']);
+    expect(splitLinks(`(${wiki})`)).toEqual(['(', wiki, ')']);
+    expect(splitLinks('(https://lumen.app)')).toEqual(['(', 'https://lumen.app', ')']);
+    expect(splitLinks('https://lumen.app، نعم')).toEqual(['', 'https://lumen.app', '، نعم']);
+    const own = 'lumen://comida/grupo/0190-a';
+    expect(splitLinks(`Pide aquí: ${own}.`)).toEqual(['Pide aquí: ', own, '.']);
+  });
+
   test('BalanceCard oculta el saldo', async () => {
-    await wrap(<BalanceCard label="Cartera" amount="248,60 €" delta="+32,00 € esta semana" />);
+    function Card() {
+      const [hidden, setHidden] = useState(false);
+      return (
+        <BalanceCard
+          label="Cartera"
+          amount="248,60 €"
+          delta="+32,00 € esta semana"
+          hideLabel="Ocultar"
+          showLabel="Mostrar"
+          hiddenLabel="Saldo oculto"
+          hidden={hidden}
+          onHiddenChange={setHidden}
+        />
+      );
+    }
+    await wrap(<Card />);
     expect(screen.getByText('248,60 €')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Ocultar' }));
     expect(screen.queryByText('248,60 €')).toBeNull();
@@ -231,6 +320,14 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(onDecline).toHaveBeenCalled();
   });
 
+  test('un aviso con botones se lee de una vez, y los botones aparte', async () => {
+    await wrap(
+      <SecurityAlert title="¿Todo bien?" text="Tu cita sigue." actions={<Button label="Sí" />} />,
+    );
+    expect(screen.getByLabelText('¿Todo bien? Tu cita sigue.')).toHaveProp('accessible', true);
+    expect(screen.getByRole('button', { name: 'Sí' })).toBeTruthy();
+  });
+
   test('SecurityAlert de peligro se anuncia como alerta', async () => {
     await wrap(
       <SecurityAlert tone="danger" title="Inicio de sesión nuevo" text="iPhone en Lleida" />,
@@ -256,10 +353,30 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(onAction).toHaveBeenCalled();
   });
 
-  test('OtpField acepta pegar el código entero', async () => {
+  test('OtpField enseña su error y lo une al campo', async () => {
+    await wrap(
+      <OtpField label="Código" value="" onChange={jest.fn()} error="Ese código no vale" />,
+    );
+    expect(screen.getByText('Ese código no vale')).toBeTruthy();
+    expect(screen.getByLabelText('Código').props['aria-invalid']).toBe(true);
+    expect(screen.getByLabelText('Código').props.accessibilityHint).toBe('Ese código no vale');
+  });
+
+  test('la hoja se cierra con su botón (USO8-01)', async () => {
+    const onClose = jest.fn();
+    await wrap(
+      <Sheet visible title="Confirmar" onClose={onClose}>
+        {null}
+      </Sheet>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('OtpField acepta pegar el código entero y descarta lo que no son cifras', async () => {
     const onChange = jest.fn();
     await wrap(<OtpField label="Código" value="" onChange={onChange} />);
-    await fireEvent.changeText(screen.getByLabelText('Código, 1 de 6'), '123456');
+    await fireEvent.changeText(screen.getByLabelText('Código'), ' 123-456 7');
     expect(onChange).toHaveBeenCalledWith('123456');
   });
 
@@ -274,11 +391,11 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(screen.getByText('Aún no hay nada')).toBeTruthy();
     expect(screen.getByLabelText('lumen')).toBeTruthy();
     expect(screen.getByLabelText('Cifrado')).toBeTruthy();
-    expect(iconNames).toHaveLength(55);
+    expect(iconNames).toHaveLength(64);
   });
 
   test('El tema claro cambia los colores sin cambiar la jerarquía', async () => {
-    await wrap(<Button label="Entrar" variant="solid" />, 'light');
+    await wrap(<Button label="Entrar" variant="solid" onPress={() => {}} />, 'light');
     expect(flat(screen.getByRole('button', { name: 'Entrar' })).backgroundColor).toBe(
       colors.light.ink,
     );

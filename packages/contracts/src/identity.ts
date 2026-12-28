@@ -1,8 +1,13 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, INVISIBLE, IsoDateTimeSchema, LocaleSchema } from './common';
 
 /** Versión vigente de los Términos y la Política de privacidad (NUC-23). */
 export const CURRENT_TERMS_VERSION = '2026-12';
+/**
+ * La última versión con un cambio importante: quien aceptó una anterior tiene que aceptar la vigente
+ * para seguir. Con un cambio menor solo sube `CURRENT_TERMS_VERSION` y no se pregunta a nadie.
+ */
+export const TERMS_REQUIRED_SINCE = '2026-12';
 
 /** @usuario: de 3 a 35 caracteres, letras minúsculas, números, punto y guion bajo (NUC-02). */
 export const USERNAME_PATTERN = /^(?![._])(?!.*[._]$)(?!.*\.\.)[a-z0-9._]{3,35}$/;
@@ -12,15 +17,14 @@ export const UsernameSchema = z
   .toLowerCase()
   .regex(USERNAME_PATTERN, 'De 3 a 35 caracteres: letras, números, punto o guion bajo.');
 
-export const DisplayNameSchema = z.string().trim().min(1).max(50);
-
-/** Contraseña de la verificación en dos pasos: mínimo 12 caracteres, con letras y números (NUC-04). */
-export const SecondFactorPasswordSchema = z
+/** Nombre visible: sin caracteres invisibles ni de sentido de lectura, y con algo que leer. */
+export const DisplayNameSchema = z
   .string()
-  .min(12)
-  .max(128)
-  .regex(/\p{L}/u, 'Debe tener letras.')
-  .regex(/\d/, 'Debe tener números.');
+  .transform((name) => name.replace(INVISIBLE, '').trim())
+  .pipe(z.string().min(1).max(50));
+
+/** Contraseña de la verificación en dos pasos: mínimo 12 caracteres, de los que sean (NUC-04). */
+export const SecondFactorPasswordSchema = z.string().min(12).max(128);
 
 export const PhoneSchema = z
   .string()
@@ -33,9 +37,46 @@ export const DestinationSchema = z.discriminatedUnion('channel', [
 ]);
 export type Destination = z.infer<typeof DestinationSchema>;
 
+/** Correo y teléfono de la cuenta propia: con ellos se entra. Uno de cada, y siempre al menos uno. */
+export const ContactChannelSchema = z.enum(['phone', 'email']);
+export type ContactChannel = z.infer<typeof ContactChannelSchema>;
+export const AccountContactInfoSchema = z
+  .object({ channel: ContactChannelSchema, destination: z.string() })
+  .strict();
+export type AccountContactInfo = z.infer<typeof AccountContactInfoSchema>;
+export const AccountContactsResponseSchema = z
+  .object({ contacts: z.array(AccountContactInfoSchema) })
+  .strict();
+export const ContactStartRequestSchema = z
+  .object({ contact: DestinationSchema, language: LocaleSchema.optional() })
+  .strict();
+export type ContactStartRequest = z.infer<typeof ContactStartRequestSchema>;
+
+/** Por dónde puede enviar códigos este servidor: la app solo ofrece lo que de verdad llega. */
+export const AccessMethodsSchema = z
+  .object({ channels: z.array(z.enum(['phone', 'email'])) })
+  .strict();
+export type AccessMethods = z.infer<typeof AccessMethodsSchema>;
+
+/**
+ * El nombre lo escribe quien entra y sale en el aviso de sesión nueva: una sola línea y sin
+ * caracteres que den la vuelta al texto.
+ */
+const DeviceNameSchema = z
+  .string()
+  .max(200)
+  .transform((name) =>
+    name
+      .replace(INVISIBLE, '')
+      .replace(/[\s\p{Cc}]+/gu, ' ')
+      .trim()
+      .slice(0, 40),
+  )
+  .pipe(z.string().min(1));
+
 export const DeviceInfoSchema = z
   .object({
-    name: z.string().trim().min(1).max(60),
+    name: DeviceNameSchema,
     platform: z.enum(['ios', 'android', 'web', 'desktop']),
   })
   .strict();
@@ -47,6 +88,8 @@ export const OtpStartRequestSchema = z
     contact: DestinationSchema,
     termsVersion: z.string().max(20).optional(),
     adultConfirmed: z.boolean().optional(),
+    /** Idioma del mensaje con el código. */
+    language: LocaleSchema.optional(),
   })
   .strict();
 export type OtpStartRequest = z.infer<typeof OtpStartRequestSchema>;
@@ -59,6 +102,24 @@ export const OtpStartResponseSchema = z
   })
   .strict();
 export type OtpStartResponse = z.infer<typeof OtpStartResponseSchema>;
+
+/** Confirmar la identidad dentro de una sesión, antes de una acción delicada (EST-60). */
+export const ConfirmationStartRequestSchema = z
+  .object({ language: LocaleSchema.optional() })
+  .strict();
+export const ConfirmationStartSchema = OtpStartResponseSchema.extend({
+  channel: z.enum(['phone', 'email']),
+}).strict();
+export type ConfirmationStart = z.infer<typeof ConfirmationStartSchema>;
+export const ConfirmationRequestSchema = z
+  .object({ challengeId: z.string().min(16).max(64), code: z.string().regex(/^\d{6}$/) })
+  .strict();
+export type ConfirmationRequest = z.infer<typeof ConfirmationRequestSchema>;
+
+export const ContactVerifyRequestSchema = ConfirmationRequestSchema.extend({
+  language: LocaleSchema.optional(),
+}).strict();
+export type ContactVerifyRequest = z.infer<typeof ContactVerifyRequestSchema>;
 
 export const OtpVerifyRequestSchema = z
   .object({
@@ -94,7 +155,8 @@ export const AccountSchema = z
     id: IdSchema,
     username: z.string().nullable(),
     displayName: z.string().nullable(),
-    status: z.enum(['active', 'frozen']),
+    /** `closed`: cerrada por moderación; solo ve el motivo, reclama, y se lleva o borra sus datos. */
+    status: z.enum(['active', 'frozen', 'closed']),
     /** Desde cuándo está congelada por el bloqueo de emergencia (NUC-25). */
     frozenAt: IsoDateTimeSchema.nullable(),
     /** Insignia de verificado (NUC-07): solo con identidad aprobada y mayor de edad. */
@@ -102,9 +164,15 @@ export const AccountSchema = z
     verification: VerificationStateSchema,
     secondFactor: z.boolean(),
     passkeys: z.number().int(),
+    /** Los Términos han cambiado en algo importante y aún no los ha aceptado. Si no, no viene. */
+    termsPending: z.literal(true).optional(),
   })
   .strict();
 export type Account = z.infer<typeof AccountSchema>;
+
+/** Aceptar los Términos vigentes: dice qué versión ha leído, que es la que lleva dentro la app. */
+export const AcceptTermsRequestSchema = z.object({ version: z.string().max(20) }).strict();
+export type AcceptTermsRequest = z.infer<typeof AcceptTermsRequestSchema>;
 
 export const AuthResultSchema = z.discriminatedUnion('status', [
   z
@@ -120,6 +188,8 @@ export const AuthResultSchema = z.discriminatedUnion('status', [
       status: z.literal('second_factor_required'),
       pendingId: z.string(),
       hint: z.string().nullable(),
+      /** Un servidor anterior no lo manda. */
+      username: z.string().nullable().optional(),
     })
     .strict(),
 ]);
@@ -134,7 +204,8 @@ export const RefreshRequestSchema = z
   .strict();
 
 export const SetUsernameRequestSchema = z
-  .object({ username: UsernameSchema, displayName: DisplayNameSchema })
+  // Sin nombre visible no se toca el que hay: al cambiar solo el @usuario no se repone uno antiguo.
+  .object({ username: UsernameSchema, displayName: DisplayNameSchema.optional() })
   .strict();
 export type SetUsernameRequest = z.infer<typeof SetUsernameRequestSchema>;
 
@@ -142,7 +213,11 @@ export const UsernameAvailabilitySchema = z.object({ available: z.boolean() }).s
 
 export const EnableSecondFactorRequestSchema = z
   .object({ password: SecondFactorPasswordSchema, hint: z.string().trim().max(60).optional() })
-  .strict();
+  .strict()
+  .refine(({ password, hint }) => !hint?.toLowerCase().includes(password.toLowerCase()), {
+    path: ['hint'],
+    message: 'La pista no puede ser la contraseña.',
+  });
 export type EnableSecondFactorRequest = z.infer<typeof EnableSecondFactorRequestSchema>;
 
 /** Passkeys (NUC-03): las opciones y respuestas siguen el formato JSON de WebAuthn. */
@@ -208,13 +283,21 @@ export const PublicProfileSchema = z
   })
   .strict();
 export type PublicProfile = z.infer<typeof PublicProfileSchema>;
+
+/** Perfiles de varias cuentas a la vez: los de una bandeja o un grupo, sin una petición por persona. */
+export const MAX_PROFILES = 100;
+export const ProfilesRequestSchema = z
+  .object({ ids: z.array(IdSchema).min(1).max(MAX_PROFILES) })
+  .strict();
+/** Un @usuario o un nombre como se escribe: con tildes, espacios, guiones o apóstrofos («l’Anna»). */
 export const DirectorySearchQuerySchema = z
   .object({
     q: z
       .string()
+      .normalize()
       .trim()
       .toLowerCase()
-      .regex(/^@?[a-z0-9._]{2,35}$/),
+      .regex(/^@?[\p{L}\p{N}._' ’·-]{2,35}$/u),
   })
   .strict();
 export const DirectorySearchResponseSchema = z

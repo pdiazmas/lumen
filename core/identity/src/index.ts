@@ -2,6 +2,8 @@ import { initCrypto } from '@lumen/crypto';
 import { AccessService } from './access';
 import { BlockService } from './blocks';
 import { identityCenterSource } from './center';
+import { ConfirmationService } from './confirmation';
+import { ContactService } from './contacts';
 import { ConsentService } from './consents';
 import { DirectoryService } from './directory';
 import type { IdentityContext } from './context';
@@ -23,11 +25,14 @@ import { VerificationService } from './verification';
 
 export * from './context';
 export { FakeIdentityVerifier, type FakeOutcome } from './adapters/fake-verifier';
-export { describeAccount } from './accounts';
+export { acceptTerms, describeAccount } from './accounts';
+export { modeChange } from './modes';
+export { IDENTITY_COPY } from './privacy';
 export type { Principal } from './sessions';
 export type { StaffAccountView } from './staff-view';
 export * as identitySchema from './schema';
 export { IDENTITY_RETENTION_DAYS } from './retention';
+export { CONFIRMATION_TTL_SECONDS } from './confirmation';
 
 /** Carpeta con las migraciones SQL del esquema `identity`. */
 export const IDENTITY_MIGRATIONS = `${__dirname}/../drizzle`;
@@ -44,6 +49,10 @@ export async function createIdentity(ctx: IdentityContext) {
   const access = new AccessService(ctx, otp, sessions, secondFactor, passkeys);
   const directory = new DirectoryService(ctx);
   const plus = new PlusService(ctx);
+  const blocks = new BlockService(ctx);
+  const notificationPrefs = new NotificationPrefsService(ctx);
+  const confirmation = new ConfirmationService(ctx, otp);
+  const recovery = new RecoveryService(ctx, sessions, confirmation);
   return {
     ctx,
     otp,
@@ -54,19 +63,33 @@ export async function createIdentity(ctx: IdentityContext) {
     verification: new VerificationService(ctx),
     modes,
     consents,
-    privacy: new PrivacyService(ctx, modes, consents, sessions, passkeys, plus),
+    privacy: new PrivacyService(
+      ctx,
+      modes,
+      consents,
+      sessions,
+      passkeys,
+      plus,
+      blocks,
+      notificationPrefs,
+      secondFactor,
+    ),
     access,
-    blocks: new BlockService(ctx),
+    blocks,
     directory,
     /** LUMEN Plus por niveles (NUC-21). */
     plus,
     /** Invitaciones con recompensa (TRV-13). */
-    invitations: new InvitationService(ctx, directory),
-    notificationPrefs: new NotificationPrefsService(ctx),
+    invitations: new InvitationService(ctx, directory, blocks),
+    notificationPrefs,
+    /** Correo y teléfono con los que se entra. */
+    contacts: new ContactService(ctx, otp),
     emergency: new EmergencyService(ctx, sessions, passkeys, secondFactor),
-    recovery: new RecoveryService(ctx, sessions, access),
+    recovery,
+    /** Confirmar la identidad antes de una acción delicada (EST-60). */
+    confirmation,
     /** Lo que ve y hace el personal en el panel interno (TRV-11, TRV-22). */
-    staff: new StaffViewService(ctx, sessions),
+    staff: new StaffViewService(ctx, sessions, recovery, plus),
     /** Avisos de seguridad para el centro de avisos (TRV-04). */
     center: identityCenterSource(ctx),
     /** Plazos de conservación (SEC-32). */

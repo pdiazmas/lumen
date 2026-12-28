@@ -11,8 +11,9 @@ import {
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
+import { LaterFields } from '../http/later-fields';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { AllowFrozen } from '../security/decorators';
+import { AllowClosed, AllowFrozen, RecentlyConfirmed } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
 import { BLOCK_LISTENERS, IDENTITY, type BlockListener } from './tokens';
 
@@ -46,11 +47,13 @@ export class SafetyController {
   }
 
   @Get('notification-preferences')
+  @LaterFields('tienda')
   notificationPrefs(@CurrentPrincipal() me: Principal): Promise<NotificationPrefs> {
     return this.identity.notificationPrefs.get(me.accountId);
   }
 
   @Put('notification-preferences')
+  @LaterFields('tienda')
   setNotificationPrefs(
     @CurrentPrincipal() me: Principal,
     @ZodBody(NotificationPrefsSchema) body: NotificationPrefs,
@@ -67,15 +70,17 @@ export class SafetyController {
   @Post('account/unfreeze')
   @HttpCode(204)
   @AllowFrozen()
+  @AllowClosed()
   unfreeze(
     @CurrentPrincipal() me: Principal,
     @ZodBody(UnfreezeRequestSchema) body: UnfreezeRequest,
   ) {
-    return this.identity.emergency.unfreeze(me.accountId, body);
+    return this.identity.emergency.unfreeze(me, body);
   }
 
   @Get('account/recovery')
   @AllowFrozen()
+  @AllowClosed()
   pendingRecovery(@CurrentPrincipal() me: Principal): Promise<PendingRecovery> {
     return this.identity.recovery.pending(me.accountId);
   }
@@ -83,7 +88,9 @@ export class SafetyController {
   @Delete('account/recovery')
   @HttpCode(204)
   @AllowFrozen()
+  @AllowClosed()
+  @RecentlyConfirmed()
   cancelRecovery(@CurrentPrincipal() me: Principal) {
-    return this.identity.recovery.cancel(me.accountId);
+    return this.identity.recovery.cancel(me);
   }
 }

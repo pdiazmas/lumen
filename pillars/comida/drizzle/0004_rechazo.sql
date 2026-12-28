@@ -1,0 +1,1 @@
+ALTER TABLE "comida"."orders" ADD COLUMN "rejected" boolean DEFAULT false NOT NULL;

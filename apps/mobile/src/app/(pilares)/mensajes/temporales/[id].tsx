@@ -1,5 +1,5 @@
 import { DISAPPEARING_TIMERS, type DisappearingTimer } from '@lumen/contracts';
-import { ListItem, SecurityAlert, Text } from '@lumen/ui';
+import { ListItem, SecurityAlert, StatusText, Text } from '@lumen/ui';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -16,8 +16,11 @@ const OPTIONS: (DisappearingTimer | null)[] = [null, ...DISAPPEARING_TIMERS];
 function Disappearing({ runtime, peerId, mode }: ChatScope) {
   const { t } = useTranslation();
   const read = useCallback(
-    async (r: MessagingRuntime) => ({ chat: await r.chat(peerId), group: await r.group(peerId) }),
-    [peerId],
+    async (r: MessagingRuntime) => ({
+      chat: await r.chat(peerId, mode),
+      group: await r.group(peerId),
+    }),
+    [peerId, mode],
   );
   const data = useMessagingData(read);
   const setTimer = useAction((seconds: DisappearingTimer | null) =>
@@ -25,30 +28,39 @@ function Disappearing({ runtime, peerId, mode }: ChatScope) {
   );
   if (!data) return null;
   const { chat, group } = data;
-  const editable = !group || canRename(group, runtime.accountId);
+  // Cambiarlo en una solicitud le diría a quien escribe que la has abierto (R6B-05).
+  const editable = chat.accepted && (!group || canRename(group, runtime.accountId));
   return (
     <>
       <Text tone="inkMuted">
         {t(group ? 'messages.disappearingIntroGroup' : 'messages.disappearingIntro')}
       </Text>
-      <ListSection title={t('messages.duration')} radiogroup>
+      <ListSection title={t('messages.duration')} radiogroup={editable}>
+        {editable ? null : (
+          <ListItem
+            title={t(`messages.timers.${chat.timer ?? 'off'}`)}
+            subtitle={t(chat.accepted ? 'messages.timerAdminsOnly' : 'messages.timerRequest')}
+            last
+          />
+        )}
         <View>
-          {OPTIONS.map((seconds, i) => (
+          {(editable ? OPTIONS : []).map((seconds, i) => (
             <ListItem
               key={seconds ?? 'off'}
               title={t(`messages.timers.${seconds ?? 'off'}`)}
               selected={chat.timer === seconds}
               last={i === OPTIONS.length - 1}
-              onPress={editable && !setTimer.busy ? () => void setTimer.run(seconds) : undefined}
+              onPress={!setTimer.busy ? () => void setTimer.run(seconds) : undefined}
             />
           ))}
         </View>
       </ListSection>
-      {setTimer.error ? <Text tone="danger">{setTimer.error}</Text> : null}
+      <StatusText message={setTimer.error} />
       <ListSection title={t('messages.secretCode')}>
         <HiddenChatSwitch
           runtime={runtime}
           chat={chat}
+          mode={mode}
           label={t('messages.hideChat')}
           description={t('messages.hideChatSub')}
           last

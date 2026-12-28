@@ -1,7 +1,6 @@
-import type { ByteRange } from '@lumen/contracts';
-import type { OpenedMedia } from '@lumen/media';
+import type { ByteRange, OpenedMedia } from '@lumen/contracts';
 import { StreamableFile } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 
 /** Fotos, vídeos y audios se guardan un día en la caché del propio dispositivo. */
 export const MEDIA_CACHE = 'private, max-age=86400';
@@ -13,6 +12,16 @@ export function parseRange(header: string | undefined): ByteRange | undefined {
   const start = Number(match[1]);
   const end = match[2] ? Number(match[2]) : Number.MAX_SAFE_INTEGER;
   return end >= start ? { start, end } : undefined;
+}
+
+/** Avisa cuando quien pide se va sin esperar la respuesta, para dejar de trabajar en balde. */
+export function disconnection(req: Request): AbortSignal {
+  const gone = new AbortController();
+  const { res } = req;
+  res?.once('close', () => {
+    if (!res.writableFinished) gone.abort();
+  });
+  return gone.signal;
 }
 
 /** Envía el archivo entero o el trozo pedido (206), para poder avanzar sin bajarlo todo. */

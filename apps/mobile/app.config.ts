@@ -4,8 +4,9 @@ import type { ExpoConfig } from 'expo/config';
 const pillars = process.env.LUMEN_PILLARS ?? '';
 
 const CAMERA_TEXT =
-  'LUMEN usa la cámara para escanear códigos de seguridad y para hacer fotos que envías en un chat.';
-const MICROPHONE_TEXT = 'LUMEN usa el micrófono para grabar notas de voz y vídeos que envías.';
+  'LUMEN usa la cámara para tus videollamadas, para escanear códigos de seguridad y para hacer fotos y vídeos que publicas o envías en un chat.';
+const MICROPHONE_TEXT =
+  'LUMEN usa el micrófono para tus llamadas y para grabar notas de voz y vídeos que envías.';
 
 const config: ExpoConfig = {
   name: 'LUMEN',
@@ -20,6 +21,14 @@ const config: ExpoConfig = {
     bundleIdentifier: 'app.lumen.dev',
     supportsTablet: false,
     config: { usesNonExemptEncryption: true },
+    // Los idiomas de la app: sin esto iOS la trata como solo en inglés y VoiceOver lee en inglés
+    // los rasgos de los controles («radio button») aunque el teléfono esté en castellano.
+    // `audio`: una llamada sigue oyéndose al bloquear el móvil o abrir otra app (MSG-17).
+    infoPlist: {
+      CFBundleDevelopmentRegion: 'es',
+      CFBundleLocalizations: ['es', 'ca', 'en'],
+      UIBackgroundModes: ['audio'],
+    },
   },
   android: {
     package: 'app.lumen.dev',
@@ -29,9 +38,12 @@ const config: ExpoConfig = {
     },
     allowBackup: false,
   },
+  // Los permisos, en el idioma del teléfono.
+  locales: { ca: './locales/ca.json', en: './locales/en.json' },
   web: { output: 'single', favicon: './assets/images/favicon.png', bundler: 'metro' },
   plugins: [
-    'expo-router',
+    // Sin mapa de rutas: enseñaría la lista de pantallas de la app a cualquiera (SEG-12).
+    ['expo-router', { sitemap: false }],
     'expo-secure-store',
     'expo-localization',
     // Base de datos local de los chats cifrada con SQLCipher (MSG-01, SEC-16).
@@ -46,7 +58,8 @@ const config: ExpoConfig = {
     [
       'expo-image-picker',
       {
-        photosPermission: 'LUMEN abre tus fotos solo para enviar las que elijas en un chat.',
+        photosPermission:
+          'LUMEN abre tus fotos solo para usar las que elijas: publicarlas o enviarlas en un chat.',
         cameraPermission: CAMERA_TEXT,
         microphonePermission: MICROPHONE_TEXT,
       },
@@ -57,7 +70,7 @@ const config: ExpoConfig = {
       'expo-location',
       {
         locationWhenInUsePermission:
-          'LUMEN usa tu ubicación aproximada para mostrar a qué distancia está la gente en Citas.',
+          'LUMEN usa tu ubicación aproximada para mostrar a qué distancia está la gente en Citas, y la exacta solo si envías tu posición a tu contacto de confianza.',
       },
     ],
     [

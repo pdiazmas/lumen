@@ -1,0 +1,1 @@
+ALTER TABLE "trabajo"."companies" ADD COLUMN "restaurant_id" uuid;
