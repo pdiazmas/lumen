@@ -242,11 +242,12 @@ export const reports = citas.table(
   'reports',
   {
     id: uuid('id').primaryKey(),
-    reporterId: uuid('reporter_id').notNull(),
-    targetId: uuid('target_id').notNull(),
+    /** Vacío si esa persona borró su cuenta: las pruebas duran lo que haga falta al caso. */
+    reporterId: uuid('reporter_id'),
+    targetId: uuid('target_id'),
     reason: text('reason').$type<DatingReportReason>().notNull(),
-    /** Detalle y mensajes adjuntos, cifrados a nivel de campo: ver `ReportEvidence`. */
-    evidence: text('evidence').notNull(),
+    /** Detalle y mensajes adjuntos, cifrados a nivel de campo: ver `ReportEvidence`. Vacío al caducar. */
+    evidence: text('evidence'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [

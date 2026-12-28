@@ -1,4 +1,4 @@
-import { Text, onMedia, size, space, useTheme } from '@lumen/ui';
+import { Text, onMedia, size, space, useTabProps, useTheme } from '@lumen/ui';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,6 +27,7 @@ export function ImmersiveHeader({
 }) {
   const insets = useSafeAreaInsets();
   const { skin } = useTheme();
+  const tabProps = useTabProps(tabs?.items.length ?? 0);
   const root = useIsSectionRoot();
   return (
     <View
@@ -67,14 +68,12 @@ export function ImmersiveHeader({
           accessibilityRole="tablist"
           style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: space[1] }}
         >
-          {tabs.items.map((tab) => {
+          {tabs.items.map((tab, index) => {
             const selected = tab.key === tabs.active;
             return (
               <Pressable
                 key={tab.key}
-                accessibilityRole="tab"
-                accessibilityLabel={tab.label}
-                accessibilityState={{ selected }}
+                {...tabProps(tab.label, selected, index)}
                 onPress={() => tabs.onChange(tab.key)}
                 style={{
                   minHeight: size.touch,

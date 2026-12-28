@@ -7,6 +7,7 @@ import type { IdentityContext } from './context';
 import type { ModeService } from './modes';
 import type { NotificationPrefsService } from './notification-prefs';
 import type { PasskeyService } from './passkeys';
+import { keepUsedPerks } from './perks';
 import type { PlusService } from './plus';
 import type { SecondFactorService } from './second-factor';
 import type { Principal, SessionService } from './sessions';
@@ -35,6 +36,7 @@ export const IDENTITY_COPY: CopyCoverage = {
     webauthn_challenges: 'retos al azar de las passkeys, que caducan en minutos',
     session_tokens: 'huellas de las llaves de cada sesión: no dicen nada y no deben salir',
     closed_contacts: 'huellas de contactos de cuentas que ya no existen',
+    used_perks: 'huellas de contactos de cuentas que ya no existen',
     deleted_accounts: 'bajas a medias: solo el id',
   },
 };
@@ -163,7 +165,7 @@ export class PrivacyService {
   /**
    * Borra la cuenta y, en cascada, todo lo que cuelga de ella: sesiones, contactos, modos,
    * consentimientos. Si estaba cerrada, queda la huella de sus contactos: borrarla no puede servir
-   * para volver a entrar como si nada.
+   * para volver a entrar como si nada. Y si ya usó el mes gratis o una invitación, también consta.
    */
   async deleteAccount(accountId: string): Promise<void> {
     await this.ctx.db.transaction(async (tx) => {
@@ -178,6 +180,7 @@ export class PrivacyService {
           .insert(closedContacts)
           .values(own.map(({ digest }) => ({ digest, deletedAt })))
           .onConflictDoUpdate({ target: closedContacts.digest, set: { deletedAt } });
+      await keepUsedPerks(tx, accountId, deletedAt);
       await tx.delete(accounts).where(eq(accounts.id, accountId));
     });
   }

@@ -11,7 +11,21 @@ import {
   type OrderItem,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, notInArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  ne,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { DAY_MS, localNow, MINUTE_MS, NOTES_KEPT_DAYS } from './localtime';
 import type { ComidaContext, ComidaTx } from './context';
@@ -554,6 +568,38 @@ export class OrderService {
         rejected: true,
       });
     });
+  }
+
+  /**
+   * Moderación ha cerrado la cuenta de quien pidió. Lo que la cocina no ha empezado se cancela y se
+   * devuelve; lo que ya está haciendo llega como siempre: es cosa de minutos y el local ha gastado.
+   */
+  async cancelUnstarted(ownerId: string): Promise<void> {
+    const now = this.ctx.clock.now();
+    await this.each(eq(orders.ownerId, ownerId), async (row) => {
+      if (statusOf(row, now) === 'recibido') await this.cancel(ownerId, row.id, row.subtotalCents);
+    });
+  }
+
+  /** Moderación ha cerrado la cuenta de quien lleva el local: lo que no ha salido se devuelve. */
+  async rejectUncooked(restaurantId: string): Promise<void> {
+    const now = this.ctx.clock.now();
+    await this.each(eq(orders.restaurantId, restaurantId), async (row) => {
+      if (rejectable(row, now)) await this.reject(restaurantId, row.id);
+    });
+  }
+
+  /** Los que pueden seguir en marcha. Si uno avanza mientras se mira, ya no hay nada que anular. */
+  private async each(which: SQL, work: (row: OrderRow) => Promise<void>): Promise<void> {
+    const recent = await this.ctx.db
+      .select()
+      .from(orders)
+      .where(and(which, maybeCooking(this.ctx.clock.now())));
+    await eachOrFail(recent, (row) =>
+      work(row).catch((error: unknown) => {
+        if (!(error instanceof LumenError && error.code === 'CONFLICT')) throw error;
+      }),
+    );
   }
 
   /**

@@ -147,7 +147,9 @@ export interface ModeRules {
    * false si has elegido que nadie te escriba en este modo (NUC-10): quien no tiene ya un chat
    * contigo no puede abrir uno ni meterte en un grupo.
    */
-  open?: () => Promise<boolean>;
+  open?: (peerId: string) => Promise<boolean>;
+  /** Si esa persona te sigue, para quien solo deja escribir a sus seguidores (Social). */
+  follows?: (peerId: string) => Promise<boolean>;
   /** Avisa antes de enviar lenguaje ofensivo y lo oculta al recibirlo. */
   screenOffensive?: boolean;
   /** Las fotos y los vídeos recibidos llegan ocultos hasta tocarlos. */
@@ -608,6 +610,23 @@ export class MessagingRuntime {
     await initCrypto();
     const secretCode = hashPassword(code.normalize('NFKC'));
     await this.updatePreferences({ secretCode });
+    this.notify();
+  }
+
+  /**
+   * Sin el código no se pueden volver a ver los chats ocultos: se borran de este móvil y el código se
+   * quita. Lo que escriban después llega como en cualquier otro chat.
+   */
+  async forgetSecretCode(): Promise<void> {
+    const hidden = (await this.deps.store.listChats()).filter((chat) => chat.hidden);
+    for (const { peerId, mode } of hidden) {
+      for (const one of mode ? [mode] : MODES) {
+        await this.forget(one, peerId);
+        await this.updateChat(peerId, one, { hidden: false });
+      }
+    }
+    await this.updatePreferences({ secretCode: undefined });
+    this.revealed = false;
     this.notify();
   }
 
@@ -1387,10 +1406,10 @@ export class MessagingRuntime {
     return allows ? allows(peerId).catch(() => null) : null;
   }
 
-  /** true si en este modo has elegido que nadie nuevo te escriba. Si no se sabe, no se cierra. */
-  private async closedTo(mode: ModeKey): Promise<boolean> {
+  /** true si en este modo has elegido que no te escriba alguien nuevo como ella. Si no se sabe, no. */
+  private async closedTo(mode: ModeKey, peerId: string): Promise<boolean> {
     const { open } = this.rules(mode);
-    return open ? !(await open().catch(() => true)) : false;
+    return open ? !(await open(peerId).catch(() => true)) : false;
   }
 
   /**
@@ -1402,7 +1421,7 @@ export class MessagingRuntime {
     if (senderId === this.accountId) return true;
     if (this.rules(mode).allows) return false;
     if ((await this.deps.store.getChat(mode, senderId))?.accepted) return true;
-    return !(await this.closedTo(mode));
+    return !(await this.closedTo(mode, senderId));
   }
 
   /** Aplica un contenido, propio o ajeno, al historial local. */
@@ -1439,7 +1458,7 @@ export class MessagingRuntime {
     const chat = direct ? await this.deps.store.getChat(content.mode, peerId) : null;
     // Los avisos de una llamada en curso sí entran: es él quien ha abierto el enlace (R6A-07).
     const inCall = content.kind === 'call' && content.action !== 'invite';
-    if (direct && !inCall && !chat?.accepted && (await this.closedTo(content.mode))) {
+    if (direct && !inCall && !chat?.accepted && (await this.closedTo(content.mode, peerId))) {
       // Una solicitud que ya estaba sigue; una borrada, o alguien nuevo, no entra.
       if (!(await this.deps.store.recentMessages(content.mode, peerId, 1)).length) return;
     }

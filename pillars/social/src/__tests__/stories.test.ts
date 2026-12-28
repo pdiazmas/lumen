@@ -202,6 +202,29 @@ describe('Destacadas (SOC-09)', () => {
     await expect(social().highlights.get(LAIA, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
+  test('la foto denunciada se guarda aunque se borre la historia o la cuenta (D-273)', async () => {
+    const story = await share(LAIA);
+    const { id } = await social().safety.report(MARTA, {
+      kind: 'historia',
+      targetId: story.id,
+      reason: 'spam',
+    });
+    const seen = () => social().moderation.evidence('historia', story.id, [id]);
+    const [photo] = (await seen()).mediaIds;
+    await social().stories.remove(LAIA, story.id);
+    await social().purgeAccount(LAIA);
+    await social().purgeAccount(MARTA);
+    later(31 * 24 * HOUR);
+    await social().safety.purgeExpired(async (refs) => new Set(refs));
+    await social().media.purgeOrphans();
+    expect((await seen()).mediaIds).toEqual([photo]);
+    await expect(social().moderation.openEvidence(photo!)).resolves.toBeDefined();
+    await social().safety.purgeExpired(async () => new Set());
+    await social().media.purgeOrphans();
+    expect((await seen()).mediaIds).toEqual([]);
+    expect(env().blobs.objects.size).toBe(0);
+  });
+
   test('borrar la cuenta borra historias, destacadas y fotos', async () => {
     const story = await share(LAIA, { stickers: [POLL] });
     await social().stories.vote(MARTA, story.id, 0);

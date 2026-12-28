@@ -11,6 +11,8 @@ export interface IdentityStanding {
   verified: boolean;
   /** Con una medida de moderación. */
   restricted: boolean;
+  /** Cerrada por estafa: no saca su dinero hasta que soporte lo apruebe. */
+  fundsHeld: boolean;
 }
 
 /** Lo que la Cartera necesita de la identidad, sin depender de su código (regla 6). */
@@ -37,6 +39,8 @@ export interface WalletContext {
   /** Entidad socia: en desarrollo y pruebas, el banco simulado (STACK.md). */
   bank: BankingProvider;
   clock: Clock;
+  /** Lo que debe por turnos ya hechos en sus empresas; sin Trabajo, nada. */
+  owedWages?(ownerId: string): Promise<number>;
   /** Topes de envío por día y por mes; sin ellos valen los de partida (`SPENDING_LIMITS`). */
   limits?: SpendingLimits;
   /** Días de espera para transferir a otros bancos; sin él vale `EXTERIOR_WAIT_DAYS`. */

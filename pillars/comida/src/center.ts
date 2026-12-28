@@ -1,5 +1,17 @@
 import { noticeOf, noticePerRef, type CenterSource, type Notice } from '@lumen/contracts';
-import { and, desc, eq, gt, gte, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  gte,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+  type SQL,
+  type SQLWrapper,
+} from 'drizzle-orm';
 import type { ComidaContext } from './context';
 import { DAY_MS, localNow } from './localtime';
 import { issues, maybeCooking, orders, reservations, restaurants } from './schema';
@@ -75,7 +87,22 @@ export function comidaCenterSource(
         .where(and(mine, where))
         .orderBy(desc(orders.id))
         .limit(ROWS_MAX);
-    const [recent, toAnswer, decided, booked] = await Promise.all([
+    const tables = (
+      where: SQLWrapper,
+      when: typeof reservations.createdAt | typeof reservations.cancelledAt,
+    ) =>
+      ctx.db
+        .select({
+          id: reservations.id,
+          ref: reservations.restaurantId,
+          at: sql<Date>`${when}`.mapWith(reservations.createdAt),
+        })
+        .from(reservations)
+        .innerJoin(restaurants, eq(restaurants.id, reservations.restaurantId))
+        .where(and(mine, gte(reservations.day, localNow(now).day), gt(when, week), sql`${where}`))
+        .orderBy(desc(reservations.id))
+        .limit(ROWS_MAX);
+    const [recent, toAnswer, decided, booked, gone] = await Promise.all([
       ordersWhere(maybeCooking(now)),
       ordersWhere(eq(issues.status, 'revision')),
       // Lo que pasó a soporte, porque el restaurante no lo aceptó o no contestó, y ya está decidido.
@@ -85,24 +112,8 @@ export function comidaCenterSource(
           or(gt(issues.answeredAt, week), gt(issues.deniedAt, week)),
         ),
       ),
-      ctx.db
-        .select({
-          id: reservations.id,
-          ref: reservations.restaurantId,
-          at: reservations.createdAt,
-        })
-        .from(reservations)
-        .innerJoin(restaurants, eq(restaurants.id, reservations.restaurantId))
-        .where(
-          and(
-            mine,
-            isNull(reservations.cancelledAt),
-            gte(reservations.day, localNow(now).day),
-            gt(reservations.createdAt, week),
-          ),
-        )
-        .orderBy(desc(reservations.id))
-        .limit(ROWS_MAX),
+      tables(isNull(reservations.cancelledAt), reservations.createdAt),
+      tables(reservations.byLumen, reservations.cancelledAt),
     ]);
     const cooking = recent
       .filter(({ order }) => rejectable(order, now))
@@ -110,6 +121,7 @@ export function comidaCenterSource(
     return [
       ...noticePerRef('comida.order', cooking),
       ...noticePerRef('comida.booking', booked),
+      ...noticePerRef('comida.bookingGone', gone),
       ...toAnswer.map(({ order, claimedAt }) =>
         noticeOf('comida.claim', order.id, { ref: order.restaurantId, at: claimedAt! }),
       ),

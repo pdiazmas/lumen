@@ -1,7 +1,7 @@
 import { MODES, type ModeKey, type ModeSettings } from '@lumen/contracts';
 import { privacyApi } from '@/api/privacy';
 import { useSession } from '@/state/session';
-import type { ModeRulesByMode } from './runtime';
+import type { ModeRules, ModeRulesByMode } from './runtime';
 
 /** Cada cuánto se vuelven a pedir los ajustes de los modos. */
 const REFRESH_MS = 60_000;
@@ -16,12 +16,16 @@ export function rememberModes(modes: readonly ModeSettings[]) {
   known = accountId ? { accountId, modes, at: Date.now() } : null;
 }
 
-/** ¿Admite este modo chats nuevos? Con «Nadie» en «Quién puede escribirte», no (NUC-10). */
-async function isOpen(mode: ModeKey): Promise<boolean> {
+/**
+ * ¿Puede esta persona abrir un chat nuevo en este modo? Con «Nadie» en «Quién puede escribirte», no;
+ * con «Seguidores», solo si te sigue en Social (NUC-10).
+ */
+async function isOpen(mode: ModeKey, peerId: string, follows: ModeRules['follows']) {
   if (known?.accountId !== currentAccount() || Date.now() - known.at > REFRESH_MS) {
     rememberModes(await privacyApi.modes());
   }
   const settings = known?.modes.find((m) => m.mode === mode);
+  if (settings?.messages === 'followers' && follows) return follows(peerId);
   return settings?.messages !== 'nobody';
 }
 
@@ -30,4 +34,9 @@ async function isOpen(mode: ModeKey): Promise<boolean> {
  * en el móvil que recibe: el servidor no sabe a qué modo va un mensaje cifrado.
  */
 export const withModeSettings = (rules: ModeRulesByMode): ModeRulesByMode =>
-  Object.fromEntries(MODES.map((mode) => [mode, { ...rules[mode], open: () => isOpen(mode) }]));
+  Object.fromEntries(
+    MODES.map((mode) => {
+      const own = rules[mode];
+      return [mode, { ...own, open: (peerId: string) => isOpen(mode, peerId, own?.follows) }];
+    }),
+  );

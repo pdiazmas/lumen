@@ -410,6 +410,21 @@ export class ReservationService {
     return gone.length;
   }
 
+  /** Moderación ha cerrado la cuenta de quien reservó: no va a venir. */
+  async cancelByLumen(ownerId: string): Promise<void> {
+    const now = this.ctx.clock.now();
+    await this.ctx.db
+      .update(reservations)
+      .set({ cancelledAt: now, byLumen: true })
+      .where(
+        and(
+          eq(reservations.ownerId, ownerId),
+          isNull(reservations.cancelledAt),
+          upcomingFrom(localNow(now)),
+        ),
+      );
+  }
+
   /** Las notas de mesas ya pasadas, que suelen hablar de alergias: no hacen falta más (R3B-03). */
   async purgeNotes(): Promise<void> {
     const { day } = localNow(this.ctx.clock.now());

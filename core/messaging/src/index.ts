@@ -1,4 +1,4 @@
-import { eq, or } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { AttachmentService } from './attachments';
 import { BackupService } from './backups';
 import { CallService } from './calls';
@@ -7,7 +7,7 @@ import { DeviceService } from './devices';
 import { exportMessagingAccount } from './export';
 import { MessageService } from './messages';
 import { ReportService } from './reports';
-import { devices, envelopes, reports } from './schema';
+import { devices, envelopes } from './schema';
 
 export * from './context';
 export { MESSAGING_COPY } from './export';
@@ -23,13 +23,14 @@ export function createMessaging(ctx: MessagingContext) {
   const attachments = new AttachmentService(ctx);
   const callService = new CallService(ctx);
   const messages = new MessageService(ctx, deviceService);
+  const reportService = new ReportService(ctx);
   return {
     devices: deviceService,
     messages,
     onBlocked: (a: string, b: string) => messages.dropBetween(a, b),
     backups,
     attachments,
-    reports: new ReportService(ctx),
+    reports: reportService,
     calls: callService,
     /** Lo que se guarda de la cuenta, para la copia de sus datos (NUC-17). */
     exportAccount: (accountId: string) => exportMessagingAccount(ctx, accountId),
@@ -40,10 +41,7 @@ export function createMessaging(ctx: MessagingContext) {
       await attachments.removeOf(accountId);
       await backups.remove(accountId);
       await callService.removeOf(accountId);
-      // Las denuncias llevan mensajes en claro: no sobreviven a ninguna de las dos cuentas (SEG-18).
-      await ctx.db
-        .delete(reports)
-        .where(or(eq(reports.reporterId, accountId), eq(reports.reportedId, accountId)));
+      await reportService.purge(accountId);
     },
   };
 }

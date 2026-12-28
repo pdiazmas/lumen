@@ -1,6 +1,13 @@
 import { LumenError } from '@lumen/contracts';
 import { citasSchema } from '../index';
-import { buyPlan, createDatingProfile, PEOPLE, uploadDatingPhoto, setupDaters } from '../testing';
+import {
+  buyPlan,
+  createDatingProfile,
+  PEOPLE,
+  uploadDatingPhoto,
+  setupDaters,
+  noneHeld,
+} from '../testing';
 
 const { marta, laia, jordi, aina } = PEOPLE;
 const NOT_FOUND = new LumenError('NOT_FOUND');
@@ -103,13 +110,13 @@ describe('moderación (TRV-07)', () => {
     expect(await about()).toBe('Laia Giró, 28 años, mujer');
   });
 
-  test('una denuncia borrada con su cuenta no impide abrir el caso, y la segunda suma pruebas', async () => {
+  test('la denuncia de quien borró su cuenta sigue en el caso, y la segunda suma pruebas', async () => {
     const first = await report(marta, 'Primera');
     await report(marta, 'Segunda');
     const gone = await report(jordi, 'De Jordi');
     await env.citas.purgeAccount(jordi);
     const { told } = await env.citas.moderation.evidence('perfil', laia, [first.id, gone.id]);
-    expect(told).toEqual(['Primera', 'Segunda']);
+    expect(told).toEqual(['Primera', 'Segunda', 'De Jordi']);
   });
 
   test('con el perfil retirado se puede borrar, pero no volver', async () => {
@@ -144,7 +151,7 @@ describe('matches que ya no lo son (CIT-24, CIT-38)', () => {
     expect(await ended(marta)).toEqual([laia]);
     expect((await report(laia)).filed).toBe(laia);
     env.clock.offsetMs += 31 * 24 * 3600_000;
-    await env.citas.purgeExpired();
+    await env.citas.purgeExpired(noneHeld);
     expect(await ended(marta)).toEqual([]);
     expect((await report(laia)).filed).toBeNull();
   });

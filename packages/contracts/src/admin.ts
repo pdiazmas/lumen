@@ -527,7 +527,10 @@ export const StaffAccountSchema = z
     status: z.enum(['activa', 'congelada', 'restringida', 'cerrada']),
     verification: VerificationStateSchema,
     createdAt: IsoDateTimeSchema,
-    reports: z.number().int().min(0),
+    /** Cuántas personas la han denunciado; null si quien mira no es de moderación. */
+    reports: z.number().int().min(0).nullable(),
+    /** Hay una medida de moderación en vigor, sobre la cuenta o sobre algo suyo. */
+    measured: z.boolean(),
   })
   .strict();
 export type StaffAccount = z.infer<typeof StaffAccountSchema>;
@@ -568,11 +571,14 @@ export type AccountContact = z.infer<typeof AccountContactSchema>;
 export const AccountDetailSchema = z
   .object({
     account: StaffAccountSchema,
+    /** Las denuncias y las decisiones, solo para moderación. */
     events: z.array(AccountEventSchema),
-    /** Casos abiertos: desde uno de ellos se restringe o se cierra la cuenta, con sus motivos. */
+    /** También solo para moderación. Casos abiertos: desde uno de ellos se restringe o se cierra la cuenta, con sus motivos. */
     openCases: z.array(ModerationCaseSchema),
     /** Solo con un acceso `contacto` aprobado y vigente. */
     contact: AccountContactSchema.nullable(),
+    /** Se cerró por estafa y su dinero espera a que soporte apruebe que lo saque. */
+    fundsHeld: z.boolean(),
   })
   .strict();
 export type AccountDetail = z.infer<typeof AccountDetailSchema>;

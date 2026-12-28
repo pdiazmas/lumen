@@ -48,7 +48,7 @@ describe('Topes y cuenta parada (SEG-72, BAN-32)', () => {
   });
 
   test('comprar y enviar comparten tope, y lo devuelto deja de contar', async () => {
-    wallet().ctx.limits = { dailyCents: 10_000, monthlyCents: 15_000 };
+    wallet().ctx.limits = { dailyCents: 10_000, monthlyCents: 15_000, payrollCents: 50_000 };
     await topup(MARTA, 50_000);
     const { id } = await buy(6000);
     await expect(pay(MARTA, LAIA, 4001)).rejects.toMatchObject(limit);

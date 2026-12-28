@@ -3,6 +3,11 @@ import { IdSchema, INVISIBLE, IsoDateTimeSchema, LocaleSchema } from './common';
 
 /** Versión vigente de los Términos y la Política de privacidad (NUC-23). */
 export const CURRENT_TERMS_VERSION = '2026-12';
+/**
+ * La última versión con un cambio importante: quien aceptó una anterior tiene que aceptar la vigente
+ * para seguir. Con un cambio menor solo sube `CURRENT_TERMS_VERSION` y no se pregunta a nadie.
+ */
+export const TERMS_REQUIRED_SINCE = '2026-12';
 
 /** @usuario: de 3 a 35 caracteres, letras minúsculas, números, punto y guion bajo (NUC-02). */
 export const USERNAME_PATTERN = /^(?![._])(?!.*[._]$)(?!.*\.\.)[a-z0-9._]{3,35}$/;
@@ -18,13 +23,8 @@ export const DisplayNameSchema = z
   .transform((name) => name.replace(INVISIBLE, '').trim())
   .pipe(z.string().min(1).max(50));
 
-/** Contraseña de la verificación en dos pasos: mínimo 12 caracteres, con letras y números (NUC-04). */
-export const SecondFactorPasswordSchema = z
-  .string()
-  .min(12)
-  .max(128)
-  // Una sola expresión: el contrato publicado solo admite una por campo.
-  .regex(/^(?=[^]*\p{L})(?=[^]*\d)/u, 'Debe tener letras y números.');
+/** Contraseña de la verificación en dos pasos: mínimo 12 caracteres, de los que sean (NUC-04). */
+export const SecondFactorPasswordSchema = z.string().min(12).max(128);
 
 export const PhoneSchema = z
   .string()
@@ -164,9 +164,15 @@ export const AccountSchema = z
     verification: VerificationStateSchema,
     secondFactor: z.boolean(),
     passkeys: z.number().int(),
+    /** Los Términos han cambiado en algo importante y aún no los ha aceptado. Si no, no viene. */
+    termsPending: z.literal(true).optional(),
   })
   .strict();
 export type Account = z.infer<typeof AccountSchema>;
+
+/** Aceptar los Términos vigentes: dice qué versión ha leído, que es la que lleva dentro la app. */
+export const AcceptTermsRequestSchema = z.object({ version: z.string().max(20) }).strict();
+export type AcceptTermsRequest = z.infer<typeof AcceptTermsRequestSchema>;
 
 export const AuthResultSchema = z.discriminatedUnion('status', [
   z

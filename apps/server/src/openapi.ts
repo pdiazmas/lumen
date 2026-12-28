@@ -64,6 +64,7 @@ import {
   PeoplePageSchema,
   SocialProfileSchema,
   SocialProfileUpdateSchema,
+  AcceptTermsRequestSchema,
   AccountSchema,
   PillarPauseSchema,
   PillarStatusSchema,
@@ -286,6 +287,13 @@ const IDENTITY_ROUTES: Route[] = [
     response: SessionTokensSchema,
   },
   { method: 'get', path: '/v1/account', summary: 'Mi cuenta', response: AccountSchema, auth: true },
+  {
+    method: 'put',
+    path: '/v1/account/terms',
+    summary: 'Aceptar los Términos vigentes tras un cambio importante',
+    body: AcceptTermsRequestSchema,
+    auth: true,
+  },
   {
     method: 'get',
     path: '/v1/account/username-availability/{username}',
@@ -857,6 +865,11 @@ const ADMIN_ROUTES: Route[] = (
       method: 'post',
       path: '/v1/admin/people/accounts/{id}/recovery/stop',
       summary: 'Parar la recuperación en marcha de una cuenta (exige acceso temporal)',
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/people/accounts/{id}/funds/release',
+      summary: 'Dejar que saque su saldo una cuenta cerrada por estafa (exige acceso temporal)',
     },
     {
       method: 'post',

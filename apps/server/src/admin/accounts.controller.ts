@@ -58,12 +58,30 @@ export class AdminAccountsController {
   ): Promise<StaffAccount[]> {
     const found = await this.identity.staff.search(q.q, q.filter);
     const ids = found.map((a) => a.id);
-    const counts = await this.moderation.cases.reportCounts(ids);
+    const standing = await this.standing(me, ids);
     await this.access.record(me, 'Búsqueda de usuarios', null, ids);
-    return found.map((a) => ({ ...a, reports: counts.get(a.id) ?? 0 }));
+    return found.map((a) => ({ ...a, ...standing(a.id) }));
   }
 
-  /** La ficha exige un acceso vigente; el contacto, uno de contacto aprobado por seguridad. */
+  /**
+   * Lo que se dice de unas cuentas a quien las mira: si tienen una medida en vigor y, solo a
+   * moderación, cuánta gente las ha denunciado.
+   */
+  private async standing({ permissions }: StaffPrincipal, ids: string[]) {
+    const [measured, counts] = await Promise.all([
+      this.moderation.cases.measured(ids),
+      permissions.includes('moderation') ? this.moderation.cases.reportCounts(ids) : null,
+    ]);
+    return (id: string) => ({
+      measured: measured.has(id),
+      reports: counts && (counts.get(id) ?? 0),
+    });
+  }
+
+  /**
+   * La ficha exige un acceso vigente; el contacto, uno de contacto aprobado por seguridad. De qué se
+   * la denunció y qué se decidió, también en Citas, lo lee solo moderación.
+   */
   @Get('accounts/:id')
   async detail(
     @CurrentStaff() me: StaffPrincipal,
@@ -72,11 +90,14 @@ export class AdminAccountsController {
     await this.access.assertNotOwn(me, [id]);
     const grant = await this.staff.grants.require(me.member.id, id, 'caso');
     const contactGrant = await this.staff.grants.active(me.member.id, id, 'contacto');
-    const [view, history, verifications, counts] = await Promise.all([
+    const [view, history, verifications, standing, fundsHeld] = await Promise.all([
       this.identity.staff.account(id),
-      this.moderation.cases.byAccount(id),
+      me.permissions.includes('moderation')
+        ? this.moderation.cases.byAccount(id)
+        : { cases: [], decisions: [] },
       this.identity.staff.verificationHistory(id),
-      this.moderation.cases.reportCounts([id]),
+      this.standing(me, [id]),
+      this.identity.staff.fundsHeld(id),
     ]);
     const team = await this.staff.team.named(history.decisions.flatMap(decidersOf));
     const names = new Map(team.map((member) => [member.id, member.name]));
@@ -110,10 +131,11 @@ export class AdminAccountsController {
     await this.access.record(me, 'Ficha de usuario', grant);
     if (contactGrant) await this.access.record(me, 'Contacto de usuario', contactGrant);
     return {
-      account: { ...view, reports: counts.get(id) ?? 0 },
+      account: { ...view, ...standing(id) },
       events,
       openCases: history.cases.filter((c) => c.status === 'abierto'),
       contact: contactGrant ? await this.identity.staff.contact(id) : null,
+      fundsHeld,
     };
   }
 
@@ -139,6 +161,15 @@ export class AdminAccountsController {
   async stopRecovery(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
     await this.withCase(me, id, 'Recuperación parada');
     await this.identity.staff.stopRecovery(id);
+  }
+
+  /** Cerrada por estafa: soporte ha comprobado que el dinero es suyo y puede sacarlo a otro banco. */
+  @Post('accounts/:id/funds/release')
+  @HttpCode(204)
+  @RequiresStaff('support')
+  async releaseFunds(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
+    await this.withCase(me, id, 'Retirada del saldo aprobada');
+    await this.identity.staff.releaseFunds(id);
   }
 
   /** El proveedor dijo que era menor y se equivocó: puede volver a verificarse. */

@@ -481,3 +481,58 @@ describe('Baja con dinero pendiente (EST-45)', () => {
     await comida().assertSettled(MARTA);
   });
 });
+
+describe('Una cuenta que cierra la moderación (D-272)', () => {
+  const table = (who: string) =>
+    comida().reservations.create(who, {
+      restaurantId: venueId,
+      ...{ date: '2026-12-23', time: '20:00', partySize: 2, occasion: 'ninguna', notes: '' },
+    });
+  const kinds = async (accountId: string) =>
+    (await comida().center.notices!({ accountId, sessionId: 's' })).map(({ kind }) => kind);
+
+  test('de quien pide: vuelve lo que la cocina no ha empezado, y el local sabe que la mesa queda libre', async () => {
+    const cooking = await order();
+    later(5 * MINUTE);
+    const fresh = await order();
+    await table(MARTA);
+    await table(POL);
+    await comida().cancelAccount(MARTA);
+    await comida().cancelAccount(MARTA);
+    expect(await comida().orders.get(MARTA, cooking.id)).toMatchObject({ status: 'en-cocina' });
+    expect(await comida().orders.get(MARTA, fresh.id)).toMatchObject({ status: 'cancelado' });
+    expect(await balance(MARTA)).toBe(8_200);
+    expect(await comida().reservations.list(MARTA)).toMatchObject([{ status: 'cancelada' }]);
+    expect(await comida().reservations.list(POL)).toMatchObject([{ status: 'confirmada' }]);
+    expect(await kinds(LAIA)).toEqual(['comida.order', 'comida.booking', 'comida.bookingGone']);
+  });
+
+  test('de quien lleva el local: se devuelve lo que no ha salido y se avisa a cada cliente', async () => {
+    const gone = await order(POL);
+    later(40 * MINUTE);
+    const cooking = await order();
+    later(5 * MINUTE);
+    await table(MARTA);
+    await comida().cancelAccount(LAIA);
+    expect(await comida().orders.get(MARTA, cooking.id)).toMatchObject({ status: 'cancelado' });
+    expect(await comida().orders.get(POL, gone.id)).not.toMatchObject({ status: 'cancelado' });
+    expect(await balance(MARTA)).toBe(10_000);
+    expect(await kinds(MARTA)).toEqual(['comida.rejected', 'comida.tableCancelled']);
+  });
+
+  test('lo vendido se le ingresa solo al acabar el plazo, salvo si fue por estafa', async () => {
+    env.wallet.balances.set(LAIA, 0);
+    await order();
+    env.closed.add(LAIA);
+    env.held.add(LAIA);
+    await comida().settleClosed();
+    expect(await balance(LAIA)).toBe(0);
+    later(72 * HOUR);
+    await comida().settleClosed();
+    expect(await balance(LAIA)).toBe(0);
+    env.held.clear();
+    await comida().settleClosed();
+    await comida().settleClosed();
+    expect(await balance(LAIA)).toBe(1_440);
+  });
+});

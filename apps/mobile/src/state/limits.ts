@@ -1,12 +1,16 @@
 import type { Account } from '@lumen/contracts';
 
-/** Dónde vive quien no puede usar la app entera: cuenta cerrada, congelada o sin acabar el alta. */
-export type LimitedHome = '/cerrada' | '/congelada' | '/usuario';
+/**
+ * Dónde vive quien no puede usar la app entera: cuenta cerrada, congelada, sin acabar el alta o con
+ * los Términos nuevos por aceptar.
+ */
+export type LimitedHome = '/cerrada' | '/congelada' | '/usuario' | '/condiciones';
 
 export function limitedHome(account: Account | null): LimitedHome | null {
   if (account?.status === 'closed') return '/cerrada';
   if (account?.status === 'frozen') return '/congelada';
-  return account?.username === null ? '/usuario' : null;
+  if (account?.username === null) return '/usuario';
+  return account?.termsPending ? '/condiciones' : null;
 }
 
 /**
@@ -26,4 +30,7 @@ export const openWhenLimited = (account: Account | null, path: string) =>
   ALWAYS.test(path) ||
   PAYING.test(path) ||
   (!account?.frozenAt && DATA.test(path)) ||
-  (account?.status === 'closed' && !account.frozenAt && MONEY.test(path));
+  // Quien no acepta los Términos nuevos también tiene que poder sacar su dinero.
+  ((account?.status === 'closed' || !!account?.termsPending) &&
+    !account.frozenAt &&
+    MONEY.test(path));

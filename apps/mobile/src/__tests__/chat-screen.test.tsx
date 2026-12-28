@@ -190,6 +190,23 @@ describe('Chats ocultos (MSG-07)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(async () => expect(await mine.reveal('13579')).toBe(true));
   });
+
+  test('quien olvida el código solo puede borrar los chats ocultos, y crea otro', async () => {
+    await server.runtime(BIEL, PROFILES);
+    await mine.setSecretCode('2468');
+    await mine.sendText(AINA, 'social', 'Secreto');
+    await mine.sendText(BIEL, 'social', 'A la vista');
+    await mine.setHidden(AINA, 'social', true);
+    await open('privacidad');
+    await fireEvent.press(await screen.findByText('He olvidado el código'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Borrar los chats ocultos' }));
+    await waitFor(async () => expect((await mine.preferences()).secretCode).toBeUndefined());
+    expect(await mine.thread('social', AINA)).toEqual([]);
+    expect(await mine.thread('social', BIEL)).toHaveLength(1);
+    // Lo que se escriba después ya no queda escondido detrás de un código que no existe.
+    expect((await mine.chat(AINA, 'social')).hidden).toBe(false);
+    await waitFor(() => expect(screen.queryByText('He olvidado el código')).toBeNull());
+  });
 });
 
 describe('Bandeja', () => {

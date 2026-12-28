@@ -13,14 +13,17 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { clampRange, cleanPhoto, readLimited, thumbnail, transcodeVideo } from '@lumen/media';
-import { and, eq, inArray, isNull, lte, notExists } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lte, notExists, sql } from 'drizzle-orm';
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
 import type { ByteRange, SocialContext, SocialDb, SocialTx } from './context';
-import { media, profiles } from './schema';
+import { media, profiles, reports } from './schema';
 import type { Visibility } from './visibility';
 
 const ORPHAN_MS = 24 * 3600_000;
+
+/** Lo denunciado espera a que moderación acabe, aunque su autora lo borre (TRV-22). */
+const UNREPORTED = sql`not exists (select 1 from ${reports} where ${reports.mediaIds} @> array[${media.id}])`;
 
 type MediaRow = typeof media.$inferSelect;
 
@@ -271,6 +274,7 @@ export class MediaService {
       isNull(media.storyId),
       lte(media.createdAt, before),
       notExists(avatar),
+      UNREPORTED,
     );
     const found = await this.ctx.db.select({ id: media.id }).from(media).where(unused);
     return eachOrFail(found, ({ id }) =>
@@ -286,18 +290,26 @@ export class MediaService {
     );
   }
 
-  /** Todo lo que subió una cuenta que se borra. */
+  /** Todo lo que subió una cuenta que se borra, salvo lo denunciado. */
   async removeOwnedBy(ownerId: string): Promise<void> {
-    const rows = await this.ctx.db.select().from(media).where(eq(media.ownerId, ownerId));
+    const rows = await this.ctx.db
+      .select()
+      .from(media)
+      .where(and(eq(media.ownerId, ownerId), UNREPORTED));
     await eachOrFail(rows, (row) => this.erase(row), FILES_AT_ONCE);
   }
 
   /**
    * Las fotos de algo que su autora acaba de borrar. Ya no las ve nadie: si el almacén falla, no es
-   * un error suyo, y la limpieza de cada hora las recoge.
+   * un error suyo, y la limpieza de cada hora las recoge. También las denunciadas, cuando toque.
    */
   async discard(rows: MediaRow[]): Promise<void> {
-    await eachOrFail(rows, (row) => this.erase(row), FILES_AT_ONCE).catch(() => undefined);
+    const ids = rows.map(({ id }) => id);
+    const free = await this.ctx.db
+      .select()
+      .from(media)
+      .where(and(inArray(media.id, ids), UNREPORTED));
+    await eachOrFail(free, (row) => this.erase(row), FILES_AT_ONCE).catch(() => undefined);
   }
 
   /** El archivo antes que su fila: si el almacén falla, aún se sabe cuál es. */
