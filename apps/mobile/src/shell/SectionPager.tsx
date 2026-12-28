@@ -21,18 +21,17 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AppPillar } from '@/pillars/registry';
-import { showChrome, sliding } from './chrome';
+import { collapsing, showChrome } from './chrome';
 import { haptic } from './haptics';
-import { useSystemAccessibility } from '@/state/systemAccessibility';
 import { useUnreadDating } from '@/messaging/state';
 import { PILLAR_BARS, type BarLink } from './pillarBars';
 import { useReselect } from './reselect';
 import { SectionContext } from './SectionContext';
 import { useIsDesktop } from './useLayout';
 
-const TABS_HEIGHT = 52;
+const TABS_HEIGHT = 56;
 const INDICATOR_INSET = 10;
 
 /** Las pantallas de las secciones de un pilar, por su ruta. Una sección sin pantalla aquí se abre aparte, a pantalla completa (crear, reels). */
@@ -53,10 +52,10 @@ export function sectionRoute(pages: SectionPages, href: string, options: Options
 }
 
 /** En ordenador, la sección pedida es la única página. */
-const ONLY_SECTION = { active: true, entry: true, inset: null };
+const ONLY_SECTION = { active: true, entry: true };
 
 /**
- * Las secciones de un pilar como páginas que se deslizan de lado, con sus pestañas fijas arriba
+ * Las secciones de un pilar como páginas que se deslizan de lado, con sus pestañas abajo
  * (TRV-01): se pasa de una a otra arrastrando o tocando la pestaña, y la raya sigue al dedo. Las
  * páginas se montan al abrirse o al empezar a arrastrar, y conservan su estado.
  */
@@ -74,7 +73,6 @@ export function SectionPager({
   const insets = useSafeAreaInsets();
   const desktop = useIsDesktop();
   const { width } = useWindowDimensions();
-  const floating = !useSystemAccessibility((s) => s.screenReader);
   const pillar = initial.split('/')[1] as AppPillar;
   const links = PILLAR_BARS[pillar] ?? [];
   const paged = links.filter((link) => pages[link.href]);
@@ -134,6 +132,7 @@ export function SectionPager({
     enter(Math.round(event.nativeEvent.contentOffset.x / width));
   };
 
+  const barHeight = TABS_HEIGHT + insets.bottom;
   const tab = width / links.length;
   // La raya va de pestaña en pestaña al ritmo del arrastre, saltándose las que se abren aparte.
   const indicator =
@@ -145,84 +144,9 @@ export function SectionPager({
         })
       : 0;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surface0, paddingTop: insets.top }}>
-      <View style={{ flex: 1, overflow: 'hidden' }}>
-        <Animated.View
-          accessibilityRole="tablist"
-          accessibilityLabel={t('nav.sections', { pillar: t(`nav.${pillar}`) })}
-          style={{
-            flexDirection: 'row',
-            borderBottomWidth: StyleSheet.hairlineWidth,
-            borderBottomColor: colors.border,
-            height: TABS_HEIGHT,
-            backgroundColor: colors.surface0,
-            // Las pestañas van sobre la página: se esconden al bajar por ella y vuelven al subir. Con
-            // lector de pantalla no se esconden y van antes, para que las lea primero.
-            ...(floating
-              ? {
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  zIndex: 2,
-                  ...sliding(TABS_HEIGHT),
-                }
-              : null),
-          }}
-        >
-          {links.map((link) => {
-            const on = paged[index] === link;
-            const name = t(`nav.bar.${pillar}.${link.key}`);
-            // Los mensajes de Citas no se asoman fuera de Citas: aquí es donde se señalan.
-            const news = link.href === '/citas/matches' && dating > 0;
-            const label = news ? t('nav.withNews', { name }) : name;
-            return (
-              <Pressable
-                key={link.href}
-                accessibilityRole="tab"
-                accessibilityLabel={label}
-                accessibilityState={{ selected: on }}
-                aria-selected={on}
-                testID={`section-${link.key}`}
-                accessibilityShowsLargeContentViewer
-                accessibilityLargeContentTitle={label}
-                // Al llegar con el teclado, las pestañas escondidas vuelven a verse.
-                onFocus={showChrome}
-                onPress={() => open(link)}
-                style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
-              >
-                <View>
-                  <Icon name={link.icon} size={20} color={on ? colors.ink : colors.inkMuted} />
-                  {news ? <Dot style={{ top: -2, right: -6 }} /> : null}
-                </View>
-                <Text
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.2}
-                  style={{
-                    fontSize: 11.5,
-                    lineHeight: 14,
-                    fontFamily: fontFamily('sans', on ? '700' : '500'),
-                    color: on ? colors.ink : colors.inkMuted,
-                  }}
-                >
-                  {name}
-                </Text>
-              </Pressable>
-            );
-          })}
-          <Animated.View
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              left: INDICATOR_INSET,
-              width: tab - INDICATOR_INSET * 2,
-              height: 2,
-              borderRadius: 1,
-              backgroundColor: colors.ink,
-              transform: [{ translateX: indicator }],
-            }}
-          />
-        </Animated.View>
+    <View style={{ flex: 1, backgroundColor: colors.surface0 }}>
+      {/* El margen de abajo lo ponen las pestañas, no la página. */}
+      <SafeAreaInsetsContext.Provider value={{ ...insets, bottom: 0 }}>
         <Animated.ScrollView
           ref={scroll}
           horizontal
@@ -255,13 +179,7 @@ export function SectionPager({
                 {...(Platform.OS === 'web' ? { inert: i !== index } : null)}
               >
                 {mounted.has(i) ? (
-                  <SectionContext.Provider
-                    value={{
-                      active: i === index,
-                      entry: i === start,
-                      inset: floating ? TABS_HEIGHT : 0,
-                    }}
-                  >
+                  <SectionContext.Provider value={{ active: i === index, entry: i === start }}>
                     <Page />
                   </SectionContext.Provider>
                 ) : null}
@@ -269,7 +187,75 @@ export function SectionPager({
             );
           })}
         </Animated.ScrollView>
-      </View>
+      </SafeAreaInsetsContext.Provider>
+      {/* Se pliegan al bajar por la página y vuelven al subir. */}
+      <Animated.View style={collapsing(barHeight)}>
+        <View
+          accessibilityRole="tablist"
+          accessibilityLabel={t('nav.sections', { pillar: t(`nav.${pillar}`) })}
+          style={{
+            flexDirection: 'row',
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopColor: colors.border,
+            height: barHeight,
+            paddingBottom: insets.bottom,
+            backgroundColor: colors.surface0,
+          }}
+        >
+          {links.map((link) => {
+            const on = paged[index] === link;
+            const name = t(`nav.bar.${pillar}.${link.key}`);
+            // Los mensajes de Citas no se asoman fuera de Citas: aquí es donde se señalan.
+            const news = link.href === '/citas/matches' && dating > 0;
+            const label = news ? t('nav.withNews', { name }) : name;
+            return (
+              <Pressable
+                key={link.href}
+                accessibilityRole="tab"
+                accessibilityLabel={label}
+                accessibilityState={{ selected: on }}
+                aria-selected={on}
+                testID={`section-${link.key}`}
+                accessibilityShowsLargeContentViewer
+                accessibilityLargeContentTitle={label}
+                // Al llegar con el teclado, las pestañas escondidas vuelven a verse.
+                onFocus={showChrome}
+                onPress={() => open(link)}
+                style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
+              >
+                <View>
+                  <Icon name={link.icon} size={22} color={on ? colors.ink : colors.inkMuted} />
+                  {news ? <Dot style={{ top: -2, right: -6 }} /> : null}
+                </View>
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.2}
+                  style={{
+                    fontSize: 11.5,
+                    lineHeight: 14,
+                    fontFamily: fontFamily('sans', on ? '700' : '500'),
+                    color: on ? colors.ink : colors.inkMuted,
+                  }}
+                >
+                  {name}
+                </Text>
+              </Pressable>
+            );
+          })}
+          <Animated.View
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: INDICATOR_INSET,
+              width: tab - INDICATOR_INSET * 2,
+              height: 2,
+              borderRadius: 1,
+              backgroundColor: colors.ink,
+              transform: [{ translateX: indicator }],
+            }}
+          />
+        </View>
+      </Animated.View>
     </View>
   );
 }

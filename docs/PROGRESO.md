@@ -1183,6 +1183,9 @@ Pau, 23-12, tras probar Social con el diseño de Órbita: la barra inferior no d
 en un pilar y el estilo de título de Social se usa en todas las páginas. Hecho: barra única con los
 pilares, secciones de cada pilar en pestañas bajo la cabecera y títulos «pilar.» en todas las portadas.
 
+Pau, 28-12: las pestañas de cada pilar abajo y la barra de pilares arriba. Hecho (D-270), visto en la
+web en claro y en oscuro; falta verlo en un iPhone.
+
 ### Anuncios con compra dentro de Reels (D-150)
 
 Pau, 24-12: estilo TikTok Shop, con un anuncio en formato reel cada cierto número de vídeos, de algo

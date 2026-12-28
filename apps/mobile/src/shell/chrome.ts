@@ -2,7 +2,7 @@ import { Animated, Easing, Platform } from 'react-native';
 import { accessibilityNow, useSystemAccessibility } from '@/state/systemAccessibility';
 
 /**
- * Los menús de la app (pestañas y título arriba, barra de pilares abajo) se esconden al bajar por
+ * Los menús de la app (barra de pilares y título arriba, secciones abajo) se esconden al bajar por
  * una pantalla y vuelven al subir, para dejar todo el sitio al contenido. 1 = a la vista, 0 = escondidos.
  */
 export const chromeShown = new Animated.Value(1);
@@ -112,12 +112,13 @@ export function collapsing(height: number) {
 }
 
 /**
- * Un menú de arriba, superpuesto al contenido: al esconderse sube `distance` hasta salir de la
- * pantalla. El contenido no cambia de sitio ni de alto, así que no da ningún salto.
+ * Un menú de arriba, superpuesto al contenido: al esconderse los menús sube `distance`. El
+ * contenido no cambia de sitio ni de alto, así que no da ningún salto. Con `fade` además se
+ * desvanece: es lo que sale de la pantalla, no lo que solo sube a ocupar el sitio de la barra.
  */
-export function sliding(distance: number) {
+export function sliding(distance: number, fade = true) {
   return {
-    opacity: chromeShown,
+    opacity: fade ? chromeShown : 1,
     transform: [
       {
         translateY: chromeShown.interpolate({ inputRange: [0, 1], outputRange: [-distance, 0] }),

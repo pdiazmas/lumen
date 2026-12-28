@@ -12,6 +12,7 @@ const selected = () =>
     .getAllByTestId(/^section-/)
     .filter((t) => t.props.accessibilityState.selected)
     .map((t) => t.props.testID);
+type TestInstance = NonNullable<typeof screen.root>;
 type Node = { props: Record<string, unknown>; parent: Node | null };
 /** El paginador: el primer desplazable horizontal que envuelve una página. */
 const pager = () =>
@@ -58,14 +59,30 @@ test('llegar a otra página sin arrastrar (gesto del lector de pantalla) tambié
   expect(pages()[1]!.children.length).toBeGreaterThan(0);
 });
 
-test('con lector de pantalla, las pestañas y el título van antes que la página, no encima (USO-05)', async () => {
-  useSystemAccessibility.setState({ screenReader: true });
-  await renderRouter(routes(), { initialUrl: '/comida' });
-  const over = screen.root!.queryAll((n: Node) => {
+/** Cabeceras y barras pintadas sobre el cuerpo de la pantalla. */
+const floating = () =>
+  screen.root!.queryAll((n: Node) => {
     const { position, zIndex } = StyleSheet.flatten(n.props.style as ViewStyle) ?? {};
     return position === 'absolute' && !!zIndex;
   }, {} as never);
-  expect(over).toEqual([]);
+const inside = (testID: string) => (root: TestInstance) =>
+  root.queryAll((n: Node) => n.props.testID === testID, {} as never).length > 0;
+
+test('los pilares van arriba, antes que la página, y las secciones, abajo', async () => {
+  await renderRouter(routes(), { initialUrl: '/comida' });
+  const tabs = screen.getAllByRole('tab').map((tab) => tab.props.testID as string);
+  expect(tabs[0]).toBe('tab-inicio');
+  expect(tabs.at(-1)).toBe('section-addresses');
+  expect(floating().some(inside('tab-inicio'))).toBe(true);
+  expect(floating().some(inside('section-addresses'))).toBe(false);
+});
+
+test('con lector de pantalla, el título va antes que la página, no encima (USO-05)', async () => {
+  useSystemAccessibility.setState({ screenReader: true });
+  await renderRouter(routes(), { initialUrl: '/comida' });
+  // Solo queda superpuesta la barra de pilares, que se lee antes que la pantalla.
+  expect(floating()).toHaveLength(1);
+  expect(floating().every(inside('tab-inicio'))).toBe(true);
   await act(async () => useSystemAccessibility.setState({ screenReader: false }));
 });
 

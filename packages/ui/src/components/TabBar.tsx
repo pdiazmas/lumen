@@ -160,8 +160,11 @@ function sides<T>(items: T[], center: unknown): [T[], T[]] {
   return [items.slice(0, half), items.slice(half)];
 }
 
+/** Lo que ocupa la barra: la cápsula y el aire que la separa de lo que tiene debajo. */
+export const TAB_BAR_HEIGHT = size.tabbar + space[2];
+
 /**
- * Barra inferior de pilares (TRV-01). Solo recibe los pilares activos (TRV-18). Con `center`, las
+ * Barra de pilares, arriba de la pantalla (TRV-01). Solo recibe los pilares activos (TRV-18). Con `center`, las
  * pestañas se reparten a los lados de un botón redondo.
  */
 export function TabBar({
@@ -169,7 +172,6 @@ export function TabBar({
   active,
   onSelect,
   label,
-  bottomInset = 0,
   backdrop,
   center,
 }: {
@@ -178,8 +180,7 @@ export function TabBar({
   onSelect: (key: string) => void;
   /** Nombre de la barra para el lector de pantalla, en el idioma de la app. */
   label: string;
-  bottomInset?: number;
-  /** Fondo de la franja tras la cápsula, si la pantalla de encima no usa el de LUMEN. */
+  /** Fondo de la franja tras la cápsula, si la pantalla de debajo no usa el de LUMEN. */
   backdrop?: string;
   /** Botón del centro («Más»). */
   center?: TabBarCenter;
@@ -200,10 +201,9 @@ export function TabBar({
     // actuales de iOS y de Material: se distingue del contenido sin una raya de lado a lado.
     <View
       style={{
-        // El mismo margen que el contenido: la cápsula no sobresale de lo que tiene encima.
+        // El mismo margen que el contenido: la cápsula no sobresale de lo que tiene debajo.
         paddingHorizontal: space[5],
-        paddingTop: space[2],
-        paddingBottom: Math.max(bottomInset, space[2]),
+        paddingBottom: space[2],
         backgroundColor: backdrop ?? colors.surface0,
       }}
     >
