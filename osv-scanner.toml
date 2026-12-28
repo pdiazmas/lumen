@@ -71,3 +71,18 @@ reason = "domutils llega por react-native-svg (css-select 5), que solo procesa S
 id = "RUSTSEC-2026-0374"
 ignoreUntil = 2027-03-31
 reason = "Aviso informativo: basic-toml ya no se mantiene, sin vulnerabilidad conocida. Llega por uniffi 0.33.0 (askama), solo al generar los enlaces; no va en la app. Revisar al subir uniffi."
+
+[[IgnoredVulns]]
+id = "GHSA-4f24-j528-49r3"
+ignoreUntil = 2027-01-11
+reason = "node-forge solo llega por @expo/cli, la herramienta que compila la app; no va en la app ni en el servidor. El arreglo (1.5.0) salió el 27-12-2026 y espera los tres días de minimumReleaseAge: subirlo desde el 31-12-2026 y quitar esto."
+
+[[IgnoredVulns]]
+id = "GHSA-8vcw-c7rf-mfwq"
+ignoreUntil = 2027-01-11
+reason = "node-forge solo llega por @expo/cli, la herramienta que compila la app; no va en la app ni en el servidor. El arreglo (1.5.0) salió el 27-12-2026 y espera los tres días de minimumReleaseAge: subirlo desde el 31-12-2026 y quitar esto."
+
+[[IgnoredVulns]]
+id = "GHSA-v27q-xm59-5w47"
+ignoreUntil = 2027-01-11
+reason = "node-forge solo llega por @expo/cli, la herramienta que compila la app; no va en la app ni en el servidor. El arreglo (1.5.0) salió el 27-12-2026 y espera los tres días de minimumReleaseAge: subirlo desde el 31-12-2026 y quitar esto."

@@ -1,5 +1,6 @@
 import { SUPPORT_MIGRATIONS, supportSchema } from '@lumen/support';
 import { sql } from 'drizzle-orm';
+import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { connect, createServer, type AddressInfo, type Socket } from 'node:net';
@@ -100,6 +101,27 @@ describe('Base de datos con PostgreSQL real', () => {
     await onServer(`create database ${NAME}`);
     await open(url).then(({ close }) => close());
     await freshDatabase('lumen_vecina');
+  });
+
+  test('una vecina que se borra justo al ir a preguntarle no impide crear la nueva (SIM-02)', async () => {
+    const neighbour = 'lumen_vecina';
+    await freshDatabase(neighbour);
+    await onServer(`create database ${neighbour}`);
+    const connect = Client.prototype.connect as () => Promise<Client>;
+    const spy = jest.spyOn(Client.prototype, 'connect') as unknown as jest.SpyInstance;
+    spy.mockImplementation(async function (this: Client) {
+      await connect.call(this);
+      if (this.database !== neighbour) return;
+      const cut = once(this, 'error');
+      await freshDatabase(neighbour);
+      await cut;
+    });
+    try {
+      const { close } = await openDatabase(url, supportSchema, SUPPORT_MIGRATIONS);
+      await close();
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   test('abrir una base ya migrada gasta una sola conexión antes del grupo (REN-04)', async () => {

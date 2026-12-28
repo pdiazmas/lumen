@@ -90,7 +90,9 @@ export async function rememberDatabases(): Promise<void> {
 /** ¿La recuerda esta base? Si la están borrando en ese momento, ya no recuerda nada. */
 async function remembers(url: string, name: string): Promise<boolean> {
   const client = connection(url);
-  client.on('error', () => undefined);
+  // Si el corte llega antes que la pregunta, el motivo solo viene aquí: la consulta falla sin código.
+  let cut: unknown;
+  client.on('error', (error) => (cut ??= error));
   try {
     await client.connect();
     const { rows } = await client.query<{ kept: boolean }>(
@@ -99,7 +101,7 @@ async function remembers(url: string, name: string): Promise<boolean> {
     if (!rows[0]!.kept) return false;
     return !!(await client.query('SELECT FROM server.databases WHERE name = $1', [name])).rowCount;
   } catch (error) {
-    if (DROPPED.has((error as { code?: string }).code ?? '')) return false;
+    if (DROPPED.has(((cut ?? error) as { code?: string }).code ?? '')) return false;
     throw error;
   } finally {
     await client.end();

@@ -24,7 +24,7 @@ import { VERSION } from './observability/version';
 import { reconcile } from './ops/reconcile';
 import { checkSpace, checkStaffAudit, TaskRunner } from './ops/tasks';
 import { safeError } from './security/logging';
-import type { EvidenceHold } from '@lumen/contracts';
+import { EDITION, type EvidenceHold } from '@lumen/contracts';
 import type { Trabajo } from '@lumen/trabajo';
 import { Logger } from '@nestjs/common';
 
@@ -61,7 +61,11 @@ const summary = (config: AppConfig) => ({
 });
 
 async function main() {
-  const config = loadConfig();
+  // Sin LUMEN_PILLARS mandan los pilares de la edición de la rama.
+  const config = loadConfig({
+    ...process.env,
+    LUMEN_PILLARS: process.env.LUMEN_PILLARS || EDITION.pillars,
+  });
   logger.log(summary(config), 'Configuración');
   const unknown = unknownVariables();
   if (unknown.length) logger.warn({ unknown }, 'Hay variables que nadie lee');
