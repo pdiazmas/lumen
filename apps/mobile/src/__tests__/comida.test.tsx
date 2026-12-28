@@ -6,6 +6,7 @@ import {
   type Restaurant,
 } from '@lumen/contracts';
 import { Share } from 'react-native';
+import { compileWith } from '@/testing/pillars';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import {
   resetCart,
@@ -1598,6 +1599,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
   });
 
   test('la ficha lleva a las ofertas de empleo del restaurante', async () => {
+    compileWith();
     mockServer({
       [RESTAURANT_PATH]: [RESTAURANT],
       [`/v1/trabajo/restaurants/${CARD.id}/jobs`]: [{ jobs: [] }],

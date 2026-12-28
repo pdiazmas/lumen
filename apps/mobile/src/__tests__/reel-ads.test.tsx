@@ -1,4 +1,5 @@
 import type { ReelAd, Restaurant, VenueAds } from '@lumen/contracts';
+import { compileWith } from '@/testing/pillars';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { resetCart, useCart } from '@/pillars/comida/cartStore';
 import { usePostDraft } from '@/pillars/social/draft';
@@ -57,6 +58,7 @@ const RESTAURANT: Restaurant = {
 const EVENTS = `/v1/social/ads/${AD.id}/events`;
 
 beforeEach(() => {
+  compileWith();
   signedIn();
   resetCart();
   resetShopCart();

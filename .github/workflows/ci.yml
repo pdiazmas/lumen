@@ -70,7 +70,8 @@ jobs:
     name: Pruebas · ${{ matrix.parte }}
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Hacia alpha, test y main las pruebas van dos veces: el núcleo solo ya tarda diez minutos cada una.
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -101,10 +102,10 @@ jobs:
       - run: pnpm build
       - run: ${{ matrix.orden }}
       # En test y main la app y el servidor solo llevan Social y Citas: lo que mira qué pilares hay
-      # se prueba también así.
+      # se prueba también así. En alpha ya, para que lo que falle no se descubra al publicar.
       - name: Lo mismo con solo Social y Citas, como en test y main (TRV-18)
         if: >-
-          contains(fromJSON('["test", "main"]'), github.base_ref || github.ref_name)
+          contains(fromJSON('["alpha", "test", "main"]'), github.base_ref || github.ref_name)
           && matrix.parte != 'pilares'
         env: { LUMEN_PILLARS: 'social,citas', EXPO_PUBLIC_LUMEN_PILLARS: 'social,citas' }
         run: ${{ matrix.orden }}

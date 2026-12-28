@@ -1,4 +1,5 @@
 import type { Home, Notice, Notices, PublicProfile } from '@lumen/contracts';
+import { compileWith } from '@/testing/pillars';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { noticeTarget } from '@/center/text';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
@@ -108,6 +109,7 @@ describe('Inicio unificado (TRV-02)', () => {
   });
 
   test('primero va lo más importante de Banco y de Comida, y debajo Social', async () => {
+    compileWith();
     const order = {
       id: '01900000-0000-7000-8000-0000000004c1',
       restaurantId: '01900000-0000-7000-8000-0000000004a1',
@@ -162,6 +164,7 @@ describe('Inicio unificado (TRV-02)', () => {
   });
 
   test('sin cuenta de Banco invita a abrirla; si un pilar no responde, su tarjeta no sale', async () => {
+    compileWith();
     mockServer({
       '/v1/home': [
         { items: [], unread: 0 },
@@ -180,7 +183,7 @@ describe('Inicio unificado (TRV-02)', () => {
   });
 
   test('con solo Social y nada destacado, accesos a los pilares para empezar', async () => {
-    process.env.EXPO_PUBLIC_LUMEN_PILLARS = 'social';
+    compileWith('social');
     mockServer({
       '/v1/home': [
         { items: [], unread: 0 },
@@ -192,7 +195,6 @@ describe('Inicio unificado (TRV-02)', () => {
     expect(await screen.findByText('Para empezar')).toBeTruthy();
     expect(screen.getByText('Publica, comparte historias y chatea')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Notificaciones' })).toBeTruthy();
-    delete process.env.EXPO_PUBLIC_LUMEN_PILLARS;
   });
 });
 
@@ -278,6 +280,7 @@ describe('Búsqueda global (TRV-05)', () => {
   });
 
   test('si una búsqueda falla no dice «sin resultados» y deja reintentar (ROB-05)', async () => {
+    compileWith();
     await search('zzz', 2, {
       '/v1/trabajo/jobs': [serverFailure(500, 'INTERNAL'), { jobs: [] }],
     });
@@ -300,6 +303,7 @@ describe('Búsqueda global (TRV-05)', () => {
   );
 
   test('busca personas, ofertas y locales, y abre el perfil de Social', async () => {
+    compileWith();
     const calls = await search('laia', 1, { '/v1/directory': [{ profiles: [LAIA] }] });
     await fireEvent.press(await screen.findByText('Laia Giró'));
     expect(calls.find((c) => c.path === '/v1/directory')).toMatchObject({ query: '?q=laia' });

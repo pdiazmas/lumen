@@ -1,3 +1,4 @@
+import { compileWith } from '@/testing/pillars';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, serverFailure, signedIn, TEST_ACCOUNT } from '@/testing/router';
 import { openWhenLimited } from '@/state/limits';
@@ -32,6 +33,7 @@ describe('Cuenta cerrada', () => {
   });
 
   test('de su dinero solo queda abierta la salida a otro banco (EST3-03)', async () => {
+    compileWith();
     mockServer({
       '/v1/account': [closed, closed, closed],
       '/v1/banco/account': [{ account: null, verified: true, sandbox: true }],

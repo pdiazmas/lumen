@@ -1,6 +1,7 @@
 import type { Applicant, Job, JobCard, WorkContract } from '@lumen/contracts';
 import { isFinished, stateOf, wayOut } from '@/pillars/trabajo/contractState';
 import { workToday } from '@/pillars/trabajo/today';
+import { compileWith } from '@/testing/pillars';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { confirmationReplies, mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 import { fillShift, PROFILE, button, press } from '@/testing/trabajoForms';
@@ -60,7 +61,10 @@ const PANEL = `${MINE}/${COMPANY.id}`;
 const JOB_PATH = `/v1/trabajo/jobs/${JOB.id}`;
 const OWN = { ...COMPANY, description: '', restaurantId: null, role: 'propietario' as const };
 
-beforeEach(() => signedIn());
+beforeEach(() => {
+  compileWith();
+  signedIn();
+});
 
 describe('Cómo acaba un contrato (D-239)', () => {
   const past = workToday(-1);

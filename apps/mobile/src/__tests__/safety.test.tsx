@@ -1,4 +1,5 @@
 import { NOTIFICATION_DEFAULTS } from '@lumen/contracts';
+import { compileWith } from '@/testing/pillars';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { useSession } from '@/state/session';
 import {
@@ -20,14 +21,13 @@ describe('Bienvenida (NUC-15)', () => {
   beforeEach(signedIn);
 
   test('presenta los pilares de esta versión y sigue a los modos', async () => {
-    process.env.EXPO_PUBLIC_LUMEN_PILLARS = 'social,citas';
+    compileWith('social,citas');
     await renderRouter(routes(), { initialUrl: '/pilares' });
     expect(screen.getByText('Tus pilares, una sola cuenta')).toBeTruthy();
     expect(screen.getByText('Solo personas verificadas')).toBeTruthy();
     expect(screen.queryByText('Pedidos y reservas de mesa')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen).toHavePathname('/modos');
-    delete process.env.EXPO_PUBLIC_LUMEN_PILLARS;
   });
 });
 

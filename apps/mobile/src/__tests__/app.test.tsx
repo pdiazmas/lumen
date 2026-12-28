@@ -1,4 +1,5 @@
 import { colors } from '@lumen/ui';
+import { compileWith } from '@/testing/pillars';
 import { fireEvent, renderRouter, screen } from '@/testing/render';
 import { parseCompiledPillars } from '@/pillars/registry';
 import { usePreferences } from '@/state/preferences';
@@ -23,7 +24,6 @@ describe('Esqueleto de la app (TRV-01)', () => {
   afterEach(() => {
     usePreferences.getState().setLanguage('es');
     usePreferences.setState({ theme: 'dark' });
-    delete process.env.EXPO_PUBLIC_LUMEN_PILLARS;
   });
 
   test('bienvenida con una sola acción ámbar y aviso de mayores de edad', async () => {
@@ -40,6 +40,7 @@ describe('Esqueleto de la app (TRV-01)', () => {
   });
 
   test('la barra enseña cuatro pilares alrededor del botón central; el resto se abre desde él', async () => {
+    compileWith();
     await renderRouter(routes(), { initialUrl: '/inicio' });
     // Solo las pestañas de la barra inferior: un pilar abierto añade las suyas arriba.
     const tabs = () =>
@@ -62,7 +63,7 @@ describe('Esqueleto de la app (TRV-01)', () => {
   });
 
   test('con LUMEN_PILLARS=social,citas la barra solo muestra los activos', async () => {
-    process.env.EXPO_PUBLIC_LUMEN_PILLARS = 'social,citas';
+    compileWith('social,citas');
     await renderRouter(routes(), { initialUrl: '/inicio' });
     const tabs = screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel);
     expect(tabs).toEqual(['Inicio', 'Social', 'Citas']);

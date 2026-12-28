@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { compileWith } from '@/testing/pillars';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 import { finishOnboarding, rememberStep } from '@/state/onboarding';
@@ -60,6 +61,7 @@ describe('abrir un enlace', () => {
 
 describe('Inicio queda siempre debajo (TRV-01)', () => {
   test('ir a un pilar desde Inicio y volver atrás lleva a Inicio, no fuera de la app', async () => {
+    compileWith();
     await renderRouter(routes(), { initialUrl: '/inicio' });
     await fireEvent.press(screen.getByTestId('tab-comida'));
     expect(screen).toHavePathname('/comida');
@@ -71,6 +73,7 @@ describe('Inicio queda siempre debajo (TRV-01)', () => {
   });
 
   test('tocar el pilar abierto, en la barra o en la órbita, vuelve a su portada', async () => {
+    compileWith();
     await renderRouter(routes(), { initialUrl: '/banco' });
     const onHome = () => screen.getByTestId('section-account').props.accessibilityState.selected;
     await fireEvent.press(screen.getByTestId('section-cards'));
