@@ -77,6 +77,8 @@ export const members = trabajo.table(
     pending: boolean('pending').notNull().default(false),
     /** El usuario que se escribió al invitar: es lo que ve la empresa hasta que la persona acepta. */
     username: text('username'),
+    /** Desde cuándo se le ofrece ser quien responda de la empresa: no pasa hasta que acepta. */
+    offeredAt: at('offered_at'),
   },
   (t) => [
     primaryKey({ columns: [t.companyId, t.accountId] }),
@@ -256,6 +258,12 @@ export const contracts = trabajo.table(
     companySignedBy: uuid('company_signed_by'),
     companySignedAt: at('company_signed_at').notNull(),
     workerSignedAt: at('worker_signed_at'),
+    /** Las horas que las dos partes acordaron después, si no fueron las firmadas: son las que se pagan. */
+    workedHours: integer('worked_hours'),
+    /** Las que una parte propone y la otra aún no ha aceptado. */
+    askedHours: integer('asked_hours'),
+    askedHoursBy: text('asked_hours_by').$type<ContractSide>(),
+    askedHoursAt: at('asked_hours_at'),
     /** Se está pagando: hasta que la Cartera conteste no se puede dejar sin efecto. */
     payingAt: at('paying_at'),
     paidAt: at('paid_at'),

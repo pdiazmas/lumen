@@ -32,7 +32,7 @@ export class StatsService {
       db
         .select({
           total: count(),
-          paidCents: sql<string>`coalesce(sum(${contracts.hours} * ${contracts.payCents}) filter (where ${contracts.paidAt} is not null), 0)`,
+          paidCents: sql<string>`coalesce(sum(coalesce(${contracts.workedHours}, ${contracts.hours}) * ${contracts.payCents}) filter (where ${contracts.paidAt} is not null), 0)`,
         })
         .from(contracts)
         .where(and(eq(contracts.companyId, companyId), signed)),

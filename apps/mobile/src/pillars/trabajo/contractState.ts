@@ -55,6 +55,9 @@ export function stateOf(contract: WorkContract): ContractState {
 export const shiftOf = ({ shiftPlan, hours }: WorkContract) =>
   shiftPlan && { ...shiftPlan, hours: hours ?? shiftPlan.hours };
 
+/** Las horas que se pagan: las que acordaron después o, si no, las firmadas. */
+export const paidHours = ({ workedHours, hours }: WorkContract) => workedHours ?? hours ?? 0;
+
 /** Turnos que la empresa ya puede pagar: van por delante de todo lo demás. */
 export const isOwed = (contract: WorkContract) => stateOf(contract) === 'owed';
 

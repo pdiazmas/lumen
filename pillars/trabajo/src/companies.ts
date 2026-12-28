@@ -14,7 +14,20 @@ import {
   workDay,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, count, eq, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { ActivityLog } from './activity';
 import {
   atomically,
@@ -157,16 +170,17 @@ export class CompanyService {
 
   private async memberships(accountId: string, pending: boolean): Promise<MyCompany[]> {
     const rows = await this.ctx.db
-      .select({ company: companies, role: members.role })
+      .select({ company: companies, role: members.role, offeredAt: members.offeredAt })
       .from(members)
       .innerJoin(companies, eq(companies.id, members.companyId))
       .where(and(eq(members.accountId, accountId), eq(members.pending, pending)))
       .orderBy(companies.id);
-    return rows.map(({ company, role }) => ({
+    return rows.map(({ company, role, offeredAt }) => ({
       ...companyCard(company, this.ctx.clock.now()),
       description: company.description,
       restaurantId: company.restaurantId,
       role,
+      ...(offeredAt ? { offered: true as const } : {}),
     }));
   }
 
@@ -247,50 +261,93 @@ export class CompanyService {
   }
 
   /**
-   * La empresa pasa a otra persona del equipo que ya la gestiona; quien la tenía se queda de gestor y
-   * ya puede irse. El restaurante enlazado era suyo, no de la empresa. Los turnos que debe los paga
-   * antes: nadie recibe una deuda que no ha contraído.
+   * Ofrece la empresa a otra persona del equipo que ya la gestiona. No pasa nada hasta que acepta:
+   * nadie responde de una empresa sin quererlo. Solo hay un ofrecimiento a la vez, el último.
    */
-  async transfer(ownerId: string, companyId: string, accountId: string): Promise<void> {
+  async offer(ownerId: string, companyId: string, accountId: string): Promise<void> {
     await this.assertOwner(ownerId, companyId);
-    // Con una medida, traspasarla sería la forma de que la empresa volviera a verse.
-    await this.assertFree(ownerId);
     if (ownerId === accountId) throw new LumenError('CONFLICT');
-    if (!MANAGERS.includes(await this.role(accountId, companyId))) throw new LumenError('CONFLICT');
-    // Sin decir por qué: a una cuenta congelada o con una medida no se le puede pasar nada.
-    if (!(await this.ctx.identity.activeAmong([accountId])).has(accountId)) {
-      throw new LumenError('CONFLICT');
-    }
-    if ((await splitByAccount(this.ctx, await owedBy(this.ctx, [companyId]))).payable.length)
-      throw new LumenError('SHIFTS_UNPAID');
+    await this.assertTransferable(ownerId, companyId, accountId);
+    if ((await this.owned(this.ctx.db, accountId)) >= COMPANIES_PER_ACCOUNT)
+      throw new LumenError('LIMIT_REACHED');
+    await exclusively(this.ctx, teamKey(companyId), async (tx) => {
+      await tx
+        .update(members)
+        .set({ offeredAt: null })
+        .where(and(eq(members.companyId, companyId), ne(members.accountId, accountId)));
+      await tx
+        .update(members)
+        .set({ offeredAt: this.ctx.clock.now() })
+        // Repetirlo es un reintento: sigue siendo de cuando se ofreció.
+        .where(and(...this.accepted(accountId, companyId), isNull(members.offeredAt)));
+    });
+  }
+
+  /** Quien la ofreció se lo piensa mejor, o quien debía recibirla dice que no. */
+  async dropOffer(actorId: string, companyId: string): Promise<void> {
+    const owner = (await this.role(actorId, companyId)) === 'propietario';
+    await this.ctx.db
+      .update(members)
+      .set({ offeredAt: null })
+      .where(
+        and(
+          eq(members.companyId, companyId),
+          owner ? undefined : eq(members.accountId, actorId),
+          isNotNull(members.offeredAt),
+        ),
+      );
+  }
+
+  /**
+   * Quien recibe la empresa acepta, y desde ahí responde de ella; quien la tenía se queda de gestor y
+   * ya puede irse. El restaurante enlazado era suyo, no de la empresa.
+   */
+  async acceptOffer(accountId: string, companyId: string): Promise<void> {
+    await this.assertRecruiter(accountId, companyId);
+    if ((await this.role(accountId, companyId)) === 'propietario') return;
+    const [owner] = await this.ctx.db
+      .select({ id: members.accountId })
+      .from(members)
+      .where(and(eq(members.companyId, companyId), eq(members.role, 'propietario')));
+    if (!owner) throw new LumenError('NOT_FOUND');
+    await this.assertTransferable(owner.id, companyId, accountId);
     const name = (await this.profiles.get(accountId))?.name ?? '';
     await exclusively(this.ctx, `companies:${accountId}`, async (tx) => {
       if ((await this.owned(tx, accountId)) >= COMPANIES_PER_ACCOUNT) {
         throw new LumenError('LIMIT_REACHED');
       }
-      const change = (id: string, from: CompanyRole, to: CompanyRole) =>
+      const change = (id: string, from: CompanyRole, to: CompanyRole, extra?: SQL) =>
         tx
           .update(members)
-          .set({ role: to })
-          .where(
-            and(
-              eq(members.companyId, companyId),
-              eq(members.accountId, id),
-              eq(members.role, from),
-              eq(members.pending, false),
-            ),
-          )
+          .set({ role: to, offeredAt: null })
+          .where(and(...this.accepted(id, companyId), eq(members.role, from), extra))
           .returning({ role: members.role });
-      // Las dos a la vez o ninguna: si alguien salió del equipo mientras tanto, no se mueve nada.
-      const left = await change(ownerId, 'propietario', 'gestor');
-      const taken = await change(accountId, 'gestor', 'propietario');
-      if (!left.length || !taken.length) throw new LumenError('CONFLICT');
+      // Las dos a la vez o ninguna: si alguien salió del equipo o se retiró la oferta, no se mueve nada.
+      const taken = await change(accountId, 'gestor', 'propietario', isNotNull(members.offeredAt));
+      if (!taken.length) throw new LumenError('NOT_FOUND');
+      const left = await change(owner.id, 'propietario', 'gestor');
+      if (!left.length) throw new LumenError('CONFLICT');
       await tx.update(companies).set({ restaurantId: null }).where(eq(companies.id, companyId));
-      await this.records.add(companyId, ownerId, 'propiedad-traspasada', name, {
+      await this.records.add(companyId, owner.id, 'propiedad-traspasada', name, {
         db: tx,
         about: accountId,
       });
     });
+  }
+
+  /**
+   * Con una medida, traspasarla sería la forma de que la empresa volviera a verse, y a una cuenta
+   * congelada o con una medida no se le pasa nada, sin decir por qué. Los turnos que debe los paga
+   * antes quien la tiene: nadie recibe una deuda que no ha contraído.
+   */
+  private async assertTransferable(ownerId: string, companyId: string, heirId: string) {
+    await this.assertFree(ownerId);
+    if (!MANAGERS.includes(await this.role(heirId, companyId))) throw new LumenError('CONFLICT');
+    if (!(await this.ctx.identity.activeAmong([heirId])).has(heirId)) {
+      throw new LumenError('CONFLICT');
+    }
+    if ((await splitByAccount(this.ctx, await owedBy(this.ctx, [companyId]))).payable.length)
+      throw new LumenError('SHIFTS_UNPAID');
   }
 
   private async owned(db: TrabajoDb, accountId: string): Promise<number> {
@@ -428,6 +485,7 @@ export class CompanyService {
         name: row.pending ? `@${row.username ?? ''}` : (names.get(row.accountId)?.name ?? ''),
         role: row.role,
         ...(row.pending ? { pending: true as const } : {}),
+        ...(row.offeredAt ? { offered: true as const } : {}),
       }))
       .sort((a, b) => COMPANY_ROLES.indexOf(a.role) - COMPANY_ROLES.indexOf(b.role));
   }
@@ -530,7 +588,7 @@ export class CompanyService {
       if (member.role === role) return;
       await tx
         .update(members)
-        .set({ role })
+        .set({ role, offeredAt: null })
         .where(and(eq(members.companyId, companyId), eq(members.accountId, accountId)));
       const name = member.pending
         ? `@${member.username ?? ''}`

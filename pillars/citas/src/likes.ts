@@ -17,6 +17,8 @@ import {
 import { endedMatches, likes, likeUses, passes, superlikeUses } from './schema';
 
 const DAY_MS = 24 * 3600_000;
+/** Lo que un perfil descartado tarda en volver a salir: unos seis meses (CIT-05). */
+export const PASS_DAYS = 183;
 /** Likes a gente nueva en 24 horas: de sobra para una persona y pocos para mandar publicidad. */
 export const LIKES_PER_DAY = 100;
 
@@ -144,8 +146,16 @@ export class LikeService {
     });
   }
 
-  /** Lo gastado de los topes que ya no cuenta y los matches terminados hace 30 días. */
+  /**
+   * Lo gastado de los topes que ya no cuenta, los matches terminados hace 30 días y los descartes de
+   * hace seis meses, que así vuelven a salir. Las separaciones no caducan.
+   */
   async purgeExpired(): Promise<void> {
+    await this.ctx.db
+      .delete(passes)
+      .where(
+        and(eq(passes.separated, false), lt(passes.createdAt, this.since(PASS_DAYS * DAY_MS))),
+      );
     await this.ctx.db
       .delete(endedMatches)
       .where(lt(endedMatches.endedAt, endedLimit(this.ctx.clock.now())));

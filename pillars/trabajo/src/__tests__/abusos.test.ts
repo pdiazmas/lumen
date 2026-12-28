@@ -96,7 +96,7 @@ describe('Una empresa que nadie ve no cierra tratos (EMP-01)', () => {
     const company = await laiaCompany();
     await join(company.id, POL, 'pol');
     identity.inactive.add(POL);
-    await expect(trabajo().companies.transfer(LAIA, company.id, POL)).rejects.toMatchObject(
+    await expect(trabajo().companies.offer(LAIA, company.id, POL)).rejects.toMatchObject(
       refusal('CONFLICT'),
     );
   });

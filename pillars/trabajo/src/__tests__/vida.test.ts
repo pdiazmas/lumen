@@ -9,6 +9,7 @@ import {
   bank,
   env,
   finalist,
+  handOver,
   identity,
   join,
   laiaCompany,
@@ -378,19 +379,31 @@ describe('La empresa cambia (TRA-22, EMP-01)', () => {
   it('pasa a quien ya la gestiona, y quien la tenía puede irse', async () => {
     const company = await laiaCompany();
     await join(company.id, POL, 'pol', 'empleado');
-    await expect(trabajo().companies.transfer(LAIA, company.id, POL)).rejects.toMatchObject(
-      refusal('CONFLICT'),
-    );
+    await expect(handOver(LAIA, company.id, POL)).rejects.toMatchObject(refusal('CONFLICT'));
     await trabajo().companies.removeMember(LAIA, company.id, POL);
     await join(company.id, POL, 'pol');
-    await expect(trabajo().companies.transfer(POL, company.id, POL)).rejects.toMatchObject(
-      refusal('FORBIDDEN'),
+    await expect(handOver(POL, company.id, POL)).rejects.toMatchObject(refusal('FORBIDDEN'));
+    const roles = async () => (await trabajo().companies.team(POL, company.id)).map((m) => m.role);
+    await trabajo().companies.offer(LAIA, company.id, POL);
+    // Sin aceptar no cambia nada, y quien la recibe se entera de que se la ofrecen.
+    expect(await noticesOf(POL)).toEqual(['trabajo.invite:traspaso']);
+    expect((await trabajo().companies.mine(POL))[0]).toMatchObject({
+      role: 'gestor',
+      offered: true,
+    });
+    await trabajo().companies.dropOffer(POL, company.id);
+    await expect(trabajo().companies.acceptOffer(POL, company.id)).rejects.toMatchObject(
+      refusal('NOT_FOUND'),
     );
-    await trabajo().companies.transfer(LAIA, company.id, POL);
-    expect((await trabajo().companies.team(POL, company.id)).map((m) => m.role)).toEqual([
-      'propietario',
-      'gestor',
-    ]);
+    expect(await noticesOf(POL)).toEqual([]);
+    await trabajo().companies.offer(LAIA, company.id, POL);
+    await trabajo().companies.dropOffer(LAIA, company.id);
+    expect((await trabajo().companies.mine(POL))[0]).not.toHaveProperty('offered');
+    await handOver(LAIA, company.id, POL);
+    // Aceptarla otra vez es un reintento.
+    await trabajo().companies.acceptOffer(POL, company.id);
+    expect((await trabajo().companies.mine(POL))[0]).not.toHaveProperty('offered');
+    expect(await roles()).toEqual(['propietario', 'gestor']);
     await trabajo().companies.removeMember(LAIA, company.id, LAIA);
   });
 

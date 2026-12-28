@@ -43,9 +43,10 @@ const OPEN_WHEN_CLOSED = [
   'delete /v1/banco/pots/{id}',
   'post /v1/banco/transfers',
   'post /v1/banco/transfers/check',
-  // Pagar los turnos ya hechos: sin eso no se puede borrar (NUC-14).
+  // Acordar y pagar los turnos ya hechos: sin eso no se puede borrar (NUC-14).
   'get /v1/trabajo/settlement',
   'post /v1/trabajo/contracts/{id}/cancellation',
+  'put /v1/trabajo/contracts/{id}/hours',
   'post /v1/trabajo/employer/contracts/{id}/payment',
   // Acabar lo comprado y lo vendido en la Tienda, sin comprar ni vender nada nuevo (TIE-05, D-259).
   'delete /v1/tienda/orders/{id}/return',

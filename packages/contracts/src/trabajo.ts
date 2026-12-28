@@ -496,6 +496,8 @@ export const MyCompanySchema = CompanyCardSchema.extend({
   /** Restaurante de Comida enlazado: sus ofertas salen en su ficha (TRA-29). */
   restaurantId: IdSchema.nullable(),
   role: CompanyRoleSchema,
+  /** Quien responde de ella se la ofrece: pasa a ser suya si acepta. */
+  offered: z.literal(true).optional(),
   /** Nadie de fuera la ve ahora: quien responde de ella tiene la cuenta con una medida o congelada. */
   unseen: z.literal(true).optional(),
   /** Lo que espera a quien la gestiona: turnos ya pasados sin pagar y candidaturas sin abrir. */
@@ -579,6 +581,8 @@ export const CompanyMemberSchema = z
     role: CompanyRoleSchema,
     /** Solo en las invitaciones que la persona aún no ha aceptado. */
     pending: z.literal(true).optional(),
+    /** Se le ha ofrecido la empresa y aún no ha contestado. */
+    offered: z.literal(true).optional(),
   })
   .strict();
 export type CompanyMember = z.infer<typeof CompanyMemberSchema>;
@@ -587,7 +591,7 @@ export type CompanyMemberList = z.infer<typeof CompanyMemberListSchema>;
 export const CompanyMemberAddSchema = z
   .object({ username: UsernameSchema, role: z.enum(INVITABLE_ROLES) })
   .strict();
-/** A quién pasa la empresa: alguien de su equipo que ya la gestiona. */
+/** A quién se ofrece la empresa: alguien de su equipo que ya la gestiona. */
 export const CompanyOwnerSchema = z.object({ accountId: IdSchema }).strict();
 export type CompanyOwner = z.infer<typeof CompanyOwnerSchema>;
 export type CompanyMemberAdd = z.infer<typeof CompanyMemberAddSchema>;
@@ -720,7 +724,16 @@ export const TRABAJO_LATER_FIELDS = [
   'stale',
   'belowMinimum',
   'expiresOn',
+  'offered',
+  'workedHours',
+  'askedHours',
 ] as const;
+
+/** Las horas que de verdad se trabajaron en un turno: se pagan si las dos partes dicen las mismas. */
+export const WorkedHoursSchema = z
+  .object({ hours: z.number().int().min(1).max(SHIFT_HOURS_MAX) })
+  .strict();
+export type WorkedHours = z.infer<typeof WorkedHoursSchema>;
 
 /** Lo que la empresa propone a una persona finalista. En un turno suelto, las horas son obligatorias. */
 export const ContractOfferSchema = z
@@ -752,6 +765,10 @@ export const WorkContractSchema = z
     period: SalaryPeriodSchema,
     agreement: z.string(),
     hours: z.number().int().nullable(),
+    /** Las que se acordaron después, si no fueron las firmadas. */
+    workedHours: z.number().int().optional(),
+    /** Las que propone una parte y la otra aún no ha aceptado: mientras, no se paga. */
+    askedHours: z.object({ hours: z.number().int(), by: ContractSideSchema }).strict().optional(),
     /** Lo que se paga por el turno entero; `null` si no es un turno suelto. */
     totalCents: z.number().int().nullable(),
     startsOn: DaySchema,

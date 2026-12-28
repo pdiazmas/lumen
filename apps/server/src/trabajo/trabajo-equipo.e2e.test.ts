@@ -228,6 +228,9 @@ describe('equipo, baja y pagos de Trabajo por la API (EMP-01, SEG-36, NUC-14, TR
       http().put(`${base}/owner`).set(laia.auth).send({ accountId });
     await pass(laia.accountId).expect(409);
     await pass(pol.accountId).expect(204);
+    // Ofrecerla no la mueve: es de Pol cuando acepta.
+    expect([await roles(laia), await roles(pol)]).toEqual([['propietario'], ['gestor']]);
+    await http().post(`${base}/owner`).set(pol.auth).expect(204);
     expect([await roles(laia), await roles(pol)]).toEqual([['gestor'], ['propietario']]);
   });
 

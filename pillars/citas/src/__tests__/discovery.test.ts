@@ -1,9 +1,11 @@
 import { LumenError } from '@lumen/contracts';
 import { citasSchema } from '../index';
+import { PASS_DAYS } from '../likes';
 import { between } from '../relations';
 import {
   buyPlan,
   createDatingProfile,
+  noneHeld,
   PEOPLE,
   setupCitasWithPeople,
   profileIdOf,
@@ -82,6 +84,27 @@ describe('Descubrir (CIT-05)', () => {
     expect(await ids(marta)).toEqual([]);
     await env.citas.setPreferences(marta, { ...preferences, maxDistanceKm: 70, expandRange: true });
     expect(await ids(marta)).toEqual([laia]);
+  });
+
+  test('un descarte caduca a los seis meses; una separación, nunca', async () => {
+    await env.citas.likes.pass(marta, await idOf(jordi));
+    const targetId = await idOf(laia);
+    await env.citas.safety.report(marta, {
+      targetId,
+      reason: 'acoso',
+      details: null,
+      messages: [],
+    });
+    const start = env.clock.offsetMs;
+    const after = async (days: number) => {
+      env.clock.offsetMs = start + days * 86_400_000;
+      await env.citas.purgeExpired(noneHeld);
+      // Siguen entrando en Citas: a quien no entra tampoco se le enseña.
+      for (const who of [laia, jordi]) await env.citas.profiles.enter(who);
+      return ids(marta);
+    };
+    expect(await after(180)).toEqual([]);
+    expect(await after(PASS_DAYS + 1)).toEqual([jordi]);
   });
 
   test('sin perfiles bloqueados', async () => {
