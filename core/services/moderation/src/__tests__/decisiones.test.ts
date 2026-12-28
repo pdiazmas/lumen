@@ -578,7 +578,7 @@ describe('nada se decide sin haberlo leído, y toda medida se puede deshacer (ro
     // El servidor se cae entre las dos bases: nadie llega a deshacerlo hasta la decisión siguiente.
     const restore = jest.spyOn(social, 'restore').mockRejectedValueOnce(broken);
     await expect(attempt()).rejects.toBe(broken);
-    await accounts.close(ADRIAN);
+    await accounts.close(ADRIAN, false);
     expect(social.removed.has(id(9))).toBe(true);
     remove.mockRestore();
     await moderation.decisions.decide(caseId, MOD_A, decision('sin-infraccion'));
