@@ -9,6 +9,8 @@ export interface UiLabels {
   unchecked: string;
   /** El tirador de una hoja: con lector de pantalla no se puede arrastrar ni tocar fuera. */
   close: string;
+  /** Qué es una pestaña y cuál de ellas: iOS no lo dice si no se le da el texto. */
+  tab: (position: number, count: number) => string;
 }
 
 const LabelsContext = createContext<UiLabels>({
@@ -16,6 +18,7 @@ const LabelsContext = createContext<UiLabels>({
   checked: 'marcada',
   unchecked: 'sin marcar',
   close: 'Cerrar',
+  tab: (position, count) => `pestaña ${position} de ${count}`,
 });
 
 export function UiLabelsProvider({ labels, children }: { labels: UiLabels; children: ReactNode }) {

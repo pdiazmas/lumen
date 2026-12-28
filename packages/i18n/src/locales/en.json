@@ -163,6 +163,7 @@
     "tomorrow": "Tomorrow",
     "checked": "checked",
     "unchecked": "not checked",
+    "tab": "tab {{position}} of {{total}}",
     "stepper": {
       "less": "Remove one {{name}}",
       "more": "Add one {{name}}",

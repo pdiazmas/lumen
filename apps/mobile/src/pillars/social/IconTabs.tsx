@@ -1,4 +1,4 @@
-import { Icon, useTheme, type AnyIconName } from '@lumen/ui';
+import { Icon, useTabProps, useTheme, type AnyIconName } from '@lumen/ui';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useScreenMargin } from '@/shell/Screen';
 
@@ -19,6 +19,7 @@ export function IconTabs<K extends string>({
   onChange: (key: K) => void;
 }) {
   const { colors } = useTheme();
+  const tabProps = useTabProps(tabs.length);
   const margin = useScreenMargin();
   return (
     <View
@@ -30,14 +31,12 @@ export function IconTabs<K extends string>({
         borderBottomColor: colors.border,
       }}
     >
-      {tabs.map((tab) => {
+      {tabs.map((tab, index) => {
         const on = tab.key === active;
         return (
           <Pressable
             key={tab.key}
-            accessibilityRole="tab"
-            accessibilityLabel={tab.label}
-            accessibilityState={{ selected: on }}
+            {...tabProps(tab.label, on, index)}
             onPress={() => onChange(tab.key)}
             style={{
               flex: 1,

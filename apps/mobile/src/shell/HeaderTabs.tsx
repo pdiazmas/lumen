@@ -1,4 +1,4 @@
-import { Text, fontFamily, size, space, useTheme } from '@lumen/ui';
+import { Text, fontFamily, size, space, useTabProps, useTheme } from '@lumen/ui';
 import { Pressable, View } from 'react-native';
 import { haptic } from './haptics';
 
@@ -19,24 +19,19 @@ export function HeaderTabs<K extends string>({
   label: string;
 }) {
   const { colors } = useTheme();
+  const tabProps = useTabProps(items.length);
   return (
     <View
       accessibilityRole="tablist"
       accessibilityLabel={label}
       style={{ flexDirection: 'row', flexShrink: 1, gap: space[4] }}
     >
-      {items.map((item) => {
+      {items.map((item, index) => {
         const selected = item.key === active;
         return (
           <Pressable
             key={item.key}
-            accessibilityRole="tab"
-            accessibilityLabel={item.label}
-            accessibilityState={{ selected }}
-            aria-selected={selected}
-            // Con letra grande, mantener pulsado enseña la pestaña en grande (iOS).
-            accessibilityShowsLargeContentViewer
-            accessibilityLargeContentTitle={item.label}
+            {...tabProps(item.label, selected, index)}
             onPress={() => {
               if (selected) return;
               haptic.select();

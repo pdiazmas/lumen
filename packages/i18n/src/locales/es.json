@@ -163,6 +163,7 @@
     "tomorrow": "Mañana",
     "checked": "marcada",
     "unchecked": "sin marcar",
+    "tab": "pestaña {{position}} de {{total}}",
     "stepper": {
       "less": "Quitar uno de {{name}}",
       "more": "Añadir uno de {{name}}",
