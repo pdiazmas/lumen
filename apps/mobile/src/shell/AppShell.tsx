@@ -14,8 +14,9 @@ import { ACCOUNT_LINKS } from './accountLinks';
 import { showChrome } from './chrome';
 import { ScreenBoundary } from './CrashScreen';
 import { haptic } from './haptics';
+import { HomeBar } from './HomeBar';
 import { splitBar } from './mainBar';
-import { hasPillarBar, sectionsOf } from './menus';
+import { hasTopBar, isHome, sectionsOf } from './menus';
 import { reselect } from './reselect';
 import { NoticeBanner } from './NoticeBanner';
 import { OrbitMenu } from './OrbitMenu';
@@ -32,10 +33,11 @@ import { useIsDesktop } from './useLayout';
 const UNDER_SETTINGS = ['seguridad', 'privacidad', 'ayuda', 'verificacion'];
 
 /**
- * Armazón de la app (TRV-01): barra arriba en las portadas del móvil, con cuatro pilares y
- * «Más» (`splitBar`), y barra lateral en ordenador, con todos los compilados y activos (TRV-18). Las
- * secciones de cada pilar van en pestañas abajo, en todas sus pantallas (`SectionBar`). Las pantallas van en una pila con Inicio al fondo:
- * se entra y se sale con transición y con el gesto de volver, y la anterior conserva dónde estaba.
+ * Armazón de la app (TRV-01). En el móvil, la barra con cuatro pilares y «Más» (`splitBar`) va abajo
+ * en Inicio (`HomeBar`) y arriba en las demás portadas (`TopBar`), donde abajo van las secciones del
+ * pilar (`SectionBar`). En ordenador, barra lateral con todos los compilados y activos (TRV-18). Las
+ * pantallas van en una pila con Inicio al fondo: se entra y se sale con transición y con el gesto de
+ * volver, y la anterior conserva dónde estaba.
  */
 export function AppShell() {
   const { t } = useTranslation();
@@ -152,13 +154,14 @@ export function AppShell() {
           <View style={{ flex: 1 }}>
             {/* Va antes que las pantallas para que se lea y se recorra primero, aunque se pinte encima. */}
             {desktop ? null : (
-              <TopBar {...bar} visible={hasPillarBar(pathname)} social={active === 'social'} />
+              <TopBar {...bar} visible={hasTopBar(pathname)} social={active === 'social'} />
             )}
             <View style={{ flex: 1 }}>{screens}</View>
           </View>
           <NoticeBanner />
         </CallBar>
       </View>
+      {isHome(pathname) && !desktop ? <HomeBar {...bar} /> : null}
       {sections && !desktop ? <SectionBar pillar={sections} onOpen={open} /> : null}
       {moreOpen ? (
         <OrbitMenu

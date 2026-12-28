@@ -78,6 +78,15 @@ test('los pilares van arriba, antes que la página, y las secciones, abajo', asy
   expect(floating().some(inside('section-addresses'))).toBe(false);
 });
 
+test('en Inicio, que no tiene secciones, los pilares van abajo', async () => {
+  await renderRouter(routes(), { initialUrl: '/inicio' });
+  expect(screen.getAllByTestId('tab-inicio')).toHaveLength(1);
+  expect(floating().some(inside('tab-inicio'))).toBe(false);
+  await fireEvent.press(screen.getByTestId('tab-comida'));
+  expect(screen).toHavePathname('/comida');
+  expect(floating().some(inside('tab-inicio'))).toBe(true);
+});
+
 test('en un detalle siguen las secciones, con la de origen marcada, y no hay barra de pilares', async () => {
   await renderRouter(routes(), { initialUrl: '/comida' });
   await fireEvent.press(screen.getByTestId('section-orders'));

@@ -13,7 +13,7 @@ import { Animated, Platform, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSystemAccessibility } from '@/state/systemAccessibility';
 import { showChrome, sliding } from './chrome';
-import { hasPillarBar, sectionsOf } from './menus';
+import { hasTopBar, isHome, sectionsOf } from './menus';
 import { useIsDesktop } from './useLayout';
 
 /** Lo que tarda en irse o volver al abrir y cerrar un detalle: menos que el paso de pantalla. */
@@ -94,7 +94,7 @@ export function TopBar({
 
 /**
  * El sitio que los menús dejan a cada pantalla de la pila: la barra de pilares se suma al margen de
- * arriba y las secciones se quedan con el de abajo. Lo decide la ruta de la pantalla y no la que se
+ * arriba, y la que haya abajo se queda con el de abajo. Lo decide la ruta de la pantalla y no la que se
  * está viendo, para que la de debajo no dé un salto al abrir encima otra sin barra.
  */
 export function BetweenMenus({
@@ -108,15 +108,15 @@ export function BetweenMenus({
   const insets = useSafeAreaInsets();
   const listening = useSystemAccessibility((s) => s.screenReader);
   const path = `/${route.name}`.replace(/\/index$/, '');
-  const height = !desktop && hasPillarBar(path) ? TAB_BAR_HEIGHT : 0;
-  const sections = !desktop && sectionsOf(path) !== null;
+  const height = !desktop && hasTopBar(path) ? TAB_BAR_HEIGHT : 0;
+  const barBelow = !desktop && (isHome(path) || sectionsOf(path) !== null);
   const inner = useMemo(
     () => ({
       ...insets,
       top: insets.top + height,
-      bottom: sections ? 0 : insets.bottom,
+      bottom: barBelow ? 0 : insets.bottom,
     }),
-    [insets, height, sections],
+    [insets, height, barBelow],
   );
   return (
     <SafeAreaInsetsContext.Provider value={inner}>

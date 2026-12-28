@@ -164,8 +164,8 @@ function sides<T>(items: T[], center: unknown): [T[], T[]] {
 export const TAB_BAR_HEIGHT = size.tabbar + space[2];
 
 /**
- * Barra de pilares, arriba de la pantalla (TRV-01). Solo recibe los pilares activos (TRV-18). Con `center`, las
- * pestañas se reparten a los lados de un botón redondo.
+ * Barra de pilares (TRV-01). Solo recibe los pilares activos (TRV-18). Con `center`, las pestañas
+ * se reparten a los lados de un botón redondo.
  */
 export function TabBar({
   items,

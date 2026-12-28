@@ -16,17 +16,19 @@ const isImmersive = (path: string) => IMMERSIVE.some((r) => r.test(path));
 /** Vídeo a pantalla completa sobre las secciones: van en oscuro y sin la barra de pilares encima. */
 export const isOnMedia = (path: string) => path === '/social/reels';
 
+/** Inicio no tiene secciones: la barra de pilares se queda abajo, en su sitio. */
+export const isHome = (path: string) => path === '/inicio';
+
 const ROOTS = new Set<string>([
-  '/inicio',
   ...ACCOUNT_LINKS.map(({ href }) => href),
   ...Object.values(PILLAR_BARS).flatMap((links) => links.map(({ href }) => href)),
 ]);
 
 /**
- * La barra de pilares va en las portadas: Inicio, las secciones y lo de la cuenta. En un detalle su
+ * La barra de pilares va arriba en las portadas: las secciones y lo de la cuenta. En un detalle su
  * sitio es de la cabecera, con la flecha.
  */
-export const hasPillarBar = (path: string) =>
+export const hasTopBar = (path: string) =>
   ROOTS.has(path) && !isImmersive(path) && !isOnMedia(path);
 
 /** El pilar cuyas secciones van abajo: en todas sus pantallas, también en los detalles. */
