@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import {
   Avatar,
@@ -9,9 +9,11 @@ import {
   ListItem,
   Sheet,
   SheetCoverContext,
+  SheetGroup,
   Switch,
   TabBar,
   Text,
+  TextField,
   ThemeProvider,
   Toast,
 } from './index';
@@ -100,6 +102,52 @@ describe('la hoja', () => {
     expect(screen.queryByText('24,90 €')).toBeNull();
     await screen.rerender(at(false));
     expect(screen.getByText('24,90 €')).toBeTruthy();
+  });
+
+  describe('en un grupo', () => {
+    // iOS no abre una ventana mientras otra se abre o se cierra: «Opinar» no enseñaba nada.
+    const Loading = () => <Sheet visible title="Cargando" onClose={onClose} children={null} />;
+    const Note = () => {
+      const [text, setText] = useState('');
+      return (
+        <Sheet visible title="Opinar" onClose={onClose}>
+          <TextField label="Comentario" value={text} onChangeText={setText} />
+        </Sheet>
+      );
+    };
+    const at = (child: ReactNode, call = false) => (
+      <ThemeProvider>
+        <SheetCoverContext.Provider value={call}>
+          <SheetGroup>{child}</SheetGroup>
+        </SheetCoverContext.Provider>
+      </ThemeProvider>
+    );
+
+    test('la que entra ocupa la misma ventana, y sin ninguna no queda ventana', async () => {
+      const modal = () =>
+        screen.root!.queryAll((n: Node) => n.props.accessibilityViewIsModal === true, {
+          includeSelf: true,
+        } as never)[0];
+      await render(at(<Loading />));
+      expect(screen.getByText('Cargando')).toBeTruthy();
+      const first = modal();
+      expect(first).toBeDefined();
+      await screen.rerender(at(<Note />));
+      expect(screen.queryByText('Cargando')).toBeNull();
+      expect(screen.getByText('Opinar')).toBeTruthy();
+      expect(modal() === first).toBe(true);
+      await screen.rerender(at(null));
+      expect(screen.toJSON()).toBeNull();
+    });
+
+    test('una llamada que la aparta no borra lo escrito', async () => {
+      await render(at(<Note />));
+      await fireEvent.changeText(screen.getByLabelText('Comentario'), 'Muy bueno');
+      await screen.rerender(at(<Note />, true));
+      expect(screen.queryByText('Opinar')).toBeNull();
+      await screen.rerender(at(<Note />));
+      expect(screen.getByDisplayValue('Muy bueno')).toBeTruthy();
+    });
   });
 });
 

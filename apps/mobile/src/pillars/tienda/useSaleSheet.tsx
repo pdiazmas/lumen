@@ -1,5 +1,5 @@
 import type { SellerOrder } from '@lumen/contracts';
-import { Button, StatusText, space } from '@lumen/ui';
+import { Button, StatusText, space, SheetGroup } from '@lumen/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -57,19 +57,21 @@ export function useSaleSheet(reload: () => Promise<unknown>, saleId?: string) {
       <StatusText tone="ink" message={order ? null : said} />
     ),
     sheet: order ? (
-      <SaleSheet
-        key={order.id}
-        order={order}
-        onClose={() => setOrder(null)}
-        onStep={async (step) => {
-          await take(async () => {
-            await step();
-            await reload();
-          });
-          setDone(Date.now());
-          setOrder(null);
-        }}
-      />
+      <SheetGroup>
+        <SaleSheet
+          key={order.id}
+          order={order}
+          onClose={() => setOrder(null)}
+          onStep={async (step) => {
+            await take(async () => {
+              await step();
+              await reload();
+            });
+            setDone(Date.now());
+            setOrder(null);
+          }}
+        />
+      </SheetGroup>
     ) : null,
   };
 }

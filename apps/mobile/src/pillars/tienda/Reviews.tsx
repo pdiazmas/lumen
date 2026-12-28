@@ -1,5 +1,5 @@
 import { STARS_MAX, type ProductReviews } from '@lumen/contracts';
-import { Button, Chip, StatusText, Text, space, useTheme } from '@lumen/ui';
+import { Button, Chip, StatusText, Text, space, useTheme, SheetGroup } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -149,19 +149,21 @@ export function Reviews({ productId, onReviewed }: { productId: string; onReview
         <ReviewRow key={review.id} review={review} onReport={() => setReported(review.id)} />
       ))}
       <LoadMore {...list} />
-      {writing ? (
-        <ReviewSheet
-          productId={productId}
-          mine={mine}
-          onClose={() => setWriting(false)}
-          onChanged={(what) => {
-            void list.reload();
-            setDone(what);
-            setWriting(false);
-            onReviewed();
-          }}
-        />
-      ) : null}
+      <SheetGroup>
+        {writing ? (
+          <ReviewSheet
+            productId={productId}
+            mine={mine}
+            onClose={() => setWriting(false)}
+            onChanged={(what) => {
+              void list.reload();
+              setDone(what);
+              setWriting(false);
+              onReviewed();
+            }}
+          />
+        ) : null}
+      </SheetGroup>
       {reported ? (
         <ReportSheet kind="reviews" id={reported} onClose={() => setReported(null)} />
       ) : null}

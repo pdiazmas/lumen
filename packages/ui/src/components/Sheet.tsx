@@ -1,13 +1,18 @@
 import {
+  Fragment,
   createContext,
   useCallback,
   useContext,
   useEffect,
+  useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ComponentRef,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from 'react';
 import {
   Animated,
@@ -99,12 +104,57 @@ function useKeyboardHeight(): number {
   return height;
 }
 
+type Shown = SheetProps & { id: string };
+type Show = Dispatch<SetStateAction<Shown | null>>;
+
+/** Dentro de un `SheetGroup`, a quién le da cada hoja lo que hay que enseñar. */
+const GroupContext = createContext<Show | null>(null);
+
+/**
+ * Hojas que se dan paso: cargar y opinar, un menú y lo que se elige en él. Comparten la ventana
+ * porque iOS no abre una mientras otra se abre o se cierra, y la segunda no llegaría a verse. Solo
+ * una está abierta a la vez. Lo escrito vive en cada hoja, fuera de la ventana: una llamada que la
+ * aparte no lo borra.
+ */
+export function SheetGroup({ children }: { children: ReactNode }) {
+  const [shown, setShown] = useState<Shown | null>(null);
+  return (
+    <>
+      <GroupContext.Provider value={setShown}>{children}</GroupContext.Provider>
+      {shown ? (
+        <SheetWindow {...shown}>
+          <Fragment key={shown.id}>{shown.children}</Fragment>
+        </SheetWindow>
+      ) : null}
+    </>
+  );
+}
+
 /**
  * Hoja modal inferior: la única superficie de LUMEN con sombra. El teclado la empuja hacia arriba
  * para que los campos y los botones de dentro sigan a la vista, y si no cabe, se desplaza. Se cierra
  * tocando fuera o arrastrando la cabecera hacia abajo.
  */
-export function Sheet({ visible, title, onClose: close, busy, footer, children }: SheetProps) {
+export function Sheet(props: SheetProps) {
+  const show = useContext(GroupContext);
+  return show ? <GroupedSheet {...props} show={show} /> : <SheetWindow {...props} />;
+}
+
+function GroupedSheet({ show, ...props }: SheetProps & { show: Show }) {
+  const id = useId();
+  const { visible } = props;
+  useLayoutEffect(() => {
+    if (visible) show({ ...props, id });
+  });
+  // Al dar paso a otra, la que entra se enseña en el mismo instante: la ventana no se cierra.
+  useLayoutEffect(() => {
+    if (!visible) return undefined;
+    return () => show((shown) => (shown?.id === id ? null : shown));
+  }, [visible, show, id]);
+  return null;
+}
+
+function SheetWindow({ visible, title, onClose: close, busy, footer, children }: SheetProps) {
   const onClose = useCallback(() => {
     if (!busy) close();
   }, [busy, close]);

@@ -34,6 +34,7 @@ export {
   Sheet,
   KeyValue,
   SheetCoverContext,
+  SheetGroup,
   SheetInsetContext,
   type SheetProps,
   DISMISS_KEYBOARD,

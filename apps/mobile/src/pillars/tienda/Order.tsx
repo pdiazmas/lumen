@@ -1,5 +1,5 @@
 import { shopOrderNumber, type ShopOrder } from '@lumen/contracts';
-import { Button, KeyValue, SecurityAlert, StatusText, Text, space } from '@lumen/ui';
+import { Button, KeyValue, SecurityAlert, StatusText, Text, space, SheetGroup } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -74,17 +74,19 @@ function Items({
         />
       ))}
       <StatusText tone="ink" message={done ? t(`tienda.reviewDone.${done}`) : null} />
-      {rating ? (
-        <ReviewFromOrder
-          productId={rating}
-          onClose={() => setRating(null)}
-          onChanged={(what) => {
-            setDone(what);
-            setRating(null);
-            onReviewed();
-          }}
-        />
-      ) : null}
+      <SheetGroup>
+        {rating ? (
+          <ReviewFromOrder
+            productId={rating}
+            onClose={() => setRating(null)}
+            onChanged={(what) => {
+              setDone(what);
+              setRating(null);
+              onReviewed();
+            }}
+          />
+        ) : null}
+      </SheetGroup>
     </View>
   );
 }
