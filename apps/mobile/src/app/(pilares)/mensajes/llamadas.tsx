@@ -1,6 +1,15 @@
 import type { ModeKey } from '@lumen/contracts';
-import { Avatar, Button, EmptyState, IconButton, ListItem, Sheet, Text, space } from '@lumen/ui';
-import * as Clipboard from 'expo-clipboard';
+import {
+  Avatar,
+  Button,
+  EmptyState,
+  IconButton,
+  ListItem,
+  Sheet,
+  StatusText,
+  Text,
+  space,
+} from '@lumen/ui';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -16,49 +25,78 @@ import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 import type { CallRecord } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
+import { CopyButton } from '@/shell/CopyButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { clock } from '@/shell/clock';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { dayOf, groupByDay } from '@/shell/days';
+import { useToday } from '@/shell/useToday';
 
-const readCalls = (r: MessagingRuntime) => r.calls();
-const linkTo = (callId: string) => Linking.createURL(`llamada/${callId}`);
+/** El enlace dice de quién es: quien entra solo acepta la clave de esa cuenta. */
+const linkTo = (callId: string, mode: ModeKey, hostId: string) =>
+  Linking.createURL(`llamada/${callId}`, { queryParams: { de: hostId, modo: mode } });
+
+/** Lo que dura la sala de un enlace en el servidor. */
+const LINK_TTL_MS = 24 * 60 * 60_000;
 
 function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
   const { t } = useTranslation();
   // El día ya lo dice el título del grupo: en hoy y ayer basta la hora.
   const time = useFormatDate({ timeStyle: 'short' });
   const date = useFormatDate({ day: 'numeric', month: 'short' });
-  const when = dayOf(call.startedAt, new Date()) === 'earlier' ? date : time;
+  const when = dayOf(call.startedAt, useToday()) === 'earlier' ? date : time;
   const name = usePeerName(call.peerId);
-  const start = useStartCall();
-  const minutes = call.endedAt
-    ? Math.round((Date.parse(call.endedAt) - Date.parse(call.startedAt)) / 60_000)
-    : 0;
+  const { start } = useStartCall();
+  // De un grupo del que ya no se es, la llamada se abriría y se cerraría al momento.
+  const canCall = useMessagingData(
+    useCallback((r: MessagingRuntime) => r.canCall(call.peerId, call.mode), [call]),
+  );
+  // El rato de timbre no cuenta; las llamadas anteriores a apuntarlo no dicen duración.
+  const talked =
+    call.connectedAt && call.endedAt
+      ? clock(Date.parse(call.endedAt) - Date.parse(call.connectedAt))
+      : undefined;
   const kind =
     call.outcome === 'answered'
       ? t(`calls.outcome.${call.direction}`)
       : t(`calls.outcome.${call.outcome}`);
-  const subtitle = [
-    kind,
-    when(call.startedAt),
-    call.outcome === 'answered' && minutes > 0 ? t('calls.duration', { min: minutes }) : undefined,
-  ];
+  const subtitle = [kind, when(call.startedAt), talked];
   return (
     <ListItem
       leading={<Avatar name={name} />}
       title={name}
       subtitle={subtitle.filter(Boolean).join(' · ')}
+      subtitleTone={call.outcome === 'missed' ? 'danger' : undefined}
       last={last}
       trailing={
-        <IconButton
-          icon={call.video ? 'video' : 'telefono'}
-          label={t('calls.callBack', { name })}
-          onPress={
-            start.busy ? undefined : () => void start.run(call.peerId, call.mode, call.video)
-          }
-        />
+        canCall === false ? undefined : (
+          <IconButton
+            icon={call.video ? 'video' : 'telefono'}
+            label={t('calls.callBack', { name })}
+            onPress={() => start(call.peerId, call.mode, call.video)}
+          />
+        )
       }
+    />
+  );
+}
+
+/** Enlace propio: se vuelve a abrir para compartirlo o entrar. */
+function LinkRow({ call, last, onOpen }: { call: CallRecord; last: boolean; onOpen: () => void }) {
+  const { t } = useTranslation();
+  const when = useFormatDate({ day: 'numeric', month: 'short' });
+  const [openedAt] = useState(Date.now);
+  const expired = openedAt - Date.parse(call.startedAt) > LINK_TTL_MS;
+  const date = when(call.startedAt);
+  return (
+    <ListItem
+      icon="enlace"
+      title={t('calls.linkTitle')}
+      subtitle={expired ? `${date} · ${t('calls.linkExpired')}` : date}
+      chevron={!expired}
+      last={last}
+      onPress={expired ? undefined : onOpen}
     />
   );
 }
@@ -66,15 +104,17 @@ function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
 /** Enlace creado: se comparte por donde se quiera y se entra en la sala. */
 function LinkSheet({
   callId,
+  hostId,
   mode,
   onClose,
 }: {
   callId: string;
+  hostId: string;
   mode: ModeKey;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const link = linkTo(callId);
+  const link = linkTo(callId, mode, hostId);
   return (
     <Sheet visible title={t('calls.linkTitle')} onClose={onClose}>
       <Text variant="bodySm" selectable>
@@ -82,37 +122,39 @@ function LinkSheet({
       </Text>
       <Text tone="inkMuted">{t('calls.linkText')}</Text>
       <View style={{ flexDirection: 'row', gap: space[2] }}>
-        <Button
-          label={t('calls.copyLink')}
-          small
-          variant="secondary"
-          onPress={() => void Clipboard.setStringAsync(link)}
-        />
-        <Button
-          label={t('calls.shareLink')}
-          small
-          variant="secondary"
-          onPress={() => void Share.share({ message: link })}
-        />
+        <View style={{ flex: 1 }}>
+          <CopyButton label={t('calls.copyLink')} text={link} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button
+            label={t('calls.shareLink')}
+            variant="secondary"
+            block
+            onPress={() => void Share.share({ message: link })}
+          />
+        </View>
       </View>
       <Button
         label={t('calls.join')}
         block
         onPress={() => {
           onClose();
-          router.push({ pathname: '/llamada/[id]', params: { id: callId, modo: mode } });
+          router.push({
+            pathname: '/llamada/[id]',
+            params: { id: callId, de: hostId, modo: mode },
+          });
         }}
       />
     </Sheet>
   );
 }
 
-function CallsList({ mode }: { mode: ModeKey }) {
+function CallsList({ mode, accountId }: { mode: ModeKey; accountId: string }) {
+  const today = useToday();
   const { t } = useTranslation();
   const { calls } = useCall();
-  const history = (useMessagingData(useCallback(readCalls, [])) ?? []).filter(
-    (c) => c.outcome !== 'link',
-  );
+  const history =
+    useMessagingData(useCallback((r: MessagingRuntime) => r.callHistory(mode), [mode])) ?? [];
   const [link, setLink] = useState<string | null>(null);
   const create = useAction(async () => setLink((await calls!.createLink(mode)) ?? null));
   return (
@@ -128,30 +170,40 @@ function CallsList({ mode }: { mode: ModeKey }) {
             }
           />
         </View>
-        <View style={{ flex: 1 }}>
-          <Button
-            label={t('calls.createLink')}
-            variant="secondary"
-            block
-            onPress={calls && !create.busy ? () => void create.run() : undefined}
-          />
-        </View>
+        {/* En Citas solo se habla con un match: un enlace dejaría pedir paso a cualquiera. */}
+        {mode === 'dating' ? null : (
+          <View style={{ flex: 1 }}>
+            <Button
+              label={t('calls.createLink')}
+              variant="secondary"
+              block
+              onPress={calls && !create.busy ? () => void create.run() : undefined}
+            />
+          </View>
+        )}
       </View>
-      {create.error ? <Text tone="danger">{create.error}</Text> : null}
+      <StatusText message={create.error} />
       {history.length ? (
-        groupByDay(history, (c) => c.startedAt).map(({ day, list }) => (
+        groupByDay(history, (c) => c.startedAt, today).map(({ day, list }) => (
           <ListSection key={day} title={t(`center.${day}`)}>
             <View>
-              {list.map((c, i) => (
-                <CallRow key={c.id} call={c} last={i === list.length - 1} />
-              ))}
+              {list.map((c, i) => {
+                const last = i === list.length - 1;
+                return c.outcome === 'link' ? (
+                  <LinkRow key={c.id} call={c} last={last} onOpen={() => setLink(c.id)} />
+                ) : (
+                  <CallRow key={c.id} call={c} last={last} />
+                );
+              })}
             </View>
           </ListSection>
         ))
       ) : (
         <EmptyState icon="telefono" title={t('calls.noCalls')} text={t('calls.noCallsText')} />
       )}
-      {link ? <LinkSheet callId={link} mode={mode} onClose={() => setLink(null)} /> : null}
+      {link ? (
+        <LinkSheet callId={link} hostId={accountId} mode={mode} onClose={() => setLink(null)} />
+      ) : null}
     </>
   );
 }
@@ -162,7 +214,9 @@ export default function Llamadas() {
   const { mode } = useChatParams();
   return (
     <Screen header={<ScreenHeader title={t('calls.calls')} leading={<BackButton />} />}>
-      <MessagingGate>{() => <CallsList mode={mode} />}</MessagingGate>
+      <MessagingGate>
+        {(runtime) => <CallsList mode={mode} accountId={runtime.accountId} />}
+      </MessagingGate>
     </Screen>
   );
 }

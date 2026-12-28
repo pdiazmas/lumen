@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useTheme } from '../theme';
-import { colors as palette, radius, size, space } from '../tokens';
+import { radius, size, space } from '../tokens';
+import { Dot } from './Dot';
 import { useFocusRing } from './focus';
 import { Icon, type AnyIconName } from './Icon';
 import { Text } from './Text';
@@ -18,40 +18,29 @@ interface TabProps {
   onPress: () => void;
 }
 
-/** Lo que comparten las dos barras: el área pulsable de una pestaña y cómo se anuncia. */
-function TabButton({
-  item,
-  active,
-  onPress,
-  style,
-  children,
-}: TabProps & { style?: ViewStyle; children: ReactNode }) {
+function Tab({ item, active, onPress }: TabProps) {
+  const { colors, highContrast } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
+  const tone = active ? 'ink' : 'inkSubtle';
+  // Con «Alto contraste» las dos tintas son la misma: la abierta se marca además con una raya.
+  const underline = active && highContrast;
   return (
     <Pressable
       accessibilityRole="tab"
       accessibilityLabel={item.label}
       accessibilityState={{ selected: active }}
+      aria-selected={active}
+      // Con letra grande, mantener pulsado enseña la pestaña en grande (iOS): la barra no crece.
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={item.label}
       aria-current={active ? 'page' : undefined}
       onPress={onPress}
       testID={`tab-${item.key}`}
       {...focusProps}
-      style={[{ flex: 1, alignItems: 'center', justifyContent: 'center' }, style, focusStyle]}
-    >
-      {children}
-    </Pressable>
-  );
-}
-
-function Tab({ item, active, onPress }: TabProps) {
-  const { colors } = useTheme();
-  const tone = active ? 'ink' : 'inkSubtle';
-  return (
-    <TabButton
-      item={item}
-      active={active}
-      onPress={onPress}
-      style={{ gap: 3, minWidth: size.touch }}
+      style={[
+        { flex: 1, gap: 3, minWidth: size.touch, alignItems: 'center', justifyContent: 'center' },
+        focusStyle,
+      ]}
     >
       <Icon name={item.icon} tone={tone} strokeWidth={active ? 2.4 : 2} />
       <Text
@@ -66,55 +55,70 @@ function Tab({ item, active, onPress }: TabProps) {
       >
         {item.label}
       </Text>
-    </TabButton>
-  );
-}
-
-const FLAT_HEIGHT = 56;
-const OUTLINE_ONLY = new Set<AnyIconName>(['buscar', 'reproducir', 'video', 'plusSquare']);
-
-/** Pestaña de la barra plana (piel de Órbita): solo el icono, relleno en la sección abierta. */
-function FlatTab({
-  item,
-  active,
-  color,
-  onPress,
-}: {
-  item: TabItem;
-  active: boolean;
-  color: string;
-  onPress: () => void;
-}) {
-  // Los iconos con un dibujo dentro (lupa, reproducir, crear) no se rellenan: engordan el trazo.
-  const outline = OUTLINE_ONLY.has(item.icon);
-  return (
-    <TabButton item={item} active={active} onPress={onPress}>
-      <Icon
-        name={item.icon}
-        size={27}
-        color={color}
-        solid={active && !outline}
-        strokeWidth={active && outline ? 2.8 : undefined}
-      />
-    </TabButton>
+      {underline ? (
+        <View
+          testID="tab-underline"
+          style={{
+            position: 'absolute',
+            bottom: 4,
+            width: size.icon,
+            height: 2,
+            borderRadius: 1,
+            backgroundColor: colors.ink,
+          }}
+        />
+      ) : null}
+    </Pressable>
   );
 }
 
 export interface TabBarCenter {
   label: string;
+  /** Lo que está abierto vive dentro de este botón, no en una pestaña de la barra. */
+  active?: boolean;
+  /** Dentro hay algo sin ver. Se dice también en `label`. */
+  dot?: boolean;
   onPress: () => void;
 }
 
 const CENTER_SIZE = 44;
+/** Aro que rodea al botón del centro cuando lo que está abierto salió de él. */
+const RING_GAP = 3;
+const RING_WIDTH = 2;
+const RING_SIZE = CENTER_SIZE + 2 * (RING_GAP + RING_WIDTH);
 
 /** Botón redondo del centro de la barra: abre lo que no cabe en ella. */
-function CenterButton({ label, onPress, fill, ink }: TabBarCenter & { fill: string; ink: string }) {
+function CenterButton({
+  label,
+  active,
+  dot,
+  onPress,
+  fill,
+  ink,
+}: TabBarCenter & { fill: string; ink: string }) {
   const { focusProps, focusStyle } = useFocusRing();
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      {active ? (
+        <View
+          pointerEvents="none"
+          testID="tab-center-ring"
+          style={{
+            position: 'absolute',
+            width: RING_SIZE,
+            height: RING_SIZE,
+            borderRadius: radius.full,
+            borderWidth: RING_WIDTH,
+            borderColor: fill,
+          }}
+        />
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
+        accessibilityState={{ selected: active }}
+        accessibilityShowsLargeContentViewer
+        accessibilityLargeContentTitle={label}
         onPress={onPress}
         testID="tab-center"
         hitSlop={space[1]}
@@ -133,6 +137,18 @@ function CenterButton({ label, onPress, fill, ink }: TabBarCenter & { fill: stri
       >
         <Icon name="anadir" size={24} color={ink} strokeWidth={2.4} />
       </Pressable>
+      {dot ? (
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', width: CENTER_SIZE, height: CENTER_SIZE }}
+        >
+          {/* El aro del color del fondo lo separa del botón, que es del mismo color. */}
+          <Dot
+            testID="tab-center-dot"
+            style={{ top: -3, right: -3, width: 14, height: 14, borderWidth: 3, borderColor: ink }}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -154,7 +170,6 @@ export function TabBar({
   onSelect,
   label,
   bottomInset = 0,
-  onMedia,
   backdrop,
   center,
 }: {
@@ -164,46 +179,13 @@ export function TabBar({
   /** Nombre de la barra para el lector de pantalla, en el idioma de la app. */
   label: string;
   bottomInset?: number;
-  /** Sobre vídeo a pantalla completa (Reels): la barra plana va en negro con iconos blancos. */
-  onMedia?: boolean;
   /** Fondo de la franja tras la cápsula, si la pantalla de encima no usa el de LUMEN. */
   backdrop?: string;
   /** Botón del centro («Más»). */
   center?: TabBarCenter;
 }) {
-  const { colors, skin } = useTheme();
+  const { colors } = useTheme();
   const [left, right] = sides(items, center);
-  if (skin) {
-    const tone = onMedia ? palette.dark : colors;
-    const flat = (tabs: TabItem[]) =>
-      tabs.map((item) => (
-        <FlatTab
-          key={item.key}
-          item={item}
-          active={item.key === active}
-          color={tone.ink}
-          onPress={() => onSelect(item.key)}
-        />
-      ));
-    return (
-      <View
-        accessibilityRole="tablist"
-        accessibilityLabel={label}
-        style={{
-          flexDirection: 'row',
-          height: FLAT_HEIGHT + bottomInset,
-          paddingBottom: bottomInset,
-          backgroundColor: tone.surface0,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          borderTopColor: tone.border,
-        }}
-      >
-        {flat(left)}
-        {center ? <CenterButton {...center} fill={tone.ink} ink={tone.surface0} /> : null}
-        {flat(right)}
-      </View>
-    );
-  }
   const capsule = (tabs: TabItem[]) =>
     tabs.map((item) => (
       <Tab

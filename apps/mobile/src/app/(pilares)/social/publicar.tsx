@@ -1,4 +1,4 @@
 import Publish from '@/pillars/social/Publish';
-import { socialScreen } from '@/shell/SocialTheme';
+import { darkScreen } from '@/shell/SocialTheme';
 
-export default socialScreen(Publish);
+export default darkScreen(Publish);

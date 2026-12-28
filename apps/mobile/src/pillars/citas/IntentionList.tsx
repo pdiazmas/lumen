@@ -8,7 +8,7 @@ export function IntentionList({
   value,
   onChange,
 }: {
-  value: Intention;
+  value: Intention | null;
   onChange: (value: Intention) => void;
 }) {
   const { t } = useTranslation();

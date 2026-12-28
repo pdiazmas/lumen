@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ComponentRef, type RefObject } from 'react';
 import { Keyboard, TextInput, type ScrollView } from 'react-native';
+import { accessibilityNow } from '@/state/systemAccessibility';
 
 /** Si no cabe todo, lo que se enseña bajo el campo activo: su ayuda o error y la opción siguiente. */
 const ROOM_BELOW = 120;
@@ -29,7 +30,11 @@ export function useRevealFocusedInput(scroll: RefObject<ComponentRef<typeof Scro
           const toEnd = contentHeight.current - (offset.current + viewHeight);
           const inputBottom = inputY + inputHeight - (viewY + viewHeight);
           const scrollBy = toEnd > 0 && inputY - toEnd >= viewY ? toEnd : inputBottom + ROOM_BELOW;
-          if (scrollBy > 0) view.scrollTo({ y: offset.current + scrollBy, animated: true });
+          if (scrollBy > 0)
+            view.scrollTo({
+              y: offset.current + scrollBy,
+              animated: !accessibilityNow().reduceMotion,
+            });
         }),
       );
     }, SETTLE_MS);

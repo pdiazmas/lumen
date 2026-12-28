@@ -1,23 +1,25 @@
-import { Button, SecurityAlert, Text, space } from '@lumen/ui';
+import { Button, SecurityAlert, StatusText, Text, space } from '@lumen/ui';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
 import { MessagingFallback } from '@/features/messaging/MessagingGate';
 import { QrCode } from '@/features/messaging/QrCode';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { useMessaging, useMessagingData } from '@/messaging/state';
+import { useChangedIdentity, useMessaging } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
 import { askPermission } from '@/shell/permission';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 
 const QR_SIZE = 220;
 
-/** Las 60 cifras en bloques de cinco, seis por línea. */
+/** Las 60 cifras en bloques de cinco, cuatro por línea: caben en un móvil estrecho. */
 const formatDigits = (digits: string) =>
-  (digits.match(/.{1,30}/g) ?? []).map((line) => line.match(/.{1,5}/g)!.join(' ')).join('\n');
+  (digits.match(/.{1,20}/g) ?? []).map((line) => line.match(/.{1,5}/g)!.join(' ')).join('\n');
 
 function Scanner({ onScanned }: { onScanned: (data: string) => void }) {
   const { t } = useTranslation();
@@ -45,21 +47,29 @@ function Scanner({ onScanned }: { onScanned: (data: string) => void }) {
 function VerifyScreen({ runtime, peerId }: { runtime: MessagingRuntime; peerId: string }) {
   const { t } = useTranslation();
   const name = usePeerName(peerId);
-  const read = useCallback((r: MessagingRuntime) => r.safetyNumber(peerId), [peerId]);
-  const safety = useMessagingData(read);
+  // Si cambia de identidad con la pantalla abierta, el código es otro.
+  const changed = useChangedIdentity([peerId]);
+  const { data, failed, reload } = useResource(
+    useCallback(
+      async () => ({ changed, safety: await runtime.safetyNumber(peerId) }),
+      [runtime, peerId, changed],
+    ),
+  );
+  const safety = data?.changed === changed ? data.safety : null;
   const [scanning, setScanning] = useState(false);
   const [match, setMatch] = useState<boolean | null>(null);
 
-  const check = async (scanned: string) => {
+  const check = useAction(async (scanned: string) => {
     setScanning(false);
+    setMatch(null);
     setMatch(await runtime.matchesScanned(peerId, scanned));
-  };
+  });
 
   const header = <ScreenHeader title={t('messages.verify')} leading={<BackButton />} />;
   if (!safety)
     return (
-      <Screen header={header}>
-        <Text tone="inkMuted">{t('messages.noSession')}</Text>
+      <Screen header={header} failed={failed} loading={!data && !failed} onRefresh={reload}>
+        {data && !failed ? <Text tone="inkMuted">{t('messages.noSession')}</Text> : null}
       </Screen>
     );
   return (
@@ -67,28 +77,26 @@ function VerifyScreen({ runtime, peerId }: { runtime: MessagingRuntime; peerId: 
       header={header}
       footer={
         scanning ? null : (
-          <Button
-            icon="qr"
-            label={t('messages.scan', { name })}
-            block
-            onPress={() => setScanning(true)}
-          />
+          <Button icon="qr" label={t('messages.scan')} block onPress={() => setScanning(true)} />
         )
       }
     >
       <Text tone="inkMuted">{t('messages.verifyIntro', { name })}</Text>
       {scanning ? (
-        <Scanner onScanned={(data) => void check(data)} />
+        <Scanner onScanned={(code) => void check.run(code)} />
       ) : (
         <QrCode value={safety.scannable} size={QR_SIZE} label={t('messages.qr')} />
       )}
       <Text
         variant="mono"
         align="center"
-        accessibilityLabel={safety.displayable.split('').join(' ')}
+        accessibilityLabel={(safety.displayable.match(/.{1,5}/g) ?? [])
+          .map((block) => block.split('').join(' '))
+          .join(', ')}
       >
         {formatDigits(safety.displayable)}
       </Text>
+      <StatusText message={check.error} />
       {match === true ? (
         <SecurityAlert
           tone="success"

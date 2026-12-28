@@ -1,7 +1,7 @@
 import { ADDRESSES_MAX, LumenError, type Address, type AddressInput } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, eq } from 'drizzle-orm';
-import type { ComidaContext } from './context';
+import { lockAccount, type ComidaContext } from './context';
 import { addresses } from './schema';
 
 /** Direcciones guardadas con sus instrucciones de entrega (COM-33). */
@@ -18,10 +18,28 @@ export class AddressService {
   }
 
   async add(ownerId: string, input: AddressInput): Promise<Address> {
-    if ((await this.list(ownerId)).length >= ADDRESSES_MAX) throw new LumenError('CONFLICT');
-    const address = { id: uuidv7(), ...input };
-    await this.ctx.db.insert(addresses).values({ ...address, ownerId });
-    return address;
+    return this.ctx.db.transaction(async (tx) => {
+      await lockAccount(tx, ownerId);
+      // La misma dirección otra vez es un reintento: no se guarda repetida.
+      const [same] = await tx
+        .select({ id: addresses.id })
+        .from(addresses)
+        .where(
+          and(
+            eq(addresses.ownerId, ownerId),
+            eq(addresses.label, input.label),
+            eq(addresses.line, input.line),
+            eq(addresses.instructions, input.instructions),
+            eq(addresses.contactless, input.contactless),
+          ),
+        );
+      if (same) return { id: same.id, ...input };
+      const mine = await tx.$count(addresses, eq(addresses.ownerId, ownerId));
+      if (mine >= ADDRESSES_MAX) throw new LumenError('CONFLICT');
+      const address = { id: uuidv7(), ...input };
+      await tx.insert(addresses).values({ ...address, ownerId });
+      return address;
+    });
   }
 
   /** Borrar una dirección ajena o que no existe no hace nada. */

@@ -1,5 +1,5 @@
 import type { TransparencyReport } from '@lumen/contracts';
-import { and, count, gte, lt, sql } from 'drizzle-orm';
+import { aliasedTable, and, count, eq, gte, lt, notExists, sql } from 'drizzle-orm';
 import type { ModerationContext } from './context';
 import { appeals, cases, decisions } from './schema';
 
@@ -13,7 +13,24 @@ export class TransparencyService {
   async report(from: Date, to: Date): Promise<TransparencyReport> {
     const { db } = this.ctx;
     const opened = and(gte(cases.openedAt, from), lt(cases.openedAt, to));
-    const decided = and(gte(decisions.decidedAt, from), lt(decisions.decidedAt, to));
+    // Deshacer una medida por una reclamación ya sale en las reclamaciones: no es otra decisión.
+    const claimed = aliasedTable(decisions, 'claimed');
+    const undoing = db
+      .select({ id: appeals.id })
+      .from(appeals)
+      .innerJoin(claimed, eq(claimed.id, appeals.decisionId))
+      .where(
+        and(
+          eq(claimed.caseId, decisions.caseId),
+          eq(appeals.status, 'revocada'),
+          eq(appeals.resolvedAt, decisions.decidedAt),
+        ),
+      );
+    const decided = and(
+      gte(decisions.decidedAt, from),
+      lt(decisions.decidedAt, to),
+      notExists(undoing),
+    );
     const byReason = await db
       .select({ key: cases.reason, n: count() })
       .from(cases)

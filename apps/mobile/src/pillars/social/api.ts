@@ -30,7 +30,7 @@ import {
   type FeedMode,
   type ReelsScope,
   type Interest,
-  type SafetySettings,
+  type SafetyUpdate,
   type SocialReport,
   type Filter,
   type VideoDetails,
@@ -63,13 +63,13 @@ export const socialApi = {
     authedRequest(`${BASE}/profile`, { method: 'PUT', body, schema: SocialProfileSchema }),
   profile: (username: string) =>
     authedRequest(`${BASE}/profiles/${id(username)}`, { schema: SocialProfileSchema }),
-  people: (accountId: string, list: PeopleList, cursor?: string | null) => {
+  people: (accountId: string, list: PeopleList, cursor?: string | null, q?: string) => {
     const path = {
       seguidores: `${BASE}/profiles/${id(accountId)}/followers`,
       seguidos: `${BASE}/profiles/${id(accountId)}/following`,
       solicitudes: `${BASE}/follow-requests`,
     }[list];
-    return authedRequest(`${path}${query({ cursor })}`, {
+    return authedRequest(`${path}${query({ cursor, q })}`, {
       schema: PeoplePageSchema,
     });
   },
@@ -150,6 +150,13 @@ export const postsApi = {
       method: liked ? 'POST' : 'DELETE',
       schema: LikeResponseSchema,
     }),
+  likers: (postId: string, cursor?: string | null) =>
+    authedRequest(`${BASE}/posts/${id(postId)}/likes${query({ cursor })}`, {
+      schema: PeoplePageSchema,
+    }),
+  /** «No me interesa»: no se vuelve a recomendar. */
+  notInterested: (postId: string) =>
+    authedRequest(`${BASE}/posts/${id(postId)}/not-interested`, { method: 'PUT' }),
   comments: (postId: string, cursor?: string | null) =>
     authedRequest(`${BASE}/posts/${id(postId)}/comments${query({ cursor })}`, {
       schema: CommentPageSchema,
@@ -181,6 +188,8 @@ export const postsApi = {
       body: { name },
       schema: CollectionSchema,
     }),
+  renameCollection: (collectionId: string, name: string) =>
+    authedRequest(`${BASE}/collections/${id(collectionId)}`, { method: 'PUT', body: { name } }),
   deleteCollection: (collectionId: string) =>
     authedRequest(`${BASE}/collections/${id(collectionId)}`, { method: 'DELETE' }),
   hashtag: (tag: string) =>
@@ -235,7 +244,6 @@ export const storiesApi = {
     authedRequest(`${BASE}/highlights/${id(highlightId)}`, { method: 'DELETE' }),
 };
 
-/** Explorar, lugares, reposts, coautorías y archivo (SOC-12, 14, 16, 33). */
 /** Anuncios en Reels (EMP-06). */
 export const adsApi = {
   forReels: () => authedRequest(`${BASE}/reels/ads`, { schema: ReelAdsSchema }),
@@ -253,6 +261,7 @@ export const adsApi = {
   remove: (adId: string) => authedRequest(`${BASE}/ads/${id(adId)}`, { method: 'DELETE' }),
 };
 
+/** Explorar, lugares, reposts, coautorías y archivo (SOC-12, 14, 16, 33). */
 export const discoveryApi = {
   explore: (interest?: Interest | null, cursor?: string | null) =>
     authedRequest(`${BASE}/explore${query({ interest, cursor })}`, { schema: PostPageSchema }),
@@ -285,6 +294,7 @@ export const discoveryApi = {
       method: 'PUT',
       body: { accept },
     }),
+  untag: (postId: string) => authedRequest(`${BASE}/posts/${id(postId)}/tag`, { method: 'DELETE' }),
   archive: (postId: string, archived: boolean) =>
     authedRequest(`${BASE}/posts/${id(postId)}/archive`, {
       method: 'PUT',
@@ -298,7 +308,8 @@ export const discoveryApi = {
 /** Controles de seguridad, restringidos y denuncias (SOC-24, SOC-36). */
 export const controlsApi = {
   overview: () => authedRequest(`${BASE}/safety`, { schema: SafetyOverviewSchema }),
-  update: (body: SafetySettings) =>
+  /** Solo lo que cambia: así dos cambios seguidos no se deshacen entre sí. */
+  update: (body: SafetyUpdate) =>
     authedRequest(`${BASE}/safety`, { method: 'PUT', body, schema: SafetyOverviewSchema }),
   limit: (days: number | null) =>
     authedRequest(`${BASE}/safety/limit`, {
@@ -311,5 +322,8 @@ export const controlsApi = {
     on
       ? authedRequest(`${BASE}/restricted`, { method: 'POST', body: { accountId } })
       : authedRequest(`${BASE}/restricted/${id(accountId)}`, { method: 'DELETE' }),
+  muted: () => authedRequest(`${BASE}/muted`, { schema: RestrictedListSchema }),
+  mute: (accountId: string, on: boolean) =>
+    authedRequest(`${BASE}/muted/${id(accountId)}`, { method: on ? 'PUT' : 'DELETE' }),
   report: (body: SocialReport) => authedRequest(`${BASE}/reports`, { method: 'POST', body }),
 };

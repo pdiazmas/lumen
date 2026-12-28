@@ -3,7 +3,10 @@ import { shareFile } from '@/shell/shareFile';
 import type { ExportedMessage } from './exportMessages';
 
 /** Copia de datos: lo del servidor y, si se piden, los mensajes que solo tiene este móvil. */
-export type DeviceExport = DataExport & { messages?: ExportedMessage[] };
+export type DeviceExport = DataExport & {
+  messages?: ExportedMessage[];
+  people?: Record<string, string>;
+};
 
 /** Entrega la copia como archivo .json: descarga en la web y hoja de compartir en el móvil. */
 export const saveExport = (data: DeviceExport): Promise<void> =>

@@ -1,17 +1,14 @@
 import { LumenError, type WorkProfile, type WorkProfileInput } from '@lumen/contracts';
 import { eq, inArray } from 'drizzle-orm';
-import type { TrabajoContext } from './context';
+import type { TrabajoContext, TrabajoDb } from './context';
 import { profiles } from './schema';
 
 /** Perfil profesional y señal de «disponible para trabajar» (TRA-01, TRA-03). */
 export class ProfileService {
   constructor(private readonly ctx: TrabajoContext) {}
 
-  async get(accountId: string): Promise<WorkProfile | null> {
-    const [row] = await this.ctx.db
-      .select()
-      .from(profiles)
-      .where(eq(profiles.accountId, accountId));
+  async get(accountId: string, db: TrabajoDb = this.ctx.db): Promise<WorkProfile | null> {
+    const [row] = await db.select().from(profiles).where(eq(profiles.accountId, accountId));
     return row?.data ?? null;
   }
 

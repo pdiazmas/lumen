@@ -2,7 +2,7 @@
   "name": "@lumen/identity",
   "version": "0.0.0",
   "private": true,
-  "description": "N\u00facleo de identidad: cuentas, c\u00f3digos de acceso, nombre de usuario, passkeys, dos pasos y sesiones (NUC)",
+  "description": "Núcleo de identidad: cuentas, códigos de acceso, nombre de usuario, passkeys, dos pasos y sesiones (NUC)",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -16,7 +16,8 @@
     "@lumen/crypto": "workspace:*",
     "@simplewebauthn/server": "14.2.1",
     "drizzle-orm": "0.45.4",
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "@lumen/search": "workspace:*"
   },
   "files": [
     "dist",

@@ -1,9 +1,9 @@
 import { TOPUP_SOURCES, type Movement, type TopupSource } from '@lumen/contracts';
 import { Button, Chip, ListItem, PaymentSheet, Text, type IconName } from '@lumen/ui';
-import { useRef, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
@@ -11,7 +11,8 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { Done } from './Done';
-import { newOperationKey, parseAmount } from './money';
+import { parseAmount } from './money';
+import { useMoneyAction } from '@/purchases/useMoneyAction';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 
 const QUICK_EUROS = [20, 50, 100, 200];
@@ -19,29 +20,46 @@ const SOURCE_ICONS: Record<TopupSource, IconName> = { tarjeta: 'tarjeta', monede
 
 /**
  * Recargar la cuenta (m-ban-recargar, BAN-11). En el banco de pruebas la recarga es simulada: no se
- * cobra a ninguna tarjeta. La hoja de pago pide confirmar antes de mover nada.
+ * cobra a ninguna tarjeta. La hoja de pago pide confirmar antes de mover nada. Con `volver` se abrió
+ * a mitad de una compra, y al acabar se regresa a ella (R7B-01); `importe` es lo que le falta.
  */
 export default function Topup() {
   const { t } = useTranslation();
+  const { volver, importe = '50' } = useLocalSearchParams<{ volver?: string; importe?: string }>();
   const euros = useEuros();
-  const [amount, setAmount] = useState('50');
+  const [amount, setAmount] = useState(importe);
   const [source, setSource] = useState<TopupSource>('tarjeta');
   const [confirming, setConfirming] = useState(false);
   const [done, setDone] = useState<Movement | null>(null);
-  // Una clave por operación: si la red falla y se reintenta, no se recarga dos veces.
-  const key = useRef(newOperationKey());
   const cents = parseAmount(amount);
-  const topup = useAction(async () => {
-    if (!cents) return;
-    setDone(await bancoApi.topup({ amountCents: cents, source, idempotencyKey: key.current }));
-    setConfirming(false);
-  });
+  const topup = useMoneyAction(
+    'recarga',
+    async (body: { amountCents: number; source: TopupSource }, idempotencyKey) => {
+      const movement = await bancoApi.topup({ ...body, idempotencyKey });
+      setDone(movement);
+      setConfirming(false);
+      return movement;
+    },
+  );
+  const confirm = () => {
+    topup.reset();
+    setConfirming(true);
+  };
   if (done) {
     return (
       <Done
         title={t('banco.topupDone')}
         headline={t('banco.topupDone')}
         text={t('banco.topupDoneText', { amount: euros(done.amountCents) })}
+        back={
+          volver
+            ? {
+                label: volver === 'compra' ? 'purchase.backToPayment' : 'banco.done',
+                go: () => router.back(),
+              }
+            : undefined
+        }
+        repeated={topup.repeated && { at: done.at, onAgain: () => setDone(null) }}
       />
     );
   }
@@ -52,18 +70,11 @@ export default function Topup() {
         <Button
           label={cents ? t('banco.topupAmount', { amount: euros(cents) }) : t('banco.topup')}
           block
-          onPress={cents ? () => setConfirming(true) : undefined}
+          onPress={cents ? confirm : undefined}
         />
       }
     >
-      <AmountField
-        help={t('banco.amountHelp')}
-        value={amount}
-        onChangeText={(text) => {
-          setAmount(text);
-          key.current = newOperationKey();
-        }}
-      />
+      <AmountField help={t('banco.amountHelp')} value={amount} onChangeText={setAmount} />
       {/* Los importes rápidos en una sola fila, sin partirse en dos líneas. */}
       <HorizontalRow>
         {QUICK_EUROS.map((value) => (
@@ -71,10 +82,7 @@ export default function Topup() {
             key={value}
             label={euros(value * 100)}
             selected={cents === value * 100}
-            onPress={() => {
-              setAmount(String(value));
-              key.current = newOperationKey();
-            }}
+            onPress={() => setAmount(String(value))}
           />
         ))}
       </HorizontalRow>
@@ -106,7 +114,7 @@ export default function Topup() {
         ]}
         confirmLabel={t('banco.confirm')}
         cancelLabel={t('banco.cancel')}
-        onConfirm={() => void topup.run()}
+        onConfirm={() => (cents ? void topup.run({ amountCents: cents, source }) : undefined)}
         onClose={() => setConfirming(false)}
         loading={topup.busy}
         error={topup.error}

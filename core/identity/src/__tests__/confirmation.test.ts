@@ -1,5 +1,5 @@
 import { CONFIRMATION_TTL_SECONDS } from '../confirmation';
-import { setupIdentity, signUp } from '../testing';
+import { DEVICE, PHONE, setupIdentity, signUp } from '../testing';
 
 describe('confirmar la identidad antes de una acción delicada (EST-60, SEG-03)', () => {
   let env: Awaited<ReturnType<typeof setupIdentity>>;
@@ -41,11 +41,24 @@ describe('confirmar la identidad antes de una acción delicada (EST-60, SEG-03)'
     await signUp(env, undefined, '+34600111222');
     const me = await principalOf(mine.tokens.accessToken);
     env.clock.advance(CONFIRMATION_TTL_SECONDS + 1);
-    const { challengeId } = await env.identity.otp.start({
-      contact: { channel: 'phone', destination: '+34600111222' },
-    });
+    const contact = { channel: 'phone' as const, destination: '+34600111222' };
+    const theirs = await env.identity.otp.start({ contact }, 'confirm');
     await expect(
-      env.identity.confirmation.confirm(me, challengeId, env.sender.lastCode()),
+      env.identity.confirmation.confirm(me, theirs.challengeId, env.sender.lastCode()),
     ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+  });
+
+  test('un código pedido para entrar no confirma, ni el de confirmar abre sesión', async () => {
+    const { tokens } = await signUp(env);
+    const me = await principalOf(tokens.accessToken);
+    const expired = { code: 'CHALLENGE_EXPIRED' };
+    const login = await env.identity.otp.start({ contact: PHONE });
+    await expect(
+      env.identity.confirmation.confirm(me, login.challengeId, env.sender.lastCode()),
+    ).rejects.toMatchObject(expired);
+    const { challengeId } = await env.identity.confirmation.start(me);
+    await expect(
+      env.identity.access.verifyCode({ challengeId, code: env.sender.lastCode(), device: DEVICE }),
+    ).rejects.toMatchObject(expired);
   });
 });

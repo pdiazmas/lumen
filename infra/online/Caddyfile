@@ -10,6 +10,9 @@
 		reverse_proxy calls:7880
 	}
 	handle {
-		reverse_proxy server:3000
+		# Al desplegar, lo que llega mientras el servidor arranca espera en vez de fallar.
+		reverse_proxy server:3000 {
+			lb_try_duration 30s
+		}
 	}
 }

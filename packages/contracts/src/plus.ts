@@ -25,6 +25,19 @@ export const PLUS_PRODUCTS: Record<PaidPlusTier, string> = {
   total: 'lumen.total.mensual',
 };
 
+/** El plan vigente de una persona, como lo ve soporte en su caso. */
+export const StaffPlusSchema = z
+  .object({
+    tier: PlusTierSchema.exclude(['gratis']),
+    /** Dentro del mes de prueba: no hay nada que devolver. */
+    trial: z.boolean(),
+    startedAt: IsoDateTimeSchema,
+    /** Si ya la ha cancelado, hasta cuándo le dura. */
+    endsAt: IsoDateTimeSchema.nullable(),
+  })
+  .strict();
+export type StaffPlus = z.infer<typeof StaffPlusSchema>;
+
 export const PlusStatusSchema = z
   .object({
     tier: PlusTierSchema,

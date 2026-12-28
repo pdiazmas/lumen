@@ -1,0 +1,1 @@
+ALTER TABLE "trabajo"."activity" ADD COLUMN "subject_id" uuid;

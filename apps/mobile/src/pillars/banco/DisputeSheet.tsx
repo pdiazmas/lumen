@@ -1,14 +1,16 @@
 import {
   DISPUTE_DETAILS_MAX,
   DISPUTE_REASONS,
+  DISPUTE_WINDOW_DAYS,
   type Dispute,
   type DisputeReason,
 } from '@lumen/contracts';
-import { Button, ListItem, Sheet, Text, TextField } from '@lumen/ui';
+import { announce, Button, ListItem, Sheet, Text, TextField, StatusText } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
 import { bancoApi } from './api';
 
 /** Reclamar un cargo de tarjeta (BAN-33): el motivo y, si se quiere, qué pasó. */
@@ -25,14 +27,26 @@ export function DisputeSheet({
 }) {
   const { t } = useTranslation();
   const [reason, setReason] = useState<DisputeReason | null>(null);
+  const { data: status } = useResource(bancoApi.status);
   const [details, setDetails] = useState('');
-  const send = useAction(async () => {
-    if (!reason) return;
-    onDone(await bancoApi.dispute(movementId, { reason, details: details.trim() }));
-  });
+  const send = useAction(
+    async () => {
+      if (!reason) return;
+      const dispute = await bancoApi.dispute(movementId, { reason, details: details.trim() });
+      announce(t('banco.said.disputed'));
+      onDone(dispute);
+    },
+    { CONFLICT: 'banco.dispute.already', VALIDATION_FAILED: 'banco.dispute.tooLate' },
+  );
   return (
-    <Sheet visible title={t('banco.dispute.open')} onClose={onClose}>
-      <Text tone="inkMuted">{t('banco.dispute.text', { merchant })}</Text>
+    <Sheet visible title={t('banco.dispute.open')} onClose={onClose} busy={send.busy}>
+      <Text tone="inkMuted">
+        {[
+          t('banco.dispute.text', { merchant }),
+          t('banco.dispute.term', { days: DISPUTE_WINDOW_DAYS }),
+        ].join(' ')}
+      </Text>
+      {status?.sandbox ? <Text tone="inkMuted">{t('banco.dispute.sandbox')}</Text> : null}
       <View accessibilityRole="radiogroup">
         {DISPUTE_REASONS.map((item, i) => (
           <ListItem
@@ -52,7 +66,7 @@ export function DisputeSheet({
         maxLength={DISPUTE_DETAILS_MAX}
         multiline
       />
-      {send.error ? <Text tone="danger">{send.error}</Text> : null}
+      <StatusText message={send.error} />
       <Button
         label={t('banco.dispute.send')}
         variant="primary"

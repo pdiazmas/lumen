@@ -4,11 +4,11 @@ import { initCrypto } from '@lumen/crypto';
 import { MemoryBlobStore } from '@lumen/messaging';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { createTienda, TIENDA_MIGRATIONS, type TiendaContext, type TiendaDb } from './index';
+import { createTienda, TIENDA_MIGRATIONS, type TiendaDb, type TiendaPorts } from './index';
 import * as schema from './schema';
 
 /** La cartera y la identidad las pone quien prueba (las reales en las pruebas del servidor). */
-export async function createTestTienda(ports: Pick<TiendaContext, 'wallet' | 'isVerified'>) {
+export async function createTestTienda(ports: TiendaPorts) {
   await initCrypto();
   const client = new PGlite();
   const db = drizzle({ client, schema });

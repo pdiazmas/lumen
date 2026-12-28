@@ -4,10 +4,12 @@ import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { ffmpeg, inTempDir, NO_METADATA, probe, validDuration } from './ffmpeg';
 import { saveLimited } from './limits';
+import { videoQueue } from './queue';
 
 const ACCEPTED_FORMATS = ['mov', 'mp4', 'm4a', '3gp', 'matroska', 'webm'];
-const MAX_W = 1080;
-const MAX_H = 1920;
+const MAX_WIDTH = 1080;
+/** Más imágenes por segundo doblan el peso sin que se note en un móvil. */
+const MAX_FPS = '30';
 
 /** Filtros de ffmpeg para vídeo, los mismos que `photoFilter` (m-soc-camara). */
 const VIDEO_FILTERS: Record<Filter, string | null> = {
@@ -36,6 +38,10 @@ export interface VideoOptions {
   maxBytes: number;
   trim: Trim;
   filter: Filter;
+  /** Ancho máximo del resultado (1080 si no se dice): con menos, hace falta menos memoria. */
+  maxWidth?: number;
+  /** Se cancela si quien sube el vídeo se va. */
+  signal?: AbortSignal;
 }
 
 /** Comprueba que es un vídeo de verdad y devuelve cuántos segundos hay que guardar. */
@@ -48,24 +54,27 @@ async function validLength(path: string, trim: Trim): Promise<number> {
 }
 
 /** Recodifica en `dir`: H.264 y AAC, como máximo 1080 × 1920, recortado y con el filtro elegido. */
-async function encode(dir: string, body: Readable, options: VideoOptions): Promise<CleanVideo> {
-  const input = join(dir, 'entrada');
+async function encode(dir: string, input: string, options: VideoOptions): Promise<CleanVideo> {
   const output = join(dir, 'video.mp4');
   const posterPath = join(dir, 'portada.jpg');
-  await saveLimited(body, input, options.maxBytes);
-  const { trim, filter } = options;
+  const { trim, filter, signal, maxWidth = MAX_WIDTH } = options;
+  signal?.throwIfAborted();
   const length = await validLength(input, trim);
-  const scale = `scale=w=${MAX_W}:h=${MAX_H}:force_original_aspect_ratio=decrease:force_divisible_by=2`;
+  const scale = `scale=w=${maxWidth}:h=${Math.round((maxWidth * 16) / 9)}:force_original_aspect_ratio=decrease:force_divisible_by=2`;
   const vf = [scale, VIDEO_FILTERS[filter]].filter(Boolean).join(',');
-  await ffmpeg([
-    ...['-ss', String(trim.start), '-i', input, '-t', String(length)],
-    ...['-map', '0:v:0', '-map', '0:a:0?', '-vf', vf],
-    ...['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p'],
-    ...['-c:a', 'aac', '-b:a', '128k'],
-    ...NO_METADATA,
-    ...['-movflags', '+faststart', '-y', output],
-  ]);
-  await ffmpeg(['-i', output, '-frames:v', '1', '-q:v', '3', '-y', posterPath]);
+  await ffmpeg(
+    [
+      ...['-ss', String(trim.start), '-i', input, '-t', String(length)],
+      ...['-map', '0:v:0', '-map', '0:a:0?', '-vf', vf],
+      ...['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p'],
+      ...['-fpsmax', MAX_FPS],
+      ...['-c:a', 'aac', '-b:a', '128k'],
+      ...NO_METADATA,
+      ...['-movflags', '+faststart', '-y', output],
+    ],
+    signal,
+  );
+  await ffmpeg(['-i', output, '-frames:v', '1', '-q:v', '3', '-y', posterPath], signal);
   const out = await probe(output);
   const stream = out.streams?.find((s) => s.codec_type === 'video');
   const { size } = await stat(output);
@@ -88,4 +97,13 @@ export const transcodeVideo = <T>(
   body: Readable,
   options: VideoOptions,
   use: (video: CleanVideo) => Promise<T>,
-): Promise<T> => inTempDir('lumen-video-', (dir) => encode(dir, body, options), use);
+): Promise<T> =>
+  inTempDir(
+    'lumen-video-',
+    async (dir) => {
+      const input = join(dir, 'entrada');
+      await saveLimited(body, input, options.maxBytes);
+      return videoQueue(() => encode(dir, input, options));
+    },
+    use,
+  );

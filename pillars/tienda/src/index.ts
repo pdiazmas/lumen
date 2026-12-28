@@ -1,7 +1,9 @@
+import { isEmptyCopy } from '@lumen/contracts';
 import { eq } from 'drizzle-orm';
 import { CatalogService } from './catalog';
 import { tiendaCenterSource } from './center';
 import type { TiendaContext } from './context';
+import { exportTiendaRows } from './export';
 import { TiendaModeration } from './moderation';
 import { ShopOrderService } from './orders';
 import { PhotoService } from './photos';
@@ -10,6 +12,9 @@ import { reviews, saved } from './schema';
 import { SellerService } from './seller';
 
 export * from './context';
+export type { AdsOfProducts } from './orders';
+export type { ReportedKind } from './moderation';
+export { TIENDA_COPY } from './export';
 export * as tiendaSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `tienda`. */
@@ -21,7 +26,7 @@ export function createTienda(ctx: TiendaContext) {
   const photos = new PhotoService(ctx);
   const orders = new ShopOrderService(ctx, catalog);
   const seller = new SellerService(ctx, catalog, orders, photos);
-  const moderation = new TiendaModeration(ctx);
+  const moderation = new TiendaModeration(ctx, catalog, photos, orders);
   const opinions = new ProductReviewService(ctx);
   return {
     ctx,
@@ -34,24 +39,31 @@ export function createTienda(ctx: TiendaContext) {
     center: tiendaCenterSource(ctx),
     /** Plazos, devoluciones e ingresos pendientes. Se llama cada hora desde el servidor. */
     settle: () => orders.settle(),
-    purgeUnusedPhotos: () => photos.purgeUnused(),
+    /** Fotos que ya no usa nadie, también las que solo guardaba una denuncia sin dueño. */
+    async purgeUnusedPhotos() {
+      await moderation.purgeOrphans();
+      return photos.purgeUnused();
+    },
 
     /** Copia de los datos de la Tienda de una cuenta (NUC-13). */
     async exportAccount(accountId: string) {
-      const [history, own, written, liked] = await Promise.all([
-        orders.list(accountId),
+      const [history, own, rows, liked] = await Promise.all([
+        orders.everyBought(accountId),
         seller.panel(accountId),
-        ctx.db.select().from(reviews).where(eq(reviews.authorId, accountId)),
+        exportTiendaRows(ctx, accountId),
         ctx.db.select().from(saved).where(eq(saved.accountId, accountId)),
       ]);
-      if (!own.shop && ![history, written, liked].some((part) => part.length)) return null;
-      return {
+      const copy = {
+        ...rows,
         orders: history,
         saved: liked.map((row) => row.productId),
-        reviews: written.map(({ productId, stars, text }) => ({ productId, stars, text })),
-        // Sin los pedidos recibidos: llevan datos de otras personas.
-        shop: own.shop && { ...own.shop, products: own.products },
+        shop: own.shop && {
+          ...own.shop,
+          returnAddress: own.returnAddress,
+          products: own.products,
+        },
       };
+      return isEmptyCopy(copy) ? null : copy;
     },
 
     assertSettled: (accountId: string) => orders.assertSettled(accountId),

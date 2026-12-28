@@ -1,0 +1,19 @@
+{
+  "name": "@lumen/search",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Búsqueda de texto en Postgres, igual en todos los pilares: sin tildes ni mayúsculas y palabra por palabra",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "jest"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4"
+  },
+  "files": [
+    "dist"
+  ]
+}

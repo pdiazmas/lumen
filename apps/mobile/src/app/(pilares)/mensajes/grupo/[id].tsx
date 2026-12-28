@@ -1,11 +1,24 @@
 import type { GroupSettings } from '@lumen/contracts';
-import { Avatar, Badge, Button, ListItem, Sheet, Switch, Text, TextField, space } from '@lumen/ui';
+import {
+  Avatar,
+  Badge,
+  Button,
+  ListItem,
+  Sheet,
+  Switch,
+  StatusText,
+  Text,
+  TextField,
+  space,
+} from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
-import { MessagingFallback } from '@/features/messaging/MessagingGate';
+import { HiddenChatSwitch } from '@/features/messaging/HiddenChatSwitch';
+import { HiddenGate } from '@/features/messaging/HiddenGate';
+import { MessagingFallback, MissingScreen } from '@/features/messaging/MessagingGate';
 import { PeopleSearch } from '@/features/messaging/PeopleSearch';
 import { useNames } from '@/features/messaging/RichContent';
 import { useChatParams } from '@/features/messaging/useChatParams';
@@ -14,6 +27,7 @@ import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { GroupRecord } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useSession } from '@/state/session';
@@ -23,7 +37,7 @@ interface Props {
   group: GroupRecord;
 }
 
-/** Acciones de un administrador sobre otro miembro. */
+/** Escribir a otro miembro, ver su ficha y, para quien administra, cambiar su papel o quitarlo. */
 function MemberSheet({
   runtime,
   group,
@@ -33,6 +47,13 @@ function MemberSheet({
 }: Props & { memberId: string; name: string; onClose: () => void }) {
   const { t } = useTranslation();
   const admin = isAdmin(group, memberId);
+  const iAmAdmin = !group.left && isAdmin(group, runtime.accountId);
+  // En la misma hoja: iOS no abre una mientras se cierra otra (R4B-03).
+  const [removing, setRemoving] = useState(false);
+  const open = (pathname: '/mensajes/[id]' | '/mensajes/contacto/[id]') => () => {
+    onClose();
+    router.push({ pathname, params: { id: memberId, modo: group.mode } });
+  };
   const update = useAction((change: Parameters<MessagingRuntime['updateGroup']>[1]) =>
     runtime.updateGroup(group.id, change).then(onClose),
   );
@@ -41,16 +62,21 @@ function MemberSheet({
       ...g,
       members: g.members.map((m) => (m.accountId === memberId ? { ...m, role } : m)),
     }));
-  return (
-    <Sheet visible title={name} onClose={onClose}>
-      <View>
-        <ListItem
-          title={admin ? t('messages.removeAdmin') : t('messages.makeAdmin')}
-          onPress={() => void setRole(admin ? 'member' : 'admin')}
-        />
-        <ListItem
-          title={t('messages.removeMember')}
-          last
+  if (removing)
+    return (
+      <Sheet
+        visible
+        title={t('messages.removeConfirm', { name })}
+        onClose={onClose}
+        busy={update.busy}
+      >
+        <Text tone="inkMuted">{t('messages.removeConfirmText')}</Text>
+        <StatusText message={update.error ? t('messages.groupFailed') : null} />
+        <Button
+          label={t('messages.removeMember')}
+          variant="danger"
+          block
+          loading={update.busy}
           onPress={() =>
             void update.run((g) => ({
               ...g,
@@ -58,8 +84,30 @@ function MemberSheet({
             }))
           }
         />
+        <Button label={t('common.cancel')} variant="ghost" block onPress={onClose} />
+      </Sheet>
+    );
+  return (
+    <Sheet visible title={name} onClose={onClose}>
+      <View>
+        <ListItem icon="chat" title={t('messages.write')} onPress={open('/mensajes/[id]')} />
+        <ListItem
+          icon="perfil"
+          title={t('messages.contactInfo')}
+          last={!iAmAdmin}
+          onPress={open('/mensajes/contacto/[id]')}
+        />
+        {iAmAdmin ? (
+          <>
+            <ListItem
+              title={admin ? t('messages.removeAdmin') : t('messages.makeAdmin')}
+              onPress={() => void setRole(admin ? 'member' : 'admin')}
+            />
+            <ListItem title={t('messages.removeMember')} last onPress={() => setRemoving(true)} />
+          </>
+        ) : null}
       </View>
-      {update.error ? <Text tone="danger">{t('messages.groupFailed')}</Text> : null}
+      <StatusText message={update.error ? t('messages.groupFailed') : null} />
     </Sheet>
   );
 }
@@ -78,7 +126,6 @@ function Members({ runtime, group }: Props) {
       members: [...g.members, { accountId, role: 'member' }],
     })),
   );
-  const iAmAdmin = isAdmin(group, runtime.accountId);
   return (
     <>
       <ListSection title={t('messages.members')}>
@@ -91,9 +138,13 @@ function Members({ runtime, group }: Props) {
               }
               title={names[i] ?? ''}
               subtitle={group.labels[id]}
-              trailing={isAdmin(group, id) ? <Badge label={t('messages.admin')} /> : undefined}
+              trailing={
+                isAdmin(group, id) ? (
+                  <Badge label={t('messages.admin')} align="center" />
+                ) : undefined
+              }
               last={i === ids.length - 1 && !canAdd(group, runtime.accountId)}
-              onPress={iAmAdmin && id !== runtime.accountId ? () => setSelected(id) : undefined}
+              onPress={id !== runtime.accountId ? () => setSelected(id) : undefined}
             />
           ))}
           {canAdd(group, runtime.accountId) ? (
@@ -109,7 +160,7 @@ function Members({ runtime, group }: Props) {
       {adding ? (
         <PeopleSearch exclude={ids} onChoose={(p) => void add.run(p.accountId)} autoFocus />
       ) : null}
-      {add.error ? <Text tone="danger">{t('messages.groupFailed')}</Text> : null}
+      <StatusText message={add.error ? t('messages.groupFailed') : null} />
       {selected ? (
         <MemberSheet
           runtime={runtime}
@@ -155,6 +206,7 @@ function Settings({ runtime, group }: Props) {
                 label={t('messages.save')}
                 small
                 variant="secondary"
+                disabled={!name.trim() || name.trim() === group.name || save.busy}
                 onPress={() =>
                   void save.run(() =>
                     runtime.updateGroup(group.id, (g) => ({ ...g, name: name.trim() })),
@@ -176,6 +228,7 @@ function Settings({ runtime, group }: Props) {
               label={t('messages.save')}
               small
               variant="secondary"
+              disabled={label.trim() === (group.labels[runtime.accountId] ?? '') || save.busy}
               onPress={() =>
                 void save.run(() => runtime.setGroupLabel(group.id, label.trim() || null))
               }
@@ -198,38 +251,35 @@ function Settings({ runtime, group }: Props) {
           </View>
         </ListSection>
       ) : null}
-      {save.error ? <Text tone="danger">{t('messages.groupFailed')}</Text> : null}
+      <StatusText message={save.error ? t('messages.groupFailed') : null} />
     </>
   );
 }
 
 function GroupInfo({ runtime, group }: Props) {
   const { t } = useTranslation();
-  const readTimer = useCallback(
-    async (r: MessagingRuntime) => (await r.chat(group.id)).timer,
-    [group.id],
+  const readChat = useCallback(
+    (r: MessagingRuntime) => r.chat(group.id, group.mode),
+    [group.id, group.mode],
   );
-  const timer = useMessagingData(readTimer);
-  const leave = useAction(async () => {
-    await runtime.leaveGroup(group.id);
-    router.back();
-  });
+  const chat = useMessagingData(readChat);
   // Salir no se deshace: va al final, no fijo al pie, y se confirma.
-  const [confirmingLeave, setConfirmingLeave] = useState(false);
+  const [confirming, setConfirming] = useState<'leave' | 'delete' | null>(null);
   return (
     <Screen header={<ScreenHeader title={t('messages.groupInfo')} leading={<BackButton />} />}>
       <View style={{ alignItems: 'center', gap: space[1] }}>
         <Avatar name={group.name} large />
-        <Text variant="titleMd">{group.name}</Text>
+        <Text variant="titleMd" align="center">
+          {group.name}
+        </Text>
         <Text tone="inkMuted">{t('messages.membersCount', { count: group.members.length })}</Text>
         {group.left ? <Text tone="inkMuted">{t('messages.youLeft')}</Text> : null}
       </View>
       <Members runtime={runtime} group={group} />
       <ListItem
         title={t('messages.disappearing')}
-        trailing={<Text tone="inkMuted">{t(`messages.timers.${timer ?? 'off'}`)}</Text>}
+        trailing={<Text tone="inkMuted">{t(`messages.timers.${chat?.timer ?? 'off'}`)}</Text>}
         chevron
-        last
         onPress={() =>
           router.push({
             pathname: '/mensajes/temporales/[id]',
@@ -237,35 +287,42 @@ function GroupInfo({ runtime, group }: Props) {
           })
         }
       />
+      {chat ? (
+        <HiddenChatSwitch
+          runtime={runtime}
+          chat={chat}
+          mode={group.mode}
+          label={t('messages.hideChat')}
+          description={t('messages.hideChatSub')}
+          last
+        />
+      ) : null}
       {group.left ? null : <Settings runtime={runtime} group={group} />}
-      {group.left ? null : (
-        <Button
-          label={t('messages.leaveGroup')}
-          variant="secondary"
-          block
-          onPress={() => setConfirmingLeave(true)}
+      {/* Del grupo se sale; el chat de uno en el que ya no se está, se elimina de este móvil. */}
+      <Button
+        label={t(group.left ? 'messages.deleteChat' : 'messages.leaveGroup')}
+        variant="secondary"
+        block
+        onPress={() => setConfirming(group.left ? 'delete' : 'leave')}
+      />
+      {confirming ? (
+        <ConfirmSheet
+          danger
+          title={t(confirming === 'leave' ? 'messages.leaveGroup' : 'messages.deleteChat')}
+          text={t(
+            confirming === 'leave' ? 'messages.leaveGroupConfirmText' : 'messages.deleteGroupText',
+          )}
+          onClose={() => setConfirming(null)}
+          onConfirm={async () => {
+            if (confirming === 'leave') {
+              await runtime.leaveGroup(group.id);
+              return router.back();
+            }
+            await runtime.forget(group.mode, group.id);
+            router.dismissTo('/mensajes');
+          }}
         />
-      )}
-      <Sheet
-        visible={confirmingLeave}
-        title={t('messages.leaveGroupConfirm')}
-        onClose={() => setConfirmingLeave(false)}
-      >
-        <Text tone="inkMuted">{t('messages.leaveGroupConfirmText')}</Text>
-        <Button
-          label={t('messages.leaveGroup')}
-          variant="danger"
-          block
-          loading={leave.busy}
-          onPress={() => void leave.run()}
-        />
-        <Button
-          label={t('common.cancel')}
-          variant="ghost"
-          block
-          onPress={() => setConfirmingLeave(false)}
-        />
-      </Sheet>
+      ) : null}
     </Screen>
   );
 }
@@ -276,10 +333,16 @@ export default function InfoGrupo() {
   const { peerId } = useChatParams();
   const runtime = useMessaging((s) => s.runtime);
   const read = useCallback(
-    (r: MessagingRuntime) => (peerId ? r.group(peerId) : Promise.resolve(null)),
+    async (r: MessagingRuntime) => ({ group: peerId ? await r.group(peerId) : null }),
     [peerId],
   );
-  const group = useMessagingData(read);
-  if (runtime && group) return <GroupInfo runtime={runtime} group={group} />;
-  return <MessagingFallback title={t('messages.groupInfo')} />;
+  const data = useMessagingData(read);
+  if (!runtime || !data) return <MessagingFallback title={t('messages.groupInfo')} />;
+  const { group } = data;
+  if (!group) return <MissingScreen title={t('messages.groupInfo')} />;
+  return (
+    <HiddenGate runtime={runtime} peerId={group.id} mode={group.mode}>
+      <GroupInfo runtime={runtime} group={group} />
+    </HiddenGate>
+  );
 }

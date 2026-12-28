@@ -5,6 +5,9 @@ import {
   FakeStoreBilling,
   simulatedReceipt,
   type DatingPlan,
+  type DatingPreferences,
+  type DatingVisibility,
+  type LikeRequest,
   type PlanChange,
   type DatingProfileInput,
   type PlusTier,
@@ -33,8 +36,12 @@ export class FakeIdentity implements IdentityPort {
   readonly blocks = new Set<string>();
   /** Teléfono → cuenta. */
   readonly phones = new Map<string, string>();
+  /** Cuenta → huellas de sus contactos. */
+  readonly digests = new Map<string, string[]>();
   /** Cuenta → nivel de LUMEN Plus. */
   readonly plus = new Map<string, PlusTier>();
+  /** Con una medida de moderación: solo se ven a sí mismas. */
+  readonly restricted = new Set<string>();
 
   add(accountId: string, username: string, displayName: string | null = null, verified = true) {
     this.accounts.set(accountId, { accountId, username, displayName, verified });
@@ -43,7 +50,11 @@ export class FakeIdentity implements IdentityPort {
   block(a: string, b: string) {
     this.blocks.add(pair(a, b));
   }
-  async profiles(ids: string[]) {
+  async profiles(ids: string[], viewerId?: string) {
+    const visible = ids.filter((id) => id === viewerId || !this.restricted.has(id));
+    return visible.flatMap((id) => this.accounts.get(id) ?? []);
+  }
+  async anyProfiles(ids: string[]) {
     return ids.flatMap((id) => this.accounts.get(id) ?? []);
   }
   async isBlockedBetween(a: string, b: string) {
@@ -58,21 +69,41 @@ export class FakeIdentity implements IdentityPort {
   async accountsByPhones(phones: string[]) {
     return phones.flatMap((phone) => this.phones.get(phone) ?? []);
   }
+
+  async contactDigests(ids: string[]) {
+    return new Map(ids.map((id) => [id, this.digests.get(id) ?? []]));
+  }
+  async accountsByDigests(digests: string[]) {
+    const owned = [...this.digests].flatMap(([id, own]) =>
+      this.accounts.has(id) ? own.map((digest): [string, string] => [digest, id]) : [],
+    );
+    return new Map(owned.filter(([digest]) => digests.includes(digest)));
+  }
   async plusTiers(ids: string[]) {
     return Object.fromEntries([...this.plus].filter(([id]) => ids.includes(id)));
   }
 }
 
+/** La base recién migrada: se copia para cada prueba, que es mucho más rápido que migrar otra vez. */
+let template: ReturnType<typeof migrated> | undefined;
+async function migrated() {
+  const client = new PGlite();
+  await migrate(drizzle({ client, schema }), { migrationsFolder: CITAS_MIGRATIONS });
+  const copy = await client.dumpDataDir('none');
+  await client.close();
+  return copy;
+}
+
 /** Citas sobre PGlite con la identidad que se le pase (real en las pruebas del servidor). */
 export async function createTestCitas(identity: IdentityPort) {
-  const client = new PGlite();
+  const client = new PGlite({ loadDataDir: await (template ??= migrated()) });
   const db = drizzle({ client, schema });
-  await migrate(db, { migrationsFolder: CITAS_MIGRATIONS });
   const clock = { offsetMs: 0, now: () => new Date(Date.now() + clock.offsetMs) };
   const blobs = new MemoryBlobStore();
   await initCrypto();
   const keys = deriveCitasKeys(generateKey());
   const billing = new FakeStoreBilling();
+  const warnings: string[] = [];
   const citas = createCitas({
     db: db as unknown as CitasDb,
     identity,
@@ -80,8 +111,9 @@ export async function createTestCitas(identity: IdentityPort) {
     clock,
     keys,
     billing,
+    warn: (message) => warnings.push(message),
   });
-  return { citas, clock, blobs, db, close: () => client.close() };
+  return { citas, clock, blobs, db, keys, warnings, close: () => client.close() };
 }
 
 /** Cuentas sintéticas para las pruebas del pilar. */
@@ -104,9 +136,19 @@ export async function setupCitasWithPeople() {
 
 type Citas = ReturnType<typeof createCitas>;
 
+/** El id con el que ve su perfil quien no tiene match, o el de la cuenta si no tiene perfil. */
+export const profileIdOf = async (citas: Citas, accountId: string) =>
+  (await citas.profiles.row(accountId))?.id ?? accountId;
+
+/** Las cuentas de quienes salen en Descubrir, en orden. */
+export async function discoveredBy(citas: Citas, viewer: string): Promise<(string | null)[]> {
+  const { cards } = await citas.discovery.discover(viewer);
+  return Promise.all(cards.map((c) => citas.profiles.accountOf(viewer, c.profile.accountId)));
+}
+
 /** Foto sintética con ubicación y autor en sus metadatos, para comprobar que se limpian. */
 const syntheticPhoto = () =>
-  sharp({ create: { width: 1200, height: 1600, channels: 3, background: '#a0a0a0' } })
+  sharp({ create: { width: 300, height: 400, channels: 3, background: '#a0a0a0' } })
     .jpeg()
     .withExif({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '41/1 37/1 0/1' } })
     .toBuffer();
@@ -141,3 +183,54 @@ export const buyPlan = (plan: DatingPlan): PlanChange =>
   plan === 'gratis'
     ? { plan }
     : { plan, purchase: { platform: 'ios', receipt: simulatedReceipt(DATING_PRODUCTS[plan]) } };
+
+const ANY: DatingPreferences = {
+  interestedIn: ['mujer', 'hombre', 'no-binario'],
+  ageMin: 18,
+  ageMax: 99,
+  maxDistanceKm: 160,
+  expandRange: false,
+  intentions: [],
+};
+
+/** Dos personas con perfil se gustan: hay match. */
+export async function matchDaters(citas: Citas, first: string, second: string) {
+  const like = { item: null, comment: null, superlike: false };
+  for (const [from, to] of [
+    [first, second],
+    [second, first],
+  ] as const)
+    await citas.likes.like(from, { targetId: await profileIdOf(citas, to), ...like });
+}
+
+/** Marta (27), Laia (28) y Jordi (29) con perfil el 20-12-2026, y lo que hacen en las pruebas. */
+export async function setupDaters() {
+  const env = await setupCitasWithPeople();
+  const { citas, clock } = env;
+  clock.offsetMs = Date.UTC(2026, 11, 20) - Date.now();
+  await createDatingProfile(citas, PEOPLE.marta);
+  await createDatingProfile(citas, PEOPLE.laia, { birthDate: '1998-02-01' });
+  await createDatingProfile(citas, PEOPLE.jordi, { gender: 'hombre', birthDate: '1997-07-07' });
+  const like = async (from: string, to: string, change: Partial<LikeRequest> = {}) =>
+    citas.likes.like(from, {
+      targetId: await profileIdOf(citas, to),
+      item: null,
+      comment: null,
+      superlike: false,
+      ...change,
+    });
+  return {
+    ...env,
+    like,
+    async match(a: string, b: string) {
+      await like(a, b);
+      await like(b, a);
+    },
+    idOf: (accountId: string) => profileIdOf(citas, accountId),
+    discovered: (viewer: string) => discoveredBy(citas, viewer),
+    prefs: (owner: string, change: Partial<DatingPreferences>) =>
+      citas.setPreferences(owner, { ...ANY, ...change }),
+    visibility: (owner: string, change: Partial<DatingVisibility> = {}) =>
+      citas.profiles.setVisibility(owner, { paused: false, incognito: false, ...change }),
+  };
+}

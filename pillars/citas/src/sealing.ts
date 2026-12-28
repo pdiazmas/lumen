@@ -23,12 +23,16 @@ export function deriveCitasKeys(master: Uint8Array): CitasKeys {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+/** Se rellena con espacios, que JSON ignora: el largo del cifrado no delata qué valor es. */
+const PADDING = 128;
+const padded = (json: string) => json.padEnd(Math.ceil(json.length / PADDING) * PADDING);
+
 /**
  * Cifra un valor ligándolo a su propósito y a su fila (`purpose` incluye el id), para que no se
  * pueda copiar a otra persona ni a otra columna.
  */
 export function sealJson<T>(key: Uint8Array, purpose: string, value: T): string {
-  return packSealed(encrypt(key, encoder.encode(JSON.stringify(value)), purpose));
+  return packSealed(encrypt(key, encoder.encode(padded(JSON.stringify(value))), purpose));
 }
 
 export function unsealJson<T>(key: Uint8Array, purpose: string, packed: string): T {

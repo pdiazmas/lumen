@@ -18,6 +18,7 @@ export default function MyRestaurants() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('comida.owner.mine')} leading={<BackButton />} />}
       footer={
         <Button
@@ -41,12 +42,22 @@ export default function MyRestaurants() {
             key={restaurant.id}
             icon="comida"
             title={restaurant.name}
-            subtitle={
-              restaurant.rating ? ratingLabel(restaurant.rating) : t('comida.owner.noRating')
-            }
+            subtitle={[
+              restaurant.toAnswer && t('comida.owner.toAnswer', { count: restaurant.toAnswer }),
+              restaurant.toPrepare && t('comida.owner.toPrepare', { count: restaurant.toPrepare }),
+              restaurant.rating ? ratingLabel(restaurant.rating) : t('comida.owner.noRating'),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
             trailing={
               <Badge
-                label={t(restaurant.open ? 'comida.open' : 'comida.closed')}
+                label={t(
+                  restaurant.paused
+                    ? 'comida.owner.paused'
+                    : restaurant.open
+                      ? 'comida.open'
+                      : 'comida.closed',
+                )}
                 tone={restaurant.open ? 'success' : 'neutral'}
               />
             }

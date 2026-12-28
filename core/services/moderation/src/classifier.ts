@@ -4,7 +4,7 @@ import type { Classification, ContentClassifier, ModerationReason } from '@lumen
 const RULES: [ModerationReason, RegExp][] = [
   [
     'fraude',
-    /\b(bizum|transferencia por adelantado|paga(r)? (por )?adelantado|tarjeta regalo|western union|cripto(moneda)?s? garantizad|gift card|wire (me )?money|pagament per avancat)\b/,
+    /\b(bizum|transferencia por adelantado|paga(r)? (por )?adelantado|tarjeta regalo|western union|cripto(moneda)?s? garantizad[oa]s?|gift card|wire (me )?money|pagament per avancat)\b/,
   ],
   ['spam', /\b(gana dinero rapido|haz clic aqui|click here|sigueme y te sigo|follow for follow)\b/],
   ['acoso', /\b(te voy a (matar|encontrar)|se donde vives|i know where you live|et matare)\b/],

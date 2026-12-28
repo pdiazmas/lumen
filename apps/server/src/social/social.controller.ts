@@ -1,6 +1,7 @@
 import {
   BestFriendsRequestSchema,
   PageQuerySchema,
+  PeopleQuerySchema,
   ProfilePhotoSchema,
   SocialProfileUpdateSchema,
   UsernameSchema,
@@ -8,18 +9,20 @@ import {
   type BestFriendsRequest,
   type FollowResponse,
   type PageQuery,
+  type PeopleQuery,
   type PeoplePage,
   type ProfilePhoto,
   type SocialProfile,
   type SocialProfileUpdate,
 } from '@lumen/contracts';
 import type { Social } from '@lumen/social';
-import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
+import { Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { PillarRoute } from '../security/decorators';
 import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
 import { IdParam, perHour } from '../http/routes';
+import { LaterFields } from '../http/later-fields';
+import { SocialRoutes } from './routes';
 import { SOCIAL } from './tokens';
 import { ProfileReads } from '../security/throttling';
 
@@ -28,8 +31,7 @@ const FOLLOW_THROTTLE = perHour(200);
 const AccountParam = () => IdParam('accountId');
 
 /** Perfil social, seguir, solicitudes y mejores amigos (SOC-01, SOC-02, SOC-03). */
-@Controller('v1/social')
-@PillarRoute('social')
+@SocialRoutes()
 export class SocialController {
   constructor(@Inject(SOCIAL) private readonly social: Social) {}
 
@@ -65,22 +67,24 @@ export class SocialController {
 
   @ProfileReads()
   @Get('profiles/:accountId/followers')
+  @LaterFields('private')
   followers(
     @CurrentPrincipal() me: Principal,
     @AccountParam() accountId: string,
-    @ZodQuery(PageQuerySchema) query: PageQuery,
+    @ZodQuery(PeopleQuerySchema) query: PeopleQuery,
   ): Promise<PeoplePage> {
-    return this.social.follows.list(me.accountId, accountId, 'followers', query.cursor);
+    return this.social.follows.list(me.accountId, accountId, 'followers', query);
   }
 
   @ProfileReads()
   @Get('profiles/:accountId/following')
+  @LaterFields('private')
   following(
     @CurrentPrincipal() me: Principal,
     @AccountParam() accountId: string,
-    @ZodQuery(PageQuerySchema) query: PageQuery,
+    @ZodQuery(PeopleQuerySchema) query: PeopleQuery,
   ): Promise<PeoplePage> {
-    return this.social.follows.list(me.accountId, accountId, 'following', query.cursor);
+    return this.social.follows.list(me.accountId, accountId, 'following', query);
   }
 
   @Post('follows/:accountId')
@@ -106,6 +110,7 @@ export class SocialController {
   }
 
   @Get('follow-requests')
+  @LaterFields('private')
   requests(
     @CurrentPrincipal() me: Principal,
     @ZodQuery(PageQuerySchema) query: PageQuery,

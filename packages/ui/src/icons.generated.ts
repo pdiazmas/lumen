@@ -530,6 +530,14 @@ export const iconData = {
       }
     }
   ],
+  "altavoz": [
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15 9.5a3.5 3.5 0 0 1 0 5M17.5 7a7 7 0 0 1 0 10"
+      }
+    }
+  ],
   "microfono": [
     {
       "type": "rect",

@@ -29,7 +29,7 @@ const IDS = [
 const LEAKS = /\bstack\b|at \w+ \(|\bSELECT\b|drizzle|postgres|TypeError|ReferenceError/i;
 
 describe('fuzzing de las APIs (SEC-03)', () => {
-  const { start, http, user } = citasAppHarness();
+  const { start, http, user, verify, staffAuth } = citasAppHarness();
 
   test('ninguna ruta del contrato responde 5xx ni filtra detalles con entradas hostiles', async () => {
     await start('', {
@@ -40,6 +40,7 @@ describe('fuzzing de las APIs (SEC-03)', () => {
       messaging: true,
       banco: true,
       comida: true,
+      tienda: true,
       trabajo: true,
     });
     const routes = Object.entries(buildOpenApi().paths ?? {}).flatMap(([path, item]) =>
@@ -51,17 +52,26 @@ describe('fuzzing de las APIs (SEC-03)', () => {
 
     const failures: string[] = [];
     let people = 0;
-    let { auth } = await user(`fuzz${people}`);
+    // Verificada: sin ello, Banco, Citas y Trabajo contestan 403 antes de mirar la entrada (COD-03).
+    const newcomer = async () => {
+      const { auth } = await user(`fuzz${people++}`);
+      await verify(auth);
+      return auth;
+    };
+    let auth = await newcomer();
+    const staff = [await staffAuth('operaciones'), await staffAuth('seguridad')];
+    const unreached: string[] = [];
     for (const { method, path } of routes) {
       // Si una ruta ha borrado la cuenta o cerrado la sesión, las demás se prueban con otra persona.
-      if ((await http().get('/v1/account').set(auth)).status !== 200)
-        ({ auth } = await user(`fuzz${++people}`));
+      if ((await http().get('/v1/account').set(auth)).status !== 200) auth = await newcomer();
+      const sessions = path.startsWith('/v1/admin/') ? staff : [auth];
+      let reached = false;
       for (const [i, body] of BODIES.entries()) {
         const id = IDS[i % IDS.length]!;
         const url =
           path.replace(/\{[^}]+\}/g, encodeURIComponent(id)) + `?q=${encodeURIComponent(id)}`;
         // Sin sesión basta una vez por ruta: el guardia responde antes de mirar la entrada.
-        for (const headers of i === 0 ? [auth, {}] : [auth]) {
+        for (const headers of i === 0 ? [...sessions, {}] : sessions) {
           const call = http()[method](url);
           const res = await call
             .set(headers)
@@ -70,10 +80,14 @@ describe('fuzzing de las APIs (SEC-03)', () => {
             .send(body);
           if (res.status >= 500 || (res.status >= 400 && LEAKS.test(res.text)))
             failures.push(`${method.toUpperCase()} ${url} → ${res.status}`);
+          if (![401, 403].includes(res.status)) reached = true;
         }
       }
+      if (!reached) unreached.push(`${method} ${path}`);
     }
     expect(failures).toEqual([]);
+    // Y todas llegan a mirar la entrada: ninguna se queda en la puerta.
+    expect(unreached).toEqual([]);
     // Crece con cada ruta nueva del contrato: ya son varios miles de peticiones.
   }, 240_000);
 });

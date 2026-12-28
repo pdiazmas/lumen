@@ -1,6 +1,6 @@
 import { space, useTheme } from '@lumen/ui';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsDesktop } from './useLayout';
 
@@ -40,17 +40,20 @@ export function HeroScreen({
           {leading}
         </View>
       ) : null}
-      <View
-        style={{
-          flex: 1,
+      {/* Con letra grande o zoom no cabe entero: se desplaza en vez de cortarse. */}
+      <ScrollView
+        style={{ flex: 1, alignSelf: 'stretch' }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          alignSelf: 'center',
           width: '100%',
           maxWidth: desktop ? 440 : undefined,
           paddingHorizontal: space[5],
         }}
       >
-        <View style={{ flex: 1, justifyContent: 'center', gap: space[4] }}>{children}</View>
-        <View style={{ gap: space[3] }}>{actions}</View>
-      </View>
+        <View style={{ flexGrow: 1, justifyContent: 'center', gap: space[4] }}>{children}</View>
+        <View style={{ gap: space[3], paddingTop: space[4] }}>{actions}</View>
+      </ScrollView>
     </View>
   );
 }

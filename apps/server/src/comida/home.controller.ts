@@ -7,9 +7,10 @@ import {
   type GroupOrderCreate,
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
-import type { Social } from '@lumen/social';
+import type { IdentityPort, Social } from '@lumen/social';
 import { Controller, Delete, Get, HttpCode, Inject, Optional, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { LaterFields } from '../http/later-fields';
 import {
   CurrentPrincipal,
   IdParam,
@@ -19,6 +20,7 @@ import {
   type Principal,
 } from '../http/pillar';
 import { IDENTITY } from '../identity/tokens';
+import { socialIdentityPort } from '../social/bootstrap';
 import { SOCIAL } from '../social/tokens';
 import { COMIDA } from './tokens';
 
@@ -32,13 +34,19 @@ const GROUP_THROTTLE = perHour(20);
  * lo sabe Social y qué se recomienda lo sabe Comida: se cruzan aquí, y ninguno conoce al otro.
  */
 @Controller('v1/comida')
+@LaterFields('opensAt', 'personal', 'where')
 @PillarRoute('comida')
 export class ComidaHomeController {
+  private readonly people: Pick<IdentityPort, 'profiles'>;
+
   constructor(
     @Inject(COMIDA) private readonly comida: Comida,
     @Inject(IDENTITY) private readonly identity: Identity,
     @Optional() @Inject(SOCIAL) private readonly social?: Social,
-  ) {}
+  ) {
+    // Quien ha apagado Social tampoco sale nombrado aquí (NUC-09).
+    this.people = socialIdentityPort(identity);
+  }
 
   @Get('home')
   async home(@CurrentPrincipal() me: Principal): Promise<ComidaHome> {
@@ -49,7 +57,7 @@ export class ComidaHomeController {
     ]);
     const shown = picks.flatMap((pick) => pick.by.slice(0, HOME_FRIENDS_SHOWN));
     const profiles = new Map(
-      (await this.identity.directory.profiles([...new Set(shown)])).map((p) => [p.accountId, p]),
+      (await this.people.profiles([...new Set(shown)], me.accountId)).map((p) => [p.accountId, p]),
     );
     const friends = picks.flatMap(({ restaurant, by }) => {
       const people = by.slice(0, HOME_FRIENDS_SHOWN).flatMap((id) => profiles.get(id) ?? []);
@@ -74,7 +82,7 @@ export class ComidaHomeController {
 
   /** Pone nombre a las partes de un pedido de grupo; Comida solo sabe de cuentas. */
   private async group(me: Principal, id: string): Promise<GroupOrder> {
-    const { hostId, parts, ...group } = await this.comida.groups.get(id);
+    const { hostId, parts, ...group } = await this.comida.groups.get(me.accountId, id);
     const profiles = new Map(
       (await this.identity.directory.profiles(parts.map((part) => part.ownerId))).map((p) => [
         p.accountId,
@@ -94,6 +102,7 @@ export class ComidaHomeController {
 
   /** Abre un pedido de grupo (COM-14). Quien tenga su enlace podrá verlo y sumarse. */
   @Post('groups')
+  @LaterFields('freeDelivery')
   @Throttle(GROUP_THROTTLE)
   async openGroup(
     @CurrentPrincipal() me: Principal,
@@ -104,6 +113,7 @@ export class ComidaHomeController {
   }
 
   @Get('groups/:id')
+  @LaterFields('freeDelivery')
   getGroup(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<GroupOrder> {
     return this.group(me, id);
   }

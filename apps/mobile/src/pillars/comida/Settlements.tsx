@@ -1,15 +1,28 @@
-import { SETTLEMENT_COMMISSION_PERCENT } from '@lumen/contracts';
-import { Badge, Button, Card, EmptyState, IconButton, ListItem, Text, space } from '@lumen/ui';
-import { useLocalSearchParams } from 'expo-router';
+import { ISSUE_WINDOW_HOURS, SETTLEMENT_COMMISSION_PERCENT } from '@lumen/contracts';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  IconButton,
+  KeyValue,
+  ListItem,
+  StatusText,
+  Text,
+  space,
+} from '@lumen/ui';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, View } from 'react-native';
 import { useAction } from '@/api/useAction';
-import { useFocusedResource } from '@/api/useFocusedResource';
+import { useGrowingList } from '@/api/useGrowingList';
+import { ACCOUNT_AND_BACK } from '@/purchases/usePayButton';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
+import { LoadMore } from '@/shell/LoadMore';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { comidaApi } from './api';
@@ -21,12 +34,20 @@ import { commissionInvoice } from './ticket';
  */
 export default function Settlements() {
   const { t } = useTranslation();
-  const { id, nombre = '' } = useLocalSearchParams<{ id: string; nombre?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const euros = useEuros();
   const date = useFormatDate({ dateStyle: 'medium' });
-  const { data, failed, reload } = useFocusedResource(
-    useCallback(() => comidaApi.settlements(id), [id]),
+  const list = useGrowingList(
+    useCallback(
+      async (before?: string) => {
+        const { settlements, ...rest } = await comidaApi.settlements(id, before);
+        return { items: settlements, ...rest };
+      },
+      [id],
+    ),
   );
+  const { first: data, failed, missing, reload } = list;
+  const settlements = list.items ?? [];
   const [confirming, setConfirming] = useState(false);
   const collect = useAction(async () => {
     setConfirming(false);
@@ -37,21 +58,44 @@ export default function Settlements() {
     }
   });
   const pending = data?.pending;
-  const stuck = data?.settlements.some((settlement) => !settlement.paid) ?? false;
-  const amount = euros(pending?.netCents ?? 0);
+  /** Ya liquidado, pero sin ingresar: sigue por cobrar. */
+  const stuck = settlements.filter((settlement) => !settlement.paid);
+  const owed = stuck.reduce((sum, { netCents }) => sum + netCents, pending?.netCents ?? 0);
+  const owedOrders = stuck.reduce((sum, row) => sum + row.orders, pending?.orders ?? 0);
+  const needsAccount = collect.errorCode === 'NOT_FOUND';
+  /** Lo vendido que aún no se puede cobrar, y por qué. */
+  const held = (['waiting', 'disputed'] as const).flatMap((key) => {
+    const sum = data?.[key];
+    return sum?.orders ? [{ key, amount: euros(sum.netCents) }] : [];
+  });
+  const amount = euros(owed);
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      stale={failed && !!data}
+      loading={!data && !failed}
+      missing={missing && !data}
       header={<ScreenHeader title={t('comida.settle.title')} leading={<BackButton />} />}
       footer={
-        pending?.orders || stuck ? (
+        needsAccount ? (
           <Button
-            label={t('comida.settle.collect', { amount: stuck ? '' : amount }).trim()}
+            label={t('purchase.openAccount')}
+            variant="primary"
+            block
+            onPress={() => {
+              // A la vuelta ya se puede cobrar.
+              collect.reset();
+              router.push(ACCOUNT_AND_BACK);
+            }}
+          />
+        ) : owedOrders ? (
+          <Button
+            label={t('comida.settle.collect', { amount })}
             variant="primary"
             block
             loading={collect.busy}
-            onPress={() => (stuck ? void collect.run() : setConfirming(true))}
+            onPress={() => setConfirming(true)}
           />
         ) : undefined
       }
@@ -60,33 +104,51 @@ export default function Settlements() {
         <Card>
           <View style={{ gap: space[1] }}>
             <Text variant="bodySm" tone="inkMuted">
-              {t('comida.settle.pending')}
+              {[data?.restaurantName, t('comida.settle.pending')].filter(Boolean).join(' · ')}
             </Text>
             <Text variant="amountXl">{amount}</Text>
             <Text variant="bodySm" tone="inkMuted">
-              {t('comida.settle.pendingOrders', { count: pending.orders })}
+              {t('comida.settle.pendingOrders', { count: owedOrders })}
             </Text>
           </View>
         </Card>
       ) : null}
-      <Text variant="bodySm" tone="inkMuted">
-        {t('comida.settle.pendingHelp', { percent: SETTLEMENT_COMMISSION_PERCENT })}
-      </Text>
-      {collect.error ? (
-        <Text tone="danger">
-          {collect.errorCode === 'NOT_FOUND' ? t('comida.settle.needAccount') : collect.error}
-        </Text>
+      {data?.more ? <Text>{t('comida.settle.batch')}</Text> : null}
+      {held.length ? (
+        <View>
+          {held.map((sum, i) => (
+            <KeyValue
+              key={sum.key}
+              label={t(`comida.settle.${sum.key}`)}
+              value={sum.amount}
+              last={i === held.length - 1}
+            />
+          ))}
+        </View>
       ) : null}
-      {data?.settlements.length ? (
+      <Text variant="bodySm" tone="inkMuted">
+        {t('comida.settle.pendingHelp', {
+          hours: ISSUE_WINDOW_HOURS,
+          percent: SETTLEMENT_COMMISSION_PERCENT,
+        })}
+      </Text>
+      <StatusText message={needsAccount ? t('comida.settle.needAccount') : collect.error} />
+      {data && settlements.length ? (
         <ListSection title={t('comida.settle.history')}>
-          {data.settlements.map((settlement, i) => (
+          {settlements.map((settlement, i) => (
             <ListItem
               key={settlement.id}
               title={`${date(settlement.createdAt)} · ${euros(settlement.netCents)}`}
-              subtitle={t('comida.settle.row', {
-                count: settlement.orders,
-                commission: euros(settlement.commissionCents),
-              })}
+              subtitle={[
+                t('comida.settle.row', {
+                  count: settlement.orders,
+                  commission: euros(settlement.commissionCents),
+                }),
+                settlement.shippingCents &&
+                  t('comida.settle.rowShipping', { amount: euros(settlement.shippingCents) }),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
               trailing={
                 settlement.paid ? (
                   <IconButton
@@ -94,7 +156,11 @@ export default function Settlements() {
                     label={t('comida.settle.shareInvoice', { date: date(settlement.createdAt) })}
                     onPress={() =>
                       void Share.share({
-                        message: commissionInvoice(nombre, settlement, { t, euros, date }),
+                        message: commissionInvoice(data.restaurantName ?? '', settlement, {
+                          t,
+                          euros,
+                          date,
+                        }),
                       })
                     }
                   />
@@ -102,12 +168,13 @@ export default function Settlements() {
                   <Badge label={t('comida.settle.unpaid')} tone="warning" />
                 )
               }
-              last={i === data.settlements.length - 1}
+              last={i === settlements.length - 1}
             />
           ))}
         </ListSection>
       ) : null}
-      {data && !data.settlements.length ? (
+      <LoadMore {...list} />
+      {data && !settlements.length ? (
         <EmptyState
           icon="banco"
           title={t('comida.settle.none')}

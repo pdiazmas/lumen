@@ -1,11 +1,16 @@
-import { and, isNotNull, isNull, lt } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lt, notInArray, or } from 'drizzle-orm';
 import { REFRESH_TTL_SECONDS } from './sessions';
 import { addSeconds, type IdentityContext } from './context';
 import {
+  closedContacts,
   otpChallenges,
   pendingLogins,
+  previousUsernames,
+  recoveries,
+  removedContacts,
   sessions,
   sessionTokens,
+  verifications,
   webauthnChallenges,
 } from './schema';
 
@@ -22,6 +27,16 @@ export const IDENTITY_RETENTION_DAYS = {
   tokens: 0,
   /** Sesiones cerradas: su historial de dispositivos. */
   closedSessions: 90,
+  /** Recuperaciones de cuenta, desde que se empezaron. */
+  recoveries: 90,
+  /** Contactos quitados: lo que puede tardar en deshacerse el cambio, más la propia recuperación. */
+  removedContacts: 40,
+  /** @usuario anteriores: lo que sirven para recuperar la cuenta. */
+  previousUsernames: 30,
+  /** Huellas de los contactos de cuentas cerradas y borradas. */
+  closedContacts: 365,
+  /** Comprobaciones de identidad ya decididas; el resultado queda en la cuenta. */
+  verifications: 365,
 } as const;
 
 export class RetentionService {
@@ -57,6 +72,49 @@ export class RetentionService {
         and(
           isNotNull(sessions.revokedAt),
           lt(sessions.revokedAt, before(IDENTITY_RETENTION_DAYS.closedSessions)),
+        ),
+      );
+    await db
+      .delete(recoveries)
+      .where(lt(recoveries.createdAt, before(IDENTITY_RETENTION_DAYS.recoveries)));
+    await db.delete(removedContacts).where(
+      and(
+        lt(removedContacts.removedAt, before(IDENTITY_RETENTION_DAYS.removedContacts)),
+        // Con una recuperación abierta aún pueden hacer falta: la revisión a mano puede tardar.
+        notInArray(
+          removedContacts.accountId,
+          db
+            .select({ id: recoveries.accountId })
+            .from(recoveries)
+            // Una recién empezada no cuenta: cualquiera puede empezarla sin sesión.
+            .where(
+              or(
+                eq(recoveries.status, 'waiting'),
+                and(
+                  eq(recoveries.status, 'verifying'),
+                  inArray(
+                    recoveries.verificationId,
+                    db.select({ id: verifications.id }).from(verifications),
+                  ),
+                ),
+              ),
+            ),
+        ),
+      ),
+    );
+    await db
+      .delete(previousUsernames)
+      .where(lt(previousUsernames.changedAt, before(IDENTITY_RETENTION_DAYS.previousUsernames)));
+    await db
+      .delete(closedContacts)
+      .where(lt(closedContacts.deletedAt, before(IDENTITY_RETENTION_DAYS.closedContacts)));
+    // Las que esperan revisión manual no se tocan: aún hay que decidirlas.
+    await db
+      .delete(verifications)
+      .where(
+        and(
+          lt(verifications.createdAt, before(IDENTITY_RETENTION_DAYS.verifications)),
+          notInArray(verifications.status, ['needs_review']),
         ),
       );
   }

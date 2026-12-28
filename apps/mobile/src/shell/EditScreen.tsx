@@ -1,4 +1,4 @@
-import { Button, Text, space } from '@lumen/ui';
+import { Button, StatusText, Text, space } from '@lumen/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -17,6 +17,7 @@ export function EditScreen({
   changed = true,
   saveLabel,
   missing,
+  hint,
   children,
 }: {
   title: string;
@@ -32,6 +33,8 @@ export function EditScreen({
   saveLabel?: string;
   /** Lo que se iba a editar no existe o no es de esta cuenta: «no encontrado» en vez del formulario. */
   missing?: boolean;
+  /** Qué falta para poder guardar: un botón apagado sin motivo no deja seguir. */
+  hint?: string;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -41,10 +44,13 @@ export function EditScreen({
       header={<ScreenHeader title={title} leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>
-          {save.error ? (
-            // Si el servidor rechaza un dato, se dice: «no se ha podido guardar» invita a repetir.
-            <Text tone="danger">
-              {save.errorCode === 'VALIDATION_FAILED' ? save.error : t('common.saveFailed')}
+          {/* Si se sabe qué ha pasado, se dice: «no se ha podido guardar» solo invita a repetir. */}
+          <StatusText
+            message={save.error === t('errors.generic') ? t('common.saveFailed') : save.error}
+          />
+          {hint ? (
+            <Text variant="bodySm" tone="inkMuted">
+              {hint}
             </Text>
           ) : null}
           <Button

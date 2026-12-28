@@ -1,151 +1,163 @@
-import { RATING_COMMENT_MAX, type WorkContract } from '@lumen/contracts';
-import { Badge, Button, Card, KeyValue, PaymentSheet, Sheet, Text, space } from '@lumen/ui';
+import type { WorkContract } from '@lumen/contracts';
+import { Badge, Button, Card, PaymentSheet, Text, announce, space, SheetGroup } from '@lumen/ui';
+import { router } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
+import { isCompiled } from '@/pillars/registry';
 import { useEuros } from '@/purchases/useEuros';
 import { haptic } from '@/shell/haptics';
 import { CardHeading } from '@/shell/CardHeading';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
+import { LoadMore, type Paged } from '@/shell/LoadMore';
 import { RatingSheet } from '@/shell/RatingSheet';
-import { useFormatDate } from '@/shell/useFormatDate';
+import { useConfirmedAction } from '@/shell/useConfirmedAction';
+import { useSession } from '@/state/session';
 import { trabajoApi } from './api';
-
-function useContractTexts() {
-  const { t } = useTranslation();
-  const euros = useEuros();
-  const date = useFormatDate();
-  return {
-    /** Con quién es el contrato, visto desde mi lado. */
-    party: (c: WorkContract) => (c.side === 'trabajador' ? c.companyName : c.workerName),
-    pay: (c: WorkContract) => t(`trabajo.salary.${c.period}`, { amount: euros(c.payCents) }),
-    starts: (c: WorkContract) => date(`${c.startsOn}T12:00:00Z`),
-  };
-}
-
-/** El contrato completo antes de firmar (TRA-26): firmar es un toque explícito, nunca automático. */
-function SignSheet({
-  contract,
-  onDone,
-  onClose,
-}: {
-  contract: WorkContract;
-  onDone: () => void;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const euros = useEuros();
-  const texts = useContractTexts();
-  const sign = useAction(async () => {
-    await trabajoApi.sign(contract.id);
-    haptic.success();
-    onDone();
-  });
-  return (
-    <Sheet visible title={t('trabajo.deal.title')} onClose={onClose}>
-      <View>
-        <KeyValue label={t('trabajo.job')} value={contract.jobTitle} />
-        <KeyValue label={t('trabajo.company')} value={contract.companyName} />
-        <KeyValue label={t('trabajo.deal.pay')} value={texts.pay(contract)} />
-        <KeyValue label={t('trabajo.agreement')} value={contract.agreement} />
-        <KeyValue label={t('trabajo.deal.starts')} value={texts.starts(contract)} />
-        {contract.totalCents === null ? null : (
-          <KeyValue
-            label={t('trabajo.deal.shift', { count: contract.hours ?? 0 })}
-            value={euros(contract.totalCents)}
-          />
-        )}
-      </View>
-      {contract.terms ? <Text>{contract.terms}</Text> : null}
-      <Text variant="bodySm" tone="inkMuted">
-        {t('trabajo.deal.signText')}
-      </Text>
-      {sign.error ? <Text tone="danger">{sign.error}</Text> : null}
-      <Button
-        label={t('trabajo.deal.sign')}
-        variant="primary"
-        block
-        loading={sign.busy}
-        onPress={() => void sign.run()}
-      />
-    </Sheet>
-  );
-}
+import { ContractDetails, useContractTexts } from './ContractDetails';
+import {
+  STATE_TONE,
+  isFinished,
+  isRateable,
+  isUpcoming,
+  shiftOf,
+  stateOf,
+  wayOut,
+} from './contractState';
+import { useShiftHours, useWorkDayLabel } from './texts';
 
 function ContractCard({ contract, onChanged }: { contract: WorkContract; onChanged: () => void }) {
   const { t } = useTranslation();
   const euros = useEuros();
   const texts = useContractTexts();
-  const [sheet, setSheet] = useState<'sign' | 'rate' | 'pay' | null>(null);
+  const dayLabel = useWorkDayLabel();
+  const shiftHours = useShiftHours();
+  const shift = shiftOf(contract);
+  const [sheet, setSheet] = useState<'details' | 'cancel' | 'rate' | 'pay' | null>(null);
   // La clave de la operación nace al abrir la hoja de pago y se repite en los reintentos.
   const key = useRef<string | null>(null);
-  const pay = useAction(async () => {
-    await trabajoApi.payShift(contract.id, { idempotencyKey: key.current! });
-    haptic.success();
-    setSheet(null);
-    onChanged();
-  });
   const done = () => {
     setSheet(null);
     onChanged();
   };
+  const party = texts.party(contract);
   const worker = contract.side === 'trabajador';
-  const signed = Boolean(contract.workerSignedAt);
-  const payable = !worker && signed && contract.totalCents !== null && !contract.paidAt;
-  const state = contract.paidAt ? 'paid' : signed ? 'signed' : 'pending';
+  const state = stateOf(contract);
+  const owed = state === 'owed';
+  // Con la cuenta cerrada solo se resuelve lo que se debe.
+  const closed = useSession((s) => s.account?.status === 'closed');
+  // Lo que está por venir, con el día de la semana y la hora; de lo ya cerrado basta la fecha.
+  const when = isFinished(contract)
+    ? texts.starts(contract)
+    : [dayLabel(contract.startsOn), shift && shiftHours(contract.startsOn, shift)]
+        .filter(Boolean)
+        .join(' · ');
+  const upcoming = !worker && state === 'signed' && !contract.workerGone && contract.totalCents;
+  const out = wayOut(contract);
+  const total = contract.totalCents ?? 0;
+  const pay = useConfirmedAction(
+    async () => {
+      await trabajoApi.payShift(contract.id, { idempotencyKey: key.current! });
+      haptic.success();
+      announce(t('trabajo.said.paid', { name: party, amount: euros(total) }));
+      done();
+    },
+    undefined,
+    { reason: 'trabajo.confirmForPay' },
+  );
+  // El turno de cada semana se llama igual: el día es lo que distingue un botón de otro.
+  const named = {
+    name: party,
+    title: [contract.jobTitle, dayLabel(contract.startsOn)].join(', '),
+  };
   return (
     <Card>
       <View style={{ gap: space[2] }}>
         <CardHeading
           title={contract.jobTitle}
-          subtitle={`${texts.party(contract)} · ${texts.starts(contract)}`}
-          trailing={
-            <Badge
-              label={t(`trabajo.deal.state.${state}`)}
-              tone={state === 'pending' ? 'warning' : 'success'}
-            />
-          }
+          subtitle={`${party} · ${when}`}
+          trailing={<Badge label={t(`trabajo.deal.state.${state}`)} tone={STATE_TONE[state]} />}
         />
         <Text>
           {contract.totalCents === null
             ? texts.pay(contract)
-            : t('trabajo.deal.shiftTotal', {
-                count: contract.hours ?? 0,
-                amount: euros(contract.totalCents),
-              })}
+            : t('trabajo.deal.shiftTotal', { count: contract.hours ?? 0, amount: euros(total) })}
         </Text>
+        {isUpcoming(contract) && shift?.place ? <Text variant="bodySm">{shift.place}</Text> : null}
+        {upcoming ? (
+          <Text variant="bodySm" tone="inkMuted">
+            {t('trabajo.deal.payFrom', { day: texts.starts(contract) })}
+          </Text>
+        ) : null}
+        {contract.releaseAskedAt && ['owed', 'awaiting', 'signed'].includes(state) ? (
+          <Text variant="bodySm">
+            {t(worker ? 'trabajo.deal.releaseAsked' : 'trabajo.deal.releaseWaiting', named)}
+          </Text>
+        ) : null}
+        {state === 'lost' ? <Text variant="bodySm">{t('trabajo.deal.lostText')}</Text> : null}
+        {contract.needsAccount && isCompiled('banco') ? (
+          <Text variant="bodySm">{t('trabajo.deal.needsAccount')}</Text>
+        ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-          {worker && !signed ? (
+          {contract.needsAccount && isCompiled('banco') ? (
+            <Button
+              label={t('trabajo.deal.openAccount')}
+              variant="solid"
+              small
+              onPress={() => router.push('/banco')}
+            />
+          ) : null}
+          {out === 'accept' ? (
+            <Button
+              label={t('trabajo.deal.answer')}
+              variant="solid"
+              small
+              accessibilityLabel={t('trabajo.deal.answerFor', named)}
+              onPress={() => setSheet('cancel')}
+            />
+          ) : null}
+          {worker && state === 'pending' ? (
             <Button
               label={t('trabajo.deal.review')}
               variant="solid"
               small
-              accessibilityLabel={t('trabajo.deal.reviewFor', { title: contract.jobTitle })}
-              onPress={() => setSheet('sign')}
+              accessibilityLabel={t('trabajo.deal.reviewFor', named)}
+              onPress={() => setSheet('details')}
             />
           ) : null}
-          {payable ? (
+          {owed ? (
             <Button
-              label={t('trabajo.deal.payShift', { amount: euros(contract.totalCents!) })}
+              label={t('trabajo.deal.payShift', { amount: euros(total) })}
               variant="solid"
               small
+              accessibilityLabel={t('trabajo.deal.payTheShift', { ...named, amount: euros(total) })}
               onPress={() => {
                 key.current ??= randomUUID();
+                pay.reset();
                 setSheet('pay');
               }}
             />
           ) : null}
-          {signed && contract.myRating === null ? (
+          {isRateable(contract) && !closed ? (
             <Button
               label={t('trabajo.rate.action')}
               variant="secondary"
               small
-              accessibilityLabel={t('trabajo.rate.title', { name: texts.party(contract) })}
+              accessibilityLabel={t('trabajo.rate.title', named)}
               onPress={() => setSheet('rate')}
             />
           ) : null}
+          {worker && state === 'pending' ? null : (
+            <Button
+              label={t('trabajo.deal.view')}
+              variant="ghost"
+              small
+              accessibilityLabel={t('trabajo.deal.viewFor', named)}
+              onPress={() => setSheet('details')}
+            />
+          )}
           {contract.myRating === null ? null : (
             <Badge
               label={t('trabajo.rate.mine', { count: contract.myRating, stars: contract.myRating })}
@@ -154,29 +166,50 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
           )}
         </View>
       </View>
-      {sheet === 'sign' ? (
-        <SignSheet contract={contract} onDone={done} onClose={() => setSheet(null)} />
-      ) : null}
+      <SheetGroup>
+        {sheet === 'details' ? (
+          <ContractDetails
+            contract={contract}
+            onDone={done}
+            onCancel={() => setSheet('cancel')}
+            onClose={() => setSheet(null)}
+          />
+        ) : null}
+        {sheet === 'cancel' && out ? (
+          <ConfirmSheet
+            title={t(`trabajo.deal.out.${out}.action`)}
+            cancelLabel={t(out === 'accept' ? 'trabajo.deal.notNow' : 'trabajo.deal.keep')}
+            text={t(`trabajo.deal.out.${out}.text`, named)}
+            onConfirm={async () => {
+              await trabajoApi.cancelContract(contract.id);
+              announce(t(out === 'ask' ? 'trabajo.said.releaseAsked' : 'trabajo.said.released'));
+              done();
+            }}
+            onClose={() => setSheet(null)}
+          />
+        ) : null}
+      </SheetGroup>
       {sheet === 'rate' ? (
         // Valoración a la otra parte tras el trabajo (TRA-28).
         <RatingSheet
-          title={t('trabajo.rate.title', { name: texts.party(contract) })}
-          commentMax={RATING_COMMENT_MAX}
-          onSend={async (stars, comment) => {
-            await trabajoApi.rate(contract.id, { stars, comment });
+          title={t('trabajo.rate.title', named)}
+          onSend={async (stars) => {
+            await trabajoApi.rate(contract.id, { stars });
+            announce(t('trabajo.said.rated'));
             done();
           }}
           onClose={() => setSheet(null)}
         />
       ) : null}
-      {payable ? (
+      {owed ? (
         <PaymentSheet
           visible={sheet === 'pay'}
           title={t('trabajo.deal.payTitle')}
-          amount={euros(contract.totalCents!)}
+          amount={euros(total)}
           details={[
-            { label: t('trabajo.deal.payTo'), value: contract.workerName },
+            { label: t('trabajo.deal.payTo'), value: party },
             { label: t('trabajo.job'), value: contract.jobTitle },
+            { label: t('trabajo.shiftDay'), value: when },
             {
               label: t('trabajo.deal.hours'),
               value: t('trabajo.deal.hoursAt', {
@@ -192,28 +225,79 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
           onClose={() => setSheet(null)}
           loading={pay.busy}
           error={pay.error}
-        />
+        >
+          <Text variant="bodySm" tone="inkMuted">
+            {t('trabajo.deal.payGross')}
+          </Text>
+          {pay.sheet}
+        </PaymentSheet>
       ) : null}
     </Card>
   );
 }
 
-/** Contratos de una persona o de una empresa, con lo que toca hacer en cada uno (TRA-26 a 28). */
+/**
+ * Contratos de una persona o de una empresa, con lo que toca hacer en cada uno (TRA-26 a 28).
+ * Los que ya han acabado quedan plegados: llenaban la pantalla por delante de lo que sigue vivo.
+ */
 export function ContractList({
+  title,
   contracts,
+  list,
+  failed,
   onChanged,
 }: {
-  contracts: WorkContract[];
+  /** Por defecto, «Contratos». */
+  title?: string;
+  /** `null` mientras no hayan cargado. */
+  contracts: WorkContract[] | null;
+  /** Para pedir los siguientes, si no se han leído todos. */
+  list?: Paged;
+  failed: boolean;
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
+  const [showPast, setShowPast] = useState(false);
+  if (!contracts) {
+    // Que no carguen no puede parecer que no hay: podría haber uno por firmar o por pagar.
+    return failed ? (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+        <Text tone="danger" style={{ flex: 1 }}>
+          {t('trabajo.contractsFailed')}
+        </Text>
+        <Button label={t('common.retry')} variant="secondary" small onPress={onChanged} />
+      </View>
+    ) : null;
+  }
   if (!contracts.length) return null;
+  const live = contracts.filter((contract) => !isFinished(contract));
+  const past = contracts.length - live.length;
   return (
-    <ListSection title={t('trabajo.deal.list')}>
+    <ListSection title={title ?? t('trabajo.deal.list')}>
       <View style={{ gap: space[3] }}>
-        {contracts.map((contract) => (
-          <ContractCard key={contract.id} contract={contract} onChanged={onChanged} />
-        ))}
+        {(showPast ? [...live, ...contracts.filter((c) => !live.includes(c))] : live).map(
+          (contract) => (
+            <ContractCard key={contract.id} contract={contract} onChanged={onChanged} />
+          ),
+        )}
+        {past ? (
+          <Button
+            label={
+              showPast
+                ? t('trabajo.deal.hidePast')
+                : // Sin haberlos leído todos no se sabe cuántos son.
+                  list?.next
+                  ? t('trabajo.deal.showPastMore')
+                  : t('trabajo.deal.showPast', { count: past })
+            }
+            variant="ghost"
+            small
+            flush
+            expanded={showPast}
+            onPress={() => setShowPast(!showPast)}
+          />
+        ) : null}
+        {list && (showPast || !past) ? <LoadMore {...list} /> : null}
       </View>
     </ListSection>
   );

@@ -1,7 +1,12 @@
 /** Utilidades de prueba: moderación sobre PGlite en memoria. */
 import { PGlite } from '@electric-sql/pglite';
 import { initCrypto } from '@lumen/crypto';
-import type { CaseEvidence, ModerationEnforcer, ModerationTarget } from '@lumen/contracts';
+import type {
+  CaseEvidence,
+  MessageSender,
+  ModerationEnforcer,
+  ModerationTarget,
+} from '@lumen/contracts';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { RuleClassifier } from './classifier';
@@ -26,14 +31,33 @@ export class FakeAccounts implements AccountModeration {
 /** Pilar simulado: recuerda lo retirado y enseña un texto fijo como prueba. */
 export class FakeEnforcer implements ModerationEnforcer {
   readonly removed = new Set<string>();
+  readonly owners = new Map<string, string>();
   async remove(_target: ModerationTarget, targetId: string) {
     this.removed.add(targetId);
   }
   async restore(_target: ModerationTarget, targetId: string) {
     this.removed.delete(targetId);
   }
+  async ownerOf(_target: ModerationTarget, targetId: string) {
+    const accountId = this.owners.get(targetId);
+    return accountId ? { accountId } : null;
+  }
   async evidence(_t: ModerationTarget, _id: string, sourceIds: string[]): Promise<CaseEvidence> {
-    return { text: `pruebas de ${sourceIds.length} denuncias`, mediaIds: [], messages: [] };
+    return {
+      text: `pruebas de ${sourceIds.length} denuncias`,
+      mediaIds: [],
+      messages: [],
+      told: [],
+    };
+  }
+}
+
+/** Correos enviados, en memoria. */
+export class FakeSender implements MessageSender {
+  readonly channels = ['email'] as const;
+  readonly sent: { address: string; template: string; vars: Record<string, string> }[] = [];
+  async send(...[{ address }, template, vars]: Parameters<MessageSender['send']>) {
+    this.sent.push({ address, template, vars });
   }
 }
 
@@ -51,13 +75,16 @@ export async function createTestModeration(overrides: Partial<ModerationContext>
   const clock = { offsetMs: 0, now: () => new Date(Date.now() + clock.offsetMs) };
   const accounts = new FakeAccounts();
   const social = new FakeEnforcer();
+  const sender = new FakeSender();
   const ctx: ModerationContext = {
     db,
     clock,
     classifier: new RuleClassifier(),
     accounts,
+    accountByUsername: async () => null,
+    sender,
     enforcers: { social },
     ...overrides,
   };
-  return { moderation: createModeration(ctx), clock, accounts, social, db };
+  return { moderation: createModeration(ctx), clock, accounts, social, sender, db };
 }

@@ -15,27 +15,35 @@ const CRYPTO_PATHS = [
   { name: 'md5', message: 'Prohibido.' },
 ];
 
-const pillarBoundaries = PILLARS.map((p) => ({
-  files: [`pillars/${p}/**/*.{ts,tsx}`, `apps/mobile/src/pillars/${p}/**/*.{ts,tsx}`],
-  rules: {
-    'no-restricted-imports': [
-      'error',
-      {
-        paths: CRYPTO_PATHS,
-        patterns: PILLARS.filter((o) => o !== p).flatMap((o) => [
-          {
-            group: [`@lumen/pillar-${o}`, `@lumen/pillar-${o}/*`],
-            message: 'Un pilar no importa de otro pilar: usa packages/contracts.',
-          },
-          {
-            group: [`**/pillars/${o}`, `**/pillars/${o}/**`, `@/pillars/${o}`, `@/pillars/${o}/**`],
-            message: 'Un pilar no importa de otro pilar: usa packages/contracts.',
-          },
-        ]),
-      },
-    ],
+/** Rutas a esos pilares: por su paquete, por el alias de la app o subiendo carpetas. */
+const noImportsFrom = (pillars, message) => ({
+  'no-restricted-imports': [
+    'error',
+    {
+      paths: CRYPTO_PATHS,
+      patterns: [
+        {
+          regex: `^(@lumen/|@/pillars/|(\\.\\./)+(pillars/)?)(${pillars.join('|')})(/|$)`,
+          message,
+        },
+      ],
+    },
+  ],
+});
+
+const pillarBoundaries = [
+  ...PILLARS.map((p) => ({
+    files: [`pillars/${p}/**/*.{ts,tsx}`, `apps/mobile/src/pillars/${p}/**/*.{ts,tsx}`],
+    rules: noImportsFrom(
+      PILLARS.filter((o) => o !== p),
+      'Un pilar no importa de otro pilar: usa packages/contracts.',
+    ),
+  })),
+  {
+    files: ['core/**/*.ts'],
+    rules: noImportsFrom(PILLARS, 'El Núcleo no importa de los pilares.'),
   },
-}));
+];
 
 export default tseslint.config(
   {

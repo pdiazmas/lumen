@@ -1,5 +1,6 @@
 import type { MessageSender } from '@lumen/contracts';
 import { Logger } from '@nestjs/common';
+import { messageOutcomes } from '../observability/outcomes';
 import { createMessageSender } from './message-delivery';
 
 const email = { apiKey: 'clave-de-prueba', from: 'hola@lumen.example' };
@@ -35,6 +36,16 @@ describe('envío de códigos (NUC-01)', () => {
     expect(outbox.send).not.toHaveBeenCalled();
   });
 
+  test('lo que escribe soporte llega como texto, sin etiquetas y con sus saltos', async () => {
+    const sender = createMessageSender({ email }, outbox);
+    await sender.send({ channel: 'email', address: 'marta@ejemplo.com' }, 'support_reply', {
+      ref: 'S-7',
+      text: 'Hola:\n<b>pulsa</b> & entra',
+    });
+    const { htmlContent } = JSON.parse(fetchMock.mock.calls[0]![1]!.body as string);
+    expect(htmlContent).toContain('Hola:<br>&lt;b&gt;pulsa&lt;/b&gt; &amp; entra');
+  });
+
   test('el SMS sale por Twilio, cabe en uno y solo va a los países permitidos', async () => {
     const sender = createMessageSender({ sms }, outbox);
     await sender.send({ channel: 'sms', address: '+34612345678' }, 'otp', otp);
@@ -48,6 +59,21 @@ describe('envío de códigos (NUC-01)', () => {
       sender.send({ channel: 'sms', address: '+882612345678' }, 'otp', otp),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  test('un destinatario que no existe no es una avería; una clave que no vale, sí (RES-04)', async () => {
+    const sender = createMessageSender({ sms }, outbox);
+    const answers = async (status: number, code = 21211) => {
+      fetchMock.mockResolvedValueOnce(Response.json({ code }, { status }));
+      await expect(
+        sender.send({ channel: 'sms', address: '+34612345678' }, 'otp', otp),
+      ).rejects.toMatchObject({ code: 'DELIVERY_FAILED' });
+      return messageOutcomes.list().find(({ name }) => name === 'sms')!.failing;
+    };
+    expect(await answers(400)).toBe(false);
+    // Un remitente nuestro que no vale también llega con un 400 (RED-04).
+    expect(await answers(400, 21606)).toBe(true);
+    expect(await answers(401)).toBe(true);
   });
 
   test('solo anuncia los canales con proveedor; sin ninguno, el buzón simulado', () => {
